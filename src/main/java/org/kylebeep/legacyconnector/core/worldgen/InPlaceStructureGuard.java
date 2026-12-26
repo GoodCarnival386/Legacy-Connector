@@ -371,7 +371,18 @@ public final class InPlaceStructureGuard {
         // a neighbour not decorated yet has its share of the houses still to come
         if ((cx != centre.x || cz != centre.z) && !LatePopulation.decorated(region.getChunk(cx, cz))) return Integer.MAX_VALUE;
         int top = region.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        return isGround(region.getBlockState(new BlockPos(x, top - 1, z))) ? top : Integer.MAX_VALUE;
+        BlockPos ground = new BlockPos(x, top - 1, z);
+        return isOpenGround(region, ground, region.getBlockState(ground)) ? top : Integer.MAX_VALUE;
+    }
+
+    /**
+     * Whether a block with nothing above it is land. Sandstone is not: a desert has sand on top, and what stands bare is a pyramid or a house's roof.
+     * Terracotta is in the badlands only, elsewhere it is a pyramid's pattern.
+     */
+    private static boolean isOpenGround(WorldGenRegion region, BlockPos pos, BlockState s) {
+        if (s.is(Blocks.SANDSTONE)) return false;
+        if (s.is(BlockTags.TERRACOTTA)) return region.getBiome(pos).is(net.neoforged.neoforge.common.Tags.Biomes.IS_BADLANDS);
+        return isGround(s);
     }
 
     /** Tells the mods that the blocks with a tile entity they placed (in an undone call), or were given one for (refused), are gone. */

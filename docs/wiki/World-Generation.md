@@ -426,6 +426,7 @@ structures without that knowledge, and without changing their chance per chunk:
   a generator's run ends at the write that settles that its build is undone (`StoppedRun`), before it can note a structure that never
   stands; its on/off fields go back to what they were before the run. The deep-layer pass ends the same way at the first refused block
   with a block entity, unless the generator is known to place ores. Listeners of the populate events are never stopped.
+- Bare sandstone is no open natural ground, and terracotta only in the badlands: a desert pyramid's roof is part of the pyramid.
 - Pieces of legacy structures made modern go through the same check against the other structures (undone per chunk).
 - Land another mod generates only to draw it from afar (Distant Horizons, `RegionChunks.preview`) must not reach those lists either. A generator whose
   class has a list or map of its own does not run for it; any other ends at its first block with a tile entity. So some old buildings appear

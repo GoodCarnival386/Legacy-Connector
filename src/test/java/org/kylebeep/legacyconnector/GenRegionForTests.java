@@ -102,6 +102,9 @@ public class GenRegionForTests extends WorldGenRegion {
         return this;
     }
 
+    /** The biome everywhere; null: none is asked for. */
+    public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome;
+
     /** Blocks the world says it has below y=0 and above y=256 (for its heights only). */
     private int below, above;
 
@@ -113,6 +116,7 @@ public class GenRegionForTests extends WorldGenRegion {
     }
 
     @Override public boolean addFreshEntity(net.minecraft.world.entity.Entity entity) { return entities.add(entity); }
+    @Override public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> getBiome(BlockPos pos) { return biome; }
     @Override public ChunkPos getCenter() { return new ChunkPos(0, 0); }
     @Override public boolean hasChunk(int x, int z) { return true; }
     @Override public ServerLevel getLevel() { return level; }

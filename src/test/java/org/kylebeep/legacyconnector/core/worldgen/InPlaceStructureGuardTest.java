@@ -232,6 +232,33 @@ class InPlaceStructureGuardTest {
         assertTrue(region.getBlockState(core).isAir());
     }
 
+    /** A pyramid stands bare in its box: what is built on it was taken for a build on open land. */
+    @Test
+    void aPyramidIsNoOpenGroundAndTheBadlandsAre() throws ReflectiveOperationException {
+        var bind = net.minecraft.core.Holder.Reference.class.getDeclaredMethod("bindTags", java.util.Collection.class);
+        bind.setAccessible(true);
+        bind.invoke(Blocks.ORANGE_TERRACOTTA.builtInRegistryHolder(), List.of(net.minecraft.tags.BlockTags.TERRACOTTA));
+        for (boolean badlands : new boolean[] {false, true}) {
+            village(); // without what the round before built
+            region.blocks.put(new BlockPos(3, 9, 3), Blocks.SANDSTONE.defaultBlockState());
+            region.blocks.put(new BlockPos(4, 9, 3), Blocks.ORANGE_TERRACOTTA.defaultBlockState());
+            region.biome = biome(badlands);
+            InPlaceStructureGuard.run(region, this, () -> {
+                assertTrue(!place(3, 10, 3, Blocks.STONE.defaultBlockState()), "sandstone");
+                assertEquals(badlands, place(4, 10, 3, Blocks.STONE.defaultBlockState()), "terracotta");
+                assertTrue(place(5, 10, 3, Blocks.STONE.defaultBlockState()), "gravel");
+                // rock turned into something else is no question of open ground
+                assertTrue(place(3, 9, 3, Blocks.IRON_ORE.defaultBlockState()));
+            });
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome(boolean badlands) {
+        return (net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>) java.lang.reflect.Proxy.newProxyInstance(InPlaceStructureGuardTest.class.getClassLoader(),
+                new Class<?>[] {net.minecraft.core.Holder.class}, (self, m, args) -> badlands && args[0] == net.neoforged.neoforge.common.Tags.Biomes.IS_BADLANDS);
+    }
+
     /** Walls the layer had held back are placed after the generator's last line: its run is over, and what it left in its fields stays. */
     @Test
     void whatTheLayerPlacesAfterTheRunStopsNothing() {
