@@ -715,7 +715,7 @@ public final class FluidBridge1122 {
         @Override
         public int fill(FluidStack resource, FluidAction action) {
             var legacy = fromModern(resource);
-            return legacy == null ? 0 : target().fill(legacy, action.execute());
+            return legacy == null ? 0 : org.kylebeep.legacyconnector.api.internal.BuiltinAdapters.clampTransfer(resource.getAmount(), target().fill(legacy, action.execute()));
         }
 
         @Override

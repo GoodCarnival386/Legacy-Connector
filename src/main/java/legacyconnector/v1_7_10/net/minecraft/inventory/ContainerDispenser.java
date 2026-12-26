@@ -24,6 +24,10 @@ public class ContainerDispenser extends Container {
         this.tileEntityDispenser = view;
     }
 
+    protected TileEntityDispenser mcc$tile() {
+        return tileEntityDispenser;
+    }
+
     @Override
     public boolean canInteractWith(EntityPlayer player) {
         return tileEntityDispenser.isUseableByPlayer(player);

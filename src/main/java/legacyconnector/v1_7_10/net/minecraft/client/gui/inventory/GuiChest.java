@@ -26,6 +26,15 @@ public class GuiChest extends GuiContainer {
         this.ySize = 114 + this.inventoryRows * 18;
     }
 
+    /** For a stand-in of the game's own window ({@code ModernViews1710}). After the public one: a mixin that names only {@code <init>} means the first. */
+    protected GuiChest(ContainerChest view, IInventory upper) {
+        super(view);
+        this.upperChestInventory = upper;
+        this.lowerChestInventory = view.getLowerChestInventory();
+        this.allowUserInput = false;
+        this.inventoryRows = lowerChestInventory.getSizeInventory() / 9;
+    }
+
     private static String title(IInventory inventory) {
         return inventory.hasCustomInventoryName() ? inventory.getInventoryName() : I18n.format(inventory.getInventoryName());
     }

@@ -45,6 +45,17 @@ public final class DevConsoles {
      * console's caller often shows only the message (the {@code js} verb answers "error: " + the exception, which a client scenario reports).
      */
     static IllegalStateException failed(String call, Throwable cause) {
-        return new IllegalStateException(cause == null ? call + " failed" : call + " failed: " + cause, cause);
+        return new IllegalStateException(cause == null ? call + " failed" : call + " failed: " + oneLine(cause), cause);
+    }
+
+    /** The answer is read by the line: a message of several is one here, and what it only wraps and does not say itself follows it. */
+    private static String oneLine(Throwable t) {
+        StringBuilder text = new StringBuilder(String.valueOf(t));
+        for (Throwable c = t.getCause(); c != null && c != c.getCause(); c = c.getCause()) {
+            String message = c.getMessage();
+            if (message == null || text.indexOf(message) < 0) text.append("; caused by ").append(c);
+            if (text.length() > 2000) break;
+        }
+        return text.toString().strip().replaceAll("\\s*\\R\\s*", " | ");
     }
 }

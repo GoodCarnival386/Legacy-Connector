@@ -1,0 +1,46 @@
+package org.kylebeep.legacyconnector.vb1_7_3;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Map;
+import legacyconnector.vb1_7_3.net.minecraft.block.Block;
+import legacyconnector.vb1_7_3.net.minecraft.block.material.Material;
+import legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity;
+import legacyconnector.vb1_7_3.net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RepeaterBlock;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.AServerPlayer;
+import org.kylebeep.legacyconnector.Allocated;
+import org.kylebeep.legacyconnector.BlocksLevel;
+import org.kylebeep.legacyconnector.GameForTests;
+
+/** A Beta mod that calls a vanilla block's own click hook: the native block answers. */
+class ClickedRepeaterB173Test {
+    private static final BlockPos AT = new BlockPos(5, 70, 5);
+
+    @BeforeAll
+    static void boot() {
+        GameForTests.living();
+    }
+
+    @Test
+    void aClickedRepeaterChangesItsDelay() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of(AT, Blocks.REPEATER.defaultBlockState(), AT.below(), Blocks.STONE.defaultBlockState())).withWorldData().withServer().writable();
+        var world = Allocated.of(World.class);
+        Allocated.set(world, World.class, "mcc$level", level);
+        var view = Allocated.of(Block.class);
+        view.mcc$initVanilla(world.getBlockId(5, 70, 5), 0, Material.STONE, 1, Block.DEFAULT_SOUND_GROUP, "diode");
+        view.mcc$modern = Blocks.REPEATER;
+        var player = new PlayerEntity(null) {};
+        player.mcc$modern = AServerPlayer.source(level);
+
+        assertFalse(view.onUse(world, 5, 69, 5, player), "another block is there");
+        assertTrue(view.onUse(world, 5, 70, 5, player));
+        assertEquals(2, level.getBlockState(AT).getValue(RepeaterBlock.DELAY));
+    }
+}

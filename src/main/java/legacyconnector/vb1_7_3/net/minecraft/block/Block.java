@@ -357,13 +357,27 @@ public class Block {
         return true;
     }
 
+    /**
+     * The level in which this block of the game stands at the place, for a hook a mod calls itself: the view has no code for it, the native block does it.
+     * Null for a mod's block, another block there, and where the level may not be touched (a chunk being generated).
+     */
+    private net.minecraft.world.level.Level mcc$gameLevel(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z) {
+        if (!mcc$vanillaView() || world == null || !(world.mcc$access() instanceof net.minecraft.world.level.Level level)) return null;
+        return org.kylebeep.legacyconnector.core.GameBlockCalls.reachable(level) && world.getBlockId(x, y, z) == id ? level : null;
+    }
+
     /** MCP {@code updateTick}: scheduled and random ticks. */
     public void onTick(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, Random random) {
-        if(mcc$owner==null&&(id==8||id==10))world.mcc$scheduleVanillaFluidTick(x,y,z,id);
+        if(mcc$owner==null&&(id==8||id==10)){world.mcc$scheduleVanillaFluidTick(x,y,z,id);return;}
+        var level = mcc$gameLevel(world, x, y, z);
+        if (level != null) org.kylebeep.legacyconnector.core.GameBlockCalls.tick(level, new net.minecraft.core.BlockPos(x, y, z));
     }
 
     /** MCP {@code randomDisplayTick}: client particles. */
-    public void randomDisplayTick(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, Random random) {}
+    public void randomDisplayTick(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, Random random) {
+        var level = mcc$gameLevel(world, x, y, z);
+        if (level != null) org.kylebeep.legacyconnector.core.GameBlockCalls.animate(level, new net.minecraft.core.BlockPos(x, y, z));
+    }
 
     /** MCP {@code onBlockDestroyedByPlayer}. */
     public void onMetadataChange(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, int meta) {}
@@ -371,12 +385,22 @@ public class Block {
     /** MCP {@code blockActivated}: right click; true if the block used the click. */
     public boolean onUse(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z,
             legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player) {
-        return false;
+        var level = mcc$gameLevel(world, x, y, z);
+        return level != null && player != null && player.mcc$modern instanceof net.minecraft.world.entity.player.Player clicker
+                && org.kylebeep.legacyconnector.core.GameBlockCalls.use(level, new net.minecraft.core.BlockPos(x, y, z), clicker, new net.minecraft.world.phys.BlockHitResult(
+                        new net.minecraft.world.phys.Vec3(x + 0.5, y + 1.0, z + 0.5), net.minecraft.core.Direction.UP, new net.minecraft.core.BlockPos(x, y, z), false));
     }
 
     /** MCP {@code onBlockClicked}: left click. */
     public void onBlockBreakStart(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z,
-            legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player) {}
+            legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player) {
+        if (mcc$vanillaView() && (id == 69 || id == 77 || id == 92 || id == 96)) { // Beta: a left click worked levers, buttons, cakes and trapdoors too
+            onUse(world, x, y, z, player);
+            return;
+        }
+        var level = mcc$gameLevel(world, x, y, z);
+        if (level != null && player != null && player.mcc$modern instanceof net.minecraft.world.entity.player.Player clicker) org.kylebeep.legacyconnector.core.GameBlockCalls.attack(level, new net.minecraft.core.BlockPos(x, y, z), clicker);
+    }
 
     /** MCP {@code onEntityWalking}. */
     public void onSteppedOn(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z,
@@ -384,7 +408,10 @@ public class Block {
 
     /** MCP {@code onEntityCollidedWithBlock}. */
     public void onEntityCollision(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z,
-            legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity) {}
+            legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity) {
+        var level = mcc$gameLevel(world, x, y, z);
+        if (level != null && entity != null) org.kylebeep.legacyconnector.core.GameBlockCalls.touch(level, new net.minecraft.core.BlockPos(x, y, z), entity.mcc$modern);
+    }
 
     /** MCP {@code velocityToAddToEntity}: a block that pushes entities adds its push to {@code velocity} (the base block adds none; native fluids flow on their own). */
     public void applyVelocity(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z,
@@ -395,7 +422,16 @@ public class Block {
 
     /** MCP {@code onBlockPlacedBy}. */
     public void onPlaced(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z,
-            legacyconnector.vb1_7_3.net.minecraft.entity.LivingEntity placer) {}
+            legacyconnector.vb1_7_3.net.minecraft.entity.LivingEntity placer) {
+        if (placer == null || mcc$gameLevel(world, x, y, z) == null) return;
+        int turn = net.minecraft.util.Mth.floor(placer.yaw * 4F / 360F + 0.5) & 3;
+        switch (id) {
+            case 23, 61, 62 -> world.setBlockMeta(x, y, z, new int[] {2, 5, 3, 4}[turn]); // dispenser, furnace: the front to the placer
+            case 86, 91 -> world.setBlockMeta(x, y, z, (turn + 2) & 3); // pumpkin, lantern
+            case 93, 94 -> world.setBlockMeta(x, y, z, (turn + 2) & 3); // repeater
+            default -> {}
+        }
+    }
 
     /** MCP {@code playBlock}: note blocks, pistons. */
     public void onBlockAction(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, int a, int b) {}

@@ -75,7 +75,7 @@ public class FluidTank implements IFluidTank {
             return amount;
         }
         if (!fluid.isFluidEqual(resource)) return 0;
-        int filled = Math.min(capacity - fluid.amount, resource.amount);
+        int filled = Math.max(0, Math.min(capacity - fluid.amount, resource.amount)); // a tank made smaller than what it holds takes nothing
         if (doFill) fluid.amount += filled;
         return filled;
     }
@@ -83,7 +83,7 @@ public class FluidTank implements IFluidTank {
     @Override
     public FluidStack drain(int maxDrain, boolean doDrain) {
         if (fluid == null) return null;
-        int drained = Math.min(maxDrain, fluid.amount);
+        int drained = Math.max(0, Math.min(maxDrain, fluid.amount));
         FluidStack out = new FluidStack(fluid, drained);
         if (doDrain) {
             fluid.amount -= drained;

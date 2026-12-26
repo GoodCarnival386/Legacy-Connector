@@ -85,6 +85,34 @@ class SlotlessInventoriesTest implements Opcodes {
         assertEquals(4, size(base, "getSizeInventory"));
     }
 
+    /** 1.13.2 to 1.20.1: the game's own names. */
+    @Test
+    void inPlace() {
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        ClassNode c = new ClassNode();
+        c.version = V17;
+        c.access = ACC_PUBLIC;
+        c.name = "mod/GeneratorBlockEntity";
+        c.superName = "net/minecraft/world/level/block/entity/BlockEntity";
+        c.interfaces.add("net/minecraft/world/Container");
+        number(c, "getContainerSize", "()I", 4);
+        number(c, "getMaxStackSize", "()I", 0);
+        MethodNode get = new MethodNode(ACC_PUBLIC, "getItem", "(I)" + stack, null, null);
+        get.visitFieldInsn(GETSTATIC, "net/minecraft/world/item/ItemStack", "EMPTY", stack);
+        get.visitInsn(ARETURN);
+        c.methods.add(get);
+        MethodNode set = new MethodNode(ACC_PUBLIC, "setItem", "(I" + stack + ")V", null, null);
+        set.visitInsn(RETURN);
+        c.methods.add(set);
+        java.util.function.BiPredicate<String, String> above = (name, up) -> up.equals(c.superName) || c.interfaces.contains(up);
+        assertEquals(0, SlotlessInventories.applyInPlace(c, above, name -> true), "a class below it may have real slots");
+        assertEquals(0, SlotlessInventories.applyInPlace(c, (name, up) -> false, name -> false), "not a block entity");
+        assertEquals(4, size(c, "getContainerSize"));
+        assertEquals(1, SlotlessInventories.applyInPlace(c, above, name -> false));
+        assertEquals(0, size(c, "getContainerSize"));
+        assertEquals(0, SlotlessInventories.applyInPlace(c, above, name -> false), "once");
+    }
+
     @Test
     void onlyTileEntities() {
         ClassNode c = tile(LegacyVersion.V1_7_10, "mod/Fake", "java/lang/Object", 9, 0, false);

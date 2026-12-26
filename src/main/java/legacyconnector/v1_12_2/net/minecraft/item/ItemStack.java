@@ -1147,7 +1147,11 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public ItemStack copy() {
-        if (isEmpty()) return EMPTY;
+        return isEmpty() ? EMPTY : mcc$copyOfAnySize();
+    }
+
+    /** A copy that keeps item, damage and tag of a stack of size 0, as every copy did up to 1.10.2. */
+    public ItemStack mcc$copyOfAnySize() {
         mcc$refreshTag();
         // Copy the stored metadata, not the item's potentially computed damage. Item.getDamage
         // may itself copy the stack (for example to inspect a fluid capability).

@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_7_10.client;
 import static org.junit.jupiter.api.Assertions.*;
 
 import legacyconnector.v1_7_10.net.minecraft.client.model.ModelBiped;
+import legacyconnector.v1_12_2.net.minecraft.item.EnumAction;
 import net.minecraft.world.item.UseAnim;
 import org.junit.jupiter.api.Test;
 
@@ -23,15 +24,15 @@ class HeldPose1710Test {
 
     @Test
     void thePlayerRendererOf1122PosesTheArmOfAnItemInUse() {
-        var action = legacyconnector.v1_12_2.net.minecraft.item.EnumAction.class;
+        // the constants themselves: a name can be added again (RepeatedEnumNamesTest does), and valueOf then answers the added one
         assertEquals("EMPTY", pose(false, null));
         assertEquals("ITEM", pose(true, null));
-        assertEquals("ITEM", pose(true, Enum.valueOf(action, "EAT")));
-        assertEquals("BLOCK", pose(true, Enum.valueOf(action, "BLOCK")));
-        assertEquals("BOW_AND_ARROW", pose(true, Enum.valueOf(action, "BOW")));
+        assertEquals("ITEM", pose(true, EnumAction.EAT));
+        assertEquals("BLOCK", pose(true, EnumAction.BLOCK));
+        assertEquals("BOW_AND_ARROW", pose(true, EnumAction.BOW));
     }
 
-    private static String pose(boolean holds, legacyconnector.v1_12_2.net.minecraft.item.EnumAction used) {
+    private static String pose(boolean holds, EnumAction used) {
         return legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderPlayer.mcc$armPose(holds, used).name();
     }
 

@@ -31,6 +31,13 @@ public class GuiRepair extends GuiContainer implements ICrafting {
         this.anvil = (ContainerRepair) this.inventorySlots;
     }
 
+    /** For a stand-in of the game's own window ({@code ModernViews1710}). After the public one: a mixin that names only {@code <init>} means the first. */
+    protected GuiRepair(ContainerRepair view, InventoryPlayer inventory) {
+        super(view);
+        this.playerInventory = inventory;
+        this.anvil = view;
+    }
+
     @Override
     public void initGui() {
         super.initGui();

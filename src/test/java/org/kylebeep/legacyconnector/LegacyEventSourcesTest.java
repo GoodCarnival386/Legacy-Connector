@@ -22,6 +22,7 @@ class LegacyEventSourcesTest {
     }
 
     private static final List<Source> SOURCES = List.of(
+            new Source(SHIM + "v1_7_10/net/minecraft/world/World.java", "provider.isBlockHighHumidity(x, y, z)"),
             new Source(ORG + "v1_12_2/client/ClientEvents1122.java", "new RenderTooltipEvent.PostBackground(", "new RenderTooltipEvent.PostText(",
                     "Tooltips1165.activate()"),
             new Source(ORG + "v1_12_2/bridge/WorldEvents1122.java", "new BlockEvent.MultiPlaceEvent(", "new BlockEvent.CreateFluidSourceEvent(",

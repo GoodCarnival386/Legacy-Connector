@@ -411,11 +411,6 @@ public final class Redirects194 {
         return out;
     }
 
-    /** {@code ItemStack.copyItemStack(stack)}: null for null (1.9/1.10 had no empty stack). */
-    public static legacyconnector.v1_12_2.net.minecraft.item.ItemStack copyItemStack(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
-        return stack == null ? null : stack.copy();
-    }
-
     /** 1.10's remaining-item arrays: an empty slot is null. */
     private static legacyconnector.v1_12_2.net.minecraft.item.ItemStack[] asArray(java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> list) {
         legacyconnector.v1_12_2.net.minecraft.item.ItemStack[] out = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack[list.size()];

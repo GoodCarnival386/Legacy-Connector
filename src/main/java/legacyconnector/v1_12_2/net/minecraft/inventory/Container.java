@@ -231,7 +231,8 @@ public abstract class Container {
                 if (reverseDirection ? i < startIndex : i >= endIndex) break;
                 Slot slot = inventorySlots.get(i);
                 ItemStack target = slot.getStack();
-                if (target.isEmpty() && slot.isItemValid(stack)) {
+                // a slot that takes 0 items is passed over: "merged" with nothing moved lets the shift-click start over for ever
+                if (target.isEmpty() && slot.getSlotStackLimit() > 0 && slot.isItemValid(stack)) {
                     slot.putStack(stack.splitStack(Math.min(stack.getCount(), slot.getSlotStackLimit())));
                     slot.onSlotChanged();
                     flag = true;

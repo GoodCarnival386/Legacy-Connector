@@ -620,6 +620,12 @@ of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's
   nothing about looks: open the pictures of a scenario that takes them. Better let an `expect` decide: `gc1122-sensor-overlay` and `botania1144-world-last` read the frame's
   pixels back, and a comment says what only a picture shows. Jars and translated classes never leave the runner.
 
+Who keeps a closed world in memory: a scenario with the header `heap: <class> ...` (the owner first, then what belongs to it: `world-a-then-b` names the
+integrated server and its levels) that fails a count of the heap (an `expect` with `gcClassHistogram`) writes a heap dump in the job, and
+`tools/dev/HeapPaths.java` turns it into `heap-<scenario>.txt` in the artifact: every way of classes and fields from a static field, a thread or a native handle to
+an instance that is not the live one, and whose classes are on it. The dump itself is deleted in the job. By hand:
+`java -Xmx6g tools/dev/HeapPaths.java <dump.hprof> --live net.minecraft.client.Minecraft.instance.singleplayerServer <class> ...`.
+
 ### Release pre-flight and startup smoke suites
 
 `tools/dev/release-preflight.sh [--quick] [--no-gate] [--suites "a b"]` runs the gate, then the `smoke-*` suites, then every regression suite
