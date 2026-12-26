@@ -743,6 +743,11 @@ block digging slower; KubeJS, Rhino and Architectury found through `SEARCH_EXTRA
 runs it on the server thread (`server.submit`): `Level.getBlockEntity` answers null on any other thread. The player spawns in
 the air at y=150: scenarios that need ground fill a stone floor at y=148 and `tp @s 0.5 150 0.5` first.
 
+**Original worlds.** With `original: <spec>` the runner first lets the original game's server make a world (`original_world.py`, spec
+`tools/dev/verify/original/<spec>.json`: Minecraft and Forge version, level type, seed, console commands, positions of the tile entities whose saved
+NBT goes to `expected.json`; `<modid:name>` in a 1.7.10 command is the number that world gave the name) with the scenario's jars, as
+`saves/original-<spec>`, which the steps `open`. Needs `JAVA8_HOME` (or `JAVA_HOME_8_X64`) and `MINECRAFT_EULA=true`.
+
 **Multiplayer.** With `server:` the runner starts a dedicated server before the client: folder `run-verify-client/<scenario>-server`, the scenario's jars in
 `mods/<version>/`, offline mode, the scenario's world type (flat layers for `minecraft:flat`), survival, ops.json for the dev client's offline name
 (`VERIFY_SERVER_OPS`, default `Dev`). The java command comes from `./gradlew writeServerSubTestLaunch` (no Gradle for the server's lifetime), with the
