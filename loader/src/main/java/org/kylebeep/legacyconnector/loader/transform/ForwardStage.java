@@ -1,8 +1,10 @@
 package org.kylebeep.legacyconnector.loader.transform;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import org.kylebeep.legacyconnector.loader.LoaderFlags;
 import java.io.InputStream;
+import java.io.SequenceInputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,11 +21,23 @@ import java.util.Map;
  * @param dir           folder below {@code legacyconnector/forward/}
  * @param helperPackage internal package prefix (trailing slash) of the stage's static migration helpers, used by {@code mc-calls.tsv} rows
  */
-public record ForwardStage(String source, String target, String dir, String helperPackage) {
+public record ForwardStage(String source, String target, String dir, String helperPackage, String shared) {
+    public ForwardStage(String source, String target, String dir, String helperPackage) {
+        this(source, target, dir, helperPackage, null);
+    }
+
     /** Stage D: Forge 1.20.1 jars to the 1.21.1 host. */
     public static final ForwardStage D_1201 = new ForwardStage("1.20.1", "1.21.1", "1.20.1", "org/kylebeep/legacyconnector/v1_20_1/migrate/");
     /** Stage C (1.19.2 to 1.20.1): runs for the jars the inspector marks {@code LegacyVersion.V1_19_2} ({@code Mc1192Jars}), then stage D. */
     public static final ForwardStage C_1192 = new ForwardStage("1.19.2", "1.20.1", "1.19.2", "org/kylebeep/legacyconnector/v1_19_2/migrate/");
+    /**
+     * 1.19.4 jars (Forge 45, {@code LegacyJar.release}) to 1.20.1, and in front of it 1.19.3 jars (Forge 44). What changed after 1.19.2 is for most of the
+     * game what stage C already maps, so this stage reads stage C's tables and its own after them ({@code shared}); a row for a member that was gone by
+     * 1.19.3 names something such a jar cannot reference and never matches. docs/wiki/In-Between-Versions.md.
+     */
+    public static final ForwardStage E_1194 = new ForwardStage("1.19.4", "1.20.1", "1.19.4", "org/kylebeep/legacyconnector/v1_19_2/migrate/", "1.19.2");
+    /** 1.19.3 jars: the SRG names of 1.19.3, then stage {@link #E_1194}. */
+    public static final ForwardStage E_1193 = new ForwardStage("1.19.3", "1.19.4", "1.19.3", "org/kylebeep/legacyconnector/v1_19_2/migrate/");
     /** Stage B (1.18.2 to 1.19.2): runs for the jars the inspector marks {@code LegacyVersion.V1_18_2} ({@code Mc1182Jars}), then stages C and D. */
     public static final ForwardStage B_1182 = new ForwardStage("1.18.2", "1.19.2", "1.18.2", "org/kylebeep/legacyconnector/v1_18_2/migrate/");
 
@@ -78,7 +92,7 @@ public record ForwardStage(String source, String target, String dir, String help
     private static final String FABRIC = "fabric-";
 
     /** All known stages, oldest first. */
-    public static final List<ForwardStage> ALL = List.of(Y0_1132, Z0_1144, A0_1152, F_1165, A1_1165, A2_1171, F_1182, B_1182, F_1192, C_1192, F_1201, D_1201);
+    public static final List<ForwardStage> ALL = List.of(Y0_1132, Z0_1144, A0_1152, F_1165, A1_1165, A2_1171, F_1182, B_1182, F_1192, C_1192, E_1193, E_1194, F_1201, D_1201);
 
     /** Resource path of a table file of this stage, e.g. {@code legacyconnector/forward/1.20.1/mc-classes.tsv}. */
     public String resource(String file) {
@@ -87,7 +101,17 @@ public record ForwardStage(String source, String target, String dir, String help
 
     /** Opens a table file of this stage, or null when the stage has none. */
     public InputStream open(String file) {
-        return ForwardStage.class.getClassLoader().getResourceAsStream(resource(file));
+        InputStream own = ForwardStage.class.getClassLoader().getResourceAsStream(resource(file));
+        if (shared == null) return own;
+        InputStream base = ForwardStage.class.getClassLoader().getResourceAsStream("legacyconnector/forward/" + shared + "/" + file);
+        if (base == null || own == null) return base != null ? base : own;
+        // the shared rows first, this stage's own after them: where both have a row for one key, its own wins
+        return new SequenceInputStream(new SequenceInputStream(base, new ByteArrayInputStream(new byte[] {'\n'})), own);
+    }
+
+    /** Whether a chain reads stage C's tables, and so needs what stage C does in code besides its rows. */
+    static boolean reads1192(List<ForwardStage> chain) {
+        return chain.stream().anyMatch(s -> "1.19.2".equals(s.dir) || "1.19.2".equals(s.shared));
     }
 
     /** The whole file, or null when absent. */
