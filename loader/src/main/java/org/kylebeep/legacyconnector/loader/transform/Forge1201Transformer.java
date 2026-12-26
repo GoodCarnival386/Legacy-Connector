@@ -1700,6 +1700,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ErasedRegistryEntry1182Pass.apply(node);
                 // 1.18.2: a mod interface's abstract getRegistryName() that Forge 40's Item/Block implemented for the mod's subclass
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ErasedRegistryEntry1182Pass.implementInterfaceEntryMethods(node, hierarchy);
+                // up to 1.16.5 AdvancementEvent meant "earned" only
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += AdvancementEarned1165Pass.apply(node);
                 // 1.16.5: block entities get their place in the constructor; 1.16 blocks become EntityBlocks with the 1.17 factory method
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += BlockEntity1165Pass.apply(node, hierarchy);
                 // 1.15.2: a living entity's registerAttributes() ran in LivingEntity's constructor (1.16: the type's attribute supplier)
