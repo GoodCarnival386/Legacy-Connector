@@ -57,7 +57,7 @@ wait 20
 shot fabric1182-use-e-chest
 use
 wait 30
-expect ^slots ([6-9][0-9]) first 3 :: (function(){var m=mc.player.containerMenu;return 'slots '+m.slots.size()+' first '+m.slots.get(0).getItem().getCount()+' '+mc.screen == null ? 'none' : ''+mc.screen.getClass().getName();})()
+expect ^slots ([6-9][0-9]) first 3 :: (function(){var m=mc.player.containerMenu;return 'slots '+m.slots.size()+' first '+m.slots.get(0).getItem().getCount()+' '+(mc.screen == null ? 'none' : ''+mc.screen.getClass().getName());})()
 shot fabric1182-use-e-chest-screen
 close
 close
@@ -67,8 +67,10 @@ cmd /fill -8 149 -8 8 156 8 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 20
 wait 10
 # Mythic Mounts
-cmd /summon mythicmounts:griffon -2.5 149 5.5 {NoAI:1b,Rotation:[180f,0f]}
-cmd /summon mythicmounts:direwolf 2.5 149 4.5 {NoAI:1b,Rotation:[180f,0f]}
+# no NBT in the summon: with any the game leaves out finalizeSpawn, which picks the texture variant
+cmd /summon mythicmounts:griffon -2.5 149 5.5
+cmd /summon mythicmounts:direwolf 2.5 149 4.5
+cmd /execute as @e[type=!player] run data merge entity @s {NoAI:1b,Rotation:[180f,0f]}
 cmd /tp @s 0.5 149 -0.5 0 10
 wait 60
 shot fabric1182-use-e-mounts
