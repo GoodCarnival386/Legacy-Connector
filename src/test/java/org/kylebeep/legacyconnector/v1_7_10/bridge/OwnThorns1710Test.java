@@ -19,12 +19,14 @@ import legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityZombie;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.util.DamageSource;
 import org.kylebeep.legacyconnector.core.EnchantmentCalls;
+import org.kylebeep.legacyconnector.core.data.TestComponents;
 
 /** The enchantments of the game that mods extend, and thorns when a mod's own attack code asks for them. */
 class OwnThorns1710Test {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
+        TestComponents.bindLegacyMeta();
     }
 
     public static class Mob extends EntityZombie {
