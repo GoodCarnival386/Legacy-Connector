@@ -1796,6 +1796,7 @@ public final class InjectionRepair {
             if (insn instanceof org.objectweb.asm.tree.VarInsnNode v) v.var--;
             else if (insn instanceof org.objectweb.asm.tree.IincInsnNode v) v.var--;
         }
+        FrameLocals.drop(handler, 0, 1);
         if (handler.localVariables != null) {
             handler.localVariables.removeIf(lv -> lv.index == 0);
             for (var lv : handler.localVariables) lv.index--;
@@ -3327,6 +3328,7 @@ public final class InjectionRepair {
             for (var lv : handler.localVariables) if (lv.index >= range[1]) lv.index -= width;
         }
         Type[] args = Type.getArgumentTypes(handler.desc);
+        FrameLocals.drop(handler, ((handler.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1) + from, args.length - from);
         if (handler.parameters != null && handler.parameters.size() > from) handler.parameters.subList(from, handler.parameters.size()).clear();
         String newDesc = Type.getMethodDescriptor(Type.getReturnType(handler.desc), Arrays.copyOf(args, from));
         handler.signature = SugarSignature.carry(handler.signature, handler.desc, newDesc);

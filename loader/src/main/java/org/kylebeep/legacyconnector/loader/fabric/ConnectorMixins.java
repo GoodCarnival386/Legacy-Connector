@@ -166,9 +166,21 @@ final class ConnectorMixins {
             if (m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> FabricNames.mixinAnnotation(a.desc)) && nameParameters(node, m)) removed[0]++;
         }
         if (removed[0] == 0) return data;
-        ClassWriter w = new ClassWriter(0);
-        node.accept(w);
-        return w.toByteArray();
+        return written(node, data, notes);
+    }
+
+    /** The changed class, read back as Connector reads it: one that cannot be read would stop the start, so the class stays as it was and says so. */
+    private static byte[] written(ClassNode node, byte[] before, List<String> notes) {
+        try {
+            ClassWriter w = new ClassWriter(0);
+            node.accept(w);
+            byte[] out = w.toByteArray();
+            new ClassReader(out).accept(new ClassNode(), ClassReader.EXPAND_FRAMES);
+            return out;
+        } catch (RuntimeException e) {
+            notes.add("Mixin " + node.name + ": left as it was, the changed class cannot be read back (a defect of the layer, please report it): " + e);
+            return before;
+        }
     }
 
     /**
@@ -393,9 +405,7 @@ final class ConnectorMixins {
             m.invisibleParameterAnnotations = null;
         }
         if (!changed) return data;
-        ClassWriter w = new ClassWriter(0);
-        node.accept(w);
-        return w.toByteArray();
+        return written(node, data, notes);
     }
 
     private static boolean client(String owner) {

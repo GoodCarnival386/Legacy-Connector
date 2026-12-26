@@ -573,27 +573,47 @@ public final class TargetRemap {
         int width = args[p].getSize();
         int used = isStatic ? 0 : 1;
         for (Type a : args) used += a.getSize();
-        for (org.objectweb.asm.tree.AbstractInsnNode in = handler.instructions.getFirst(); in != null; in = in.getNext()) {
-            if (in instanceof VarInsnNode v) used = Math.max(used, v.var + (v.getOpcode() == Opcodes.LLOAD || v.getOpcode() == Opcodes.DLOAD
-                    || v.getOpcode() == Opcodes.LSTORE || v.getOpcode() == Opcodes.DSTORE ? 2 : 1));
-            else if (in instanceof org.objectweb.asm.tree.IincInsnNode i) used = Math.max(used, i.var + 1);
-        }
-        // the parameter's slot, freed by the move, goes after the last variable: the body's variables end at max - width after it
-        int fresh = Math.max(handler.maxLocals, used) - width;
+        int dot = helper.lastIndexOf('.');
+        String cls = helper.substring(0, dot);
+        if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
+        MethodInsnNode call = new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), "()" + args[p].getDescriptor(), false);
+        int fresh = -1;
+        java.util.function.IntUnaryOperator move;
         final int s0 = slot;
-        java.util.function.IntUnaryOperator move = v -> v == s0 ? fresh : v > s0 ? v - width : v;
+        if (FrameLocals.hasFrames(handler)) {
+            // a variable set on entry would be missing from the body's frames: the helper is called where the parameter was read instead
+            for (org.objectweb.asm.tree.AbstractInsnNode in : handler.instructions) {
+                if (in instanceof VarInsnNode v && v.var == s0 && v.getOpcode() >= Opcodes.ISTORE
+                        || in instanceof org.objectweb.asm.tree.IincInsnNode i && i.var == s0) return false;
+            }
+            for (org.objectweb.asm.tree.AbstractInsnNode in : handler.instructions.toArray()) {
+                if (in instanceof VarInsnNode v && v.var == s0) handler.instructions.set(v, call.clone(null));
+            }
+            move = v -> v > s0 ? v - width : v;
+            FrameLocals.drop(handler, (isStatic ? 0 : 1) + p, 1);
+            if (handler.localVariables != null) handler.localVariables.removeIf(l -> l.index == s0);
+        } else {
+            for (org.objectweb.asm.tree.AbstractInsnNode in = handler.instructions.getFirst(); in != null; in = in.getNext()) {
+                if (in instanceof VarInsnNode v) used = Math.max(used, v.var + (v.getOpcode() == Opcodes.LLOAD || v.getOpcode() == Opcodes.DLOAD
+                        || v.getOpcode() == Opcodes.LSTORE || v.getOpcode() == Opcodes.DSTORE ? 2 : 1));
+                else if (in instanceof org.objectweb.asm.tree.IincInsnNode i) used = Math.max(used, i.var + 1);
+            }
+            // the parameter's slot, freed by the move, goes after the last variable: the body's variables end at max - width after it
+            fresh = Math.max(handler.maxLocals, used) - width;
+            final int to = fresh;
+            move = v -> v == s0 ? to : v > s0 ? v - width : v;
+        }
         for (org.objectweb.asm.tree.AbstractInsnNode in = handler.instructions.getFirst(); in != null; in = in.getNext()) {
             if (in instanceof VarInsnNode v) v.var = move.applyAsInt(v.var);
             else if (in instanceof org.objectweb.asm.tree.IincInsnNode i) i.var = move.applyAsInt(i.var);
         }
         if (handler.localVariables != null) for (org.objectweb.asm.tree.LocalVariableNode l : handler.localVariables) l.index = move.applyAsInt(l.index);
-        InsnList head = new InsnList();
-        int dot = helper.lastIndexOf('.');
-        String cls = helper.substring(0, dot);
-        if (!cls.contains("/")) cls = HELPER_PACKAGE + cls;
-        head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, cls, helper.substring(dot + 1), "()" + args[p].getDescriptor(), false));
-        head.add(new VarInsnNode(args[p].getOpcode(Opcodes.ISTORE), fresh));
-        handler.instructions.insert(head);
+        if (fresh >= 0) {
+            InsnList head = new InsnList();
+            head.add(call);
+            head.add(new VarInsnNode(args[p].getOpcode(Opcodes.ISTORE), fresh));
+            handler.instructions.insert(head);
+        }
         List<Type> rest = new ArrayList<>(List.of(args));
         rest.remove(p);
         String fewer = Type.getMethodDescriptor(Type.getReturnType(handler.desc), rest.toArray(new Type[0]));
@@ -604,8 +624,12 @@ public final class TargetRemap {
         handler.visibleParameterAnnotations = without(handler.visibleParameterAnnotations, p, args.length);
         handler.invisibleAnnotableParameterCount = 0;
         handler.visibleAnnotableParameterCount = 0;
-        handler.maxStack = Math.max(handler.maxStack, width);
-        if (handler.maxLocals > 0) handler.maxLocals = Math.max(handler.maxLocals, fresh + width);
+        if (fresh >= 0) {
+            handler.maxStack = Math.max(handler.maxStack, width);
+            if (handler.maxLocals > 0) handler.maxLocals = Math.max(handler.maxLocals, fresh + width);
+        } else {
+            handler.maxStack += width; // the calls stand where one slot was loaded
+        }
         return true;
     }
 
