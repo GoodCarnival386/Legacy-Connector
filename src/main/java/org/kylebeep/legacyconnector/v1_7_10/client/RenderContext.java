@@ -120,6 +120,10 @@ public final class RenderContext {
         int lineBufferProgram;
         /** glLineWidth as the mod last set it, 0 if it set none. */
         float lineWidth;
+        /** GL_LINE_STIPPLE with glLineStipple's factor and pattern, and the fragments counted along the running line (see LineStrip.stipple). */
+        boolean lineStipple;
+        int stippleFactor = 1, stipplePattern = 0xFFFF;
+        final int[] stippleCount = new int[1];
         /** glPointSize, in window pixels (GL_POINTS draw as squares that wide, see LegacyVertices.Points). */
         float pointSize = 1.0F;
         final Deque<Frame> frames = new ArrayDeque<>();
@@ -1592,6 +1596,24 @@ public final class RenderContext {
     }
 
     /** What GL answers for GL_LINE_WIDTH: the width the mod set last, 1 where it set none. */
+    /** {@code glEnable(GL_LINE_STIPPLE)}: the dots are window pixels, so a display list that switches it on is not baked. */
+    public static void setLineStipple(boolean on) {
+        State s = st();
+        if (on) s.gl.changes++;
+        s.lineStipple = on;
+    }
+
+    /** {@code glLineStipple}: GL keeps the factor within 1 to 256 and 16 bits of the pattern. */
+    public static void setLineStipple(int factor, int pattern) {
+        State s = st();
+        s.stippleFactor = Math.max(1, Math.min(256, factor));
+        s.stipplePattern = pattern & 0xFFFF;
+    }
+
+    public static boolean lineStipple() {
+        return st().lineStipple;
+    }
+
     public static float lineWidth() {
         float width = st().lineWidth;
         return width <= 0.0F ? 1.0F : width;
@@ -1764,6 +1786,32 @@ public final class RenderContext {
         };
     }
 
+    /**
+     * What {@code glGet} answers for state legacy code set here, NaN for state this layer does not hold. A renderer reads the value, sets its own and
+     * writes the old one back: answered with 0, the alpha function was no function when it came back and the renderer's own test stayed on for
+     * everything after it. Blend and depth state exist in the real context too, but the render types change it there as they draw; that context is
+     * asked outside a legacy frame only.
+     */
+    public static float tracked(int pname) {
+        State s = st();
+        switch (pname) {
+            case 0x0BC1: return s.alphaFunc; // GL_ALPHA_TEST_FUNC
+            case 0x0BC2: return s.alphaRef; // GL_ALPHA_TEST_REF
+            case 0x0B54: return s.flat ? 0x1D00 : 0x1D01; // GL_SHADE_MODEL
+            case 0x0BA0: return s.matrixMode; // GL_MATRIX_MODE
+            case LegacyFog.GL_FOG_START, LegacyFog.GL_FOG_END, LegacyFog.GL_FOG_DENSITY, LegacyFog.GL_FOG_MODE: return LegacyFog.current(pname);
+            default:
+        }
+        if (s.frames.isEmpty()) return Float.NaN;
+        return switch (pname) {
+            case 0x0BE2 -> s.blend ? 1 : 0; // GL_BLEND
+            case 0x0B71 -> s.legacyDepthTest ? 1 : 0; // GL_DEPTH_TEST
+            case 0x0B72 -> s.depthWrite ? 1 : 0; // GL_DEPTH_WRITEMASK
+            case 0x0B74 -> s.depthFunc; // GL_DEPTH_FUNC
+            default -> Float.NaN;
+        };
+    }
+
     /** Light set through OpenGlHelper.setLightmapTextureCoords / Tessellator.setBrightness (-1 = context light). */
     public static void setForcedLight(int packed) {
         st().forcedLight = packed;
@@ -1794,15 +1842,21 @@ public final class RenderContext {
         return s.colorWrite == 0 && s.depthWrite && s.depthTest && gui(s) != null;
     }
 
-    // The dedicated shader implements the common 1.12 GL_GREATER, 0.1 alpha test.
-    // Other comparisons still use the old untextured fallback until they have a matching shader.
+    // The dedicated shader implements the usual GL_GREATER, 0.1 alpha test; any other comparison is drawn by LegacyFixedFunction.
     private static boolean texturedDepthMask(State s) {
-        return LegacyDepthMaskShader.available() && depthOnlyMask(s) && s.texture2d && s.alphaTest && s.alphaFunc == 516
-                && Math.abs(s.alphaRef - 0.1f) < 0.00001f;
+        return LegacyDepthMaskShader.available() && depthOnlyMask(s) && s.texture2d && s.alphaTest && s.alphaFunc != 519;
     }
 
     public static void setFog(boolean enabled) {
         st().fog = enabled;
+    }
+
+    public static boolean rescaleNormal() {
+        return st().rescaleNormal;
+    }
+
+    public static boolean mcc$texGenEnabled(int coord) {
+        return st().texGenOn[coord];
     }
 
     public static void setAlphaTest(boolean enabled) {
@@ -1826,8 +1880,8 @@ public final class RenderContext {
     private static VertexConsumer geometryBuffer(State s) {
         s.carriesMasks = false;
         boolean gui = gui(s) != null;
-        if (depthOnlyMask(s)) return buffers(s).getBuffer(stated(s, texturedDepthMask(s)
-                ? LegacyRenderTypes.guiDepthMask(s.texture) : RenderType.debugQuads()));
+        if (depthOnlyMask(s)) return buffers(s).getBuffer(texturedDepthMask(s)
+                ? stated(s, LegacyRenderTypes.guiDepthMask(s.texture), LegacyFixedFunction.Kind.LIT) : stated(s, RenderType.debugQuads()));
         ResourceLocation texture = s.texture;
         MultiBufferSource buffers = orderedBuffers(s);
         if (SKY_DEBUG) {
@@ -1898,14 +1952,14 @@ public final class RenderContext {
         Frame f = s.frames.peek();
         int kind = f == null ? KIND_WORLD : f.kind;
         if (kind == KIND_SKY) {
-            return buffers.getBuffer(stated(s, s.texture2d ? LegacyRenderTypes.skyTextured(texture, s.blend) : LegacyRenderTypes.skyUntextured()));
+            return buffers.getBuffer(s.texture2d ? packStated(s, LegacyRenderTypes.skyTextured(texture, s.blend)) : stated(s, LegacyRenderTypes.skyUntextured()));
         }
         if (s.texture2d && s.additive && s.blend) {
             boolean alphaWeighted = s.blend && s.additiveAlpha;
             // as the normal choice: GL_SRC_ALPHA, GL_ONE keeps the legacy depth test, GL_ONE, GL_ONE (the eyes type) always tests
-            return buffers.getBuffer(stated(s, LegacyRenderTypes.glow(texture, alphaWeighted, !alphaWeighted || s.depthTest)));
+            return buffers.getBuffer(packStated(s, LegacyRenderTypes.glow(texture, alphaWeighted, !alphaWeighted || s.depthTest)));
         }
-        if (kind == KIND_PARTICLES && s.texture2d && s.depthTest) return buffers.getBuffer(stated(s, LegacyRenderTypes.particle(texture, s.blend)));
+        if (kind == KIND_PARTICLES && s.texture2d && s.depthTest) return buffers.getBuffer(packStated(s, LegacyRenderTypes.particle(texture, s.blend)));
         return null;
     }
 
@@ -2095,10 +2149,24 @@ public final class RenderContext {
      * programs"), with the legacy alpha test the program's output still went through; else the type itself.
      */
     private static RenderType programmed(State s, RenderType type) {
-        // GL_GREATER, and GL_GEQUAL (the same to within one step); other functions are rare in mods and drawn as off
-        RenderType wrapped = org.kylebeep.legacyconnector.core.glsl.LegacyProgramTypes.wrap(type, s.alphaTest && (s.alphaFunc == 516 || s.alphaFunc == 518) ? s.alphaRef : -1.0F);
+        RenderType wrapped = org.kylebeep.legacyconnector.core.glsl.LegacyProgramTypes.wrap(type, programAlphaRef(s.alphaTest, s.alphaFunc, s.alphaRef));
         if (wrapped != type) s.carriesMasks = false; // the program's uniforms are read when the batch is drawn
         return wrapped;
+    }
+
+    /**
+     * The reference below or at which a mod's own program drops a fragment, negative for no test. GL_GEQUAL r is GL_GREATER of half an alpha step
+     * less, so GL_GEQUAL 0 passes everything; the functions that keep the faint fragments (GL_LESS, GL_EQUAL...) have no form there: drawn as off.
+     */
+    static float programAlphaRef(boolean test, int func, float ref) {
+        if (!test) return -1.0F;
+        return func == 516 ? ref : func == 518 ? ref - 0.5F / 255.0F : -1.0F;
+    }
+
+    /** {@link #stated(State, RenderType)} for a type a shader pack draws with a program of its own: with the legacy alpha test. */
+    private static RenderType packStated(State s, RenderType base) {
+        RenderType type = statedState(s, base, true), programmed = programmed(s, type);
+        return programmed != type ? programmed : LegacyFixedFunction.packAlpha(type, s.alphaTest, s.alphaFunc, s.alphaRef);
     }
 
     /**
@@ -2480,6 +2548,9 @@ public final class RenderContext {
             s.tintOverlay = -1;
         }
         s.lineWidth = 0;
+        s.lineStipple = false;
+        s.stippleFactor = 1;
+        s.stipplePattern = 0xFFFF;
         s.legacyDepthTest = true;
         s.alphaTest = true;
         s.alphaFunc = 516;
@@ -2525,7 +2596,8 @@ public final class RenderContext {
     private record Attribs(int mask, boolean texture2d, boolean blend, int blendSrc, int blendDst, boolean legacyDepthTest,
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
             int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat,
-            boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes, float lineWidth) {}
+            boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes, float lineWidth,
+            boolean lineStipple, int stippleFactor, int stipplePattern) {}
 
     private static final int GL_CURRENT_BIT = 0x1, GL_LINE_BIT = 0x4, GL_POLYGON_BIT = 0x8, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
             GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000, GL_SCISSOR_BIT = 0x80000, GL_VIEWPORT_BIT = 0x800, GL_TRANSFORM_BIT = 0x1000;
@@ -2543,7 +2615,8 @@ public final class RenderContext {
                 gl && (mask & GL_SCISSOR_BIT) != 0 ? scissorBox() : null,
                 gl && (mask & GL_VIEWPORT_BIT) != 0 ? viewport() : null,
                 // user clip planes: their enables are GL_ENABLE_BIT and GL_TRANSFORM_BIT state, the planes GL_TRANSFORM_BIT state
-                s.clipMask, (mask & GL_TRANSFORM_BIT) != 0 ? copyPlanes(s.clipPlanes) : null, s.lineWidth));
+                s.clipMask, (mask & GL_TRANSFORM_BIT) != 0 ? copyPlanes(s.clipPlanes) : null, s.lineWidth,
+                s.lineStipple, s.stippleFactor, s.stipplePattern));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -2601,6 +2674,11 @@ public final class RenderContext {
         }
         if ((m & GL_LIGHTING_BIT) != 0) st.flat = s.flat(); // glShadeModel
         if ((m & GL_LINE_BIT) != 0) st.lineWidth = s.lineWidth();
+        if ((m & (GL_ENABLE_BIT | GL_LINE_BIT)) != 0) st.lineStipple = s.lineStipple();
+        if ((m & GL_LINE_BIT) != 0) {
+            st.stippleFactor = s.stippleFactor();
+            st.stipplePattern = s.stipplePattern();
+        }
         if ((m & (GL_ENABLE_BIT | GL_TRANSFORM_BIT)) != 0) {
             boolean changed = st.clipMask != s.clipMask();
             if (s.clipPlanes() != null) {
@@ -2783,13 +2861,14 @@ public final class RenderContext {
         if (s.armorLayering && s.blend && s.a < 0.99F) {
             return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.armorTranslucent(texture), cullable), LegacyFixedFunction.Kind.LIT));
         }
-        if (s.armorLayering) return buffers.getBuffer(programmed(s, RenderType.armorCutoutNoCull(texture)));
+        if (s.armorLayering) return buffers.getBuffer(fixed(s, RenderType.armorCutoutNoCull(texture), LegacyFixedFunction.Kind.ARMOR));
         // blended models keep their blending, as raw geometry does: Thaumcraft's infusion matrix draws its glowing runes as
         // a second additive cube over the stone one, which drew opaque
         if (s.blend && (!s.texture2d || gui(s) == null)) {
             if (s.additive && IrisState.overridingShaders()) {
                 if (IrisState.compatShadowPass()) return DISCARD;
-                return buffers.getBuffer(programmed(s, statedState(s, LegacyRenderTypes.glow(texture, s.additiveAlpha, !s.additiveAlpha || s.depthTest), false)));
+                RenderType glow = statedState(s, LegacyRenderTypes.glow(texture, s.additiveAlpha, !s.additiveAlpha || s.depthTest), false), own = programmed(s, glow);
+                return buffers.getBuffer(own != glow ? own : LegacyFixedFunction.packAlpha(glow, s.alphaTest, s.alphaFunc, s.alphaRef));
             }
             if (s.additiveAlpha) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveAlpha(texture, s.depthTest), cullable), LegacyFixedFunction.Kind.EYES));
             if (s.additive) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveCutout(texture), cullable), LegacyFixedFunction.Kind.LIT));
@@ -2876,7 +2955,7 @@ public final class RenderContext {
         State s = st();
         Frame f = s.frames.peek();
         int no = f == null ? 1 : f.gui != null ? 2 : f.buffers == null ? 3 : s.capture != null ? 4 : s.projection != null ? 5
-                : s.textureMatrix != null ? 6 : s.texGenMask != 0 ? 7 : s.bounds != null ? 8 : s.matrixMode != GL_MODELVIEW ? 9
+                : s.textureMatrix != null ? 6 : s.texGenMask != 0 || s.lineStipple ? 7 : s.bounds != null ? 8 : s.matrixMode != GL_MODELVIEW ? 9
                 : s.activeUnit != 0 ? 10 : s.immediate.isDrawing() ? 11 : !s.itemBrightness.isEmpty() || s.slotLight != null ? 12 : s.frames.size() > 4 ? 13
                 : IrisState.compatShadowPass() ? 14 : 0;
         if (no != 0) {

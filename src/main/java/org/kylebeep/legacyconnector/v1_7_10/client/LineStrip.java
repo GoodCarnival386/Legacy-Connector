@@ -29,7 +29,12 @@ final class LineStrip {
 
     /** The camera of the running draw, or null where a line is not drawn as it is (a chunk being built) or the line pipeline draws it. */
     static LineStrip current(RenderContext.State st) {
-        if (st.capture != null || !st.texture2d && RenderContext.gui(st) == null) return null;
+        return !st.texture2d && RenderContext.gui(st) == null ? null : camera(st);
+    }
+
+    /** The camera of the running draw, or null where there is none. */
+    static LineStrip camera(RenderContext.State st) {
+        if (st.capture != null) return null;
         Matrix4f modelView = new Matrix4f(), projection = new Matrix4f();
         if (!RenderContext.legacyViewMatrices(modelView, projection) || Math.abs(modelView.determinant()) < 1.0E-20F) return null;
         var game = net.minecraft.client.Minecraft.getInstance();
@@ -70,6 +75,49 @@ final class LineStrip {
         float px = -dy / length * width, py = dx / length * width;
         Vector3f sa = side(px, py, wa), sb = side(px, py, wb);
         return new double[][] {moved(a, sa, 1), moved(a, sa, -1), moved(b, sb, -1), moved(b, sb, 1)};
+    }
+
+    /**
+     * The parts of a line that GL's stipple drew ({@code glLineStipple}): a fragment counter {@code counter[0]} runs along the line, one per window
+     * pixel of its longer axis, and a fragment is drawn when bit {@code counter / factor % 16} of the pattern is set. The parts are cut at window
+     * distances and put back on the segment with its perspective. {@code out} gets the two ends of every part.
+     */
+    void stipple(double[] a, double[] b, int factor, int pattern, int[] counter, java.util.function.BiConsumer<double[], double[]> out) {
+        Vector4f ea = eye(a), eb = eye(b);
+        float wa = w(ea), wb = w(eb);
+        if (wa < NEAR && wb < NEAR) return;
+        if (wa < NEAR) {
+            a = between(a, b, (NEAR - wa) / (wb - wa));
+            ea = eye(a);
+            wa = NEAR;
+        } else if (wb < NEAR) {
+            b = between(b, a, (NEAR - wb) / (wa - wb));
+            eb = eye(b);
+            wb = NEAR;
+        }
+        Vector4f ca = projection.transform(new Vector4f(ea)), cb = projection.transform(new Vector4f(eb));
+        float dx = (cb.x / wb - ca.x / wa) * windowWidth * 0.5F, dy = (cb.y / wb - ca.y / wa) * windowHeight * 0.5F;
+        float length = Math.max(Math.abs(dx), Math.abs(dy));
+        if (!(length < MAX_STIPPLED)) { // longer than any window: most of it is outside, and its dots could not be told apart
+            out.accept(a, b);
+            return;
+        }
+        int n = Math.round(length), from = counter[0];
+        counter[0] = from + n;
+        for (int i = 0; i < n; ) {
+            int run = i;
+            boolean on = (pattern >> ((from + i) / factor & 15) & 1) != 0;
+            while (i < n && ((pattern >> ((from + i) / factor & 15) & 1) != 0) == on) i++;
+            if (on) out.accept(run == 0 ? a : along(a, b, (float) run / n, wa, wb), i == n ? b : along(a, b, (float) i / n, wa, wb));
+        }
+    }
+
+    private static final float MAX_STIPPLED = 16384.0F;
+
+    /** The vertex a window share {@code t} of the way from {@code a} to {@code b}; its colour is the nearer end's. */
+    private static double[] along(double[] a, double[] b, float t, float wa, float wb) {
+        float u = t * wa / ((1.0F - t) * wb + t * wa);
+        return u < 0.5F ? between(a, b, u) : between(b, a, 1.0F - u);
     }
 
     private Vector4f eye(double[] v) {

@@ -106,7 +106,7 @@ public final class GL11 {
 
     public static void glBlendFunc(int src, int dst) {if(RendererContextB173.active())RendererContextB173.blendFunc(src,dst);}
 
-    public static void glAlphaFunc(int func, float ref) {}
+    public static void glAlphaFunc(int func, float ref) {if(RendererContextB173.active())RendererContextB173.alphaFunc(func,ref);}
 
     /** Colour channel writes; renderers that mask colour to draw only depth (a glow's outline) draw normally. */
     public static void glColorMask(boolean red, boolean green, boolean blue, boolean alpha) {}

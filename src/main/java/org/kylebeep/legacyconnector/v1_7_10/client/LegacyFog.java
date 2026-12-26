@@ -56,7 +56,8 @@ public final class LegacyFog {
     /** The fog legacy code set for its own world geometry, or null when it set none (the frame's fog applies). */
     public static WorldFog worldFog() {
         float[] c = worldColor;
-        if (c == null && worldMode < 0 && Float.isNaN(worldStart) && Float.isNaN(worldEnd) && Float.isNaN(worldDensity)) return null;
+        // the density counts in the exponential modes only, and a linear fog of the frame's own range is the frame's fog
+        if (c == null && worldMode != GL_EXP && worldMode != GL_EXP2 && Float.isNaN(worldStart) && Float.isNaN(worldEnd)) return null;
         int mode = worldMode == GL_EXP ? 4 : worldMode == GL_EXP2 ? 5 : 3;
         return new WorldFog(mode, c == null ? Float.NaN : q(c[0]), c == null ? Float.NaN : q(c[1]), c == null ? Float.NaN : q(c[2]),
                 Float.isNaN(worldStart) ? Float.NaN : Math.round(worldStart * 4.0F) / 4.0F,
@@ -76,7 +77,8 @@ public final class LegacyFog {
                 || !com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return;
         int p = params.position();
         skyColor = new float[] {params.get(p), params.get(p + 1), params.get(p + 2), params.get(p + 3)};
-        worldColor = skyColor;
+        float[] frame = com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor();
+        worldColor = skyColor[0] == frame[0] && skyColor[1] == frame[1] && skyColor[2] == frame[2] ? null : skyColor;
     }
 
     /** The fog a sky renderer set during this pass, or null when it set none (the frame's fog applies). Quantized: one render type per look. */
@@ -113,13 +115,45 @@ public final class LegacyFog {
         capturing = false;
     }
 
+    /** What {@code glGet} answers for a fog parameter: the legacy code's own, else the frame's (linear, as the old game's world fog; GL's density of 1). */
+    static float current(int pname) {
+        float own = switch (pname) {
+            case GL_FOG_START -> capturing ? start : worldStart;
+            case GL_FOG_END -> capturing ? end : worldEnd;
+            case GL_FOG_DENSITY -> capturing ? density : worldDensity;
+            default -> (capturing ? mode : worldMode) < 0 ? Float.NaN : capturing ? mode : worldMode;
+        };
+        if (!Float.isNaN(own)) return own;
+        boolean frame = com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread(); // a chunk being built elsewhere: GL's own defaults
+        return switch (pname) {
+            case GL_FOG_START -> frame ? com.mojang.blaze3d.systems.RenderSystem.getShaderFogStart() : 0.0F;
+            case GL_FOG_END -> frame ? com.mojang.blaze3d.systems.RenderSystem.getShaderFogEnd() : 1.0F;
+            case GL_FOG_DENSITY -> 1.0F;
+            default -> 0x2601; // GL_LINEAR
+        };
+    }
+
+    /** {@code glGetFloat(GL_FOG_COLOR, buffer)}. */
+    public static void currentColor(java.nio.FloatBuffer params) {
+        if (worldColor == null && !com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return;
+        float[] c = worldColor != null ? worldColor : com.mojang.blaze3d.systems.RenderSystem.getShaderFogColor();
+        for (int i = 0; i < 4 && i < params.remaining(); i++) params.put(params.position() + i, c[i]);
+    }
+
     /** Called by the GL11 emulation for {@code glFogf} and {@code glFogi}. */
     public static void fog(int pname, float value) {
         if (!com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return;
         if (!capturing) {
             switch (pname) {
-                case GL_FOG_START -> skyStart = worldStart = value;
-                case GL_FOG_END -> skyEnd = worldEnd = value;
+                // the frame's own value put back (read with glGet before): the frame's fog again
+                case GL_FOG_START -> {
+                    skyStart = value;
+                    worldStart = value == com.mojang.blaze3d.systems.RenderSystem.getShaderFogStart() ? Float.NaN : value;
+                }
+                case GL_FOG_END -> {
+                    skyEnd = value;
+                    worldEnd = value == com.mojang.blaze3d.systems.RenderSystem.getShaderFogEnd() ? Float.NaN : value;
+                }
                 case GL_FOG_DENSITY -> skyDensity = worldDensity = value;
                 case GL_FOG_MODE -> skyMode = worldMode = (int) value;
                 default -> {
