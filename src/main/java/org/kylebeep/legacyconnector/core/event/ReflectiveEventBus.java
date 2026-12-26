@@ -530,6 +530,14 @@ public final class ReflectiveEventBus {
      * the lock that mod's world generators hold too. 1.7.10 and 1.12.2 posted chunk load/populate events and ran world generators on the one
      * server thread, so mods keep plain (unsynchronised) sets and fields shared between them; here generation runs on workers.
      */
+    public static void withModLocks(boolean clientSide, Runnable posts) {
+        // the old client had a thread of its own and never waited for the server's: held up behind a mod's world generator the picture stood still
+        // for up to five seconds (#151)
+        if (clientSide) posts.run();
+        else withModLocks(posts);
+    }
+
+    /** {@link #withModLocks(boolean, Runnable)} on the server's side. */
     public static void withModLocks(Runnable posts) {
         Boolean previous = MOD_LOCKED.get();
         MOD_LOCKED.set(Boolean.TRUE);

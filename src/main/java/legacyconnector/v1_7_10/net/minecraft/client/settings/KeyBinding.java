@@ -163,6 +163,7 @@ public class KeyBinding implements Comparable<KeyBinding> {
             modern = org.kylebeep.legacyconnector.core.input.MouseButtons.fromLegacyBinding(mcc$code) >= 0
                     ? new KeyMapping(uniqueName(description), com.mojang.blaze3d.platform.InputConstants.Type.MOUSE, mcc$code + 100, category)
                     : new KeyMapping(uniqueName(description), com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM, KeyCodes.toGlfw(mcc$code), category);
+            org.kylebeep.legacyconnector.core.input.OptionKeyNames.hosted(modern); // a native mod's key of the same name keeps its line in options.txt
         }
         return modern;
     }

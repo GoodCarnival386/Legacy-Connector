@@ -876,7 +876,7 @@
     "ClientLivingRenderHookMixin",
     "ClientMinecraftHookMixin",
     "ClientLegacyServicesMixin",
-    "ClientOptionsHookMixin",
+    "ClientOptionsHookMixin", "OptionsKeyNamesMixin", "RegisterKeyMappingsHostedMixin",
     "ClientSoundEngineHookMixin",
     "ClientBlockRenderWaterColorHookMixin",
     "ClientLightUpdatesHookMixin",
