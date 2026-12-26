@@ -27,6 +27,69 @@ public class PlayerInventory implements Inventory {
         return selectedSlot >= 0 && selectedSlot < 9 ? main[selectedSlot] : null;
     }
 
+    /** The slots as Beta saved them: main from 0, armor from 100. */
+    public legacyconnector.vb1_7_3.net.minecraft.nbt.NbtList writeNbt(legacyconnector.vb1_7_3.net.minecraft.nbt.NbtList list) {
+        mcc$write(list, main, 0);
+        mcc$write(list, armor, 100);
+        return list;
+    }
+
+    private static void mcc$write(legacyconnector.vb1_7_3.net.minecraft.nbt.NbtList list, ItemStack[] stacks, int from) {
+        for (int i = 0; i < stacks.length; i++) {
+            if (stacks[i] == null) continue;
+            var tag = new legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound();
+            tag.putByte("Slot", (byte) (from + i));
+            stacks[i].writeNbt(tag);
+            list.add(tag);
+        }
+    }
+
+    public void readNbt(legacyconnector.vb1_7_3.net.minecraft.nbt.NbtList list) {
+        java.util.Arrays.fill(main, null); // the arrays stay: the player's native inventory is read through them
+        java.util.Arrays.fill(armor, null);
+        for (int i = 0; i < list.size(); i++) {
+            var tag = (legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound) list.get(i);
+            int slot = tag.getByte("Slot") & 255;
+            ItemStack stack = new ItemStack(tag);
+            if (stack.getItem() == null) continue;
+            if (slot < main.length) main[slot] = stack;
+            if (slot >= 100 && slot < armor.length + 100) armor[slot - 100] = stack;
+        }
+    }
+
+    /** Beta's {@code dropAllItems}: thrown about, as when the player dies. */
+    public void dropInventory() {
+        for (ItemStack[] stacks : new ItemStack[][] {main, armor}) {
+            for (int i = 0; i < stacks.length; i++) {
+                if (stacks[i] == null) continue;
+                player.dropItem(stacks[i], true);
+                stacks[i] = null;
+            }
+        }
+    }
+
+    public int getAttackDamage(legacyconnector.vb1_7_3.net.minecraft.entity.Entity target) {
+        ItemStack held = getStack(selectedSlot);
+        return held == null ? 1 : held.getAttackDamage(target);
+    }
+
+    /** Beta's {@code canHarvestBlock}. */
+    public boolean isUsingEffectiveTool(legacyconnector.vb1_7_3.net.minecraft.block.Block block) {
+        if (block.material.isHandHarvestable()) return true;
+        ItemStack held = getStack(selectedSlot);
+        return held != null && held.isSuitableFor(block);
+    }
+
+    public void damageArmor(int amount) {
+        for (int i = 0; i < armor.length; i++) {
+            if (armor[i] == null || !(armor[i].getItem() instanceof legacyconnector.vb1_7_3.net.minecraft.item.ArmorItem)) continue;
+            armor[i].damage(amount, player);
+            if (armor[i].count != 0) continue;
+            armor[i].onRemoved(player);
+            armor[i] = null;
+        }
+    }
+
     /** MCP {@code consumeInventoryItem}: one item of that id less. */
     public boolean remove(int itemId) {
         for (int i = 0; i < main.length; i++) {
