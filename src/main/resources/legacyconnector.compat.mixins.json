@@ -37,7 +37,8 @@
     "PlayerAddedReachFabricMixin",
     "LivingEntityAddedStepHeightFabricMixin",
     "ReiFabricPluginsMixin",
-    "C2meOpenClBiomesMixin"
+    "C2meOpenClBiomesMixin",
+    "TerraBlenderRegionTypesMixin"
   ],
   "client": [
     "BetterQuestingStencilBootstrapMixin",

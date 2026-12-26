@@ -27,6 +27,27 @@ class NativeLibraries1201PolicyTest {
         assertFalse(NativeLibraries1201.table().get("geckolib").nativeOnly());
     }
 
+    /** AeroBlender's 1.21.1 build moved to another package: a mod of 1.20.1 finds none of its classes there, so the report must not suggest it (#768). */
+    @Test
+    void aBuildWithOtherClassesIsNotSuggested(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        assertTrue(NativeLibraries1201.table().get("aeroblender").otherApi());
+        assertFalse(NativeLibraries1201.table().get("terrablender").otherApi());
+        java.nio.file.Path mod = dir.resolve("addon.jar");
+        try (var z = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(mod))) {
+            entry(z, "META-INF/mods.toml", ("modLoader=\"javafml\"\n[[mods]]\nmodId=\"addon\"\n[[dependencies.addon]]\nmodId=\"aeroblender\"\nmandatory=true\n"
+                    + "[[dependencies.addon]]\nmodId=\"terrablender\"\nmandatory=true\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        LegacyJar jar = new LegacyJar(mod);
+        jar.version = LegacyVersion.V1_20_1;
+        LegacyModDecl decl = new LegacyModDecl();
+        decl.legacyId = "addon";
+        jar.mods.add(decl);
+        String note = NativeLibraries1201.dependencyNotes(java.util.List.of(jar), Set.of()).get(jar);
+        assertTrue(note.contains("MISSING dependency AeroBlender: install its 1.20.1 jar"), note);
+        assertTrue(note.contains("MISSING dependency TerraBlender: install the NeoForge 1.21.1 build"), note);
+        assertFalse(NativeLibraries1201.dependencyNotes(java.util.List.of(jar), Set.of("aeroblender", "terrablender")).get(jar).contains("AeroBlender is the installed"));
+    }
+
     @Test
     void everyRowHasNameAndUrl() {
         for (NativeLibraries1201.Library l : NativeLibraries1201.table().values()) {
