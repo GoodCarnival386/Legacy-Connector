@@ -795,6 +795,11 @@ public abstract class EntityLivingBase extends Entity {
         e.mcc$local_jumpMovementFactor = v;
     }
 
+    /** The speed in the air a host reads for its movement (legacy {@code jumpMovementFactor}). */
+    public final float mcc$airSpeed() {
+        return mcc$local_jumpMovementFactor;
+    }
+
     public static int mcc$get$recentlyHit(EntityLivingBase e) {
         var l = e.mcc$living();
         return l != null ? org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.lastHurtByPlayerTime(l) : 0;

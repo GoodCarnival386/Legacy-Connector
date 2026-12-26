@@ -579,6 +579,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
 
     private boolean inJump;
 
+    /** Airborne speed: the legacy entity's {@code jumpMovementFactor}, 0.02 unless the mod sets it (leapers, hoverers, ridden mounts). */
+    @Override
+    protected float getFlyingSpeed() {
+        EntityLivingBase l = living();
+        return l != null ? l.mcc$airSpeed() : super.getFlyingSpeed();
+    }
+
     /** Mobs sank in water four times as fast ({@link org.kylebeep.legacyconnector.core.LegacySwim#sunk}); in lava both games sink alike. */
     @Override
     public net.minecraft.world.phys.Vec3 getFluidFallingAdjustedMovement(double gravity, boolean falling, net.minecraft.world.phys.Vec3 motion) {

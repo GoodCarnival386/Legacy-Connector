@@ -253,6 +253,7 @@ public class EntityPig extends EntityAnimal {
         var rider = riders.isEmpty() ? null : riders.get(0);
         if (rider == null || !canBeSteered()) {
             mcc$set$stepHeight(this, 0.5F);
+            mcc$set$jumpMovementFactor(this, 0.02F);
             super.travel(strafe, vertical, forward);
             return;
         }
@@ -264,6 +265,7 @@ public class EntityPig extends EntityAnimal {
         mcc$set$renderYawOffset(this, mcc$get$rotationYaw(this));
         mcc$set$rotationYawHead(this, mcc$get$rotationYaw(this));
         mcc$set$stepHeight(this, 1.0F);
+        mcc$set$jumpMovementFactor(this, getAIMoveSpeed() * 0.1F);
         if (boosting) {
             int time = mcc$get$boostTime(this);
             mcc$set$boostTime(this, time + 1);
