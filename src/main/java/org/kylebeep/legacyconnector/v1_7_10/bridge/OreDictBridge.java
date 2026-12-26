@@ -69,7 +69,7 @@ public final class OreDictBridge {
         SPECIAL.put("egg", "c:eggs");
         SPECIAL.put("obsidian", "c:obsidians");
         SPECIAL.put("glowstone", "c:storage_blocks/glowstone");
-        SPECIAL.put("record", "minecraft:music_discs");
+        SPECIAL.put("record", "c:music_discs"); // 1.21 dropped minecraft:music_discs
         SPECIAL.put("craftingTableWood", "c:player_workstations/crafting_tables");
         // vanilla names the prefix rule cannot reach; from Retromod's forge-ore-dictionary.tsv (MIT), every tag checked in NeoForge 21.1 / vanilla 1.21.1
         SPECIAL.put("doorWood", "minecraft:wooden_doors");
