@@ -1,4 +1,4 @@
-# Let's Do NetherVinery on Vinery: the crimson fermentation barrel opens its screen, takes warped grape juice, and ferments a Ghastly Grenache.
+# Let's Do NetherVinery on Vinery: the fermentation barrel opens its screen, takes warped grape juice, and ferments a Ghastly Grenache.
 failures: all
 mods: 1.20.1 letsdo-nethervinery-forge-1.2.19
 mods: 1.20.1 letsdo-vinery-forge-1.4.41
@@ -11,9 +11,12 @@ cmd /fill -12 149 -12 12 158 12 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 15
 cmd /clear @s
 wait 20
-cmd /setblock 0 149 3 nethervinery:crimson_fermentation_barrel
+cmd /setblock 0 149 3 vinery:fermentation_barrel
 wait 10
-expect ^BLOCK nethervinery:crimson_fermentation_barrel$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var a='0 149 3'.split(' ');return 'BLOCK '+BR.BLOCK.getKey(p.serverLevel().getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(a[0]|0,a[1]|0,a[2]|0)).getBlock());}catch(e){return 'ERR '+e;}}})).get()
+expect ^BLOCK vinery:fermentation_barrel$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var a='0 149 3'.split(' ');return 'BLOCK '+BR.BLOCK.getKey(p.serverLevel().getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(a[0]|0,a[1]|0,a[2]|0)).getBlock());}catch(e){return 'ERR '+e;}}})).get()
+cmd /setblock 4 149 5 nethervinery:crimson_fermentation_barrel
+wait 10
+expect ^BLOCK nethervinery:crimson_fermentation_barrel$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var a='4 149 5'.split(' ');return 'BLOCK '+BR.BLOCK.getKey(p.serverLevel().getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(a[0]|0,a[1]|0,a[2]|0)).getBlock());}catch(e){return 'ERR '+e;}}})).get()
 cmd /setblock 2 149 4 nethervinery:crimson_wine_rack_big
 wait 10
 expect ^BLOCK nethervinery:crimson_wine_rack_big$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var a='2 149 4'.split(' ');return 'BLOCK '+BR.BLOCK.getKey(p.serverLevel().getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(a[0]|0,a[1]|0,a[2]|0)).getBlock());}catch(e){return 'ERR '+e;}}})).get()

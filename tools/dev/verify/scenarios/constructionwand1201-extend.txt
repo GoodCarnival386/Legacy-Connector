@@ -28,6 +28,7 @@ expect ^LAYER 6$ :: server.submit(new (Java.type('java.util.function.Supplier'))
 wait 10
 shot wand-layer
 look 0 -60
+expect ^CONF$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{Java.type('thetadev.constructionwand.basics.ConfigClient').SHIFTOPT_GUI.set(false);return 'CONF';}catch(e){return 'ERR '+e;}}})).get()
 expect ^SNEAK$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{mc.options.keyShift.setDown(true);return 'SNEAK';}catch(e){return 'ERR '+e;}}})).get()
 wait 10
 useitem
