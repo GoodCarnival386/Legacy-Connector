@@ -10,10 +10,17 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** A lazily baked model registry answers the missing model for a name it does not know; to a lookup during the bake that is no model. */
 class BakingLookup1122Test {
+    /** The names of models start the game's registries: asked without the list of mods they fail, and every later test of the run with them. */
+    @BeforeAll
+    static void boot() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+    }
+
     private static BakedModel model() {
         return (BakedModel) Proxy.newProxyInstance(BakedModel.class.getClassLoader(), new Class<?>[] {BakedModel.class},
                 (p, m, a) -> m.getName().equals("hashCode") ? System.identityHashCode(p) : m.getName().equals("equals") ? p == a[0] : null);
