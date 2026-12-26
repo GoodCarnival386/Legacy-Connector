@@ -62,6 +62,8 @@ public final class LegacyGeneratorStructures {
     static final int MADE_MIN_DEFAULT = 8;
     /** Solid blocks one run puts in above which a rare build is a landmark whatever it is made of (a giant tree). */
     static final int LANDMARK_MIN = 1500;
+    /** Solid blocks a structure class puts in at once above which one block that is not natural makes the run a structure. */
+    static final int LISTED_MIN = 100;
     private static final int BUILD_MIN = Flags.LOCATABLE_BUILD_MIN.getInt(BUILD_MIN_DEFAULT);
     private static final int MADE_MIN = Flags.LOCATABLE_MADE_MIN.getInt(MADE_MIN_DEFAULT);
     /** Runs before a generator's build share is judged, and the share above which it is no structure generator. */
@@ -74,6 +76,7 @@ public final class LegacyGeneratorStructures {
     private static final List<Predicate<BlockState>> NATURAL = new CopyOnWriteArrayList<>();
     private static final Map<Block, Boolean> NATURAL_CACHE = new ConcurrentHashMap<>();
     private static final AtomicInteger MARKS = new AtomicInteger();
+    private static final Map<ResourceLocation, AtomicInteger> RECORDED = new ConcurrentHashMap<>();
     private static volatile boolean announced;
 
     private LegacyGeneratorStructures() {}
@@ -92,6 +95,7 @@ public final class LegacyGeneratorStructures {
     private static final class Stats {
         final AtomicInteger calls = new AtomicInteger();
         final AtomicInteger marks = new AtomicInteger();
+        final AtomicInteger few = new AtomicInteger();
         volatile boolean off;
     }
 
@@ -286,9 +290,13 @@ public final class LegacyGeneratorStructures {
         return o;
     }
 
-    /** A run built a structure: enough blocks that are not natural, or so many solid blocks at once that the thing is a landmark. */
-    static boolean isStructure(int builds, int made, int solid) {
-        return builds >= BUILD_MIN && made >= MADE_MIN || solid >= LANDMARK_MIN;
+    /**
+     * A run built a structure: enough blocks that are not natural, or so many solid blocks at once that the thing is a landmark.
+     * {@code listed}: a structure class of the mod built it, so in a large build one block that is not natural is enough (a lair of
+     * the mod's own ice with a few spawn blocks in it); a tree or boulder with an odd block is smaller.
+     */
+    static boolean isStructure(int builds, int made, int solid, boolean listed) {
+        return builds >= BUILD_MIN && (made >= MADE_MIN || listed && made >= 1 && solid >= LISTED_MIN) || solid >= LANDMARK_MIN;
     }
 
     /** Ends an observation: records a start where the run built a structure. Never throws. */
@@ -305,7 +313,17 @@ public final class LegacyGeneratorStructures {
         try {
             Stats s = STATS.computeIfAbsent(o.structure, k -> new Stats());
             int calls = s.calls.incrementAndGet();
-            if (o.undone || !isStructure(o.builds, o.made, o.solid) || s.off) return;
+            if (o.undone || s.off) return;
+            boolean structure = isStructure(o.builds, o.made, o.solid, o.sub != null);
+            // what the rule for structure classes adds or turns down, so that a world's log says which classes it touches
+            if (o.sub != null && o.builds >= BUILD_MIN && o.made < MADE_MIN && o.solid < LANDMARK_MIN) {
+                int n = s.few.incrementAndGet();
+                if (Integer.bitCount(n) == 1) {
+                    LOG.info("Structure class {} built {} solid blocks, {} of them not natural: {} ({} such builds)", o.sub, o.solid, o.made,
+                            structure ? "recorded" : "not recorded", n);
+                }
+            }
+            if (!structure) return;
             int marks = s.marks.incrementAndGet();
             if (calls >= SHARE_MIN_CALLS && marks > calls * SHARE_MAX) {
                 s.off = true;
@@ -473,9 +491,10 @@ public final class LegacyGeneratorStructures {
 
     private static void log(ResourceLocation id, Observation o) {
         int n = MARKS.incrementAndGet();
-        if (n <= 5 || n % 500 == 0) {
-            LOG.info("Legacy structure {} recorded at {} {} {} ({} blocks; {} recorded so far)", id, (o.minX + o.maxX) >> 1, o.minY,
-                    (o.minZ + o.maxZ) >> 1, o.builds, n);
+        int ofIt = RECORDED.computeIfAbsent(id, k -> new AtomicInteger()).incrementAndGet();
+        if (n <= 5 || n % 500 == 0 || Integer.bitCount(ofIt) == 1) {
+            LOG.info("Legacy structure {} recorded at {} {} {} ({} blocks; {} recorded so far, {} of this one)", id, (o.minX + o.maxX) >> 1, o.minY,
+                    (o.minZ + o.maxZ) >> 1, o.builds, n, ofIt);
         }
     }
 

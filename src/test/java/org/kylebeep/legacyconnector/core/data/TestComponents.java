@@ -37,17 +37,14 @@ public final class TestComponents {
         bind(CompatComponents.FORGE_CAPS_1122, FORGE_CAPS_1122_STAND_IN);
     }
 
-    /** Binds {@link CompatComponents#TRADE_RULE} unless something bound it already, and registers it: trades are saved with it. */
+    /** Registers {@link CompatComponents#TRADE_RULE} unless it is: trades are saved with it. */
     public static synchronized void bindTradeRule() {
-        if (CompatComponents.TRADE_RULE.isBound()) return;
         var types = (net.minecraft.core.MappedRegistry<DataComponentType<?>>) net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE;
+        if (types.getKey(CompatComponents.TRADE_RULE) != null) return;
         types.unfreeze();
-        net.minecraft.core.Registry.register(types, CompatComponents.TRADE_RULE.getId(), TRADE_RULE_STAND_IN);
+        net.minecraft.core.Registry.register(types, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "trade_rule"), CompatComponents.TRADE_RULE);
         types.freeze();
-        bind(CompatComponents.TRADE_RULE, TRADE_RULE_STAND_IN);
     }
-
-    private static final DataComponentType<Integer> TRADE_RULE_STAND_IN = DataComponentType.<Integer>builder().persistent(Codec.INT).build();
 
     private static void bind(DeferredHolder<DataComponentType<?>, ?> holder, DataComponentType<?> type) {
         if (holder.isBound()) return;

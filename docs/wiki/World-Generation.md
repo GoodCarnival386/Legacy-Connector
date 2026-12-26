@@ -125,6 +125,9 @@ Biome registry ids are unchanged (`thaumcraft:magical_forest`, ...), so existing
 New chunks of worlds made with older versions use the new placement, so biome borders can show where old and new chunks meet.
 "Biome sample around spawn (mode): N of M points are legacy biomes {...}" in the server log samples the overworld source.
 
+**Limit:** a 1.12.2 mod's biome registered without the mod's id (`new ResourceLocation("mybiome")`, which is `minecraft:mybiome`) counts as one of the game's and does
+not generate. Entities, potions and enchantments named that way do exist ([Entities](Entities.md#names-without-the-mods-id)).
+
 ### Vanilla biomes a legacy mod changes
 
 Mods of 1.12.2 and older change a vanilla biome's climate by writing its fields (`BiomeGenBase.birchForest.temperature = 0F`,
@@ -183,7 +186,8 @@ modern feature:
   them. So the features above are only noted when the game places them; they run, in the same order, in the features step that decorates the last of the four chunks
   (the chunk and those in +x, +z and both). No chunk gets its light before that, so none is seen without them. What waits is saved with the chunk
   (`legacyconnector:late_population`). Such a run writes into the chunks the running step holds; a block for the one or two columns of chunks on the far side
-  waits for its chunk, like one past the region. The deep passes, `/place`, previews other mods draw (Distant Horizons) and dimensions a legacy mod generates
+  waits for its chunk, like one past the region; if that chunk was finished before this one had its features (land of an existing world), the block is dropped, as it was in the
+  chunk's own step. The deep passes, `/place`, previews other mods draw (Distant Horizons) and dimensions a legacy mod generates
   itself are not affected. Switch: `worldgen.latePopulation`.
 - **Structure files of 1.12.2 mods** (`assets/<mod>/structures/**.nbt`) also lie where the game looks for them today, `data/<mod>/structure/`, with their
   subfolders, so `/place template`, the structure block and tools that list a pack's structures find them. The game reads them with the mod's blocks in
@@ -192,6 +196,7 @@ modern feature:
   Not read: the upper halves of vanilla doors (their old state lies in the lower half) and formats of a 1.7.10 mod's own.
 - **Falling marker blocks** (1.7.10 to 1.12.2): a falling block stays where it is until its entity's first tick, which takes it, or ends the entity when
   another block stands there by then (`core/FallingStart`). Mods use such blocks as markers that place a structure or move themselves in the same update.
+  1.12.2's own `BlockFalling` takes the block at once instead, and ends the entity when legacy code writes to its place in the same update tick.
   One of a 1.7.10 mod comes down where the middle of its box is, as it did then, so it stacks on blocks a little lower than a whole one (soul sand).
 - Blocks a generator writes past the region (the chunk and its eight neighbours; legacy Minecraft generated any chunk a
   generator touched) are kept and placed when that chunk is loaded (`DeferredGenWrites`), in every dimension and both versions,

@@ -116,7 +116,8 @@ public final class Hosts1122 {
     public static synchronized Info register(EntityEntry entry) {
         if (entry == null || entry.getRegistryName() == null) return null;
         String ns = entry.getRegistryName().getNamespace();
-        if ("minecraft".equals(ns)) return null;
+        // a mod's own version of one of the game's mobs under the game's name: not hosted
+        if ("minecraft".equals(ns) && org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.isVanillaEntity(entry.getRegistryName().getPath())) return null;
         Class<?> cls = entry.getEntityClass();
         if (cls == null) return null;
         Info existing = BY_CLASS.get(cls);
@@ -128,7 +129,11 @@ public final class Hosts1122 {
         registerFallbacks();
         Kind kind = kindOf(cls);
         String path = entry.getRegistryName().getPath();
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Ids.modernModId(ns), Ids.normalizePath(path).replace('/', '_'));
+        String modernPath = Ids.normalizePath(path).replace('/', '_');
+        // (a namespace of its own stays as it is written: the language keys have it so)
+        if ("minecraft".equals(ns)) ns = org.kylebeep.legacyconnector.v1_12_2.bridge.GameNamed1122.owner(ns,
+                legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId());
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Ids.modernModId(ns), modernPath);
         if (BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
             id = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_" + Integer.toHexString(cls.getName().hashCode()));
         }
@@ -187,6 +192,12 @@ public final class Hosts1122 {
         if (info == null) {
             LOG.info("Registry override: entity {} replaces {} under {}; the first had no modern type, so it is registered as a new one",
                     rc == null ? "?" : rc.getName(), oc == null ? "?" : oc.getName(), replacement.getRegistryName());
+            register(replacement);
+            return;
+        }
+        if ("minecraft".equals(replacement.getRegistryName().getNamespace())) {
+            // two mods that name their mobs without their id: the later one has the name, the first keeps its type and goes on working
+            LOG.info("Entity {} is registered twice: the name is {} now, {} stays {}", replacement.getRegistryName(), rc == null ? "?" : rc.getName(), oc.getName(), info.id());
             register(replacement);
             return;
         }
@@ -588,11 +599,8 @@ public final class Hosts1122 {
 
     /** The hit boxes of a multi-part entity; a part the mod puts into the level as an entity of its own is left to it. */
     static java.util.List<org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Face> parts(legacyconnector.v1_12_2.net.minecraft.entity.Entity owner) {
-        legacyconnector.v1_12_2.net.minecraft.entity.Entity[] parts = owner.getParts();
-        if (parts == null || parts.length == 0) return java.util.List.of();
         java.util.List<org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Face> out = new java.util.ArrayList<>();
-        for (var part : parts) {
-            if (part == null || part == owner) continue;
+        for (var part : owner.mcc$boundParts()) {
             out.add(new org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Face() {
                 @Override
                 public Object legacy() {
@@ -618,6 +626,22 @@ public final class Hosts1122 {
                 @Override
                 public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
                     return part.attackEntityFrom(legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(source), amount);
+                }
+
+                @Override
+                public net.minecraft.world.InteractionResult interact(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+                    return HookState1122.interact(part, player, hand, player.level().isClientSide());
+                }
+
+                @Override
+                public net.minecraft.world.InteractionResult interactAt(net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.Vec3 at,
+                        net.minecraft.world.InteractionHand hand) {
+                    return HookState1122.interactAt(part, player, at, hand);
+                }
+
+                @Override
+                public void place(net.minecraft.world.entity.Entity rider) {
+                    part.updatePassenger(org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(rider));
                 }
             });
         }

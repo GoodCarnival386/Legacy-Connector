@@ -47,7 +47,7 @@ public class BlockFalling extends Block {
         var level = world.mcc$level();
         var mp = pos.mcc$modern();
         var below = mp.below();
-        if (!(level instanceof net.minecraft.server.level.ServerLevel) || mp.getY() < level.getMinBuildHeight()) return;
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server) || mp.getY() < level.getMinBuildHeight()) return;
         var belowState = level.getBlockState(below);
         if (!(belowState.isAir() || net.minecraft.world.level.block.FallingBlock.isFree(belowState))) return;
         var state = level.getBlockState(mp);
@@ -60,10 +60,32 @@ public class BlockFalling extends Block {
             if (p.getY() > level.getMinBuildHeight()) level.setBlockAndUpdate(p.above(), state);
             return;
         }
-        // the block stands until the entity's first tick (core/FallingStart)
-        var falling = new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFallingBlock(world, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, world.getBlockState(pos));
-        onStartFalling(falling);
-        world.spawnEntity(falling);
+        var falling = net.minecraft.world.entity.item.FallingBlockEntity.fall(server, mp, state);
+        mcc$leaving = new Leaving(server, mp.immutable(), falling);
+        org.kylebeep.legacyconnector.core.FallingStart.leftItsBlock(falling); // another block put there after this update tick, before the entity's first one
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(falling) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFallingBlock legacy) onStartFalling(legacy);
+    }
+
+    /** The block that began to fall in the running update tick, and where from. */
+    private record Leaving(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos from, net.minecraft.world.entity.Entity falling) {}
+
+    private static Leaving mcc$leaving;
+
+    /**
+     * A write of legacy code to the live level. 1.12's falling entity took its block away on its own first tick, and died when the block was no longer there: a mod's
+     * marker block that calls the game's {@code updateTick} and then builds in its own place never fell. The modern entity takes the block at once, fell all the same,
+     * and the marker built a second time where it landed (#788).
+     */
+    public static void mcc$wrote(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
+        Leaving l = mcc$leaving;
+        if (l == null || l.level != level || !l.from.equals(pos)) return;
+        mcc$leaving = null;
+        l.falling.discard();
+    }
+
+    /** The update tick is over: what is written there from now on does not concern the falling block. */
+    public static void mcc$updateTickOver() {
+        mcc$leaving = null;
     }
 
     @Override

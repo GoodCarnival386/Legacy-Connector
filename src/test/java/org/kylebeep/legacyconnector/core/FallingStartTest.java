@@ -45,29 +45,97 @@ class FallingStartTest {
         if (goesOn) assertTrue(FallingStart.firstTick(falling), "only its first tick looks at the block");
     }
 
-    private static FallingBlockEntity tick1122(BlocksLevel level) {
-        var world = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level);
-        var pos = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(AT.getX(), AT.getY(), AT.getZ());
-        new legacyconnector.v1_12_2.net.minecraft.block.BlockFalling().updateTick(world, pos, world.getBlockState(pos), new Random(0));
+    private static legacyconnector.v1_12_2.net.minecraft.world.World world1122(BlocksLevel level) {
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level);
+    }
+
+    private static final legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos AT_1122 =
+            new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(AT.getX(), AT.getY(), AT.getZ());
+
+    /** An update tick of 1.12.2's own falling block, with what the block's own code does after it. */
+    private static FallingBlockEntity tick1122(BlocksLevel level, Runnable after) {
+        var world = world1122(level);
+        new legacyconnector.v1_12_2.net.minecraft.block.BlockFalling().updateTick(world, AT_1122, world.getBlockState(AT_1122), new Random(0));
+        var falling = (FallingBlockEntity) level.added.getLast();
+        after.run();
+        legacyconnector.v1_12_2.net.minecraft.block.BlockFalling.mcc$updateTickOver();
+        return falling;
+    }
+
+    /** A falling block entity a 1.12.2 mod makes itself. */
+    private static FallingBlockEntity spawn1122(BlocksLevel level) {
+        var world = world1122(level);
+        world.spawnEntity(new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFallingBlock(world, AT.getX() + 0.5D, AT.getY(), AT.getZ() + 0.5D,
+                legacyconnector.v1_12_2.net.minecraft.init.Blocks.SAND.getDefaultState()));
         return (FallingBlockEntity) level.added.getLast();
     }
 
+    /** BlockFalling takes the block at once there; the entity's first tick must not take what has come to its place since. */
     @Test
-    void aBlockOf1122FallsWhenItStillStands() throws ReflectiveOperationException {
+    void aBlockOf1122Falls() throws ReflectiveOperationException {
         var level = sandInTheAir();
-        firstTicks(level, tick1122(level), null, true);
+        var falling = tick1122(level, () -> {});
+        assertTrue(level.getBlockState(AT).isAir());
+        level.put(AT, Blocks.WATER.defaultBlockState());
+        assertTrue(FallingStart.firstTick(falling), "water ran into the place it left");
+        assertFalse(falling.isRemoved());
+        assertSame(Blocks.WATER, level.getBlockState(AT).getBlock());
+        level.put(AT, Blocks.SAND.defaultBlockState());
+        assertTrue(FallingStart.firstTick(falling));
+        assertSame(Blocks.SAND, level.getBlockState(AT).getBlock(), "only its first tick looks at the block");
+    }
+
+    /** Written in the same update tick: BlockFalling ends the entity, and what was written stays. */
+    @Test
+    void aBlockOf1122WhoseTickBuildsInItsPlaceEndsOnce() throws ReflectiveOperationException {
+        var level = sandInTheAir();
+        var falling = tick1122(level, () -> world1122(level).setBlockState(AT_1122, legacyconnector.v1_12_2.net.minecraft.init.Blocks.MYCELIUM.getDefaultState(), 2));
+        assertTrue(falling.isRemoved());
+        assertFalse(FallingStart.firstTick(falling));
+        assertSame(Blocks.MYCELIUM, level.getBlockState(AT).getBlock());
+        assertEquals(1, level.added.size());
+    }
+
+    /** Written after the update tick, before the entity's first tick: only the first tick sees it. */
+    @Test
+    void aBlockOf1122WhosePlaceIsTakenLaterDoesNotFall() throws ReflectiveOperationException {
+        var level = sandInTheAir();
+        var falling = tick1122(level, () -> {});
+        level.put(AT, Blocks.MYCELIUM.defaultBlockState());
+        assertFalse(falling.isRemoved());
+        assertFalse(FallingStart.firstTick(falling));
+        assertTrue(falling.isRemoved());
+        assertSame(Blocks.MYCELIUM, level.getBlockState(AT).getBlock());
     }
 
     @Test
-    void aBlockOf1122ThatBecameAnotherOneDoesNotFall() throws ReflectiveOperationException {
+    void anEntityA1122ModMakesTakesItsBlockOnItsFirstTick() throws ReflectiveOperationException {
         var level = sandInTheAir();
-        firstTicks(level, tick1122(level), Blocks.MYCELIUM, false);
+        firstTicks(level, spawn1122(level), null, true);
+    }
+
+    @Test
+    void anEntityA1122ModMakesEndsWhenItsPlaceChanged() throws ReflectiveOperationException {
+        var level = sandInTheAir();
+        firstTicks(level, spawn1122(level), Blocks.MYCELIUM, false);
+    }
+
+    /** The game's update tick and the mod's own entity for one block: the first took it, the second finds none and ends. */
+    @Test
+    void oneBlockOf1122FallsOnce() throws ReflectiveOperationException {
+        var level = sandInTheAir();
+        var second = new FallingBlockEntity[1];
+        var first = tick1122(level, () -> second[0] = spawn1122(level));
+        assertTrue(FallingStart.firstTick(first));
+        assertFalse(FallingStart.firstTick(second[0]));
+        assertFalse(first.isRemoved());
+        assertTrue(second[0].isRemoved());
     }
 
     @Test
     void anEntityWithATimeOfItsOwnLeavesTheBlock() throws ReflectiveOperationException {
         var level = sandInTheAir();
-        var falling = tick1122(level);
+        var falling = spawn1122(level);
         falling.time = 1;
         level.put(AT, Blocks.STONE.defaultBlockState());
         assertTrue(FallingStart.firstTick(falling));

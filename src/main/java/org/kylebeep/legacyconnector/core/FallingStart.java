@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.core;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
@@ -16,6 +17,8 @@ public final class FallingStart {
     /** In the entity's own data, so an entity saved before its first tick still has it to do. */
     private static final String KEY = "legacyconnector:takes_block";
 
+    /** As {@link #KEY}, but the block is out of the world already. */
+    private static final String LEFT = "legacyconnector:left_block";
     /** The entity comes down where the middle of its box is, as in 1.7.10. */
     private static final String MIDDLE = "legacyconnector:lands_by_middle";
     /** Half the height of the box, 1.7.10's yOffset. */
@@ -30,6 +33,14 @@ public final class FallingStart {
     /** The entity has yet to take its block out of the world. */
     public static void takesItsBlock(FallingBlockEntity entity) {
         entity.getPersistentData().putBoolean(KEY, true);
+    }
+
+    /**
+     * The entity's block is out of the world already (1.12.2's {@code BlockFalling}, which itself ends the entity when its place is written to in the same
+     * update tick): the first tick has only to see whether another block was put there since.
+     */
+    public static void leftItsBlock(FallingBlockEntity entity) {
+        entity.getPersistentData().putBoolean(LEFT, true);
     }
 
     /**
@@ -53,10 +64,15 @@ public final class FallingStart {
     /** Before a tick: takes the block on the first one; false when the entity ended because its block was no longer there. */
     static boolean firstTick(FallingBlockEntity entity) {
         // a mod that sets the time itself skips the first tick, as it did then
-        if (entity.time != 0 || !entity.getPersistentData().contains(KEY)) return true;
-        entity.getPersistentData().remove(KEY);
+        var data = entity.getPersistentData();
+        boolean left = data.contains(LEFT);
+        if (entity.time != 0 || !left && !data.contains(KEY)) return true;
+        data.remove(KEY);
+        data.remove(LEFT);
         var level = entity.level();
         var pos = place(entity, entity.blockPosition());
+        // a liquid may have run into the place the block left; while the block stood it could not
+        if (left && (level.getBlockState(pos).isAir() || level.getBlockState(pos).getBlock() instanceof LiquidBlock)) return true;
         if (!LegacyBlockAdapter.sameFamily(level.getBlockState(pos).getBlock(), entity.getBlockState().getBlock())) {
             entity.discard();
             return false;

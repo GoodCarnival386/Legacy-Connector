@@ -36,6 +36,11 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
         super(TileEntityBridge.type(), pos, state);
     }
 
+    /** The legacy tile entity if it has been created: another thread than the level's asks for this, so that two never create one each. */
+    public TileEntity mcc$legacyIfPresent() {
+        return legacy;
+    }
+
     /** The legacy tile entity, created on first use (legacy createTileEntity may need the world). */
     public TileEntity legacy() {
         return legacy(null);

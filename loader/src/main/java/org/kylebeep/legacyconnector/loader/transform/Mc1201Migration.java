@@ -171,6 +171,7 @@ public final class Mc1201Migration {
             addTriggerCodec(node, c);
             addInstanceValidate(node, c);
             addContainerItems(node, c);
+            keepInventoryDefaults(node, h, c);
             addConditionCodec(node, c);
             addSerializerCodec(node, c);
         } else {
@@ -396,6 +397,54 @@ public final class Mc1201Migration {
             node.methods.add(m);
             c.bridges++;
         }
+    }
+
+    /** The {@code Container} methods 1.21.1's {@code BaseContainerBlockEntity} answers itself, from {@code getItems()}. */
+    private static final String[][] CONTAINER_METHODS = {
+            {"isEmpty", "()Z"}, {"getItem", "(I)Lnet/minecraft/world/item/ItemStack;"}, {"removeItem", "(II)Lnet/minecraft/world/item/ItemStack;"},
+            {"removeItemNoUpdate", "(I)Lnet/minecraft/world/item/ItemStack;"}, {"setItem", "(ILnet/minecraft/world/item/ItemStack;)V"},
+            {"clearContent", "()V"}, {"stillValid", "(Lnet/minecraft/world/entity/player/Player;)Z"}};
+
+    /**
+     * A block entity whose {@code Container} methods are defaults of an interface of its own (a delegated inventory): 1.21.1's base class has methods of
+     * those names, which Java prefers to any default, and they ask {@code getItems()} - the view of the container, so the two called each other until the
+     * stack ran out. The class gets the methods, calling the default it used in 1.20.1.
+     */
+    static void keepInventoryDefaults(ClassNode node, Mc1201Hierarchy h, Counts c) {
+        String base = "net/minecraft/world/level/block/entity/BaseContainerBlockEntity";
+        if (node.interfaces == null || node.interfaces.isEmpty()) return;
+        List<ClassNode> chain = new ArrayList<>(List.of(node));
+        String parent = node.superName;
+        for (ClassNode up; parent != null && !base.equals(parent) && (up = h.modClass(parent)) != null; parent = up.superName) chain.add(up);
+        if (!base.equals(parent)) return;
+        for (String[] method : CONTAINER_METHODS) {
+            if (chain.stream().anyMatch(n -> declared(n, method[0], method[1]) != null)) continue;
+            for (String direct : node.interfaces) {
+                if (!hasDefault(direct, method[0], method[1], h)) continue;
+                MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, method[0], method[1], null, null);
+                m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                int slot = 1;
+                for (org.objectweb.asm.Type type : org.objectweb.asm.Type.getArgumentTypes(method[1])) {
+                    m.instructions.add(new VarInsnNode(type.getOpcode(Opcodes.ILOAD), slot));
+                    slot += type.getSize();
+                }
+                m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, direct, method[0], method[1], true));
+                m.instructions.add(new InsnNode(org.objectweb.asm.Type.getReturnType(method[1]).getOpcode(Opcodes.IRETURN)));
+                m.maxStack = slot;
+                m.maxLocals = slot;
+                node.methods.add(m);
+                c.bridges++;
+                break;
+            }
+        }
+    }
+
+    private static boolean hasDefault(String name, String method, String desc, Mc1201Hierarchy h) {
+        ClassNode itf = h.modClass(name);
+        if (itf == null) return false;
+        MethodNode own = declared(itf, method, desc);
+        if (own != null) return (own.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == 0;
+        return itf.interfaces != null && itf.interfaces.stream().anyMatch(up -> hasDefault(up, method, desc, h));
     }
 
     /** A class that implements {@code CriterionTriggerInstance} itself (not through {@code AbstractCriterionTriggerInstance}) lacks 1.21.1's abstract {@code validate(CriterionValidator)}: nothing to validate. */
@@ -2006,9 +2055,33 @@ public final class Mc1201Migration {
         enter.add(new org.objectweb.asm.tree.LdcInsnNode(caller.name));
         enter.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "enter", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)V", false));
         m.instructions.insertBefore(helper, enter);
-        m.instructions.insert(helper, new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "exit", "()V", false));
+        exitAfter(m, helper);
         m.maxStack += 3;
         return true;
+    }
+
+    /**
+     * The mark ends when the helper returns, and also when it throws: a mark left behind sends the next ordinary call of the method to the super class,
+     * which has no such method any more (one recipe that failed to parse made every later one of its serializer fail). The handler sits right behind the
+     * call, inside whatever try blocks of the mod cover it.
+     */
+    static void exitAfter(MethodNode m, MethodInsnNode helper) {
+        LabelNode start = new LabelNode();
+        LabelNode end = new LabelNode();
+        LabelNode handler = new LabelNode();
+        LabelNode done = new LabelNode();
+        InsnList after = new InsnList();
+        after.add(end);
+        after.add(new JumpInsnNode(Opcodes.GOTO, done));
+        after.add(handler);
+        after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "exit", "()V", false));
+        after.add(new InsnNode(Opcodes.ATHROW));
+        after.add(done);
+        after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "exit", "()V", false));
+        m.instructions.insertBefore(helper, start);
+        m.instructions.insert(helper, after);
+        // first in the table: the innermost block of the call
+        m.tryCatchBlocks.add(0, new org.objectweb.asm.tree.TryCatchBlockNode(start, end, handler, null));
     }
 
     /**

@@ -61,6 +61,7 @@ public final class Subscriptions1201 {
             listeners = byTarget == null ? null : byTarget.remove(target);
         }
         if (listeners != null) for (Added a : listeners) a.on.unregister(a.listener);
+        ScreenBackgrounds1201.closesNoMore(target);
     }
 
     /** {@code unregister(target)}: its listeners go, and the target may be registered again. */

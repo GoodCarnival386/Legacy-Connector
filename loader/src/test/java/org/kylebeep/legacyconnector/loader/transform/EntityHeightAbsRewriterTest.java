@@ -86,6 +86,23 @@ class EntityHeightAbsRewriterTest implements Opcodes {
         assertEquals(0, absCount(m));
     }
 
+    /** As the linker leaves a 1.7.10 class for this pass. */
+    @Test
+    void dropsAbsStoredThroughTheAccessor() {
+        for (String field : new String[] {"posY", "posX"}) {
+            MethodNode m = new MethodNode(ACC_PUBLIC, "m", "(D)V", null, null);
+            m.maxStack = 4;
+            m.maxLocals = 3;
+            m.instructions.add(new VarInsnNode(ALOAD, 0));
+            m.instructions.add(new VarInsnNode(DLOAD, 1));
+            m.instructions.add(abs());
+            m.instructions.add(new MethodInsnNode(INVOKESTATIC, ENTITY, "mcc$set$" + field, "(L" + ENTITY + ";D)V", false));
+            m.instructions.add(new InsnNode(RETURN));
+            assertEquals(field.equals("posY") ? 1 : 0, EntityHeightAbsRewriter.apply(cls(m), LegacyVersion.V1_7_10));
+            assertEquals(field.equals("posY") ? 0 : 1, absCount(m));
+        }
+    }
+
     @Test
     void keepsAbsStoredIntoOtherFields() {
         MethodNode m = new MethodNode(ACC_PUBLIC, "m", "(D)V", null, null);

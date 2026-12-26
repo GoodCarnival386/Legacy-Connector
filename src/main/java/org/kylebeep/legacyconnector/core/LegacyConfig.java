@@ -237,6 +237,9 @@ public final class LegacyConfig {
             # included, when its original did so (e.g. a ritual that resets the End). Such chunks are gone for good. false: both dimensions stay
             # loaded, and no legacy mod can delete them that way.
             legacy.unloadGameDimensions = true
+            # A 1.7.10 or 1.12.2 mod that reads or changes blocks of a chunk in the events of that chunk's unload gets the chunk that goes. Off: the server
+            # reads the chunk from its file again for some of these calls, and that older copy can later be saved over the newer one.
+            legacy.unloadEventChunk = true
             # Forge 1.20.1 mods are remapped in place and loaded as NeoForge mods (alpha; read by the loader at startup).
             experimental.forge1201 = true
             # Minecraft 1.2.5 mods (mods/1.2.5/; ModLoader and early Forge, translated to the 1.4.7 layer; alpha). false leaves such jars alone
@@ -245,6 +248,9 @@ public final class LegacyConfig {
             # Minecraft 1.3.2 mods (mods/1.3.2/; ModLoader and Forge 4, translated to the 1.4.7 layer; alpha). false leaves such jars alone
             # (read by the loader at startup).
             versions.minecraft132 = true
+            # Game textures that a mod of Minecraft 1.5.2 or older brings under the game's own names (mob/pig.png, tiles of terrain.png) replace them,
+            # as they did when the mod was copied into the game. Resource packs still go above (read by the loader at startup).
+            assets.oldTextureReplacements = true
             # Minecraft 1.1 mods (mods/1.1/) and 1.0 mods (mods/1.0/; ModLoader and early Forge, renamed to 1.4.7 like 1.2.5; alpha). false leaves such jars alone (read by the loader at startup).
             versions.minecraft11 = true
             versions.minecraft10 = true
@@ -283,8 +289,8 @@ public final class LegacyConfig {
             # loader at startup; needs experimental.forge1201).
             versions.minecraft1132 = true
             # Fabric mods of Minecraft 1.20.1 (mods/fabric-1.20.1/; Fabric 1.20.1 jars in mods/ are moved there): translated for 1.21.1 and handed to Sinytra
-            # Connector. Needs Sinytra Connector and Forgified Fabric API in mods/. Experimental, few mods tried in a game (read by the loader at startup).
-            versions.fabric1201 = false
+            # Connector. On by default; needs Sinytra Connector and Forgified Fabric API in mods/. Experimental (read by the loader at startup).
+            versions.fabric1201 = true
             # Fabric mods of Minecraft 1.19.2, 1.19.1 and 1.19 (mods/fabric-1.19.2/), the same way. First tables only, not tried in a game yet (read by
             # the loader at startup).
             versions.fabric1192 = false
@@ -993,6 +999,11 @@ public final class LegacyConfig {
     /** {@code legacy.unloadGameDimensions}: legacy mods may unload the Nether and the End, and then delete their chunks (LevelUnloads, DimensionFolders). */
     public static boolean unloadGameDimensions() {
         return bool("legacy.unloadGameDimensions", true);
+    }
+
+    /** {@code legacy.unloadEventChunk}: hosted handlers of a chunk's unload and saving event get the chunk that goes ({@link UnloadingChunk}). */
+    public static boolean unloadEventChunk() {
+        return bool("legacy.unloadEventChunk", true);
     }
 
     /** {@code perf.releaseUnloadedLevels}: legacy views of unloaded levels and stopped servers are released (see LevelReleases). */

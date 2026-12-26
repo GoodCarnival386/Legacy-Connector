@@ -31,6 +31,15 @@ public abstract class FluidRegistry {
 
     private FluidRegistry() {}
 
+    /**
+     * Forge gave water and lava their own icons again after every stitch, behind the mods' handlers: a mod that puts an icon on every fluid named like one of
+     * its gases (steam on "water") changed them until then only. Without an icon of their own they show the game's.
+     */
+    public static void mcc$stitched() {
+        WATER.setIcons(null, null);
+        LAVA.setIcons(null, null);
+    }
+
     public static synchronized boolean registerFluid(Fluid fluid) {
         if (fluid == null || IDS.containsKey(fluid.getName())) return false;
         int id = ++maxID;

@@ -1335,12 +1335,13 @@ public final class BlockBridge {
     public static Block registeredById(int id) {
         Block b;
         var world = Numbers1710.now;
-        int at = world == null || id < FIRST_MOD_ID ? 0 : world.blocks().at(id);
+        // below FIRST_MOD_ID as well: in a world of the original game a mod's block may have any number the game left free, from 165 on
+        int at = world == null ? 0 : world.blocks().at(id);
         if (at < 0) return rawLegacyBlock(BuiltInRegistries.BLOCK.byId(-at - 1).defaultBlockState());
         synchronized (BlockBridge.class) {
             ensureVanilla();
             // nobody has the number in this world: neither has who had it at the start
-            b = at > 0 ? BY_ID.get(at - 1) : world != null && id >= FIRST_MOD_ID && world.blocks().knows(id) ? null : BY_ID.get(id);
+            b = at > 0 ? BY_ID.get(at - 1) : world != null && (id >= FIRST_MOD_ID && world.blocks().knows(id) || world.blocks().kept(id)) ? null : BY_ID.get(id);
         }
         return b != null ? b : modernById(id);
     }

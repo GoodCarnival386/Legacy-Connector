@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import java.util.function.BooleanSupplier;
 import org.kylebeep.legacyconnector.core.LegacyModLocks;
+import org.kylebeep.legacyconnector.core.UnloadingChunk;
 import org.spongepowered.asm.mixin.Mixin;
 
 /**
@@ -16,6 +17,11 @@ public abstract class ChunkWaitLendsModLocksMixin {
     @WrapMethod(method = "managedBlock")
     private void legacyconnector$lendModLocks(BooleanSupplier done, Operation<Void> original) {
         if (done.getAsBoolean()) original.call(done);
+        else if (UnloadingChunk.writing()) UnloadingChunk.asking(false, () -> {
+            // others get their turn meanwhile, who did not ask as the tile entity that is being written
+            LegacyModLocks.lending(done, original::call);
+            return null;
+        });
         else LegacyModLocks.lending(done, original::call);
     }
 }

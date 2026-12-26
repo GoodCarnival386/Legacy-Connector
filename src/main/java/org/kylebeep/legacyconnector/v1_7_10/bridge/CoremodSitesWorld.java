@@ -687,7 +687,7 @@ public final class CoremodSitesWorld {
 
     /** {@link #SPAWN_LIGHT}: a monster's spawn position check with the hooks' light answer (null: the game decides). */
     private static void spawnLight(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) {
-        if (!(e.getEntity() instanceof net.minecraft.world.entity.monster.Monster mob) || !SPAWN_LIGHT.active() || !(e.getLevel() instanceof ServerLevel sl)
+        if (!org.kylebeep.legacyconnector.core.SpawnAsk.due(e.getSpawnType()) || !(e.getEntity() instanceof net.minecraft.world.entity.monster.Monster mob) || !SPAWN_LIGHT.active() || !(e.getLevel() instanceof ServerLevel sl)
                 || !ownThread(sl)) return;
         Object legacy = EntityBridge.wrap(mob);
         if (legacy == null) return;

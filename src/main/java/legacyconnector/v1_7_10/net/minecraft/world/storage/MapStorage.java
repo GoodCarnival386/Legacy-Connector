@@ -51,7 +51,7 @@ public class MapStorage {
         return org.kylebeep.legacyconnector.core.SavedDataFiles.file(name);
     }
 
-    /** The saved data, or null if none was saved yet (mods then create it and call {@link #setData}). */
+    /** The saved data, or null if none was saved yet (mods then create it and call {@link #setData}). One thread at a time: two first reads made two objects of one file. */
     public synchronized WorldSavedData loadData(Class<?> type, String name) {
         WorldSavedData cached = loadedDataMap.get(name);
         if (cached != null || storage == null) return cached;

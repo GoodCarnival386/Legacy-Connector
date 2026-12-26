@@ -2092,7 +2092,7 @@ public final class ItemBridge {
                 return modern == Items.AIR ? null : legacyOfModern(modern);
             }
             // nobody has the number in this world: neither has who had it at the start
-            Item own = at > 0 ? BY_ID.get(at - 1) : id >= FIRST_MOD_ID && world.items().knows(id) ? null : BY_ID.get(id);
+            Item own = at > 0 ? BY_ID.get(at - 1) : id >= FIRST_MOD_ID && world.items().knows(id) || world.items().kept(id) ? null : BY_ID.get(id);
             return own != null ? own : fromBlock(BlockBridge.registeredById(id));
         }
         Item i = BY_ID.get(id);

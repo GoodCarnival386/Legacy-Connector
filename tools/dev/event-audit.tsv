@@ -58,3 +58,15 @@ version	event	jars	how	original	ours	verdict
 1.20.1	BonemealEvent	-	code	ALLOW uses one, dispenser by the fake player	same	ok
 1.20.1	TickEvent$ServerTickEvent/PlayerTickEvent/LevelTickEvent/ClientTickEvent/RenderTickEvent	124	code	START and END	Pre and Post	ok
 1.20.1	ProjectileImpactEvent	28	code	ImpactResult	LegacyImpactResult	ok
+1.13.2-1.15.2	FMLServerStartingEvent	187	source patches	one command dispatcher for the life of the server	a reload built a new one without the commands of the mods	fixed; unit test
+1.14.4-1.20.1	RegisterCommandsEvent	232	code	server, on every data load	NeoForge's event	ok
+1.14.4-1.20.1	PlayerEvent$BreakSpeed	71	bytecode	both sides, new speed used, cancel stops digging	NeoForge's event	ok
+1.14.4-1.20.1	PlayerEvent$HarvestCheck	9	bytecode	both sides, canHarvest used	NeoForge's event	ok
+1.14.4-1.20.1	BlockEvent$EntityPlaceEvent	52	bytecode	server, cancel restores block and stack	NeoForge's event	ok
+1.14.4-1.20.1	FurnaceFuelBurnTimeEvent	37	bytecode	the time of the event is used	NeoForge's event	ok
+1.14.4-1.20.1	LootTableLoadEvent	74	bytecode	server on data load; game tables name their pools main, pool1, pool2	the first of several pools was pool0	fixed; unit test
+1.13.2-1.18.2	GuiOpenEvent	41	source patches	also with no screen when one closes; cancel keeps it	NeoForge posts only for an opening screen	fixed
+1.19.2-1.20.1	RenderGuiOverlayEvent	48	code	every overlay every frame; the experience overlay had the level number	a cancelled experience overlay left the number	fixed
+1.14.4-1.20.1	InputEvent$Key/MouseButton	128	code	client, press and release	NeoForge's events	ok; counted in game 1.16.5 and 1.20.1
+1.14.4-1.20.1	ScreenEvent$Init/Render	79	code	client, per screen and per frame	NeoForge's events	ok; counted in game 1.16.5 and 1.20.1
+1.16.5-1.20.1	RenderWorldLastEvent/RenderLevelStageEvent	130	code	client, once per frame and stage	NeoForge's RenderLevelStageEvent	ok; counted in game 1.16.5 and 1.20.1
