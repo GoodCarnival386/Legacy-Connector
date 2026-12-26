@@ -63,8 +63,18 @@ public class DataWatcher {
                         owner == null ? "?" : owner.getClass().getName(), id);
             }
         }
+        // the shim's living entities have registered theirs by now: the slot is the mod's from here on, not the health, name or potion effects
+        if (id >= 6 && id <= 11 && watched.containsKey(id)) taken |= 1 << id;
         watched.put(id, new WatchableObject(type, id, value));
         isBlank = false;
+    }
+
+    /** The slots 6 to 11 (a bit each) a mod's own class registered over the shim's: what a living entity of its game version did not have there. */
+    private int taken;
+
+    /** Whether the slot is one of a living entity's own, which the modern entity holds and syncs. */
+    private boolean living(int id) {
+        return (taken & 1 << id) == 0;
     }
 
     /**
@@ -90,9 +100,9 @@ public class DataWatcher {
             var m = modern();
             if (m != null) return mcc$flags(m);
         }
-        if (id == 11 && modern() instanceof net.minecraft.world.entity.Mob mob) return (byte) (mob.isCustomNameVisible() ? 1 : 0);
+        if (id == 11 && living(id) && modern() instanceof net.minecraft.world.entity.Mob mob) return (byte) (mob.isCustomNameVisible() ? 1 : 0);
         // 1.7.10 EntityLivingBase.updatePotionEffects kept slot 8 at 1 while every active effect was ambient (beacon)
-        if (id == 8 && modern() instanceof LivingEntity l && l.level() != null) {
+        if (id == 8 && living(id) && modern() instanceof LivingEntity l && l.level() != null) {
             var active = l.getActiveEffects();
             if (active.isEmpty()) return 0;
             for (var e : active) if (!e.isAmbient()) return 0;
@@ -114,7 +124,7 @@ public class DataWatcher {
     public int getWatchableObjectInt(int id) {
         // 1.7.10 EntityLivingBase.updatePotionEffects kept slot 7 at the average colour of the active effects (0 without any);
         // clients and mods (frozen-ice overlays, potion particles) read it
-        if (id == 7 && modern() instanceof LivingEntity l && l.level() != null) {
+        if (id == 7 && living(id) && modern() instanceof LivingEntity l && l.level() != null) {
             float r = 0, g = 0, b = 0, total = 0;
             for (var e : l.getActiveEffects()) {
                 int color = e.getEffect().value().getColor();
@@ -132,13 +142,13 @@ public class DataWatcher {
     }
 
     public float getWatchableObjectFloat(int id) {
-        if (id == 6 && modern() instanceof LivingEntity l) return l.getHealth();
+        if (id == 6 && living(id) && modern() instanceof LivingEntity l) return l.getHealth();
         Object v = value(id);
         return v instanceof Number n ? n.floatValue() : 0.0F;
     }
 
     public String getWatchableObjectString(int id) {
-        if (id == 10 && modern() instanceof net.minecraft.world.entity.Mob mob) return mob.getCustomName() == null ? "" : mob.getCustomName().getString();
+        if (id == 10 && living(id) && modern() instanceof net.minecraft.world.entity.Mob mob) return mob.getCustomName() == null ? "" : mob.getCustomName().getString();
         Object v = value(id);
         return v instanceof String s ? s : "";
     }
@@ -176,17 +186,17 @@ public class DataWatcher {
                 m.setAirSupply(n.intValue());
                 return;
             }
-            if (id == 6 && value instanceof Number n && m instanceof LivingEntity l) {
+            if (id == 6 && living(id) && value instanceof Number n && m instanceof LivingEntity l) {
                 l.setHealth(n.floatValue());
                 return;
             }
             // EntityLiving's own slots: 10 is the custom name, 11 whether it always renders (Witchery's coven witches write their generated
             // names with updateObject(10, name), and read them back through hasCustomNameTag)
-            if (id == 10 && value instanceof String str && m instanceof net.minecraft.world.entity.Mob) {
+            if (id == 10 && living(id) && value instanceof String str && m instanceof net.minecraft.world.entity.Mob) {
                 m.setCustomName(str.isEmpty() ? null : net.minecraft.network.chat.Component.literal(str));
                 return;
             }
-            if (id == 11 && value instanceof Number n && m instanceof net.minecraft.world.entity.Mob) {
+            if (id == 11 && living(id) && value instanceof Number n && m instanceof net.minecraft.world.entity.Mob) {
                 m.setCustomNameVisible(n.byteValue() != 0);
                 return;
             }
@@ -276,7 +286,8 @@ public class DataWatcher {
     public CompoundTag mcc$toTag() {
         CompoundTag tag = new CompoundTag();
         for (WatchableObject o : watched.values()) {
-            if (o.dataValueId == 0 || o.dataValueId == 1 || o.dataValueId == 6 || o.object == null) continue;
+            // slot 6 is the health of living entities only: a thrown potion, a balloon or a chair has data of its own there
+            if (o.dataValueId == 0 || o.dataValueId == 1 || o.object == null || o.dataValueId == 6 && owner instanceof EntityLivingBase && living(6)) continue;
             String key = Integer.toString(o.dataValueId);
             switch (o.objectType) {
                 case 0 -> tag.putByte(key, ((Number) o.object).byteValue());
