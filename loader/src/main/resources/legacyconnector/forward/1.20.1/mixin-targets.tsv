@@ -1731,3 +1731,5 @@ Q	net/minecraft/server/players/PlayerList	Lnet/minecraft/server/level/ServerPlay
 M	net/minecraft/client/renderer/entity/player/PlayerRenderer	<init>	(Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;Z)V	(Lnet/minecraft/client/renderer/entity/EntityRendererProvider$Context;Z)V	MixinTargetClientCompat.renderDispatcher@0,1
 # the witch keeps the potion it drinks as a Holder (aiStep's one Holder local)
 V	net/minecraft/world/entity/monster/Witch	aiStep	()V	Lnet/minecraft/world/item/alchemy/Potion;	Lnet/minecraft/core/Holder;	MixinTargetCompat.localPotion	MixinTargetCompat.localPotionHolder
+# 1.16.5 had the static Mob.getEquipmentSlotForItem(stack) (1.17 to 1.20.1: LivingEntity); 1.21.1 asks the instance method of LivingEntity, for players too
+C	net/minecraft/world/entity/Mob	getEquipmentSlotForItem(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EquipmentSlot;	net/minecraft/world/entity/LivingEntity	-
