@@ -919,13 +919,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             var wrapped = EntityBridge1122.wrap(other);
             if (wrapped != null) legacy.applyEntityCollision(wrapped);
         } else {
-            super.push(other);
+            mcc$superPush(other);
         }
     }
 
     @Override
     public void mcc$superPush(net.minecraft.world.entity.Entity other) {
-        super.push(other);
+        org.kylebeep.legacyconnector.core.LegacyMobRules.push(this, other, legacy == null ? 0.0F : legacy.entityCollisionReduction, () -> super.push(other));
     }
 
     @Override
