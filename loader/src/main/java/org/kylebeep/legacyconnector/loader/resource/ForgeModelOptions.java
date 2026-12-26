@@ -11,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Model files that use Forge's own model loaders by the option names those had up to 1.18.2 (Forge 1.19.2 still took them, 1.20.1 and NeoForge do not):
+ * Model files that use Forge's own model loaders by the option names those had up to 1.18.2 (Forge 1.19.2 still took them, but for the hands; 1.20.1 and NeoForge do not):
  * the file is rewritten to today's names before the 1.20.1 conversion ({@code DataConverter1201}) renames the loaders. Names and defaults were read from
  * the loaders of Forge 36.2.42, 40.3.12 and 43.5.2.
  * <ul>
@@ -22,7 +22,8 @@ import java.util.Map;
  * {@code apply_fluid_luminosity}. {@code applyTint} has no successor: the fluid is always tinted;</li>
  * <li>{@code forge:item-layers}: {@code fullbright_layers} (and 1.19.2's {@code emissive_layers}), a list of layer numbers, is {@code neoforge_data}
  * with full light for each of them;</li>
- * <li>{@code forge:separate-perspective}: the hands were {@code first_person_left_hand}, now {@code firstperson_lefthand}, and so on.</li>
+ * <li>{@code forge:separate-perspective}: the hands were {@code first_person_left_hand}, now {@code firstperson_lefthand}, and so on. Forge 1.19.2 no
+ * longer took these: a model of that version that has them shows its base, and is left as it is.</li>
  * </ul>
  * An old name wins over a new one beside it, as in Forge 1.19.2.
  */
@@ -48,15 +49,15 @@ public final class ForgeModelOptions {
     /**
      * Every model file of the jar's resources, rewritten when it uses one of these loaders by its old names; the others as they are.
      *
-     * @param unshaded the jar is for 1.18.2 or older: an OBJ model that says nothing about it is drawn without shading
+     * @param upTo1182 the jar is for 1.18.2 or older: an OBJ model that says nothing about it is drawn without shading, and the hands have their old names
      */
-    public static Map<String, byte[]> convertAll(Map<String, byte[]> entries, DataConverter1201.Stats stats, boolean unshaded) {
+    public static Map<String, byte[]> convertAll(Map<String, byte[]> entries, DataConverter1201.Stats stats, boolean upTo1182) {
         Map<String, byte[]> out = new LinkedHashMap<>(entries.size());
         for (Map.Entry<String, byte[]> e : entries.entrySet()) {
             String path = e.getKey();
             byte[] data = e.getValue();
             if (path.startsWith("assets/") && path.contains("/models/") && path.endsWith(".json")) {
-                byte[] converted = convert(data, unshaded);
+                byte[] converted = convert(data, upTo1182);
                 if (converted != data) {
                     stats.add("forge_model_options");
                     data = converted;
@@ -68,7 +69,7 @@ public final class ForgeModelOptions {
     }
 
     /** One model file under today's option names, or the same array when there is nothing to change. */
-    static byte[] convert(byte[] data, boolean unshaded) {
+    static byte[] convert(byte[] data, boolean upTo1182) {
         String text = new String(data, StandardCharsets.UTF_8);
         if (!text.contains("\"loader\"") || !text.contains("forge:")) return data;
         JsonElement root;
@@ -77,19 +78,19 @@ public final class ForgeModelOptions {
         } catch (RuntimeException e) {
             return data;
         }
-        if (!(root instanceof JsonObject model) || !convert(model, unshaded)) return data;
+        if (!(root instanceof JsonObject model) || !convert(model, upTo1182)) return data;
         return new Gson().toJson(model).getBytes(StandardCharsets.UTF_8);
     }
 
     /** Rewrites a model object in place, and the models nested in it (layers, parts, perspectives or a mod's own loader); true when anything changed. */
-    static boolean convert(JsonObject model, boolean unshaded) {
+    static boolean convert(JsonObject model, boolean upTo1182) {
         boolean changed = false;
-        for (Map.Entry<String, JsonElement> e : model.entrySet()) changed |= convertNested(e.getValue(), unshaded);
+        for (Map.Entry<String, JsonElement> e : model.entrySet()) changed |= convertNested(e.getValue(), upTo1182);
         if (!(model.get("loader") instanceof JsonPrimitive p) || !p.isString()) return changed;
         switch (p.getAsString()) {
             case "forge:obj" -> {
                 changed |= rename(model, OBJ);
-                if (unshaded && !model.has("shade_quads")) {
+                if (upTo1182 && !model.has("shade_quads")) {
                     model.addProperty("shade_quads", false);
                     changed = true;
                 }
@@ -97,17 +98,17 @@ public final class ForgeModelOptions {
             case "forge:bucket", "forge:fluid_container" -> changed |= rename(model, BUCKET);
             case "forge:item-layers", "forge:item_layers" -> changed |= fullbright(model);
             case "forge:separate-perspective", "forge:separate-transforms", "forge:separate_transforms" -> {
-                if (model.get("perspectives") instanceof JsonObject perspectives) changed |= rename(perspectives, HANDS);
+                if (upTo1182 && model.get("perspectives") instanceof JsonObject perspectives) changed |= rename(perspectives, HANDS);
             }
             default -> { }
         }
         return changed;
     }
 
-    private static boolean convertNested(JsonElement element, boolean unshaded) {
-        if (element instanceof JsonObject object) return convert(object, unshaded);
+    private static boolean convertNested(JsonElement element, boolean upTo1182) {
+        if (element instanceof JsonObject object) return convert(object, upTo1182);
         boolean any = false;
-        if (element instanceof JsonArray array) for (JsonElement e : array) any |= convertNested(e, unshaded);
+        if (element instanceof JsonArray array) for (JsonElement e : array) any |= convertNested(e, upTo1182);
         return any;
     }
 
