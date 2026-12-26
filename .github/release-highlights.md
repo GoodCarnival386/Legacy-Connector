@@ -40,3 +40,4 @@
 - **Mods that change how the game's own saplings grow work again** (1.16.5 to 1.20.1; Verdure and Biome Makeover for example).
 - **1.7.10 and 1.12.2 mods know the game's newer blocks** as ladders, beacon bases and enchanting boosters, and 1.7.10 mods also as wood and leaf supports; young monsters of 1.7.10 mods drop loot when their mod says so.
 - **Recipe pictures in the slots of old machines show again,** such as the Automatic Crafting Table MkII's (1.7.10 and older).
+- **Many small answers now match the original game,** compared with its own code (1.7.10 and 1.12.2): shears that cut an area keep all drops, machines get experience from newer ores, items are counted correctly, and kills count for scoreboards.
