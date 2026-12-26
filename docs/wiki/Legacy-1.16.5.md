@@ -34,6 +34,21 @@ Only real references count (class entries and member descriptors in the constant
 names (Architectury), and a byte search over the class files took such jars (Ferrite Core, Biomes O' Plenty, KubeJS, Architectury) for 1.17+ jars. Switch: `versions.minecraft1165` (default `true`; [Configuration](Configuration.md)),
 system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such jars alone (the game then refuses them, as before).
 
+## 1.16 and 1.16.1 (forward stage A01)
+
+1.16.2 made biomes data and changed the registries and the text drawing, so 1.16 and 1.16.1 jars are a source version of their own
+(`LegacyVersion.V1_16_1`, `loader/.../Mc1161Jars`, switch `versions.minecraft1161`, system property `legacyconnector.mc1161`): a `minecraft` range that
+holds 1.16.1 and nothing newer, or Forge 32 with no 1.16.2 class. Their names are Mojang's 1.16.1 names (MCPConfig 1.16.1 and Mojang's 1.16.1
+mappings, fetched at build time, never committed), and forward stage A01 (`forward/1.16.1/`, helpers `org/.../v1_16_1/migrate`) runs in front of A1:
+
+- the rows of stage A0 (1.15.2) whose key 1.16.1 has and 1.16.5 has not, and the renames between the two versions, written by
+  `tools/gen_forward_1161.py --work <dir>` (rerun it after changing `forward/1.15.2/`);
+- hand rows: text drawing and tooltips with `FormattedText`, the line splitter, the tree configurations, the Nether biome fields, the ore filler enum,
+  `Biome.addStructureStart(ConfiguredStructureFeature)`.
+
+Limit: `BiomeBuilder.optimalParameters` (the climate at which a mod's biome is chosen in the Nether) is accepted and not used. Suite `mc1161`,
+client scenario `mc1161-content`.
+
 ## The pipeline
 
 - **Names.** `:loader:genSrgMojang1165` (a default build table, never committed) joins MCPConfig's 1.16.5 `joined.tsrg` with Mojang's official 1.16.5
