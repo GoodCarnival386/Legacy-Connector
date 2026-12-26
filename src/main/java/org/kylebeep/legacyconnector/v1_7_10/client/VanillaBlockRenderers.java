@@ -113,6 +113,36 @@ public final class VanillaBlockRenderers {
         return false;
     }
 
+    /**
+     * For a block its generated model shows, while a coremod may draw blocks in the dispatcher ({@code CoremodSitesBlockRender.BLOCK_DRAWN}):
+     * {@link IsbrhBlockModel} asks that place, and leaves the block to its model when nobody took it. Never called itself.
+     */
+    static final ISimpleBlockRenderingHandler DISPATCH = new ISimpleBlockRenderingHandler() {
+        @Override
+        public void renderInventoryBlock(Block block, int metadata, int modelId, RenderBlocks renderer) {
+        }
+
+        @Override
+        public boolean renderWorldBlock(IBlockAccess world, int x, int y, int z, Block block, int modelId, RenderBlocks renderer) {
+            return false;
+        }
+
+        @Override
+        public boolean shouldRender3DInInventory(int modelId) {
+            return false;
+        }
+
+        @Override
+        public int getRenderId() {
+            return 0;
+        }
+    };
+
+    /** Whether the handler goes through 1.7.10's dispatcher itself, with the coremod places in it. */
+    static boolean dispatches(ISimpleBlockRenderingHandler handler) {
+        return handler instanceof ByType;
+    }
+
     /** 1.7.10's standard cube (render type 0), drawn per position so world-dependent icons show. */
     private static final ISimpleBlockRenderingHandler STANDARD = new ISimpleBlockRenderingHandler() {
         @Override

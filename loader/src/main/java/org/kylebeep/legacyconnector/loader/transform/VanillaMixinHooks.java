@@ -80,7 +80,22 @@ public final class VanillaMixinHooks {
      * A hook of a mixin on a Minecraft class (legacy names), or a handler that is not carried over ({@code reason} not null). {@code listing}: the config and
      * the mixin's name in it when the mod's code lists it, else empty. {@code object}: whether the copy uses the patched object or its class.
      */
-    public record Row(String mixin, String site, String owner, String name, String desc, String reason, String listing, boolean object) {}
+    public record Row(String mixin, String site, String owner, String name, String desc, String reason, String listing, boolean object) {
+        /** The fifth column: marks a hook whose answer is the method's result (a place that would throw it away does not call it). */
+        String op() {
+            return site.endsWith("#tail") && !desc.endsWith(")V") ? RESULT : "";
+        }
+    }
+
+    /** See {@link Row#op}; the run time's {@code CoremodSites.RESULT}. */
+    private static final String RESULT = "result";
+
+    /**
+     * Places after a call whose hooks may also take the method's local variables, by name and type: the run time's place gives exactly these. A handler that
+     * captures anything else is reported; it is never run with a value the layer would have to make up.
+     */
+    private static final Map<String, Map<String, String>> AFTER_CALLS = Map.of(
+            "net/minecraft/client/renderer/RenderBlocks.func_147805_b(Lnet/minecraft/block/Block;III)Z#after:func_147775_a(Lnet/minecraft/block/Block;)V", Map.of("l", "I"));
 
     /** What is known about the config of a mixin: why its choice is not known (or ""), and its {@link Row#listing} (or ""). */
     private record Listed(String reason, String listing) {}
@@ -221,7 +236,7 @@ public final class VanillaMixinHooks {
                 placeholders.add(owner.replace('/', '.'));
                 continue;
             }
-            text.append(r.site).append('\t').append(owner).append('\t').append(r.name).append('\t').append(r.desc).append('\t');
+            text.append(r.site).append('\t').append(owner).append('\t').append(r.name).append('\t').append(r.desc).append('\t').append(r.op());
             if (!r.listing.isEmpty()) text.append("\t\t\t").append(r.listing);
             text.append('\n');
             (r.listing.isEmpty() ? carried : asked).add(handler);
@@ -319,7 +334,7 @@ public final class VanillaMixinHooks {
         List<String> out = new ArrayList<>();
         for (Object v : list(value(a, "value"))) if (v instanceof Type t) out.add(t.getInternalName());
         for (Object v : list(value(a, "targets"))) if (v instanceof String s) out.add(s.replace('.', '/'));
-        out.removeIf(t -> !t.startsWith("net/minecraft/") || classes.containsKey(t));
+        out.removeIf(t -> !(t.startsWith("net/minecraft/") || t.startsWith("net/minecraftforge/")) || classes.containsKey(t));
         return out;
     }
 
@@ -341,29 +356,49 @@ public final class VanillaMixinHooks {
         boolean inject = a.desc.equals(INJECT);
         if (!inject && !a.desc.equals(REDIRECT)) throw new Unsupported("@" + a.desc.substring(a.desc.lastIndexOf('/') + 1, a.desc.length() - 1));
         if (value(a, "slice") != null) throw new Unsupported("a slice");
-        if (annotated(m.visibleParameterAnnotations) || annotated(m.invisibleParameterAnnotations)) throw new Unsupported("captured values");
         List<?> ats = list(value(a, "at"));
         if (ats.size() != 1 || !(ats.get(0) instanceof AnnotationNode at)) throw new Unsupported("several places");
-        for (String key : List.of("ordinal", "shift", "by", "slice", "opcode", "args")) if (value(at, key) != null) throw new Unsupported("a place with " + key);
         String point = String.valueOf(value(at, "value"));
+        boolean after = inject && point.equals("INVOKE") && value(at, "shift") instanceof String[] s && s[1].equals("AFTER");
+        for (String key : List.of("ordinal", "shift", "by", "slice", "opcode", "args")) {
+            if (value(at, key) != null && !(after && key.equals("shift"))) throw new Unsupported("a place with " + key);
+        }
         Type[] args = Type.getArgumentTypes(m.desc);
+        int info = -1;
+        for (int i = 0; i < args.length; i++) if (args[i].getInternalName().equals(CI) || args[i].getInternalName().equals(CIR)) info = i;
+        boolean captures = annotated(m.visibleParameterAnnotations) || annotated(m.invisibleParameterAnnotations);
+        if (captures && !after) throw new Unsupported("captured values");
         List<String> methods = new ArrayList<>();
         for (Object s : list(value(a, "method"))) {
             String ref = strip(refs.getOrDefault(String.valueOf(s), String.valueOf(s)));
+            if (inject && ref.matches("[\\w$]+")) ref = withDescriptor(ref, m, args, info);
             if (ref.indexOf('(') <= 0 || ref.indexOf('*') >= 0) throw new Unsupported("a method without its descriptor");
             methods.add(ref);
         }
         if (methods.isEmpty()) throw new Unsupported("no method");
         String copied, desc, place;
         if (inject) {
-            int info = -1;
-            for (int i = 0; i < args.length; i++) if (args[i].getInternalName().equals(CI) || args[i].getInternalName().equals(CIR)) info = i;
-            if (info < 0 || info != args.length - 1) throw new Unsupported("captured values");
+            if (info < 0) throw new Unsupported("captured values");
             boolean returnable = args[info].getInternalName().equals(CIR);
-            boolean head = point.equals("HEAD");
-            if (!head && !point.equals("TAIL") && !point.equals("RETURN")) throw new Unsupported("a place at " + point);
-            if (returnable && loads(m, slot(m, args, info))) throw new Unsupported("the method's result");
-            place = head ? "head-cancel" : "tail";
+            boolean head = point.equals("HEAD"), tail = point.equals("TAIL") || point.equals("RETURN");
+            if (!head && !tail && !after) throw new Unsupported("a place at " + point);
+            // the method's result: asked for or set through the callback
+            boolean result = returnable && (after || loads(m, slot(m, args, info)));
+            if (after) {
+                String call = String.valueOf(value(at, "target"));
+                place = "after:" + strip(refs.getOrDefault(call, call));
+                for (String t : targets) for (String method : methods) locals(m, args, info, AFTER_CALLS.get(t + "." + method + "#" + place));
+                if (!returnable) throw new Unsupported("a place with shift");
+            } else {
+                if (info != args.length - 1) throw new Unsupported("captured values");
+                place = !head ? "tail" : result ? "head-result" : "head-cancel";
+            }
+            Type value = null;
+            if (result) {
+                value = Type.getReturnType(methods.get(0));
+                for (String method : methods) if (!Type.getReturnType(method).equals(value)) throw new Unsupported("methods with different results");
+                if (value.getSort() == Type.VOID) throw new Unsupported("the result of a method that has none");
+            }
             copied = copy(mixin, m, hooks, classes, target);
             if (self != null) {
                 List<Type> all = new ArrayList<>(List.of(self));
@@ -371,8 +406,13 @@ public final class VanillaMixinHooks {
                 args = all.toArray(new Type[0]);
                 info++;
             }
-            desc = Type.getMethodDescriptor(head ? Type.BOOLEAN_TYPE : Type.VOID_TYPE, java.util.Arrays.copyOf(args, info));
-            wrapper(hooks, copied, Type.getMethodDescriptor(Type.VOID_TYPE, args), args, info, returnable, head, desc, m.name);
+            String handlerDesc = Type.getMethodDescriptor(Type.VOID_TYPE, args);
+            if (result) {
+                desc = resultWrapper(hooks, copied, handlerDesc, args, info, tail ? value : null, Boolean.TRUE.equals(value(a, "cancellable")), m.name);
+            } else {
+                desc = Type.getMethodDescriptor(head ? Type.BOOLEAN_TYPE : Type.VOID_TYPE, java.util.Arrays.copyOf(args, info));
+                wrapper(hooks, copied, handlerDesc, args, info, returnable, head, desc, m.name);
+            }
             copied = "at$" + copied;
         } else {
             if (!point.equals("INVOKE")) throw new Unsupported("a place at " + point);
@@ -388,6 +428,113 @@ public final class VanillaMixinHooks {
             }
         }
         for (String t : targets) for (String method : methods) rows.add(new Row(mixin.name, t + "." + method + "#" + place, hooks.name, copied, desc, null, listing, object));
+    }
+
+    /** The descriptor of a method a handler names without one: its parameters are the handler's, its result is that of the callback. */
+    private static String withDescriptor(String name, MethodNode m, Type[] args, int info) {
+        if (info <= 0) return name; // the handler takes none of the parameters: any method of that name
+        Type result = Type.VOID_TYPE;
+        if (args[info].getInternalName().equals(CIR)) {
+            String signature = m.signature == null ? "" : m.signature, open = "L" + CIR + "<";
+            int from = signature.indexOf(open), to = signature.indexOf(">;", from);
+            if (from < 0 || to < 0) return name;
+            String type = signature.substring(from + open.length(), to);
+            if (type.indexOf('<') >= 0 || !(type.startsWith("L") || type.startsWith("[")) || !type.endsWith(";")) return name;
+            result = switch (type) {
+                case "Ljava/lang/Boolean;" -> Type.BOOLEAN_TYPE;
+                case "Ljava/lang/Byte;" -> Type.BYTE_TYPE;
+                case "Ljava/lang/Character;" -> Type.CHAR_TYPE;
+                case "Ljava/lang/Short;" -> Type.SHORT_TYPE;
+                case "Ljava/lang/Integer;" -> Type.INT_TYPE;
+                case "Ljava/lang/Long;" -> Type.LONG_TYPE;
+                case "Ljava/lang/Float;" -> Type.FLOAT_TYPE;
+                case "Ljava/lang/Double;" -> Type.DOUBLE_TYPE;
+                default -> Type.getType(type);
+            };
+        }
+        return name + Type.getMethodDescriptor(result, java.util.Arrays.copyOf(args, info));
+    }
+
+    /** Refuses a handler whose parameters after the callback are not all local variables the place gives ({@code given}, or null for no such place). */
+    private static void locals(MethodNode m, Type[] args, int info, Map<String, String> given) throws Unsupported {
+        if (given == null) throw new Unsupported("a place with shift");
+        for (int i = 0; i < args.length; i++) {
+            List<AnnotationNode> on = new ArrayList<>();
+            for (List<AnnotationNode>[] all : java.util.Arrays.asList(m.visibleParameterAnnotations, m.invisibleParameterAnnotations)) {
+                if (all != null && i < all.length && all[i] != null) on.addAll(all[i]);
+            }
+            if (i <= info && on.isEmpty()) continue;
+            AnnotationNode local = i > info && on.size() == 1 && on.get(0).desc.equals("Lcom/llamalad7/mixinextras/sugar/Local;") ? on.get(0) : null;
+            boolean byName = local != null && local.values != null && local.values.size() == 2 && value(local, "name") instanceof List<?> names && names.size() == 1
+                    && args[i].getDescriptor().equals(given.get(String.valueOf(names.get(0))));
+            if (!byName) throw new Unsupported("captured values");
+        }
+    }
+
+    /**
+     * The static method the place calls for a handler that has to do with the method's result. {@code value} null (before the method's own return): it answers
+     * null, or an array of one element with the result the handler set, with which the method returns. Else (at the return) it takes the result first and
+     * answers the one to return. Its descriptor.
+     */
+    private static String resultWrapper(ClassNode hooks, String handler, String handlerDesc, Type[] args, int info, Type value, boolean cancellable, String id) {
+        List<Type> given = new ArrayList<>();
+        if (value != null) given.add(value);
+        for (int i = 0; i < args.length; i++) if (i != info) given.add(args[i]);
+        String desc = Type.getMethodDescriptor(value != null ? value : Type.getType(Object[].class), given.toArray(new Type[0]));
+        MethodNode w = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "at$" + handler, desc, null, null);
+        int ci = 0;
+        for (Type t : given) ci += t.getSize();
+        boolean primitive = value != null && value.getSort() < Type.ARRAY;
+        w.visitTypeInsn(Opcodes.NEW, CIR);
+        w.visitInsn(Opcodes.DUP);
+        w.visitLdcInsn(id);
+        w.visitInsn(cancellable ? Opcodes.ICONST_1 : Opcodes.ICONST_0);
+        if (value != null) w.visitVarInsn(value.getOpcode(Opcodes.ILOAD), 0);
+        w.visitMethodInsn(Opcodes.INVOKESPECIAL, CIR, "<init>", "(Ljava/lang/String;Z" + (value == null ? "" : primitive ? value.getDescriptor() : "Ljava/lang/Object;") + ")V", false);
+        w.visitVarInsn(Opcodes.ASTORE, ci);
+        int slot = value == null ? 0 : value.getSize();
+        for (int i = 0; i < args.length; i++) {
+            if (i == info) {
+                w.visitVarInsn(Opcodes.ALOAD, ci);
+                continue;
+            }
+            w.visitVarInsn(args[i].getOpcode(Opcodes.ILOAD), slot);
+            slot += args[i].getSize();
+        }
+        w.visitMethodInsn(Opcodes.INVOKESTATIC, hooks.name, handler, handlerDesc, false);
+        var cancelled = new org.objectweb.asm.Label();
+        w.visitVarInsn(Opcodes.ALOAD, ci);
+        w.visitMethodInsn(Opcodes.INVOKEVIRTUAL, CIR, "isCancelled", "()Z", false);
+        w.visitJumpInsn(Opcodes.IFNE, cancelled);
+        if (value == null) {
+            w.visitInsn(Opcodes.ACONST_NULL);
+            w.visitInsn(Opcodes.ARETURN);
+        } else {
+            w.visitVarInsn(value.getOpcode(Opcodes.ILOAD), 0);
+            w.visitInsn(value.getOpcode(Opcodes.IRETURN));
+        }
+        w.visitLabel(cancelled);
+        w.visitFrame(Opcodes.F_APPEND, 1, new Object[] {CIR}, 0, null);
+        if (value == null) {
+            w.visitInsn(Opcodes.ICONST_1);
+            w.visitTypeInsn(Opcodes.ANEWARRAY, "java/lang/Object");
+            w.visitInsn(Opcodes.DUP);
+            w.visitInsn(Opcodes.ICONST_0);
+        }
+        w.visitVarInsn(Opcodes.ALOAD, ci);
+        w.visitMethodInsn(Opcodes.INVOKEVIRTUAL, CIR, "getReturnValue" + (primitive ? value.getDescriptor() : ""), primitive ? "()" + value.getDescriptor() : "()Ljava/lang/Object;", false);
+        if (value == null) {
+            w.visitInsn(Opcodes.AASTORE);
+            w.visitInsn(Opcodes.ARETURN);
+        } else {
+            if (!primitive) w.visitTypeInsn(Opcodes.CHECKCAST, value.getInternalName());
+            w.visitInsn(value.getOpcode(Opcodes.IRETURN));
+        }
+        int sizes = 0;
+        for (Type t : args) sizes += t.getSize();
+        w.visitMaxs(Math.max(6, sizes), ci + 1);
+        hooks.methods.add(w);
+        return desc;
     }
 
     /** The static method a place of a replaced call calls: the call's values first, then the patched object; its descriptor. */
