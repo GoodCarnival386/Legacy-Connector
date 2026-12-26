@@ -480,6 +480,10 @@ def build(spec, destination, jars):
         shutil.copy2(os.path.join(world, "playerdata", files[0]), os.path.join(destination, "original-player.dat"))
         with gzip.open(os.path.join(world, "playerdata", files[0])) as f:
             print("original_world: the player the original server saved has %s" % sorted(read_nbt(f.read())))
+        worn = os.path.join(world, "playerdata", plan["player"]["name"] + ".baub")
+        if os.path.isfile(worn):
+            with gzip.open(worn) as f:
+                print("original_world: worn in Baubles slots %s" % read_nbt(f.read()))
     with open(os.path.join(destination, "expected.json"), "w", encoding="utf-8") as f:
         json.dump(dict(extra, tiles=tiles, ids={str(v): k for k, v in ids.items()}), f)
     print("original_world: %s written, the original server's tile entities: %s" % (destination, json.dumps(tiles)[:3000]))

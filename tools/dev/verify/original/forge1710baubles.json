@@ -12,7 +12,8 @@
  "player": {
   "name": "Alex",
   "commands": [
-   "give Alex <Botania:waterRing>",
+   "gamemode 0 Alex",
+      "give Alex <Botania:waterRing>",
    "use",
    "give Alex <Botania:miningRing>",
    "use"
