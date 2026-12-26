@@ -80,13 +80,13 @@ public class EntityArrow extends Entity implements IProjectile {
     public EntityArrow(World world) {
         super(world);
         renderDistanceWeight = 10.0D;
-        setSize(0.5F, 0.5F);
+        mcc$kindSize(0.5F, 0.5F);
     }
 
     public EntityArrow(World world, double x, double y, double z) {
         super(world);
         renderDistanceWeight = 10.0D;
-        setSize(0.5F, 0.5F);
+        mcc$kindSize(0.5F, 0.5F);
         setPosition(x, y, z);
         yOffset = 0.0F;
     }
@@ -118,7 +118,7 @@ public class EntityArrow extends Entity implements IProjectile {
         renderDistanceWeight = 10.0D;
         mcc$set$shootingEntity(this, shooter);
         if (shooter instanceof EntityPlayer) canBePickedUp = 1;
-        setSize(0.5F, 0.5F);
+        mcc$kindSize(0.5F, 0.5F);
         setLocationAndAngles(mcc$get$posX(shooter), mcc$get$posY(shooter) + shooter.getEyeHeight(), mcc$get$posZ(shooter), mcc$get$rotationYaw(shooter), mcc$get$rotationPitch(shooter));
         mcc$set$posX(this, mcc$get$posX(this) - (MathHelper.cos(mcc$get$rotationYaw(this) / 180.0F * (float) Math.PI) * 0.16F));
         mcc$set$posY(this, mcc$get$posY(this) - (0.10000000149011612D));

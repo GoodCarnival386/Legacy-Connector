@@ -3,6 +3,7 @@ package legacyconnector.v1_7_10.net.minecraft.client.renderer.entity;
 import legacyconnector.v1_7_10.net.minecraft.client.model.ModelBiped;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
+import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 public class RenderBiped extends RenderLiving {
@@ -24,7 +25,7 @@ public class RenderBiped extends RenderLiving {
 
     /** Moves the origin down to the hand for a held tool (the offset the arm model's rotation point sits at). */
     protected void func_82422_c() {
-        RenderContext.translate(0.0F, 0.1875F, 0.0F);
+        GL11.glTranslatef(0.0F, 0.1875F, 0.0F);
     }
 
     protected void func_82421_b() {
@@ -67,6 +68,20 @@ public class RenderBiped extends RenderLiving {
             String custom = item.getArmorTexture(stack, entity, slot, type);
             if (custom != null) path = custom;
         }
+        return field_110859_k.computeIfAbsent(path, ResourceLocation::new);
+    }
+
+    /** 1.7.10's own armour texture, without the item's say (Forge deprecated it for {@link #getArmorResource}). */
+    @Deprecated
+    public static ResourceLocation func_110857_a(legacyconnector.v1_7_10.net.minecraft.item.ItemArmor armor, int slot) {
+        return func_110858_a(armor, slot, null);
+    }
+
+    @Deprecated
+    public static ResourceLocation func_110858_a(legacyconnector.v1_7_10.net.minecraft.item.ItemArmor armor, int slot, String type) {
+        int index = armor.renderIndex < 0 || armor.renderIndex >= bipedArmorFilenamePrefix.length ? 2 : armor.renderIndex; // as getArmorResource
+        String path = String.format("textures/models/armor/%s_layer_%d%s.png", bipedArmorFilenamePrefix[index], slot == 2 ? 2 : 1,
+                type == null ? "" : String.format("_%s", type));
         return field_110859_k.computeIfAbsent(path, ResourceLocation::new);
     }
 
@@ -120,7 +135,6 @@ public class RenderBiped extends RenderLiving {
     private int mcc$armorPass(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, int pass) {
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack = entity.getEquipmentInSlot(4 - pass);
         if (stack == null || !(stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor armor)) return -1;
-        if (armor.armorType != pass) return -1;
         ModelBiped model = pass == 2 ? field_82425_h : modelArmourChestplate;
         if (model == null) return -1;
         bindTexture(getArmorResource(entity, stack, pass, null));
@@ -148,7 +162,32 @@ public class RenderBiped extends RenderLiving {
         model.isRiding = modelBipedMain.isRiding;
         model.isChild = modelBipedMain.isChild;
         setRenderPassModel(model);
-        return 1;
+        // Forge: any armour with a colour, not only leather. 16: func_82408_c and a second layer, 15: the glint (RendererLivingEntity reads both)
+        int color = armor.getColor(stack);
+        if (color != -1) {
+            GL11.glColor3f((color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F, (color & 255) / 255.0F);
+            return stack.isItemEnchanted() ? 31 : 16;
+        }
+        GL11.glColor3f(1.0F, 1.0F, 1.0F);
+        return stack.isItemEnchanted() ? 15 : 1;
+    }
+
+    /** 1.7.10's second layer of coloured armour: the overlay texture, uncoloured. */
+    protected void func_82408_c(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, int pass, float partialTicks) {
+        mcc$armorOverlay(entity, pass);
+    }
+
+    @Override
+    protected void func_82408_c(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, int pass, float partialTicks) {
+        if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving living) func_82408_c(living, pass, partialTicks);
+        else mcc$armorOverlay(entity, pass);
+    }
+
+    private void mcc$armorOverlay(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, int pass) {
+        legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack = entity.getEquipmentInSlot(4 - pass);
+        if (stack == null || !(stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor)) return;
+        bindTexture(getArmorResource(entity, stack, pass, "overlay"));
+        GL11.glColor3f(1.0F, 1.0F, 1.0F);
     }
 
     @Override
@@ -163,25 +202,14 @@ public class RenderBiped extends RenderLiving {
      */
     protected void renderEquippedItems(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, float partialTicks) {
         mcc$renderHeadItem(modelBipedMain, entity);
-        if (modelBipedMain == null) return;
-        RenderContext.push();
-        try {
-            if (mainModel != null && mainModel.isChild) {
-                RenderContext.translate(0.0F, 0.625F, 0.0F);
-                RenderContext.rotate(-20.0F, -1.0F, 0.0F, 0.0F);
-                RenderContext.scale(0.5F, 0.5F, 0.5F);
-            }
-            mcc$renderHeldItem(entity, modelBipedMain.bipedRightArm, mcc$heldAsTool(entity.getHeldItem()) ? this::func_82422_c : null);
-        } finally {
-            RenderContext.pop();
-        }
+        if (modelBipedMain != null) mcc$renderHeldItem(entity, modelBipedMain.bipedRightArm, this);
     }
 
     /** The head item of a biped drawn with {@code model} (also the player renderer's, {@link RenderPlayer#renderEquippedItems}). */
     static void mcc$renderHeadItem(ModelBiped modelBipedMain, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack head = entity.getEquipmentInSlot(4);
         var pose = RenderContext.pose();
-        if (modelBipedMain == null || head == null || pose == null || entity.isInvisible() || head.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) return;
+        if (modelBipedMain == null || head == null || pose == null || head.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor) return;
         RenderContext.push();
         try {
             modelBipedMain.bipedHead.postRender(0.0625F);
@@ -220,44 +248,21 @@ public class RenderBiped extends RenderLiving {
 
     /**
      * The held item is drawn by the modern item renderer in the right hand ({@code rightArm}, already posed), as the modern
-     * ItemInHandLayer does. Shared with {@link RenderPlayer}.
+     * ItemInHandLayer does. Shared with {@link RenderPlayer}, which has no {@code hold}.
      */
     static void mcc$renderHeldItem(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity,
-            legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer rightArm) {
-        mcc$renderHeldItem(entity, rightArm, null);
-    }
-
-    /** What {@code grip} does beyond the base method's step down the arm, which the modern hand transform has; nothing for the base method itself. */
-    static void mcc$grip(Runnable grip) {
-        RenderContext.translate(-0.0625F, 0.4375F, 0.0625F);
-        grip.run();
-        RenderContext.translate(0.0625F, -0.4375F - 0.1875F, -0.0625F);
-    }
-
-    /** Whether 1.7.10 drew the stack as a tool, the one branch that asked {@link #func_82422_c} (not a bow, a block, or an item renderer's own block). */
-    private static boolean mcc$heldAsTool(legacyconnector.v1_7_10.net.minecraft.item.ItemStack held) {
-        if (held == null || held.getItem() == null || held.getItem() == legacyconnector.v1_7_10.net.minecraft.init.Items.bow || !held.getItem().isFull3D()) return false;
-        var type = legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED;
-        var own = legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(held, type);
-        return own == null || !own.shouldUseRenderHelper(type, held, legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRendererHelper.BLOCK_3D);
-    }
-
-    /**
-     * {@code grip}: a mob renderer's {@link #func_82422_c}, which moved a tool to where its model's hand is (longer or thinner arms). The modern
-     * transform holds the item where the base method put it, so what an override does differently is added, in the space it was called in.
-     */
-    private static void mcc$renderHeldItem(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity,
-            legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer rightArm, Runnable grip) {
+            legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer rightArm, RenderBiped hold) {
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack held = entity.getHeldItem();
         var pose = RenderContext.pose();
-        if (rightArm == null || held == null || pose == null || entity.isInvisible()) return;
+        if (rightArm == null || held == null || pose == null) return;
         var modern = held.mcc$modern();
         if (modern == null || modern.isEmpty()) return;
         var mc = net.minecraft.client.Minecraft.getInstance();
         RenderContext.push();
         try {
+            if (hold != null) mcc$childsHand(hold.mainModel);
             rightArm.postRender(0.0625F);
-            if (grip != null) mcc$grip(grip);
+            if (hold != null) mcc$ownHold(hold, held);
             RenderContext.rotate(-90.0F, 1.0F, 0.0F, 0.0F);
             RenderContext.rotate(180.0F, 0.0F, 1.0F, 0.0F);
             RenderContext.translate(1.0F / 16.0F, 0.125F, -0.625F);
@@ -266,5 +271,40 @@ public class RenderBiped extends RenderLiving {
         } finally {
             RenderContext.pop();
         }
+    }
+
+    /** 1.7.10 held a child's item at half the size, where the small arm is. */
+    static void mcc$childsHand(legacyconnector.v1_7_10.net.minecraft.client.model.ModelBase model) {
+        if (model == null || !model.isChild) return;
+        GL11.glTranslatef(0.0F, 0.625F, 0.0F);
+        GL11.glRotatef(-20.0F, -1.0F, 0.0F, 0.0F);
+        GL11.glScalef(0.5F, 0.5F, 0.5F);
+    }
+
+    /**
+     * What a subclass's {@link #func_82422_c} (the grip of a tool or weapon, the only items 1.7.10 asked it for) adds to the game's own grip, at the
+     * place in the arm where 1.7.10 called it. The game's own grip is part of the modern hand transform that follows.
+     */
+    static void mcc$ownHold(RenderBiped hold, legacyconnector.v1_7_10.net.minecraft.item.ItemStack held) {
+        var item = held.getItem();
+        if (item == null || item == legacyconnector.v1_7_10.net.minecraft.init.Items.bow || !item.isFull3D()) return;
+        if (item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock && legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks
+                .renderItemIn3d(legacyconnector.v1_7_10.net.minecraft.block.Block.getBlockFromItem(item).getRenderType())) return;
+        var type = legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED;
+        var own = legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(held, type); // one that draws it as a block took the block's grip
+        if (own != null && own.shouldUseRenderHelper(type, held, legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRendererHelper.BLOCK_3D)) return;
+        boolean turned = item.shouldRotateAroundWhenRendering();
+        GL11.glTranslatef(-0.0625F, 0.4375F, 0.0625F);
+        if (turned) {
+            GL11.glRotatef(180.0F, 0.0F, 0.0F, 1.0F);
+            GL11.glTranslatef(0.0F, -0.125F, 0.0F);
+        }
+        hold.func_82422_c();
+        GL11.glTranslatef(0.0F, -0.1875F, 0.0F);
+        if (turned) {
+            GL11.glTranslatef(0.0F, 0.125F, 0.0F);
+            GL11.glRotatef(-180.0F, 0.0F, 0.0F, 1.0F);
+        }
+        GL11.glTranslatef(0.0625F, -0.4375F, -0.0625F);
     }
 }

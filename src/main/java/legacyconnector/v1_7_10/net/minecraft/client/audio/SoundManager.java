@@ -105,7 +105,9 @@ public class SoundManager {
         }
     }
 
+    /** The sounds stop; the sound engine stays the game's. */
     public void unloadSoundSystem() {
+        stopAllSounds();
     }
 
     public void stopAllSounds() {

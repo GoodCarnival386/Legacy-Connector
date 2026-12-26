@@ -23,6 +23,7 @@ public final class GameForTests {
         LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindTradeRule();
         states();
     }
 
@@ -62,15 +63,15 @@ public final class GameForTests {
         }
     }
 
-    /** Gives the game's empty fluid type a value, which every new entity asks for: NeoForge registers it with its mod, which no unit test loads. */
+    /** Gives the game's fluid types a value; every new entity asks for the empty one, a ticking one for water and lava: NeoForge registers it with its mod, which no unit test loads. */
     public static void entities() {
         boot();
         try {
             var holder = net.neoforged.neoforge.registries.DeferredHolder.class.getDeclaredField("holder");
             holder.setAccessible(true);
-            var empty = net.neoforged.neoforge.common.NeoForgeMod.EMPTY_TYPE;
-            if (holder.get(empty) == null) {
-                holder.set(empty, net.minecraft.core.Holder.direct(new net.neoforged.neoforge.fluids.FluidType(net.neoforged.neoforge.fluids.FluidType.Properties.create())));
+            for (var kind : java.util.List.of(net.neoforged.neoforge.common.NeoForgeMod.EMPTY_TYPE, net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE,
+                    net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE)) {
+                if (holder.get(kind) == null) holder.set(kind, net.minecraft.core.Holder.direct(new net.neoforged.neoforge.fluids.FluidType(net.neoforged.neoforge.fluids.FluidType.Properties.create())));
             }
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);

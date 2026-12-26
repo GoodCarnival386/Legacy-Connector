@@ -496,6 +496,28 @@ public final class LegacyRenderTypes extends RenderType {
         return SKY_TEXTURED_ADDITIVE.apply(texture, alpha);
     }
 
+    /**
+     * Additive light of an item in the world, under a shader pack: as {@link #GLOW}, through the shader of glowing eyes. Iris draws that with the
+     * pack's program for eyes (gbuffers_spidereyes), in the hand too, which adds the colour unlit and uncut.
+     */
+    private static final Function<GlowKey, RenderType> ITEM_GLOW = Util.memoize(k -> {
+        RenderType type = create(k.depthTest() ? "legacyconnector_item_glow" : "legacyconnector_item_glow_no_depth", DefaultVertexFormat.NEW_ENTITY,
+                VertexFormat.Mode.QUADS, 1536, false, false,
+                CompositeState.builder()
+                        .setShaderState(RENDERTYPE_EYES_SHADER)
+                        .setTextureState(textured(k.texture()))
+                        .setTransparencyState(k.alphaWeighted() ? LIGHTNING_TRANSPARENCY : ADDITIVE_TRANSPARENCY)
+                        .setCullState(NO_CULL)
+                        .setDepthTestState(k.depthTest() ? LEQUAL_DEPTH_TEST : LEGACY_NO_DEPTH)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false));
+        return k.depthTest() ? type : batchingClass(type, "WATER_MASK");
+    });
+
+    static RenderType itemGlow(ResourceLocation texture, boolean alphaWeighted, boolean depthTest) {
+        return ITEM_GLOW.apply(new GlowKey(texture, alphaWeighted, depthTest));
+    }
+
     public static RenderType particle(ResourceLocation texture, boolean blend) {
         return PARTICLE.apply(texture, blend);
     }

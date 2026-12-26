@@ -131,6 +131,13 @@ class Careers1122Test {
         assertEquals(30, villager.made.get(0).getXp());
     }
 
+    /** Saving asks this before it makes offers: a mod's villager makes them when a player trades, as in 1.12.2. */
+    @Test
+    void onlyAModsVillagerWaitsForATrade() throws Exception {
+        assertTrue(VillagerTrades1122.tradesOfMods(villager(modern, 1, 1)));
+        assertEquals(false, VillagerTrades1122.tradesOfMods(villager(VillagerProfession.FARMER, 1, 1)));
+    }
+
     @Test
     void theNameIsTheCareers() throws Exception {
         Loose villager = villager(modern, 1, 1);

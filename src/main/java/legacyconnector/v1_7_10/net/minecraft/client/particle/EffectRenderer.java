@@ -125,7 +125,7 @@ public class EffectRenderer {
     }
 
     /** Reused copy of a layer while it draws (a particle may spawn or kill particles while drawing; a new list per layer and frame otherwise). */
-    private final List<EntityFX> mcc$snapshot = new ArrayList<>();
+    private List<EntityFX> mcc$snapshot;
 
     /** Draws all particles; the camera basis arguments follow the legacy ActiveRenderInfo convention. */
     public void mcc$render(float partialTicks, float rx, float rxz, float rz, float ryz, float rxy) {
@@ -185,10 +185,13 @@ public class EffectRenderer {
             net.minecraft.client.renderer.culling.Frustum frustum, boolean cullBuiltIn, boolean cullMods) {
         boolean stepped = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.PARTICLE_NEXT_LAYER.active();
         int end = stepped ? fxLayers.length : 3;
+        // 1.7.10's renderParticles: glAlphaFunc(GL_GREATER, 0.003921569F) before its layers, 0.1F after them; the lit layer is drawn at 0.1
+        RenderContext.setAlphaFunc(516, org.kylebeep.legacyconnector.client.FaintParticles.LIMIT);
         for (int layer = 0; layer < end; layer = stepped ? org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.nextParticleLayer(layer) : layer + 1) {
             if (layer == 3) continue; // the lit layer is drawn by its own pass
             mcc$renderLayers(layer, layer, partialTicks, rx, rxz, rz, ryz, rxy, frustum, cullBuiltIn, cullMods);
         }
+        RenderContext.setAlphaFunc(516, 0.1F);
     }
 
     /** The culling of the frame being drawn, for renderParticles / renderLitParticles (set by the layer's particle pass). */
@@ -240,8 +243,8 @@ public class EffectRenderer {
             if (layer != 3) RenderContext.color(1.0F, 1.0F, 1.0F, 1.0F); // renderParticles reset the colour per layer: a particle's glColor tinted the next layers
             if (layer != 3 && org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.PARTICLE_LAYER_TEXTURE.active())
                 org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.PARTICLE_LAYER_TEXTURE.fire(layer);
-            List<EntityFX> snapshot = mcc$snapshot;
-            snapshot.clear();
+            List<EntityFX> snapshot = mcc$snapshot == null ? new ArrayList<>() : mcc$snapshot;
+            mcc$snapshot = null; // a particle that draws particles itself gets a list of its own
             for (int i = 0, n = list.size(); i < n; i++) snapshot.add(list.get(i)); // (addAll copies through a new array)
             for (int i = 0, n = snapshot.size(); i < n; i++) {
                 EntityFX fx = snapshot.get(i);
@@ -264,6 +267,8 @@ public class EffectRenderer {
                     fx.setDead();
                 }
             }
+            snapshot.clear(); // else the last frame's particles hold the world they were in after it is left
+            mcc$snapshot = snapshot;
         }
     }
 

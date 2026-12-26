@@ -183,12 +183,14 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
      * (DragonAPI's rerenderAllChunksLazily marks 512 blocks around the player, about 65,000 sections, on every ChromatiCraft progression
      * packet) touched only those. The modern view area wraps coordinates outside it onto the same sections, so the whole range froze the
      * client for seconds while dirtying the same sections again and again; the cut range rebuilds exactly the sections that change.
+     * The range is taken as given: 1.7.10's callers widened a changed block by one themselves.
      */
     private static void mcc$setDirty(int x1, int y1, int z1, int x2, int y2, int z2) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         var renderer = mc.levelRenderer;
         if (renderer == null) return;
         var level = mc.level;
+        int[] asked = {x1, y1, z1, x2, y2, z2};
         if (level != null) {
             var cam = mc.gameRenderer.getMainCamera().getBlockPosition();
             int reach = (mc.options.getEffectiveRenderDistance() + 1) * 16;
@@ -200,13 +202,20 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
             y2 = Math.min(y2, level.getMaxBuildHeight() - 1);
             if (x1 > x2 || y1 > y2 || z1 > z2) return;
         }
-        org.kylebeep.legacyconnector.core.client.DirtySections.mark(renderer, x1, y1, z1, x2, y2, z2);
+        if (!mc.isSameThread() || org.kylebeep.legacyconnector.core.client.DirtySections.wide(x1, y1, z1, x2, y2, z2)) {
+            org.kylebeep.legacyconnector.core.client.DirtySections.mark(renderer, x1, y1, z1, x2, y2, z2);
+            return;
+        }
+        // section by section, as 1.7.10 did: the modern setBlocksDirty widens the range once more and marks a section for every single block of it
+        // (a column of a world 256 high: 6,525 calls for at most 4 chunks)
+        var hook = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.SECTIONS_DIRTY;
+        if (hook.listed()) org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.sectionsDirty(asked[0], asked[1], asked[2], asked[3], asked[4], asked[5]);
+        org.kylebeep.legacyconnector.core.client.DirtySections.forEach(x1, y1, z1, x2, y2, z2, renderer::setSectionDirty);
     }
 
     /** Rebuilds every chunk's geometry (mods call it after changing how their blocks draw, e.g. a config toggle). */
     public void loadRenderers() {
-        var renderer = net.minecraft.client.Minecraft.getInstance().levelRenderer;
-        if (renderer != null) renderer.allChanged();
+        org.kylebeep.legacyconnector.client.RendererReload.request();
     }
 
     /**

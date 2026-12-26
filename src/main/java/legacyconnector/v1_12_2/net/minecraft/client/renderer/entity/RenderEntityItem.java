@@ -60,6 +60,13 @@ public class RenderEntityItem extends Render<EntityItem> {
     /** Stand-ins of item entities a mod made without a world, see {@link #mcc$worldless}. */
     private static final java.util.Map<EntityItem, net.minecraft.world.entity.item.ItemEntity> MCC_WORLDLESS = new java.util.WeakHashMap<>();
 
+    static {
+        // the mod keeps its entity for the whole game, the stand-in is of one level (render thread, as the map: a client level's)
+        org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(left -> {
+            if (left.isClientSide()) MCC_WORLDLESS.values().removeIf(shown -> shown.level() == left);
+        });
+    }
+
     /**
      * A mod's item entity that has no modern one behind it: {@code new EntityItem(mc.theWorld, 0, 0, 0, stack)} in a renderer's constructor, which runs
      * before a world is open. The renderer never asked for the entity's world, so it drew; here the game's renderer gets an item entity of the open

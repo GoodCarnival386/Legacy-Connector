@@ -30,6 +30,7 @@ public final class WorldType {
         for (BiomeManager.BiomeType type : BiomeManager.BiomeType.values()) {
             for (BiomeManager.BiomeEntry e : BiomeManager.getBiomes(type)) out.add(e.biome);
         }
+        for (BiomeManager.BiomeEntry e : BiomeManager.mcc$gameDesert()) out.add(e.biome);
         return out;
     }
 

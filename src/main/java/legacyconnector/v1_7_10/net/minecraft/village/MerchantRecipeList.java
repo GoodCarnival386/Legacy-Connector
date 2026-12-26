@@ -40,25 +40,26 @@ public class MerchantRecipeList extends ArrayList {
         return null;
     }
 
+    /** A used up offer matches too: whoever asks looks at {@code isRecipeDisabled} next. */
     private static boolean matches(MerchantRecipe r, ItemStack buy, ItemStack secondBuy) {
-        if (r.isRecipeDisabled() || buy == null || r.getItemToBuy() == null) return false;
+        if (buy == null || r.getItemToBuy() == null) return false;
         if (buy.getItem() != r.getItemToBuy().getItem() || ItemStack.mcc$get$stackSize(buy) < ItemStack.mcc$get$stackSize(r.getItemToBuy())) return false;
         if (!r.hasSecondItemToBuy()) return secondBuy == null;
         return secondBuy != null && secondBuy.getItem() == r.getSecondItemToBuy().getItem() && ItemStack.mcc$get$stackSize(secondBuy) >= ItemStack.mcc$get$stackSize(r.getSecondItemToBuy());
     }
 
+    /** Adds an offer; one the list has already for the same items stays, or is replaced when the new one is cheaper. */
     public void addToListWithCheck(MerchantRecipe recipe) {
-        for (Object o : this) {
-            MerchantRecipe r = (MerchantRecipe) o;
-            if (r.getItemToBuy() != null && recipe.getItemToBuy() != null && r.getItemToBuy().getItem() == recipe.getItemToBuy().getItem()
-                    && r.getItemToSell() != null && recipe.getItemToSell() != null && r.getItemToSell().getItem() == recipe.getItemToSell().getItem()) {
-                return;
-            }
+        for (int i = 0; i < size(); i++) {
+            MerchantRecipe r = (MerchantRecipe) get(i);
+            if (!recipe.hasSameIDsAs(r)) continue;
+            if (recipe.hasSameItemsAs(r)) set(i, recipe);
+            return;
         }
         add(recipe);
     }
 
-    /** {@code func_151391_a}: writes the trades to a packet buffer (a count byte, then buy, sell, an optional second buy, the disabled flag, uses and maximum). */
+    /** {@code func_151391_a}: writes the trades to a packet buffer (a count byte, then buy, sell, an optional second buy, the disabled flag). */
     public void func_151391_a(legacyconnector.v1_7_10.net.minecraft.network.PacketBuffer buf) {
         try {
             buf.writeByte((byte) (size() & 255));
@@ -70,8 +71,6 @@ public class MerchantRecipeList extends ArrayList {
                 buf.writeBoolean(second != null);
                 if (second != null) buf.writeItemStackToBuffer(second);
                 buf.writeBoolean(r.isRecipeDisabled());
-                buf.writeInt(r.getToolUses());
-                buf.writeInt(r.getMaxTradeUses());
             }
         } catch (java.io.IOException e) {
             throw new RuntimeException(e);
@@ -88,11 +87,8 @@ public class MerchantRecipeList extends ArrayList {
                 ItemStack sell = buf.readItemStackFromBuffer();
                 ItemStack second = buf.readBoolean() ? buf.readItemStackFromBuffer() : null;
                 boolean disabled = buf.readBoolean();
-                int uses = buf.readInt();
-                int max = buf.readInt();
                 MerchantRecipe r = new MerchantRecipe(buy, second, sell);
-                r.mcc$setUses(uses, max);
-                if (disabled && !r.isRecipeDisabled()) r.func_82785_h();
+                if (disabled) r.func_82785_h();
                 list.add(r);
             }
         } catch (java.io.IOException e) {

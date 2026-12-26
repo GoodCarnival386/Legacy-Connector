@@ -41,7 +41,7 @@ public abstract class AbstractSkeleton extends EntityMob implements legacyconnec
 
     public AbstractSkeleton(World world) {
         super(world);
-        setSize(0.6F, 1.99F);
+        mcc$kindSize(0.6F, 1.99F);
         setCombatTask();
     }
 

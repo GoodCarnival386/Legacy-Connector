@@ -5,6 +5,7 @@ import legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.kylebeep.legacyconnector.v1_6_4.bridge.SingleWorldUse;
 
 /** Hosts a legacy {@link GuiScreen} that has no container (config screens, books, client-only GUIs). */
 public class LegacyScreen extends Screen implements ScreenGuard.Host {
@@ -52,13 +53,13 @@ public class LegacyScreen extends Screen implements ScreenGuard.Host {
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
-        legacy.mcc$input.event(() -> legacy.mcc$mouseClicked((int) x, (int) y, button));
+        SingleWorldUse.inGui(legacy, () -> legacy.mcc$input.event(() -> legacy.mcc$mouseClicked((int) x, (int) y, button)));
         return true;
     }
 
     @Override
     public boolean mouseReleased(double x, double y, int button) {
-        legacy.mcc$input.event(() -> legacy.mcc$mouseReleased((int) x, (int) y, button));
+        SingleWorldUse.inGui(legacy, () -> legacy.mcc$input.event(() -> legacy.mcc$mouseReleased((int) x, (int) y, button)));
         return true;
     }
 
@@ -69,7 +70,7 @@ public class LegacyScreen extends Screen implements ScreenGuard.Host {
 
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        legacy.mcc$input.event(() -> legacy.mcc$mouseDragged((int) x, (int) y, button));
+        SingleWorldUse.inGui(legacy, () -> legacy.mcc$input.event(() -> legacy.mcc$mouseDragged((int) x, (int) y, button)));
         return true;
     }
 
@@ -90,7 +91,7 @@ public class LegacyScreen extends Screen implements ScreenGuard.Host {
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         int legacyKey = LegacyKeys.toLegacy(key);
-        if (legacyKey != 0 && !keyPairing.press(key, legacyKey, modifiers, this::sendKey)) legacy.mcc$keyTyped('\0', legacyKey);
+        if (legacyKey != 0 && !keyPairing.press(key, legacyKey, modifiers, this::sendKey)) SingleWorldUse.inGui(legacy, () -> legacy.mcc$keyTyped('\0', legacyKey));
         return true;
     }
 
@@ -104,7 +105,7 @@ public class LegacyScreen extends Screen implements ScreenGuard.Host {
     private final LegacyKeyPairing keyPairing = new LegacyKeyPairing();
 
     private void sendKey(char c, int legacyKey) {
-        legacy.mcc$keyTyped(c, legacyKey);
+        SingleWorldUse.inGui(legacy, () -> legacy.mcc$keyTyped(c, legacyKey));
     }
 
     @Override
@@ -125,6 +126,6 @@ public class LegacyScreen extends Screen implements ScreenGuard.Host {
 
     @Override
     public void removed() {
-        legacy.onGuiClosed();
+        SingleWorldUse.inGui(legacy, legacy::onGuiClosed);
     }
 }

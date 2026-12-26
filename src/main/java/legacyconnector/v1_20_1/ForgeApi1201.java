@@ -253,8 +253,9 @@ public final class ForgeApi1201 {
             return;
         }
         java.util.function.Consumer<T> guarded = org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.guard(org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), listener);
+        net.neoforged.bus.api.IEventBus on = org.kylebeep.legacyconnector.v1_13_2.migrate.MainBus1132.busOf(bus, type);
         if (type == net.neoforged.bus.api.Event.class || !java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
-            org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(bus, priority, receiveCanceled, (Class<T>) type, guarded, listener);
+            org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(on, priority, receiveCanceled, (Class<T>) type, guarded, bus, listener);
             return;
         }
         java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = concreteEvents((Class<? extends net.neoforged.bus.api.Event>) type);
@@ -262,7 +263,7 @@ public final class ForgeApi1201 {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Events").debug("Listener for {} not added: no concrete subclass of it on this side", type.getName());
             return;
         }
-        for (Class<? extends net.neoforged.bus.api.Event> t : types) org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(bus, priority, receiveCanceled, t, guarded, listener);
+        for (Class<? extends net.neoforged.bus.api.Event> t : types) org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(on, priority, receiveCanceled, t, guarded, bus, listener);
     }
 
     /** The event class a listener lambda or method reference takes (the way NeoForge's own {@code addListener(Consumer)} finds it), or null when it cannot be read. */
@@ -275,20 +276,8 @@ public final class ForgeApi1201 {
         }
     }
 
-    /**
-     * Forge 1.13.2 posted the model registry event on the game bus ({@code MinecraftForge.EVENT_BUS.addListener(this::onModelRegistry)}, where such a mod
-     * registers its entity renderers); from 1.14 it is a mod bus event, and there a game bus listener of it was dropped. The bus to listen on.
-     */
-    private static net.neoforged.bus.api.IEventBus busOfThen(net.neoforged.bus.api.IEventBus bus, Class<?> type) {
-        if (bus != net.neoforged.neoforge.common.NeoForge.EVENT_BUS || type != org.kylebeep.legacyconnector.v1_18_2.client.ModelRegistry1182.class) return bus;
-        net.neoforged.fml.ModContainer active = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
-        if (active == null || active.getEventBus() == null
-                || !"1.13.2".equals(org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(active.getModId()))) return bus;
-        return active.getEventBus();
-    }
-
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, java.util.function.Consumer<T> listener) {
-        if (bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS) bus = busOfThen(bus, listenerEventType(listener));
+        if (bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS) bus = org.kylebeep.legacyconnector.v1_13_2.migrate.MainBus1132.busOf(bus, listenerEventType(listener));
         try {
             addGuarded(bus, net.neoforged.bus.api.EventPriority.NORMAL, false, listener);
         } catch (IllegalArgumentException e) {
@@ -317,17 +306,17 @@ public final class ForgeApi1201 {
             addListenerSafe(bus, priority, receiveCanceled, (java.util.function.Consumer) listener);
             return;
         }
-        bus = busOfThen(bus, type);
+        net.neoforged.bus.api.IEventBus on = org.kylebeep.legacyconnector.v1_13_2.migrate.MainBus1132.busOf(bus, type);
         try {
             if (java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
                 for (Class<? extends net.neoforged.bus.api.Event> concrete : concreteEvents(type.asSubclass(net.neoforged.bus.api.Event.class))) {
-                    org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(bus, priority, receiveCanceled, concrete,
+                    org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(on, priority, receiveCanceled, concrete,
                             (java.util.function.Consumer) org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.guard(
-                                    org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener), listener);
+                                    org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener), bus, listener);
                 }
             } else {
-                org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(bus, priority, receiveCanceled, (Class) type, (java.util.function.Consumer) org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.guard(
-                        org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener), listener);
+                org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(on, priority, receiveCanceled, (Class) type, (java.util.function.Consumer) org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                        org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) listener), bus, listener);
             }
         } catch (IllegalArgumentException e) {
             if (!wrongBus(e)) throw e;
@@ -520,6 +509,7 @@ public final class ForgeApi1201 {
             // getter on a dedicated server) fails the whole registration. Its handlers are found in the class file and bound one by one instead.
             if (!otherDist(e)) throw e;
             try {
+                org.kylebeep.legacyconnector.v1_20_1.Subscriptions1201.detach(bus, target);
                 bus.unregister(target);
             } catch (RuntimeException | LinkageError notRegistered) {
                 // nothing was attached
@@ -529,10 +519,12 @@ public final class ForgeApi1201 {
         }
     }
 
-    /** {@code IEventBus.unregister(target)} of a translated mod: the target may be registered again afterwards, as in Forge. */
+    /**
+     * {@code IEventBus.unregister(target)} of a translated mod: every handler goes, those the layer put on the bus in the target's place too (a listener per
+     * handler method, a guarded or filtered consumer), and the target may be registered again afterwards, as in Forge.
+     */
     public static void busUnregister(net.neoforged.bus.api.IEventBus bus, Object target) {
         org.kylebeep.legacyconnector.v1_20_1.Subscriptions1201.release(bus, target);
-        org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.unregistered(target);
         bus.unregister(target);
     }
 
@@ -767,6 +759,8 @@ public final class ForgeApi1201 {
             if (!net.neoforged.bus.api.Event.class.isAssignableFrom(m.getParameterTypes()[0])) continue;
             Class<? extends net.neoforged.bus.api.Event> eventType = (Class<? extends net.neoforged.bus.api.Event>) m.getParameterTypes()[0];
             m.setAccessible(true);
+            net.neoforged.bus.api.IEventBus on = org.kylebeep.legacyconnector.v1_13_2.migrate.MainBus1132.busOf(bus, eventType);
+            if (on != bus && ON_MOD_BUS.contains(target)) continue; // there already, as in registerSplit
             java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = java.lang.reflect.Modifier.isAbstract(eventType.getModifiers())
                     ? concreteEvents(eventType) : java.util.List.of(eventType);
             for (Class<? extends net.neoforged.bus.api.Event> t : types) {
@@ -784,10 +778,11 @@ public final class ForgeApi1201 {
                         }
                     };
                     String mod = org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.activeMod();
-                    java.util.function.Consumer guarded = (java.util.function.Consumer) (bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS
+                    java.util.function.Consumer guarded = (java.util.function.Consumer) (on == net.neoforged.neoforge.common.NeoForge.EVENT_BUS
                             ? org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.guardGame(mod, callback)
                             : org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.guard(mod, callback));
-                    org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(bus, sub.priority(), sub.receiveCanceled(), t, guarded, target);
+                    org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(on, sub.priority(), sub.receiveCanceled(), t, guarded, bus, target);
+                    if (on != bus) routed(target, guarded);
                 } catch (IllegalArgumentException ignored) {
                     // an event of the other bus: Forge never delivered it here either
                 }
@@ -937,6 +932,10 @@ public final class ForgeApi1201 {
                 || net.neoforged.fml.event.config.ModConfigEvent.class.isAssignableFrom(eventType);
     }
 
+    private static synchronized void routed(Object target, java.util.function.Consumer<net.neoforged.bus.api.Event> listener) {
+        ROUTED.computeIfAbsent(target, k -> new java.util.ArrayList<>()).add(listener);
+    }
+
     private static synchronized void registerSplit(net.neoforged.bus.api.IEventBus bus, Object target) {
         net.neoforged.bus.api.IEventBus modBus = legacyconnector.v1_20_1.net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.activeContainer(net.neoforged.fml.ModLoadingContext.get()).getEventBus();
         boolean isClass = target instanceof Class<?>;
@@ -974,7 +973,7 @@ public final class ForgeApi1201 {
             // Forge delivered every subclass's event to a listener of an abstract one (BlockUI's RenderGuiOverlayEvent handler); NeoForge refuses the type
             java.util.List<Class<? extends net.neoforged.bus.api.Event>> types = java.lang.reflect.Modifier.isAbstract(eventType.getModifiers())
                     ? concreteEvents(eventType) : java.util.List.of(eventType);
-            for (Class<? extends net.neoforged.bus.api.Event> t : types) org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(where, sub.priority(), sub.receiveCanceled(), t, listener, target);
+            for (Class<? extends net.neoforged.bus.api.Event> t : types) org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(where, sub.priority(), sub.receiveCanceled(), t, listener, bus, target);
             if (modEvent) ROUTED.computeIfAbsent(target, k -> new java.util.ArrayList<>()).add(listener);
         }
     }
@@ -1391,6 +1390,7 @@ public final class ForgeApi1201 {
     public static <T extends net.neoforged.bus.api.Event> void busAddGenericListener(net.neoforged.bus.api.IEventBus bus, Class<?> filter,
             net.neoforged.bus.api.EventPriority priority, boolean receiveCancelled, Class<T> eventClass, Consumer<T> handler) {
         if (copyOnGameBus(bus, handler)) return;
+        net.neoforged.bus.api.IEventBus named = bus;
         Class type = eventClass != null ? eventClass : genericListenerType(handler);
         // an event the game never posts (NeverPosted1182): nothing to listen to
         if (org.kylebeep.legacyconnector.v1_18_2.migrate.NeverPosted1182.class.isAssignableFrom(type)) return;
@@ -1404,14 +1404,16 @@ public final class ForgeApi1201 {
         // a generic event Forge posted on the mod bus only (Forge 40's registry events), listened to on the game bus: Forge's game bus took the listener and
         // never called it (Titanium subscribes its registry handlers on either bus); NeoForge's game bus refuses it
         if (net.neoforged.fml.event.IModBusEvent.class.isAssignableFrom(type) && bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS) return;
-        bus.addListener(priority, receiveCancelled, type, (Consumer) (Object event) -> {
+        Consumer<Object> filtered = event -> {
             // the attach event is generic too, but filtered by the object: a mod may name a class below the event's type
             if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.event.AttachCapabilitiesEvent<?> attach) {
                 if (!filter.isInstance(attach.getObject())) return;
             } else if (event instanceof legacyconnector.v1_20_1.net.minecraftforge.eventbus.api.IGenericEvent<?> generic && generic.getGenericType() != filter
                     && !sameGenericType(generic.getGenericType(), filter.getName())) return;
             handler.accept((T) event);
-        });
+        };
+        bus.addListener(priority, receiveCancelled, type, (Consumer) filtered);
+        org.kylebeep.legacyconnector.v1_20_1.Subscriptions1201.added(named, handler, bus, filtered);
     }
 
     /**

@@ -870,6 +870,10 @@ class FabricTranslatorTest {
     void aJarForBothVersionsWithNamesOf1201IsPointedOut(@TempDir Path mods) throws Exception {
         installConnector(mods);
         Files.write(mods.resolve("open.jar"), jar(">=1.20"));
+        FabricLane unused = new FabricLane(table());
+        unused.collect(mods, true);
+        assertEquals(List.of(), unused.loaded, "a player who has no old Fabric mod hears nothing about Connector's jars");
+        Files.write(Files.createDirectories(mods.resolve(FabricLane.FOLDER)).resolve("mine.jar"), small("mine", null, "1"));
         FabricLane lane = new FabricLane(table());
         lane.collect(mods, true);
         assertTrue(Files.exists(mods.resolve("open.jar")), "Connector's own business");
@@ -981,10 +985,32 @@ class FabricTranslatorTest {
     }
 
     @Test
-    void onlyFabric1165IsOnByDefaultAndItLeavesOtherJarsAlone(@TempDir Path mods) throws Exception {
+    void aSettingTheOldDefaultWroteIsSwitchedOnOnceAndAPlayersOwnStays(@TempDir Path dir) throws Exception {
+        String written = "# other\r\nversions.minecraft1132 = true\r\n# Fabric mods of Minecraft 1.20.1 (mods/fabric-1.20.1/): translated.\r\n"
+                + "# Connector. Experimental, few mods tried in a game (read by the loader at startup).\r\nversions.fabric1201 = false\r\n"
+                + "# Fabric mods of Minecraft 1.19.2, the same way.\r\nversions.fabric1192 = false\r\n";
+        Path file = dir.resolve("legacyconnector.properties");
+        Files.writeString(file, written);
+        FabricSource.upgradeConfig(file);
+        String upgraded = Files.readString(file);
+        assertTrue(upgraded.contains("versions.fabric1201 = true\r\n"), upgraded);
+        assertTrue(upgraded.contains("versions.fabric1192 = false\r\n"), "still off by default");
+        assertEquals(written, upgraded.replaceFirst("# On by default[^\r\n]*\r\n", "").replace("fabric1201 = true", "fabric1201 = false"), "nothing else changes");
+        // the player switches it off afterwards
+        String own = upgraded.replace("fabric1201 = true", "fabric1201 = false");
+        assertEquals(own, FabricSource.upgraded(own));
+        // a line without the layer's comment is the player's
+        assertEquals("versions.fabric1201 = false\n", FabricSource.upgraded("versions.fabric1201 = false\n"));
+        FabricSource.upgradeConfig(dir.resolve("none.properties"));
+        assertFalse(Files.exists(dir.resolve("none.properties")));
+    }
+
+    @Test
+    void fabric1201And1165AreOnByDefaultAndLeaveOtherJarsAlone(@TempDir Path mods) throws Exception {
         FabricLane.configure(new Properties());
-        for (FabricSource s : FabricSource.values()) assertEquals(s == FabricSource.MC_1_16_5, s.enabled(), s.mc);
+        for (FabricSource s : FabricSource.values()) assertEquals(s == FabricSource.MC_1_20_1 || s == FabricSource.MC_1_16_5, s.enabled(), s.mc);
         Properties off = new Properties();
+        off.setProperty(FabricSource.MC_1_20_1.configKey, "false");
         off.setProperty(FabricSource.MC_1_16_5.configKey, "false");
         FabricLane.configure(off);
         assertFalse(FabricLane.enabled());
@@ -993,7 +1019,7 @@ class FabricTranslatorTest {
         FabricLane.configure(new Properties());
         Files.write(mods.resolve("now.jar"), jar("1.21.1"));
         Files.write(mods.resolve("open.jar"), jar(">=1.16.2"));
-        Files.write(mods.resolve("old.jar"), jar("1.20.1"));
+        Files.write(mods.resolve("old.jar"), jar("1.19.2"));
         Files.write(mods.resolve("forge.jar"), FabricTranslator.zip(Map.of("META-INF/mods.toml", bytes("modLoader=\"javafml\""),
                 "fabric.mod.json", bytes("{\"id\":\"both\",\"depends\":{\"minecraft\":\"1.16.5\"}}"))));
         FabricLane quiet = new FabricLane();
@@ -1040,9 +1066,12 @@ class FabricTranslatorTest {
     @Test
     void withoutConnectorTheReportSaysWhatToInstall(@TempDir Path mods) throws Exception {
         Files.write(mods.resolve("mymod.jar"), jar("1.20.1"));
+        Properties no = new Properties();
+        no.setProperty(FabricLane.CONFIG_KEY, "false");
+        FabricLane.configure(no);
         FabricLane off = new FabricLane();
         off.collect(mods, true);
-        assertTrue(Files.exists(mods.resolve("mymod.jar")), "off by default: nothing is touched");
+        assertTrue(Files.exists(mods.resolve("mymod.jar")), "switched off: nothing is touched");
         assertTrue(FabricLane.hint(mods.resolve("mymod.jar")).contains(FabricLane.CONFIG_KEY));
 
         Properties on = new Properties();

@@ -18,7 +18,7 @@ public class EntityFireworkRocket extends Entity {
 
     public EntityFireworkRocket(World world) {
         super(world);
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
     }
 
     /** Flies for {@code Flight} of the stack's {@code Fireworks} tag, whatever item it is, and explodes as the tag says. */
@@ -78,6 +78,21 @@ public class EntityFireworkRocket extends Entity {
             world.makeFireworks(mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), mcc$get$motionX(this), mcc$get$motionY(this), mcc$get$motionZ(this), fireworks);
         }
         super.handleHealthUpdate(state);
+    }
+
+    @Override
+    public boolean isInRangeToRenderDist(double distanceSq) {
+        return distanceSq < 4096.0D;
+    }
+
+    @Override
+    public boolean mcc$answers(String method) {
+        return method.equals("canAttackWithItem") || method.equals("isInRangeToRenderDist") || super.mcc$answers(method);
+    }
+
+    @Override
+    public boolean canAttackWithItem() {
+        return false;
     }
 
     @Override

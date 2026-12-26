@@ -78,6 +78,7 @@ public abstract class EntityAgeable extends EntityCreature {
     /** Sizes the entity to its unscaled size times {@code scale}. */
     protected void setScale(float scale) {
         mcc$scale = scale;
+        if (field_98056_d == 0.0F && field_98057_e == 0.0F) return; // the game's own animal, which has its size and is half as big as a child already
         super.setSize(field_98056_d * scale, field_98057_e * scale);
     }
 

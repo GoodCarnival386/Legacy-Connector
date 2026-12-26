@@ -725,7 +725,9 @@ final class Datagen1201 {
     /**
      * The jar's methods that run in the game: those of classes that are neither data generation by the verdict nor by name, unless their descriptor
      * names a data generation type or {@code GatherDataEvent} (class initializers and constructors always), and every method of the jar such a method
-     * calls, outside the classes of the verdict. A mod may keep run-time code in a data generation package (Create: Connected's advancement triggers
+     * calls. In a class of the verdict only its static members count: a static call or a static field read from the game runs the class's initializer, whatever
+     * else the class is (a mod's advancement list is a provider too, and its blocks read the advancements from its static fields); its instances are the
+     * generator's. A mod may keep run-time code in a data generation package (Create: Connected's advancement triggers
      * sit in {@code datagen.advancements}; its advancement list builds them through {@code addSimple}, whose descriptor names the trigger's class, and
      * common setup registers them).
      */
@@ -745,21 +747,43 @@ final class Datagen1201 {
         }
         for (int i = 0; i < out.size(); i++) { // grows while walked
             for (AbstractInsnNode in : out.get(i).instructions) {
-                // a call, or a method reference handed on (common setup's CCAdvancements::register)
+                // a call, a static field, or a method reference handed on (common setup's CCAdvancements::register)
                 org.objectweb.asm.Handle call = null;
-                if (in instanceof MethodInsnNode mi) call = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, mi.owner, mi.name, mi.desc, false);
-                else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d && d.bsmArgs.length >= 2 && d.bsmArgs[1] instanceof org.objectweb.asm.Handle h) call = h;
+                if (in instanceof MethodInsnNode mi) {
+                    call = new org.objectweb.asm.Handle(mi.getOpcode() == Opcodes.INVOKESTATIC ? Opcodes.H_INVOKESTATIC : Opcodes.H_INVOKEVIRTUAL, mi.owner, mi.name, mi.desc, false);
+                } else if (in instanceof FieldInsnNode f && (f.getOpcode() == Opcodes.GETSTATIC || f.getOpcode() == Opcodes.PUTSTATIC)) {
+                    call = new org.objectweb.asm.Handle(Opcodes.H_GETSTATIC, f.owner, f.name, f.desc, false);
+                } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d && d.bsmArgs.length >= 2 && d.bsmArgs[1] instanceof org.objectweb.asm.Handle h) call = h;
                 if (call == null) continue;
                 ClassNode owner = byName.get(call.getOwner());
-                if (owner == null || candidates.contains(owner.name) || nestedIn(owner.name, candidates)) continue;
-                for (MethodNode m : owner.methods) {
+                if (owner == null) continue;
+                boolean field = call.getTag() == Opcodes.H_GETSTATIC;
+                if (!field && call.getTag() != Opcodes.H_INVOKESTATIC && (candidates.contains(owner.name) || nestedIn(owner.name, candidates))) continue;
+                if (!field && takesGenerator(call.getDesc())) continue;
+                if (!field) for (MethodNode m : owner.methods) {
                     if (m.name.equals(call.getName()) && m.desc.equals(call.getDesc()) && m.instructions != null && m.instructions.size() > 0 && seen.add(m)) out.add(m);
                 }
-                // the class's initializer runs with the call
-                for (MethodNode m : owner.methods) if (m.name.equals("<clinit>") && seen.add(m)) out.add(m);
+                // the class's initializer runs with it
+                for (MethodNode m : owner.methods) if (m.name.equals("<clinit>") && m.instructions != null && seen.add(m)) out.add(m);
             }
         }
         return out;
+    }
+
+    /**
+     * Whether a method is handed something only the data generator has: its event, or a data generation type from outside the jar. Such a method is a
+     * factory for the generator, whoever refers to it (Registrate lists its providers in the initializer of a run-time class,
+     * {@code (owner, event) -> new RegistrateBlockstateProvider(...)}); types of the jar's own say nothing.
+     */
+    private static boolean takesGenerator(String desc) {
+        JarView v = VIEW.get();
+        for (Type t : Type.getArgumentTypes(desc)) {
+            if (t.getSort() == Type.ARRAY) t = t.getElementType();
+            if (t.getSort() != Type.OBJECT) continue;
+            if (t.getInternalName().equals("net/neoforged/neoforge/data/event/GatherDataEvent")) return true;
+            if ((v == null || !v.jar.contains(t.getInternalName())) && datagenElsewhere(t.getInternalName())) return true;
+        }
+        return false;
     }
 
     /**
@@ -847,6 +871,20 @@ final class Datagen1201 {
      * named exception instead of disappearing (the run-time code that builds it then fails where it builds it, as a counted loss, not with a NoSuchMethodError).
      */
     static void fallback(ClassNode n, Set<String> jar, Set<String> datagen, java.util.function.Predicate<String> peerSuper) {
+        fallback(n, jar, datagen, peerSuper, name -> false);
+    }
+
+    /**
+     * @param hosted whether 1.21.1 has a class to extend by that name: the shell then stays under it. The jar's callbacks were kept with the class and hand it on
+     *               as its parent (Create's block models: "RegistrateBlockstateProvider is not assignable to BlockStateProvider")
+     */
+    static void fallback(ClassNode n, Set<String> jar, Set<String> datagen, java.util.function.Predicate<String> peerSuper, java.util.function.Predicate<String> hosted) {
+        String parent = n.superName;
+        fallBack(n, jar, datagen, peerSuper);
+        if (parent != null && "java/lang/Object".equals(n.superName) && hosted.test(parent)) n.superName = parent;
+    }
+
+    private static void fallBack(ClassNode n, Set<String> jar, Set<String> datagen, java.util.function.Predicate<String> peerSuper) {
         List<MethodNode> inits = new ArrayList<>();
         for (MethodNode m : n.methods) if (m.name.equals("<init>")) inits.add(m);
         shell(n, jar, datagen, peerSuper);

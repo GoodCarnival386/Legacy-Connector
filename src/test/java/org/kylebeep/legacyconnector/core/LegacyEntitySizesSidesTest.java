@@ -39,6 +39,12 @@ class LegacyEntitySizesSidesTest {
             return EntityType.PLAYER;
         }
 
+        /** The game asks the field, which this object made without its constructor does not have. */
+        @Override
+        public EntityDimensions getDimensions(Pose pose) {
+            return getType().getDimensions();
+        }
+
         @Override
         public void refreshDimensions() {
             refreshed++;

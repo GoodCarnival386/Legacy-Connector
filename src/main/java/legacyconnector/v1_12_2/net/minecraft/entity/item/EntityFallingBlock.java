@@ -36,7 +36,7 @@ public class EntityFallingBlock extends Entity {
         super(world);
         mcc$fallTile = state;
         mcc$set$preventEntitySpawning(this, true);
-        setSize(0.98F, 0.98F);
+        mcc$kindSize(0.98F, 0.98F);
         setPosition(x, y + (1.0F - mcc$get$height(this)) / 2.0F, z);
         mcc$set$motionX(this, 0.0D);
         mcc$set$motionY(this, 0.0D);
@@ -343,5 +343,15 @@ public class EntityFallingBlock extends Entity {
         }
         if (tag.hasKey("DropItem", 99)) mcc$set$shouldDropItem(this, tag.getBoolean("DropItem"));
         if (tag.hasKey("TileEntityData", 10)) mcc$set$tileEntityData(this, tag.getCompoundTag("TileEntityData"));
+    }
+
+    @Override
+    public boolean canBeAttackedWithItem() {
+        return false;
+    }
+
+    @Override
+    public boolean canRenderOnFire() {
+        return false;
     }
 }

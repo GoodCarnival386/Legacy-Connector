@@ -60,4 +60,10 @@ public class BlockHugeMushroom extends Block {
         field_149792_N = register.registerIcon(base + "_inside");
         field_149791_b = register.registerIcon(base + "_skin_stem");
     }
+
+    @Override
+    public Item getItem(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (mcc$vanilla != null) return super.getItem(world, x, y, z);
+        return Item.getItemFromBlock(field_149793_a == 0 ? Blocks.brown_mushroom : Blocks.red_mushroom);
+    }
 }

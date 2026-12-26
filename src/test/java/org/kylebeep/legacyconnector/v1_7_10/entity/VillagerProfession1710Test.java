@@ -61,7 +61,9 @@ class VillagerProfession1710Test {
     void aSpawnedVillagerGetsAProfession() throws Exception {
         List<Integer> set = spawned(Recording.class).set;
         assertEquals(1, set.size());
-        assertTrue(set.get(0) >= 0 && set.get(0) < 5, set.toString());
+        // one of the game's five or one a mod registered (another test of the same run may have)
+        assertTrue(set.get(0) >= 0 && set.get(0) < 5
+                || legacyconnector.v1_7_10.cpw.mods.fml.common.registry.VillagerRegistry.getRegisteredVillagers().contains(set.get(0)), set.toString());
     }
 
     public static class Hired extends EntityVillager {

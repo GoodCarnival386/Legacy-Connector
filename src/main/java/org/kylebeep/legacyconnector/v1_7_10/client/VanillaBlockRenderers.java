@@ -53,11 +53,21 @@ public final class VanillaBlockRenderers {
     }
 
     /**
-     * The built-in handler for a block: its render type's, or the standard renderer for cubes whose icons or bounds depend on the world.
+     * The built-in handler for a block: its render type's, or the standard renderer for cubes whose icons or bounds depend on the world or that are
+     * bigger than their place.
      */
     public static ISimpleBlockRenderingHandler forBlock(Block block, int renderType) {
-        if (renderType == 0 && (worldIcons(block) || worldBounds(block))) return STANDARD;
+        if (renderType == 0 && (worldIcons(block) || worldBounds(block) || beyondItsPlace(block))) return STANDARD;
         return forRenderType(renderType);
+    }
+
+    /**
+     * Whether the block's box reaches out of its own place: 1.7.10 drew such faces at their size with the whole icon on them (RenderBlocks.renderFaceYPos),
+     * so a mod's circle on the floor is one block three wide (Runic Dungeons). The box of a static model ends at the block's edge.
+     */
+    static boolean beyondItsPlace(Block block) {
+        return block.getBlockBoundsMinX() < 0 || block.getBlockBoundsMinY() < 0 || block.getBlockBoundsMinZ() < 0
+                || block.getBlockBoundsMaxX() > 1 || block.getBlockBoundsMaxY() > 1 || block.getBlockBoundsMaxZ() > 1;
     }
 
     /**

@@ -24,10 +24,10 @@ public class Frustum implements ICamera {
         this.z = zIn;
     }
 
-    /** World box. 1.12 subtracted the position set (the camera); the modern frustum sits at the actual camera, so that is used. */
+    /** World box. 1.12 subtracted the position set, which callers took from the view entity; {@link ClippingHelper} adds that place again. */
     public boolean isBoxInFrustum(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
-        var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        return clippingHelper.isBoxInFrustum(minX - cam.x, minY - cam.y, minZ - cam.z, maxX - cam.x, maxY - cam.y, maxZ - cam.z);
+        var origin = org.kylebeep.legacyconnector.v1_12_2.client.WorldFrame1122.origin(net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        return clippingHelper.isBoxInFrustum(minX - origin.x, minY - origin.y, minZ - origin.z, maxX - origin.x, maxY - origin.y, maxZ - origin.z);
     }
 
     @Override

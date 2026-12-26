@@ -114,6 +114,7 @@ public class LegacyB173BlockItem extends BlockItem {
 
     @Override
     public String getDescriptionId(ItemStack stack) {
+        if (callbacks != null && damage(stack) > 15) return callbacks.getDescriptionId(stack, getDescriptionId());
         String[] n = names;
         if (n != null) {
             String key = n[meta(stack) & 15];

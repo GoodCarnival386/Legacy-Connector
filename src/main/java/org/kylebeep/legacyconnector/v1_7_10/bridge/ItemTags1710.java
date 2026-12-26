@@ -16,6 +16,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.alchemy.PotionContents;
+import org.kylebeep.legacyconnector.core.LegacyText;
 import org.kylebeep.legacyconnector.core.itemdata.ItemTagParts;
 import org.kylebeep.legacyconnector.core.itemdata.PlainItemData;
 import org.kylebeep.legacyconnector.core.itemdata.TagPart;
@@ -24,7 +25,7 @@ import org.kylebeep.legacyconnector.core.itemdata.TagPart;
 public final class ItemTags1710 {
     public static final ItemTagParts PARTS = new ItemTagParts(new Enchantments("ench"), new Enchantments("StoredEnchantments"),
             // the text stays as the mod wrote it, codes included: the game's font reads them, and mods hide data in them
-            PlainItemData.name(Component::literal), PlainItemData.lore(Component::literal), PlainItemData.colour(),
+            PlainItemData.name(LegacyText::text), PlainItemData.lore(LegacyText::text), PlainItemData.colour(),
             PlainItemData.plainSignedBook(), PlainItemData.quill(), PlainItemData.star(), PlainItemData.rocket(),
             PlainItemData.repairCost(), PlainItemData.unbreakable(), PlainItemData.modifiers(attributes(), false), PlainItemData.head(), new Effects(),
             PlainItemData.mapScale("map_is_scaling"));

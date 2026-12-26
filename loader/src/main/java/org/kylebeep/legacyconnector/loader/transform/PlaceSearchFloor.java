@@ -7,6 +7,7 @@ import java.util.Map;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
 import org.kylebeep.legacyconnector.loader.shim.ClassInfo;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
@@ -34,6 +35,7 @@ import org.objectweb.asm.tree.analysis.SourceValue;
  */
 public final class PlaceSearchFloor {
     private static final double HIGHEST_FLOOR = 16.0D;
+    private static final String GETTER = "mcc$get$";
 
     private PlaceSearchFloor() {}
 
@@ -85,12 +87,27 @@ public final class PlaceSearchFloor {
         return in instanceof LdcInsnNode ldc && ldc.cst instanceof Double d ? d : Double.NaN;
     }
 
+    /** The name of the field an instruction reads: itself, or (1.7.10, where the linker made it a virtual field before this pass) through its {@code mcc$get$} accessor. */
+    private static String readField(AbstractInsnNode in) {
+        if (in instanceof FieldInsnNode f) return f.name;
+        return in instanceof MethodInsnNode c && c.getOpcode() == Opcodes.INVOKESTATIC && c.name.startsWith(GETTER) ? c.name.substring(GETTER.length()) : "";
+    }
+
     private static boolean isPosY(AbstractInsnNode in) {
-        return in instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD && f.desc.equals("D") && (f.name.equals("posY") || f.name.equals("field_70163_u"));
+        String name = readField(in);
+        if (!name.equals("posY") && !name.equals("field_70163_u")) return false;
+        return in instanceof FieldInsnNode f ? f.getOpcode() == Opcodes.GETFIELD && f.desc.equals("D")
+                : in instanceof MethodInsnNode c && c.desc.endsWith(";)D") && Type.getArgumentCount(c.desc) == 1;
+    }
+
+    /** The class whose height {@link #isPosY} reads. */
+    private static String ownerOfPosY(AbstractInsnNode in) {
+        return in instanceof MethodInsnNode c ? Type.getArgumentTypes(c.desc)[0].getInternalName() : ((FieldInsnNode) in).owner;
     }
 
     private static boolean readsHeight(AbstractInsnNode in) {
-        return isPosY(in) || in instanceof FieldInsnNode f && (f.name.endsWith("PosY") || f.name.equals("minY") || f.name.equals("maxY") || f.name.equals("yCoord"));
+        String name = readField(in);
+        return isPosY(in) || name.endsWith("PosY") || name.equals("minY") || name.equals("maxY") || name.equals("yCoord");
     }
 
     private static final class Search {
@@ -157,7 +174,7 @@ public final class PlaceSearchFloor {
         private List<AbstractInsnNode> place(SourceValue v) {
             AbstractInsnNode in = single(v);
             if (in == null) return null;
-            if (isPosY(in)) return isEntity(((FieldInsnNode) in).owner, 0) ? receiver(top(in, 0)) : null;
+            if (isPosY(in)) return isEntity(ownerOfPosY(in), 0) ? receiver(top(in, 0)) : null;
             if (in.getOpcode() == Opcodes.DADD) {
                 List<AbstractInsnNode> left = place(top(in, 1));
                 if (left != null) return isOffset(top(in, 0), 0) ? left : null;

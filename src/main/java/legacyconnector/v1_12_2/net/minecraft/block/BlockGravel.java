@@ -22,4 +22,9 @@ public class BlockGravel extends BlockFalling {
     public MapColor getMapColor(IBlockState state, IBlockAccess worldIn, BlockPos pos) {
         return MapColor.STONE;
     }
+
+    @Override
+    public int getDustColor(IBlockState state) {
+        return -8356741;
+    }
 }

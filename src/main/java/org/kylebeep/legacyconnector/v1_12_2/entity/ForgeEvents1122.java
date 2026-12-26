@@ -102,6 +102,7 @@ public final class ForgeEvents1122 {
                     org.kylebeep.legacyconnector.core.HostedBeds.setsSpawn(e.wakeImmediately())));
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent e) -> {
+            if (org.kylebeep.legacyconnector.core.event.SpawnSet.changesNothing(e)) return;
             EntityPlayer p = player(e.getEntity());
             if (p == null) return;
             if (post(new PlayerSetSpawnEvent(p, e.getNewSpawn() == null ? null : BlockPos.mcc$of(e.getNewSpawn()), e.isForced()))) e.setCanceled(true);

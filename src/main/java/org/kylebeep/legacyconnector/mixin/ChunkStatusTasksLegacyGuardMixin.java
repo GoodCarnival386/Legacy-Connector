@@ -77,7 +77,9 @@ public abstract class ChunkStatusTasksLegacyGuardMixin {
             target = "Lnet/minecraft/world/level/chunk/ChunkGenerator;applyBiomeDecoration(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/StructureManager;)V"))
     private static void legacyconnector$features(ChunkGenerator generator, WorldGenLevel level, ChunkAccess chunk, StructureManager structures,
             Operation<Void> original) {
-        LegacyGeneratorSteps.run(generator, "applyBiomeDecoration", () -> original.call(generator, level, chunk, structures));
+        // the legacy generators of a chunk come once the features of all chunks they build in are placed (LatePopulation)
+        org.kylebeep.legacyconnector.core.worldgen.LatePopulation.step(generator, level, chunk,
+                () -> LegacyGeneratorSteps.run(generator, "applyBiomeDecoration", () -> original.call(generator, level, chunk, structures)));
     }
 
     @WrapOperation(method = "generateSpawn", at = @At(value = "INVOKE",

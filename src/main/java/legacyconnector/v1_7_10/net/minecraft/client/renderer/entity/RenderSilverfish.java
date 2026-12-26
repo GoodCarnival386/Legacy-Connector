@@ -35,4 +35,20 @@ public class RenderSilverfish extends RenderLiving {
     protected ResourceLocation getEntityTexture(Entity entity) {
         return entity instanceof EntitySilverfish s ? getEntityTexture(s) : silverfishTextures;
     }
+
+    public void doRender(EntitySilverfish silverfish, double x, double y, double z, float yaw, float partialTicks) {
+        super.doRender((legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving) silverfish, x, y, z, yaw, partialTicks);
+    }
+
+    @Override
+    public void doRender(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, double x, double y, double z, float yaw, float partialTicks) {
+        if (entity instanceof EntitySilverfish silverfish) doRender(silverfish, x, y, z, yaw, partialTicks);
+        else super.doRender(entity, x, y, z, yaw, partialTicks);
+    }
+
+    @Override
+    protected int shouldRenderPass(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, int pass, float partialTicks) {
+        if (entity instanceof EntitySilverfish silverfish) return shouldRenderPass(silverfish, pass, partialTicks);
+        return super.shouldRenderPass(entity, pass, partialTicks);
+    }
 }

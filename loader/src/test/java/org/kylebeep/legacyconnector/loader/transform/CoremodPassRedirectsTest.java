@@ -55,6 +55,37 @@ class CoremodPassRedirectsTest {
                 calls(LegacyCoreModTransformers.coremodPassRedirects(caller("io/github/classgraph/Scanner"))));
     }
 
+    private static byte[] scanner(String name) {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "run", "(Lio/github/classgraph/ClassGraph;)V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(Opcodes.ALOAD, 0);
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "io/github/classgraph/ClassGraph", "scan", "()Lio/github/classgraph/ScanResult;", false);
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "io/github/classgraph/ScanResult", "close", "()V", false);
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    @Test
+    void classPathScansAreSharedInBothPasses() {
+        List<String> shared = List.of(
+                Opcodes.INVOKESTATIC + " org/kylebeep/legacyconnector/compat/jdk/ClassScans.scan(Ljava/lang/Object;)Ljava/lang/Object;",
+                Opcodes.INVOKESTATIC + " org/kylebeep/legacyconnector/compat/jdk/ClassScans.close(Ljava/lang/Object;)V");
+        assertEquals(shared, calls(LegacyCoreModTransformers.coremodPassRedirects(scanner("example/Plugins"))));
+        ClassNode node = new ClassNode();
+        new ClassReader(scanner("example/Plugins")).accept(node, 0);
+        assertEquals(2, JavaCompatRedirects.apply(node));
+        ClassWriter cw = new ClassWriter(0);
+        node.accept(cw);
+        assertEquals(shared, calls(cw.toByteArray()));
+        byte[] library = scanner("io/github/classgraph/ScanResult");
+        assertEquals(calls(library), calls(LegacyCoreModTransformers.coremodPassRedirects(library)), "the library itself");
+    }
+
     @Test
     void theAgentInstallerIsLeftAlone() {
         byte[] installer = caller("shaded/net/bytebuddy/agent/Installer");

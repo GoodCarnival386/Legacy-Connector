@@ -75,6 +75,7 @@ public final class ClientEvents1710 {
         bus.addListener(ClientEvents1710::onBlockOverlay);
         bus.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> frame++);
         bus.addListener(ClientEvents1710::onHand);
+        bus.addListener(ClientEvents1710::onArm);
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> {
             if (net.minecraft.client.Minecraft.getInstance().player != null && org.kylebeep.legacyconnector.core.LegacyMods.hasFamily("1.7.10")) syncEquipped();
         });
@@ -249,12 +250,16 @@ public final class ClientEvents1710 {
                 // 1.7.10 replaced ItemRenderer.itemToRender with the held item every tick before the hand was drawn; handlers decide by it (#236)
                 if (!overridden) syncEquipped();
                 RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+                handPose = new com.mojang.blaze3d.vertex.PoseStack();
+                handPose.last().pose().set(e.getPoseStack().last().pose());
+                handPose.last().normal().set(e.getPoseStack().last().normal());
                 try {
                     handCanceled = MinecraftForge.EVENT_BUS.post(new RenderHandEvent(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().renderGlobal,
                             e.getPartialTick(), 2));
                 } catch (RuntimeException | LinkageError ex) {
                     failed("hand", ex);
                 } finally {
+                    handPose = null;
                     RenderContext.end();
                 }
             }
@@ -262,11 +267,70 @@ public final class ClientEvents1710 {
         if (handCanceled) e.setCanceled(true);
     }
 
+    /** The matrix the hand is drawn from, bobbing and hurt shake in it, while {@code RenderHandEvent} is posted; null at other times. */
+    private static com.mojang.blaze3d.vertex.PoseStack handPose;
+
+    /**
+     * 1.7.10's EntityRenderer.renderHand: the hand of a player in first person who is awake and has the screen display on. It set its own matrix whatever
+     * the caller had, so a RenderHandEvent handler that calls it (to draw the hand through a player renderer of its own, once or several times) gets the
+     * matrix the event began with. Elsewhere the current one is used.
+     */
+    public static void renderHand(float partialTicks) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var renderer = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().entityRenderer;
+        if (RenderContext.pose() == null || mc.player == null || renderer == null || renderer.debugViewDirection > 0 || !mc.options.getCameraType().isFirstPerson()
+                || mc.player.isSleeping() || mc.options.hideGui) return;
+        RenderContext.push();
+        try {
+            if (handPose != null) startAgain(RenderContext.pose(), handPose);
+            renderer.itemRenderer.renderItemInFirstPerson(partialTicks);
+        } finally {
+            RenderContext.pop();
+        }
+    }
+
+    static void startAgain(com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.PoseStack from) {
+        pose.last().pose().set(from.last().pose());
+        pose.last().normal().set(from.last().normal());
+    }
+
+    private static boolean drawingArm;
+
+    /**
+     * 1.7.10 drew the bare arm through the renderer registered for the player's class ({@code RenderPlayer.renderFirstPersonArm}): a mod's renderer with an
+     * arm of its own draws it. What such a renderer leaves to {@code super} is the game's arm, whose drawing posts this event again.
+     */
+    private static void onArm(net.neoforged.neoforge.client.event.RenderArmEvent e) {
+        var player = e.getPlayer();
+        if (drawingArm || player != net.minecraft.client.Minecraft.getInstance().player || e.getArm() != net.minecraft.world.entity.HumanoidArm.RIGHT) return;
+        if (!(LegacyPlayerRendererOverride.registered(player) instanceof legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer renderer) || !ownArm(renderer)
+                || !(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacy)) return;
+        RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
+        RenderContext.bindModernSkin(player.getSkin().texture()); // renderItemInFirstPerson bound the skin before the arm
+        drawingArm = true;
+        try {
+            renderer.renderFirstPersonArm(legacy);
+            e.setCanceled(true);
+        } catch (RuntimeException | LinkageError ex) {
+            failed("arm", ex);
+        } finally {
+            drawingArm = false;
+            RenderContext.endModernSkin();
+            RenderContext.end();
+        }
+    }
+
+    /** Whether a mod's player renderer has an arm of its own. */
+    static boolean ownArm(legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderPlayer renderer) {
+        return ClientGui.overrides(renderer, "renderFirstPersonArm", legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class);
+    }
+
     // ---------------------------------------------------------------- item frames
 
     private static void onItemInFrame(net.neoforged.neoforge.client.event.RenderItemInFrameEvent e) {
         if (!wants(RenderItemInFrameEvent.class)) return;
         if (!(EntityBridge.wrap(e.getItemFrameEntity()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItemFrame frameEntity)) return;
+        org.kylebeep.legacyconnector.client.ItemFrames.drawFrame(e.getMultiBufferSource());
         RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), OverlayTexture.NO_OVERLAY);
         RenderContext.bindTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS); // RenderItemFrame bound the blocks atlas before posting
         try {
