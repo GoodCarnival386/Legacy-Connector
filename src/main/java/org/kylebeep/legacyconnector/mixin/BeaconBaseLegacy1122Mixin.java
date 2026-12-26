@@ -15,7 +15,8 @@ import org.spongepowered.asm.mixin.injection.At;
 /**
  * Forge 1.12's {@code Block.isBeaconBase(world, pos, beacon)}: the beacon asked each block of its pyramid, with its place and the
  * beacon's. The modern beacon asks the tag {@code minecraft:beacon_base_blocks}; for a hosted 1.12 block that overrides isBeaconBase the
- * base scan asks the block instead (a block may answer per state or by what is around it). Vanilla and modern blocks keep the tag.
+ * base scan asks the block instead (a block may answer per state or by what is around it). Vanilla and modern blocks keep the tag. A translated
+ * 1.14 or 1.15 block that wrote its own {@code isBeaconBase} is asked the same way.
  */
 @Mixin(BeaconBlockEntity.class)
 public abstract class BeaconBaseLegacy1122Mixin {
@@ -37,6 +38,10 @@ public abstract class BeaconBaseLegacy1122Mixin {
         BlockPos pos = legacyconnector$scanned.get();
         if (pos != null && state.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase host) {
             Boolean answer = host.mcc$core().mcc$beaconBase(level, pos, new BlockPos(x, y, z));
+            if (answer != null) return answer;
+        } else if (pos != null) {
+            // 1.14's and 1.15's Forge asked the block the same way (BlockMembers1152)
+            Boolean answer = org.kylebeep.legacyconnector.v1_15_2.migrate.BlockMembers1152.ownBeaconBase(state, level, pos, new BlockPos(x, y, z));
             if (answer != null) return answer;
         }
         return original.call(state, tag);
