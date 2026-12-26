@@ -1667,7 +1667,42 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         Boolean vanilla = org.kylebeep.legacyconnector.v1_12_2.bridge.BlockFaces1122.vanillaSturdy(state, world, pos, side);
         if (vanilla != null) return vanilla;
         if (side == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP && state.isTopSolid()) return true;
-        return isNormalCube(state, world, pos);
+        Boolean shaped = mcc$shapedSide(state, world, pos, side);
+        return shaped != null ? shaped : isNormalCube(state, world, pos);
+    }
+
+    /** Forge's faces of the game's half shapes, for a mod's blocks of those classes; null: not one of them. */
+    private Boolean mcc$shapedSide(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
+        var up = legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP;
+        var down = legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.DOWN;
+        if (this instanceof BlockSlab slab) {
+            if (slab.isDouble() || state.isFullBlock()) return true;
+            var actual = state.getBlock().getActualState(state, world, pos);
+            if (!actual.getPropertyKeys().contains(BlockSlab.HALF)) return false;
+            return actual.getValue(BlockSlab.HALF) == BlockSlab.EnumBlockHalf.TOP ? side == up : side == down;
+        }
+        if (this instanceof BlockFarmland) return side != down && side != up;
+        if (this instanceof BlockStairs) {
+            var actual = state.getBlock().getActualState(state, world, pos);
+            var keys = actual.getPropertyKeys();
+            if (!keys.contains(BlockStairs.HALF) || !keys.contains(BlockStairs.FACING) || !keys.contains(BlockStairs.SHAPE)) return null;
+            boolean top = actual.getValue(BlockStairs.HALF) == BlockStairs.EnumHalf.TOP;
+            var shape = actual.getValue(BlockStairs.SHAPE);
+            var facing = actual.getValue(BlockStairs.FACING);
+            if (side == up) return top;
+            if (side == down) return !top;
+            if (side == facing) return true;
+            if (shape == BlockStairs.EnumShape.INNER_LEFT) return side == (top ? facing.rotateYCCW() : facing.rotateY());
+            if (shape == BlockStairs.EnumShape.INNER_RIGHT) return side == (top ? facing.rotateY() : facing.rotateYCCW());
+            return false;
+        }
+        if (this instanceof BlockSnow) {
+            var actual = state.getBlock().getActualState(state, world, pos);
+            return actual.getPropertyKeys().contains(BlockSnow.LAYERS) && actual.getValue(BlockSnow.LAYERS) >= 8;
+        }
+        if (this instanceof BlockHopper && side == up) return true;
+        return this instanceof BlockCompressedPowered ? true : null;
     }
 
     /** Forge: a normal cube at a position (the state's own answer by default). */
