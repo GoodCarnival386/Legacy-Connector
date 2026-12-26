@@ -305,19 +305,21 @@ public final class EventBridge1122 {
     }
 
     private static void registerLiving(IEventBus bus) {
-        // 1.12.2 posted LivingAttackEvent and then LivingHurtEvent before armour, LivingDamageEvent after it
+        // at the head of hurt, for every attempt on both sides, as attackEntityFrom started
+        org.kylebeep.legacyconnector.core.AttackChecks.add((victim, damage, amount) -> {
+            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingAttackEvent.class)) return false;
+            var entity = living(victim);
+            return entity != null && post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingAttackEvent(entity,
+                    legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(damage), amount));
+        });
+        // 1.12.2 posted LivingHurtEvent before armour, LivingDamageEvent after it
         bus.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
-            boolean attack = wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingAttackEvent.class);
             boolean hurt = wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingHurtEvent.class);
             boolean armour = org.kylebeep.legacyconnector.v1_12_2.entity.LivingSteps1122.armourHooked(e.getEntity());
-            if (!attack && !hurt && !armour) return;
+            if (!hurt && !armour) return;
             var entity = living(e.getEntity());
             if (entity == null) return;
             var source = legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(e.getSource());
-            if (attack && post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingAttackEvent(entity, source, e.getAmount()))) {
-                e.setCanceled(true);
-                return;
-            }
             if (hurt) {
                 // 1.12 posted LivingHurtEvent in damageEntity: after the hurt cooldown, before armour; canceling it dealt no damage but the hit still
                 // counted (hurt animation, knockback, cooldown). Posted here (before the cooldown) a cancel refused the whole attack: Techguns

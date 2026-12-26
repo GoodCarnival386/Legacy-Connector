@@ -799,16 +799,14 @@ public final class EventBridge1710 {
                     || !wants(forge(), LivingEvent.LivingUpdateEvent.class)) return;
             if (EntityBridge.existing(e.getEntity()) instanceof EntityLivingBase view && !view.mcc$hosted()) view.mcc$endTick();
         });
+        // at the head of hurt, for every attempt on both sides, as attackEntityFrom started
+        org.kylebeep.legacyconnector.core.AttackChecks.add((victim, source, amount) -> wants(forge(), LivingAttackEvent.class)
+                && forge().post(new LivingAttackEvent((EntityLivingBase) EntityBridge.wrap(victim), legacySource(source), amount)));
         gameBus.addListener((LivingIncomingDamageEvent e) -> {
-            boolean attack = wants(forge(), LivingAttackEvent.class);
             boolean hurt = wants(forge(), LivingHurtEvent.class);
-            if (!attack && !hurt) return;
+            if (!hurt) return;
             EntityLivingBase victim = (EntityLivingBase) EntityBridge.wrap(e.getEntity());
             DamageSource source = legacySource(e.getSource());
-            if (attack && forge().post(new LivingAttackEvent(victim, source, e.getAmount()))) {
-                e.setCanceled(true);
-                return;
-            }
             var hit = e.getEntity();
             boolean cooling = org.kylebeep.legacyconnector.core.HurtCooldown.cooling(hit.invulnerableTime,
                     e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN));
