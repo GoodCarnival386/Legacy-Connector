@@ -1,6 +1,7 @@
 <!-- The biggest changes since the last stable release, as bullets. Both the nightly and the Release workflow print this file at the top of the release notes, -->
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
 
+- 1.7.10 and 1.12.2 biomes stand on the ground of their own version: AbyssalCraft's swamp lies about half under water and its mountains are high again. Switch: `worldgen.oldBiomeGround`. New chunks only; next to land made before this there can be steps.
 - **Worlds of the original 1.7.10 and 1.12.2 Forge can be opened with their mods:** land, the mods' blocks and creatures, chests, machines, inventories and what mods saved on players (and, from 1.7.10, Baubles) come over, after a backup. Worlds made with an ID extender (NotEnoughIDs, EndlessIDs, JustEnoughIDs, RoughlyEnoughIDs) open too. The mods' dimensions and biomes come over too (copy their configs so they keep their numbers). **Please do not convert 1.12.2 worlds yet:** blocks and items with variants come over as the first variant; a fix is being made.
 - **Worlds with Recurrent Complex (1.7.10) no longer stop while they are created,** and when a mod's world generation does get stuck, the log says where.
 - **Hero packs of Fisk's Superheroes (1.7.10) keep their textures** when a world starts.

@@ -89,6 +89,7 @@ public final class BiomeAmounts {
         long asked = System.nanoTime();
         Climate.Sampler points = sim.random.sampler();
         double[] climates = new double[5];
+        OldBiomeMap.ownGround = !Boolean.getBoolean("ground.off");
         var shares = OldBiomeShares.measure(List.of(source), (x, z) -> {
             String own = game.getNoiseBiome(x, 64, z, points).unwrapKey().orElseThrow().location().getPath();
             return new OldBiomeShares.Ground(kind(own), points.sample(x, 16, z), !own.contains("ocean") && !own.equals("mushroom_fields"));

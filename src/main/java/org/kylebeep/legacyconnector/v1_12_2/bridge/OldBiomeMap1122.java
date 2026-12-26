@@ -45,7 +45,14 @@ final class OldBiomeMap1122 implements OldBiomeMap.Source {
         List<OldBiomeMap.Drawn> out = new ArrayList<>();
         for (Biome b : placed) {
             if (b == null || !BiomeBridge1122.isModBiome(b)) continue;
-            out.add(new OldBiomeMap.Drawn(Biome.getIdForBiome(b), ResourceKey.create(Registries.BIOME, BiomeBridge1122.modernId(b)), relief(b), null));
+            float height = Float.NaN, variation = Float.NaN;
+            try {
+                height = b.getBaseHeight();
+                variation = b.getHeightVariation();
+            } catch (RuntimeException | LinkageError e) {
+                height = Float.NaN; // it lies on the land as it is
+            }
+            out.add(new OldBiomeMap.Drawn(Biome.getIdForBiome(b), ResourceKey.create(Registries.BIOME, BiomeBridge1122.modernId(b)), relief(b), null, null, height, variation));
         }
         return out;
     }

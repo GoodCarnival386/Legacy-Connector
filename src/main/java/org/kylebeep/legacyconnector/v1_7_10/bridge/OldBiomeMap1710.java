@@ -44,7 +44,7 @@ final class OldBiomeMap1710 implements OldBiomeMap.Source {
             if (variant != null && (id < 40 || placed.contains(BiomeGenBase.getBiomeGenArray()[id]))) placed.add(variant);
         }
         List<OldBiomeMap.Drawn> out = new ArrayList<>();
-        for (BiomeGenBase b : placed) if (b.mcc$isModBiome()) out.add(new OldBiomeMap.Drawn(b.biomeID, key(b), relief(b), river(b), shore(b)));
+        for (BiomeGenBase b : placed) if (b.mcc$isModBiome()) out.add(new OldBiomeMap.Drawn(b.biomeID, key(b), relief(b), river(b), shore(b), b.rootHeight, b.heightVariation));
         return out;
     }
 
