@@ -106,7 +106,7 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
                 model.isRiding = entity.isPassenger() && (entity.getVehicle() == null || entity.getVehicle().shouldRiderSit());
                 model.isChild = entity.isBaby();
                 model.onGround = entity.getAttackAnim(partialTick);
-                model.heldItemRight = entity.getMainHandItem().isEmpty() ? 0 : 1;
+                HeldPose1710.apply(model, entity);
                 RenderContext.bindTexture(texture);
                 RenderContext.setArmorLayering(true);
                 // 1.7.10 tinted dyeable armor (leather, and a mod's own: any item whose getColor answers) and drew its overlay on top.

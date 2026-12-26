@@ -85,6 +85,17 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
         GlStateManager.disableBlendProfile(GlStateManager.Profile.PLAYER_SKIN);
     }
 
+    /** As 1.12.2 (with Forge, for either hand): an item in use that blocks or is drawn like a bow poses its arm so. */
+    public static ModelBiped.ArmPose mcc$armPose(boolean holds, legacyconnector.v1_12_2.net.minecraft.item.EnumAction used) {
+        if (!holds) return ModelBiped.ArmPose.EMPTY;
+        if (used == legacyconnector.v1_12_2.net.minecraft.item.EnumAction.BLOCK) return ModelBiped.ArmPose.BLOCK;
+        return used == legacyconnector.v1_12_2.net.minecraft.item.EnumAction.BOW ? ModelBiped.ArmPose.BOW_AND_ARROW : ModelBiped.ArmPose.ITEM;
+    }
+
+    private static ModelBiped.ArmPose mcc$armPose(AbstractClientPlayer player, ItemStack held) {
+        return mcc$armPose(!held.isEmpty(), !held.isEmpty() && player.getItemInUseCount() > 0 ? held.getItemUseAction() : null);
+    }
+
     private void setModelVisibilities(AbstractClientPlayer clientPlayer) {
         ModelPlayer model = getMainModel();
         if (clientPlayer.isSpectator()) {
@@ -97,8 +108,8 @@ public class RenderPlayer extends RenderLivingBase<AbstractClientPlayer> {
         ItemStack off = clientPlayer.getHeldItemOffhand();
         model.setVisible(true);
         model.isSneak = clientPlayer.isSneaking();
-        ModelBiped.ArmPose mainPose = main.isEmpty() ? ModelBiped.ArmPose.EMPTY : ModelBiped.ArmPose.ITEM;
-        ModelBiped.ArmPose offPose = off.isEmpty() ? ModelBiped.ArmPose.EMPTY : ModelBiped.ArmPose.ITEM;
+        ModelBiped.ArmPose mainPose = mcc$armPose(clientPlayer, main);
+        ModelBiped.ArmPose offPose = mcc$armPose(clientPlayer, off);
         if (clientPlayer.getPrimaryHand() == EnumHandSide.RIGHT) {
             model.rightArmPose = mainPose;
             model.leftArmPose = offPose;
