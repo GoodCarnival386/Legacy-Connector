@@ -851,6 +851,7 @@
     "ItemRendererRender1122Mixin",
     "LivingEntityRendererRender1122Mixin",
     "PlayerRendererRender1122Mixin",
+    "PlayerRendererLegacySleeveMixin",
     "ScreenRender1122Mixin",
     "CameraHookModern1122Mixin",
     "ClientPacketListenerHookModern1122Mixin",
