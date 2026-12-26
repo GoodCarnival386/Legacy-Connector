@@ -1,4 +1,5 @@
 # Beta 1.7.3: BuildCraft 2.1.1 (core, energy, factory, transport, builders).
+# judge (b173-buildcraft): BuildCraft's machines and pipes on the platform, none purple and black; its items with their own icons in the inventory.
 mods: b1.7.3 A-core-2.1.1
 mods: b1.7.3 B-energy-2.1.1
 mods: b1.7.3 B-factory-2.1.1
@@ -9,7 +10,12 @@ js (function(){var R=Java.type("net.minecraft.core.registries.BuiltInRegistries"
 cmd /fill -4 148 -4 4 148 8 minecraft:stone
 cmd /tp @s 0.5 149 0.5 0 40
 wait 20
-inv
+js lcOn(function(l,p){var B=Java.type("net.minecraft.core.registries.BuiltInRegistries"),i=0,j=0,own=function(k){return ["minecraft","legacyconnector","neoforge","c"].indexOf(String(k.getNamespace()))<0;};B.BLOCK.keySet().forEach(function(k){if(own(k)&&i<27){l.setBlock(lcPos(-4+i%9,149,3+Math.floor(i/9)*2),B.BLOCK.get(k).defaultBlockState(),2);i++;}});B.ITEM.keySet().forEach(function(k){if(own(k)&&j<36){p.getInventory().setItem(j,new (Java.type("net.minecraft.world.item.ItemStack"))(B.ITEM.get(k)));j++;}});p.inventoryMenu.broadcastChanges();return "PLACED blocks="+i+" items="+j;})
 wait 40
+shot blocks
+cmd /gamemode survival
+wait 20
+inv
+wait 60
 shot inventory
 expect ^OWN [1-9][0-9]*$ :: (function(){var n=0;[Java.type("legacyconnector.vb1_7_3.net.minecraft.block.Block").BLOCKS,Java.type("legacyconnector.vb1_7_3.net.minecraft.item.Item").ITEMS].forEach(function(a){for(var i=0;i<a.length;i++)if(a[i]!=null&&a[i].mcc$owner!=null)n++;});return "OWN "+n;})()
