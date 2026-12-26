@@ -122,7 +122,7 @@ public class CraftingHelper {
             java.util.ArrayList<ItemStack> plain = new java.util.ArrayList<>();
             for (com.google.gson.JsonElement e : json.getAsJsonArray()) {
                 Ingredient part = getIngredient(e, context);
-                if (part.getClass() == Ingredient.class) plain.addAll(java.util.Arrays.asList(part.getMatchingStacks()));
+                if (part.getClass() == Ingredient.class) plain.addAll(java.util.Arrays.asList(part.mcc$listedStacks()));
                 else parts.add(part);
             }
             if (!plain.isEmpty()) parts.add(Ingredient.fromStacks(plain.toArray(new ItemStack[0])));

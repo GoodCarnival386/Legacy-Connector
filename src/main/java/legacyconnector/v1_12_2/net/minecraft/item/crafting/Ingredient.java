@@ -30,8 +30,23 @@ public class Ingredient implements Predicate<ItemStack> {
         this(new ItemStack[0]);
     }
 
+    /** The stacks to show or choose from: a wildcard is the item's subtypes, as in the game. */
     public ItemStack[] getMatchingStacks() {
-        return matchingStacks;
+        ItemStack[] known = mcc$shown;
+        if (known != null) return known;
+        boolean wildcard = false;
+        for (ItemStack s : matchingStacks) wildcard |= s != null && !s.isEmpty() && s.mcc$rawDamage() == 32767;
+        known = wildcard ? mcc$exploded().toArray(new ItemStack[0]) : matchingStacks;
+        mcc$shown = known;
+        return known;
+    }
+
+    private ItemStack[] mcc$shown;
+
+    /** For the layer's conversions: the stacks as listed, a wildcard still one; a class with its own matching stacks answers. */
+    public ItemStack[] mcc$listedStacks() {
+        return getClass() == Ingredient.class || !org.kylebeep.legacyconnector.v1_12_2.adapter.LegacyOverrideLookup1122
+                .declaredBelow(getClass(), java.util.Set.of(Ingredient.class), "getMatchingStacks") ? matchingStacks : getMatchingStacks();
     }
 
     @Override
@@ -84,8 +99,9 @@ public class Ingredient implements Predicate<ItemStack> {
         return out;
     }
 
-    /** Forge: drops cached match data after the ingredient's contents changed (this implementation caches none). */
+    /** Forge: drops cached match data after the ingredient's contents changed. */
     protected void invalidate() {
+        mcc$shown = null;
     }
 
     /** Whether item and subtype say it all: a shapeless recipe of such ingredients only counts items, it never asks {@link #apply}. */

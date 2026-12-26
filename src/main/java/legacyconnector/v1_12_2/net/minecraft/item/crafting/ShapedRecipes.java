@@ -178,7 +178,7 @@ public class ShapedRecipes extends IForgeRegistryEntry.Impl<IRecipe> implements 
         ItemStack[] out = new ItemStack[recipeItems.size()];
         for (int i = 0; i < out.length; i++) {
             var ing = recipeItems.get(i);
-            ItemStack[] stacks = ing == null ? new ItemStack[0] : ing.getMatchingStacks();
+            ItemStack[] stacks = ing == null ? new ItemStack[0] : ing.mcc$listedStacks();
             out[i] = stacks.length == 0 ? ItemStack.EMPTY : stacks[0];
         }
         return out;
