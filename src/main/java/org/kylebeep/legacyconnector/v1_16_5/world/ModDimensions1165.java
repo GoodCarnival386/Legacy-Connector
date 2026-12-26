@@ -38,6 +38,7 @@ public final class ModDimensions1165 {
 
     public static void install() {
         CodeDimensions.addSource("1.16.5", ModDimensions1165::collect);
+        org.kylebeep.legacyconnector.core.worldgen.BiomeVariants.setSource(new org.kylebeep.legacyconnector.v1_16_5.newbiome.LayerVariants1165());
     }
 
     static void collect(MappedRegistry<DimensionType> types, MappedRegistry<LevelStem> stems, RegistryAccess registries, long seed) {

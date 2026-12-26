@@ -56,6 +56,20 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   `GenLayerBiome` drew from on 1.7.10. Mod biomes in no list never generated in a 1.7.10 default overworld (they belong to
   the mod's own dimension or world type), so they are not placed here. The log lists both groups once
   ("Legacy biome climate placement ...").
+- **1.7.10 and 1.12.2 families: the old biome map itself** (`core/worldgen/OldBiomeMap`, with and without TerraBlender). The old version's layer stack
+  (`GenLayer.mcc$stack`, `v1_7_10/bridge/OldBiomeMap1710`, `v1_12_2/bridge/OldBiomeMap1122`) draws the mods' biomes over the modern overworld: climate
+  lists with their weights, special places (ChromatiCraft's Luminous Cliffs), hill variants, and the layers mods put on the map with
+  `WorldTypeEvent.InitBiomeGens`. A biome so has the share of its climate and the size of area it had. What comes from the modern world:
+  - Only the beginning of the stack is replaced: each cell of the climate layer (1024 blocks at the default biome size) is land and has the modern
+    temperature there as hot, warm, cool or icy. The borders are measured, so that the land is shared out as in the old game: 20 % hot, 35 % warm, 36 %
+    cool, 9 % icy.
+  - A place gets a biome only where the map has a **mod's** biome. Where it has one of the game's own, the modern choice stays: vanilla's, or that of
+    TerraBlender's regions and other world mods.
+  - Oceans, shores, peaks and caves stay as the modern terrain has them, and so do rivers, unless a coremod gives a river through that biome a biome of
+    its own (rainbow streams). A biome without relief needs flat ground (#339), a swamp too, but also near the coast and on low land that rises a little; steep slopes only get mountainous biomes, and a biome does not stand
+    where the place's own temperature is two steps from the cell's.
+  - `legacyBiomeFrequency` below 1 leaves the map out in that share of areas; above 1 a second map with another seed fills in where the first has none.
+  The rest of this list is about the other versions' biomes (1.16.5 and near it) and about biomes that took the place of an ocean (BuildCraft's oil ocean).
 - **With TerraBlender installed (the default way).** TerraBlender (LGPL-3.0) is optional and not bundled. The legacy biomes form TerraBlender overworld
   regions (`compat/terrablender/LegacyRegion`), which it mixes with the vanilla region and other mods' regions (Biomes O' Plenty...). Each region
   holds the vanilla layout with all points of an analog given to one legacy biome modelled on it (`BiomePlacement.region`): there are as many
@@ -86,11 +100,21 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   while the world runs.
 - `legacyBiomeFrequency` (config, default 1.0) scales the weights either way. Biomes in no `BiomeManager` list and not on the map (Thaumcraft's Eerie and Eldritch) never
   generated in the 1.7.10 overworld and are not placed.
-- **Hill variants (1.16.5).** 1.16's hills layer turned the inside of a biome's areas into its hill variant; mods add theirs by hooking that layer
-  (abnormals_core's `HillsLayerMixin`, which applies to the layer's 1.16 hills layer). The vanilla overworld runs no layer stack, so each placed 1.16
-  biome is asked once for its variant (`v1_16_5/newbiome/HillVariants1165`: one pixel of the hills layer inside an area of that biome alone), and the
-  variant takes the biome's points on hilly terrain (erosion bands 1 and 2, -0.78 to -0.2225), where 1.21's terrain has the relief the variant had.
-  The biome keeps its other points. As with flat biomes, the terrain follows the climate point, so this is how the variant keeps its hills.
+- **Hills, edges, shores and islands (1.16.5).** 1.16 placed only a mod's main biomes from its biome list. Its hills, edges, beaches, rivers and islands
+  came from the biome layers, which the mods hooked. The vanilla overworld runs no layer stack, so `v1_16_5/newbiome/LayerVariants1165` asks the hooked
+  layers what they make of a biome, with every answer and its chance (`LayerDraws1165` walks through the layer's random draws), and
+  `core/worldgen/BiomeVariants` places the answers after the land biome is chosen:
+  - variants that are raised (by their 1.16 depth and scale) or that filled nearly the whole inside share the biome's hilly ground (erosion bands 1 and 2,
+    -0.78 to -0.2225) by their weights; the others take patches of 64 blocks, one pixel of that layer, as often as the original did;
+  - an edge or shore is asked for with the real neighbours 16 blocks away, one pixel of that layer. A beach or a river takes the variant of the land beside it;
+  - land that a mod put into an ocean shares the mushroom fields, the only land 1.21.1 has out there.
+
+  Terrain follows the climate point and not the biome, so the shares on hilly ground follow 1.21.1's relief and not 1.16's one pixel in nine. A biome that a
+  mod registers but that no list and no layer hook ever names was not generated by the original either (Oh The Biomes You'll Go: `dummy`, `marshlands`).
+  A layer hook that throws is reported once and leaves out its own work only (the loader's `LibraryHookGuard1201`).
+- **The end of a 1.15.2 mod.** 1.15 mods replaced the end by putting their own `Dimension` into the end type's factory (Endergetic Expansion). The end then
+  takes its biomes from the generator of that dimension (`v1_15_2/world/ModDimensions1152`); the terrain and the dragon fight stay 1.21.1's. End biomes that
+  other mods add through TerraBlender are not in such an end.
 
 Biome registry ids are unchanged (`thaumcraft:magical_forest`, ...), so existing worlds keep their already generated biomes.
 New chunks of worlds made with older versions use the new placement, so biome borders can show where old and new chunks meet.
