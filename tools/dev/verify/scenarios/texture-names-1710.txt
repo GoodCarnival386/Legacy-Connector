@@ -1,0 +1,8 @@
+# A mod deletes the texture that is bound, makes a new one and binds it: the driver hands the same name out again, and the game must really bind it.
+# judge: texture-names-1710: plain superflat grass.
+mods: 1.7.10 IronChest-6.2.0
+world: minecraft:flat
+failures: all
+wait 40
+expect ^BOUND true again true$ :: (function(){var L=Java.type('legacyconnector.v1_7_10.org.lwjgl.opengl.GL11'),R=Java.type('org.lwjgl.opengl.GL11C');var a=L.glGenTextures();L.glBindTexture(3553,a);var r1=R.glGetInteger(32873)==a;L.glDeleteTextures(a);var b=L.glGenTextures();L.glBindTexture(3553,b);var r2=R.glGetInteger(32873)==b;L.glDeleteTextures(b);return 'BOUND '+r1+' again '+(a!=b?'OTHER NAME':r2);})()
+shot texture-names-1710
