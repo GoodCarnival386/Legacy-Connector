@@ -263,6 +263,18 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
      * against the generation region (asking the real level for a chunk under generation deadlocks).
      */
     public net.minecraft.world.level.LevelAccessor mcc$worldOverride;
+    /**
+     * The generation region a generator made this entity in. Held weakly: the entity is remembered until its chunk joins the level (or kept by its mod), the
+     * region only lives for one generation step and holds every chunk around it.
+     */
+    private org.kylebeep.legacyconnector.core.worldgen.RegionRef mcc$madeIn;
+
+    /** The generation region to read blocks through ({@link #mcc$worldOverride}, or the one the entity was made in while it exists); null: its own level. */
+    public final net.minecraft.world.level.LevelAccessor mcc$region() {
+        if (mcc$worldOverride != null) return mcc$worldOverride;
+        var in = mcc$madeIn == null ? null : mcc$madeIn.get();
+        return in instanceof net.minecraft.world.level.Level ? null : in;
+    }
 
     private static final java.util.concurrent.atomic.AtomicInteger MCC_INIT_FAILS = new java.util.concurrent.atomic.AtomicInteger();
 
@@ -273,7 +285,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         // made by a world generator (1.12's world-gen mob spawning): blocks are read through the generation region, never the level,
         // which would wait for the chunk being generated
         if (world != null && world.mcc$access() != null && !(world.mcc$access() instanceof net.minecraft.world.level.Level)) {
-            this.mcc$worldOverride = world.mcc$access();
+            this.mcc$madeIn = new org.kylebeep.legacyconnector.core.worldgen.RegionRef(world.mcc$access());
         }
         this.dataManager = new legacyconnector.v1_12_2.net.minecraft.network.datasync.EntityDataManager(this);
         // a view of an existing modern entity (the bridge constructing a vanilla class through its World constructor)
@@ -356,7 +368,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     // ------------------------------------------------------------------ phantom field accessors
 
     public static World mcc$get$world(Entity e) {
-        var override = e.mcc$worldOverride;
+        var override = e.mcc$region();
         if (override != null) return org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(override);
         var m = e.mcc$entity;
         return m != null ? org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(m.level()) : e.mcc$local_world;

@@ -77,7 +77,7 @@ public class EntitySlime extends legacyconnector.v1_12_2.net.minecraft.entity.En
     /** 1.12's slime rule: at night in swamps, or deep down in slime chunks (never merely because it is dark). */
     @Override
     public boolean getCanSpawnHere() {
-        if (mcc$entity == null || mcc$worldOverride != null || !(mcc$entity.level() instanceof net.minecraft.server.level.ServerLevel level)) {
+        if (mcc$entity == null || mcc$region() != null || !(mcc$entity.level() instanceof net.minecraft.server.level.ServerLevel level)) {
             return super.getCanSpawnHere();
         }
         World world = mcc$get$world(this);
