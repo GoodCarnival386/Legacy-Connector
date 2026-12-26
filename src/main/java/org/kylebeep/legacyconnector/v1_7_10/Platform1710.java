@@ -508,7 +508,6 @@ public final class Platform1710 implements LegacyPlatform {
         org.kylebeep.legacyconnector.v1_7_10.dimension.ModernTerrain1710.register();
         org.kylebeep.legacyconnector.v1_7_10.entity.VillageSelfTest.register();
         org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.registerSaving();
-        org.kylebeep.legacyconnector.v1_7_10.bridge.VillagerBridge.register();
         org.kylebeep.legacyconnector.v1_7_10.bridge.DevCommands1710.register();
         org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyContentSummary.register();
         org.kylebeep.legacyconnector.core.RecipeSyncGuard.register();

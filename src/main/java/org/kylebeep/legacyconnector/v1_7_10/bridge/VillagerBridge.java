@@ -20,8 +20,6 @@ import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.village.VillagerTradesEvent;
 import org.kylebeep.legacyconnector.core.entity.OldVillagerNames;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
 import org.slf4j.Logger;
@@ -40,15 +38,8 @@ public final class VillagerBridge {
     private static final Map<Integer, ResourceLocation> SKINS = new ConcurrentHashMap<>();
     private static final Map<Integer, List<VillagerRegistry.IVillageTradeHandler>> HANDLERS = new ConcurrentHashMap<>();
     private static final List<VillagerRegistry.IVillageCreationHandler> CREATION_HANDLERS = new java.util.concurrent.CopyOnWriteArrayList<>();
-    private static boolean registered;
 
     private VillagerBridge() {}
-
-    public static void register() {
-        if (registered) return;
-        registered = true;
-        NeoForge.EVENT_BUS.addListener(VillagerBridge::onTrades);
-    }
 
     // ------------------------------------------------------------------ registration
 
@@ -73,7 +64,6 @@ public final class VillagerBridge {
                 return null;
             }
         });
-        register();
     }
 
     private static ResourceLocation key(int id) {
@@ -164,7 +154,6 @@ public final class VillagerBridge {
 
     public static void registerTradeHandler(int id, VillagerRegistry.IVillageTradeHandler handler) {
         HANDLERS.computeIfAbsent(id, i -> new ArrayList<>()).add(handler);
-        register();
     }
 
     public static void registerCreationHandler(VillagerRegistry.IVillageCreationHandler handler) {
@@ -222,46 +211,12 @@ public final class VillagerBridge {
     // ------------------------------------------------------------------ trades
 
     public static void applyHandlers(int id, EntityVillager villager, MerchantRecipeList list, Random random) {
-        applyHandlers(HANDLERS.getOrDefault(id, List.of()), villager, list, random);
-    }
-
-    private static void applyHandlers(List<VillagerRegistry.IVillageTradeHandler> handlers, EntityVillager villager, MerchantRecipeList list, Random random) {
-        for (var handler : handlers) {
+        for (var handler : HANDLERS.getOrDefault(id, List.of())) {
             try {
                 handler.manipulateTradesForVillager(villager, list, random);
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("Trade handler {} failed: {}", handler.getClass().getName(), e.toString());
             }
-        }
-    }
-
-    /**
-     * A villager without a world, of the profession whose trades are asked for: trade handlers only read its profession and random, and most add
-     * trades only when the profession is their own (a placeholder of profession 0 left every modded profession without trades).
-     */
-    private static EntityVillager placeholder(int profession) {
-        try {
-            var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
-            f.setAccessible(true);
-            TradeVillager villager = (TradeVillager) ((sun.misc.Unsafe) f.get(null)).allocateInstance(TradeVillager.class);
-            villager.profession = profession;
-            return villager;
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return null;
-        }
-    }
-
-    /** The placeholder's class: its profession is the one it was made for (it has no modern villager to read it from). */
-    static final class TradeVillager extends EntityVillager {
-        int profession;
-
-        private TradeVillager() {
-            super((net.minecraft.world.entity.LivingEntity) null); // never run: the placeholder is allocated without a constructor
-        }
-
-        @Override
-        public int getProfession() {
-            return profession;
         }
     }
 
@@ -278,62 +233,10 @@ public final class VillagerBridge {
         return out;
     }
 
-    private static void onTrades(VillagerTradesEvent event) {
-        int id = idOf(event.getType());
-        if (event.getType() != VillagerProfession.NONE && id == 0 && event.getType() != VillagerProfession.FARMER) return;
-        List<VillagerRegistry.IVillageTradeHandler> handlers = HANDLERS.get(id);
-        if (handlers == null || handlers.isEmpty()) return;
-        MerchantRecipeList list = askEarly(handlers, placeholder(id), new Random(id * 31L + 7));
-        List<VillagerTrades.ItemListing> listings = event.getTrades().computeIfAbsent(1, k -> new ArrayList<>());
-        for (Object o : list) {
-            MerchantRecipe recipe = (MerchantRecipe) o;
-            listings.add(listing(recipe));
-        }
-        if (!list.isEmpty()) LOG.info("Villager profession {}: {} legacy trade(s)", id, list.size());
-    }
-
-    /** Handlers that could not be asked while the trade pools were made; {@link #offersMade} takes their trades per villager. */
-    private static final java.util.Set<VillagerRegistry.IVillageTradeHandler> PER_VILLAGER = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
     /**
-     * The handlers' trades for the pool of a profession. NeoForge asks for the pool before any world is loaded, 1.7.10 asked when a villager made
-     * its recipes: a handler that needs the loaded world (lists a mod fills on world load, the villager's world) fails here and is asked later.
-     */
-    static MerchantRecipeList askEarly(List<VillagerRegistry.IVillageTradeHandler> handlers, EntityVillager villager, Random random) {
-        MerchantRecipeList out = new MerchantRecipeList();
-        for (var handler : handlers) {
-            MerchantRecipeList own = new MerchantRecipeList();
-            try {
-                handler.manipulateTradesForVillager(villager, own, random);
-                PER_VILLAGER.remove(handler);
-                for (Object o : own) out.add((MerchantRecipe) o);
-            } catch (RuntimeException | LinkageError e) {
-                PER_VILLAGER.add(handler);
-                LOG.info("Trade handler {} needs a loaded world: its trades are taken from each villager", handler.getClass().getName());
-                LOG.debug("Early ask of {}", handler.getClass().getName(), e);
-            }
-        }
-        return out;
-    }
-
-    /** 1.7.10 picked one recipe of the handlers' list for each set of offers: the pick for the handlers the pool does not hold, or null. */
-    static MerchantRecipe pickPerVillager(List<VillagerRegistry.IVillageTradeHandler> handlers, EntityVillager villager, Random random) {
-        MerchantRecipeList list = new MerchantRecipeList();
-        for (var handler : handlers) {
-            if (!PER_VILLAGER.contains(handler)) continue;
-            try {
-                handler.manipulateTradesForVillager(villager, list, random);
-            } catch (RuntimeException | LinkageError e) {
-                LOG.warn("Trade handler {} failed: {}", handler.getClass().getName(), e.toString());
-            }
-        }
-        return list.isEmpty() ? null : (MerchantRecipe) list.get(random.nextInt(list.size()));
-    }
-
-    /**
-     * A villager has just made its offers (its first, or those of a new level): the handlers run for this villager, so what they roll or look up is
-     * its own, and what they add to its {@code buyingList} is offered as it is. The trades they put in the list they are given are picked from by
-     * profession and level ({@link #onTrades}).
+     * A villager has just made its offers (its first, or those of a new level): as 1.7.10, every trade handler of its profession is asked for this
+     * villager, in the loaded world. What a handler adds to the villager's {@code buyingList} is offered as it is; of the list it is given, recipes
+     * are picked ({@link #picks}). NeoForge's per-profession pool cannot do this: it is filled before any world is loaded.
      */
     public static void offersMade(Villager villager) {
         if (HANDLERS.isEmpty() || villager.level().isClientSide()) return;
@@ -341,16 +244,16 @@ public final class VillagerBridge {
         int id = idOf(profession);
         if (profession == VillagerProfession.NONE || id == 0 && profession != VillagerProfession.FARMER || !HANDLERS.containsKey(id)) return;
         if (!(EntityBridge.wrap(villager) instanceof EntityVillager view)) return;
-        List<VillagerRegistry.IVillageTradeHandler> handlers = HANDLERS.get(id);
+        int vanilla = vanillaTrades(profession, villager.getVillagerData().getLevel());
         Random random = new Random(villager.getRandom().nextLong());
         MerchantRecipeList added = view.mcc$collectTrades(() -> {
-            // handlers in the pool run for what they add to the villager's own list; the list they are given is already in the pool
-            applyHandlers(handlers.stream().filter(h -> !PER_VILLAGER.contains(h)).toList(), view, new MerchantRecipeList(), random);
-            MerchantRecipe pick = pickPerVillager(handlers, view, random);
-            if (pick == null) return;
+            MerchantRecipeList given = new MerchantRecipeList();
+            applyHandlers(id, view, given, random);
+            List<MerchantRecipe> picked = picks(given, vanilla, random);
+            if (picked.isEmpty()) return;
             MerchantRecipeList own = EntityVillager.mcc$get$buyingList(view);
             if (own == null) EntityVillager.mcc$set$buyingList(view, own = new MerchantRecipeList());
-            own.add(pick);
+            own.addAll(picked);
         });
         if (added == null) return;
         var offers = villager.getOffers();
@@ -358,6 +261,25 @@ public final class VillagerBridge {
             MerchantOffer offer = o instanceof MerchantRecipe r ? listing(r).getOffer(villager, villager.getRandom()) : null;
             if (offer != null && offers.stream().noneMatch(x -> sameTrade(x, offer))) offers.add(offer);
         }
+    }
+
+    private static int vanillaTrades(VillagerProfession profession, int level) {
+        var levels = VillagerTrades.TRADES.get(profession);
+        var trades = levels == null ? null : levels.get(level);
+        return trades == null ? 0 : trades.length;
+    }
+
+    /**
+     * The recipes of the handlers' list this level of a villager offers. A mod's profession has only those: two, as a modern level makes two
+     * offers. A vanilla one gets one with the chance the list's recipes had against vanilla's own (1.7.10 picked from all of them together).
+     */
+    static List<MerchantRecipe> picks(MerchantRecipeList given, int vanilla, Random random) {
+        List<MerchantRecipe> left = new ArrayList<>();
+        for (Object o : given) if (o instanceof MerchantRecipe r) left.add(r);
+        int count = vanilla == 0 ? 2 : !left.isEmpty() && random.nextInt(left.size() + vanilla) < left.size() ? 1 : 0;
+        List<MerchantRecipe> out = new ArrayList<>();
+        while (out.size() < count && !left.isEmpty()) out.add(left.remove(random.nextInt(left.size())));
+        return out;
     }
 
     private static boolean sameTrade(MerchantOffer a, MerchantOffer b) {
