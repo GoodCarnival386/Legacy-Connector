@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -2741,6 +2742,7 @@ public final class InjectionRepair {
         List<Type> captured = new ArrayList<>(Arrays.asList(ha).subList(0, cb));
         boolean voidCb = ha[cb].getInternalName().endsWith("CallbackInfo");
         TargetRemap.Entry re = TargetRemap.method(owner, name, old, idx.allSupers(owner));
+        if (re == null) re = bridgedOverride(idx, old, lk.chain());
         if (re == null || re.newName() != null || !lk.chain().contains(re.newDesc()) || !isPrefix(captured, Arrays.asList(Type.getArgumentTypes(old)))
                 || captured.size() > re.argMap().size()
                 || !(re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID : callbackFits(voidCb, re.newDesc()))) return null;
@@ -2748,6 +2750,36 @@ public final class InjectionRepair {
         if (from == null) return null;
         INHERITED_OVERRIDES.put(a, owner + "." + name + re.newDesc() + "\t" + from);
         return Outcome.remap(prefix + name + re.newDesc(), re);
+    }
+
+    /**
+     * The entry for an old override with narrower parameters ({@code MobRenderer.render(Mob, ..)}) of a method the class only inherits now
+     * ({@code LivingEntityRenderer.render(LivingEntity, ..)}): the narrowed ones are cast, as the old override's bridge method did. Of several inherited
+     * signatures (a class declares the erased one as a bridge) the one with the narrowest parameters counts; null when none is.
+     */
+    private static TargetRemap.Entry bridgedOverride(HostIndex idx, String old, List<String> chain) {
+        String best = null;
+        for (String d : new LinkedHashSet<>(chain)) {
+            if (!narrows(idx, old, d)) continue;
+            if (best == null || narrows(idx, d, best)) best = d;
+            else if (!narrows(idx, best, d)) return null;
+        }
+        if (best == null) return null;
+        Type[] from = Type.getArgumentTypes(best), to = Type.getArgumentTypes(old);
+        List<String> map = new ArrayList<>();
+        for (int i = 0; i < to.length; i++) map.add(from[i].equals(to[i]) ? String.valueOf(i) : i + TargetRemap.CAST);
+        return new TargetRemap.Entry(best, map, "");
+    }
+
+    /** Whether {@code narrow} differs from {@code wide} only in parameters that are subclasses of the other's. */
+    private static boolean narrows(HostIndex idx, String narrow, String wide) {
+        Type[] n = Type.getArgumentTypes(narrow), w = Type.getArgumentTypes(wide);
+        if (narrow.equals(wide) || n.length != w.length || !Type.getReturnType(narrow).equals(Type.getReturnType(wide))) return false;
+        for (int i = 0; i < n.length; i++) {
+            if (!n[i].equals(w[i]) && (n[i].getSort() != Type.OBJECT || w[i].getSort() != Type.OBJECT
+                    || !idx.allSupers(n[i].getInternalName()).contains(w[i].getInternalName()))) return false;
+        }
+        return true;
     }
 
     private static final String WRAP_METHOD = "Lcom/llamalad7/mixinextras/injector/wrapmethod/WrapMethod;";
@@ -3900,12 +3932,41 @@ public final class InjectionRepair {
             oldDesc = standInDescriptor(oldDesc, idx);
             row = TargetRemap.callShape(m.group(1), m.group(2), oldDesc);
         }
+        if (row == null && idx != null && (CallShape1201.WRAP_OPERATION.equals(injector.desc) || CallShape1201.REDIRECT.equals(injector.desc)
+                || CallShape1201.WRAP_WITH_CONDITION.contains(injector.desc))) row = gainedParameters(m.group(1), m.group(2), oldDesc, idx);
         if (row == null || row.scope() != null && !inScope(injector, row.scope())) return false;
         if (!CallShape1201.wrap(node, handler, injector, m.group(1), oldDesc, row)) return false;
         counts.atRepaired++;
         counts.notes.add("Mixin " + id + ": the wrapped call " + m.group(2) + m.group(3) + " is " + row.newName() + row.newDesc() + " of "
                 + row.newOwner().replace('/', '.') + " in 1.21.1: a wrapper of the new call rebuilds the old operands for the handler");
         return true;
+    }
+
+    /**
+     * The {@code W} row of a call no table names whose method only gained parameters in 1.21.1, in one provable way ({@link ParamAlignment}): the handler gets
+     * the operands it knows, the new ones go along unchanged. Null when the old call still exists or the new one is not that clear.
+     */
+    private static CallShape1201.Row gainedParameters(String owner, String name, String oldDesc, HostIndex idx) {
+        if (!oldDesc.startsWith("(") || !owner.startsWith("net/minecraft/") && !owner.startsWith("com/mojang/blaze3d/") && !owner.startsWith("net/neoforged/neoforge/")) return null;
+        if (unmappedOrSynthetic(name) || TargetRemap.standInCall(owner, name, oldDesc) != null || TargetRemap.at(owner, name, oldDesc) != null) return null;
+        HostIndex.Lookup lk = idx.methods(owner, name);
+        if (lk == null || lk.gone() || lk.chain().contains(oldDesc) || !lk.chainComplete()) return null;
+        List<String> now = additions(oldDesc, lk.chain());
+        if (now.size() != 1) return null;
+        Boolean isStatic = idx.isStatic(owner, name, now.get(0));
+        for (Iterator<String> up = idx.allSupers(owner).iterator(); isStatic == null && up.hasNext(); ) isStatic = idx.isStatic(up.next(), name, now.get(0));
+        if (isStatic == null) return null;
+        List<ParamAlignment.Insert> added = ParamAlignment.pureInsertions(oldDesc, now.get(0));
+        if (added == null) return null;
+        List<String> operands = new ArrayList<>();
+        int receiver = isStatic ? 0 : 1;
+        if (!isStatic) operands.add("0");
+        for (int p = 0; p < Type.getArgumentTypes(oldDesc).length; p++) {
+            int before = 0;
+            for (ParamAlignment.Insert i : added) if (i.index() <= p) before++;
+            operands.add(String.valueOf(receiver + p + before));
+        }
+        return CallShape1201.Row.gained(owner, name, now.get(0), operands, isStatic);
     }
 
     /** True when every method the injector names is called {@code scope} (a W row limited to that method). */
@@ -4171,6 +4232,25 @@ public final class InjectionRepair {
         return op == Type.getArgumentTypes(oldDesc).length + (isStatic ? 0 : 1);
     }
 
+    private static final String HOLDER = "Lnet/minecraft/core/Holder;";
+
+    /** The one overload that differs from {@code old} only in taking a {@code Holder} where {@code old} took a Minecraft object, or null. */
+    static String holderOverload(String old, List<String> chain) {
+        Type[] was = Type.getArgumentTypes(old);
+        String found = null;
+        for (String d : new LinkedHashSet<>(chain)) {
+            Type[] now = Type.getArgumentTypes(d);
+            if (now.length != was.length || !Type.getReturnType(d).equals(Type.getReturnType(old))) continue;
+            boolean fits = true;
+            for (int i = 0; fits && i < now.length; i++)
+                fits = now[i].equals(was[i]) || now[i].getDescriptor().equals(HOLDER) && was[i].getDescriptor().startsWith("Lnet/minecraft/");
+            if (!fits) continue;
+            if (found != null) return null;
+            found = d;
+        }
+        return found;
+    }
+
     /** The place of the only argument of type {@code t}, or -1. */
     private static int soleArgument(String desc, Type t) {
         return nthOfType(Type.getArgumentTypes(desc), t, -1);
@@ -4226,6 +4306,9 @@ public final class InjectionRepair {
         TargetRemap.Entry row = INJECT.equals(injector) && injectorAnnotations(handler).stream().noneMatch(InjectionRepair::hasLocalsCapture)
                 ? TargetRemap.method(owner, name, rest, idx.allSupers(owner)) : null;
         if (row != null && lk.chain().contains(row.newDesc())) return Outcome.repair("L" + owner + ";" + name + row.newDesc(), List.of());
+        // an injector that only stands at the call or takes its value: a registry value the call passes in a Holder now (gameEvent, hasEffect) moves nothing
+        String held = AT_SELECTOR_ONLY.contains(injector) ? holderOverload(rest, lk.chain()) : null;
+        if (held != null) return Outcome.repair("L" + owner + ";" + name + held, List.of());
         List<String> c = additions(rest, lk.chain());
         if (c.size() != 1) return Outcome.dead("call " + name + rest + " has another signature in 1.21.1 and no overload is the old one with parameters added");
         String newTarget = "L" + owner + ";" + name + c.get(0);
