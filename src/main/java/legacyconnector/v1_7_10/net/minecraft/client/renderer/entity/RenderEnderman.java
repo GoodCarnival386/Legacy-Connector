@@ -9,16 +9,21 @@ import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 
 /**
  * 1.7.10's enderman renderer (also the base of mod endermen): the enderman model and texture and the glowing eyes as a render pass; the
- * carried block is not drawn. Mod subclasses override the typed {@code getEntityTexture(EntityEnderman)} / {@code shouldRenderPass(EntityEnderman,..)}
+ * block it carries. Mod subclasses override the typed {@code getEntityTexture(EntityEnderman)} / {@code shouldRenderPass(EntityEnderman,..)}
  * and call them through {@code super}.
  */
 public class RenderEnderman extends RenderLiving {
     private static final ResourceLocation endermanEyesTexture = new ResourceLocation("textures/entity/enderman/enderman_eyes.png");
     private static final ResourceLocation endermanTextures = new ResourceLocation("textures/entity/enderman/enderman.png");
 
+    /** The model of the body and of the eyes, told what the enderman does before each draw. */
+    private ModelEnderman endermanModel;
+    private java.util.Random rnd = new java.util.Random();
+
     public RenderEnderman() {
         super(new ModelEnderman(), 0.5F);
-        setRenderPassModel(new ModelEnderman());
+        this.endermanModel = (ModelEnderman) mainModel;
+        setRenderPassModel(endermanModel);
     }
 
     protected ResourceLocation getEntityTexture(EntityEnderman enderman) {
@@ -53,5 +58,50 @@ public class RenderEnderman extends RenderLiving {
     @Override
     protected int shouldRenderPass(EntityLivingBase entity, int pass, float partialTicks) {
         return entity instanceof EntityEnderman enderman ? shouldRenderPass(enderman, pass, partialTicks) : -1;
+    }
+
+    public void doRender(EntityEnderman enderman, double x, double y, double z, float yaw, float partialTicks) {
+        endermanModel.isCarrying = mcc$carries(enderman);
+        endermanModel.isAttacking = enderman.isScreaming();
+        if (enderman.isScreaming()) { // it trembles
+            x += rnd.nextGaussian() * 0.02D;
+            z += rnd.nextGaussian() * 0.02D;
+        }
+        super.doRender((legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving) enderman, x, y, z, yaw, partialTicks);
+    }
+
+    @Override
+    public void doRender(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, double x, double y, double z, float yaw, float partialTicks) {
+        if (entity instanceof EntityEnderman enderman) doRender(enderman, x, y, z, yaw, partialTicks);
+        else super.doRender(entity, x, y, z, yaw, partialTicks);
+    }
+
+    private static boolean mcc$carries(EntityEnderman enderman) {
+        var block = enderman.func_146080_bZ();
+        return block != null && block.getMaterial() != legacyconnector.v1_7_10.net.minecraft.block.material.Material.air;
+    }
+
+    protected void renderEquippedItems(EntityEnderman enderman, float partialTicks) {
+        super.renderEquippedItems(enderman, partialTicks);
+        if (!mcc$carries(enderman)) return;
+        GL11.glEnable(0x803A); // GL_RESCALE_NORMAL
+        GL11.glPushMatrix();
+        GL11.glTranslatef(0.0F, 0.6875F, -0.75F);
+        GL11.glRotatef(20.0F, 1.0F, 0.0F, 0.0F);
+        GL11.glRotatef(45.0F, 0.0F, 1.0F, 0.0F);
+        GL11.glScalef(-0.5F, -0.5F, 0.5F);
+        int light = enderman.getBrightnessForRender(partialTicks);
+        legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.setLightmapTextureCoords(legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.lightmapTexUnit, light % 65536, light / 65536);
+        GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        bindTexture(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap.locationBlocksTexture);
+        field_147909_c.renderBlockAsItem(enderman.func_146080_bZ(), enderman.getCarryingData(), 1.0F);
+        GL11.glPopMatrix();
+        GL11.glDisable(0x803A);
+    }
+
+    @Override
+    protected void renderEquippedItems(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, float partialTicks) {
+        if (entity instanceof EntityEnderman enderman) renderEquippedItems(enderman, partialTicks);
+        else super.renderEquippedItems(entity, partialTicks);
     }
 }

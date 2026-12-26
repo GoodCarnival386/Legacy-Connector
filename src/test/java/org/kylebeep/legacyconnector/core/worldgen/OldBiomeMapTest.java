@@ -32,7 +32,7 @@ class OldBiomeMapTest {
 
         @Override
         public List<Drawn> biomes() {
-            return List.of(new Drawn(1, HILLS, Relief.ROLLING, STREAM), new Drawn(2, CITY, Relief.FLAT, null), new Drawn(3, PEAKS, Relief.HIGH, null),
+            return List.of(new Drawn(1, HILLS, Relief.ROLLING, STREAM), new Drawn(2, CITY, Relief.FLAT, null, STREAM), new Drawn(3, PEAKS, Relief.HIGH, null),
                     new Drawn(5, MARSH, Relief.LOW, null));
         }
 
@@ -66,6 +66,12 @@ class OldBiomeMapTest {
         assertEquals(HILLS, choose(Kind.LAND, SLOPING, 1));
         assertNull(choose(Kind.LAND, FLAT, 4), "one of the game's own: the modern biome stays");
         assertNull(choose(Kind.STAYS, FLAT, 1), "water, shores, peaks and caves");
+    }
+
+    @Test
+    void aShoreStaysUnlessTheModHasOneOfItsOwn() {
+        assertEquals(STREAM, choose(Kind.SHORE, SLOPING, 2));
+        assertNull(choose(Kind.SHORE, FLAT, 1));
     }
 
     @Test

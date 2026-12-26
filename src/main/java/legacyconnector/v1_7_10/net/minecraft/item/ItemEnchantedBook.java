@@ -69,4 +69,32 @@ public class ItemEnchantedBook extends legacyconnector.v1_7_10.net.minecraft.ite
         legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.addRandomEnchantment(random, book, 30);
         return new legacyconnector.v1_7_10.net.minecraft.util.WeightedRandomChestContent(book, min, max, weight);
     }
+
+    @Override
+    public boolean hasEffect(ItemStack stack) {
+        return mcc$vanillaShell() ? super.hasEffect(stack) : true;
+    }
+
+    @Override
+    public boolean isItemTool(ItemStack stack) {
+        return false;
+    }
+
+    @Override
+    public EnumRarity getRarity(ItemStack stack) {
+        return !mcc$vanillaShell() && func_92110_g(stack).tagCount() > 0 ? EnumRarity.uncommon : super.getRarity(stack);
+    }
+
+    /** One line for each enchantment in it. */
+    @Override
+    public void addInformation(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, java.util.List list, boolean advanced) {
+        super.addInformation(stack, player, list, advanced);
+        if (mcc$vanillaShell()) return;
+        var stored = func_92110_g(stack);
+        for (int i = 0; i < stored.tagCount(); ++i) {
+            int id = stored.getCompoundTagAt(i).getShort("id");
+            var enchantment = id < 0 || id >= legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsList.length ? null : legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.enchantmentsList[id];
+            if (enchantment != null) list.add(enchantment.getTranslatedName(stored.getCompoundTagAt(i).getShort("lvl")));
+        }
+    }
 }

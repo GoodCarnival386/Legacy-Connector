@@ -29,7 +29,9 @@ public class ModClassLoader extends URLClassLoader {
 
     @Override
     public Class<?> loadClass(String name) throws ClassNotFoundException {
-        return super.loadClass(name);
+        Class<?> loaded = super.loadClass(name);
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LoadedClassTransformers.loaded(loaded);
+        return loaded;
     }
 
     public File[] getParentSources() {

@@ -18,6 +18,10 @@ public final class TextureLocations {
             Map.entry("textures/gui/title/minecraft.png", LegacyGuiTextures.TITLE),
             Map.entry("textures/gui/container/furnace.png", LegacyGuiTextures.FURNACE),
             Map.entry("textures/gui/container/brewing_stand.png", LegacyGuiTextures.BREWING),
+            Map.entry("textures/gui/container/anvil.png", LegacyGuiTextures.ANVIL),
+            Map.entry("textures/gui/container/enchanting_table.png", LegacyGuiTextures.ENCHANTING),
+            Map.entry("textures/gui/container/horse.png", LegacyGuiTextures.HORSE),
+            Map.entry("textures/gui/container/beacon.png", LegacyGuiTextures.BEACON),
             Map.entry("textures/gui/container/villager.png", LegacyGuiTextures.TRADING),
             Map.entry("textures/gui/container/generic_54.png", "textures/gui/container/generic_54.png"),
             // the chests in the layout of the old chest model (1.15 turned it over), composed by LegacyChestSheets
@@ -100,6 +104,9 @@ public final class TextureLocations {
         if (ns.equals("minecraft") && p.equals("textures/entity/zombie_pigman.png")) return LegacyEntityTextures.pigman(32);
         // the bat's 64x64 sheet of 1.7.10 and 1.12 (1.20.5 drew a new, 32x32 bat), composed from the modern one
         if (ns.equals("minecraft") && p.equals("textures/entity/bat.png")) return LegacyEntityTextures.bat();
+        // the 128x128 horse skins of 1.6 to 1.12 (1.21.1's under the same names are for another model), composed from the modern ones
+        String horse = ns.equals("minecraft") ? org.kylebeep.legacyconnector.core.client.LegacyHorseSheets.sheetOf(p) : null;
+        if (horse != null) return ResourceLocation.withDefaultNamespace(horse);
         // 1.7.10's single painting sheet (mods' painting item renderers draw from it), composed from the per-painting files
         if (ns.equals("minecraft") && p.equals("textures/painting/paintings_kristoffer_zetterstrand.png")) return LegacyEntityTextures.paintings();
         if (ns.equals("minecraft") && p.equals("textures/gui/icons.png")) LegacyIcons.ensure();

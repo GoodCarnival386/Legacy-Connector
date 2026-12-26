@@ -20,10 +20,45 @@ public class TileEntityEnchantmentTable extends TileEntity implements legacyconn
 
     @Override
     public void update() {
+        if (world == null) return;
         bookSpreadPrev = bookSpread;
         bookRotationPrev = bookRotation;
-        pageFlipPrev = pageFlip;
+        double x = getPos().getX() + 0.5F, y = getPos().getY() + 0.5F, z = getPos().getZ() + 0.5F;
+        var player = world.getClosestPlayer(x, y, z, 3.0D, false);
+        if (player != null) {
+            // the book turns to the player and opens
+            tRot = (float) legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.atan2(
+                    legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posZ(player) - z,
+                    legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$posX(player) - x);
+            bookSpread += 0.1F;
+            if (bookSpread < 0.5F || rand.nextInt(40) == 0) {
+                float before = flipT;
+                do {
+                    flipT += rand.nextInt(4) - rand.nextInt(4);
+                } while (before == flipT);
+            }
+        } else {
+            tRot += 0.02F;
+            bookSpread -= 0.1F;
+        }
+        bookRotation = mcc$turn(bookRotation);
+        tRot = mcc$turn(tRot);
+        bookRotation += mcc$turn(tRot - bookRotation) * 0.4F;
+        bookSpread = Math.max(0.0F, Math.min(1.0F, bookSpread));
         ++tickCount;
+        pageFlipPrev = pageFlip;
+        float push = Math.max(-0.2F, Math.min(0.2F, (flipT - pageFlip) * 0.4F));
+        flipA += (push - flipA) * 0.9F;
+        pageFlip += flipA;
+    }
+
+    private static final java.util.Random rand = new java.util.Random();
+
+    /** The angle within half a turn either way. */
+    private static float mcc$turn(float angle) {
+        while (angle >= (float) Math.PI) angle -= (float) Math.PI * 2F;
+        while (angle < -(float) Math.PI) angle += (float) Math.PI * 2F;
+        return angle;
     }
 
     @Override

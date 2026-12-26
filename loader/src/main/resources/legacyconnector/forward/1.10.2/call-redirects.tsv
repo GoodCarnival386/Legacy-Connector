@@ -1,15 +1,17 @@
 # Call redirects of 1.10.2 jars (see ForwardRedirects; same format as forward/1.11.2/call-redirects.tsv, read after it). {S} = the 1.12.2 shim prefix.
 # --- ItemStack: 1.11 made loadItemStackFromNBT a constructor; a stack without an item was null
 static	net/minecraft/item/ItemStack	loadItemStackFromNBT	(L{S}net/minecraft/nbt/NBTTagCompound;)L{S}net/minecraft/item/ItemStack;	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	loadItemStackFromNBT
+# --- comparisons that knew null and the fields: 1.11 takes a stack of size 0 for empty, 1.10 mods keep such stacks
+virtual	=net/minecraft/item/ItemStack	isItemEqual	(L{S}net/minecraft/item/ItemStack;)Z	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	isItemEqual
+virtual	=net/minecraft/item/ItemStack	getItem	()L{S}net/minecraft/item/Item;	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	getItem
+virtual	=net/minecraft/item/ItemStack	isItemEqualIgnoreDurability	(L{S}net/minecraft/item/ItemStack;)Z	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	isItemEqualIgnoreDurability
+static	net/minecraft/item/ItemStack	areItemsEqualIgnoreDurability	(L{S}net/minecraft/item/ItemStack;L{S}net/minecraft/item/ItemStack;)Z	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	areItemsEqualIgnoreDurability
+static	net/minecraft/item/ItemStack	areItemsEqual	(L{S}net/minecraft/item/ItemStack;L{S}net/minecraft/item/ItemStack;)Z	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	areItemsEqual
+static	net/minecraft/item/ItemStack	areItemStacksEqual	(L{S}net/minecraft/item/ItemStack;L{S}net/minecraft/item/ItemStack;)Z	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	areItemStacksEqual
+static	net/minecraft/item/ItemStack	areItemStackTagsEqual	(L{S}net/minecraft/item/ItemStack;L{S}net/minecraft/item/ItemStack;)Z	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	areItemStackTagsEqual
 # --- a stack of size 0 kept its item up to 1.10.2; since 1.11 these methods look at the size first
 virtual	=net/minecraft/item/ItemStack	copy	()L{S}net/minecraft/item/ItemStack;	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	copy
 virtual	=net/minecraft/item/ItemStack	splitStack	(I)L{S}net/minecraft/item/ItemStack;	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	splitStack
-virtual	=net/minecraft/item/ItemStack	isItemEqual	(L{S}net/minecraft/item/ItemStack;)Z	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	isItemEqual
-virtual	=net/minecraft/item/ItemStack	isItemEqualIgnoreDurability	(L{S}net/minecraft/item/ItemStack;)Z	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	isItemEqualIgnoreDurability
-static	net/minecraft/item/ItemStack	areItemsEqual	(L{S}net/minecraft/item/ItemStack;L{S}net/minecraft/item/ItemStack;)Z	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	areItemsEqual
-static	net/minecraft/item/ItemStack	areItemsEqualIgnoreDurability	(L{S}net/minecraft/item/ItemStack;L{S}net/minecraft/item/ItemStack;)Z	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	areItemsEqualIgnoreDurability
-static	net/minecraft/item/ItemStack	areItemStackTagsEqual	(L{S}net/minecraft/item/ItemStack;L{S}net/minecraft/item/ItemStack;)Z	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	areItemStackTagsEqual
-static	net/minecraft/item/ItemStack	areItemStacksEqual	(L{S}net/minecraft/item/ItemStack;L{S}net/minecraft/item/ItemStack;)Z	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	areItemStacksEqual
 static	net/minecraftforge/oredict/OreDictionary	getOreIDs	(L{S}net/minecraft/item/ItemStack;)[I	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	getOreIDs
 # --- super calls of the overridden 1.10 hooks (the bridge methods call the mod's override, so the shim's default must not call back)
 special	*	getSubItems	(L{S}net/minecraft/item/Item;L{S}net/minecraft/creativetab/CreativeTabs;Ljava/util/List;)V	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	superSubItems

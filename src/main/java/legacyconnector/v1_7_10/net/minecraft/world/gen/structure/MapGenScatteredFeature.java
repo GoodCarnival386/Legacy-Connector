@@ -1,12 +1,22 @@
 package legacyconnector.v1_7_10.net.minecraft.world.gen.structure;
 
-/** Desert temples, jungle temples and witch huts. The modern overworld has them already; mod dimensions that use this generator get none. */
+/**
+ * Desert temples, jungle temples and witch huts for the dimensions whose terrain a mod's chunk provider makes, and for a mod's own generator that extends
+ * this one. The overworld's are the modern game's, so there this one places none.
+ */
 public class MapGenScatteredFeature extends MapGenStructure {
     public MapGenScatteredFeature() {
     }
 
-    /** With the generator's options (the modern structure has none: they are ignored). */
+    private int maxDistanceBetweenScatteredFeatures = 32;
+    private int minDistanceBetweenScatteredFeatures = 8;
+
+    /** {@code distance} (between them, in chunks), as the superflat settings give it. */
     public MapGenScatteredFeature(java.util.Map options) {
+        if (options != null && options.get("distance") instanceof String s) {
+            maxDistanceBetweenScatteredFeatures = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.parseIntWithDefaultAndMax(s, maxDistanceBetweenScatteredFeatures,
+                    minDistanceBetweenScatteredFeatures + 1);
+        }
     }
 
     /** Witches spawn in swamp huts. */
@@ -34,11 +44,41 @@ public class MapGenScatteredFeature extends MapGenStructure {
 
     @Override
     protected boolean canSpawnStructureAtCoords(int x, int z) {
-        return false;
+        if (mcc$gamesOwn(MapGenScatteredFeature.class, 0)) return false;
+        int apart = maxDistanceBetweenScatteredFeatures;
+        int gx = (x < 0 ? x - (apart - 1) : x) / apart;
+        int gz = (z < 0 ? z - (apart - 1) : z) / apart;
+        java.util.Random random = this.worldObj.setRandomSeed(gx, gz, 14357617);
+        gx = gx * apart + random.nextInt(apart - minDistanceBetweenScatteredFeatures);
+        gz = gz * apart + random.nextInt(apart - minDistanceBetweenScatteredFeatures);
+        if (x != gx || z != gz) return false;
+        var biome = this.worldObj.getWorldChunkManager().getBiomeGenAt(x * 16 + 8, z * 16 + 8);
+        return biome == legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.desert || biome == legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.desertHills
+                || biome == legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.jungle || biome == legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.jungleHills
+                || biome == legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.swampland;
     }
 
     @Override
     protected StructureStart getStructureStart(int x, int z) {
-        return null;
+        return mcc$gamesOwn(MapGenScatteredFeature.class, 0) ? null : new Start(this.worldObj, this.rand, x, z);
+    }
+
+    /** One temple by the biome of the chunk's middle, for a mod's own generator: a jungle temple, a witch hut in the swamp, else a desert temple. */
+    public static class Start extends StructureStart {
+        public Start() {
+        }
+
+        public Start(legacyconnector.v1_7_10.net.minecraft.world.World world, java.util.Random rand, int chunkX, int chunkZ) {
+            super(chunkX, chunkZ);
+            var biome = world.getBiomeGenForCoords(chunkX * 16 + 8, chunkZ * 16 + 8);
+            if (biome == legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.jungle || biome == legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.jungleHills) {
+                this.components.add(new ComponentScatteredFeaturePieces.JunglePyramid(rand, chunkX * 16, chunkZ * 16));
+            } else if (biome == legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.swampland) {
+                this.components.add(new ComponentScatteredFeaturePieces.SwampHut(rand, chunkX * 16, chunkZ * 16));
+            } else {
+                this.components.add(new ComponentScatteredFeaturePieces.DesertPyramid(rand, chunkX * 16, chunkZ * 16));
+            }
+            this.updateBoundingBox();
+        }
     }
 }

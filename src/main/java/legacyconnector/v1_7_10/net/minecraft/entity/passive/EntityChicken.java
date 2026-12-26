@@ -39,7 +39,7 @@ public class EntityChicken extends EntityAnimal {
 
     public EntityChicken(World world) {
         super(world);
-        setSize(0.3F, 0.7F);
+        mcc$kindSize(0.3F, 0.7F);
         this.timeUntilNextEgg = getRNG().nextInt(6000) + 6000;
         mcc$vanillaTasks();
     }

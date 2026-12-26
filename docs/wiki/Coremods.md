@@ -358,6 +358,22 @@ instructions), not bytes (`CoremodHookDiscovery.sameStructure`). Transformers ar
 `FMLDeobfuscatingRemapper.unmap` maps SRG to the obfuscated names as FML did, since coremods build their tables with it. Before this, runtime recording of such a
 coremod found nothing.
 
+## Handlers of mixins on Minecraft's classes
+
+A 1.7.10 or 1.12.2 mixin on a Minecraft class cannot be applied to 1.21.1's class, which is another one, and many cannot be applied to the shim class either (of
+the mixins a coremod lists in code only the accessors and the added interfaces are). Such a mixin's `@Inject` handlers at the start, the end or the return of a method and its `@Redirect`s of a call are hooks like a transformer's.
+`VanillaMixinHooks` (loader) copies them into static methods of the jar and lists them under the same keys; a place that exists calls them.
+
+- **The patched object.** A handler that uses `this`, a shadowed or an inherited member gets the object as its first parameter (a replaced call: as its last), and
+  the member is that of the shim class. The mixin's own private methods and lambdas are copied along. Not carried over: a handler that uses a field the mixin adds, a
+  `super` call, or a member the shim does not have or only has as a placeholder (it would run half); the translation report says which.
+- **A list in code.** GTNH's `IEarlyMixinLoader.getMixins` picks the mixins at every start, by side, config file and the other coremods. The run time asks the
+  coremod for that list anyway (`CoreModPlugins.askForMixins`), so the hook list names the config and the mixin of such a handler (eighth column), and a place calls
+  it only when this start's answer has that mixin. The lists of late loaders (`ILateMixinLoader`) and of config plugins are not asked for.
+- **The server's loop.** `CoremodSitesServer.SERVER_RUN`, `SERVER_RUN_END` and `SERVER_LEVELS` are the first and the last thing of `MinecraftServer.run` on the server
+  thread and the first thing of `updateTimeLightAndEntities` (1.21.1: `runServer` and `tickChildren`). Library mods keep the server and run the tasks other
+  threads left for it there.
+
 ## Adding a place
 
 1. Find the site: `./gradlew probeCoremodHooks -PlegacyJar=a.jar,b.jar [-Psites=true] [-PvanillaJar=client-<mc>.jar] [-PforgeJar=forge-<ver>-universal.jar]` lists what each

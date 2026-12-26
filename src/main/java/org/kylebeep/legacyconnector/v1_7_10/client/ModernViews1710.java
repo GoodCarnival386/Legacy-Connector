@@ -22,6 +22,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import org.kylebeep.legacyconnector.client.LegacyWidgets;
 import org.kylebeep.legacyconnector.v1_7_10.gui.ModernContainers1710;
 import org.slf4j.LoggerFactory;
 
@@ -127,6 +128,15 @@ public final class ModernViews1710 {
         Inventory(net.minecraft.client.gui.screens.inventory.InventoryScreen modern) {
             super(Minecraft.mcc$get$thePlayer(Minecraft.getMinecraft()));
             this.modern = modern;
+        }
+
+        /** The modern screen draws itself. */
+        @Override
+        protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
+        }
+
+        @Override
+        protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         }
 
         /** {@link View#mcc$offsetX}: the modern inventory minus where 1.7.10's stood. */
@@ -447,6 +457,16 @@ public final class ModernViews1710 {
     /** The 1.7.10 screens {@link #opening} named, with the modern one each stands for. */
     private static final java.util.Map<GuiScreen, Screen> OPENED = new java.util.WeakHashMap<>();
 
+    static {
+        // a game screen with a mod's buttons holds the mod's screen; in a left world both hold its player
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            Screen open = net.minecraft.client.Minecraft.getInstance().screen;
+            synchronized (OPENED) {
+                OPENED.values().removeIf(s -> s != open);
+            }
+        });
+    }
+
     /**
      * A screen that is about to open, as the 1.7.10 screen it was, for GuiOpenEvent. An object of just that class, not of a stand-in's: handlers also compare
      * the class (Aether's tabs). Shown by a mod later, it is the modern screen again.
@@ -668,7 +688,13 @@ public final class ModernViews1710 {
     static void onInit(ScreenEvent.Init.Post e) {
         Screen screen = e.getScreen();
         if (screen instanceof LegacyScreen || screen instanceof LegacyContainerScreen) return;
-        if (!dressed(screen) && !ScreenEvents1710.wants(GuiScreenEvent.InitGuiEvent.Post.class) && !ScreenEvents1710.wants(GuiScreenEvent.InitGuiEvent.Pre.class)) return;
+        if (!dressed(screen) && !ScreenEvents1710.wants(GuiScreenEvent.InitGuiEvent.Post.class) && !ScreenEvents1710.wants(GuiScreenEvent.InitGuiEvent.Pre.class)) {
+            // setWorldAndResolution emptied the list before initGui: what a tick handler added is placed anew for this size
+            synchronized (ModernViews1710.class) {
+                if (slotScreen == screen && slotView != null) slotView.mcc$buttons().clear();
+            }
+            return;
+        }
         List<ButtonWidget> widgets = new ArrayList<>();
         Placed placed = placeButtons(screen);
         for (GuiButton b : placed.added()) {
@@ -677,6 +703,23 @@ public final class ModernViews1710 {
             e.addListener(widget);
         }
         org.kylebeep.legacyconnector.client.ResizedScreens.watch(screen, resized -> replaceButtons(resized, widgets));
+    }
+
+    /** Before a frame of a game screen: the buttons a mod put in the list, or took out of it, since the init events (see {@link LegacyWidgets#follow}). */
+    static void followButtons(ScreenEvent.Render.Pre e) {
+        Screen screen = e.getScreen();
+        GuiScreen view;
+        synchronized (ModernViews1710.class) {
+            view = slotScreen == screen ? slotView : null;
+        }
+        if (!(view instanceof View own)) return;
+        LegacyWidgets.follow(screen, view, view.mcc$buttons(), o -> {
+            if (!(o instanceof GuiButton b) || b instanceof Mirror) return null;
+            b.xPosition += own.mcc$offsetX(); // placed in the legacy frame
+            ButtonWidget widget = new ButtonWidget(view, b);
+            if (screen instanceof AbstractContainerScreen<?> window) widget.stayWith(window);
+            return widget;
+        });
     }
 
     private record Placed(GuiScreen view, List<GuiButton> added) {}
@@ -841,14 +884,37 @@ public final class ModernViews1710 {
             return visible && button != null && button.visible;
         }
 
+        @Override
+        public Object mcc$button() {
+            return button;
+        }
+
+        @Override
+        public Object mcc$view() {
+            return view;
+        }
+
         ButtonWidget(GuiScreen view, GuiButton button) {
             super(button.xPosition, button.yPosition, button.width, button.height, Component.literal(button.displayString == null ? "" : button.displayString));
             this.view = view;
             this.button = button;
         }
 
+        private AbstractContainerScreen<?> window;
+        private int windowLeft;
+
+        /** A button placed at the window moves along when the recipe book, which 1.7.10 did not have, pushes the window aside. */
+        void stayWith(AbstractContainerScreen<?> window) {
+            this.window = window;
+            this.windowLeft = window.getGuiLeft();
+        }
+
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            if (window != null && window.getGuiLeft() != windowLeft) {
+                button.xPosition += window.getGuiLeft() - windowLeft;
+                windowLeft = window.getGuiLeft();
+            }
             setX(button.xPosition);
             setY(button.yPosition);
             setWidth(button.width);

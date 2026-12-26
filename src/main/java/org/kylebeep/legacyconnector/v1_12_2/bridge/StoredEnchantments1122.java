@@ -31,6 +31,7 @@ public final class StoredEnchantments1122 {
         if (id == null) return null;
         // Namespaces may be normalized during migration, so resolve by the same mapping used on the forward path.
         Enchantment.getEnchantmentByID(0);
+        id = Enchantments1122.current(id);
         for (Enchantment e : Enchantment.REGISTRY) if (id.equals(modernId(e))) return e;
         return null;
     }

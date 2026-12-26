@@ -1,7 +1,6 @@
 package org.kylebeep.legacyconnector.v1_7_10.gui;
 
 import java.util.Map;
-import java.util.WeakHashMap;
 import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_7_10.net.minecraft.inventory.IInventory;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
@@ -15,7 +14,11 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
  * Also used for hopper/comparator/capability access to legacy inventories.
  */
 public final class LegacyInventoryContainer implements net.minecraft.world.WorldlyContainer {
-    private static final Map<IInventory, LegacyInventoryContainer> VIEWS = new WeakHashMap<>();
+    /** One view per inventory while anybody holds the view. The view holds its inventory (a tile entity, a player), so the map must not hold the view. */
+    private static final Map<IInventory, LegacyInventoryContainer> VIEWS =
+            new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap();
+    /** What a slot stands on that a mod gave no inventory (Thermal Expansion's augment slots). */
+    private static final LegacyInventoryContainer NONE = new LegacyInventoryContainer(null);
     private final IInventory inv;
 
     private LegacyInventoryContainer(IInventory inv) {
@@ -43,73 +46,58 @@ public final class LegacyInventoryContainer implements net.minecraft.world.World
     }
 
     public static LegacyInventoryContainer of(IInventory inv) {
-        synchronized (VIEWS) { // the map's own lock: the view sweeper takes it too
-            return VIEWS.computeIfAbsent(inv, LegacyInventoryContainer::new);
-        }
+        return inv == null ? NONE : VIEWS.computeIfAbsent(inv, LegacyInventoryContainer::new);
     }
 
-    static {
-        // perf.sweepDeadViews: a view holds its inventory (a tile entity, with its block entity and world)
-        if (org.kylebeep.legacyconnector.core.ViewLiveness.sweepDeadViews()) {
-            org.kylebeep.legacyconnector.core.ViewSweeper.register("1.7.10 inventory", VIEWS, LegacyInventoryContainer::mcc$gone);
-        }
-    }
-
-    /** The inventory of a tile entity whose block entity was removed or unloaded (or, without one, that was invalidated). */
-    private static boolean mcc$gone(IInventory inv) {
-        if (!(inv instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity te)) return false;
-        var host = te.mcc$host;
-        return host != null ? org.kylebeep.legacyconnector.core.ViewLiveness.blockEntityGone(host) : te.isInvalid();
-    }
-
+    /** The inventory, null for a slot that has none. */
     public IInventory legacy() {
         return inv;
     }
 
     @Override
     public int getContainerSize() {
-        return inv.getSizeInventory();
+        return inv == null ? 0 : inv.getSizeInventory();
     }
 
     @Override
     public boolean isEmpty() {
-        for (int i = 0; i < inv.getSizeInventory(); i++) if (inv.getStackInSlot(i) != null) return false;
+        for (int i = 0, n = getContainerSize(); i < n; i++) if (inv.getStackInSlot(i) != null) return false;
         return true;
     }
 
     @Override
     public net.minecraft.world.item.ItemStack getItem(int slot) {
-        return ItemStack.mcc$toModern(inv.getStackInSlot(slot));
+        return inv == null ? net.minecraft.world.item.ItemStack.EMPTY : ItemStack.mcc$toModern(inv.getStackInSlot(slot));
     }
 
     @Override
     public net.minecraft.world.item.ItemStack removeItem(int slot, int amount) {
-        return ItemStack.mcc$toModern(inv.decrStackSize(slot, amount));
+        return inv == null ? net.minecraft.world.item.ItemStack.EMPTY : ItemStack.mcc$toModern(inv.decrStackSize(slot, amount));
     }
 
     @Override
     public net.minecraft.world.item.ItemStack removeItemNoUpdate(int slot) {
-        return ItemStack.mcc$toModern(inv.getStackInSlotOnClosing(slot));
+        return inv == null ? net.minecraft.world.item.ItemStack.EMPTY : ItemStack.mcc$toModern(inv.getStackInSlotOnClosing(slot));
     }
 
     @Override
     public void setItem(int slot, net.minecraft.world.item.ItemStack stack) {
-        inv.setInventorySlotContents(slot, ItemStack.mcc$wrap(stack));
+        if (inv != null) inv.setInventorySlotContents(slot, ItemStack.mcc$wrap(stack));
     }
 
     @Override
     public int getMaxStackSize() {
-        return inv.getInventoryStackLimit();
+        return inv == null ? 64 : inv.getInventoryStackLimit();
     }
 
     @Override
     public void setChanged() {
-        inv.markDirty();
+        if (inv != null) inv.markDirty();
     }
 
     @Override
     public boolean stillValid(Player player) {
-        return inv.isUseableByPlayer((EntityPlayer) EntityBridge.wrap(player));
+        return inv == null || inv.isUseableByPlayer((EntityPlayer) EntityBridge.wrap(player));
     }
 
     /**
@@ -119,17 +107,17 @@ public final class LegacyInventoryContainer implements net.minecraft.world.World
      */
     @Override
     public void startOpen(Player player) {
-        inv.openInventory();
+        if (inv != null) inv.openInventory();
     }
 
     @Override
     public void stopOpen(Player player) {
-        inv.closeInventory();
+        if (inv != null) inv.closeInventory();
     }
 
     @Override
     public boolean canPlaceItem(int slot, net.minecraft.world.item.ItemStack stack) {
-        return inv.isItemValidForSlot(slot, ItemStack.mcc$wrap(stack));
+        return inv != null && inv.isItemValidForSlot(slot, ItemStack.mcc$wrap(stack));
     }
 
     // Sided access: hoppers and item pipes honour the slots a legacy ISidedInventory offers on each face.
@@ -141,7 +129,7 @@ public final class LegacyInventoryContainer implements net.minecraft.world.World
             int[] slots = sided.getAccessibleSlotsFromSide(face.get3DDataValue());
             return slots == null ? NO_SLOTS : slots;
         }
-        int[] all = new int[inv.getSizeInventory()];
+        int[] all = new int[getContainerSize()];
         for (int i = 0; i < all.length; i++) all[i] = i;
         return all;
     }
@@ -164,6 +152,6 @@ public final class LegacyInventoryContainer implements net.minecraft.world.World
 
     @Override
     public void clearContent() {
-        for (int i = 0; i < inv.getSizeInventory(); i++) inv.setInventorySlotContents(i, null);
+        for (int i = 0, n = getContainerSize(); i < n; i++) inv.setInventorySlotContents(i, null);
     }
 }

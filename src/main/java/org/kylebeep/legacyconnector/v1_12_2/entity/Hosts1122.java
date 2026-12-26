@@ -150,13 +150,12 @@ public final class Hosts1122 {
         // A name that already carries a namespace ("mymod:fooBar", whose lang has entity.mymod:fooBar.name) is used as it is too.
         boolean own = name.startsWith(ns + ".") || name.indexOf(':') > 0;
         String key = own ? "entity." + name + ".name" : "entity." + ns + "." + name + ".name";
-        // the modern type's description id (entity.mymod.foo_bar: vanilla code, other mods' screens) shows the same text
+        // the modern type's description id (entity.mymod.foo_bar: vanilla code, other mods' screens) shows the same text, unless it is one text for many
         String plain = "entity." + name + ".name", prefixed = "entity." + ns + "." + name + ".name";
         // built from the id, never asked of the type: EntityType caches its description id on first use from its registry key, and the type
         // is not registered yet here (it would keep the defaulted registry's fallback, entity.minecraft.pig, for good)
-        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(net.minecraft.Util.makeDescriptionId("entity", id), () -> java.util.List.of(key, plain, prefixed));
-        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.fallbackText(net.minecraft.Util.makeDescriptionId("entity", id),
-                org.kylebeep.legacyconnector.core.NameMappings.readableName(name));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.entityType(net.minecraft.Util.makeDescriptionId("entity", id), ns, kind.living(),
+                () -> java.util.List.of(key, plain, prefixed), org.kylebeep.legacyconnector.core.NameMappings.readableName(name));
         Info info = new Info(cls, id, type, kind, key, name, entry.mcc$factory);
         // indexed before the registry callbacks so the type's factory can already resolve its class
         BY_CLASS.put(cls, info);
@@ -600,11 +599,8 @@ public final class Hosts1122 {
 
     /** The hit boxes of a multi-part entity; a part the mod puts into the level as an entity of its own is left to it. */
     static java.util.List<org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Face> parts(legacyconnector.v1_12_2.net.minecraft.entity.Entity owner) {
-        legacyconnector.v1_12_2.net.minecraft.entity.Entity[] parts = owner.getParts();
-        if (parts == null || parts.length == 0) return java.util.List.of();
         java.util.List<org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Face> out = new java.util.ArrayList<>();
-        for (var part : parts) {
-            if (part == null || part == owner) continue;
+        for (var part : owner.mcc$boundParts()) {
             out.add(new org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Face() {
                 @Override
                 public Object legacy() {
@@ -630,6 +626,22 @@ public final class Hosts1122 {
                 @Override
                 public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
                     return part.attackEntityFrom(legacyconnector.v1_12_2.net.minecraft.util.DamageSource.mcc$of(source), amount);
+                }
+
+                @Override
+                public net.minecraft.world.InteractionResult interact(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+                    return HookState1122.interact(part, player, hand, player.level().isClientSide());
+                }
+
+                @Override
+                public net.minecraft.world.InteractionResult interactAt(net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.Vec3 at,
+                        net.minecraft.world.InteractionHand hand) {
+                    return HookState1122.interactAt(part, player, at, hand);
+                }
+
+                @Override
+                public void place(net.minecraft.world.entity.Entity rider) {
+                    part.updatePassenger(org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(rider));
                 }
             });
         }

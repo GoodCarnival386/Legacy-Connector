@@ -22,7 +22,30 @@ public class ItemPickaxe extends ItemTool {
         if (!mcc$vanillaShell()) {
             Float hooked = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.pickaxeSpeed(this, stack, block);
             if (hooked != null) return hooked;
+            if (block != null && mcc$mined(block)) return efficiencyOnProperMaterial;
         }
         return super.getStrVsBlock(stack, block);
+    }
+
+    /** Iron, anvils and rock: what every pickaxe is for. */
+    private static boolean mcc$mined(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        var material = block.getMaterial();
+        return material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.iron || material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.anvil
+                || material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.rock;
+    }
+
+    /** The harvest level the game's own ores and metal blocks ask for, else anything of rock, iron or an anvil's metal. */
+    @Override
+    public boolean canItemHarvestBlock(legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        if (block == null || mcc$vanillaShell()) return super.canItemHarvestBlock(block);
+        int level = toolMaterial.getHarvestLevel();
+        if (block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.obsidian) return level == 3;
+        if (block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.diamond_block || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.diamond_ore
+                || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.emerald_ore || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.emerald_block
+                || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.gold_block || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.gold_ore
+                || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.redstone_ore || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.lit_redstone_ore) return level >= 2;
+        if (block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.iron_block || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.iron_ore
+                || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.lapis_block || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.lapis_ore) return level >= 1;
+        return mcc$mined(block);
     }
 }

@@ -91,7 +91,8 @@ public class LootContext {
         }
         if (level == null) return null;
         var b = new net.minecraft.world.level.storage.loot.LootParams.Builder(level).withLuck(luck);
-        var looted = lootedEntity == null ? null : lootedEntity.mcc$entity;
+        var looted = lootedEntity == null ? null : lootedEntity instanceof legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFishHook hook ? hook.mcc$forLoot()
+                : lootedEntity.mcc$entity;
         var killer = player == null ? null : player.mcc$player();
         if (looted != null) {
             b.withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, looted);

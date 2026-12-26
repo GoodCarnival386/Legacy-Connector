@@ -50,7 +50,7 @@ public final class Redirects1102 {
 
     /** The stack an item's own method is asked about: it has that item, so it is there whatever its size. */
     public static ItemStack asked(ItemStack stack) {
-        return stack == null || stack == ItemStack.EMPTY || noAir(stack.getItem()) == null ? null : stack;
+        return stack == null || stack == ItemStack.EMPTY || getItem(stack) == null ? null : stack;
     }
 
     /** The stack a renderer is given: up to 1.10.2 it drew the item without looking at the size, the game draws nothing for size 0. */
@@ -61,6 +61,11 @@ public final class Redirects1102 {
     /** 1.11 added the air item: until then a stack without an item, an unknown id and a block without an item had null. */
     public static Item noAir(Item item) {
         return item == legacyconnector.v1_12_2.net.minecraft.init.Items.AIR ? null : item;
+    }
+
+    /** {@code stack.getItem()}: the item whatever the size, null for none; since 1.11 a used-up stack answers with air. */
+    public static Item getItem(Object receiver) {
+        return noAir(((ItemStack) receiver).mcc$item());
     }
 
     /** The stack itself, or one of size 1 for a stack of size 0 that has an item. */
@@ -86,7 +91,7 @@ public final class Redirects1102 {
     public static ItemStack splitStack(Object receiver, int amount) {
         ItemStack stack = (ItemStack) receiver;
         if (stack == ItemStack.EMPTY) return null;
-        int n = Math.min(amount, stack.getCount());
+        int n = Math.min(amount, stack.mcc$size());
         ItemStack part = stack.mcc$copyOfAnySize();
         part.setCount(n);
         stack.shrink(n);
@@ -97,12 +102,12 @@ public final class Redirects1102 {
         ItemStack stack = (ItemStack) receiver;
         if (other == null) return false;
         if (!stack.isEmpty() && !other.isEmpty()) return stack.isItemEqual(other);
-        return stack.getItem() == other.getItem() && stack.mcc$rawDamage() == other.mcc$rawDamage();
+        return getItem(stack) == getItem(other) && stack.mcc$rawDamage() == other.mcc$rawDamage();
     }
 
     public static boolean isItemEqualIgnoreDurability(Object receiver, ItemStack other) {
         ItemStack stack = (ItemStack) receiver;
-        return !stack.isItemStackDamageable() ? isItemEqual(stack, other) : other != null && stack.getItem() == other.getItem();
+        return !stack.isItemStackDamageable() ? isItemEqual(stack, other) : other != null && getItem(stack) == getItem(other);
     }
 
     public static boolean areItemsEqual(ItemStack a, ItemStack b) {
@@ -122,7 +127,7 @@ public final class Redirects1102 {
     public static boolean areItemStacksEqual(ItemStack a, ItemStack b) {
         if (a == null || b == null) return a == b;
         if (!a.isEmpty() && !b.isEmpty()) return ItemStack.areItemStacksEqual(a, b);
-        return a.getCount() == b.getCount() && isItemEqual(a, b) && areItemStackTagsEqual(a, b);
+        return a.mcc$size() == b.mcc$size() && isItemEqual(a, b) && areItemStackTagsEqual(a, b);
     }
 
     /** {@code OreDictionary.getOreIDs(stack)} compared item and damage only. */
@@ -160,6 +165,11 @@ public final class Redirects1102 {
         ItemStack[] out = new ItemStack[list.size()];
         for (int i = 0; i < out.length; i++) out[i] = out(list.get(i));
         return out;
+    }
+
+    /** {@code stack.stackSize}: 1.11's {@code getCount} says 0 for a stack without an item or below 0, the field said what was written to it. */
+    public static int getStackSize(ItemStack stack) {
+        return stack.mcc$size();
     }
 
     /** {@code stack.stackSize = n}: 1.11 made the field private. */

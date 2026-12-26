@@ -71,4 +71,23 @@ public class BlockGrassPath extends Block {
     public BlockFaceShape getBlockFaceShape(IBlockAccess worldIn, IBlockState state, BlockPos pos, EnumFacing face) {
         return face == EnumFacing.DOWN ? BlockFaceShape.SOLID : BlockFaceShape.UNDEFINED;
     }
+
+    /** The sides are hidden by what is opaque and by the two blocks of the same height; the top always shows. */
+    @Override
+    public boolean shouldSideBeRendered(IBlockState blockState, IBlockAccess blockAccess, BlockPos pos, EnumFacing side) {
+        switch (side) {
+            case UP:
+                return true;
+            case NORTH:
+            case SOUTH:
+            case WEST:
+            case EAST:
+                IBlockState beside = blockAccess.getBlockState(pos.offset(side));
+                Block block = beside.getBlock();
+                return !beside.isOpaqueCube() && block != legacyconnector.v1_12_2.net.minecraft.init.Blocks.FARMLAND
+                        && block != legacyconnector.v1_12_2.net.minecraft.init.Blocks.GRASS_PATH;
+            default:
+                return super.shouldSideBeRendered(blockState, blockAccess, pos, side);
+        }
+    }
 }

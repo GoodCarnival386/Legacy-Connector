@@ -1,0 +1,81 @@
+package org.kylebeep.legacyconnector.core.pack;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** The listing answers like asking every mod file in the order of the mod list. */
+class ModAssetIndexTest {
+    @TempDir Path dir;
+
+    private void file(String jar, String path) throws IOException {
+        Path p = dir.resolve(jar).resolve("assets").resolve(path);
+        Files.createDirectories(p.getParent());
+        Files.writeString(p, jar + ":" + path);
+    }
+
+    private ModAssetIndex.Index index(String... jars) {
+        return ModAssetIndex.build(java.util.Arrays.stream(jars).map(j -> new ModAssetIndex.Root(j + ".jar", dir.resolve(j).resolve("assets"))).toList());
+    }
+
+    private static String text(ModAssetIndex.Held held) throws IOException {
+        return held == null ? null : Files.readString(held.path());
+    }
+
+    @Test
+    void theFirstModFileOfTheListWins() throws IOException {
+        file("a", "other/x.png");
+        file("b", "mod/x.png");
+        file("c", "mod/x.png");
+        assertEquals("b:mod/x.png", text(ModAssetIndex.first(index("a", "b", "c"), "mod", "x.png", "x.png")));
+        assertEquals("c:mod/x.png", text(ModAssetIndex.first(index("c", "b", "a"), "mod", "x.png", "x.png")));
+        assertEquals("c.jar", ModAssetIndex.first(index("c", "b", "a"), "mod", "x.png", "x.png").file());
+        assertNull(ModAssetIndex.first(index("a", "b", "c"), "mod", "y.png", "y.png"));
+        assertNull(ModAssetIndex.first(index("missing"), "mod", "x.png", "x.png"));
+    }
+
+    @Test
+    void theNameAsWrittenWinsInOneFileButNotOverAnEarlierFile() throws IOException {
+        file("a", "mod/structures/Ruin2.nbt");
+        file("a", "mod/structures/ruin.nbt");
+        file("b", "mod/structures/ruin2.nbt");
+        assertEquals("a:mod/structures/Ruin2.nbt", text(ModAssetIndex.first(index("a", "b"), "mod", "structures/Ruin2.nbt", "structures/ruin2.nbt")));
+        assertEquals("b:mod/structures/ruin2.nbt", text(ModAssetIndex.first(index("b", "a"), "mod", "structures/Ruin2.nbt", "structures/ruin2.nbt")));
+        assertEquals("a:mod/structures/ruin.nbt", text(ModAssetIndex.first(index("a", "b"), "mod", "structures/Ruin.nbt", "structures/ruin.nbt")));
+    }
+
+    @Test
+    void theAnimationBesideTheTextureIsItsOwn() throws IOException {
+        file("a", "mod/x.png.mcmeta");
+        file("b", "mod/x.png");
+        file("c", "mod/x.png");
+        file("c", "mod/x.png.mcmeta");
+        assertNull(ModAssetIndex.first(index("a", "b"), "mod", "x.png", "x.png").meta());
+        assertEquals("c:mod/x.png.mcmeta", Files.readString(ModAssetIndex.first(index("a", "c"), "mod", "x.png", "x.png").meta()));
+        assertEquals("c:mod/x.png.mcmeta", Files.readString(ModAssetIndex.first(index("c"), "mod", "x.png", "x.png").meta()));
+    }
+
+    @Test
+    void aPathOfTwoFilesIsSharedForTheClassLoader() throws IOException {
+        for (String jar : List.of("a", "b", "c")) file(jar, "mod/x.png");
+        file("b", "mod/y.png");
+        var files = index("a", "b", "c").files();
+        assertTrue(files.get("assets/mod/x.png").shared());
+        assertFalse(files.get("assets/mod/y.png").shared());
+    }
+
+    @Test
+    void namesTheListingDoesNotHoldAsWritten() {
+        assertTrue(ModAssetIndex.plain("textures/blocks/a.b.png"));
+        assertTrue(ModAssetIndex.plain("textures/.hidden/..x"));
+        for (String odd : List.of("", "/a", "a/", "a//b", "a/../b", "./a", "a/.", "..", "a\\b")) assertFalse(ModAssetIndex.plain(odd), odd);
+    }
+}

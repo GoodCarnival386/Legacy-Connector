@@ -44,7 +44,8 @@ public class SoundEvent extends IForgeRegistryEntry.Impl<SoundEvent> {
         // a mod's own event over the name of a game sound, which may have another name today (entity.endermen.teleport)
         m = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.vanillaSound(soundName);
         if (m != null) return mcc$modern = m;
-        ResourceLocation name = getRegistryName() != null ? getRegistryName() : soundName;
+        // the client plays the sound's own name (SoundEvent.getSoundName); a mod may register it under another
+        ResourceLocation name = soundName != null ? soundName : getRegistryName();
         if (name == null) return null;
         var id = net.minecraft.resources.ResourceLocation.tryBuild(org.kylebeep.legacyconnector.core.Ids.modernModId(name.getNamespace()),
                 name.getPath().toLowerCase(java.util.Locale.ROOT));
@@ -52,6 +53,14 @@ public class SoundEvent extends IForgeRegistryEntry.Impl<SoundEvent> {
         var registered = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(id);
         m = registered != null ? registered : net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id);
         mcc$modern = m;
+        if (getRegistryName() != null && !getRegistryName().equals(soundName)) NAMED.put(m.getLocation(), this);
         return m;
+    }
+
+    private static final java.util.Map<net.minecraft.resources.ResourceLocation, SoundEvent> NAMED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A mod's registered sound by the name it is played under, when that is not its registry name; else null. */
+    public static SoundEvent mcc$named(net.minecraft.resources.ResourceLocation played) {
+        return NAMED.get(played);
     }
 }

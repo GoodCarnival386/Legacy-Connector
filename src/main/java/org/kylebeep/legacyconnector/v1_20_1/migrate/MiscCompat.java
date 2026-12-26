@@ -182,7 +182,7 @@ public final class MiscCompat {
         return buf.writeUtf(toJson(c), 262144);
     }
 
-    /** Trades took an {@code ItemCost} (item and count, no tag) for the price instead of a stack. */
+    /** Trades took an {@code ItemCost} for the price instead of a stack. */
     public static net.minecraft.world.item.trading.MerchantOffer newOffer(ItemStack costA, ItemStack result, int maxUses, int xp, float priceMultiplier) {
         return new net.minecraft.world.item.trading.MerchantOffer(cost(costA), result, maxUses, xp, priceMultiplier);
     }
@@ -193,7 +193,7 @@ public final class MiscCompat {
     }
 
     private static net.minecraft.world.item.trading.ItemCost cost(ItemStack s) {
-        return new net.minecraft.world.item.trading.ItemCost(s.getItem(), Math.max(1, s.getCount()));
+        return RemovedCalls1201.itemCost(s);
     }
 
     // ------------------------------------------------------------------ tools: attack damage and speed moved into the item attribute modifiers
@@ -671,6 +671,7 @@ public final class MiscCompat {
      * component ingredients ({@link #legacyNbtIngredient}), also inside an array.
      */
     public static Ingredient parseIngredient(JsonElement json, com.mojang.serialization.Codec<Ingredient> codec) {
+        json = oneArray(json);
         Ingredient nbt = legacyNbtIngredient(json);
         if (nbt != null) return nbt;
         if (json != null && json.isJsonArray()) {
@@ -683,6 +684,23 @@ public final class MiscCompat {
             }
         }
         return codec.parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), singleItemsAsList(json)).getOrThrow(com.google.gson.JsonParseException::new);
+    }
+
+    /**
+     * Forge read every element of an ingredient array as an ingredient again, so an array may hold arrays (Tinkers' Construct: a tag, a tag and a list of two
+     * items); 1.21.1's codec takes objects only. The parts are alternatives at every depth: one array of them all means the same.
+     */
+    static JsonElement oneArray(JsonElement json) {
+        if (json == null || !json.isJsonArray()) return json;
+        boolean nested = false;
+        for (JsonElement e : json.getAsJsonArray()) nested |= e.isJsonArray();
+        if (!nested) return json;
+        var out = new com.google.gson.JsonArray();
+        for (JsonElement e : json.getAsJsonArray()) {
+            if (e.isJsonArray()) out.addAll(oneArray(e).getAsJsonArray());
+            else out.add(e);
+        }
+        return out;
     }
 
     /** True for strict, false for partial NBT matching, null when the JSON is no Forge NBT ingredient. */

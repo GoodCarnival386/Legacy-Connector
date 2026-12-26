@@ -67,10 +67,27 @@ public class ASMDataTable {
     }
 
     /** NeoForge's scan data holds its own enum holders; legacy code casts them to FML's (or to an accessor mixin of FML's). */
-    private static Map<String, Object> convert(Map<String, Object> data) {
+    static Map<String, Object> convert(Map<String, Object> data) {
         Map<String, Object> out = new HashMap<>();
-        for (var e : data.entrySet()) out.put(e.getKey(), convertValue(e.getValue()));
+        for (var e : data.entrySet()) {
+            Object value = convertValue(e.getValue());
+            // FML 1.7.10's ModAnnotation.addEnumProperty knew nothing of arrays: every enum of an array was put under the element's own name, which is
+            // null, and the array stayed without it. Mods read "side = {CLIENT}" that way.
+            if (value instanceof java.util.List<?> list && list.stream().anyMatch(ASMDataTable::isEnum)) {
+                java.util.List<Object> rest = new java.util.ArrayList<>();
+                for (Object o : list) {
+                    if (isEnum(o)) out.put(null, o);
+                    else rest.add(o);
+                }
+                value = rest;
+            }
+            out.put(e.getKey(), value);
+        }
         return out;
+    }
+
+    private static boolean isEnum(Object o) {
+        return o instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.discovery.asm.ModAnnotation.EnumHolder;
     }
 
     private static Object convertValue(Object v) {

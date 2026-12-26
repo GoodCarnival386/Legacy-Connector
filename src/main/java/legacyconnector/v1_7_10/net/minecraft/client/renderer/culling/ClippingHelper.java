@@ -38,8 +38,8 @@ public class ClippingHelper {
         var mc = net.minecraft.client.Minecraft.getInstance();
         var f = mc.levelRenderer == null ? null : mc.levelRenderer.getFrustum();
         if (f == null) return true;
-        var cam = mc.gameRenderer.getMainCamera().getPosition();
-        return f.isVisible(new net.minecraft.world.phys.AABB(minX + cam.x, minY + cam.y, minZ + cam.z, maxX + cam.x, maxY + cam.y, maxZ + cam.z));
+        var origin = org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.legacyOrigin(mc.getTimer().getGameTimeDeltaPartialTick(false));
+        return f.isVisible(new net.minecraft.world.phys.AABB(minX + origin.x, minY + origin.y, minZ + origin.z, maxX + origin.x, maxY + origin.y, maxZ + origin.z));
     }
 
     /** Whether the box is entirely inside every plane (vanilla's {@code isBoxInFrustumFully}). */

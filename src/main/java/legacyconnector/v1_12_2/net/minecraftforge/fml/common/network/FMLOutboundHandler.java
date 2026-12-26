@@ -14,7 +14,18 @@ public class FMLOutboundHandler extends ChannelOutboundHandlerAdapter {
 
     /** Where a packet goes; the target args are a player, a dimension id, a target point or an entity. */
     public enum OutboundTarget {
-        NOWHERE, PLAYER, ALL, DIMENSION, ALLAROUNDPOINT, TOSERVER, DISPATCHER, REPLY, DISPATCHER_REPLY_TO_ALL, TRACKING_POINT, TRACKING_ENTITY
+        NOWHERE, PLAYER, ALL, DIMENSION, ALLAROUNDPOINT, TOSERVER, DISPATCHER, REPLY, DISPATCHER_REPLY_TO_ALL, TRACKING_POINT, TRACKING_ENTITY;
+
+        /**
+         * FML's rule for a message on its way out of a mod's channel: the target it names when that side may send there; else a client sends to the
+         * server, and a server cannot send at all.
+         */
+        public static OutboundTarget mcc$checked(OutboundTarget named, legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side from) {
+            boolean client = from == legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.Side.CLIENT;
+            if (named == NOWHERE || named != null && client == (named == TOSERVER)) return named;
+            if (client) return TOSERVER;
+            throw new FMLNetworkException("Packet arrived at the outbound handler without a valid target!");
+        }
     }
 
     @Override

@@ -576,31 +576,91 @@ public abstract class Entity implements ICommandSender {
 
     public static double mcc$get$posY(Entity e) {
         var m = e.mcc$entity;
-        if (m != null && e.mcc$posYPending == e.mcc$posYPending) return e.mcc$posYPending;
-        return m != null ? m.getY() + e.mcc$yShift() : e.mcc$local_posY;
+        return m != null ? m.getY() + e.mcc$yShift() + e.mcc$posYOff() : e.mcc$local_posY;
     }
 
     /**
-     * A {@code posY} written by legacy code on a player whose {@code moveEntity} a coremod took over ({@link #mcc$posYFromBox}), held until
-     * the next move; NaN: none.
+     * How far legacy code moved {@code posY} away from the box, on a player whose {@code moveEntity} a coremod took over
+     * ({@link #mcc$posYFromBox}); it holds until the player is moved or placed.
      */
-    private double mcc$posYPending = Double.NaN;
+    private double mcc$posYOffset;
+    /** The modern y {@link #mcc$posYOffset} was written at: 1.7.10's setPosition wrote posY, which ended it. */
+    private double mcc$posYOffsetAt;
+    /** The same while a frame is drawn, when posY stands at the camera's eye ({@code EntityPlayerSP.mcc$pinEye}). */
+    protected double mcc$frameOffset;
+    protected boolean mcc$inFrame;
+
+    private double mcc$posYOff() {
+        return mcc$inFrame ? mcc$frameOffset : mcc$gameOffset();
+    }
+
+    /** How far {@code posY} is from where the box puts it, outside a frame. */
+    public final double mcc$gameOffset() {
+        return mcc$posYOffset != 0 && mcc$entity != null && mcc$entity.getY() == mcc$posYOffsetAt ? mcc$posYOffset : 0;
+    }
 
     /**
      * 1.7.10 derived {@code posY} from the bounding box at the end of every {@code moveEntity}: a {@code posY} field write moved neither the
      * box nor the player, it only held until the next move. A coremod that takes the player's movement over relies on that (Player API's
      * movement mods lower {@code posY} after each move while the box stays on the ground); the modern position is where the box comes
-     * from, so on those players such a write is held for legacy reads only. {@link #setPosition} still moves the player.
+     * from, so on those players such a write is held for legacy reads and the eye only. {@link #setPosition} still moves the player.
      */
-    private static boolean mcc$posYFromBox(net.minecraft.world.entity.Entity m) {
+    protected static boolean mcc$posYFromBox(net.minecraft.world.entity.Entity m) {
         return m instanceof net.minecraft.world.entity.player.Player && org.kylebeep.legacyconnector.core.swap.ClassSwaps.ACTIVE
-                && org.kylebeep.legacyconnector.core.swap.PlayerSwapRuntime.wants(m, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOVE);
+                && org.kylebeep.legacyconnector.core.swap.PlayerSwapRuntime.overridden(m, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOVE);
+    }
+
+    /** Whether posY writes are held apart from the box on this entity. */
+    protected boolean mcc$holdsPosY() {
+        return mcc$entity != null && mcc$posYFromBox(mcc$entity);
+    }
+
+    /**
+     * Whether a write to {@code width} or {@code height} leaves the box as it is, as in 1.7.10 (fields of their own). Only on the client's own player with
+     * a coremod's movement: the box of any other modern entity follows its size.
+     */
+    protected boolean mcc$keepsBox() {
+        return false;
+    }
+
+    /** {@link #mcc$positionFromBox} raised the modern position by {@code d}, which 1.7.10's posY and its previous values did not show. */
+    protected void mcc$raised(double d) {
+    }
+
+    /** At the end of a player's tick: the modern eye stands where {@code posY} was left. */
+    public void mcc$eyeFromPosY() {
+    }
+
+    /** Whether legacy code changed the box since the entity was moved last. */
+    private boolean mcc$boxChanged;
+
+    /**
+     * 1.7.10's {@code moveEntity} moved the box and took the position from it (the middle of its sides, its bottom). When legacy code changed the box, the
+     * modern position goes there before the modern move, which makes a new box from the position.
+     */
+    private void mcc$positionFromBox() {
+        if (mcc$bbLive == null) return;
+        mcc$get$boundingBox(this); // what was written since the last read
+        if (!mcc$boxChanged) return;
+        mcc$boxChanged = false;
+        var m = mcc$entity;
+        var box = m.getBoundingBox();
+        double x = (box.minX + box.maxX) / 2.0D, y = box.minY, z = (box.minZ + box.maxZ) / 2.0D, up = y - m.getY();
+        if (Math.abs(x - m.getX()) < 1.0E-7 && Math.abs(up) < 1.0E-7 && Math.abs(z - m.getZ()) < 1.0E-7) return;
+        m.setPosRaw(x, y, z);
+        mcc$raised(up);
     }
 
     public static void mcc$set$posY(Entity e, double v) {
         var m = e.mcc$entity;
-        if (m != null && mcc$posYFromBox(m)) {
-            e.mcc$posYPending = v;
+        if (m != null && e.mcc$holdsPosY()) {
+            double off = v - (m.getY() + e.mcc$yShift());
+            if (e.mcc$inFrame) {
+                e.mcc$frameOffset = off;
+            } else {
+                e.mcc$posYOffset = off;
+                e.mcc$posYOffsetAt = m.getY();
+            }
             return;
         }
         if (m != null) {
@@ -689,14 +749,40 @@ public abstract class Entity implements ICommandSender {
         mcc$tickPrevKnown = true;
     }
 
+    /**
+     * What {@code prevPos} held when a client-side write to {@code lastTickPos} went on to the modern {@code xo} as well (the modern camera follows that
+     * one): the three values, then the three that were written over them. 1.7.10 had two fields; a mod that moves both by a step for one frame (Morph) read
+     * its own first step back and moved the camera twice. Holds within one tick, while the modern field still has what was written.
+     */
+    private double[] mcc$prevKept;
+    private int mcc$prevKeptTick;
+
+    private static double mcc$ownPrev(Entity e, net.minecraft.world.entity.Entity m, int axis, double now) {
+        double[] kept = e.mcc$prevKept;
+        return kept != null && e.mcc$prevKeptTick == m.tickCount && kept[axis + 3] == now ? kept[axis] : now;
+    }
+
+    /** Remembers {@code now}, the modern field's value, before {@code next} goes over it; answers {@code next}. */
+    private static double mcc$keepPrev(Entity e, net.minecraft.world.entity.Entity m, int axis, double now, double next) {
+        double own = mcc$ownPrev(e, m, axis, now);
+        if (e.mcc$prevKept == null || e.mcc$prevKeptTick != m.tickCount) {
+            e.mcc$prevKept = new double[] {0, 0, 0, Double.NaN, Double.NaN, Double.NaN};
+            e.mcc$prevKeptTick = m.tickCount;
+        }
+        e.mcc$prevKept[axis] = own;
+        e.mcc$prevKept[axis + 3] = next;
+        return next;
+    }
+
     public static double mcc$get$prevPosX(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? (e.mcc$beforeBase ? e.mcc$tickPrevX : m.xo) : e.mcc$local_prevPosX;
+        return m != null ? (e.mcc$beforeBase ? e.mcc$tickPrevX : mcc$ownPrev(e, m, 0, m.xo)) : e.mcc$local_prevPosX;
     }
 
     public static void mcc$set$prevPosX(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
+            if (e.mcc$prevKept != null) e.mcc$prevKept[3] = Double.NaN;
             m.xo = v;
             e.mcc$tickPrevX = v;
         } else {
@@ -706,13 +792,14 @@ public abstract class Entity implements ICommandSender {
 
     public static double mcc$get$prevPosY(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? (e.mcc$beforeBase ? e.mcc$tickPrevY : m.yo) + e.mcc$yShift() : e.mcc$local_prevPosY;
+        return m != null ? (e.mcc$beforeBase ? e.mcc$tickPrevY : mcc$ownPrev(e, m, 1, m.yo)) + e.mcc$yShift() + e.mcc$posYOff() : e.mcc$local_prevPosY;
     }
 
     public static void mcc$set$prevPosY(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
-            e.mcc$tickPrevY = m.yo = v - e.mcc$yShift();
+            if (e.mcc$prevKept != null) e.mcc$prevKept[4] = Double.NaN;
+            e.mcc$tickPrevY = m.yo = v - e.mcc$yShift() - e.mcc$posYOff();
         } else {
             e.mcc$local_prevPosY = v;
         }
@@ -720,12 +807,13 @@ public abstract class Entity implements ICommandSender {
 
     public static double mcc$get$prevPosZ(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? (e.mcc$beforeBase ? e.mcc$tickPrevZ : m.zo) : e.mcc$local_prevPosZ;
+        return m != null ? (e.mcc$beforeBase ? e.mcc$tickPrevZ : mcc$ownPrev(e, m, 2, m.zo)) : e.mcc$local_prevPosZ;
     }
 
     public static void mcc$set$prevPosZ(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
+            if (e.mcc$prevKept != null) e.mcc$prevKept[5] = Double.NaN;
             m.zo = v;
             e.mcc$tickPrevZ = v;
         } else {
@@ -742,7 +830,7 @@ public abstract class Entity implements ICommandSender {
         var m = e.mcc$entity;
         if (m != null) {
             m.xOld = v;
-            if (m.level() != null && m.level().isClientSide()) m.xo = v;
+            if (m.level() != null && m.level().isClientSide()) m.xo = mcc$keepPrev(e, m, 0, m.xo, v);
         } else {
             e.mcc$local_lastTickPosX = v;
         }
@@ -750,15 +838,15 @@ public abstract class Entity implements ICommandSender {
 
     public static double mcc$get$lastTickPosY(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? m.yOld + e.mcc$yShift() : e.mcc$local_lastTickPosY;
+        return m != null ? m.yOld + e.mcc$yShift() + e.mcc$posYOff() : e.mcc$local_lastTickPosY;
     }
 
     public static void mcc$set$lastTickPosY(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
-            double y = v - e.mcc$yShift();
+            double y = v - e.mcc$yShift() - e.mcc$posYOff();
             m.yOld = y;
-            if (m.level() != null && m.level().isClientSide()) m.yo = y;
+            if (m.level() != null && m.level().isClientSide()) m.yo = mcc$keepPrev(e, m, 1, m.yo, y);
         } else {
             e.mcc$local_lastTickPosY = v;
         }
@@ -773,7 +861,7 @@ public abstract class Entity implements ICommandSender {
         var m = e.mcc$entity;
         if (m != null) {
             m.zOld = v;
-            if (m.level() != null && m.level().isClientSide()) m.zo = v;
+            if (m.level() != null && m.level().isClientSide()) m.zo = mcc$keepPrev(e, m, 2, m.zo, v);
         } else {
             e.mcc$local_lastTickPosZ = v;
         }
@@ -1140,7 +1228,12 @@ public abstract class Entity implements ICommandSender {
             // the modern entity takes its size from its dimensions: a hosted legacy entity resizes its host, any other one gets a size override
             var host = e.mcc$host();
             if (host != null) host.mcc$setSize(v, m.getBbHeight());
-            else org.kylebeep.legacyconnector.core.LegacyEntitySizes.setWidth(m, v, true);
+            else if (e.mcc$keepsBox()) {
+                mcc$get$boundingBox(e);
+                var box = m.getBoundingBox();
+                org.kylebeep.legacyconnector.core.LegacyEntitySizes.setWidth(m, v, true);
+                m.setBoundingBox(box);
+            } else org.kylebeep.legacyconnector.core.LegacyEntitySizes.setWidth(m, v, true);
         } else {
             e.mcc$local_width = v;
         }
@@ -1158,7 +1251,12 @@ public abstract class Entity implements ICommandSender {
             // the modern entity takes its size from its dimensions: a hosted legacy entity resizes its host, any other one gets a size override
             var host = e.mcc$host();
             if (host != null) host.mcc$setSize(m.getBbWidth(), v);
-            else org.kylebeep.legacyconnector.core.LegacyEntitySizes.setHeight(m, v, true);
+            else if (e.mcc$keepsBox()) {
+                mcc$get$boundingBox(e); // what the mod changed so far
+                var box = m.getBoundingBox();
+                org.kylebeep.legacyconnector.core.LegacyEntitySizes.setHeight(m, v, true);
+                m.setBoundingBox(box);
+            } else org.kylebeep.legacyconnector.core.LegacyEntitySizes.setHeight(m, v, true);
         } else {
             e.mcc$local_height = v;
         }
@@ -1319,7 +1417,17 @@ public abstract class Entity implements ICommandSender {
             live = e.mcc$bbLive = AxisAlignedBB.mcc$of(m.getBoundingBox());
         } else if (live.minX != seen[0] || live.minY != seen[1] || live.minZ != seen[2]
                 || live.maxX != seen[3] || live.maxY != seen[4] || live.maxZ != seen[5]) {
+            // what the mod changed goes onto the modern box, which may have moved since the last read (a teleport, a new size)
+            var box = m.getBoundingBox();
+            live.minX = mcc$onto(box.minX, live.minX, seen[0]);
+            live.minY = mcc$onto(box.minY, live.minY, seen[1]);
+            live.minZ = mcc$onto(box.minZ, live.minZ, seen[2]);
+            live.maxX = mcc$onto(box.maxX, live.maxX, seen[3]);
+            live.maxY = mcc$onto(box.maxY, live.maxY, seen[4]);
+            live.maxZ = mcc$onto(box.maxZ, live.maxZ, seen[5]);
+            if (live.maxY < live.minY) live.maxY = live.minY + box.getYsize(); // the bottom was raised over a box that a new size made low
             m.setBoundingBox(new net.minecraft.world.phys.AABB(live.minX, live.minY, live.minZ, live.maxX, live.maxY, live.maxZ));
+            e.mcc$boxChanged = true;
         } else {
             var box = m.getBoundingBox();
             live.minX = box.minX;
@@ -1338,14 +1446,28 @@ public abstract class Entity implements ICommandSender {
         return live;
     }
 
+    /** One side of the box: the written value as it is while the modern side stands where the mod read it, else the mod's change of it. */
+    private static double mcc$onto(double now, double written, double read) {
+        return now == read ? written : now + (written - read);
+    }
+
     public static Entity mcc$get$riddenByEntity(Entity e) {
+        if (e.mcc$partOwner != null && e.mcc$partOwner.mcc$entity != null) {
+            var rider = org.kylebeep.legacyconnector.core.host.PartRiding.riderOf(e.mcc$partOwner.mcc$entity, e.mcc$partIndex);
+            if (rider != null) return EntityBridge.wrap(rider);
+        }
         var m = e.mcc$entity;
-        return m != null ? EntityBridge.wrap(m.getFirstPassenger()) : null;
+        return m != null ? EntityBridge.wrap(org.kylebeep.legacyconnector.core.host.PartRiding.firstOwnRider(m)) : null;
     }
 
     public static Entity mcc$get$ridingEntity(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? EntityBridge.wrap(m.getVehicle()) : null;
+        if (m == null) return null;
+        Entity vehicle = EntityBridge.wrap(m.getVehicle());
+        int seat = org.kylebeep.legacyconnector.core.host.PartRiding.seat(m);
+        if (seat < 0 || vehicle == null) return vehicle;
+        var parts = vehicle.mcc$boundParts();
+        return seat < parts.size() ? parts.get(seat) : vehicle;
     }
 
     public static java.util.UUID mcc$get$entityUniqueID(Entity e) {
@@ -1378,7 +1500,29 @@ public abstract class Entity implements ICommandSender {
     // ------------------------------------------------------------------ API
 
     public int getEntityId() {
+        // a part the mod did not put into the level (its own number would differ between client and server) has the number
+        // today's game gives its hit box, the same on both sides (FML renumbered the client's parts to the server's)
+        if (mcc$partOwner != null && mcc$partOwner.mcc$entity != null && (mcc$entity == null || !mcc$entity.isAddedToLevel()))
+            return org.kylebeep.legacyconnector.core.host.LegacyPartEntity.partId(mcc$partOwner.mcc$entity.getId(), mcc$partIndex);
         return mcc$entity == null ? mcc$localId : mcc$entity.getId();
+    }
+
+    /** The multi-part entity this is a part of, once {@link #mcc$boundParts} has run for it. */
+    public Entity mcc$partOwner;
+    public int mcc$partIndex;
+
+    /** {@link #getParts} without gaps and without this entity, in the order of the hosted hit boxes; each part learns its owner and number. */
+    public java.util.List<Entity> mcc$boundParts() {
+        Entity[] parts = getParts();
+        if (parts == null || parts.length == 0) return java.util.List.of();
+        java.util.List<Entity> out = new java.util.ArrayList<>(parts.length);
+        for (Entity part : parts) {
+            if (part == null || part == this) continue;
+            part.mcc$partOwner = this;
+            part.mcc$partIndex = out.size();
+            out.add(part);
+        }
+        return out;
     }
 
     /** What the entity holds and wears (held item, boots, leggings, chestplate, helmet): none for entities that carry nothing (living ones override). */
@@ -1502,7 +1646,7 @@ public abstract class Entity implements ICommandSender {
 
     /** Legacy y is {@code posY}: the modern feet y plus {@link #mcc$posYShift} (eye level for the local player, mid-height for carts). */
     public void setPosition(double x, double y, double z) {
-        mcc$posYPending = Double.NaN;
+        mcc$posYOffset = 0;
         if (mcc$entity != null) mcc$entity.setPos(x, y - mcc$placeShift(), z);
         else {
             mcc$set$posX(this, x);
@@ -1572,10 +1716,11 @@ public abstract class Entity implements ICommandSender {
 
     public void moveEntity(double dx, double dy, double dz) {
         if (mcc$entity != null) {
+            mcc$positionFromBox();
             try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOVE)) {
                 mcc$entity.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(dx, dy, dz));
             }
-            mcc$posYPending = Double.NaN; // 1.7.10 took posY from the moved box here
+            mcc$posYOffset = 0; // 1.7.10 took posY from the moved box here
         } else setPosition(mcc$x() + dx, mcc$y() + dy, mcc$z() + dz);
     }
 
@@ -1657,6 +1802,10 @@ public abstract class Entity implements ICommandSender {
                 throw new legacyconnector.v1_7_10.net.minecraft.util.ReportedException(report);
             }
         }
+    }
+
+    /** The entity was read from the save with its chunk and is about to join the world. */
+    public void onChunkLoad() {
     }
 
     /** Stands in a nether portal: the game's own waiting time and journey (a mod's portal block calls this). */
@@ -1745,6 +1894,10 @@ public abstract class Entity implements ICommandSender {
     public static void mcc$set$nextStepDistance(Entity e, int v) {
         if (e.mcc$entity instanceof org.kylebeep.legacyconnector.mixin.EntityNextStepAccess step) step.legacyconnector$nextStep(v);
         else e.mcc$local_nextStepDistance = v;
+    }
+
+    /** Client: the shake of a hit; living entities, carts and boats have one. */
+    public void performHurtAnimation() {
     }
 
     public float getShadowSize() {
@@ -1996,7 +2149,15 @@ public abstract class Entity implements ICommandSender {
             try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.DISMOUNT)) {
                 mcc$entity.stopRiding();
             }
+            org.kylebeep.legacyconnector.core.host.PartRiding.unseat(mcc$entity);
+        } else if (vehicle.mcc$partOwner != null && vehicle.mcc$partOwner.mcc$entity != null
+                // a part the mod put into the level as an entity of its own is ridden as that entity; the client's copy of one is not
+                && (vehicle.mcc$entity == null || !vehicle.mcc$entity.isAddedToLevel() || mcc$entity.level().isClientSide())) {
+            try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOUNT)) {
+                org.kylebeep.legacyconnector.core.host.PartRiding.mount(mcc$entity, vehicle.mcc$partOwner.mcc$entity, vehicle.mcc$partIndex);
+            }
         } else if (vehicle.mcc$entity != null) {
+            org.kylebeep.legacyconnector.core.host.PartRiding.unseat(mcc$entity);
             try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOUNT)) {
                 mcc$entity.startRiding(vehicle.mcc$entity, true);
             }
@@ -2083,21 +2244,42 @@ public abstract class Entity implements ICommandSender {
         return null;
     }
 
+    /**
+     * The size a class of the game gives its entity in its constructor. An entity a mod (or a mod's host) made takes it; the game's own entity seen
+     * through this class has its size already, which may be another one than its kind's smallest (a grown slime, a baby).
+     */
+    protected final void mcc$kindSize(float width, float height) {
+        if (mcc$entity == null || mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost) setSize(width, height);
+    }
+
     public void setSize(float width, float height) {
+        // 1.7.10 leaves the box alone when the entity has this size already, also one the mod changed by hand
+        net.minecraft.world.phys.AABB kept = null;
+        if (mcc$entity != null && mcc$entity.getBbWidth() == width && mcc$entity.getBbHeight() == height) {
+            if (mcc$bbLive != null) mcc$get$boundingBox(this);
+            kept = mcc$entity.getBoundingBox();
+        }
         var host = mcc$host();
         if (host != null) host.mcc$setSize(width, height);
         else if (mcc$entity == null) {
+            boolean other = mcc$local_width != width || mcc$local_height != height;
             mcc$local_width = width;
             mcc$local_height = height;
-            if (mcc$bbLive != null) {
+            if (mcc$bbLive != null && other) {
                 mcc$bbLive.maxX = mcc$bbLive.minX + width;
                 mcc$bbLive.maxY = mcc$bbLive.minY + height;
                 mcc$bbLive.maxZ = mcc$bbLive.minZ + width;
             }
         } else {
             // players, vanilla mobs and other modern entities: the modern entity takes its size from its type and pose, so the size is an override
+            boolean own = mcc$keepsBox();
+            if (own) mcc$get$boundingBox(this);
+            var box = mcc$entity.getBoundingBox();
             org.kylebeep.legacyconnector.core.LegacyEntitySizes.setSize(mcc$entity, width, height, true);
+            // 1.7.10 kept the lower corner
+            if (own) mcc$entity.setBoundingBox(new net.minecraft.world.phys.AABB(box.minX, box.minY, box.minZ, box.minX + width, box.minY + height, box.minZ + width));
         }
+        if (kept != null) mcc$entity.setBoundingBox(kept);
         // 1.7.10 picked the tracker's position rounding from the width (HBM's TrackerUtil reads it)
         float f = width % 2.0F;
         myEntitySize = f < 0.375D ? EnumEntitySize.SIZE_1 : f < 0.75D ? EnumEntitySize.SIZE_2 : f < 1.0D ? EnumEntitySize.SIZE_3
@@ -2250,6 +2432,7 @@ public abstract class Entity implements ICommandSender {
     public void writeToNBT(NBTTagCompound tag) {
         org.kylebeep.legacyconnector.core.OldKeys.forget(tag.mcc$modern());
         org.kylebeep.legacyconnector.core.SavedName.forget(tag.mcc$modern());
+        org.kylebeep.legacyconnector.core.entity.SavedKind.forget(tag.mcc$modern());
         if (mcc$entity == null || mcc$hosted()) { // a host's save already includes the legacy data
             if (mcc$entity == null) {
                 mcc$callWrite(tag);
@@ -2266,6 +2449,7 @@ public abstract class Entity implements ICommandSender {
         for (String key : saved.getAllKeys()) tag.mcc$modern().put(key, saved.get(key));
         mcc$callWrite(tag);
         for (String key : saved.getAllKeys()) if (!MCC$OTHER_MEANING.contains(key)) tag.mcc$modern().put(key, saved.get(key));
+        EntityList.mcc$noteKind(this, tag);
         org.kylebeep.legacyconnector.core.SavedName.old(tag.mcc$modern(), mcc$entity.registryAccess());
         mcc$addOldKeys(tag);
     }
@@ -2514,7 +2698,12 @@ public abstract class Entity implements ICommandSender {
      */
     public void updateRiderPosition() {
         Entity rider = mcc$get$riddenByEntity(this);
-        if (rider == null || rider.mcc$entity == null || mcc$entity == null) return;
+        if (rider == null || rider.mcc$entity == null) return;
+        if (mcc$partOwner != null) { // a part: 1.7.10's placement, no modern seat of its own
+            rider.mcc$entity.setPos(mcc$get$posX(this), mcc$get$posY(this) + getMountedYOffset() + rider.getYOffset() - rider.mcc$yShift(), mcc$get$posZ(this));
+            return;
+        }
+        if (mcc$entity == null) return;
         if (mcc$host() != null && this instanceof EntityLivingBase
                 || org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(getClass(), "getMountedYOffset")) {
             rider.mcc$entity.setPos(mcc$entity.getX(), mcc$get$posY(this) + getMountedYOffset() + rider.getYOffset() - rider.mcc$yShift(), mcc$entity.getZ());

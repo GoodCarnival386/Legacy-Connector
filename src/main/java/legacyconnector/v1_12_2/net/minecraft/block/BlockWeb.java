@@ -5,7 +5,10 @@ import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
+import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity;
 import legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB;
@@ -68,5 +71,17 @@ public class BlockWeb extends Block implements legacyconnector.v1_12_2.net.minec
     @Override
     public BlockFaceShape getBlockFaceShape(IBlockAccess worldIn, IBlockState state, BlockPos pos, EnumFacing face) {
         return BlockFaceShape.UNDEFINED;
+    }
+
+    /** Shears take the web itself. */
+    @Override
+    public void harvestBlock(World world, EntityPlayer player, BlockPos pos,
+            IBlockState state, TileEntity te, ItemStack stack) {
+        if (mcc$vanilla == null && !world.isRemote && stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.SHEARS) {
+            player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getBlockStats(this));
+            spawnAsEntity(world, pos, new ItemStack(Item.getItemFromBlock(this), 1));
+        } else {
+            super.harvestBlock(world, player, pos, state, te, stack);
+        }
     }
 }

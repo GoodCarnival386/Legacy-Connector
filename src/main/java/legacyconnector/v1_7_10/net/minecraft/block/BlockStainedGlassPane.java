@@ -48,4 +48,23 @@ public class BlockStainedGlassPane extends legacyconnector.v1_7_10.net.minecraft
     public int damageDropped(int meta) {
         return meta;
     }
+
+    /** The face of a colour in dye order (black first): what the block's item draws. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getItemIcon(int side, int colour) {
+        if (mcc$vanilla != null || blockIndexInTexture >= 0) return super.getIcon(side, ~colour & 15);
+        legacyconnector.v1_7_10.net.minecraft.util.IIcon icon = field_150106_a[colour % field_150106_a.length];
+        return icon != null ? icon : super.getIcon(side, ~colour & 15);
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        return mcc$vanilla != null || blockIndexInTexture >= 0 ? super.getIcon(side, meta) : getItemIcon(side, ~meta & 15);
+    }
+
+    @Override
+    public void getSubBlocks(legacyconnector.v1_7_10.net.minecraft.item.Item item, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
+        if (mcc$vanilla != null) super.getSubBlocks(item, tab, list);
+        else for (int meta = 0; meta < 16; ++meta) list.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta));
+    }
 }

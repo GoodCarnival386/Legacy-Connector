@@ -1,7 +1,6 @@
 package org.kylebeep.legacyconnector.v1_12_2.gui;
 
 import java.util.Map;
-import java.util.WeakHashMap;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.inventory.IInventory;
 import net.minecraft.world.entity.player.Player;
@@ -10,7 +9,9 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
 
 /** Modern {@link net.minecraft.world.Container} view of a 1.12.2 {@link IInventory} (what the modern slots of a legacy menu belong to). */
 public final class LegacyInventory1122 implements net.minecraft.world.Container {
-    private static final Map<IInventory, LegacyInventory1122> VIEWS = new WeakHashMap<>();
+    /** One view per inventory while anybody holds the view. The view holds its inventory (a tile entity, a player), so the map must not hold the view. */
+    private static final Map<IInventory, LegacyInventory1122> VIEWS =
+            new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap();
     private static final LegacyInventory1122 NONE = new LegacyInventory1122(null);
     private final IInventory inv;
 
@@ -18,7 +19,7 @@ public final class LegacyInventory1122 implements net.minecraft.world.Container 
         this.inv = inv;
     }
 
-    public static synchronized LegacyInventory1122 of(IInventory inv) {
+    public static LegacyInventory1122 of(IInventory inv) {
         return inv == null ? NONE : VIEWS.computeIfAbsent(inv, LegacyInventory1122::new);
     }
 

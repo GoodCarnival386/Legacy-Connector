@@ -8,6 +8,7 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.VertexFormat
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.vertex.VertexFormatElement;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import net.minecraft.core.Direction;
+import org.kylebeep.legacyconnector.core.client.FaceCorners;
 
 /**
  * Converts baked quads between the legacy layouts (any 1.12.2 vertex format; Forge baked in {@link DefaultVertexFormats#ITEM}) and the
@@ -94,7 +95,9 @@ public final class Quads1122 {
         }
         net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = quad.getSprite() == null ? null : quad.getSprite().mcc$modern();
         if (sprite == null) sprite = missingSprite();
-        var modern = new net.minecraft.client.renderer.block.model.BakedQuad(out, quad.getTintIndex(), direction(quad.getFace() == null ? EnumFacing.UP : quad.getFace()),
+        Direction side = direction(quad.getFace() == null ? EnumFacing.UP : quad.getFace());
+        // Forge's light pipeline shaded each corner by its place, whatever corner the quad starts at (a face a mod turned)
+        var modern = new net.minecraft.client.renderer.block.model.BakedQuad(FaceCorners.inModernOrder(out, side), quad.getTintIndex(), side,
                 sprite, quad.shouldApplyDiffuseLighting());
         quad.mcc$modern = modern;
         return modern;

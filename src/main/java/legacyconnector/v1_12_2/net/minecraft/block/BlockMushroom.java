@@ -61,6 +61,14 @@ public class BlockMushroom extends BlockBush implements IGrowable {
 
     /** Bone meal: the huge mushroom of this mushroom's kind (the small one stays when it does not fit). */
     public boolean generateBigMushroom(World worldIn, BlockPos pos, IBlockState state, Random rand) {
+        if (worldIn.mcc$liveLevel() == null) { // a chunk being generated: the mushroom generator works in the region
+            worldIn.setBlockToAir(pos);
+            Block huge = this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.BROWN_MUSHROOM ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.BROWN_MUSHROOM_BLOCK
+                    : this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_MUSHROOM ? legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_MUSHROOM_BLOCK : null;
+            if (huge != null && new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBigMushroom(huge).generate(worldIn, rand, pos)) return true;
+            worldIn.setBlockState(pos, state, 3);
+            return false;
+        }
         if (!(worldIn.mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level)) return false;
         boolean red = Block.mcc$named(this, "red_mushroom");
         var modern = red ? net.minecraft.world.level.block.Blocks.RED_MUSHROOM : net.minecraft.world.level.block.Blocks.BROWN_MUSHROOM;

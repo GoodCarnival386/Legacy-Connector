@@ -16,7 +16,11 @@ public abstract class MobEntity extends LivingEntity {
     public void mcc$setMovementBlocked(boolean blocked){movementBlocked=blocked;}
     /** The original attack may change this field after the virtual phase-start hook was evaluated. */
     public final boolean mcc$movementBlocked(){return movementBlocked;}
-    public final boolean mcc$wanderRoll(){return random.nextInt(80)==0;}
+    /** Whether the mob picks a new place to walk to: a standing one rolls 1 in 80 twice a tick, one on its way once (it then changes its route). */
+    public final boolean mcc$wanderRoll(boolean onItsWay){return !onItsWay&&random.nextInt(80)==0||random.nextInt(80)==0;}
+    /** Beta gives up the route it is on in 1 of 100 ticks and looks around instead. */
+    public final boolean mcc$givesUpRoute(){return random.nextInt(100)==0;}
+    public final void mcc$forgetPath(){path=null;}
     protected void pathingUpdate(){
         float best=-Float.MAX_VALUE;int bestX=0,bestY=0,bestZ=0;boolean found=false;
         for(int i=0;i<10;i++){int px=(int)Math.floor(x+random.nextInt(13)-6),py=(int)Math.floor(y+random.nextInt(7)-3),pz=(int)Math.floor(z+random.nextInt(13)-6);float favor=getPathfindingFavor(px,py,pz);if(favor>best){best=favor;bestX=px;bestY=py;bestZ=pz;found=true;}}

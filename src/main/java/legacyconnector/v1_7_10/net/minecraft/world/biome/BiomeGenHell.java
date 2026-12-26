@@ -1,6 +1,6 @@
 package legacyconnector.v1_7_10.net.minecraft.world.biome;
 
-/** The nether: only its own mobs (mods extend it for their own nether biomes). */
+/** The Nether (1.7.10 {@code BiomeGenHell}): ghasts, zombie pigmen and magma cubes, nothing else. */
 public class BiomeGenHell extends BiomeGenBase {
     public BiomeGenHell(int id) {
         super(id);

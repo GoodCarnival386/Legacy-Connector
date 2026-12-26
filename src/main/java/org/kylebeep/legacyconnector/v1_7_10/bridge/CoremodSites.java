@@ -1462,7 +1462,7 @@ public final class CoremodSites {
     }
 
     private static final Map<net.minecraft.world.entity.player.Player, legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer> HANDLERS =
-            new com.google.common.collect.MapMaker().weakKeys().makeMap(); // identity: a respawned ServerPlayer keeps the old one's id
+            new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap(); // identity: a respawned ServerPlayer keeps the old one's id; the handler holds its player
 
     /** {@link #USE_ENTITY_REACH}: the entity interaction range (blocks) after the hook, which answered for 1.7.10's 6 blocks (36 squared). */
     public static double useEntityReach(net.minecraft.world.entity.player.Player player, double range) {
@@ -1899,7 +1899,7 @@ public final class CoremodSites {
             for (Listed l : listed) {
                 // a hook this place has only by its earlier key runs at the place that asks for its real key, when there is one, never at both
                 // (the start report makes every place and resolves such places again)
-                if (!INDEX.usable(l, viaFallback)) continue;
+                if (!INDEX.usable(l, viaFallback) || !INDEX.applies(l, CoreModPlugins::listsMixin)) continue;
                 Class<?> joins = plain || l.op.startsWith(INSTANCE) ? null : combines(l.desc);
                 Bound b = joins != null ? bind(l, new Class<?>[] {joins, joins}, true, null, null) : bind(l, offered, false, result, constant);
                 if (b != null) out.add(b);
@@ -2104,6 +2104,7 @@ public final class CoremodSites {
         Map<String, Boolean> seen = new HashMap<>();
         for (List<Listed> list : LISTED.values()) {
             for (Listed l : list) {
+                if (!INDEX.applies(l, CoreModPlugins::listsMixin)) continue; // its coremod leaves that mixin out
                 String name = l.owner.replace('/', '.') + "." + l.name + l.desc;
                 if (seen.put(l.site + name, true) != null) continue;
                 total++;

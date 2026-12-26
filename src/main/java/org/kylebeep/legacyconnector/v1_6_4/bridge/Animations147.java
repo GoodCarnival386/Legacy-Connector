@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
  * {@link SpriteSheets147}, and the pixels are uploaded into that sprite's place in the atlas (all mip levels) on the client thread.
  */
 public final class Animations147 {
-    private static final System.Logger LOG = System.getLogger("LegacyConnector/Animations147");
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Animations147");
     private static final List<Entry> ENTRIES = new CopyOnWriteArrayList<>();
     private static final AtomicBoolean LISTENING = new AtomicBoolean();
 
@@ -119,7 +119,7 @@ public final class Animations147 {
                 try {
                     tick(mc, entry);
                 } catch (RuntimeException | LinkageError ex) {
-                    if (entry.errors++ < 3) LOG.log(System.Logger.Level.WARNING, "Texture animation " + entry.fx.getClass().getName() + " failed", ex);
+                    if (entry.errors++ < 3) LOG.warn("Texture animation " + entry.fx.getClass().getName() + " failed", ex);
                     if (entry.errors > 20) ENTRIES.remove(entry);
                 }
             }
@@ -182,11 +182,11 @@ public final class Animations147 {
         if (atlas == null) return;
         TextureAtlasSprite sprite = atlas.getSprite(e.sprite);
         if (sprite == null || sprite.contents().name().getPath().equals("missingno")) {
-            if (e.frames == 0 && e.errors++ == 0) LOG.log(System.Logger.Level.INFO, "Texture animation " + fx.getClass().getName() + ": tile " + fx.iconIndex + " of " + e.sheet + " has no sprite (" + e.sprite + ")");
+            if (e.frames == 0 && e.errors++ == 0) LOG.info("Texture animation " + fx.getClass().getName() + ": tile " + fx.iconIndex + " of " + e.sheet + " has no sprite (" + e.sprite + ")");
             return;
         }
         upload(atlas, sprite, fx.imageData, mc.options.mipmapLevels().get());
-        if (e.frames++ == 0) LOG.log(System.Logger.Level.INFO, "Texture animation " + fx.getClass().getName() + " animates " + e.sprite + " (tile " + fx.iconIndex + " of " + e.sheet + ")");
+        if (e.frames++ == 0) LOG.info("Texture animation " + fx.getClass().getName() + " animates " + e.sprite + " (tile " + fx.iconIndex + " of " + e.sheet + ")");
     }
 
     /**

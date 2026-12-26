@@ -123,6 +123,11 @@ class Monsters1710Test {
     }
 
     @Test
+    void onlyAMonstersClassHitsByItself() throws ReflectiveOperationException {
+        assertFalse(HostedMob1710.of(testmod1710.Animals1710.Cow.class).attackEntityAsMob(null));
+    }
+
+    @Test
     void aCreeperDoesNotBite() throws ReflectiveOperationException {
         assertTrue(HostedMob1710.of(Monsters1710.Creeper.class).attackEntityAsMob(null));
     }

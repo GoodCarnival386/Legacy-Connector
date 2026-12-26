@@ -7,4 +7,5 @@ net/minecraft/entity/IEntityOwnable	net/minecraft/world/entity/OwnableEntity	han
 net/minecraft/entity/passive/IAnimal	org/kylebeep/legacyconnector/v1_13_2/migrate/Animal1132	hand
 net/minecraft/client/gui/GuiYesNoCallback	org/kylebeep/legacyconnector/v1_13_2/migrate/ConfirmCallback1132	hand
 net/minecraft/world/IWorldEventListener	org/kylebeep/legacyconnector/v1_13_2/migrate/WorldListener1132	hand
+net/minecraft/world/gen/IChunkGenerator	net/minecraft/world/level/chunk/ChunkGenerator	hand
 net/minecraft/entity/passive/HorseArmorType	org/kylebeep/legacyconnector/v1_13_2/migrate/HorseArmorType1132	hand

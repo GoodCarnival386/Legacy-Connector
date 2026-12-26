@@ -45,6 +45,11 @@ public class WorldInfo {
         this.mcc$nbt = tag;
     }
 
+    /** A copy that goes its own way: what a mod's own info of a dimension starts from. */
+    public WorldInfo(WorldInfo other) {
+        this(other.getNBTTagCompound());
+    }
+
     /** Changes the game mode: on a live world the server's default mode, on a detached info its saved data. */
     public void setGameType(legacyconnector.v1_7_10.net.minecraft.world.WorldSettings.GameType type) {
         if (type == null || type.getID() < 0) return;
@@ -106,7 +111,7 @@ public class WorldInfo {
 
     public String getGeneratorOptions() {
         if (saved() != null) return saved().getString("generatorOptions");
-        return "";
+        return level() instanceof net.minecraft.server.level.ServerLevel s ? org.kylebeep.legacyconnector.v1_12_2.bridge.GeneratorOptions1122.of(s.getServer()) : "";
     }
 
     /** The dimension a world with a modded provider uses for its vanilla fields: always the overworld here. */
@@ -378,7 +383,18 @@ public class WorldInfo {
     public legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound cloneNBTCompound(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound player) {
         legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag = getNBTTagCompound();
         if (player != null) tag.setTag("Player", player);
+        else tag.removeTag("Player");
         return tag;
+    }
+
+    /** The player saved with a detached info (a single player world's owner), or null. */
+    public legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound getPlayerNBTTagCompound() {
+        return saved() != null && saved().hasKey("Player", 10) ? saved().getCompoundTag("Player") : null;
+    }
+
+    /** When a detached info was last saved; a running world is being played now. */
+    public long getLastTimePlayed() {
+        return saved() != null ? saved().getLong("LastPlayed") : System.currentTimeMillis();
     }
 
     /** The level data as 1.7.10 saved it ({@code level.dat}'s Data compound): a copy of the detached data, or the live world's values. */

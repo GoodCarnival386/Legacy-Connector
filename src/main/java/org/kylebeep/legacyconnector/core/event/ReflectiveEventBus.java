@@ -186,6 +186,36 @@ public final class ReflectiveEventBus {
         return null;
     }
 
+    /**
+     * Whether a handler of {@code Event<type>} gets this event. A 1.7.10 mod that brought Forge 1.8's generic events along (an event interface with
+     * {@code Type getGenericType()}) patched the same filter into FML's handler class; its events say their type themselves.
+     */
+    private static boolean ofType(Object event, Class<?> type) {
+        if (event instanceof GenericEventType g) return g.mcc$genericType() == type;
+        java.util.Optional<Method> own = OWN_TYPE.get(event.getClass());
+        if (own.isEmpty()) return true;
+        try {
+            return own.get().invoke(event) == type;
+        } catch (ReflectiveOperationException e) {
+            return true;
+        }
+    }
+
+    private static final ClassValue<java.util.Optional<Method>> OWN_TYPE = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<Method> computeValue(Class<?> event) {
+            for (Class<?> c = event; c != null; c = c.getSuperclass()) for (Class<?> i : c.getInterfaces()) {
+                try {
+                    Method m = i.getMethod("getGenericType");
+                    if (m.getReturnType() == java.lang.reflect.Type.class && m.trySetAccessible()) return java.util.Optional.of(m);
+                } catch (NoSuchMethodException | LinkageError e) {
+                    // not this one
+                }
+            }
+            return java.util.Optional.empty();
+        }
+    };
+
     /** Generic filter of a handler whose type argument's class is missing: equal to no event's generic type. */
     private static final class AbsentType {
         private AbsentType() {}
@@ -312,7 +342,7 @@ public final class ReflectiveEventBus {
         interest.clear();
         IconPass pass = IconPass.ACTIVE.get();
         if (pass != null && !pass.closed && !statics && !added.isEmpty() && added.stream().allMatch(l -> IconPass.atlasEvent(l.eventType))) pass.owners.add(new Object[] {this, target});
-        runDeferred();
+        runDeferred(added);
     }
 
     /**
@@ -391,13 +421,9 @@ public final class ReflectiveEventBus {
                     for (Object[] entry : owners) (known.contains(entry[1].getClass()) ? stale : EARLIER).add(entry);
                 }
             }
-            for (Object[] entry : stale) {
-                try {
-                    ((ReflectiveEventBus) entry[0]).unregister(entry[1]);
-                } catch (RuntimeException e) {
-                    LOG.debug("Could not unsubscribe {}", entry[1], e);
-                }
-            }
+            Map<ReflectiveEventBus, List<Object>> byBus = new IdentityHashMap<>();
+            for (Object[] entry : stale) byBus.computeIfAbsent((ReflectiveEventBus) entry[0], k -> new ArrayList<>()).add(entry[1]);
+            byBus.forEach(ReflectiveEventBus::unregisterAll);
             if (!stale.isEmpty() && atlas) LOG.info("Icon registration: {} stitch handler(s) of earlier icon passes replaced by this atlas's own", stale.size());
             else if (!stale.isEmpty()) LOG.debug("Icon registration: {} stitch handler(s) of a detached pass dropped", stale.size());
         }
@@ -410,7 +436,7 @@ public final class ReflectiveEventBus {
         byOwner.computeIfAbsent(owner, key -> new ArrayList<>()).add(listener);
         dispatchCache.clear();
         interest.clear();
-        runDeferred();
+        runDeferred(List.of(listener));
     }
 
     public synchronized void unregisterDirect(Object owner, Class<?> eventType) {
@@ -446,11 +472,12 @@ public final class ReflectiveEventBus {
         else deferred.add(new Deferred(eventType, action));
     }
 
-    private void runDeferred() {
-        if (deferred.isEmpty()) return;
+    /** Only the listeners just added can end a wait: each action was put off because no listener took its event, and every addition asks here. */
+    private void runDeferred(List<Listener> added) {
+        if (deferred.isEmpty() || added.isEmpty()) return;
         for (var it = deferred.iterator(); it.hasNext();) {
             Deferred d = it.next();
-            if (hasListeners(d.eventType)) {
+            if (anyTakes(added, d.eventType)) {
                 it.remove();
                 d.action.run();
             }
@@ -478,6 +505,18 @@ public final class ReflectiveEventBus {
             dispatchCache.clear();
             interest.clear();
         }
+    }
+
+    /** {@link #unregister} for many objects in one pass over the listeners (an atlas's connected textures are thousands of subscribers). */
+    private synchronized void unregisterAll(List<Object> targets) {
+        Set<Listener> gone = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Object target : targets) {
+            List<Listener> own = byOwner.remove(target);
+            if (own != null) gone.addAll(own);
+        }
+        if (!gone.isEmpty()) listeners.removeIf(gone::contains);
+        dispatchCache.clear();
+        interest.clear();
     }
 
     /** {@code -Dlegacyconnector.traceHandlers=<part of a handler's name>}: log (the first 60) runs of matching legacy event handlers. */
@@ -541,7 +580,7 @@ public final class ReflectiveEventBus {
             int index = i;
             boolean canceledBefore = adapter.isCanceled(event);
             if (!l.receiveCanceled && canceledBefore) continue;
-            if (l.generic != null && event instanceof GenericEventType g && g.mcc$genericType() != l.generic) continue;
+            if (l.generic != null && !ofType(event, l.generic)) continue;
             if (some != null && l.owner != null && !some.mcc$reaches(ownerClass(l))) continue;
             org.kylebeep.legacyconnector.core.LegacyModLocks.Turn modLock = null;
             if (tick && l.owner != null) {
@@ -671,7 +710,12 @@ public final class ReflectiveEventBus {
     public boolean hasListeners(Class<?> eventType) {
         Boolean known = interest.get(eventType);
         if (known != null) return known;
-        return interest.computeIfAbsent(eventType, t -> !collect(t).isEmpty());
+        return interest.computeIfAbsent(eventType, t -> anyTakes(listeners, t));
+    }
+
+    private static boolean anyTakes(List<Listener> listeners, Class<?> eventType) {
+        for (Listener l : listeners) if (l.eventType.isAssignableFrom(eventType)) return true;
+        return false;
     }
 
     /** The listeners of an event class in dispatch order: a plain read once cached (computeIfAbsent with this::collect allocates). */

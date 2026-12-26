@@ -173,6 +173,11 @@ class Answers1710Test {
             }
 
             @Override
+            public void markBlockForRenderUpdate(int x, int y, int z) {
+                heard.add("light " + x + " " + y + " " + z);
+            }
+
+            @Override
             public void onStaticEntitiesChanged() {
                 heard.add("still " + legacyconnector.v1_7_10.net.minecraft.world.World.mcc$telling());
             }
@@ -181,10 +186,11 @@ class Answers1710Test {
         world.onEntityAdded(null);
         world.onEntityRemoved(null);
         world.func_147450_X();
+        world.mcc$lightSet(new long[] {net.minecraft.core.BlockPos.asLong(-3, 70, 5)});
         assertFalse(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$telling());
         world.removeWorldAccess(listener);
         world.onEntityAdded(null);
-        assertEquals(java.util.List.of("created", "destroyed", "still true"), heard);
+        assertEquals(java.util.List.of("created", "destroyed", "still true", "light -3 70 5"), heard);
     }
 
     @Test

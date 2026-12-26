@@ -1,11 +1,13 @@
 package legacyconnector.v1_7_10.net.minecraft.entity.boss;
 
+import legacyconnector.v1_7_10.net.minecraft.block.BlockEndPortal;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving;
 import legacyconnector.v1_7_10.net.minecraft.entity.IEntityMultiPart;
 import legacyconnector.v1_7_10.net.minecraft.entity.SharedMonsterAttributes;
 import legacyconnector.v1_7_10.net.minecraft.entity.monster.IMob;
 import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 import legacyconnector.v1_7_10.net.minecraft.util.DamageSource;
 import legacyconnector.v1_7_10.net.minecraft.util.IChatComponent;
 import legacyconnector.v1_7_10.net.minecraft.util.MathHelper;
@@ -68,7 +70,7 @@ public class EntityDragon extends EntityLiving implements IBossDisplayData, IEnt
         super(world);
         createParts();
         setHealth(getMaxHealth());
-        setSize(16.0F, 8.0F);
+        mcc$kindSize(16.0F, 8.0F);
         mcc$set$noClip(this, true);
         this.isImmuneToFire = true;
         this.targetY = 100.0D;
@@ -93,6 +95,7 @@ public class EntityDragon extends EntityLiving implements IBossDisplayData, IEnt
 
     /** Yaw, height and pitch {@code ticksAgo} ticks back (the body segments trail the head), interpolated by {@code partialTicks}. */
     public double[] getMovementOffsets(int ticksAgo, float partialTicks) {
+        if (mcc$entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon modern) return modern.getLatencyPos(ticksAgo, partialTicks); // the game's own keeps the same record
         if (getHealth() <= 0.0F) partialTicks = 0.0F;
         partialTicks = 1.0F - partialTicks;
         int j = ringBufferIndex - ticksAgo & 63;
@@ -155,6 +158,87 @@ public class EntityDragon extends EntityLiving implements IBossDisplayData, IEnt
     /** The plain living-entity damage (what the parts' hits end in). */
     protected boolean func_82195_e(DamageSource source, float damage) {
         return super.attackEntityFrom(source, damage);
+    }
+
+    /**
+     * It rises and turns for ten seconds, breaks up in explosions, gives 1000 points of experience in every fifth tick of the last ones and 2000 at the end,
+     * and leaves the way out of the End behind.
+     */
+    @Override
+    protected void onDeathUpdate() {
+        if (!mcc$hosted()) {
+            super.onDeathUpdate();
+            return;
+        }
+        ++deathTicks;
+        World world = mcc$world();
+        double x = mcc$get$posX(this), y = mcc$get$posY(this), z = mcc$get$posZ(this);
+        if (deathTicks >= 180 && deathTicks <= 200) {
+            float i = (rand.nextFloat() - 0.5F) * 8.0F;
+            float j = (rand.nextFloat() - 0.5F) * 4.0F;
+            float k = (rand.nextFloat() - 0.5F) * 8.0F;
+            world.spawnParticle("hugeexplosion", x + i, y + 2.0D + j, z + k, 0.0D, 0.0D, 0.0D);
+        }
+        if (!world.isRemote) {
+            if (deathTicks > 150 && deathTicks % 5 == 0) mcc$experience(world, 1000);
+            if (deathTicks == 1) world.playBroadcastSound(1018, (int) x, (int) y, (int) z, 0);
+        }
+        moveEntity(0.0D, 0.10000000149011612D, 0.0D);
+        float yaw = mcc$get$rotationYaw(this) + 20.0F;
+        mcc$set$rotationYaw(this, yaw);
+        mcc$set$renderYawOffset(this, yaw);
+        if (deathTicks == 200 && !world.isRemote) {
+            mcc$experience(world, 2000);
+            createEnderPortal(MathHelper.floor_double(mcc$get$posX(this)), MathHelper.floor_double(mcc$get$posZ(this)));
+            setDead();
+        }
+    }
+
+    private void mcc$experience(World world, int points) {
+        while (points > 0) {
+            int orb = legacyconnector.v1_7_10.net.minecraft.entity.item.EntityXPOrb.getXPSplit(points);
+            points -= orb;
+            world.spawnEntityInWorld(new legacyconnector.v1_7_10.net.minecraft.entity.item.EntityXPOrb(world, mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), orb));
+        }
+    }
+
+    /** The bowl of bedrock with the portal in it at height 64, 32 blocks of air above, the pillar with four torches and the egg. */
+    private void createEnderPortal(int x, int z) {
+        World world = mcc$world();
+        int floor = 64;
+        BlockEndPortal.field_149948_a = true;
+        try {
+            for (int y = floor - 1; y <= floor + 32; ++y) {
+                for (int i = x - 4; i <= x + 4; ++i) {
+                    for (int k = z - 4; k <= z + 4; ++k) {
+                        double far = (double) (i - x) * (i - x) + (double) (k - z) * (k - z);
+                        if (far > 12.25D) continue;
+                        boolean rim = far > 6.25D;
+                        if (y < floor) {
+                            if (!rim) world.setBlock(i, y, k, Blocks.bedrock);
+                        } else if (y > floor) {
+                            world.setBlock(i, y, k, Blocks.air);
+                        } else {
+                            world.setBlock(i, y, k, rim ? Blocks.bedrock : Blocks.end_portal);
+                        }
+                    }
+                }
+            }
+            for (int up = 0; up < 3; ++up) world.setBlock(x, floor + up, z, Blocks.bedrock);
+            world.setBlock(x - 1, floor + 2, z, Blocks.torch);
+            world.setBlock(x + 1, floor + 2, z, Blocks.torch);
+            world.setBlock(x, floor + 2, z - 1, Blocks.torch);
+            world.setBlock(x, floor + 2, z + 1, Blocks.torch);
+            world.setBlock(x, floor + 3, z, Blocks.bedrock);
+            world.setBlock(x, floor + 4, z, Blocks.dragon_egg);
+        } finally {
+            BlockEndPortal.field_149948_a = false;
+        }
+    }
+
+    @Override
+    public boolean mcc$answers(String method) {
+        return "onDeathUpdate".equals(method) || super.mcc$answers(method);
     }
 
     @Override

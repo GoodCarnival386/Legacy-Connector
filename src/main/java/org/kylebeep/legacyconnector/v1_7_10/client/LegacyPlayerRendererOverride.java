@@ -83,16 +83,18 @@ public final class LegacyPlayerRendererOverride {
         if (at.length < 4 || at[3] == 0 || boundFailures >= MAX_FAILURES) return false;
         if (!(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.AbstractClientPlayer legacy)) return false;
         var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        LegacyEntityRenderer.updateRenderManager(cam, player);
+        var origin = RenderEvents1710.legacyOrigin(partial);
+        LegacyEntityRenderer.updateRenderManager(origin, player);
         pose.pushPose();
         pose.last().pose().identity();
         pose.last().normal().identity();
+        RenderEvents1710.toOrigin(pose, origin, cam);
         // the hurt flash: 1.7.10 drew the model again tinted red, the modern overlay tints the one draw
         RenderContext.beginWorld(pose, buffers, light, net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(player, 0.0F));
         int previousPass = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$swapRenderPass(0);
         try {
             RenderPlayer.mcc$additionsOnly = additions;
-            renderer.doRender(legacy, at[0], at[1] + besideTheGames(additions, player, at) + legacy.yOffset, at[2], Mth.lerp(partial, player.yRotO, player.getYRot()), partial);
+            renderer.doRender(legacy, at[0] + cam.x - origin.x, at[1] + besideTheGames(additions, player, at) + legacy.yOffset + legacy.mcc$gameOffset() + cam.y - origin.y, at[2] + cam.z - origin.z, Mth.lerp(partial, player.yRotO, player.getYRot()), partial);
             return !additions;
         } catch (RuntimeException | LinkageError e) {
             if (boundFailures++ < 2) LoggerFactory.getLogger("LegacyConnector/Render").warn("Drawing a player with the model parts a mod bound failed; the modern player is drawn", e);
@@ -124,17 +126,19 @@ public final class LegacyPlayerRendererOverride {
         if (!(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacy)) return false;
         boolean additions = renderer instanceof RenderPlayer rp && rp.mcc$stockModel();
         var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        LegacyEntityRenderer.updateRenderManager(cam, player);
+        var origin = RenderEvents1710.legacyOrigin(partial);
+        LegacyEntityRenderer.updateRenderManager(origin, player);
         pose.pushPose();
-        // the legacy renderer translates by the camera-relative position itself, from the camera
+        // the legacy renderer translates by the position from the origin itself
         pose.last().pose().identity();
         pose.last().normal().identity();
+        RenderEvents1710.toOrigin(pose, origin, cam);
         RenderContext.beginWorld(pose, buffers, light, OverlayTexture.NO_OVERLAY);
         RenderPlayer.mcc$additionsOnly = additions;
         int previousPass = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$swapRenderPass(0); // renderEntities' pass 0
         try {
-            double y = at[1] + besideTheGames(additions, player, at) + legacy.yOffset;
-            renderer.doRender(legacy, at[0], y, at[2], Mth.lerp(partial, player.yRotO, player.getYRot()), partial);
+            double y = at[1] + besideTheGames(additions, player, at) + legacy.yOffset + legacy.mcc$gameOffset() + cam.y - origin.y;
+            renderer.doRender(legacy, at[0] + cam.x - origin.x, y, at[2] + cam.z - origin.z, Mth.lerp(partial, player.yRotO, player.getYRot()), partial);
             failures = 0;
             if (!logged) {
                 logged = true;

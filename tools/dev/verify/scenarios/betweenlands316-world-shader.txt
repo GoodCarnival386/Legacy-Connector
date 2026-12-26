@@ -4,7 +4,7 @@
 #   SEARCH_EXTRA=<test jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh betweenlands316-world-shader
 failures: all
 mods: 1.12.2 TheBetweenlands-3.9.6
-js mc.options.renderDistance().set(8); mc.options.hideGui=true; 'hidden'
+js mc.options.renderDistance().set(8); mc.options.broadcastOptions(); mc.options.hideGui=true; 'hidden'
 cmd /gamemode creative @s
 cmd /gamerule doMobSpawning false
 cmd /gamerule doDaylightCycle false

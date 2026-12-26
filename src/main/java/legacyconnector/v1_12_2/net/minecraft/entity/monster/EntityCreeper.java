@@ -19,7 +19,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityCreeper extends EntityMob {
     public EntityCreeper(World world) {
         super(world);
-        setSize(0.6F, 1.7F);
+        mcc$kindSize(0.6F, 1.7F);
     }
 
     protected EntityCreeper(net.minecraft.world.entity.LivingEntity modern) {

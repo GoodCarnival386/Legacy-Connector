@@ -78,4 +78,17 @@ public class ShapelessRecipes extends IForgeRegistryEntry.Impl<IRecipe> implemen
     public ItemStack getCraftingResult(InventoryCrafting inv) {
         return recipeOutput.copy();
     }
+
+    /** A shapeless recipe from its JSON file. */
+    public static ShapelessRecipes deserialize(com.google.gson.JsonObject json) {
+        String group = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(json, "group", "");
+        NonNullList<Ingredient> ingredients = NonNullList.create();
+        for (var element : legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getJsonArray(json, "ingredients")) {
+            Ingredient ingredient = ShapedRecipes.deserializeIngredient(element);
+            if (ingredient != Ingredient.EMPTY) ingredients.add(ingredient);
+        }
+        if (ingredients.isEmpty()) throw new com.google.gson.JsonParseException("No ingredients for shapeless recipe");
+        if (ingredients.size() > 9) throw new com.google.gson.JsonParseException("Too many ingredients for shapeless recipe");
+        return new ShapelessRecipes(group, ShapedRecipes.deserializeItem(legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getJsonObject(json, "result"), true), ingredients);
+    }
 }
