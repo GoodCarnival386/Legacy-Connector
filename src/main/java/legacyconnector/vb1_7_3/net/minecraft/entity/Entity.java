@@ -231,7 +231,8 @@ public abstract class Entity {
         addVelocity(-dx,0,-dz);other.addVelocity(dx,0,dz);velocityModified=other.velocityModified=true;
     }
     public void lookAt(Entity other,float yawLimit,float pitchLimit){
-        double dx=other.x-x,dz=other.z-z,dy=other.y+other.getEyeHeight()-(y+getEyeHeight());
+        double dx=other.x-x,dz=other.z-z,eye=y+getEyeHeight();
+        double dy=(other instanceof LivingEntity?other.y+other.getEyeHeight():(other.boundingBox.minY+other.boundingBox.maxY)/2)-eye;
         yaw=turn(yaw,(float)(Math.atan2(dz,dx)*180/Math.PI)-90,yawLimit);
         pitch=turn(pitch,(float)(-Math.atan2(dy,Math.sqrt(dx*dx+dz*dz))*180/Math.PI),pitchLimit);
     }
