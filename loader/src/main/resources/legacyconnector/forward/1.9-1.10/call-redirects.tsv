@@ -25,7 +25,7 @@ static	net/minecraft/entity/EntityList	getEntityNameList	()Ljava/util/List;	org/
 virtual	*	setEntityName	(Ljava/lang/String;)V	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	setEntityName
 # --- ore recipes: 1.9/1.10 answered an ArrayList, ItemStack helpers answered null for null
 virtual	*	getInput	()Ljava/util/ArrayList;	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	shapelessInputs
-static	net/minecraft/item/ItemStack	copyItemStack	(L{S}net/minecraft/item/ItemStack;)L{S}net/minecraft/item/ItemStack;	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	copyItemStack
+static	net/minecraft/item/ItemStack	copyItemStack	(L{S}net/minecraft/item/ItemStack;)L{S}net/minecraft/item/ItemStack;	org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102	copyItemStack
 static	net/minecraftforge/common/ForgeHooks	defaultRecipeGetRemainingItems	(L{S}net/minecraft/inventory/InventoryCrafting;)[L{S}net/minecraft/item/ItemStack;	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	defaultRecipeGetRemainingItems
 virtual	*	getRemainingItems	(L{S}net/minecraft/inventory/InventoryCrafting;L{S}net/minecraft/world/World;)[L{S}net/minecraft/item/ItemStack;	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	getRemainingItemsOf
 virtual	*	getRemainingItems	(L{S}net/minecraft/inventory/InventoryCrafting;)[L{S}net/minecraft/item/ItemStack;	org/kylebeep/legacyconnector/v1_9_4/bridge/Redirects194	recipeRemainingItems

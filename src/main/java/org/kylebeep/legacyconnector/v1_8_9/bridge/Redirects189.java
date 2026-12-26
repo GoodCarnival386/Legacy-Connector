@@ -454,11 +454,6 @@ public final class Redirects189 {
 
     // ------------------------------------------------------------------ world and stacks
 
-    /** {@code ItemStack.loadItemStackFromNBT(nbt)}. */
-    public static ItemStack loadItemStackFromNBT(NBTTagCompound nbt) {
-        return new ItemStack(nbt);
-    }
-
     /** {@code stack.readFromNBT(nbt)}: an id that is no string is the item's number. */
     public static void readFromNBT(ItemStack stack, NBTTagCompound nbt) {
         if (stack == null || stack == ItemStack.EMPTY) throw new NullPointerException(); // a null stack arrives here as the shared empty one
