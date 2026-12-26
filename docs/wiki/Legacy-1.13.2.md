@@ -3,7 +3,7 @@
 A SOURCE version on the in-place Forge pipeline, the stage in front of [1.14.4](Legacy-1.14.4.md): 1.13.2 -> 1.14.4 -> 1.15.2 -> ... -> 1.21.1.
 Measurements, value and what is left: [Legacy-1.13.2-Estimate](Legacy-1.13.2-Estimate.md). Back to [Home](Home.md).
 
-**Early alpha, not a verified mod set.** The survey below was offline (unit tests and link reports). Later client observations covered a machine with a game block entity and a block outline in first and third person; see [the worker's run notes](../agent-notes/worker-nfork-2026-12-22.md). These observations do not establish dedicated-server compatibility or a representative gameplay pass.
+**Early alpha, not a verified mod set.** The survey below was offline (unit tests and link reports). Later client observations covered a machine with a game block entity and a block outline in first and third person; see [the worker's run notes](../agent-notes/worker-nfork-2026-12-22.md). Scripted scenes on 2026-12-25 and 26 (server suite `mc1132` and a client) covered EmbellishCraft, Xerca Music, Waddles, Scarecrows and Corail Tombstone: blocks, a mob and its own task, a music sheet, effect icons, a grave after a death, particles. Nobody has played with a set of such mods for a longer time.
 
 ## Recognition
 
@@ -66,5 +66,5 @@ animation hooks) are in `Members1132`/`ClientMembers1132`; not run in a game.
 
 ## Testing
 
-`tools/compat/probe.py <dir> --mc 1.13.2`; `./gradlew gap1132` (as `gap1144`); suite `tools/dev/verify.sh mc1132` (not run yet); jars: `tools/compat/fetch_probe_mods.py 1.13.2 test-mods-1132`
+`tools/compat/probe.py <dir> --mc 1.13.2`; `./gradlew gap1132` (as `gap1144`); suite `tools/dev/verify.sh mc1132` (first run 2026-12-25); jars: `tools/compat/fetch_probe_mods.py 1.13.2 test-mods-1132`
 (gitignored; more than half are multi-loader wrappers without 1.13.2 code). `Mc1132CorpusNeighboursTest` with `LC_NEIGHBOUR_CORPORA=<dir;dir>` checks that jars of other versions keep theirs.
