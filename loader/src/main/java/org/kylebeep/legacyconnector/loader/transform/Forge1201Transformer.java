@@ -3285,6 +3285,10 @@ public final class Forge1201Transformer {
             // a library nested in a 1.19.2 or 1.18.2 jar that names no version of its own was built with the mod around it
             if (nested.sourceVersion == null && olderSource() && !nested.versionEvidence.startsWith("mods.toml depends on minecraft")) {
                 for (LegacyVersion v : LegacyVersion.values()) if (v.forward() == LegacyVersion.V1_20_1 && v.id().equals(source)) nested.sourceVersion = v;
+                if (source.equals(ForwardStage.B0_1181.source())) { // a stage with no version of its own
+                    nested.sourceVersion = LegacyVersion.V1_18_2;
+                    nested.release = source;
+                }
             }
             if (!nestedCopies.contains(path) && providedNatively(nested)) {
                 // the native 1.21.1 build of the same mod is installed (a library a native mod nests, such as Create 6's Ponder): FML's JarJar would pick one

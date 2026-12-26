@@ -924,6 +924,7 @@ public final class LegacyJarInspector {
         if (evidence1182 != null) {
             jar.sourceVersionDetail = Mc1182Jars.sourceVersionDetail(dependencyRange(text, "minecraft"));
             if (jar.sourceVersionDetail == null) jar.sourceVersionDetail = "1.18.2";
+            jar.release = Mc1182Jars.stageSource(zip, path, dependencyRange(text, "minecraft"));
         }
         if (evidence1171 != null) jar.sourceVersion = LegacyVersion.V1_17_1;
         if (evidence1165 != null) jar.sourceVersion = LegacyVersion.V1_16_5;
