@@ -67,6 +67,23 @@ def orders(log):
     return out
 
 
+def swapped(a, b, area):
+    """(chunks of the area in a, in b, in one of them only, pairs of touching chunks, pairs whose order differs). area: chunks to look at, all when none of them is
+    in either list. Only touching chunks count: what one builds can depend on the other having been first. The chunks at a dimension's spawn come before the player
+    does, in no order at all, and stand at the head of both lists."""
+    if not area.intersection(a) and not area.intersection(b):
+        area = set(a) | set(b)
+    first, second = ({c: i for i, c in reversed(list(enumerate(order))) if c in area} for order in (a, b))
+    both = {tuple(map(int, c.split(","))): (first[c], second[c]) for c in first if c in second}
+    pairs = moved = 0
+    for (x, z), (i, j) in both.items():
+        for near in ((x + 1, z - 1), (x + 1, z), (x + 1, z + 1), (x, z + 1)):
+            if near in both:
+                pairs += 1
+                moved += (i < both[near][0]) != (j < both[near][1])
+    return len(first), len(second), len(set(first) ^ set(second)), pairs, moved
+
+
 def control():
     """What differs between two worlds without mods, {dim: {"chunks", "differ", "blocks"}}; None when nobody recorded it."""
     if not os.path.isfile(CONTROL):
@@ -163,9 +180,9 @@ def compare(folder, launches, logs=(), without_mods=None):
     for n, other in enumerate(read[1:], 2):
         for dim in sorted(set(read[0]) | set(other), key=int):
             a, b = read[0].get(dim, []), other.get(dim, [])
-            at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
-            lines.append("populate order of 1.12.2 dimension %s: %s" % (dim, "the same, %d chunks" % len(a) if a == b else "%d and %d chunks, the first %d in the same order, %d in one run only"
-                                                                    % (len(a), len(b), at, len(set(a) ^ set(b)))))
+            area = {c for chunks in first[1].values() for c in chunks}
+            lines.append("populate order of 1.12.2 dimension %s: %s" % (dim, "the same, %d chunks" % len(a) if a == b else
+                         "%d and %d chunks, %d in one run only; %d pairs of touching chunks, %d swapped" % swapped(a, b, area)))
     twice = ["launch %d, dimension %s, %s" % (n, d, c) for n, log in enumerate(logs, 1) for d, c in dict.fromkeys(TWICE.findall(log))]
     if twice:
         lines.append("chunks populated more than once: " + some(twice))
