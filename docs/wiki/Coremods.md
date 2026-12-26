@@ -254,7 +254,7 @@ method; obfuscated names are not. `SourceCoremodNames` reads the string constant
   coremod's; class names in the hook descriptors are brought to 1.12.2's (`VertexBuffer` to `BufferBuilder`). A patch that still writes its own
   version's obfuscated names is left out and logged; names it got from FML's remapper (`unmap`) are the hosting version's and are read back.
 - **Names them otherwise** (Render Player API, issue 704; also a coremod with more than twice as many obfuscated descriptors as SRG ids, Customizable Player
-  Models): told `false`, as in a development environment, and shown 1.12.2's classes under its version's MCP names (since batch 21). Patches that only add code are
+  Models): told `false`, as in a development environment, and shown 1.12.2's classes under its version's MCP names only (since batch 21; never the obfuscated class, where it finds nothing). Patches that only add code are
   taken, and since 2026-12-25 those that keep every body of the game's: Render Player API moves `setRotationAngles` as it was to `localSetRotationAngles` and gives
   the old name a dispatch to the mods, which is swapped in place on the shim's `ModelPlayer` (see "In-place swaps"). From one that loses a body only the members it adds are.
   The modern player renderer runs the swapped `setRotationAngles` and `render` around its own (`CoremodSitesRender1122.playerPosed`, `playerBody`); the shim's `RenderPlayer`
