@@ -2282,3 +2282,7 @@ net/minecraft/world/level/biome/Biome$TemperatureModifier	byName	(Ljava/lang/Str
 net/minecraft/world/level/storage/loot/ValidationContext	hasVisitedCondition	(Lnet/minecraft/resources/ResourceLocation;)Z	Loot1192	hasVisitedCondition	-
 net/minecraft/world/level/storage/loot/ValidationContext	enterCondition	(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/ValidationContext;	Loot1192	enterCondition	-
 net/minecraft/world/level/storage/loot/ValidationContext	resolveCondition	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;	Loot1192	resolveCondition	-
+# 1.20 signs have two sides: the editor opens the front, the only side a sign had before
+net/minecraft/network/protocol/game/ClientboundOpenSignEditorPacket	<init>	(Lnet/minecraft/core/BlockPos;)V	=args	0,true	(Lnet/minecraft/core/BlockPos;Z)V
+# a system chat message was made from a content (plain text and decoration)
+net/minecraft/network/chat/PlayerChatMessage	system	(Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyChatMessageContent1192;)Lnet/minecraft/network/chat/PlayerChatMessage;	org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyChatMessageContent1192	system	-

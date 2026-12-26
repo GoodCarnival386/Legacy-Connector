@@ -1966,4 +1966,15 @@ public final class MiscCompat {
             return false;
         }
     }
+
+    /** {@code Scoreboard.getDisplaySlotNames()}: the slot names commands took, in slot order ({@code belowName} is {@code below_name} now). */
+    public static String[] displaySlotNames() {
+        net.minecraft.world.scores.DisplaySlot[] slots = net.minecraft.world.scores.DisplaySlot.values();
+        String[] names = new String[slots.length];
+        for (int n = 0; n < slots.length; n++) {
+            String name = slots[n].getSerializedName();
+            names[n] = name.equals("below_name") ? "belowName" : name;
+        }
+        return names;
+    }
 }
