@@ -968,7 +968,7 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
      */
     public static ChunkCoordinates verifyRespawnCoordinates(World world, ChunkCoordinates coordinates, boolean forced) {
         if (world == null || coordinates == null) return null;
-        var level = world.mcc$fullLevel();
+        var level = world.mcc$liveLevel(); // nobody comes back to life in a chunk that is being generated
         if (level == null) return null;
         var pos = new BlockPos(coordinates.posX, coordinates.posY, coordinates.posZ);
         var state = level.getBlockState(pos);

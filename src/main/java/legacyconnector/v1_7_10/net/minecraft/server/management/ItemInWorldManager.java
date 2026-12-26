@@ -310,7 +310,8 @@ public class ItemInWorldManager {
             legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
         ServerPlayer sp = mcc$serverPlayer(player, mcc$player);
         if (sp == null || stack == null) return false;
-        net.minecraft.world.level.Level level = world == null ? sp.level() : world.mcc$fullLevel();
+        net.minecraft.world.level.Level level = world == null ? sp.level() : world.mcc$liveLevel();
+        if (level == null) return false; // no player acts in a chunk that is being generated
         return mcc$withHeld(sp, stack, () -> sp.gameMode.useItem(sp, level, sp.getMainHandItem(), InteractionHand.MAIN_HAND).consumesAction());
     }
 
@@ -322,7 +323,8 @@ public class ItemInWorldManager {
             legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
         ServerPlayer sp = mcc$serverPlayer(player, mcc$player);
         if (sp == null) return false;
-        net.minecraft.world.level.Level level = world == null ? sp.level() : world.mcc$fullLevel();
+        net.minecraft.world.level.Level level = world == null ? sp.level() : world.mcc$liveLevel();
+        if (level == null) return false;
         BlockPos pos = new BlockPos(x, y, z);
         BlockHitResult hit = new BlockHitResult(new Vec3(x + hitX, y + hitY, z + hitZ), Direction.from3DDataValue(side), pos, false);
         return mcc$withHeld(sp, stack, () -> sp.gameMode.useItemOn(sp, level, sp.getMainHandItem(), InteractionHand.MAIN_HAND, hit).consumesAction());

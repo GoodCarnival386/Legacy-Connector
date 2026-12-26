@@ -64,15 +64,15 @@ public class BlockTNT extends Block {
 
     /** Spawns the modern primed TNT there (its igniter as the owner). */
     private static void prime(World worldIn, BlockPos pos, boolean shortFuse, EntityLivingBase igniter) {
-        var level = worldIn.mcc$level();
+        var level = worldIn.mcc$levelObject(); // to construct the entity: it goes into the generation region while a chunk generates
         if (level == null) return;
         net.minecraft.world.entity.LivingEntity owner = igniter == null ? null
                 : igniter.mcc$modern() instanceof net.minecraft.world.entity.LivingEntity l ? l : null;
         var tnt = new net.minecraft.world.entity.item.PrimedTnt(level, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, owner);
-        if (shortFuse) tnt.setFuse((short) (level.random.nextInt(tnt.getFuse() / 4) + tnt.getFuse() / 8));
-        level.addFreshEntity(tnt);
+        if (shortFuse) tnt.setFuse((short) (worldIn.rand.nextInt(tnt.getFuse() / 4) + tnt.getFuse() / 8));
+        worldIn.mcc$access().addFreshEntity(tnt);
         // TNT set off by an explosion makes no fuse sound
-        if (!shortFuse) level.playSound(null, tnt.getX(), tnt.getY(), tnt.getZ(), net.minecraft.sounds.SoundEvents.TNT_PRIMED, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+        if (!shortFuse) worldIn.mcc$access().playSound(null, tnt.blockPosition(), net.minecraft.sounds.SoundEvents.TNT_PRIMED, net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     @Override

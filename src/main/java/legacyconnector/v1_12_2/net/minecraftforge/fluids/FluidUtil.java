@@ -364,7 +364,7 @@ public class FluidUtil {
         if (block instanceof IFluidBlock fluidBlock) {
             target = new legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.wrappers.FluidBlockWrapper(fluidBlock, worldIn, pos);
         } else {
-            var level = worldIn.mcc$level();
+            var level = worldIn.mcc$liveLevel();
             var p = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
             if (level != null && !level.getFluidState(p).isEmpty()) target = new legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.wrappers.BlockWrapper.ModernLiquid(level, p);
         }
