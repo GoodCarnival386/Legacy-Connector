@@ -1,0 +1,15 @@
+# NovaCraft 1.6.1 (1.7.10) alone makes a new world and goes on far away (#770).
+# judge: novacraft-land: land without holes or walls, seen from above.
+mods: 1.7.10 NovaCraft V1.6.1
+world: minecraft:normal
+expect within 400 ^GENERATED 81$ :: (function(){var l=server.overworld(),o=server.getPlayerList().getPlayers().get(0).chunkPosition(),n=0,F=Java.type('net.minecraft.world.level.chunk.status.ChunkStatus').FULL;for(var x=-4;x<=4;x++)for(var z=-4;z<=4;z++)if(l.getChunkSource().getChunkNow(o.x+x,o.z+z)!=null)n++;return 'GENERATED '+n;})()
+cmd /gamemode spectator @s
+cmd /time set 6000
+cmd /tp @s ~ 130 ~ 0 40
+wait 200
+shot novacraft-land
+js server.executeBlocking(function(){var p=server.getPlayerList().getPlayers().get(0);p.teleportTo(p.getX()+1500,130,p.getZ()+900);}); "far"
+expect within 400 ^GENERATED 81$ :: (function(){var l=server.overworld(),o=server.getPlayerList().getPlayers().get(0).chunkPosition(),n=0;for(var x=-4;x<=4;x++)for(var z=-4;z<=4;z++)if(l.getChunkSource().getChunkNow(o.x+x,o.z+z)!=null)n++;return 'GENERATED '+n;})()
+wait 100
+shot novacraft-far
+logabsent GenerationStall
