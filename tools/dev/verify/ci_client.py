@@ -13,7 +13,7 @@ usage: xvfb-run ... python3 tools/dev/verify/ci_client.py <scenario> ...    exit
 
 SKIP, a timeout, no result, a crash report, a missing game log or an expect line without an answer is a failure. No performance mods (NOPERF=1),
 no sound (quick-shots.sh sets OpenAL's null driver). Published in build/ci-client/: result.json, report.md, a trimmed log, and in shots/ the
-scenarios' screenshots (PNG files only; the workflow uploads them, for 3 days, only when its input 'screenshots' is ticked). Never a jar, a translated class or a full log.
+scenarios' screenshots, heap-<scenario>.txt (who holds the old instances after a failed heap count; the dump itself is deleted here) (PNG files only; the workflow uploads them, for 3 days, only when its input 'screenshots' is ticked). Never a jar, a translated class or a full log.
 """
 import glob
 import json
@@ -33,6 +33,8 @@ ROOT = ci_suite.ROOT
 SCENARIOS = os.path.join(HERE, "scenarios")
 OUT = os.path.join(ROOT, "build", "ci-client")
 GROUPS = ("default", "more", "new")
+LIVE_SERVER = "net.minecraft.client.Minecraft.instance.singleplayerServer"
+HEAP_TIMEOUT = 600
 PER_CLIENT, MAX_JOBS = 6, 120
 RUN_TIMEOUT = 3600  # seconds for all scenarios of the call, the client's start included; the workflow's own limit lies above it
 SEEN = re.compile(r"^  (?:server)?expect line (\d+) -> (.*)$", re.M)
@@ -222,6 +224,26 @@ def main(argv):
     return run(names, scs)
 
 
+def heap_paths(name, sc, folder, dest):
+    """Turns the heap dump client.py left after a failed count into the ways to the old instances (text), and deletes it; a note for the report or None."""
+    dump = os.path.join(folder, client.HEAP_DUMP)
+    if not os.path.isfile(dump):
+        return None
+    java = os.path.join(os.environ["JAVA_HOME"], "bin", "java") if os.environ.get("JAVA_HOME") else "java"
+    size = os.path.getsize(dump) >> 20
+    try:
+        done = subprocess.run([java, "-Xmx6g", os.path.join(ROOT, "tools", "dev", "HeapPaths.java"), dump, "--live", LIVE_SERVER] + sc.heap,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=HEAP_TIMEOUT)
+        text = done.stdout.decode("utf-8", "replace") + ("" if done.returncode == 0 else "\nHeapPaths.java ended with code %d\n" % done.returncode)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        text = "HeapPaths.java did not finish: %s\n" % e
+    finally:
+        os.remove(dump)
+    with open(os.path.join(dest, "heap-%s.txt" % name), "w", encoding="utf-8") as f:
+        f.write(text)
+    return "heap dump of %d MB read: %s; who holds them is in heap-%s.txt" % (size, (text.strip().splitlines() or ["no text"])[0][:300], name)
+
+
 def name_tables(doc):
     """A development build has no name tables of 1.0 to 1.3.2 and leaves the mods of those versions out; verify.sh asks for them the same way."""
     return {"VERIFY_EXTRA": "-Pmappings125"} if {e["line"][0] for e in doc["jars"]} & {"1.0", "1.1", "1.2.5", "1.3.2"} else {}
@@ -229,7 +251,7 @@ def name_tables(doc):
 
 def run(names, scs):
     jars = os.path.join(ROOT, "test-mods-ci", "client-" + names[0])  # gitignored
-    settings = dict(NOPERF="1", JAR_ROOT=ROOT, SEARCH_EXTRA=jars, ALSOFT_DRIVERS="null", PYTHONUNBUFFERED="1")
+    settings = dict(NOPERF="1", JAR_ROOT=ROOT, SEARCH_EXTRA=jars, ALSOFT_DRIVERS="null", PYTHONUNBUFFERED="1", VERIFY_HEAP_DUMP="1")
     for key in ("VERIFY_EXTRA", "VERIFY_KEEP_SAVES", "VERIFY_CLIENT_DIR", "VERIFY_CLIENT_GRADLE", "VERIFY_NO_GROUP", "LAUNCH_FILE"):
         os.environ.pop(key, None)
     settings.update(name_tables(manifest(names[0])))
@@ -247,6 +269,9 @@ def run(names, scs):
     results, printed = os.path.join(work, "report.txt"), os.path.join(work, "ci-output.txt")
     games = [os.path.join(ROOT, "run-verify-client", n) for n in names]
     servers = [os.path.join(ROOT, "run-verify-client", n + "-server") for n in names if scs[n].server is not None]
+    for n in names:  # an earlier dump must not be read as this run's
+        if os.path.exists(os.path.join(work, n, client.HEAP_DUMP)):
+            os.remove(os.path.join(work, n, client.HEAP_DUMP))
     for old in [results] + [os.path.join(work, n) for n in names] + [os.path.join(g, d) for g in games + servers for d in ("crash-reports", "logs/kubejs")]:
         shutil.rmtree(old, ignore_errors=True) if os.path.isdir(old) else os.path.exists(old) and os.remove(old)
     os.makedirs(work, exist_ok=True)
@@ -273,6 +298,7 @@ def run(names, scs):
         bad, rows = judge(n, scs[n], code, output, answers, log)
         notes = ["%d screenshot(s), uploaded only on request (input screenshots)" % publish_shots(n, os.path.join(work, n), os.path.join(OUT, "shots"))]
         notes += [m.group(0) for m in re.finditer(r"=== \d+ legacy mod\(s\) failed to load[^\n]*", log)][:1]
+        notes += [note for note in [heap_paths(n, scs[n], os.path.join(work, n), OUT)] if note]
         notes += [note for note in [client.fabric_note(scs[n].mods, log)] if note]
         summary += report(n, bad, rows, notes) + "\n"
         rows_out.append({"scenario": n, "status": "FAIL" if bad else "PASS", "problems": bad, "expects": [[no, a] for no, _, a in rows]})

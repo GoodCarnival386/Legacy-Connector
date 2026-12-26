@@ -45,7 +45,8 @@ public final class IdMappings1201 {
 
     /**
      * Until 1.15.2 a client wrote a new world's {@code level.dat} and its own server read it back, so a new world posted the event like any other
-     * (Botania 1.14.4 fills its glass colours there); 1.21.1 hands the new world over in memory. A dedicated server's new world posted nothing.
+     * (Botania 1.14.4 fills its glass colours there); 1.21.1 hands the new world over in memory. A dedicated server's new world posted nothing, and from 1.16.5
+     * on neither did a client's: Forge 36 reads the world's data only from an existing {@code level.dat} ({@code LevelSave.getDataTag}).
      */
     public static void onServerAboutToStart(net.neoforged.neoforge.event.server.ServerAboutToStartEvent event) {
         boolean read = levelRead;

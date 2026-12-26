@@ -9,15 +9,6 @@ import org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat;
  * shim or the synthesizer does not have gives a harmless stand-in instead of an exception, so the mod can go on without that private access.
  */
 public class ReflectionHelper {
-    /** Holder of the stand-in field and method. */
-    private static class Dummy {
-        public static Object value;
-
-        public static Object noop(Object... args) {
-            return null;
-        }
-    }
-
     public static class UnableToFindMethodException extends RuntimeException {
         public UnableToFindMethodException(Throwable cause) {
             super(cause);
@@ -106,12 +97,9 @@ public class ReflectionHelper {
             }
         }
         if (ours(clazz)) {
-            try {
-                return Dummy.class.getField("value");
-            } catch (NoSuchFieldException e) {
-                org.kylebeep.legacyconnector.core.degraded.Ledgers.missReflection("field " + clazz.getName() + "." + String.join("|", fieldNames));
-                throw new UnableToFindFieldException(fieldNames, e);
-            }
+            // one of its own per field: what a mod keeps in one must not come out of another. Its kind is not known, so it is read and written with an object or without
+            org.kylebeep.legacyconnector.core.degraded.Ledgers.missReflection("field " + clazz.getName() + "." + String.join("|", fieldNames));
+            return org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.standIn(clazz, fieldNames.length == 0 ? "" : fieldNames[0], "Ljava/lang/Object;", true);
         }
         org.kylebeep.legacyconnector.core.degraded.Ledgers.missReflection("field " + clazz.getName() + "." + String.join("|", fieldNames));
         throw new UnableToFindFieldException(fieldNames, null);
@@ -161,8 +149,9 @@ public class ReflectionHelper {
         for (Class<?> c = clazz; c != null; c = c.getSuperclass()) {
             for (String name : methodNames) {
                 try {
-                    Method m = c.getDeclaredMethod(name, methodTypes);
-                    m.setAccessible(true);
+                    // with the lookups plain reflection has: SRG names, and a shim method that takes a wider type than the game's
+                    Method m = ReflectionCompat.getDeclaredMethod(c, name, methodTypes);
+                    ReflectionCompat.setAccessible(m, true);
                     return m;
                 } catch (NoSuchMethodException | RuntimeException e) {
                     // try the next name or class
@@ -170,12 +159,8 @@ public class ReflectionHelper {
             }
         }
         if (ours(clazz)) {
-            try {
-                return Dummy.class.getMethod("noop", Object[].class);
-            } catch (NoSuchMethodException e) {
-                org.kylebeep.legacyconnector.core.degraded.Ledgers.missReflection("method " + clazz.getName() + "." + String.join("|", methodNames));
-                throw new UnableToFindMethodException(methodNames, e);
-            }
+            org.kylebeep.legacyconnector.core.degraded.Ledgers.missReflection("method " + clazz.getName() + "." + String.join("|", methodNames));
+            return ReflectionCompat.nothing();
         }
         org.kylebeep.legacyconnector.core.degraded.Ledgers.missReflection("method " + clazz.getName() + "." + String.join("|", methodNames));
         throw new UnableToFindMethodException(methodNames, null);
@@ -185,7 +170,6 @@ public class ReflectionHelper {
     public static <T, E> T getPrivateValue(Class<? super E> classToAccess, E instance, int fieldIndex) {
         try {
             Field f = indexed(classToAccess, fieldIndex);
-            if (f.getDeclaringClass() == Dummy.class) return null;
             return (T) read(f, instance);
         } catch (ReflectiveOperationException | RuntimeException e) {
             throw new UnableToAccessFieldException(new String[] {"#" + fieldIndex}, e instanceof Exception ex ? ex : null);
@@ -196,7 +180,6 @@ public class ReflectionHelper {
     public static <T, E> T getPrivateValue(Class<? super E> classToAccess, E instance, String... fieldNames) {
         try {
             Field f = findField(classToAccess, fieldNames);
-            if (f.getDeclaringClass() == Dummy.class) return null;
             return (T) read(f, instance);
         } catch (IllegalAccessException e) {
             throw new UnableToAccessFieldException(fieldNames, e);
@@ -223,7 +206,6 @@ public class ReflectionHelper {
     public static <T, E> void setPrivateValue(Class<? super T> classToAccess, T instance, E value, int fieldIndex) {
         try {
             Field f = indexed(classToAccess, fieldIndex);
-            if (f.getDeclaringClass() == Dummy.class) return;
             if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(f)) org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.reflectSet(f, instance, value);
             else org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat.set(f, instance, value); // a mimicked field goes to its accessor
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -234,7 +216,6 @@ public class ReflectionHelper {
     public static <T, E> void setPrivateValue(Class<? super T> classToAccess, T instance, E value, String... fieldNames) {
         try {
             Field f = findField(classToAccess, fieldNames);
-            if (f.getDeclaringClass() == Dummy.class) return;
             if (java.lang.reflect.Modifier.isFinal(f.getModifiers()) && java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
                 org.kylebeep.legacyconnector.core.StaticFields.set(f, value);
             } else {

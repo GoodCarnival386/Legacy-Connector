@@ -25,15 +25,18 @@ class Horses1182RowsTest {
         for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.18.2/mc-calls.tsv"))) {
             String[] f = l.strip().split("\t", -1);
             if (f.length < 6 || !f[3].endsWith("/Horses1182")) continue;
-            assertEquals("-", f[5], l);
-            String wanted = "(L" + f[0] + ";" + f[2].substring(1);
+            // "-": the helper takes the owner itself; else the row names the descriptor, for a helper that takes a super class of the owner
+            String wanted = f[5].equals("-") ? "(L" + f[0] + ";" + f[2].substring(1) : f[5];
             Method m = Arrays.stream(Horses1182.class.getMethods())
                     .filter(x -> x.getName().equals(f[4]) && Type.getMethodDescriptor(x).equals(wanted))
                     .findFirst().orElseThrow(() -> new AssertionError("no helper " + f[4] + wanted));
             assertTrue(Modifier.isStatic(m.getModifiers()), f[4]);
+            Class<?> owner = Class.forName(f[0].replace('/', '.'), false, Horses1182.class.getClassLoader());
+            assertTrue(m.getParameterTypes()[0].isAssignableFrom(owner), l);
+            assertEquals(f[2].substring(1), Type.getMethodDescriptor(m).substring(1 + Type.getDescriptor(m.getParameterTypes()[0]).length()), l);
             checked++;
         }
-        assertEquals(3, checked);
+        assertEquals(9, checked); // three rolls, and randomizeAttributes() for the base class and five horses
     }
 
     /** 1.19-1.20.1's forms (a RandomSource argument), rows of forward/1.20.1: each names its helper by the full descriptor. */

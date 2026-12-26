@@ -11,7 +11,7 @@ dedicated server with the same jars, started before the client in its own folder
 25760; a bare `connect` step joins it) and `steps: <scenario>` (the steps of another scenario file run at that point, with this file's jars
 and world: one check list for two jar sets, e.g. the same mod family on two Minecraft versions; only the steps are taken, a missing or circular
 reference fails the scenario) and `prop: legacyconnector.<name>=<value>` (a system property of the layer for the client and the scenario's server,
-e.g. an experimental lane that is off by default; such a scenario runs in a client of its own) and `failures: all` (a failed expect does not end
+e.g. an experimental lane that is off by default; such a scenario runs in a client of its own) and `heap: <class> ...` (ci_client.py: a failed heap count prints who holds the old instances, HeapPaths.java) and `failures: all` (a failed expect does not end
 the scenario: the steps after it run too and every failure is reported), then one step per line:
   any RemoteControl verb as is (cmd /..., wait n, slot n, look yaw pitch, use, useitem, holduse n, button 0|1|2 n, creative, ...)
   expect <regex> :: <JavaScript>   evaluate the JavaScript in the game; fails unless the answer matches the regex (re.search); retried for 15 s
@@ -108,11 +108,12 @@ class Step:
 
 
 class Scenario:
-    def __init__(self, name, mods, world, steps, scripts=(), data=(), server=None, steps_from=(), props=(), all_failures=False):
+    def __init__(self, name, mods, world, steps, scripts=(), data=(), server=None, steps_from=(), props=(), all_failures=False, heap=()):
         self.name, self.mods, self.world, self.steps, self.scripts, self.data = name, mods, world, steps, list(scripts), list(data)
         self.server = server  # port of the dedicated server the scenario joins, or None
         self.props = list(props)  # "legacyconnector.<name>=<value>"
         self.all_failures = all_failures  # goes on after a failed expect
+        self.heap = list(heap)  # classes whose old instances a failed count of the heap (gcClassHistogram) has explained
         self.steps_from = list(steps_from)  # the scenarios whose steps a `steps:` line took, in order (nested ones too)
 
 
@@ -166,7 +167,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
     """scenario_dir: where `steps:` references are looked up (default: the scenarios folder); seen: the chain of names being parsed."""
     mods, world, steps, scripts, data, server, props = [], "minecraft:flat", [], [], [], None, []
     seen = list(seen) if seen else [name]
-    steps_from, all_failures = [], False
+    steps_from, all_failures, heap = [], False, []
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -191,6 +192,10 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
             if low[9:].strip() != "all":
                 raise ScenarioError("%s:%d: failures takes only 'all'" % (name, no))
             all_failures = True
+        elif low.startswith("heap:"):
+            heap = line[5:].split()
+            if not heap or any(not re.match(r"[A-Za-z_][\w.$]*$", c) for c in heap):
+                raise ScenarioError("%s:%d: heap needs '<class> ...' (full names, the owner first: a server, then its levels)" % (name, no))
         elif low.startswith("world:"):
             world = line[6:].strip()
         elif low.startswith("steps:"):
@@ -245,7 +250,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
         for st in steps:
             if st.kind == "control" and st.text.strip() == "connect":
                 st.text = "connect 127.0.0.1:%d" % server  # not localhost: it may resolve to ::1 where the server is not bound
-    return Scenario(name, mods, world, steps, scripts, data, server, steps_from, props, all_failures)
+    return Scenario(name, mods, world, steps, scripts, data, server, steps_from, props, all_failures, heap)
 
 
 def matches(pattern, answer):
@@ -1024,6 +1029,7 @@ def run_scenarios(scs, out_root, without=()):
                 except (TimeoutError, RuntimeError) as e:
                     bad, gone = str(e), True
                 if bad:
+                    dump_heap(cl, sc, st, shots_of[sc.name])
                     bad += player_state(cl)
                     try:
                         cl.send("shot failure%s" % ("-line%d" % st.no if sc.all_failures else ""), 20)
@@ -1107,6 +1113,27 @@ def fatal_fall(sc):
 def goes_on(sc, st):
     """Whether the steps after this failed one still run: only with `failures: all`, and only after a check (a verb that failed leaves no known state)."""
     return sc.all_failures and st.kind in ("expect", "serverexpect", "logabsent", "serverlogabsent")
+
+
+HEAP_DUMP = "held.hprof"
+
+
+def dump_heap(cl, sc, st, folder):
+    """After a failed count of the heap in a scenario with a `heap:` header: the live objects as a file for HeapPaths.java. Only where the caller reads
+    and deletes it (ci_client.py sets VERIFY_HEAP_DUMP): it is as large as the heap and holds everything the game knew."""
+    if not sc.heap or st.kind != "expect" or "gcClassHistogram" not in (st.js or "") or os.environ.get("VERIFY_HEAP_DUMP") != "1":
+        return
+    path = os.path.join(os.path.abspath(folder), HEAP_DUMP)
+    if os.path.exists(path):
+        return
+    os.makedirs(folder, exist_ok=True)
+    try:
+        ans = cl.send("js (function(){Java.type('java.lang.management.ManagementFactory').getPlatformMBeanServer().invoke(new (Java.type("
+                      "'javax.management.ObjectName'))('com.sun.management:type=HotSpotDiagnostic'),'dumpHeap',Java.to([%s,true],'java.lang.Object[]'),"
+                      "Java.to(['java.lang.String','boolean'],'java.lang.String[]'));return 'dumped';})()" % json.dumps(path.replace("\\", "/")), 300)
+    except (TimeoutError, RuntimeError) as e:
+        ans = str(e)
+    print("  heap dump: " + ans[:300], file=sys.stderr, flush=True)
 
 
 def run_step(cl, st, server=None):

@@ -52,6 +52,16 @@ public final class RegionChunks {
         }
     }
 
+    /**
+     * Whether an entity a generator spawns belongs to a {@link #preview}. It is given to the copies when it stands in one of them, and that is all: it never
+     * joins the level, so nobody may wait for it, take it for one that stands there already, or put it into the level past the copies.
+     */
+    public static boolean spawnedInPreview(net.minecraft.world.level.LevelAccessor target, net.minecraft.world.entity.Entity entity) {
+        if (!(target instanceof WorldGenRegion region) || !preview(region)) return false;
+        if (readable(region, entity.getBlockX() >> 4, entity.getBlockZ() >> 4)) region.addFreshEntity(entity);
+        return true;
+    }
+
     /** Whether a preview has the chunk with its terrain. It is asked without the wish to load, which it answers with null instead of an error. */
     private static boolean previewed(WorldGenRegion region, int cx, int cz) {
         var chunk = region.getChunk(cx, cz, ChunkStatus.EMPTY, false);

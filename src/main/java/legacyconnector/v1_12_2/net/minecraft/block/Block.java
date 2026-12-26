@@ -551,10 +551,12 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return world != null && pos != null && mcc$ofTheGame() && world.mcc$tellGame(pos, this, neighbor, from);
     }
 
-    /** Whether this is the wrapper of a block of the game, without a mod's code. */
+    /** Whether this is the wrapper of a block of the game, without a mod's code: of its own 1.12.2 class, or the plain stand-in of one the shim has no class for. */
     private boolean mcc$ofTheGame() {
         return mcc$modern instanceof net.minecraft.world.level.block.Block && !(mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)
-                && getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft.");
+                && (this instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaBlock
+                        || this instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaStairs
+                        || getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft."));
     }
 
     /**

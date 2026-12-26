@@ -183,6 +183,17 @@ public final class Vanilla1122 {
         String legacy = legacyPath(field);
         ResourceLocation id = find(BuiltInRegistries.ITEM, ITEM_NAMES.getOrDefault(field, BLOCK_NAMES.getOrDefault(field, legacy)));
         var modern = id == null ? null : org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.ITEM, id);
+        // a double slab, a lit lamp: 1.12.2 had no item of that name, and the one asked for first named the item of the slab or lamp for good
+        if (modern != null && !VanillaNumbers1122.ITEMS.containsKey(legacy) && VanillaNumbers1122.BLOCKS.containsKey(legacy)) {
+            String its = oldName(modern);
+            Item named = its == null || its.equals(legacy) ? null : itemOfOldName(its);
+            if (named != null && named.mcc$vanillaModern == modern) {
+                // (the repeater and its like never had an entry of the block's name: builds from before the tables counted the entries)
+                if (!isVanillaSeed(modern) && !isBlockPlacer(modern)) Registries1122.ITEMS.mcc$registerAs(legacy, named);
+                return named;
+            }
+        }
+        if (modern == null || modern == net.minecraft.world.item.Items.AIR) lacking("item", legacy);
         // a stand-in made earlier for this modern item (a stack converted before the name was looked up) is the wrapper: one object per item
         Item stand = modern == null ? null : STAND_INS.get(modern);
         boolean its = modern != null && legacy.equals(oldName(modern));
@@ -205,6 +216,20 @@ public final class Vanilla1122 {
         if (wrapped == null && (!its || stand != null && Registries1122.ITEMS.containsValue(i))) Registries1122.ITEMS.registerVanilla(i);
         else Registries1122.ITEMS.mcc$registerAs(legacy, i);
         return i;
+    }
+
+    private static Item itemOfOldName(String path) {
+        Item known = Registries1122.ITEMS.mcc$has(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", path));
+        return known != null ? known : itemByName(path);
+    }
+
+    private static final java.util.Set<String> LACKING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Says once that the game had a block or item under this name and there is none today: mods get air for it, those for 1.8 to 1.10.2 null. */
+    private static void lacking(String kind, String path) {
+        var had = kind.equals("item") ? VanillaNumbers1122.ITEMS : VanillaNumbers1122.BLOCKS;
+        if (path.equals("air") || !had.containsKey(path) || !LACKING.add(kind + " " + path)) return;
+        com.mojang.logging.LogUtils.getLogger().warn("1.12.2: no {} of today stands for minecraft:{}, mods that ask for it get nothing", kind, path);
     }
 
     private static volatile Map<net.minecraft.world.item.Item, String> oldNames;
@@ -300,7 +325,7 @@ public final class Vanilla1122 {
         if (placer != null) return placer;
         if (modern instanceof net.minecraft.world.item.BlockItem blockItem) {
             ensureLoaded(); // the Blocks constants first, so the item shares their legacy block
-            Block block = blockForModern(blockItem.getBlock());
+            Block block = blockOf(blockItem);
             // an edible block item (sweet and glow berries) is food that plants, as 1.12's carrots and potatoes were: legacy code that
             // tests instanceof ItemFood (a mod's food-eating machine) sees it as food
             var edible = modern.components().get(net.minecraft.core.component.DataComponents.FOOD);
@@ -419,6 +444,19 @@ public final class Vanilla1122 {
         VanillaMap() {
             super();
         }
+    }
+
+    /**
+     * The block 1.12.2's item placed: the one of the item's own name. Two blocks of 1.12.2 are often one today (single and double slab, unlit and lit lamp), and
+     * the modern block leads back to the one made first: the stone slab item was the double slab's, and tall grass the block of no constant.
+     */
+    private static Block blockOf(net.minecraft.world.item.BlockItem item) {
+        String old = oldName(item);
+        if (old != null && VanillaNumbers1122.BLOCKS.containsKey(old)) {
+            Block named = Registries1122.BLOCKS.mcc$has(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", old));
+            if (named != null) return named;
+        }
+        return blockForModern(item.getBlock());
     }
 
     /** The legacy wrapper of a modern vanilla block (made on first use, named after the modern block). */
@@ -1059,13 +1097,19 @@ public final class Vanilla1122 {
     public static Block blockByName(String legacyPath) {
         String field = fieldOf(legacyPath);
         ResourceLocation modern = findByName(BuiltInRegistries.BLOCK, field, BLOCK_NAMES.getOrDefault(field, legacyPath));
-        if (modern == null || org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.BLOCK, modern) == net.minecraft.world.level.block.Blocks.AIR && !legacyPath.equals("air")) return null;
+        if (modern == null || org.kylebeep.legacyconnector.core.host.HostRegistries.get(BuiltInRegistries.BLOCK, modern) == net.minecraft.world.level.block.Blocks.AIR && !legacyPath.equals("air")) {
+            lacking("block", legacyPath);
+            return null;
+        }
         return block(field);
     }
 
     public static Item itemByName(String legacyPath) {
         var modern = modernOfName(legacyPath);
-        if (modern == null || modern == net.minecraft.world.item.Items.AIR && !legacyPath.equals("air")) return null;
+        if (modern == null || modern == net.minecraft.world.item.Items.AIR && !legacyPath.equals("air")) {
+            lacking("item", legacyPath);
+            return null;
+        }
         return item(fieldOf(legacyPath));
     }
 

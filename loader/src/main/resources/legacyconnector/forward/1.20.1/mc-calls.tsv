@@ -3218,3 +3218,5 @@ net/minecraft/world/level/storage/loot/ValidationContext	getProblems	()Lcom/goog
 # NBT reading takes an accounter since 1.20.2 (the old form read without a limit); display slots are an enum since 1.20.2
 net/minecraft/nbt/NbtIo	parse	(Ljava/io/DataInput;Lnet/minecraft/nbt/StreamTagVisitor;)V	=args	0,1,net/minecraft/nbt/NbtAccounter.unlimitedHeap@	(Ljava/io/DataInput;Lnet/minecraft/nbt/StreamTagVisitor;Lnet/minecraft/nbt/NbtAccounter;)V
 net/minecraft/world/scores/Scoreboard	getDisplaySlotNames	()[Ljava/lang/String;	MiscCompat	displaySlotNames	-
+net/minecraft/world/entity/ai/behavior/AnimalPanic	<init>	(FLjava/util/function/Predicate;)V	MiscCompat	animalPanic	(FLjava/util/function/Predicate;)Lnet/minecraft/world/entity/ai/behavior/AnimalPanic;
+net/minecraft/world/level/LevelAccessor	noCollision	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Z	MiscCompat	noCollision	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Z

@@ -26,7 +26,7 @@ public class Display {
 
     /** The window is there already, with the pixels the game chose. (LWJGL 2 refused to make a second one; a mod asks where the game made its first.) */
     public static void create(PixelFormat pixelFormat) throws legacyconnector.v1_12_2.org.lwjgl.LWJGLException {
-        create(pixelFormat, null);
+        create(pixelFormat, (Drawable) null);
     }
 
     public static void create(PixelFormat pixelFormat, Drawable sharedDrawable) throws legacyconnector.v1_12_2.org.lwjgl.LWJGLException {
@@ -73,6 +73,15 @@ public class Display {
         if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) apply.run();
         else Minecraft.getInstance().execute(apply);
         return pixels.size();
+    }
+
+    /** The window has the version and profile the game asked for. */
+    public static void create(PixelFormat pixelFormat, ContextAttribs attribs) throws legacyconnector.v1_12_2.org.lwjgl.LWJGLException {
+        create(pixelFormat, null, attribs);
+    }
+
+    public static void create(PixelFormat pixelFormat, Drawable sharedDrawable, ContextAttribs attribs) throws legacyconnector.v1_12_2.org.lwjgl.LWJGLException {
+        if (pixelFormat == null) throw new NullPointerException("pixel_format cannot be null");
     }
 
     public static void destroy() {

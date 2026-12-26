@@ -13,6 +13,9 @@ public abstract class FluidRegistry {
     private static final Map<String, String> OWNERS = new HashMap<>();
     private static boolean universalBucket;
     private static final java.util.Set<Fluid> BUCKET_FLUIDS = new java.util.LinkedHashSet<>();
+    /** Their names, which is what Forge kept here (Fluid Cows walks it by reflection for the fluids that have a bucket). */
+    @SuppressWarnings("unused")
+    static java.util.Set<String> bucketFluids = new java.util.LinkedHashSet<>();
     // Keep the snapshot stable for callers while avoiding a full copy for every membership check.
     private static java.util.Set<Fluid> bucketSnapshot = java.util.Set.of();
 
@@ -231,7 +234,10 @@ public abstract class FluidRegistry {
         if (fluid == null) return false;
         if (!isFluidRegistered(fluid.getName())) registerFluid(fluid);
         boolean added = BUCKET_FLUIDS.add(fluid);
-        if (added) bucketSnapshot = null;
+        if (added) {
+            bucketSnapshot = null;
+            bucketFluids.add(fluid.getName());
+        }
         return added;
     }
 

@@ -25,13 +25,13 @@ import java.util.zip.ZipFile;
  */
 public final class NativeLibraries1201 {
     /** A library with a native 1.21.1 build. */
-    public record Library(String modId, String name, String url, boolean preferSideBySide, boolean nativeOnly, String state) {
+    public record Library(String modId, String name, String url, boolean preferSideBySide, boolean nativeOnly, String state, boolean otherApi) {
         public Library(String modId, String name, String url, boolean preferSideBySide, boolean nativeOnly) {
-            this(modId, name, url, preferSideBySide, nativeOnly, "");
+            this(modId, name, url, preferSideBySide, nativeOnly, "", false);
         }
 
         public Library(String modId, String name, String url, boolean preferSideBySide) {
-            this(modId, name, url, preferSideBySide, false, "");
+            this(modId, name, url, preferSideBySide, false, "", false);
         }
     }
 
@@ -57,7 +57,7 @@ public final class NativeLibraries1201 {
                         if (a.length >= 3) {
                             Set<String> flags = flags(a.length >= 4 ? a[3] : "");
                             m.put(a[0], new Library(a[0], a[1], a[2], flags.contains("sidebyside"), flags.contains("nativeonly"),
-                                    flags.contains("codeonly") ? "codeonly" : flags.contains("stateful") ? "stateful" : ""));
+                                    flags.contains("codeonly") ? "codeonly" : flags.contains("stateful") ? "stateful" : "", flags.contains("otherapi")));
                         }
                     }
                 }
@@ -69,7 +69,7 @@ public final class NativeLibraries1201 {
         return t;
     }
 
-    /** The flags of the 4th column of libraries.tsv: comma or space separated, lower case ({@code sideBySide}, {@code nativeOnly}, {@code codeOnly} / {@code stateful}: override of {@link LibraryState1201}). */
+    /** The flags of the 4th column of libraries.tsv: comma or space separated, lower case ({@code sideBySide}, {@code nativeOnly}, {@code codeOnly} / {@code stateful}: override of {@link LibraryState1201}, {@code otherApi}: the 1.21.1 build cannot stand in for the 1.20.1 one). */
     static Set<String> flags(String column) {
         Set<String> out = new java.util.HashSet<>();
         for (String f : column.split("[,\\s]+")) if (!f.isBlank()) out.add(f.toLowerCase(Locale.ROOT));
@@ -157,14 +157,18 @@ public final class NativeLibraries1201 {
                 Library lib = table().get(id);
                 boolean required = d.getValue();
                 if (modernIds.contains(id)) {
-                    if (lib != null) sb.append("  note: library ").append(lib.name()).append(" is the installed NeoForge 1.21.1 build; this mod's calls into it are bridged to it\n");
+                    if (lib != null) sb.append("  note: library ").append(lib.name()).append(lib.otherApi()
+                            ? " is installed as its NeoForge 1.21.1 build, whose classes are not the ones this mod was built for: use the library's 1.20.1 build instead\n"
+                            : " is the installed NeoForge 1.21.1 build; this mod's calls into it are bridged to it\n");
                 } else if (refused.contains(id)) {
                     sb.append("  note: ").append(required ? "NEEDS " : "optional ").append(lib == null ? id : lib.name()).append(", whose 1.20.1 copy cannot run translated: install the NeoForge 1.21.1 build")
                             .append(lib == null ? "" : " (" + lib.url() + ")").append('\n');
                 } else if (legacyIds.contains(id)) {
-                    if (lib != null) sb.append("  note: library ").append(lib.name()).append(" runs as its translated 1.20.1 copy; the NeoForge 1.21.1 build (").append(lib.url()).append(") is preferred when installed\n");
+                    if (lib != null && lib.otherApi()) {
+                        sb.append("  note: library ").append(lib.name()).append(" runs as its translated 1.20.1 copy, the one this mod needs (its NeoForge 1.21.1 build has other classes)\n");
+                    } else if (lib != null) sb.append("  note: library ").append(lib.name()).append(" runs as its translated 1.20.1 copy; the NeoForge 1.21.1 build (").append(lib.url()).append(") is preferred when installed\n");
                 } else if (required) {
-                    sb.append("  note: MISSING dependency ").append(lib == null ? id : lib.name()).append(": install ").append(lib == null ? "the NeoForge 1.21.1 build (or the 1.20.1 jar) of mod id '" + id + "'" : "the NeoForge 1.21.1 build (" + lib.url() + ")").append('\n');
+                    sb.append("  note: MISSING dependency ").append(lib == null ? id : lib.name()).append(": install ").append(lib != null && lib.otherApi() ? "its 1.20.1 jar" : lib == null ? "the NeoForge 1.21.1 build (or the 1.20.1 jar) of mod id '" + id + "'" : "the NeoForge 1.21.1 build (" + lib.url() + ")").append('\n');
                 }
             }
             if (sb.length() > 0) out.put(j, sb.toString());
@@ -325,7 +329,7 @@ public final class NativeLibraries1201 {
             for (String dep : requiredDependencies(j)) {
                 Library lib = table().get(dep);
                 if (lib == null || modernIds.contains(dep) || modernIds.contains(LibraryBridges.alias(dep)) || legacyIds.contains(dep) || !reported.add(j.fileName() + ":" + dep)) continue;
-                out.add(j.fileName() + " needs " + lib.name() + ", which is not in the mods folder: install the NeoForge 1.21.1 build (" + lib.url() + ")");
+                out.add(j.fileName() + " needs " + lib.name() + ", which is not in the mods folder: " + (lib.otherApi() ? "install its 1.20.1 jar" : "install the NeoForge 1.21.1 build (" + lib.url() + ")"));
             }
         }
         return out;

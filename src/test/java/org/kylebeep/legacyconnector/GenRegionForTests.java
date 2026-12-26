@@ -22,6 +22,8 @@ public class GenRegionForTests extends WorldGenRegion {
     public Map<BlockPos, BlockState> blocks;
     /** {@code x y z block delay}, in the order they were asked for. */
     public List<String> ticks;
+    /** The entities spawned into it. */
+    public List<net.minecraft.world.entity.Entity> entities;
     private Map<ChunkPos, Chunk> chunks;
     private ServerLevel level;
 
@@ -67,6 +69,7 @@ public class GenRegionForTests extends WorldGenRegion {
         var region = Allocated.of(GenRegionForTests.class);
         region.blocks = new HashMap<>();
         region.ticks = new ArrayList<>();
+        region.entities = new ArrayList<>();
         region.chunks = new HashMap<>();
         // what the features step may read: the terrain of the chunks beside the center
         var dependencies = new net.minecraft.world.level.chunk.status.ChunkDependencies(com.google.common.collect.ImmutableList.of(ChunkStatus.CARVERS, ChunkStatus.CARVERS));
@@ -100,6 +103,7 @@ public class GenRegionForTests extends WorldGenRegion {
         return region;
     }
 
+    @Override public boolean addFreshEntity(net.minecraft.world.entity.Entity entity) { return entities.add(entity); }
     @Override public ChunkPos getCenter() { return new ChunkPos(0, 0); }
     @Override public boolean hasChunk(int x, int z) { return true; }
     @Override public ServerLevel getLevel() { return level; }

@@ -63,10 +63,19 @@ public final class Audit1201 {
         TranslationAudit.Result r = new TranslationAudit.Result();
         Mc1201Tables t = Mc1201Tables.forSource(source);
         if (translated != null) scanTranslated(translated, live, r);
-        if (original != null) scanOriginal(original, t, SrgMojangTable.loadChain(source), ForwardStage.A1_1165.source().equals(source) ? Mcp1165Names.get() : null,
+        if (original != null) scanOriginal(original, t, SrgMojangTable.loadChain(source), srgIds(source),
                 translated != null ? declaredMethods(translated) : Map.of(), r);
         if (allow != null) allow.apply(r);
         return r;
+    }
+
+    /** The source version's SRG ids, for the jars whose members are {@code func_} names (up to 1.16.5); null for the {@code m_} ones. */
+    private static Mcp1165Names srgIds(String source) {
+        return switch (source) {
+            case "1.16.5" -> Mcp1165Names.get();
+            case "1.13.2", "1.14.4", "1.15.2" -> Mcp1165Names.get(source);
+            default -> null;
+        };
     }
 
     /** The original-jar scan of a 1.16.5 jar with the given 1.16 name table (tests: the generated table is not on their class path). */
@@ -120,6 +129,9 @@ public final class Audit1201 {
     private static void scanOriginal(Path jar, Mc1201Tables t, Map<String, String> srg, Mcp1165Names mcp, Map<String, Set<String>> translated,
             TranslationAudit.Result r) throws IOException {
         Map<String, ClassNode> own = new HashMap<>();
+        // up to 1.16.5: the class as written beside the same class under the source version's Mojang names, which the tables are keyed by
+        Map<String, ClassNode> written = new HashMap<>();
+        boolean funcNames = mcp != null && mcp.available();
         try (ZipFile zip = new ZipFile(jar.toFile())) {
             for (var en = zip.entries(); en.hasMoreElements();) {
                 ZipEntry e = en.nextElement();
@@ -129,9 +141,10 @@ public final class Audit1201 {
                     b = in.readAllBytes();
                 }
                 try {
-                    ClassNode n = new ClassNode();
-                    new ClassReader(b).accept(n, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-                    own.put(n.name, n);
+                    ClassNode n = read(b);
+                    ClassNode named = funcNames ? read(mcp.renameClass(b)) : n;
+                    own.put(named.name, named);
+                    written.put(named.name, n);
                 } catch (RuntimeException ignored) {
                     // a class ASM cannot read: not audited
                 }
@@ -142,14 +155,19 @@ public final class Audit1201 {
             r.classes++;
             if ((c.access & Opcodes.ACC_INTERFACE) != 0 && c.methods.isEmpty()) continue;
             if (isMixin(c)) continue;   // a mixin's m_ methods are @Shadow / @Overwrite / handler declarations, not overrides
-            for (MethodNode m : c.methods) {
+            ClassNode original = written.get(c.name);
+            for (int i = 0; i < c.methods.size(); i++) {
+                MethodNode m = c.methods.get(i);
                 if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0) continue;
-                if (!SRG_METHOD.matcher(m.name).matches()) continue;
-                String moj = srg.get(m.name);
+                String name = original.methods.get(i).name;
+                String moj;
+                if (SRG_METHOD.matcher(name).matches()) moj = srg.get(name);
+                else if (funcNames && Mcp1165Names.SRG_ID.matcher(name).matches() && !m.name.equals(name)) moj = m.name;
+                else continue;
                 if (moj == null) continue;
                 checkOverride(c, m, moj, own, h, t, translated.getOrDefault(c.name, Set.of()), r);
             }
-            for (MethodNode m : c.methods) {
+            for (MethodNode m : original.methods) {
                 if (m.instructions == null) continue;
                 for (AbstractInsnNode in = m.instructions.getFirst(); in != null; in = in.getNext()) {
                     if (!(in instanceof LdcInsnNode l) || !(l.cst instanceof String s)) continue;
@@ -158,6 +176,12 @@ public final class Audit1201 {
                 }
             }
         }
+    }
+
+    private static ClassNode read(byte[] b) {
+        ClassNode n = new ClassNode();
+        new ClassReader(b).accept(n, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        return n;
     }
 
     private static boolean isMixin(ClassNode c) {

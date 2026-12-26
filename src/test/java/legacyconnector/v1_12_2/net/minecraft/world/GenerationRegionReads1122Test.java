@@ -73,6 +73,20 @@ class GenerationRegionReads1122Test {
         assertTrue(chest.getStackInSlot(0).isEmpty());
     }
 
+    /** An entity whose chunk never finished waits for a join that does not come: with its entry the closed level and the region stayed in memory. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void nothingWaitsForItsChunkOnceTheServerStopped() throws Exception {
+        var field = World.class.getDeclaredField("PENDING");
+        field.setAccessible(true);
+        var pending = (java.util.Map<java.util.UUID, Object>) field.get(null);
+        var type = Class.forName(World.class.getName() + "$Pending").getDeclaredConstructors()[0];
+        type.setAccessible(true);
+        pending.put(new java.util.UUID(7, 7), type.newInstance(null, null, null, 0L));
+        org.kylebeep.legacyconnector.core.WorldStateReset.serverStopped();
+        assertTrue(pending.isEmpty());
+    }
+
     /** The End's void, as 1.12 showed it to a generator: no ground under y=0, and no surface (#307: structures were built at y=0 there). */
     @Test
     void aGeneratorSeesNoGroundInAVoidColumn() {
