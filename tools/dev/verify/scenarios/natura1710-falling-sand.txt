@@ -1,0 +1,14 @@
+# #788: a falling block of a 1.7.10 mod (Natura's heat scorched sand, a BlockFalling) leaves its place on its entity's first tick (core/FallingStart), falls and
+# is one block again where it lands.
+#   tools/dev/verify-client.sh natura1710-falling-sand
+mods: 1.7.10 natura-1.7.10-2.2.0.1
+mods: 1.7.10 Mantle-1.7.10-0.3.2b.jar
+cmd /gamemode creative @s
+cmd /time set day
+cmd /tp @s 0 -58 0 0 0
+wait 20
+cmd /setblock 0 -40 8 natura:heatsand
+expect within 20 ^one 1 at -60 left 0 entities 0$ :: (function(){var R=Java.type("net.minecraft.core.registries.BuiltInRegistries"),B=Java.type("net.minecraft.core.BlockPos"),l=server.overworld(),left=0,e=0;function col(x){var n=0,low="none";for(var y=-60;y<=-38;y++)if((""+R.BLOCK.getKey(l.getBlockState(new B(x,y,8)).getBlock()))=="natura:heatsand"){if(n==0)low=y;n++;if(y>-57)left++;}return n+" at "+low;}var a=col(0),it=l.getAllEntities().iterator();while(it.hasNext())if((""+R.ENTITY_TYPE.getKey(it.next().getType()))=="minecraft:falling_block")e++;return "one "+a+" left "+left+" entities "+e;})()
+shot natura1710-falling-sand
+logabsent Exception ticking
+logabsent NoSuchMethodError
