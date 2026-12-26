@@ -339,7 +339,7 @@ public final class BiomeVariants {
     /** Whether places of {@code source} are asked for a variant: a copy of its climate table does not have them. */
     public static boolean placesIn(net.minecraft.world.level.biome.BiomeSource source) {
         Placement p = placement;
-        if (p != null) for (MultiNoiseBiomeSource s : p.sources) if (s == source) return true;
+        if (p != null && contains(p.sources, source)) return true;
         return false;
     }
 
