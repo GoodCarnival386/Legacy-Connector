@@ -412,7 +412,7 @@ def fresh(folder, jars, level_type, seed):
     os.makedirs(os.path.join(folder, "mods"))
     for mod in jars:
         shutil.copy2(mod, os.path.join(folder, "mods"))
-    if plan["mc"] == "1.7.2":
+    if os.path.basename(folder).startswith("1.7.2-"):
         shutil.copy2(download(JAVA_FIXER, os.path.join(CACHE, "legacyjavafixer-1.0.jar"), fetch(JAVA_FIXER + ".sha1").decode().strip()),
                      os.path.join(folder, "mods"))
     with open(os.path.join(folder, "eula.txt"), "w") as f:
