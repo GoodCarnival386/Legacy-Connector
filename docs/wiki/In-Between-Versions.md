@@ -39,8 +39,15 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.14.2 | 1.14.4 | 17 of 32 | 30 of 43 | behind 1.14.4: some names were changed in 1.14.4 |
 | | 1.14, 1.14.1 | 1.14.4 | too few mods to tell | 30 of 43 | taken |
 | **1.13** | 1.13, 1.13.1 | 1.13.2 | 0 of 4 | 23 of 41 | does not work yet; 1.13.2 itself still misses a lot |
-| **1.8 to 1.11** | all others | 1.8.9, 1.9.4, 1.10.2, 1.11.2 | not measured yet | | taken |
-| **1.7** | 1.7.3 to 1.7.9 | 1.7.10 | not measured yet | | taken |
+| **1.11.x** | 1.11 | 1.11.2 | 29 of 30 | 49 of 54 | works like 1.11.2 |
+| | 1.11.1 | 1.11.2 | 3 of 3 | 49 of 54 | works like 1.11.2 |
+| **1.10.x** | 1.10 | 1.10.2 | 26 of 26 | 48 of 54 | works like 1.10.2 |
+| | 1.10.1 | 1.10.2 | 3 of 3 | 48 of 54 | works like 1.10.2 |
+| **1.9.x** | 1.9 | 1.9.4 | 54 of 57 | 48 of 49 | works like 1.9.4 |
+| | 1.9.1 to 1.9.3 | 1.9.4 | hardly any mods exist | 48 of 49 | taken |
+| **1.8** | 1.8 to 1.8.8 | 1.8.9 | not measured yet | | taken |
+| **1.7.x** | 1.7.2 | 1.7.10 | 39 of 40 | 50 of 51 | works like 1.7.10 |
+| | 1.7.3 to 1.7.9 | 1.7.10 | no mods made only for these exist | 50 of 51 | such a mod would be read as 1.7.10 |
 | **1.6** | 1.6.1, 1.6.2 | 1.6.4, with a name table of their own | not measured yet | | taken |
 | | 1.6.3 | 1.6.4 | not measured yet | | name table in work |
 | **1.5** | 1.5.1 | 1.5.2, with a name table of its own | not measured yet | | taken; some small mods are still mistaken for 1.4.7, fix in work |
