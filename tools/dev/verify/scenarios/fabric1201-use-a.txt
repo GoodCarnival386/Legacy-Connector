@@ -59,7 +59,7 @@ button 1
 wait 20
 cmd /item replace entity @s hotbar.0 with minecraft:air
 wait 10
-js (function(){var s=mc.getSingleplayerServer();var r='';s.executeBlocking(function(){var it=s.overworld().getAllEntities().iterator();while(it.hasNext()){var e=it.next();if(''+e.getType()=='entity.umu_little_maid.little_maid'){r='tame '+e.isTame()+' owner '+e.getOwnerUUID()+' main hand '+e.getMainHandItem()+' player '+s.getPlayerList().getPlayers().get(0).getUUID();}}});return r;})()
+js (function(){var s=mc.getSingleplayerServer();var r='';s.executeBlocking(function(){var it=s.overworld().getAllEntities().iterator();while(it.hasNext()){var e=it.next();if(''+e.getType()=='entity.umu_little_maid.little_maid'){r='tamed '+e.isTamed()+' owner '+e.getOwner()+' main hand '+e.getMainHandItem()+' player '+s.getPlayerList().getPlayers().get(0).getUUID();}}});return r;})()
 js (function(){var K=Java.type('net.minecraft.client.KeyMapping');mc.executeBlocking(function(){K.set(mc.options.keyShift.getKey(),true);});return 'sneaking';})()
 wait 10
 button 1

@@ -72,7 +72,7 @@ slot 0
 wait 10
 cmd /summon item ~ ~ ~ {Item:{id:"minecraft:cobblestone",count:5},PickupDelay:0s}
 wait 60
-expect count:6.*cobblestone|cobblestone.*count:6|6 minecraft:cobblestone :: ''+mc.player.getInventory().items.stream().filter(function(x){return !x.isEmpty();}).map(function(x){return ''+x+' '+x.getComponentsPatch();}).toList()
+expect 6 minecraft:cobblestone|[Cc]ount:6 :: (function(){var DC=Java.type('net.minecraft.core.component.DataComponents');var r=[];var a=mc.player.getInventory().items;for(var i=0;i<a.size();i++){var x=a.get(i);if(x.isEmpty())continue;var c=x.get(DC.CONTAINER);r.push(''+x+' container='+(c==null?'none':c.nonEmptyStream().toList())+' be='+x.get(DC.BLOCK_ENTITY_DATA)+' custom='+x.get(DC.CUSTOM_DATA));}return r.join('; ');})()
 inv
 wait 20
 shot fabric1182-use-b-shulker
