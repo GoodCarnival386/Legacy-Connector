@@ -1236,7 +1236,13 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean isToolEffective(String type, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        // Forge: redstone ore and obsidian have their own harvest rules, a pickaxe is not "effective" on them
+        if (mcc$vanilla != null && !mcc$pickaxeCounts(type, mcc$vanilla.name)) return false;
         return type != null && type.equals(getHarvestTool(state));
+    }
+
+    static boolean mcc$pickaxeCounts(String type, String vanillaName) {
+        return !("pickaxe".equals(type) && ("obsidian".equals(vanillaName) || "redstone_ore".equals(vanillaName) || "lit_redstone_ore".equals(vanillaName)));
     }
 
     public float getEnchantPowerBonus(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
