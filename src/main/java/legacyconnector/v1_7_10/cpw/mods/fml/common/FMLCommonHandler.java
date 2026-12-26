@@ -188,8 +188,10 @@ public class FMLCommonHandler {
         bus().post(new legacyconnector.v1_7_10.cpw.mods.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent(player, from, to));
     }
 
+    /** The language the player chose, in 1.7.10's spelling ({@code de_DE}); a server has none and answers {@code en_US}. */
     public String getCurrentLanguage() {
-        return "en_US";
+        if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return "en_US";
+        return new legacyconnector.v1_7_10.net.minecraft.client.resources.LanguageManager().getCurrentLanguage().getLanguageCode();
     }
 
     /** FML builds the title screen's branding lines in here: {@link #getBrandings} computes them on demand, so there is nothing to cache. */

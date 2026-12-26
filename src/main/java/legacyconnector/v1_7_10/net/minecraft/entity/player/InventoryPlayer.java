@@ -150,7 +150,13 @@ public class InventoryPlayer implements IInventory {
         mcc$inv.dropAll();
     }
 
+    /** A tick of what the player carries: the main slots' stacks, then the armour's. The game's own tick does this too; a mod calls it for one more. */
     public void decrementAnimations() {
+        if (player == null) return;
+        var world = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(player);
+        ItemStack[] main = mcc$get$mainInventory(this);
+        for (int i = 0; i < main.length; i++) if (main[i] != null) main[i].updateAnimation(world, player, i, mcc$get$currentItem(this) == i);
+        for (ItemStack worn : mcc$get$armorInventory(this)) if (worn != null) worn.getItem().onArmorTick(world, player, worn);
     }
 
     public void changeCurrentItem(int direction) {

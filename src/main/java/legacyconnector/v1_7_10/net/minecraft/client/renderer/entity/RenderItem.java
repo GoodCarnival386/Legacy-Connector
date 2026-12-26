@@ -65,8 +65,9 @@ public class RenderItem extends Render {
         return legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getTextureManager().getResourceLocation(item.getEntityItem().getItemSpriteNumber());
     }
 
+    /** Draws the item alone: 1.7.10 left an enchanted item's shimmer to {@link #renderItemAndEffectIntoGUI}. */
     public void renderItemIntoGUI(FontRenderer font, TextureManager tm, ItemStack stack, int x, int y) {
-        raised(() -> drawInGui(stack, x, y, renderWithColor, zLevel));
+        renderItemIntoGUI(font, tm, stack, x, y, false);
     }
 
     /** A GUI drew its slot items at {@code zLevel} 100; anything it raised above that (the stack on the mouse: 200) goes in front of them. */
@@ -91,15 +92,24 @@ public class RenderItem extends Render {
      * left by earlier text does not tint it (Tinkers' manual drew its recipe items black after its black captions).
      */
     public static void drawInGui(ItemStack stack, int x, int y, boolean inColor) {
-        drawInGui(stack, x, y, inColor, 0.0F);
+        drawInGui(stack, x, y, inColor, 0.0F, true);
     }
 
-    private static void drawInGui(ItemStack stack, int x, int y, boolean inColor, float depth) {
+    /** The stack as it is drawn, without the enchanted shimmer when that was not asked for. */
+    private static net.minecraft.world.item.ItemStack mcc$shown(ItemStack stack, boolean effect) {
+        var shown = stack.mcc$displayStack();
+        if (effect || !shown.hasFoil()) return shown;
+        var plain = shown.copy();
+        plain.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false);
+        return plain;
+    }
+
+    private static void drawInGui(ItemStack stack, int x, int y, boolean inColor, float depth, boolean effect) {
         if (stack == null) return;
         if (inColor) RenderContext.color(1.0F, 1.0F, 1.0F, 1.0F);
         var gui = RenderContext.gui();
         if (gui != null && mcc$isItemless(stack)) mcc$drawFlat(gui, stack, x, y);
-        else if (gui != null) gui.renderItem(stack.mcc$displayStack(), x, y);
+        else if (gui != null) gui.renderItem(mcc$shown(stack, effect), x, y);
         else drawGuiIconInWorld(stack, x, y, depth);
     }
 
@@ -166,17 +176,23 @@ public class RenderItem extends Render {
     }
 
     public void renderItemAndEffectIntoGUI(FontRenderer font, TextureManager tm, ItemStack stack, int x, int y) {
-        renderItemIntoGUI(font, tm, stack, x, y);
+        renderItemIntoGUI(font, tm, stack, x, y, true);
     }
 
     public void renderItemOverlayIntoGUI(FontRenderer font, TextureManager tm, ItemStack stack, int x, int y) {
         var gui = RenderContext.gui();
-        if (gui != null && stack != null) raised(() -> gui.renderItemDecorations(Minecraft.getInstance().font, stack.mcc$modern(), x, y));
+        if (gui != null && stack != null) raised(() -> gui.renderItemDecorations(mcc$font(font), stack.mcc$modern(), x, y));
     }
 
     public void renderItemOverlayIntoGUI(FontRenderer font, TextureManager tm, ItemStack stack, int x, int y, String text) {
         var gui = RenderContext.gui();
-        if (gui != null && stack != null) raised(() -> gui.renderItemDecorations(Minecraft.getInstance().font, stack.mcc$modern(), x, y, text));
+        if (gui != null && stack != null) raised(() -> gui.renderItemDecorations(mcc$font(font), stack.mcc$modern(), x, y, text));
+    }
+
+    /** The font that writes the count: a mod's own, or the game's. */
+    private static net.minecraft.client.gui.Font mcc$font(FontRenderer font) {
+        var own = org.kylebeep.legacyconnector.v1_7_10.client.LegacyFont1710.of(font);
+        return own != null ? own : Minecraft.getInstance().font;
     }
 
     /** Forge hooks that custom renderers override. */
@@ -237,6 +253,6 @@ public class RenderItem extends Render {
     }
 
     public void renderItemIntoGUI(FontRenderer font, TextureManager tm, ItemStack stack, int x, int y, boolean renderEffect) {
-        renderItemIntoGUI(font, tm, stack, x, y);
+        raised(() -> drawInGui(stack, x, y, renderWithColor, zLevel, renderEffect));
     }
 }

@@ -37,6 +37,11 @@ public class GuiChat extends GuiScreen implements GuiYesNoCallback {
     }
 
     @Override
+    public void onGuiClosed() {
+        mc.ingameGUI.getChatGUI().resetScroll();
+    }
+
+    @Override
     public void updateScreen() {
         if (inputField != null) inputField.updateCursorCounter();
     }

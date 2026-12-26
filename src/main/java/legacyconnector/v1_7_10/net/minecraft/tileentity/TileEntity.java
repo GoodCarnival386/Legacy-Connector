@@ -203,11 +203,11 @@ public class TileEntity {
 
     /**
      * Forge 1.7.10: whether the tile entity is recreated when its block or metadata is replaced (Chunk.setBlock). True by default
-     * there; mods override it to keep their tile entity across metadata changes (a furnace's facing). Thaumcraft relies on the
+     * there for a mod's class, and for one of the game's only when the block is another one; mods override it to keep their tile entity across metadata changes (a furnace's facing). Thaumcraft relies on the
      * default when a table becomes a research table.
      */
     public boolean shouldRefresh(Block oldBlock, Block newBlock, int oldMeta, int newMeta, World world, int x, int y, int z) {
-        return true;
+        return oldBlock != newBlock || !getClass().getName().startsWith("legacyconnector.v1_7_10.net.minecraft.tileentity");
     }
 
     public boolean shouldRenderInPass(int pass) {

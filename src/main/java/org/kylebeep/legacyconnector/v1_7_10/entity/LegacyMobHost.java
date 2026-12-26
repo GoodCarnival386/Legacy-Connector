@@ -337,7 +337,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         }
     }
 
-    /** The mob's own AI ran this helper in the AI step just over (1.7.10: 2 look, 4 jump). */
+    /** The mob's own AI ran this helper in the AI step just over (1.7.10: 1 move, 2 look, 4 jump). */
     private boolean helperDone(int which) {
         return legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving l && l.mcc$helperDone(which);
     }
@@ -359,6 +359,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
         @Override
         public void tick() {
+            if (host.helperDone(1)) return;
             if (operation != Operation.WAIT) host.legacyDrivesForward = false;
             boolean keep = host.legacyDrivesForward;
             float zza = host.zza;

@@ -1885,6 +1885,7 @@ public class World implements IBlockAccess {
     }
 
     public boolean checkChunksExist(int x1, int y1, int z1, int x2, int y2, int z2) {
+        if (y2 < mcc$buildBottom() || y1 >= lvl().getMaxBuildHeight()) return false; // wholly above or below the world
         if (lvl() instanceof ServerLevel sl) {
             for (int cx = Math.min(x1, x2) >> 4; cx <= Math.max(x1, x2) >> 4; cx++) {
                 for (int cz = Math.min(z1, z2) >> 4; cz <= Math.max(z1, z2) >> 4; cz++) if (!mcc$chunkReady(sl, cx, cz)) return false;
@@ -2246,6 +2247,10 @@ public class World implements IBlockAccess {
     // ------------------------------------------------------------------ updates and redstone
 
     public void markBlockForUpdate(int x, int y, int z) {
+        mcc$updateBlock(x, y, z, false);
+    }
+
+    private void mcc$updateBlock(int x, int y, int z, boolean drawOnly) {
         Level level = mcc$liveLevel();
         if (level == null) return;
         // Client: the same block state is no change to the renderer, so a tile entity whose client copy changed (a conduit's
@@ -2265,6 +2270,8 @@ public class World implements IBlockAccess {
         BlockPos p = pos(x, y, z);
         // 1.7.10 ignored positions outside the world; modern chunk holders throw (a tritium lamp marked one below the floor)
         if (level.isOutsideBuildHeight(p)) return;
+        if (drawOnly) mcc$tell(l -> l.markBlockForRenderUpdate(x, y, z));
+        else mcc$tell(l -> l.markBlockForUpdate(x, y, z));
         BlockState s = level.getBlockState(p);
         level.sendBlockUpdated(p, s, s, 3);
         // an unchanged state brings no light check to the client, where 1.7.10 re-checked the light of every updated block
@@ -2273,11 +2280,12 @@ public class World implements IBlockAccess {
     }
 
     public void markBlockForRenderUpdate(int x, int y, int z) {
-        markBlockForUpdate(x, y, z);
+        mcc$updateBlock(x, y, z, true);
     }
 
     public void markBlockRangeForRenderUpdate(int x1, int y1, int z1, int x2, int y2, int z2) {
         if (isRemote) legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderGlobal.mcc$dirty(x1 - 1, y1 - 1, z1 - 1, x2 + 1, y2 + 1, z2 + 1);
+        if (mcc$listenersThread()) mcc$tell(l -> l.markBlockRangeForRenderUpdate(x1, y1, z1, x2, y2, z2));
     }
 
     /** 1.4.7: marks the block's section for a render update, even when the world is not updating its blocks. */
@@ -3152,12 +3160,14 @@ public class World implements IBlockAccess {
     public void playSoundEffect(double x, double y, double z, String name, float volume, float pitch) {
         Level level = mcc$liveLevel();
         if (level != null && !level.isClientSide()) SoundBridge.play(level, null, x, y, z, name, volume, pitch);
+        mcc$tell(l -> l.playSound(name, x, y, z, volume, pitch));
     }
 
     public void playSoundAtEntity(Entity entity, String name, float volume, float pitch) {
         Level level = mcc$liveLevel();
         if (level != null && !level.isClientSide()) SoundBridge.play(level, null, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), name, volume, pitch,
                 entity.mcc$entity != null ? entity.mcc$entity.getSoundSource() : net.minecraft.sounds.SoundSource.NEUTRAL);
+        if (entity != null) mcc$tell(l -> l.playSound(name, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), volume, pitch));
     }
 
     /** Forge 1.6 hook: the client world returns the updater that plays a minecart's rolling sound, a server world null; the modern game plays that sound itself. */
@@ -3168,6 +3178,7 @@ public class World implements IBlockAccess {
     public void playSoundToNearExcept(EntityPlayer player, String name, float volume, float pitch) {
         Level level = mcc$liveLevel();
         if (level != null && !level.isClientSide()) SoundBridge.play(level, player.mcc$player(), player.mcc$x(), player.mcc$y(), player.mcc$z(), name, volume, pitch);
+        if (player != null) mcc$tell(l -> l.playSoundToNearExcept(player, name, player.mcc$x(), player.mcc$y(), player.mcc$z(), volume, pitch));
     }
 
     public void playSound(double x, double y, double z, String name, float volume, float pitch, boolean distanceDelay) {
@@ -3181,6 +3192,7 @@ public class World implements IBlockAccess {
     }
 
     public void playAuxSFXAtEntity(EntityPlayer player, int type, int x, int y, int z, int data) {
+        mcc$tell(l -> l.playAuxSFX(player, type, x, y, z, data));
         if (type == 1003 && playToggleSound(x, y, z)) return;
         int[] modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.toModern(lvl(), pos(x, y, z), type, data);
         if (modern == null) return;
@@ -3219,6 +3231,7 @@ public class World implements IBlockAccess {
         // renderers that spawn particles while they draw run a second time in Iris's shadow pass (client only: the flag is global)
         if (isRemote && org.kylebeep.legacyconnector.compat.IrisState.compatShadowPass()) return;
         SoundBridge.particle(lvl(), name, x, y, z, vx, vy, vz);
+        mcc$tell(l -> l.spawnParticle(name, x, y, z, vx, vy, vz));
     }
 
     public Explosion createExplosion(Entity entity, double x, double y, double z, float strength, boolean smoke) {
@@ -3284,9 +3297,54 @@ public class World implements IBlockAccess {
         return level != null && level.isDay();
     }
 
-    /** Registers a listener for world changes; the modern world reports changes to its own renderer, so the listener is only kept. */
+    /** Registers a listener for world changes: it hears what legacy code does through this world, and the entities that come and go. */
     public void addWorldAccess(IWorldAccess access) {
+        if (access == null) return;
+        mcc$anyListener = true;
         worldAccesses.add(access);
+    }
+
+    /** Whether any world was ever given a listener (the entity events are not looked at before that). */
+    public static volatile boolean mcc$anyListener;
+
+    /** How deep this thread is in telling listeners of something the world has done already. */
+    private static final ThreadLocal<int[]> MCC_TELLING = ThreadLocal.withInitial(() -> new int[1]);
+
+    /**
+     * Tells every listener. 1.7.10's renderer was one of them and drew the particle; here the world has drawn it already, so a listener
+     * that hands the call on to {@code RenderGlobal} must not draw it twice: that one asks {@link #mcc$telling}.
+     */
+    private void mcc$tell(java.util.function.Consumer<IWorldAccess> event) {
+        if (!mcc$hasListeners()) return;
+        int[] depth = MCC_TELLING.get();
+        depth[0]++;
+        try {
+            for (IWorldAccess access : worldAccesses) {
+                try {
+                    event.accept(access);
+                } catch (RuntimeException | LinkageError e) {
+                    org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 IWorldAccess", access, e);
+                }
+            }
+        } finally {
+            depth[0]--;
+        }
+    }
+
+    public boolean mcc$hasListeners() {
+        return worldAccesses != null && !worldAccesses.isEmpty();
+    }
+
+    /** Whether this thread is telling listeners of something a world has done already (see {@link #mcc$tell}). */
+    public static boolean mcc$telling() {
+        return MCC_TELLING.get()[0] > 0;
+    }
+
+    /** Whether listeners may be told of a drawing order from this thread, the one the world lives on: chunk meshing and generation workers mark blocks too, the listeners are not made for them. */
+    private boolean mcc$listenersThread() {
+        Level level = mcc$liveLevel();
+        if (level instanceof ServerLevel server) return server.getServer().isSameThread();
+        return level != null && level.isClientSide() && net.minecraft.client.Minecraft.getInstance().isSameThread();
     }
 
     public void removeWorldAccess(IWorldAccess access) {
@@ -3444,6 +3502,7 @@ public class World implements IBlockAccess {
         Level level = mcc$liveLevel();
         int modern = org.kylebeep.legacyconnector.v1_7_10.bridge.LevelEvents1710.broadcast(type);
         if (level != null && modern >= 0) level.globalLevelEvent(modern, pos(x, y, z), data);
+        mcc$tell(l -> l.broadcastSound(type, x, y, z, data));
     }
 
     /** The block changes legacy code recorded for an item use (Forge's snapshot list; the modern snapshots are separate). */
@@ -3796,13 +3855,7 @@ public class World implements IBlockAccess {
 
     /** Notifies the world listeners that static entities (paintings, item frames) changed. */
     public void func_147450_X() {
-        for (IWorldAccess access : worldAccesses) {
-            try {
-                access.onStaticEntitiesChanged();
-            } catch (RuntimeException | LinkageError e) {
-                // a listener that fails is skipped
-            }
-        }
+        mcc$tell(IWorldAccess::onStaticEntitiesChanged);
     }
 
     /** Sets the total world time ({@code func_82738_a}; the game time of the server level). */
@@ -4139,11 +4192,14 @@ public class World implements IBlockAccess {
         if (mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel server) server.updateSleepingPlayerList();
     }
 
+    /** An entity left the world: its listeners hear of it. */
     public void onEntityRemoved(Entity entity) {
+        mcc$tell(l -> l.onEntityDestroy(entity));
     }
 
-    /** An entity joined the world: 1.7.10 told its world listeners; the modern level tracks entities itself (see {@link IWorldAccess}). */
+    /** An entity joined the world: its listeners hear of it (the modern level tracks the entity itself). */
     public void onEntityAdded(Entity entity) {
+        mcc$tell(l -> l.onEntityCreate(entity));
     }
 
     /**
@@ -4359,10 +4415,12 @@ public class World implements IBlockAccess {
     public void destroyBlockInWorldPartially(int breakerId, int x, int y, int z, int progress) {
         Level level = mcc$liveLevel();
         if (level != null) level.destroyBlockProgress(breakerId, pos(x, y, z), progress);
+        mcc$tell(l -> l.destroyBlockPartially(breakerId, x, y, z, progress));
     }
 
     /** Plays the record of that song name at the position (null or empty stops it), as the client's RenderGlobal did. */
     public void playRecord(String name, int x, int y, int z) {
+        mcc$tell(l -> l.playRecord(name, x, y, z));
         if (name == null || name.isEmpty()) {
             if (isRemote) org.kylebeep.legacyconnector.v1_7_10.client.NamedRecords.play(null, x, y, z);
             playAuxSFX(1005, x, y, z, 0);

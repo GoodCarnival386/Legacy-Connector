@@ -681,8 +681,14 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         return b == null ? fallback : b;
     }
 
+    /** The mutated biome made of this one ({@code setBaseBiome}), the last registered when there are several, else null. */
     public static Biome getMutationForBiome(Biome biome) {
-        return null;
+        if (biome == null || biome.getRegistryName() == null) return null;
+        Biome found = null;
+        for (Biome b : REGISTRY) {
+            if (b.baseBiomeRegName != null && biome.getRegistryName().equals(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(b.baseBiomeRegName))) found = b;
+        }
+        return found;
     }
 
     // ------------------------------------------------------------------ flowers

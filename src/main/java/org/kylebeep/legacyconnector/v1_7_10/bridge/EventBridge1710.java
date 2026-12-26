@@ -695,6 +695,17 @@ public final class EventBridge1710 {
             if (!wants(forge(), EntityJoinWorldEvent.class)) return;
             if (forge().post(new EntityJoinWorldEvent(EntityBridge.wrap(e.getEntity()), World.mcc$wrap(e.getLevel())))) e.setCanceled(true);
         });
+        // World.onEntityAdded / onEntityRemoved told every IWorldAccess of the world
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (EntityJoinLevelEvent e) -> {
+            if (e.isCanceled() || !World.mcc$anyListener) return;
+            World world = World.mcc$wrap(e.getLevel());
+            if (world != null && world.mcc$hasListeners()) world.onEntityAdded(EntityBridge.wrap(e.getEntity()));
+        });
+        gameBus.addListener((net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent e) -> {
+            if (!World.mcc$anyListener) return;
+            World world = World.mcc$wrap(e.getLevel());
+            if (world != null && world.mcc$hasListeners()) world.onEntityRemoved(EntityBridge.wrap(e.getEntity()));
+        });
         // 1.7.10 posted LivingUpdateEvent first thing in EntityLivingBase.onUpdate. A player's update ran its own start before that
         // (noClip = isSpectator()...), so a handler's noClip or motion held for that tick's move: players get the event from
         // Player.tick's super.tick() call (PlayerLivingUpdateMixin), every other living entity before its tick.

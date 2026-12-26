@@ -2061,9 +2061,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return null;
     }
 
-    /** Forge: marks a bed block occupied or free (beds override it; nothing for other blocks). */
+    /** Forge: marks a bed block occupied or free, for a mod's bed that keeps vanilla's {@code BlockBed.OCCUPIED} (nothing for other blocks). */
     public void setBedOccupied(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, boolean occupied) {
+        if (!(world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w)) return;
+        var state = w.getBlockState(pos);
+        state = state.getBlock().getActualState(state, w, pos);
+        if (!state.getPropertyKeys().contains(BlockBed.OCCUPIED)) return;
+        w.setBlockState(pos, state.withProperty(BlockBed.OCCUPIED, occupied), 4);
     }
 
     /** Forge: the direction a bed's head points (its FACING, else north). */

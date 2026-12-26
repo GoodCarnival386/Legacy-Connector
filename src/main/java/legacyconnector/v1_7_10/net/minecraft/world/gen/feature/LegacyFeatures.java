@@ -40,15 +40,10 @@ final class LegacyFeatures {
         return soil != null && soil.canSustainPlant(world, x, y, z, ForgeDirection.UP, sapling());
     }
 
-    /** A tree grew on the block: its {@code onPlantGrow} (vanilla grass and farmland turn to dirt, as Forge's default did). */
+    /** A tree grew on the block: its {@code onPlantGrow}. */
     static void plantGrew(World world, int x, int y, int z, int sourceX, int sourceY, int sourceZ) {
         Block soil = world.getBlock(x, y, z);
-        if (soil == null) return;
-        if (soil == Blocks.grass || soil == Blocks.farmland) {
-            world.setBlock(x, y, z, Blocks.dirt, 0, 2);
-            return;
-        }
-        soil.onPlantGrow(world, x, y, z, sourceX, sourceY, sourceZ);
+        if (soil != null) soil.onPlantGrow(world, x, y, z, sourceX, sourceY, sourceZ);
     }
 
     static boolean airOrLeaves(World world, int x, int y, int z) {

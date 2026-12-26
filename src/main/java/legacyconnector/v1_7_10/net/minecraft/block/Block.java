@@ -485,7 +485,15 @@ public class Block {
         return this.lightValue;
     }
 
+    /**
+     * Forge: the light of the block at the position, which is asked when it is another one. The game asks a block about its own state only, often
+     * through a view that is no world (the light engine's threads), so only a world is read.
+     */
     public int getLightValue(IBlockAccess world, int x, int y, int z) {
+        if (world instanceof World w) {
+            Block there = w.getBlock(x, y, z);
+            if (there != null && there != this) return there.getLightValue(world, x, y, z);
+        }
         return getLightValue();
     }
 
@@ -727,6 +735,7 @@ public class Block {
         return legacyconnector.v1_7_10.net.minecraftforge.common.util.RotationHelper.getValidVanillaBlockRotations(this);
     }
 
+    /** Forge: dyes the block, true when it changed. Wool does ({@code BlockColored}); mods override it. */
     public boolean recolourBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, ForgeDirection side, int colour) {
         return false;
     }
@@ -1648,8 +1657,11 @@ public class Block {
         return canPlaceBlockOnSide(world, x, y, z, side); // 1.7.10: Block.canReplace delegates to canPlaceBlockOnSide
     }
 
-    /** Forge: called after a plant on this block grows. */
+    /** Forge: called after a plant (a tree) grew on this block: grass and farmland turn to dirt, a mod's soil overrides this. */
     public void onPlantGrow(World world, int x, int y, int z, int sourceX, int sourceY, int sourceZ) {
+        if (this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.grass || this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.farmland) {
+            world.setBlock(x, y, z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt, 0, 2);
+        }
     }
 
     public void addInformation(ItemStack stack, EntityPlayer player, List tooltip, boolean advanced) {

@@ -112,4 +112,112 @@ class Answers1710Test {
     void aFakePlayerMayUseNoCommand() throws ReflectiveOperationException {
         assertFalse(Allocated.of(FakePlayer.class).canCommandSenderUseCommand(0, "help"));
     }
+
+    @Test
+    void someCommandsAreEveryones() {
+        for (String name : new String[] {"tell", "help", "me"}) assertTrue(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand(name, true), name);
+        assertTrue(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("seed", false));
+        assertFalse(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("seed", true));
+        assertFalse(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("trigger", false), "1.8's");
+        assertFalse(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand(null, false));
+    }
+
+    /** 1.7.10's FML wrote over the flag before it read it. */
+    @Test
+    void theRegistrationOfAClassAboveIsFoundWhateverTheFlagSays() throws ReflectiveOperationException {
+        var registry = legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry.instance();
+        var table = legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry.mcc$get$entityClassRegistrations(registry);
+        var made = Allocated.of(legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry.EntityRegistration.class);
+        table.put(Hunter.class, made);
+        try {
+            class Young extends Hunter {
+                Young() {
+                    super();
+                }
+            }
+            org.junit.jupiter.api.Assertions.assertSame(made, registry.lookupModSpawn(Young.class, false));
+            org.junit.jupiter.api.Assertions.assertSame(made, registry.lookupModSpawn(Hunter.class, true));
+            org.junit.jupiter.api.Assertions.assertNull(registry.lookupModSpawn(EntityLiving.class, true));
+        } finally {
+            table.remove(Hunter.class);
+        }
+    }
+
+    @Test
+    void aWorldListenerHearsTheWorld() throws ReflectiveOperationException {
+        var world = Allocated.of(testmod1710.GridWorld1710.class);
+        Allocated.set(world, legacyconnector.v1_7_10.net.minecraft.world.World.class, "worldAccesses", new java.util.concurrent.CopyOnWriteArrayList<>());
+        var heard = new java.util.ArrayList<String>();
+        var listener = new legacyconnector.v1_7_10.net.minecraft.world.IWorldAccess() {
+            @Override
+            public void onEntityCreate(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+                heard.add("created");
+            }
+
+            @Override
+            public void onEntityDestroy(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+                heard.add("destroyed");
+                throw new IllegalStateException("a listener that fails");
+            }
+
+            @Override
+            public void onStaticEntitiesChanged() {
+                heard.add("still " + legacyconnector.v1_7_10.net.minecraft.world.World.mcc$telling());
+            }
+        };
+        world.addWorldAccess(listener);
+        world.onEntityAdded(null);
+        world.onEntityRemoved(null);
+        world.func_147450_X();
+        assertFalse(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$telling());
+        world.removeWorldAccess(listener);
+        world.onEntityAdded(null);
+        assertEquals(java.util.List.of("created", "destroyed", "still true"), heard);
+    }
+
+    @Test
+    void aTreeTurnsTheGrassUnderItToDirt() throws ReflectiveOperationException {
+        var world = Allocated.of(testmod1710.GridWorld1710.class).reset();
+        var grass = legacyconnector.v1_7_10.net.minecraft.init.Blocks.grass;
+        var stone = legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+        world.setBlock(0, 0, 0, grass);
+        world.setBlock(1, 0, 0, stone);
+        grass.onPlantGrow(world, 0, 0, 0, 0, 1, 0);
+        stone.onPlantGrow(world, 1, 0, 0, 1, 1, 0);
+        org.junit.jupiter.api.Assertions.assertSame(legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt, world.getBlock(0, 0, 0));
+        org.junit.jupiter.api.Assertions.assertSame(stone, world.getBlock(1, 0, 0));
+    }
+
+    public static class Kept extends legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity {}
+
+    /** Forge asked by class name whether the tile entity is the game's. */
+    @Test
+    void theGamesTileEntityOutlivesAChangeOfMetadata() throws ReflectiveOperationException {
+        var stone = legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+        var dirt = legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt;
+        var chest = Allocated.of(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.class);
+        assertFalse(chest.shouldRefresh(stone, stone, 0, 1, null, 0, 0, 0));
+        assertTrue(chest.shouldRefresh(stone, dirt, 0, 0, null, 0, 0, 0));
+        assertTrue(Allocated.of(Kept.class).shouldRefresh(stone, stone, 0, 1, null, 0, 0, 0));
+    }
+
+    public static class Reusable extends Item {
+        @Override
+        public boolean hasContainerItem(ItemStack stack) {
+            return stack != null;
+        }
+
+        @Override
+        public Item getContainerItem() {
+            return legacyconnector.v1_7_10.net.minecraft.init.Items.bucket;
+        }
+    }
+
+    /** The question with the stack decides, not the one without. */
+    @Test
+    void theStackSaysWhetherSomethingStaysInTheGrid() throws ReflectiveOperationException {
+        var item = Allocated.of(Reusable.class);
+        org.junit.jupiter.api.Assertions.assertNull(item.getContainerItem((ItemStack) null));
+        assertEquals(legacyconnector.v1_7_10.net.minecraft.init.Items.bucket, item.getContainerItem(new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.apple)).getItem());
+    }
 }

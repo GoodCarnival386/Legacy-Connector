@@ -98,4 +98,41 @@ class Answers1122Test {
     void aMobAfterItsTargetTakesADeeperDrop() throws ReflectiveOperationException {
         assertEquals(12, Allocated.of(Hunter.class).getMaxFallHeight()); // 20 - 6.6, less 4 on normal difficulty, and 3
     }
+
+    @Test
+    void someCommandsAreEveryones() {
+        for (String name : new String[] {"tell", "help", "me", "trigger"}) assertTrue(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand(name, true), name);
+        assertTrue(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("seed", false));
+        assertFalse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("seed", true));
+        assertFalse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("give", false));
+    }
+
+    /** Forge wrote type names in capitals, and gave a biome every type that counts its own among the narrower ones. */
+    @Test
+    void anOceanIsWaterInAnyCase() {
+        var water = legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type.WATER;
+        org.junit.jupiter.api.Assertions.assertSame(water, legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.Type.getType("water"));
+        var ocean = legacyconnector.v1_12_2.net.minecraft.init.Biomes.OCEAN;
+        assertTrue(legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.hasType(ocean, water));
+        assertFalse(legacyconnector.v1_12_2.net.minecraftforge.common.BiomeDictionary.hasType(legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS, water));
+    }
+
+    @Test
+    void anItemsPropertiesAreItsAnimationsParameters() throws ReflectiveOperationException {
+        var item = new legacyconnector.v1_12_2.net.minecraft.item.Item();
+        assertTrue(item.getAnimationParameters(null, null, null).isEmpty());
+        item.addPropertyOverride(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("test", "pull"), (stack, world, entity) -> 0.5F);
+        assertEquals(0.5F, item.getAnimationParameters(null, null, null).get("test:pull").apply(3.0F));
+    }
+
+    @Test
+    void aListOptionKeepsItsLimits() {
+        var config = new legacyconnector.v1_12_2.net.minecraftforge.common.config.Configuration();
+        var pattern = java.util.regex.Pattern.compile("[a-z]+");
+        var list = config.get("general", "names", new String[] {"a", "b"}, "", true, 2, pattern);
+        assertTrue(list.isListLengthFixed());
+        assertEquals(2, list.getMaxListLength());
+        org.junit.jupiter.api.Assertions.assertSame(pattern, list.getValidationPattern());
+        org.junit.jupiter.api.Assertions.assertSame(pattern, config.get("general", "name", "a", "", pattern).getValidationPattern());
+    }
 }
