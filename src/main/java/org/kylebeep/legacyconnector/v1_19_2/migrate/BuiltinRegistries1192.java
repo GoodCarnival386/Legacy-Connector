@@ -758,6 +758,9 @@ public final class BuiltinRegistries1192 {
         }
 
         private Holder.Reference<Object> registerLocked(ResourceKey<Object> id, Object value) {
+            // a biome built in code gets its id here too (Forge's RegistryEvent.Register<Biome> registers into this registry, not through
+            // BuiltinRegistries.register): its surface builder, depth, scale, category and vanilla structures were recorded on the object
+            org.kylebeep.legacyconnector.v1_16_5.world.BiomeTerrain1165.named(id.location(), value);
             if (value instanceof ConfiguredFeature<?, ?> feature && key.equals(Registries.CONFIGURED_FEATURE)) {
                 WorldgenData1192.configured(id.location().toString(), feature);
             } else if (value instanceof PlacedFeature feature && key.equals(Registries.PLACED_FEATURE)) {
