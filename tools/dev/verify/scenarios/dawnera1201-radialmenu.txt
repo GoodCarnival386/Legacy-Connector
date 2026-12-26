@@ -22,7 +22,11 @@ expect ^Main$ :: mc.screen==null?'none':mc.screen.getClass().getSimpleName()
 expect ^FONTS 1 1 width [1-9][0-9]* game [1-9][0-9]* differ true$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var T=Java.type('ru.xishnikus.thedawnera.client.render.TDEFonts'),r='FONTS',H=Java.type('org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyFonts1201'),M=Java.type('net.minecraft.client.gui.font.FontManager'),a=T.PIXELATED_FONT.getFont(),b=T.MINECRAFT_FONT.getFont(),RL=Java.type('net.minecraft.resources.ResourceLocation').parse('dawnera:x');r+=' '+H.providers(a.fonts.apply(RL)).size()+' '+H.providers(b.fonts.apply(RL)).size();return r+' width '+a.width('Movement')+' game '+mc.font.width('Movement')+' differ '+(a.width('Movement')!=mc.font.width('Movement'));}catch(e){return 'ERR '+e;}}})).get()
 wait 10
 shot menu
-expect ^CLICKED :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var w=mc.screen.children().get(0),x=w.getX(),y=w.getY();for(var d=0;d<360;d+=15){var s=mc.screen;s.mouseClicked(x+45*Math.cos(d*Math.PI/180),y+45*Math.sin(d*Math.PI/180),0);if(mc.screen!=s)return 'CLICKED '+d;}return 'NOTHING '+x+' '+y;}catch(e){return 'ERR '+e;}}})).get()
+mouse 320 245
+wait 10
+wait 10
+shot pointed
+click 320 245
 wait 40
 expect ^Child$ :: mc.screen==null?'none':mc.screen.getClass().getSimpleName()
 wait 10
