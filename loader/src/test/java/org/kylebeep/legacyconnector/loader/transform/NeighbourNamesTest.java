@@ -175,6 +175,29 @@ class NeighbourNamesTest {
         }
     }
 
+    /** The jar's {@code zi} extends what the game's dropped item does ({@code ze}): a replacement of it, whose own field is the game's. */
+    @Test
+    void aReplacedGameClassDeclaresGameMembers() throws IOException {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "zi", null, "ze", null);
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "read", "(Lzi;)V", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, "zi", "d", "F");
+        m.visitInsn(Opcodes.POP);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        cw.visitEnd();
+        Map<String, byte[]> jar = new HashMap<>(Map.of("zi", cw.toByteArray()));
+        table().rename(jar, "1.4.7");
+        ClassNode node = new ClassNode();
+        new ClassReader(jar.get("zi")).accept(node, 0);
+        List<String> refs = new ArrayList<>();
+        for (var i : node.methods.get(0).instructions) if (i instanceof FieldInsnNode f) refs.add(f.name);
+        assertEquals(List.of("c"), refs);
+    }
+
     /** A mod class in the default package that has the letters of a game class is the mod's. */
     @Test
     void theJarsOwnClassKeepsItsName() throws IOException {

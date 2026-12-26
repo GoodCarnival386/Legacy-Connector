@@ -341,6 +341,11 @@ public final class Redirects147 {
         return modern == null ? null : legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid.getLiquidIcon(modern);
     }
 
+    /** 1.5's {@code ModLoader.addOverride(sheet, file)}: the override as before, answered with its Icon. */
+    public static legacyconnector.v1_7_10.net.minecraft.util.IIcon addOverrideIcon(String sheet, String file) {
+        return SpriteSheets147.icon(sheet, SpriteSheets147.override(sheet, file), sheet.contains("terrain"));
+    }
+
     static String liquidIconName(String name) {
         if (name == null) return null;
         return switch (name) {

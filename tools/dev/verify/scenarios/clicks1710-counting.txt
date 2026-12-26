@@ -179,13 +179,13 @@ expect ^health 10$ :: lcOn(function(p){var r="none";server.overworld().getAllEnt
 wait 20
 expect ^EV S:Attack=1$ :: lcPick("^S:(Attack|Hurt)")
 js lcStop=false; 1
-# a punch: the attack once on each side, the hurt once
+# a punch: the server posts once; the client once for its own swing and once more for the damage packet, whose handler calls attackEntityFrom(generic, 0) in the original too
 cmd /tp @s 0.5 150 1.0 0 30
 wait 30
 js lcQ.clear(); 1
 button 0 2
 wait 30
-expect ^EV C:Attack=1 S:Attack=1 S:Hurt\.1=1$ :: lcPick("Attack|Hurt")
+expect ^EV C:Attack=2 S:Attack=1 S:Hurt\.1=1$ :: lcPick("Attack|Hurt")
 expect ^health 9$ :: lcOn(function(p){var r="none";server.overworld().getAllEntities().forEach(function(e){if(String(e.getType()).indexOf("pig")>=0){r="health "+Math.round(e.getHealth());}});return r;})
 cmd /tp @s 0.5 150 -1.5 0 20
 wait 30

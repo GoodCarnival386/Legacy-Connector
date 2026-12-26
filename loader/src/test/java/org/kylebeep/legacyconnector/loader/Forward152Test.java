@@ -23,6 +23,12 @@ class Forward152Test {
     }
 
     @Test
+    void modLoaderOverrideGivesTheIcon() {
+        assertNotNull(org.kylebeep.legacyconnector.loader.mapping.ForwardMembers.forVersion(LegacyVersion.V1_5_2).callRules()
+                .get("net/minecraft/src/ModLoader.addOverride(Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/util/IIcon;"));
+    }
+
+    @Test
     void renameTargetsExistIn1710() {
         var h17 = LegacyHierarchyData.forVersion(LegacyVersion.V1_7_10);
         // (the 1.6.4 rows underneath name classes 1.6.4 has and 1.5.2 may not: only the targets are checked)

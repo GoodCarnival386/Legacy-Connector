@@ -470,6 +470,16 @@ public final class LegacyJarTransformer {
         return out;
     }
 
+    /** A ModLoader API class (or a nested one) in the default package of a 1.4.7 or 1.5.2 jar, which the shim provides. */
+    private boolean shippedModLoaderCopy(LegacyVersion version, String name) {
+        if (name.indexOf('/') >= 0 || version != LegacyVersion.V1_4_7 && version != LegacyVersion.V1_5_2) return false;
+        int inner = name.indexOf('$');
+        String outer = inner < 0 ? name : name.substring(0, inner);
+        if (!org.kylebeep.legacyconnector.loader.Mc125Jars.MODLOADER_API.contains(outer)) return false;
+        String forwarded = org.kylebeep.legacyconnector.loader.mapping.ForwardRenames.map(version, "net/minecraft/src/" + outer);
+        return shim.contains(version.linkPrefix() + forwarded) || version.forward() != null && shim.contains(version.shimPrefix() + forwarded);
+    }
+
     int relocateBundled(LegacyJar jar, Map<String, byte[]> classes, LegacyRemapper remapper) {
         String privateRoot = "legacyconnector_extra/" + (jar.hasMods() ? jar.mods.get(0).modernId() : LegacyModDecl.toModernId(stripJar(jar.fileName()))) + "/";
         boolean bundlesBetaTwl = jar.version == LegacyVersion.VB1_7_3
@@ -498,6 +508,12 @@ public final class LegacyJarTransformer {
                 String synthName = jar.version.synthPrefix()
                         + org.kylebeep.legacyconnector.loader.mapping.ForwardRenames.flat(jar.version, name);
                 remapper.provideSynthClass(name, synthName);
+                continue;
+            }
+            if (shippedModLoaderCopy(jar.version, name)) {
+                // a mod that ships its own copy of ModLoader (1.4.7 to 1.5.2 zips): ours answers for it, and the copy names game classes by letters
+                classes.remove(name);
+                dropped++;
                 continue;
             }
             if (name.indexOf('/') < 0) {
@@ -720,6 +736,13 @@ public final class LegacyJarTransformer {
         return dropped;
     }
 
+    /** The report line of the game classes a jar carries (base class edits), which are left out: {@code letters} are their names in the jar. */
+    static String leftOutNote(java.util.Collection<String> letters, java.util.function.UnaryOperator<String> mcp) {
+        return "Left out " + letters.size() + " modified Minecraft class(es), so what the mod changed in them does not happen: "
+                + letters.stream().map(n -> String.valueOf(mcp.apply(n)).replace('/', '.')).limit(8).collect(java.util.stream.Collectors.joining(", "))
+                + (letters.size() > 8 ? ", ..." : "");
+    }
+
     /** {@code [super, interfaces...]} of the classes of the jar and of the other jars, so a renamed member is found through a mod's own superclass. */
     private static Map<String, String[]> supers(Map<String, byte[]> classes, Map<String, ClassInfo> peers) {
         Map<String, String[]> supers = new java.util.HashMap<>();
@@ -820,7 +843,10 @@ public final class LegacyJarTransformer {
         if (platformCopies > 0) result.notes.add("Dropped " + platformCopies + " bundled Mixin class(es) and launcher service file(s) (NeoForge provides Mixin)");
         int movedServices = relocateInvalidServices(other, remapper::redirectResource);
         if (movedServices > 0) result.notes.add("Moved " + movedServices + " service file(s) with comma-separated entries (XmlPull style) out of META-INF/services; the JDK's module scanner rejects them");
+        java.util.Set<String> beforeLocals = new java.util.TreeSet<>(classes.keySet());
         notchLocals(classes, remapper, peers);
+        beforeLocals.removeAll(classes.keySet());
+        if (!beforeLocals.isEmpty()) result.notes.add(leftOutNote(beforeLocals, org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(version.id())::mcpClass));
         result.droppedShimDuplicates = relocateBundled(jar, classes, remapper);
         // another jar's default-package classes (ModLoader mods share a base mod: mod_bspkrsCore) moved into a package of theirs: this jar names them by the old name
         for (ClassInfo peer : peers.values()) {
