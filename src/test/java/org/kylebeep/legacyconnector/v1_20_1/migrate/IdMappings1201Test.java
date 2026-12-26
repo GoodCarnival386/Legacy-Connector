@@ -84,4 +84,12 @@ class IdMappings1201Test {
         assertTrue(IdMappings1201.anotherServers(other));
         assertFalse(IdMappings1201.anotherServers(null));
     }
+
+    /** A client's new world posted the event up to 1.15.2 (its level.dat was read back); a dedicated server's did not. */
+    @Test
+    void aClientsNewWorldPostsTooAndOnlyOnce() {
+        assertTrue(IdMappings1201.newWorld(false, false));
+        assertFalse(IdMappings1201.newWorld(false, true));
+        assertFalse(IdMappings1201.newWorld(true, false));
+    }
 }

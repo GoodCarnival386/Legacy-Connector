@@ -144,6 +144,10 @@ public final class Forge1201Runtime {
         org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_20_1.migrate.DungeonMobs1201::contribute);
         // the map icon sheet legacy models and code name (1.20.5 split it into single icons)
         org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_20_1.client.MapIcons1201::contribute);
+        // 1.15.2 was the last version whose client read a new world's level data back (IdMappings1201)
+        if (modIds.stream().anyMatch(id -> java.util.Set.of("1.13.2", "1.14.4", "1.15.2").contains(sourceVersion(id)))) {
+            NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.IdMappings1201::onServerAboutToStart);
+        }
         // 1.13.2 was the last version whose blocks posted the harvest drops event
         if (modIds.stream().anyMatch(id -> sourceVersion(id).equals("1.13.2"))) {
             NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.v1_13_2.migrate.LegacyHarvestDrops1132::onDrops);
