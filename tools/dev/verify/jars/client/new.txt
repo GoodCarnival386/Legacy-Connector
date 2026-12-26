@@ -127,3 +127,4 @@ computercraft1710-computer
 sereneseasons1710-winter
 weaponmod1710-spear
 falling-below-zero-1710
+legends1710-thrusters
