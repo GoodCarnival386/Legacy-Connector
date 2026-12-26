@@ -785,7 +785,12 @@ public final class EventBridge1710 {
                 e.setCanceled(true);
                 return;
             }
-            if (hurt) {
+            var hit = e.getEntity();
+            boolean cooling = org.kylebeep.legacyconnector.core.HurtCooldown.cooling(hit.invulnerableTime,
+                    e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN));
+            float last = cooling ? ((org.kylebeep.legacyconnector.mixin.LivingEntityHurtAccess) hit).legacyconnector$lastHurt() : 0.0F;
+            float taken = org.kylebeep.legacyconnector.core.HurtCooldown.posted(e.getAmount(), cooling, last);
+            if (hurt && taken > 0.0F) {
                 // 1.7.10 posts LivingHurtEvent after it set the victim's hurt-resistance time and last damage, so a handler that damages the
                 // victim again (a curse hitting it for extra) is turned away unless it hits harder; modern posts the incoming event before
                 // that bookkeeping, so the handler would recurse until the stack overflowed.
@@ -797,11 +802,11 @@ public final class EventBridge1710 {
                 }
                 active.put(e.getEntity(), e.getAmount());
                 try {
-                    LivingHurtEvent legacy = new LivingHurtEvent(victim, source, e.getAmount());
+                    LivingHurtEvent legacy = new LivingHurtEvent(victim, source, taken);
                     // a cancelled LivingHurtEvent only skipped damageEntity in 1.7.10: the hurt-resistance time, the hurt animation and the
                     // knockback of the hit stood (armour that absorbs whole hits still grants i-frames), so the hit goes on with no damage
-                    if (forge().post(legacy)) e.setAmount(0.0F);
-                    else e.setAmount(legacy.ammount);
+                    if (forge().post(legacy)) e.setAmount(org.kylebeep.legacyconnector.core.HurtCooldown.back(0.0F, cooling, last));
+                    else e.setAmount(org.kylebeep.legacyconnector.core.HurtCooldown.back(legacy.ammount, cooling, last));
                 } finally {
                     if (outer == null) active.remove(e.getEntity());
                     else active.put(e.getEntity(), outer);
