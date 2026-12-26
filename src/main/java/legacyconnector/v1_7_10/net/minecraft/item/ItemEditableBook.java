@@ -30,4 +30,32 @@ public class ItemEditableBook extends Item {
     public boolean getShareTag() {
         return true;
     }
+
+    /** A written book is called by its title. */
+    @Override
+    public String getItemStackDisplayName(ItemStack stack) {
+        if (!mcc$vanillaShell() && stack.hasTagCompound()) {
+            String title = stack.getTagCompound().getString("title");
+            if (title != null && !title.isEmpty()) return title;
+        }
+        return super.getItemStackDisplayName(stack);
+    }
+
+    @Override
+    public void addInformation(ItemStack stack, EntityPlayer player, java.util.List list, boolean advanced) {
+        if (mcc$vanillaShell()) {
+            super.addInformation(stack, player, list, advanced);
+            return;
+        }
+        if (!stack.hasTagCompound()) return;
+        String author = stack.getTagCompound().getString("author");
+        if (author != null && !author.isEmpty()) {
+            list.add(legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.GRAY + legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocalFormatted("book.byAuthor", author));
+        }
+    }
+
+    @Override
+    public boolean hasEffect(ItemStack stack) {
+        return mcc$vanillaShell() ? super.hasEffect(stack) : true;
+    }
 }

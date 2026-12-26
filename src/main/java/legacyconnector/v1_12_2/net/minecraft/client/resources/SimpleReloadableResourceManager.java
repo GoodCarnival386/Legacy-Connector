@@ -326,6 +326,12 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
         static void find(ResourceLocation location, List<IResource> out, boolean first) throws IOException {
             var manager = net.minecraft.client.Minecraft.getInstance().getResourceManager();
             String path = today(location.getNamespace(), location.getPath());
+            // the game's horse skins, as the sheets the horse model of 1.12 is drawn with
+            byte[] horse = location.getNamespace().equals("minecraft") ? org.kylebeep.legacyconnector.core.client.LegacyHorseSheets.png(path) : null;
+            if (horse != null) {
+                out.add(new Resource(location, horse, null, "vanilla"));
+                return;
+            }
             var id = net.minecraft.resources.ResourceLocation.tryBuild(location.getNamespace(), path);
             if (id == null) id = location.mcc$modern();
             for (var r : manager.getResourceStack(id)) {

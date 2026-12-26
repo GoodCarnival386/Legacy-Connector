@@ -72,7 +72,7 @@ public final class SizeAttributes {
     /** Writes the server's legacy size of an entity (0: that one is not changed). */
     static void write(LivingEntity entity, float width, float height, float eyeHeight, boolean absolute) {
         if (entity.level() == null || entity.level().isClientSide() || entity.getAttributes() == null) return;
-        EntityDimensions base = entity.getType().getDimensions();
+        EntityDimensions base = LegacyEntitySizes.natural(entity);
         write(entity.getAttributes(), WIDTH, factor(width, base.width()), absolute);
         write(entity.getAttributes(), HEIGHT, factor(height, base.height()), absolute);
         write(entity.getAttributes(), EYE_HEIGHT, factor(eyeHeight, base.eyeHeight()), absolute);
@@ -100,7 +100,7 @@ public final class SizeAttributes {
         if (attributes == null) return null; // asked by the entity's constructor
         double width = value(attributes, WIDTH), height = value(attributes, HEIGHT), eye = value(attributes, EYE_HEIGHT);
         if (width == 1.0 && height == 1.0 && eye == 1.0) return null;
-        EntityDimensions base = entity.getType().getDimensions();
+        EntityDimensions base = LegacyEntitySizes.natural(entity);
         boolean absolute = attributes.hasModifier(WIDTH, ABSOLUTE) || attributes.hasModifier(HEIGHT, ABSOLUTE) || attributes.hasModifier(EYE_HEIGHT, ABSOLUTE);
         return new Size(size(width, base.width()), size(height, base.height()), size(eye, base.eyeHeight()), absolute);
     }

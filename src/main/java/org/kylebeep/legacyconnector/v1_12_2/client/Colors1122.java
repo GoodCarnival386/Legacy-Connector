@@ -178,7 +178,7 @@ public final class Colors1122 {
         // handler 1.9 introduced for it, for each block that overrides the method and has none
         try {
             for (Block b : Block.REGISTRY) {
-                if (b != null && BLOCKS.mcc$handler(b) == null && (Block.MCC_COLOR18.get(b.getClass()) || leaves18(b))) {
+                if (b != null && BLOCKS.mcc$handler(b) == null && (Block.MCC_COLOR18.get(b.getClass()) || tinted18(b))) {
                     BLOCKS.registerBlockColorHandler((state, access, pos, tint) -> access == null || pos == null ? 0xFFFFFF
                             : b.colorMultiplier(access, pos, tint) & 0xFFFFFF, b);
                 }
@@ -219,20 +219,37 @@ public final class Colors1122 {
         itemsOpen = true;
     }
 
-    /** Leaves of a 1.8 mod: the game's class answered the biome's foliage colour, and only a mod that wanted another one overrode it. */
-    private static boolean leaves18(Block block) {
-        return block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockLeaves && block.getRegistryName() != null
+    /**
+     * A block or item of a 1.8 mod whose game class tinted it (grass, leaves, vines, stems, dust...; armour, potions, eggs, firework charges and the
+     * items of tinted blocks): only a mod that wanted another colour overrode it. From 1.9 on only the game's own had handlers, a mod registers its own.
+     */
+    static boolean tinted18(Block block) {
+        return mcc$tints(block.getClass(), Block.class) && block.getRegistryName() != null
                 && org.kylebeep.legacyconnector.v1_12_2.Assets1122.source189(block.getRegistryName().getNamespace());
     }
 
-    /**
-     * Items of a 1.8 mod whose game class tinted them: ItemArmor by getColor, the items of tinted blocks (ItemColored, ItemLeaves) by the block's getRenderColor.
-     * From 1.9 on only the game's own had handlers, a mod registers its own.
-     */
-    private static boolean tinted18(Item item) {
-        return (item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemArmor || item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemColored
-                || item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemLeaves) && item.getRegistryName() != null
+    static boolean tinted18(Item item) {
+        return mcc$tints(item.getClass(), Item.class) && item.getRegistryName() != null
                 && org.kylebeep.legacyconnector.v1_12_2.Assets1122.source189(item.getRegistryName().getNamespace());
+    }
+
+    /** Whether 1.8's game class behind {@code c} (a kind of {@code Block} or {@code Item}) tinted what it drew. */
+    public static boolean mcc$tints(Class<?> c, Class<?> kind) {
+        return kind == Block.class ? gameClassHas(c, kind, "colorMultiplier", IBlockAccess.class, BlockPos.class, int.class)
+                : gameClassHas(c, kind, "getColorFromItemStack", ItemStack.class, int.class);
+    }
+
+    /** Whether the nearest class of the game above {@code c} answers the method itself rather than leaving it to {@code base}. */
+    static boolean gameClassHas(Class<?> c, Class<?> base, String method, Class<?>... parameters) {
+        while (!c.getName().startsWith("legacyconnector.")) {
+            c = c.getSuperclass();
+            if (c == null) return false;
+        }
+        try {
+            return c.getMethod(method, parameters).getDeclaringClass() != base;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
     }
 
     /** The game's colour of a state with no legacy handler (vanilla grass, leaves, water). */

@@ -50,6 +50,7 @@ class LinkReportAndLogTest {
     @AfterEach
     void clear() {
         Degraded.reset();
+        EventCensus1201.resetForTests(null);
         Degraded.setQuiet(true);
     }
 
@@ -125,6 +126,7 @@ class LinkReportAndLogTest {
         assertTrue(named(r, TranslationAudit.EVENT_NEVER).get(0).contains("RegisterCapabilitiesEvent"), r.findings.toString());
 
         // ---- the same class running
+        EventCensus1201.resetForTests(live.built);
         Class<?> mod = new Loader().define(code);
         assertEquals(0, logged(Degraded.Category.SOFT_LINK, "Foo.gone") + logged(Degraded.Category.STUB_HIT, "ListenerList"), "nothing ran yet");
         mod.getMethod("missingMember").invoke(null);
@@ -149,6 +151,49 @@ class LinkReportAndLogTest {
         IEventBus bus = BusBuilder.builder().build();
         ScreenBackgrounds1201.addListener(bus, EventPriority.NORMAL, false, net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> {}, this);
         assertEquals(0, logged(Degraded.Category.EVENT_NEVER_POSTED, "ServerStoppedEvent"), all());
+    }
+
+    /** What a mod made with MCreator registers: one object on both buses. */
+    public static final class OnBothBuses {
+        @net.neoforged.bus.api.SubscribeEvent
+        public void event(legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent e) {}
+    }
+
+    private static void register(IEventBus bus, Object target) {
+        bus.register(target);
+        ScreenBackgrounds1201.registered(bus, target);
+    }
+
+    @Test
+    void anObjectOnBothBusesIsServedByEither() {
+        EventCensus1201.resetForTests(java.util.Set.of(EVENT));
+        IEventBus game = BusBuilder.builder().build(), mod = BusBuilder.builder().build();
+        Object both = new OnBothBuses(), gameOnly = new OnBothBuses();
+        register(game, both);
+        register(mod, both);
+        assertEquals(2, Degraded.totals(flushed(), k -> k.contains("RegisterCapabilitiesEvent"))[1], all());
+        mod.post(new legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent());
+        assertEquals(0, logged(Degraded.Category.EVENT_NOT_SEEN, "RegisterCapabilitiesEvent"), all());
+        // another object that only listens where the event never comes stays listed
+        register(game, gameOnly);
+        assertEquals(1, Degraded.totals(flushed(), k -> k.contains("RegisterCapabilitiesEvent"))[1], all());
+    }
+
+    private static Degraded.Category flushed() {
+        Degraded.flushForReport();
+        return Degraded.Category.EVENT_NOT_SEEN;
+    }
+
+    /** An event the layer does post is not called one it never posts when its cause did not happen, nor when the list of the build is missing. */
+    @Test
+    void anEventThatDidNotHappenHasItsOwnHeading() {
+        for (java.util.Set<String> built : List.of(java.util.Set.of(EVENT), java.util.Set.<String>of())) {
+            Degraded.reset();
+            EventCensus1201.resetForTests(built);
+            register(BusBuilder.builder().build(), new OnBothBuses());
+            assertEquals(0, logged(Degraded.Category.EVENT_NEVER_POSTED, "RegisterCapabilitiesEvent"), all());
+            assertEquals(1, logged(Degraded.Category.EVENT_NOT_SEEN, "RegisterCapabilitiesEvent"), all());
+        }
     }
 
     private static String all() {

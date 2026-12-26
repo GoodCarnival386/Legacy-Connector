@@ -305,6 +305,8 @@ public final class LoadGuard1201 {
             }
             // Forge 1.20.1 never emitted equipment changes for the new BODY slot.
             if (event instanceof LivingEquipmentChangeEvent change && !legacyEquipmentSlot(change.getSlot())) return;
+            if (event instanceof net.neoforged.neoforge.event.entity.player.PlayerSetSpawnEvent set
+                    && org.kylebeep.legacyconnector.core.event.SpawnSet.changesNothing(set)) return;
             if (event instanceof net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent spawn
                     && !specialSpawnPosted(Forge1201Runtime.sourceVersion(modId), spawn.getSpawnType())) return;
             try {

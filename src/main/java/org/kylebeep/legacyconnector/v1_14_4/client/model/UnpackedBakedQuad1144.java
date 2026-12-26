@@ -14,7 +14,7 @@ public class UnpackedBakedQuad1144 extends BakedQuad {
 
     public UnpackedBakedQuad1144(float[][][] unpackedData, int tint, Direction orientation, TextureAtlasSprite texture, boolean applyDiffuseLighting,
             VertexFormat format) {
-        super(Quads1144.pack(unpackedData, format), tint, Quads1144.side(orientation, unpackedData, format), texture, applyDiffuseLighting);
+        super(Quads1144.packTurned(orientation, unpackedData, format), tint, Quads1144.side(orientation, unpackedData, format), texture, applyDiffuseLighting);
         this.unpackedData = unpackedData;
         this.format = format;
     }

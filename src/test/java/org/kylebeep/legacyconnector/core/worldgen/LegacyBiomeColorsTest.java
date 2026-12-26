@@ -2,11 +2,20 @@ package org.kylebeep.legacyconnector.core.worldgen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.core.RegistrationInfo;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.core.WorldStateReset;
 import org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeColors.Kind;
 
 class LegacyBiomeColorsTest {
@@ -15,6 +24,29 @@ class LegacyBiomeColorsTest {
     @AfterEach
     void clear() {
         LegacyBiomeColors.clear();
+    }
+
+    @Test
+    void worldExitDropsTheBiomeIndexButKeepsListeners() {
+        GameForTests.boot();
+        var biome = net.minecraft.data.registries.VanillaRegistries.createLookup()
+                .lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS).value();
+        var first = new MappedRegistry<Biome>(Registries.BIOME, com.mojang.serialization.Lifecycle.stable());
+        first.register(ResourceKey.create(Registries.BIOME, PLAINS), biome, RegistrationInfo.BUILT_IN);
+        var next = new MappedRegistry<Biome>(Registries.BIOME, com.mojang.serialization.Lifecycle.stable());
+        next.register(ResourceKey.create(Registries.BIOME, DESERT), biome, RegistrationInfo.BUILT_IN);
+        LegacyBiomeColors.add(Kind.GRASS, (kind, id, color) -> color);
+        try {
+            assertEquals(PLAINS, LegacyBiomeColors.Ids.read(biome, first, null));
+            WorldStateReset.serverStopped();
+            assertNull(LegacyBiomeColors.Ids.cached(biome));
+            assertEquals(DESERT, LegacyBiomeColors.Ids.read(biome, null, next));
+            WorldStateReset.clientLoggedOut();
+            assertNull(LegacyBiomeColors.Ids.cached(biome));
+            assertTrue(LegacyBiomeColors.listened(Kind.GRASS));
+        } finally {
+            WorldStateReset.clientLoggedOut();
+        }
     }
 
     @Test

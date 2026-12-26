@@ -6,17 +6,28 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
 
 /** Lit TNT: counts {@link #fuse} down from 80 ticks and explodes. Mods subclass it for their own explosives. */
 public class EntityTNTPrimed extends Entity {
+    /** 80 from the start: 1.7.10 made the client's copy with the constructor that sets it, the layer with the one that takes only the world. */
     public int fuse = 80;
     private EntityLivingBase tntPlacedBy;
 
     public EntityTNTPrimed(World world) {
         super(world);
-        setSize(0.98F, 0.98F);
+        mcc$set$preventEntitySpawning(this, true);
+        mcc$kindSize(0.98F, 0.98F);
+        yOffset = mcc$get$height(this) / 2.0F;
     }
 
     public EntityTNTPrimed(World world, double x, double y, double z, EntityLivingBase placedBy) {
         this(world);
         setPosition(x, y, z);
+        float angle = (float) (Math.random() * 3.1415927410125732D * 2.0D);
+        mcc$set$motionX(this, -((float) Math.sin(angle)) * 0.02F);
+        mcc$set$motionY(this, 0.20000000298023224D);
+        mcc$set$motionZ(this, -((float) Math.cos(angle)) * 0.02F);
+        mcc$set$prevPosX(this, x);
+        mcc$set$prevPosY(this, y);
+        mcc$set$prevPosZ(this, z);
+        this.fuse = 80;
         this.tntPlacedBy = placedBy;
     }
 
@@ -29,12 +40,42 @@ public class EntityTNTPrimed extends Entity {
     }
 
     @Override
+    protected boolean canTriggerWalking() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+        return !mcc$get$isDead(this);
+    }
+
+    @Override
+    public float getShadowSize() {
+        return 0.0F;
+    }
+
+    /** Falls, bounces off the ground and burns down; like 1.7.10's it does without the ticks every entity has (no fire, no portals). */
+    @Override
     public void onUpdate() {
-        super.onUpdate();
-        if (--fuse <= 0) {
+        mcc$set$prevPosX(this, mcc$get$posX(this));
+        mcc$set$prevPosY(this, mcc$get$posY(this));
+        mcc$set$prevPosZ(this, mcc$get$posZ(this));
+        mcc$set$motionY(this, mcc$get$motionY(this) - 0.03999999910593033D);
+        moveEntity(mcc$get$motionX(this), mcc$get$motionY(this), mcc$get$motionZ(this));
+        mcc$slow(0.9800000190734863D, 0.9800000190734863D);
+        if (mcc$get$onGround(this)) mcc$slow(0.699999988079071D, -0.5D);
+        if (fuse-- <= 0) {
             setDead();
             if (!mcc$world().isRemote) explode();
+        } else {
+            mcc$world().spawnParticle("smoke", mcc$get$posX(this), mcc$get$posY(this) + 0.5D, mcc$get$posZ(this), 0.0D, 0.0D, 0.0D);
         }
+    }
+
+    private void mcc$slow(double sideways, double upwards) {
+        mcc$set$motionX(this, mcc$get$motionX(this) * sideways);
+        mcc$set$motionY(this, mcc$get$motionY(this) * upwards);
+        mcc$set$motionZ(this, mcc$get$motionZ(this) * sideways);
     }
 
     private void explode() {

@@ -548,12 +548,25 @@ public class Minecraft {
 
     /**
      * Starts the integrated server on a saved world (FML's old-save prompt, main menu mods' "load world" buttons). A folder
-     * without a world opens the modern world creation screen, which takes over choosing the settings.
+     * without a world is created from the settings (a mod's own create-world screen); without settings the modern creation screen opens.
      */
     public void launchIntegratedServer(String folder, String worldName, legacyconnector.v1_7_10.net.minecraft.world.WorldSettings settings) {
         var mc = mc();
-        if (getSaveLoader().canLoadWorld(folder)) {
+        if (org.kylebeep.legacyconnector.core.SavedWorlds.holdsWorld(mc.getLevelSource().getBaseDir(), folder)) {
             mc.createWorldOpenFlows().openWorld(folder, () -> mc.setScreen((net.minecraft.client.gui.screens.Screen) (Object) new net.minecraft.client.gui.screens.TitleScreen()));
+        } else if (settings != null) {
+            var type = settings.getTerrainType();
+            var preset = type == legacyconnector.v1_7_10.net.minecraft.world.WorldType.FLAT ? net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT
+                    : type == legacyconnector.v1_7_10.net.minecraft.world.WorldType.AMPLIFIED ? net.minecraft.world.level.levelgen.presets.WorldPresets.AMPLIFIED
+                    : type == legacyconnector.v1_7_10.net.minecraft.world.WorldType.LARGE_BIOMES ? net.minecraft.world.level.levelgen.presets.WorldPresets.LARGE_BIOMES
+                    : type == null || type.mcc$owner == null ? net.minecraft.world.level.levelgen.presets.WorldPresets.NORMAL
+                    : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.WORLD_PRESET, type.mcc$presetId());
+            org.kylebeep.legacyconnector.v1_12_2.bridge.GeneratorOptions1122.forNextWorld(folder,
+                    type == null ? "default" : type.getWorldTypeName(), settings.func_82749_j());
+            org.kylebeep.legacyconnector.core.client.LegacyWorldCreation.create(folder, worldName, settings.getGameType().getName(), settings.getHardcoreEnabled(),
+                    settings.areCommandsAllowed(), settings.getSeed(), settings.isMapFeaturesEnabled(), settings.isBonusChestEnabled(), preset,
+                    type == legacyconnector.v1_7_10.net.minecraft.world.WorldType.FLAT
+                            ? org.kylebeep.legacyconnector.v1_7_10.bridge.FlatPresets1710.world(settings.func_82749_j()) : null);
         } else {
             net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, mc.screen);
         }

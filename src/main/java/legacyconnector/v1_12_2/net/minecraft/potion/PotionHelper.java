@@ -93,22 +93,32 @@ public class PotionHelper {
     }
 
     /** Whether the stack turns one potion item into another (gunpowder: splash, dragon's breath: lingering, and mods' item mixes). */
+    protected static synchronized boolean isItemConversionReagent(ItemStack stack) {
+        for (MixPredicate<Item> mix : POTION_ITEM_CONVERSIONS) if (mix.reagent.apply(stack)) return true;
+        return false;
+    }
+
+    /** Whether the stack turns one kind of potion into another. */
     public static boolean isTypeConversionReagent(ItemStack stack) {
         synchronized (PotionHelper.class) {
-            for (MixPredicate<Item> mix : POTION_ITEM_CONVERSIONS) if (mix.reagent.apply(stack)) return true;
+            for (MixPredicate<PotionType> mix : POTION_TYPE_CONVERSIONS) if (mix.reagent.apply(stack)) return true;
         }
+        // the game's own mixes are not in the list
+        return !isItemConversionReagent(stack) && new legacyconnector.v1_12_2.net.minecraftforge.common.brewing.VanillaBrewingRecipe().isIngredient(stack);
+    }
+
+    protected static synchronized boolean hasItemConversions(ItemStack input, ItemStack reagent) {
+        for (MixPredicate<Item> mix : POTION_ITEM_CONVERSIONS) if (mix.mcc$input() == input.getItem() && mix.reagent.apply(reagent)) return true;
         return false;
     }
 
     public static boolean isReagent(ItemStack stack) {
-        synchronized (PotionHelper.class) {
-            for (MixPredicate<PotionType> mix : POTION_TYPE_CONVERSIONS) if (mix.reagent.apply(stack)) return true;
-        }
-        return new legacyconnector.v1_12_2.net.minecraftforge.common.brewing.VanillaBrewingRecipe().isIngredient(stack);
+        return isItemConversionReagent(stack) || isTypeConversionReagent(stack);
     }
 
     public static boolean hasConversions(ItemStack input, ItemStack reagent) {
-        return hasTypeConversions(input, reagent) || !new legacyconnector.v1_12_2.net.minecraftforge.common.brewing.VanillaBrewingRecipe()
+        if (!IS_POTION_ITEM.apply(input)) return false;
+        return hasItemConversions(input, reagent) || hasTypeConversions(input, reagent) || !new legacyconnector.v1_12_2.net.minecraftforge.common.brewing.VanillaBrewingRecipe()
                 .getOutput(input, reagent).isEmpty();
     }
 
@@ -123,8 +133,11 @@ public class PotionHelper {
         if (potionIn.isEmpty()) return potionIn;
         PotionType type = PotionUtils.getPotionFromItem(potionIn);
         synchronized (PotionHelper.class) {
+            for (MixPredicate<Item> mix : POTION_ITEM_CONVERSIONS) {
+                if (mix.mcc$input() == potionIn.getItem() && mix.reagent.apply(reagent)) return PotionUtils.addPotionToItemStack(new ItemStack(mix.mcc$output()), type);
+            }
             for (MixPredicate<PotionType> mix : POTION_TYPE_CONVERSIONS) {
-                if (mix.mcc$input() == type && mix.reagent.apply(reagent)) return PotionUtils.addPotionToItemStack(potionIn.copy(), mix.mcc$output());
+                if (mix.mcc$input() == type && mix.reagent.apply(reagent)) return PotionUtils.addPotionToItemStack(new ItemStack(potionIn.getItem()), mix.mcc$output());
             }
         }
         ItemStack vanilla = new legacyconnector.v1_12_2.net.minecraftforge.common.brewing.VanillaBrewingRecipe().getOutput(potionIn, reagent);

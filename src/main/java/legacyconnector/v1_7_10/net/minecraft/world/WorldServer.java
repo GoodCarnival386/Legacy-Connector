@@ -6,16 +6,6 @@ import net.minecraft.world.level.LevelAccessor;
 
 /** Server-side world view. {@link World#mcc$wrap} returns instances of this class for server levels. */
 public class WorldServer extends World {
-    /**
-     * The two lists the old world collected its block events in. The game keeps its own queue, so they stay empty; mods that place buildings look whether the
-     * array is there before they set blocks, and fill it in when it is not.
-     */
-    private ServerBlockEventList[] field_147490_S = {new ServerBlockEventList(), new ServerBlockEventList()};
-
-    static class ServerBlockEventList extends java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.block.BlockEventData> {
-        private ServerBlockEventList() {}
-    }
-
     protected WorldServer(LevelAccessor level) {
         super(level);
     }
@@ -71,6 +61,33 @@ public class WorldServer extends World {
         w.mcc$setChunkProvider(provider);
     }
 
+    /**
+     * 1.7.10's two lists of waiting block events, which its constructor made. The modern level keeps the events itself, so both stay empty; mods look the
+     * field up by name (Recurrent Complex before every structure it builds, where a lookup that fails ended the structure).
+     */
+    private ServerBlockEventList[] field_147490_S = {ServerBlockEventList.mcc$of(this), ServerBlockEventList.mcc$of(this)};
+
+    /** What is added is handed to the level at once, as {@link World#addBlockEvent} does. */
+    static class ServerBlockEventList extends java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.block.BlockEventData> {
+        private WorldServer mcc$world;
+
+        /** The only constructor: mods take the first one they find and call it with nothing. */
+        private ServerBlockEventList() {}
+
+        private static ServerBlockEventList mcc$of(WorldServer world) {
+            var list = new ServerBlockEventList();
+            list.mcc$world = world;
+            return list;
+        }
+
+        @Override
+        public boolean add(legacyconnector.v1_7_10.net.minecraft.block.BlockEventData event) {
+            if (mcc$world == null) return super.add(event);
+            mcc$world.addBlockEvent(event.func_151340_a(), event.func_151342_b(), event.func_151341_c(), event.getBlock(), event.getEventID(), event.getEventParameter());
+            return true;
+        }
+    }
+
     private legacyconnector.v1_7_10.net.minecraft.entity.EntityTracker mcc$tracker;
     // 1.7.10's scheduled-tick queues (mods read them by reflection): live views of the modern level's block ticks; adding schedules a tick,
     // removing unschedules it
@@ -117,6 +134,15 @@ public class WorldServer extends World {
     public boolean areAllPlayersAsleep() {
         return mcc$fullLevel() instanceof ServerLevel s && !s.players().isEmpty()
                 && s.players().stream().allMatch(net.minecraft.world.entity.player.Player::isSleepingLongEnough);
+    }
+
+    /** The night is over: everybody gets up and the weather clears. */
+    protected void wakeAllPlayers() {
+        for (Object o : World.mcc$get$playerEntities(this)) {
+            var player = (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) o;
+            if (player.isPlayerSleeping()) player.wakeUpPlayer(false, false, true);
+        }
+        World.mcc$get$provider(this).resetRainAndThunder();
     }
 
     /** Restarts the entity ticking of a world without players (vanilla stops it after 300 ticks empty): mods call it after adding entities there. */

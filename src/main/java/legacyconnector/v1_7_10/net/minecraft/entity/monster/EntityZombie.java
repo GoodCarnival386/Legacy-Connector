@@ -55,7 +55,7 @@ public class EntityZombie extends EntityMob {
                 legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class, 0, true));
         targetTasks.addTask(2, new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAINearestAttackableTarget(this,
                 legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityVillager.class, 0, false));
-        setSize(0.6F, 1.8F);
+        mcc$kindSize(0.6F, 1.8F);
     }
 
     /** The chance a hurt zombie calls reinforcements (subclasses set it: Thaumcraft's brainy zombies turn it off). */

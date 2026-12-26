@@ -448,7 +448,7 @@ public final class Round6Compat {
     }
 
     private static net.minecraft.world.item.trading.ItemCost cost(net.minecraft.world.item.ItemStack s) {
-        return new net.minecraft.world.item.trading.ItemCost(s.getItem(), Math.max(1, s.getCount()));
+        return RemovedCalls1201.itemCost(s);
     }
 
     /** {@code new MerchantOffer(costA, costB, result, uses, maxUses, xp, priceMultiplier)}. */

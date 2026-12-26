@@ -36,6 +36,8 @@ wait 20
 js lcR3=lcOn(function(p,e){var v=lcVp(e);v.useBlood(12,true);lcB=v.getBloodLevel();var AABB=lcT("net.minecraft.world.phys.AABB");var l=p.level().getEntitiesOfClass(lcT("net.minecraft.world.entity.npc.Villager").class,new AABB(-3,147,-3,4,152,5));if(l.isEmpty())return "no villager";v.biteEntity(l.get(0).getId());return "bitten hungry "+(lcB<20);}); lcR3
 expect ^bitten hungry true$ :: lcR3
 expect within 20 ^fed true$ :: lcOn(function(p,e){return "fed "+(lcVp(e).getBloodLevel()>lcB);})
+cmd /tp @s 0.5 149 -2.0 0 10
+wait 40
 shot vampirism1122-bitten
 js lcR4=lcOn(function(p,e){var f=lcFac(e);f.setFactionLevel(lcT(lcV+"api.VReference").VAMPIRE_FACTION,5);return "level "+f.getCurrentLevel()+" points "+(lcVp(e).getSkillHandler().getLeftSkillPoints()>0);}); lcR4
 expect ^level 5 points true$ :: lcR4

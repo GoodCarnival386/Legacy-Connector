@@ -228,7 +228,10 @@ public final class Textures152 {
         }
         String vanilla = VANILLA.get(bare);
         if (vanilla != null) return new ResourceLocation("minecraft", vanilla);
-        if (bare.startsWith("armor/")) return new ResourceLocation("minecraft", "textures/models/armor/" + bare.substring(6).replace("_1.png", "_layer_1.png").replace("_2.png", "_layer_2.png"));
+        if (bare.startsWith("armor/")) {
+            var armor = new ResourceLocation("minecraft", "textures/models/armor/" + bare.substring(6).replace("_1.png", "_layer_1.png").replace("_2.png", "_layer_2.png"));
+            return assetMissing(armor) ? new ResourceLocation("minecraft", slash ? p : "/" + p) : armor; // a mod's own armor file
+        }
         if (bare.startsWith("gui/") || bare.startsWith("misc/") || bare.startsWith("environment/")) return new ResourceLocation("minecraft", "textures/" + bare);
         if (bare.startsWith("mob/") || bare.startsWith("item/")) {
             var entity = new ResourceLocation("minecraft", "textures/entity/" + bare.substring(bare.indexOf('/') + 1));

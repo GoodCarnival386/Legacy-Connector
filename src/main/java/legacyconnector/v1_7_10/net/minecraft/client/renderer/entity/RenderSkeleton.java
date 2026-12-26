@@ -25,7 +25,7 @@ public class RenderSkeleton extends RenderBiped {
     /** The thin arm holds a tool a little further in. */
     @Override
     protected void func_82422_c() {
-        RenderContext.translate(0.09375F, 0.1875F, 0.0F);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTranslatef(0.09375F, 0.1875F, 0.0F);
     }
 
     /** 1.7.10's typed overloads, the ones a mod's skeleton renderer overrides. */

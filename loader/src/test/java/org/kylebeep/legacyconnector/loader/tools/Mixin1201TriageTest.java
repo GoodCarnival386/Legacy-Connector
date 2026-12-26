@@ -119,6 +119,36 @@ class Mixin1201TriageTest {
     }
 
     @Test
+    void anAccessorOfAConstantKeepsItsCapitals() {
+        assertEquals("CACHED_PARAMETERS", Mixin1201Triage.accessorTarget("getCACHED_PARAMETERS"));
+        assertEquals("fallDistance", Mixin1201Triage.accessorTarget("getFallDistance"));
+        assertEquals("aiStep", Mixin1201Triage.accessorTarget("invokeAiStep"));
+        assertEquals("tick", Mixin1201Triage.accessorTarget("tick"));
+    }
+
+    /** {@code Player.getStandingEyeHeight} is one of the methods the layer's own mixins put back. */
+    @Test
+    void aMethodTheLayerPutsBackIsNoMiss() throws Exception {
+        ClassNode player = target();
+        player.name = "net/minecraft/world/entity/player/Player";
+        Path index = tmp.resolve("classes/net/minecraft/world/entity/player");
+        Files.createDirectories(index);
+        Files.write(index.resolve("Player.class"), bytes(player));
+        Mixin1201Triage.loadIndex(tmp.resolve("classes"));
+        ClassNode n = mixin();
+        n.invisibleAnnotations.get(0).values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(Type.getObjectType(player.name)))));
+        n.methods.get(1).visibleAnnotations = new ArrayList<>(List.of(inject("getStandingEyeHeight")));
+        Path j = tmp.resolve("player.jar");
+        try (ZipOutputStream z = new ZipOutputStream(Files.newOutputStream(j))) {
+            put(z, "dev/example/mixin/LivingMixin.class", bytes(n));
+            put(z, "example.mixins.json", "{\"package\":\"dev.example.mixin\",\"mixins\":[\"LivingMixin\"]}".getBytes(StandardCharsets.UTF_8));
+        }
+        Mixin1201Triage.Stats st = new Mixin1201Triage.Stats();
+        Mixin1201Triage.triage(j, st);
+        assertEquals(1, st.memberMissing, st.machine.toString()); // nothingLikeThis
+    }
+
+    @Test
     void anAccessorWhoseTargetChangedStaticnessIsListed() throws Exception {
         // a 1.16 static method that 1.21.1 declares as an instance method (HttpTexture.processLegacySkin), reached by a static @Invoker
         ClassNode host = new ClassNode();

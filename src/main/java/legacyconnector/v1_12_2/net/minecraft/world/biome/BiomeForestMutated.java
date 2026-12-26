@@ -2,16 +2,15 @@ package legacyconnector.v1_12_2.net.minecraft.world.biome;
 
 import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenAbstractTree;
-import org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaTrees1122;
 
-/** The birch forest with tall birches. */
+/** The birch forest M: every other birch is a tall one. */
 public class BiomeForestMutated extends BiomeForest {
     public BiomeForestMutated(BiomeProperties properties) {
-        super(BiomeForest.Type.BIRCH, properties);
+        super(Type.BIRCH, properties);
     }
 
     @Override
     public WorldGenAbstractTree getRandomTreeFeature(Random rand) {
-        return VanillaTrees1122.birch(rand.nextBoolean());
+        return rand.nextBoolean() ? SUPER_BIRCH_TREE : BIRCH_TREE;
     }
 }

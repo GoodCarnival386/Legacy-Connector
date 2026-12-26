@@ -173,6 +173,12 @@ public class BlockChest extends BlockContainer {
         return chests <= 1 && super.canPlaceBlockAt(worldIn, pos);
     }
 
+    /** Forge: a chest beside another does not turn. */
+    @Override
+    public boolean rotateBlock(World world, BlockPos pos, EnumFacing axis) {
+        return !isDoubleChest(world, pos) && super.rotateBlock(world, pos, axis);
+    }
+
     private boolean isDoubleChest(World worldIn, BlockPos pos) {
         if (worldIn.getBlockState(pos).getBlock() != this) return false;
         for (EnumFacing f : EnumFacing.Plane.HORIZONTAL) if (worldIn.getBlockState(pos.offset(f)).getBlock() == this) return true;

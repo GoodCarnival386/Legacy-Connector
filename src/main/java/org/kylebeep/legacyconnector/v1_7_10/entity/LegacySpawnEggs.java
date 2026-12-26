@@ -78,6 +78,11 @@ public final class LegacySpawnEggs {
         }
     }
 
+    /** Two colours for the egg of a mob whose mod chose none, always the same for the same mob. */
+    public static int[] madeColors(String mob) {
+        return EggColors.made(mob);
+    }
+
     /** What the middle click on a mob gives, without the eggs of {@link #registerMissing}: the old game gave nothing there. */
     public static ItemStack listed(ItemStack picked) {
         return picked != null && picked.getItem() instanceof UnlistedEgg ? null : picked;

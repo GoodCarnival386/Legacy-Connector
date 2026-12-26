@@ -454,7 +454,7 @@ public final class Mc1201Tables {
     }
 
     /** The layer's interfaces that {@code mark:} and {@code self:} bridge rows of any stage add to mod classes. */
-    static Set<String> markerInterfaces() {
+    public static Set<String> markerInterfaces() {
         Set<String> out = new HashSet<>();
         for (ForwardStage stage : ForwardStage.ALL) for (String file : List.of("mc-bridges.tsv", "lib-bridges.tsv")) {
             for (String[] f : rows1(stage, file, 8)) {

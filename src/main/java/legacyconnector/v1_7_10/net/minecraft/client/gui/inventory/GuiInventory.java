@@ -19,7 +19,18 @@ public class GuiInventory extends InventoryEffectRenderer {
     }
 
     @Override
+    protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
+        fontRendererObj.drawString(legacyconnector.v1_7_10.net.minecraft.client.resources.I18n.format("container.crafting"), 86, 16, 4210752);
+    }
+
+    /** The inventory's picture and the player in it: a mod's own inventory screen extends this one and draws its slots over it. */
+    @Override
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+        mc.getTextureManager().bindTexture(inventoryBackground);
+        drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
+        drawEntityOnScreen(guiLeft + 51, guiTop + 75, 30, guiLeft + 51 - xSizeFloat, guiTop + 75 - 50 - ySizeFloat,
+                legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$thePlayer(mc));
     }
 
     @Override

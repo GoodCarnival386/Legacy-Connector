@@ -11,22 +11,35 @@ import net.minecraft.world.level.LevelAccessor;
 
 /** A server world: a view over a {@link ServerLevel} (or a generation region of one while legacy generators run). */
 public class WorldServer extends World implements legacyconnector.v1_12_2.net.minecraft.util.IThreadListener {
-    /**
-     * The two lists the old world collected its block events in. The game keeps its own queue, so they stay empty; mods that place buildings look whether the
-     * array is there before they set blocks, and fill it in when it is not.
-     */
-    private ServerBlockEventList[] blockEventQueue = {new ServerBlockEventList(), new ServerBlockEventList()};
-
-    static class ServerBlockEventList extends java.util.ArrayList<Object> {
-        private ServerBlockEventList() {}
-    }
-
     /** Forge: teleporters mods add for this world. */
     public final List<Teleporter> customTeleporters = new ArrayList<>();
     /** 1.12's pending scheduled ticks (the game keeps its own tick queues, so these stay empty for a mod that reads them). */
     private final java.util.Set<legacyconnector.v1_12_2.net.minecraft.world.NextTickListEntry> pendingTickListEntriesHashSet = new java.util.HashSet<>();
     private final java.util.TreeSet<legacyconnector.v1_12_2.net.minecraft.world.NextTickListEntry> pendingTickListEntriesTreeSet = new java.util.TreeSet<>();
     private final Teleporter worldTeleporter;
+    /** 1.12's two lists of waiting block events. The modern level keeps the events itself, so both stay empty; mods look the field up by name, and some put an array there. */
+    private ServerBlockEventList[] blockEventQueue = {ServerBlockEventList.mcc$of(this), ServerBlockEventList.mcc$of(this)};
+
+    /** What is added is handed to the level at once, as {@link World#addBlockEvent} does. */
+    static class ServerBlockEventList extends ArrayList<legacyconnector.v1_12_2.net.minecraft.block.BlockEventData> {
+        private WorldServer mcc$world;
+
+        /** The only constructor: mods take the first one they find and call it with nothing. */
+        private ServerBlockEventList() {}
+
+        private static ServerBlockEventList mcc$of(WorldServer world) {
+            var list = new ServerBlockEventList();
+            list.mcc$world = world;
+            return list;
+        }
+
+        @Override
+        public boolean add(legacyconnector.v1_12_2.net.minecraft.block.BlockEventData event) {
+            if (mcc$world == null) return super.add(event);
+            mcc$world.addBlockEvent(event.getPosition(), event.getBlock(), event.getEventID(), event.getEventParameter());
+            return true;
+        }
+    }
 
     /** Forge's transferPlayerToDimension remembered the teleporter it was given (bounded: mods pass a fresh one per transfer). */
     public void mcc$rememberTeleporter(Object teleporter) {

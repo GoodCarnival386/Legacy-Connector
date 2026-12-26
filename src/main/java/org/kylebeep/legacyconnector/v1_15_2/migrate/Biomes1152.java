@@ -430,11 +430,15 @@ public final class Biomes1152 {
         return CONFIGURED.computeIfAbsent(List.of(structure, config), k -> new ConfiguredFeature<>(new LegacyStructureStep1152(structure.configured(config)), NoneFeatureConfiguration.INSTANCE));
     }
 
-    /** The structure of what {@link #configuredStructure} made, also inside {@code decorated(...)}; null for any other feature. */
-    private static ConfiguredStructureFeature1171<?> structureOf(ConfiguredFeature<?, ?> feature) {
+    /**
+     * The structure of what {@link #configuredStructure} made, also inside {@code decorated(...)}; null for any other feature. A mod's helper that takes
+     * its structures as plain {@code Feature}s (Illagers+ 2.2) configures them by the feature's own method, so the structure itself is the feature there.
+     */
+    static ConfiguredStructureFeature1171<?> structureOf(ConfiguredFeature<?, ?> feature) {
         ConfiguredFeature<?, ?> f = feature;
         for (int depth = 0; f != null && depth < 8; depth++) {
             if (f.feature() instanceof LegacyStructureStep1152 step) return step.structure;
+            if (f.feature() instanceof StructureFeature1171<?> structure) return structureOf(configuredStructure(structure, f.config()));
             f = f.config() instanceof DecoratedFeature1171.Config c && c.feature().isBound() ? c.feature().value() : null;
         }
         return null;

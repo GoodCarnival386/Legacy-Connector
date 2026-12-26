@@ -5,7 +5,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,6 +27,12 @@ import org.slf4j.LoggerFactory;
  */
 public final class LegacySprites {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Sprites");
+
+    /** Whether a mod file name is the game's own file. */
+    private static boolean isGameFile(String name) {
+        var game = ModList.get().getModFileById("minecraft");
+        return game != null && game.getFile().getFileName().equals(name);
+    }
 
     private LegacySprites() {}
 
@@ -130,40 +135,39 @@ public final class LegacySprites {
             // then the resource packs the player chose, above the mods' jars and the game
             IResource chosen = chosen(ns, path);
             if (chosen != null) return chosen;
-            for (var file : ModList.get().getModFiles()) {
-                // Legacy resource names are case sensitive (structures/ntmruinsA.nbt); the generated pack lower-cases.
-                Path p = file.getFile().findResource("assets", ns, rawPath);
-                if (p == null || !Files.isRegularFile(p)) p = file.getFile().findResource("assets", ns, path);
-                if (p != null && Files.isRegularFile(p)) {
-                    byte[] stored = Files.readAllBytes(p);
-                    if (ns.equals("minecraft") && file.getMods().stream().anyMatch(m -> m.getModId().equals("minecraft"))) stored = org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(stored);
-                    byte[] bytes = legacyFontPixels(ns, path, stored);
-                    String name = file.getFile().getFileName();
-                    Path metaPath = p.resolveSibling(p.getFileName() + ".mcmeta");
-                    byte[] meta = Files.isRegularFile(metaPath) ? Files.readAllBytes(metaPath) : null;
-                    return new IResource() {
-                        @Override
-                        public InputStream getInputStream() {
-                            return new java.io.ByteArrayInputStream(bytes);
-                        }
+            // Legacy resource names are case sensitive (structures/ntmruinsA.nbt); the generated pack lower-cases.
+            // The kept original of a models/*.json that is no model comes first, as in 1.12.2's manager.
+            var held = org.kylebeep.legacyconnector.core.pack.ModAssetIndex.original(ns, path);
+            if (held == null) held = org.kylebeep.legacyconnector.core.pack.ModAssetIndex.first(ns, rawPath, path);
+            if (held != null) {
+                byte[] stored = Files.readAllBytes(held.path());
+                if (ns.equals("minecraft") && isGameFile(held.file())) stored = org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(stored);
+                // the game is one of these files, and its horse skins are for another model than the old one
+                byte[] bytes = org.kylebeep.legacyconnector.core.client.LegacyHorseSheets.oldSheet(ns, path, legacyFontPixels(ns, path, stored));
+                String name = held.file();
+                byte[] meta = held.meta() != null ? Files.readAllBytes(held.meta()) : null;
+                return new IResource() {
+                    @Override
+                    public InputStream getInputStream() {
+                        return new java.io.ByteArrayInputStream(bytes);
+                    }
 
-                        @Override
-                        public boolean hasMetadata() {
-                            return meta != null;
-                        }
+                    @Override
+                    public boolean hasMetadata() {
+                        return meta != null;
+                    }
 
-                        /** The .mcmeta next to the file ("animation", "texture"), as mods read it to animate their own sprites. */
-                        @Override
-                        public legacyconnector.v1_7_10.net.minecraft.client.resources.data.IMetadataSection getMetadata(String section) {
-                            return meta == null ? null : legacyconnector.v1_7_10.net.minecraft.client.resources.data.IMetadataSerializer.mcc$parse(meta, section);
-                        }
+                    /** The .mcmeta next to the file ("animation", "texture"), as mods read it to animate their own sprites. */
+                    @Override
+                    public legacyconnector.v1_7_10.net.minecraft.client.resources.data.IMetadataSection getMetadata(String section) {
+                        return meta == null ? null : legacyconnector.v1_7_10.net.minecraft.client.resources.data.IMetadataSerializer.mcc$parse(meta, section);
+                    }
 
-                        @Override
-                        public String getResourcePackName() {
-                            return name;
-                        }
-                    };
-                }
+                    @Override
+                    public String getResourcePackName() {
+                        return name;
+                    }
+                };
             }
             // a file only a mod's custom pack has (getCustomResourcePackClass: Fisk's Heroes serves its HeroPacks' renderers, models
             // and textures from it); 1.7.10 kept that pack among the game's packs
@@ -173,7 +177,8 @@ public final class LegacySprites {
             // "textures/items/"): 1.7.10 returned the registered name without it. Retry with the folder once.
             String once = rawPath.replaceFirst("^textures/(items|blocks)/\\1/", "textures/$1/");
             if (!once.equals(rawPath)) return getResource(new ResourceLocation(location.getResourceDomain(), once));
-            byte[] fallback = modernResource(ns, path);
+            byte[] fallback = ns.equals("minecraft") ? org.kylebeep.legacyconnector.core.client.LegacyHorseSheets.png(path) : null;
+            if (fallback == null) fallback = modernResource(ns, path);
             if (fallback != null) {
                 byte[] bytes = legacyFontPixels(ns, path, org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(fallback));
                 return new IResource() {
@@ -438,14 +443,7 @@ public final class LegacySprites {
 
     public static boolean modTextureExists(String domain, String path) {
         String ns = Ids.namespace(domain);
-        String normalized = Ids.normalizePath(path);
-        for (var file : ModList.get().getModFiles()) {
-            Path p = file.getFile().findResource("assets", ns, path);
-            if (p != null && Files.isRegularFile(p)) return true;
-            p = file.getFile().findResource("assets", ns, normalized);
-            if (p != null && Files.isRegularFile(p)) return true;
-        }
-        return false;
+        return org.kylebeep.legacyconnector.core.pack.ModAssetIndex.first(ns, path, Ids.normalizePath(path)) != null;
     }
 
     static byte[] modTexture(String domain, String path) {

@@ -58,7 +58,7 @@ public class EntityHorse extends EntityAnimal implements legacyconnector.v1_7_10
 
     public EntityHorse(World world) {
         super(world);
-        setSize(1.4F, 1.6F);
+        mcc$kindSize(1.4F, 1.6F);
         func_110226_cD();
         mcc$vanillaTasks();
     }

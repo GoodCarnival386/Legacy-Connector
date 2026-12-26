@@ -76,4 +76,14 @@ public class RenderIronGolem extends RenderLiving {
         if (entity instanceof EntityIronGolem golem) renderEquippedItems(golem, partialTicks);
         else super.renderEquippedItems(entity, partialTicks);
     }
+
+    public void doRender(EntityIronGolem golem, double x, double y, double z, float yaw, float partialTicks) {
+        super.doRender((legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving) golem, x, y, z, yaw, partialTicks);
+    }
+
+    @Override
+    public void doRender(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, double x, double y, double z, float yaw, float partialTicks) {
+        if (entity instanceof EntityIronGolem golem) doRender(golem, x, y, z, yaw, partialTicks);
+        else super.doRender(entity, x, y, z, yaw, partialTicks);
+    }
 }

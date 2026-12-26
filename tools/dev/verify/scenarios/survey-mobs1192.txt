@@ -1,0 +1,19 @@
+# 1.19.2 creature mods, surveyed: every living entity type and every block with a renderer is put in front of the camera; the ones that change nothing,
+# throw or log errors are listed (docs/wiki/Development.md, "Drawing survey").
+failures: all
+mods: 1.19.2 alexsmobs-1.21.1
+mods: . citadel-2.7.1-1.21.1
+mods: 1.19.2 iceandfire-1.19.2-2.1.13-beta-2
+mods: 1.19.2 endergetic-1.19.2-4.0.0
+mods: 1.19.2 blueprint-1.19.2-6.2.0
+mods: 1.19.2 mythicmounts-19.2-7.2.1-forge
+mods: 1.19.2 geckolib-forge-1.19-3.1.40
+mods: 1.19.2 stalwart-dungeons-1.19.2-1.2.8
+mods: 1.19.2 sullysmod-2.4.2-beta
+world: minecraft:flat
+wait 100
+expect ^LOADED true true true true true true$ :: 'LOADED'+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('alexsmobs')+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('iceandfire')+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('endergetic')+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('mythicmounts')+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('stalwart_dungeons')+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('sullysmod')
+survey entities
+shot survey-mobs1192-end
+survey blocks
+logabsent (Reported exception thrown|Rendering entity in world|Rendering Block Entity)

@@ -31,4 +31,14 @@ public class RenderSpider extends RenderLiving {
     protected ResourceLocation getEntityTexture(Entity entity) {
         return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySpider spider ? getEntityTexture(spider) : SPIDER;
     }
+
+    protected float getDeathMaxRotation(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySpider spider) {
+        return 180.0F;
+    }
+
+    /** A dying spider ends on its back. */
+    @Override
+    protected float getDeathMaxRotation(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
+        return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySpider spider ? getDeathMaxRotation(spider) : 180.0F;
+    }
 }

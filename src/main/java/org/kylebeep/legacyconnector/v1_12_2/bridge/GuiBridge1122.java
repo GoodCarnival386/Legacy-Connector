@@ -149,12 +149,21 @@ public final class GuiBridge1122 {
 
     /** Client side of {@link MenuType} creation: rebuild the legacy GUI from the menu extra data. */
     public static LegacyMenu1122 clientMenu(int windowId, Inventory inv, RegistryFriendlyByteBuf buf) {
-        String modId = buf.readUtf();
+        String modId = opened(buf);
+        if (buf == null) return Client.enchantingTable(windowId, inv);
         int id = buf.readVarInt();
         int x = buf.readInt(), y = buf.readInt(), z = buf.readInt();
         if (org.kylebeep.legacyconnector.v1_12_2.gui.EnchantingTable1122.ID.equals(modId)) return Client.enchantingTable(windowId, inv);
         if (org.kylebeep.legacyconnector.v1_12_2.gui.HorseWindow1122.ID.equals(modId)) return Client.horse(windowId, inv, id, x, buf.readUtf());
         return Client.createMenu(windowId, inv, modId, id, x, y, z);
+    }
+
+    /**
+     * Whose window an opening message is for. NeoForge asks a provider for its opening data only since a later 21.1 build; an older one sends the enchanting
+     * table's window without any. Every other window of the layer is opened with a writer and always has its data.
+     */
+    static String opened(net.minecraft.network.FriendlyByteBuf buf) {
+        return buf == null ? org.kylebeep.legacyconnector.v1_12_2.gui.EnchantingTable1122.ID : buf.readUtf();
     }
 
     static IGuiHandler handlerFor(String legacyId) {

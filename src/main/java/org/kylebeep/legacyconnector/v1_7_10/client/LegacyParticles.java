@@ -59,9 +59,11 @@ public final class LegacyParticles {
         if (!own && effects.mcc$isEmpty()) return;
         var camera = event.getCamera();
         var cam = camera.getPosition();
-        EntityFX.interpPosX = cam.x;
-        EntityFX.interpPosY = cam.y;
-        EntityFX.interpPosZ = cam.z;
+        float partialTicks = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        var origin = RenderEvents1710.legacyOrigin(camera, partialTicks);
+        EntityFX.interpPosX = origin.x;
+        EntityFX.interpPosY = origin.y;
+        EntityFX.interpPosZ = origin.z;
         // The legacy camera basis (ActiveRenderInfo): particles span these vectors to face the camera.
         double yaw = Math.toRadians(camera.getYRot());
         double pitch = Math.toRadians(camera.getXRot());
@@ -71,11 +73,13 @@ public final class LegacyParticles {
         float rxy = (float) (rx * Math.sin(pitch));
         float rxz = (float) Math.cos(pitch);
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        RenderContext.beginWorld(event.getPoseStack(), buffers, 0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
+        var pose = event.getPoseStack();
+        pose.pushPose();
+        RenderEvents1710.toOrigin(pose, origin, cam);
+        RenderContext.beginWorld(pose, buffers, 0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
                 RenderContext.KIND_PARTICLES);
         try {
             RenderContext.setBlend(true);
-            float partialTicks = event.getPartialTick().getGameTimeDeltaPartialTick(false);
             if (own) {
                 // as 1.7.10's EntityRenderer did: the renderer's own renderParticles and renderLitParticles, on the camera basis
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.ActiveRenderInfo.mcc$update(camera.getYRot(), camera.getXRot());
@@ -96,6 +100,7 @@ public final class LegacyParticles {
             }
         } finally {
             RenderContext.end();
+            pose.popPose();
         }
         buffers.endBatch();
     }

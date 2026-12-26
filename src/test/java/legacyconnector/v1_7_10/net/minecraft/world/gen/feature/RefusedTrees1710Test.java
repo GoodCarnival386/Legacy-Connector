@@ -113,4 +113,48 @@ class RefusedTrees1710Test {
             for (int i = 0; i < blocks.size(); i++) bind.invoke(blocks.get(i).builtInRegistryHolder(), before.get(i));
         }
     }
+
+    /** A mod's big tree: what it places, "block meta" by place. */
+    private static final class OwnBigTree extends WorldGenBigTree {
+        final java.util.Map<List<Integer>, String> placed = new java.util.HashMap<>();
+
+        OwnBigTree() {
+            super(false);
+        }
+
+        @Override
+        public void setBlockAndNotifyAdequately(World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.block.Block block, int meta) {
+            placed.put(List.of(x, y, z), (block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.log ? "log " : "leaves ") + meta);
+        }
+    }
+
+    @Test
+    void aModsBigTreePlacesItsOwnBlocks() {
+        World world = ground(Blocks.DIRT, Blocks.AIR, 10);
+        for (long seed = 0; seed < 20; seed++) {
+            var tree = new OwnBigTree();
+            Random rand = new Random(seed), expected = new Random(seed);
+            assertTrue(tree.generate(world, rand, 3, 11, 5));
+            int limit = 5 + new Random(expected.nextLong()).nextInt(12);
+            assertEquals(expected.nextLong(), rand.nextLong());
+            int height = Math.min((int) (limit * 0.618D), limit - 1);
+            for (int y = 11; y <= 11 + height; y++) assertEquals("log 0", tree.placed.get(List.of(3, y, 5)));
+            // the top cluster is four high, and nothing is above it
+            assertEquals("leaves 0", tree.placed.get(List.of(3, 11 + limit - 1, 5)));
+            int top = 11 + limit;
+            assertTrue(tree.placed.keySet().stream().allMatch(p -> p.get(1) < top && p.get(1) >= 11));
+        }
+        refused(ground(Blocks.OAK_LEAVES, Blocks.AIR, 10), new OwnBigTree(), 11, Random::nextLong);
+    }
+
+    @Test
+    void aBigTreeOfAnotherScaleIsAsLowAsItSays() {
+        World world = ground(Blocks.DIRT, Blocks.AIR, 10);
+        for (long seed = 0; seed < 20; seed++) {
+            var tree = new OwnBigTree();
+            tree.setScale(0.25D, 1.0D, 1.0D);
+            assertTrue(tree.generate(world, new Random(seed), 3, 11, 5));
+            assertTrue(tree.placed.keySet().stream().allMatch(p -> p.get(1) < 11 + 5 + 3));
+        }
+    }
 }

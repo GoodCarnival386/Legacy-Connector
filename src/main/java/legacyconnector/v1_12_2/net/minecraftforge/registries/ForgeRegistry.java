@@ -72,6 +72,8 @@ public abstract class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements
     @Deprecated private com.google.common.collect.BiMap<Integer, V> ids;
     /** Phantom: entries by registry name. */
     @Deprecated private com.google.common.collect.BiMap<ResourceLocation, V> names;
+    /** Phantom: the numbers that are taken. */
+    @Deprecated private java.util.BitSet availabilityMap;
     /** Phantom: entries by owner (here: by registry name). */
     @Deprecated private com.google.common.collect.BiMap<Object, V> owners;
     /** Name aliases: an old name answers the entry of the new one. */
@@ -115,6 +117,28 @@ public abstract class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements
         if (name != null && old != null) overrides.put(name, old);
     }
 
+    /**
+     * Whether the numbers of this registry are a store of their own, as Forge's {@code ids} was beside {@code names}: a mod that writes an entry into
+     * both chooses its number, and one that takes it out of the names first still finds the number. The others number their entries themselves.
+     */
+    protected boolean mcc$numberStore() { return false; }
+
+    /** The entries by number, for a registry with {@link #mcc$numberStore}. */
+    protected com.google.common.collect.BiMap<Integer, V> mcc$numbers() { return com.google.common.collect.HashBiMap.create(); }
+
+    /** The numbers that are taken: the bits themselves, for a registry with {@link #mcc$numberStore}. */
+    protected java.util.BitSet mcc$taken() { return new java.util.BitSet(); }
+
+    protected void mcc$setNumber(int id, V value) {}
+
+    protected void mcc$dropNumber(int id) {}
+
+    /** The entry comes into the names alone: it has no number until one is written for it. */
+    protected void mcc$nameOnly(V value) {}
+
+    /** Takes the entry out of the names alone. */
+    protected void mcc$dropName(ResourceLocation name) { remove(name); }
+
     /** A write to one of the tables: registers the entry under the name (it keeps a name it already has). */
     private static <V extends IForgeRegistryEntry<V>> void mcc$put(ForgeRegistry<V> r, ResourceLocation name, V value) {
         if (value == null) return;
@@ -151,6 +175,11 @@ public abstract class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements
     }
 
     public static <V extends IForgeRegistryEntry<V>> com.google.common.collect.BiMap<Integer, V> mcc$get$ids(ForgeRegistry<V> r) {
+        if (r.mcc$numberStore()) {
+            return org.kylebeep.legacyconnector.core.LiveMaps.biMap(r::mcc$numbers, (id, v) -> {
+                if (id != null && v != null) r.mcc$setNumber(id, v);
+            }, r::mcc$dropNumber);
+        }
         return org.kylebeep.legacyconnector.core.LiveMaps.biMap(() -> mcc$idTable(r), (id, v) -> mcc$put(r, null, v), id -> {
             V v = r.getValue(id);
             if (v != null) mcc$remove(r, v.getRegistryName());
@@ -158,7 +187,20 @@ public abstract class ForgeRegistry<V extends IForgeRegistryEntry<V>> implements
     }
 
     public static <V extends IForgeRegistryEntry<V>> com.google.common.collect.BiMap<ResourceLocation, V> mcc$get$names(ForgeRegistry<V> r) {
-        return org.kylebeep.legacyconnector.core.LiveMaps.biMap(() -> mcc$nameTable(r), (name, v) -> mcc$put(r, name, v), name -> mcc$remove(r, name));
+        return org.kylebeep.legacyconnector.core.LiveMaps.biMap(() -> mcc$nameTable(r), (name, v) -> {
+            boolean named = v != null && !r.containsValue(v);
+            if (named) r.mcc$nameOnly(v);
+            mcc$put(r, name, v);
+            if (named) r.mcc$nameOnly(v); // registering it numbers it again
+        }, r::mcc$dropName);
+    }
+
+    /** The bits as Forge had them: a bit set for each number in use. Where the registry numbers its entries itself they are a copy, and writing to them does nothing. */
+    public static <V extends IForgeRegistryEntry<V>> java.util.BitSet mcc$get$availabilityMap(ForgeRegistry<V> r) {
+        if (r.mcc$numberStore()) return r.mcc$taken();
+        java.util.BitSet taken = new java.util.BitSet();
+        for (int id : mcc$idTable(r).keySet()) taken.set(id);
+        return taken;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

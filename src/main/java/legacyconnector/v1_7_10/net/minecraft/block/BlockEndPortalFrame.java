@@ -48,4 +48,48 @@ public class BlockEndPortalFrame extends Block {
     public void setBlockBoundsForItemRender() {
         setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.8125F, 1.0F);
     }
+
+    // ------------------------------------------------------------------ what a mod's frame inherits
+
+    /** The frame, and the eye standing out of it. */
+    @Override
+    public void addCollisionBoxesToList(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB mask, java.util.List list, legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        if (mcc$vanilla != null) {
+            super.addCollisionBoxesToList(world, x, y, z, mask, list, entity);
+            return;
+        }
+        setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 0.8125F, 1.0F);
+        super.addCollisionBoxesToList(world, x, y, z, mask, list, entity);
+        if (isEnderEyeInserted(world.getBlockMetadata(x, y, z))) {
+            setBlockBounds(0.3125F, 0.8125F, 0.3125F, 0.6875F, 1.0F, 0.6875F);
+            super.addCollisionBoxesToList(world, x, y, z, mask, list, entity);
+        }
+        setBlockBoundsForItemRender();
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        return null;
+    }
+
+    @Override
+    public void onBlockPlacedBy(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase placer, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
+        if (mcc$vanilla != null) {
+            super.onBlockPlacedBy(world, x, y, z, placer, stack);
+            return;
+        }
+        int facing = ((legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$rotationYaw(placer) * 4.0F / 360.0F + 0.5D) & 3) + 2) % 4;
+        world.setBlockMetadataWithNotify(x, y, z, facing, 2);
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride() {
+        return mcc$vanilla == null || super.hasComparatorInputOverride();
+    }
+
+    @Override
+    public int getComparatorInputOverride(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int side) {
+        if (mcc$vanilla != null) return super.getComparatorInputOverride(world, x, y, z, side);
+        return isEnderEyeInserted(world.getBlockMetadata(x, y, z)) ? 15 : 0;
+    }
 }

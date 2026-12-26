@@ -14,10 +14,9 @@ import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 public class RenderPainting extends Render {
     private static final ResourceLocation SHEET = new ResourceLocation("textures/painting/paintings_kristoffer_zetterstrand.png");
 
-    @Override
-    public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
-        if (!(entity instanceof EntityPainting painting) || !mcc$drawsItself(entity)) {
-            RenderModernEntity.INSTANCE.doRender(entity, x, y, z, yaw, partialTicks);
+    public void doRender(EntityPainting painting, double x, double y, double z, float yaw, float partialTicks) {
+        if (!mcc$drawsItself(painting)) {
+            RenderModernEntity.INSTANCE.doRender(painting, x, y, z, yaw, partialTicks);
             return;
         }
         EntityPainting.EnumArt art = EntityPainting.mcc$get$art(painting);
@@ -39,13 +38,24 @@ public class RenderPainting extends Render {
         GL11.glPopMatrix();
     }
 
+    @Override
+    public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
+        if (entity instanceof EntityPainting painting) doRender(painting, x, y, z, yaw, partialTicks);
+        else RenderModernEntity.INSTANCE.doRender(entity, x, y, z, yaw, partialTicks);
+    }
+
     /** Whether no modern painting stands behind the entity. */
     static boolean mcc$drawsItself(Entity entity) {
         return entity.mcc$entity == null || entity.mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost;
     }
 
+    /** 1.7.10's typed overload, the one a mod's subclass overrides to give its mob its own skin. */
+    protected ResourceLocation getEntityTexture(EntityPainting painting) {
+        return SHEET;
+    }
+
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
-        return SHEET;
+        return entity instanceof EntityPainting painting ? getEntityTexture(painting) : SHEET;
     }
 }

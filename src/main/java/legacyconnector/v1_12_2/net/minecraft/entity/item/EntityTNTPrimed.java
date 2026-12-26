@@ -17,7 +17,7 @@ public class EntityTNTPrimed extends Entity {
     public EntityTNTPrimed(World world) {
         super(world);
         mcc$set$preventEntitySpawning(this, true);
-        setSize(0.98F, 0.98F);
+        mcc$kindSize(0.98F, 0.98F);
     }
 
     public EntityTNTPrimed(World world, double x, double y, double z, EntityLivingBase igniter) {

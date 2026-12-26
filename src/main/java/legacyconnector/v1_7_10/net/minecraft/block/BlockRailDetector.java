@@ -101,4 +101,18 @@ public class BlockRailDetector extends BlockRailBase {
         }
         return 0;
     }
+
+    /** Without (0) and with (1) a cart on it. */
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon[] field_150055_b;
+
+    @Override
+    public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        if (mcc$vanilla != null) super.registerBlockIcons(register);
+        else field_150055_b = new legacyconnector.v1_7_10.net.minecraft.util.IIcon[] {register.registerIcon(getTextureName()), register.registerIcon(getTextureName() + "_powered")};
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        return mcc$vanilla != null || blockIndexInTexture >= 0 || field_150055_b == null ? super.getIcon(side, meta) : field_150055_b[(meta & 8) != 0 ? 1 : 0];
+    }
 }

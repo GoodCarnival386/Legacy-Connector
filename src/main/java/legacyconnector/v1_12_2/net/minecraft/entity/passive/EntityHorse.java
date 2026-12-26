@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityHorse extends AbstractHorse {
     public EntityHorse(World world) {
         super(world);
-        setSize(1.3964844F, 1.6F);
+        mcc$kindSize(1.3964844F, 1.6F);
     }
 
     protected EntityHorse(net.minecraft.world.entity.LivingEntity modern) {
@@ -206,6 +206,15 @@ public class EntityHorse extends AbstractHorse {
         var armor = HorseArmorType.getByItemStack(getItemStackFromSlot(legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.CHEST));
         paths[2] = armor == null || armor == HorseArmorType.NONE ? null : armor.getTextureName();
         return paths;
+    }
+
+    private static final String[] HORSE_BASE_TEXTURES_ABBR = {"hwh", "hcr", "hch", "hbr", "hbl", "hgr", "hdb"};
+    private static final String[] HORSE_MARKING_TEXTURES_ABBR = {"", "wo_", "wmo", "wdo", "bdo"};
+
+    /** One name for the texture its coat, markings and armour make together. */
+    public String getHorseTexture() {
+        int v = getHorseVariant();
+        return "horse/" + HORSE_BASE_TEXTURES_ABBR[(v & 255) % 7] + HORSE_MARKING_TEXTURES_ABBR[((v & 65280) >> 8) % 5] + getVariantTexturePaths()[2];
     }
 
     @Override

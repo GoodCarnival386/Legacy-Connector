@@ -142,7 +142,7 @@ public final class Minecraft1122 {
      */
     public static void launchIntegratedServer(String folder, String name, legacyconnector.v1_12_2.net.minecraft.world.WorldSettings settings) {
         var mc = mc();
-        if (mc.getLevelSource().levelExists(folder)) {
+        if (org.kylebeep.legacyconnector.core.SavedWorlds.holdsWorld(mc.getLevelSource().getBaseDir(), folder)) {
             mc.createWorldOpenFlows().openWorld(folder, () -> mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
         } else if (settings != null) {
             createWorld(folder, name, settings);
@@ -152,12 +152,6 @@ public final class Minecraft1122 {
     }
 
     private static void createWorld(String folder, String name, legacyconnector.v1_12_2.net.minecraft.world.WorldSettings settings) {
-        var mode = settings.getHardcoreEnabled() ? net.minecraft.world.level.GameType.SURVIVAL
-                : net.minecraft.world.level.GameType.byName(settings.getGameType().getName(), net.minecraft.world.level.GameType.SURVIVAL);
-        var level = new net.minecraft.world.level.LevelSettings(name == null || name.isEmpty() ? folder : name, mode, settings.getHardcoreEnabled(),
-                net.minecraft.world.Difficulty.NORMAL, settings.areCommandsAllowed(), new net.minecraft.world.level.GameRules(),
-                net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
-        var options = new net.minecraft.world.level.levelgen.WorldOptions(settings.getSeed(), settings.isMapFeaturesEnabled(), settings.isBonusChestEnabled());
         var type = settings.getTerrainType();
         var preset = type == legacyconnector.v1_12_2.net.minecraft.world.WorldType.FLAT ? net.minecraft.world.level.levelgen.presets.WorldPresets.FLAT
                 : type == legacyconnector.v1_12_2.net.minecraft.world.WorldType.AMPLIFIED ? net.minecraft.world.level.levelgen.presets.WorldPresets.AMPLIFIED
@@ -166,9 +160,10 @@ public final class Minecraft1122 {
                 : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.WORLD_PRESET, type.mcc$presetId());
         org.kylebeep.legacyconnector.v1_12_2.bridge.GeneratorOptions1122.forNextWorld(folder,
                 type == null ? "default" : type.getName(), settings.getGeneratorOptions());
-        mc().createWorldOpenFlows().createFreshLevel(folder, level, options,
-                registries -> registries.registryOrThrow(net.minecraft.core.registries.Registries.WORLD_PRESET).getHolderOrThrow(preset).value().createWorldDimensions(),
-                mc().screen);
+        org.kylebeep.legacyconnector.core.client.LegacyWorldCreation.create(folder, name, settings.getGameType().getName(), settings.getHardcoreEnabled(),
+                settings.areCommandsAllowed(), settings.getSeed(), settings.isMapFeaturesEnabled(), settings.isBonusChestEnabled(), preset,
+                type == legacyconnector.v1_12_2.net.minecraft.world.WorldType.FLAT
+                        ? org.kylebeep.legacyconnector.v1_12_2.bridge.FlatWorld1122.settings(settings.getGeneratorOptions()) : null);
     }
 
     public static float tickLength() {

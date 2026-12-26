@@ -158,6 +158,7 @@ public class TextureMap extends AbstractTexture implements IIconRegister, ITicka
         if (mapRegisteredSprites.containsKey(name)) return false;
         sprite.iconName = id(name);
         mapRegisteredSprites.put(name, sprite);
+        org.kylebeep.legacyconnector.v1_7_10.client.OwnSpriteTicks1710.registered(sprite);
         return true;
     }
 

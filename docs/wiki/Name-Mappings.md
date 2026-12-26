@@ -25,6 +25,7 @@ kind's names off (every piece keeps its derived name); a later entry for the sam
 | Dimensions (1.7.10 and the versions on its shim) | `dimensions.names` | `dimension.tsv` | the dimension id | the level `<mod>:<name>` |
 | Biomes (1.7.10, 1.12.2) | `biomes.names` | `biome.tsv` | the biome id, or its name (a biome a mod keeps out of the global list and numbers per dimension) | the biome `<mod>:<name>` |
 | Blocks and items (1.7.10 and the versions on its shim) | `blocks.names` | `block-item.tsv` | the id path the layer derived (`b12`; a subtype `b12_3`) | the block and its item `<mod>:<name>` |
+| Enchantments (1.12.2 and older) | `enchantments.names` | none shipped | the id path the layer gave before (`molecule.asparticacid.coated`) | the enchantment `<mod>:<name>`; without an entry see [Enchantments](#enchantments) |
 | Effects of legacy potions (1.7.10 and the versions on its shim) | `effects.names` | `effect.tsv` | the potion id | the effect `<mod>:<name>`; without an entry the potion's own name key gives it (`potion.frozenSolid` -> `rotarycraft:frozen_solid`), else `<mod>:legacy_potion_<id>` |
 
 A block and its item block share one name. A subtype (an item's damage variant, a flattened block subtype, `<base>_<n>`) takes its own
@@ -40,6 +41,8 @@ touched. Rules:
 
 - the name becomes a path: formatting codes and apostrophes dropped, words joined with `_`, at most 64 characters; a name that is
   missing, `null` or itself a number leaves the derived id;
+- a name key that ends in `.name` already (`tile.thermalexpansion.cache.basic.name`) is looked up as it is, and without an English name of
+  its own gives its last two parts (`cache_basic`); such ids were `name`, `name_2`, ... before and stay aliases;
 - two pieces with the same name: the later one (registration order, the same on client and server) gets `_2`, `_3`, ...;
 - subtypes (an item's damage values, flattened block subtypes) of such content take the English name of their damage value when it
   differs from the base's (`b9_1` -> `light_pink_sweet_grass`), else `<base>_<n>`; subtypes of readable content keep `<base>_<n>`;
@@ -63,6 +66,31 @@ blocks, their item blocks and items, subtypes (`mod:copper_wire_3`) and numeric-
 - `-Dlegacyconnector.keepIdPrefixes=true` (test switch, Gradle `-PkeepIdPrefixes=true`) keeps the prefixes, to make a world the old way.
 
 The table lists them with source `name`. As with list names, the derived id stays an alias.
+
+## Enchantments
+
+A 1.7.10 enchantment has a number and a translation key, no id. Its id used to be that key in lower case (`minechem:molecule.asparticacid.coated`); now it
+is a name like any other enchantment's (`minechem:aspartic_acid_coated`). The first of these that is free gives it (`core/EnchantmentIds`):
+
+1. the entry in `enchantments.names`;
+2. the English name in the `en_US` file of the mod's own jar (`enchantment.chroma.weaponaoe` = "Area Strike" -> `chromaticraft:area_strike`). A key with no entry whose
+   beginning has one takes that and its own last word (`molecule.asparticAcid` = "Aspartic Acid" + `coated`). A name with a placeholder (`%s`) does not count,
+   nor one the file gives to two things of the same category;
+3. where the name is shared, the last word of the key (`wizard:magic_sword` and `wizard:magic_bow`, both called "Imbuement");
+4. the words of the key, without `enchantment` and the mod's name in front (`enchant.cofh.holding` -> `cofhcore:holding`);
+5. for an enchantment without a key, its class name;
+6. the id it had before.
+
+If two enchantments of a mod come to the same id, neither gets it and both go on to their next one. No enchantment gets an id that another one had before. So the
+ids do not depend on the player's language, the load order, or names a mod adds in code.
+
+A 1.12.2 mod gives its enchantments ids itself, and these stay (`enderio:witherarrow`). Only an id with a dot in it, a translation key used as registry name, is
+named as above (`astralsorcery:enchantment.as.nightvision` -> `astralsorcery:night_vision`).
+
+The former id, and the other ids an enchantment could have had, lead to it: saved items, `/enchant`, tags and other data that name enchantments. These aliases are added
+when a world's registries have been loaded, on the client also after a server has sent its own; autocomplete shows only the id itself. `enchantments.names = none` keeps the former
+ids. The names players see do not change. Two limits: a data pack file that a registry reads while it is being loaded itself (an enchantment provider) needs the new id, and a data
+pack that replaces a generated file must use the new file name (`data/<mod>/enchantment/<name>.json`, `data/<mod>/tags/item/enchantable/<name>.json`).
 
 ## Old names stay valid
 
@@ -151,7 +179,7 @@ The log line `Modern names: N alias(es) for M legacy mod namespace(s), serving [
 | Biomes | yes | 1.7.10 ids and unlisted biomes by name; 1.12.2 by id or registry path |
 | Blocks and items | yes (1.7.10 shim) | numbered ids take their own English names ([Own names](#own-names)); lists for mods whose English names are poor ids; readable registry names are kept |
 | Effects of legacy potions | yes (1.7.10 shim) | named after the potion's own name key without a list entry (no shipped list: potion ids depend on the pack, and the name key already gives a readable id); `<mod>:legacy_potion_<id>` for a potion with no name or a vanilla key, and as the alias of every other |
-| Enchantments | no | 1.7.10 mod enchantments stay legacy data (numbered in item NBT as in 1.7.10) and are no modern registry entries, so there is no id to name |
+| Enchantments | yes | 1.12.2 and older, see [Enchantments](#enchantments); mods for 1.13 and later register their own ids, which stay |
 | Entities | no | registered under the mod's own entity names (`registerModEntity`), already readable |
 | Villager professions | yes | a number (`2435`) becomes `<mod>:<name>` after the skin the mod's code sets for it (`witchery:apothecary`); older builds' ids stay aliases; `villagers.jobSites` still takes the number |
 | 1.12.2 blocks, items, entities | no | 1.12.2 mods register with resource locations of their own |

@@ -161,4 +161,10 @@ public class BlockHugeMushroom extends Block {
             for (EnumType t : values()) META_LOOKUP[t.getMetadata()] = t;
         }
     }
+
+    /** Forge: a wrench gives it the next kind of cap or stem. */
+    @Override
+    public boolean rotateBlock(World world, BlockPos pos, EnumFacing axis) {
+        return mcc$cycles(world, pos, axis, "variant");
+    }
 }

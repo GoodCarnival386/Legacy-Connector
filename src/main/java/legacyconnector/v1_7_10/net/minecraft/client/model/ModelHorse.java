@@ -7,11 +7,8 @@ import legacyconnector.v1_7_10.net.minecraft.util.MathHelper;
 import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 
 /**
- * 1.7.10's horse model (also donkey, mule, zombie and skeleton horse; 128x128 texture): the box layout, texture offsets and rotation
- * points below are recalled from vanilla 1.7.10 and not verified against the original class. The pose math in
- * {@link #setLivingAnimations} follows vanilla's structure (rearing, head lowered to eat, open mouth, walk swing, head look) but its
- * constants are partly reconstructed; the tilt of rearing is applied geometrically (parts attached to the body are rotated about the
- * body pivot). Legacy fields of vanilla classes are read through the modern entity (phantom fields are not accessible here).
+ * 1.7.10's horse model (also donkey, mule, zombie and skeleton horse; 128x128 texture). Boxes, pivots, the order of drawing and the pose are
+ * those of the original class: a grown horse is drawn as it is, a foal in three parts of their own scale (legs, body with neck, head).
  */
 public class ModelHorse extends ModelBase {
     private ModelRenderer head;
@@ -112,13 +109,14 @@ public class ModelHorse extends ModelBase {
         this.head.addBox(-2.5F, -10.0F, -1.5F, 5, 5, 7);
         this.head.setRotationPoint(0.0F, 4.0F, -10.0F);
         setBoxRotation(this.head, 0.5235988F, 0.0F, 0.0F);
-        // jaws are children of the head: their rotation point is relative to it and they inherit its rotation
         this.mouthTop = new ModelRenderer(this, 24, 18);
         this.mouthTop.addBox(-2.0F, -10.0F, -7.0F, 4, 3, 6);
-        this.mouthTop.setRotationPoint(0.0F, -0.05F, 0.0F);
+        this.mouthTop.setRotationPoint(0.0F, 3.95F, -10.0F);
+        setBoxRotation(this.mouthTop, 0.5235988F, 0.0F, 0.0F);
         this.mouthBottom = new ModelRenderer(this, 24, 27);
         this.mouthBottom.addBox(-2.0F, -7.0F, -6.5F, 4, 2, 5);
-        this.mouthBottom.setRotationPoint(0.0F, 0.0F, 0.0F);
+        this.mouthBottom.setRotationPoint(0.0F, 4.0F, -10.0F);
+        setBoxRotation(this.mouthBottom, 0.5235988F, 0.0F, 0.0F);
         this.head.addChild(this.mouthTop);
         this.head.addChild(this.mouthBottom);
         this.horseLeftEar = new ModelRenderer(this, 0, 0);
@@ -138,25 +136,17 @@ public class ModelHorse extends ModelBase {
         this.muleRightEar.setRotationPoint(0.0F, 4.0F, -10.0F);
         setBoxRotation(this.muleRightEar, 0.5235988F, 0.0F, -0.2617994F);
         this.neck = new ModelRenderer(this, 0, 12);
-        this.neck.addBox(-2.0F, -16.0F, -1.5F, 4, 12, 7);
+        this.neck.addBox(-2.05F, -9.8F, -2.0F, 4, 14, 8);
         this.neck.setRotationPoint(0.0F, 4.0F, -10.0F);
         setBoxRotation(this.neck, 0.5235988F, 0.0F, 0.0F);
         this.muleLeftChest = new ModelRenderer(this, 0, 34);
         this.muleLeftChest.addBox(-3.0F, 0.0F, 0.0F, 8, 8, 3);
         this.muleLeftChest.setRotationPoint(-7.5F, 3.0F, 10.0F);
-        setBoxRotation(this.muleLeftChest, 0.0F, 1.5707964F, 0.0F);
+        setBoxRotation(this.muleLeftChest, 0.0F, 1.570796F, 0.0F);
         this.muleRightChest = new ModelRenderer(this, 0, 47);
         this.muleRightChest.addBox(-3.0F, 0.0F, 0.0F, 8, 8, 3);
         this.muleRightChest.setRotationPoint(4.5F, 3.0F, 10.0F);
-        setBoxRotation(this.muleRightChest, 0.0F, 1.5707964F, 0.0F);
-        this.mane = new ModelRenderer(this, 58, 0);
-        this.mane.addBox(-1.0F, -11.5F, 5.0F, 2, 16, 4);
-        this.mane.setRotationPoint(0.0F, 4.0F, -10.0F);
-        setBoxRotation(this.mane, 0.5235988F, 0.0F, 0.0F);
-        this.horseFaceRopes = new ModelRenderer(this, 80, 12);
-        this.horseFaceRopes.addBox(-2.5F, -10.1F, -7.0F, 5, 5, 12, 0.2F);
-        this.horseFaceRopes.setRotationPoint(0.0F, 4.0F, -10.0F);
-        setBoxRotation(this.horseFaceRopes, 0.5235988F, 0.0F, 0.0F);
+        setBoxRotation(this.muleRightChest, 0.0F, 1.570796F, 0.0F);
         this.horseSaddleBottom = new ModelRenderer(this, 80, 0);
         this.horseSaddleBottom.addBox(-5.0F, 0.0F, -3.0F, 10, 1, 8);
         this.horseSaddleBottom.setRotationPoint(0.0F, 2.0F, 2.0F);
@@ -192,6 +182,14 @@ public class ModelHorse extends ModelBase {
         this.horseRightRein = new ModelRenderer(this, 44, 5);
         this.horseRightRein.addBox(-2.6F, -6.0F, -6.0F, 0, 3, 16);
         this.horseRightRein.setRotationPoint(0.0F, 4.0F, -10.0F);
+        this.mane = new ModelRenderer(this, 58, 0);
+        this.mane.addBox(-1.0F, -11.5F, 5.0F, 2, 16, 4);
+        this.mane.setRotationPoint(0.0F, 4.0F, -10.0F);
+        setBoxRotation(this.mane, 0.5235988F, 0.0F, 0.0F);
+        this.horseFaceRopes = new ModelRenderer(this, 80, 12);
+        this.horseFaceRopes.addBox(-2.5F, -10.1F, -7.0F, 5, 5, 12, 0.2F);
+        this.horseFaceRopes.setRotationPoint(0.0F, 4.0F, -10.0F);
+        setBoxRotation(this.horseFaceRopes, 0.5235988F, 0.0F, 0.0F);
     }
 
     private static void setBoxRotation(ModelRenderer part, float x, float y, float z) {
@@ -204,16 +202,33 @@ public class ModelHorse extends ModelBase {
     public void render(Entity entity, float f, float f1, float f2, float f3, float f4, float f5) {
         EntityHorse horse = (EntityHorse) entity;
         int type = horse.getHorseType();
+        float eating = horse.getGrassEatingAmount(0.0F);
         boolean adult = horse.isAdultHorse();
         boolean saddled = adult && horse.isHorseSaddled();
         boolean chested = adult && horse.isChested();
         boolean longEars = type == 1 || type == 2;
         float size = horse.getHorseSize();
-        boolean ridden = entity.mcc$entity != null && entity.mcc$entity.isVehicle();
-        // legs
-        GL11.glPushMatrix();
-        GL11.glScalef(size, size, size);
-        GL11.glTranslatef(0.0F, 0.95F * (1.0F - size), 0.0F);
+        if (saddled) {
+            this.horseFaceRopes.render(f5);
+            this.horseSaddleBottom.render(f5);
+            this.horseSaddleFront.render(f5);
+            this.horseSaddleBack.render(f5);
+            this.horseLeftSaddleRope.render(f5);
+            this.horseLeftSaddleMetal.render(f5);
+            this.horseRightSaddleRope.render(f5);
+            this.horseRightSaddleMetal.render(f5);
+            this.horseLeftFaceMetal.render(f5);
+            this.horseRightFaceMetal.render(f5);
+            if (Entity.mcc$get$riddenByEntity(horse) != null) {
+                this.horseLeftRein.render(f5);
+                this.horseRightRein.render(f5);
+            }
+        }
+        if (!adult) {
+            GL11.glPushMatrix();
+            GL11.glScalef(size, 0.5F + size * 0.5F, size);
+            GL11.glTranslatef(0.0F, 0.95F * (1.0F - size), 0.0F);
+        }
         this.backLeftLeg.render(f5);
         this.backLeftShin.render(f5);
         this.backLeftHoof.render(f5);
@@ -226,37 +241,29 @@ public class ModelHorse extends ModelBase {
         this.frontRightLeg.render(f5);
         this.frontRightShin.render(f5);
         this.frontRightHoof.render(f5);
-        GL11.glPopMatrix();
-        // body, tail and what rides on the body
-        GL11.glPushMatrix();
-        GL11.glScalef(size, size, size);
-        GL11.glTranslatef(0.0F, 0.95F * (1.0F - size), 0.0F);
+        if (!adult) {
+            GL11.glPopMatrix();
+            GL11.glPushMatrix();
+            GL11.glScalef(size, size, size);
+            GL11.glTranslatef(0.0F, 1.35F * (1.0F - size), 0.0F);
+        }
         this.body.render(f5);
         this.tailBase.render(f5);
         this.tailMiddle.render(f5);
         this.tailTip.render(f5);
-        if (saddled) {
-            this.horseSaddleBottom.render(f5);
-            this.horseSaddleFront.render(f5);
-            this.horseSaddleBack.render(f5);
-            this.horseLeftSaddleRope.render(f5);
-            this.horseLeftSaddleMetal.render(f5);
-            this.horseRightSaddleRope.render(f5);
-            this.horseRightSaddleMetal.render(f5);
-        }
-        if (chested && longEars) {
-            this.muleLeftChest.render(f5);
-            this.muleRightChest.render(f5);
-        }
-        GL11.glPopMatrix();
-        // head and neck (a foal's head is proportionally larger; factor not verified)
-        float headScale = size + 0.15F * (1.0F - size);
-        GL11.glPushMatrix();
-        GL11.glScalef(headScale, headScale, headScale);
-        GL11.glTranslatef(0.0F, 0.95F * (1.0F - headScale), 0.0F);
         this.neck.render(f5);
         this.mane.render(f5);
-        this.head.render(f5);
+        if (!adult) {
+            GL11.glPopMatrix();
+            GL11.glPushMatrix();
+            float head = 0.5F + size * size * 0.5F;
+            GL11.glScalef(head, head, head);
+            if (eating <= 0.0F) {
+                GL11.glTranslatef(0.0F, 1.35F * (1.0F - size), 0.0F);
+            } else {
+                GL11.glTranslatef(0.0F, 0.9F * (1.0F - size) * eating + 1.35F * (1.0F - size) * (1.0F - eating), 0.15F * (1.0F - size) * eating);
+            }
+        }
         if (longEars) {
             this.muleLeftEar.render(f5);
             this.muleRightEar.render(f5);
@@ -264,132 +271,205 @@ public class ModelHorse extends ModelBase {
             this.horseLeftEar.render(f5);
             this.horseRightEar.render(f5);
         }
-        if (saddled) {
-            this.horseFaceRopes.render(f5);
-            this.horseLeftFaceMetal.render(f5);
-            this.horseRightFaceMetal.render(f5);
-            if (ridden) {
-                this.horseLeftRein.render(f5);
-                this.horseRightRein.render(f5);
-            }
+        this.head.render(f5);
+        if (!adult) GL11.glPopMatrix();
+        if (chested) {
+            this.muleLeftChest.render(f5);
+            this.muleRightChest.render(f5);
         }
-        GL11.glPopMatrix();
     }
 
-    /** Puts a part that rides on the body (rest position y, z) where the body's tilt carries it. */
-    private void attachToBody(ModelRenderer part, float restY, float restZ, float tilt) {
-        float dy = restY - 11.0F;
-        float dz = restZ - 9.0F;
-        float cos = MathHelper.cos(tilt);
-        float sin = MathHelper.sin(tilt);
-        part.rotationPointY = 11.0F + dy * cos - dz * sin;
-        part.rotationPointZ = 9.0F + dy * sin + dz * cos;
-        part.rotateAngleX = tilt;
-    }
-
-    /** Sets a shin and hoof to hang from the end of their leg (7 units long), turning with it. */
-    private void hangShin(ModelRenderer leg, ModelRenderer shin, ModelRenderer hoof) {
-        float angle = leg.rotateAngleX;
-        shin.rotationPointX = hoof.rotationPointX = leg.rotationPointX;
-        shin.rotationPointY = hoof.rotationPointY = leg.rotationPointY + MathHelper.cos(angle) * 7.0F;
-        shin.rotationPointZ = hoof.rotationPointZ = leg.rotationPointZ + MathHelper.sin(angle) * 7.0F;
-        shin.rotateAngleX = hoof.rotateAngleX = angle;
-    }
-
-    /** Copies the neck/head pose to a part that sits on the head (ears, mane, bridle...). */
-    private void followHead(ModelRenderer part, float keepZAngle) {
-        part.rotationPointY = this.neck.rotationPointY;
-        part.rotationPointZ = this.neck.rotationPointZ;
-        part.rotateAngleX = this.neck.rotateAngleX;
-        part.rotateAngleY = this.neck.rotateAngleY;
-        part.rotateAngleZ = keepZAngle;
+    /** The angle between the last tick's and this tick's, the short way round. */
+    private static float updateHorseRotation(float last, float now, float partialTicks) {
+        float turn = now - last;
+        while (turn < -180.0F) turn += 360.0F;
+        while (turn >= 180.0F) turn -= 360.0F;
+        return last + partialTicks * turn;
     }
 
     @Override
-    public void setLivingAnimations(EntityLivingBase entity, float f, float f1, float partialTicks) {
-        super.setLivingAnimations(entity, f, f1, partialTicks);
-        if (!(entity instanceof EntityHorse horse) || !(entity.mcc$entity instanceof net.minecraft.world.entity.LivingEntity m)) return;
-        float bodyYaw = net.minecraft.util.Mth.rotLerp(partialTicks, m.yBodyRotO, m.yBodyRot);
-        float headYaw = net.minecraft.util.Mth.rotLerp(partialTicks, m.yHeadRotO, m.yHeadRot);
-        float pitch = m.xRotO + (m.getXRot() - m.xRotO) * partialTicks;
-        float lookYaw = headYaw - bodyYaw;
-        float lookPitch = pitch / (180.0F / (float) Math.PI);
-        if (lookYaw > 20.0F) lookYaw = 20.0F;
-        if (lookYaw < -20.0F) lookYaw = -20.0F;
-        if (f1 > 0.2F) lookPitch += MathHelper.cos(f * 0.4F) * 0.15F * f1;
+    public void setLivingAnimations(EntityLivingBase entity, float limbSwing, float limbSwingAmount, float partialTicks) {
+        super.setLivingAnimations(entity, limbSwing, limbSwingAmount, partialTicks);
+        float bodyYaw = updateHorseRotation(EntityLivingBase.mcc$get$prevRenderYawOffset(entity), EntityLivingBase.mcc$get$renderYawOffset(entity), partialTicks);
+        float headYaw = updateHorseRotation(EntityLivingBase.mcc$get$prevRotationYawHead(entity), EntityLivingBase.mcc$get$rotationYawHead(entity), partialTicks);
+        float lastPitch = Entity.mcc$get$prevRotationPitch(entity);
+        float pitch = lastPitch + (Entity.mcc$get$rotationPitch(entity) - lastPitch) * partialTicks;
+        float lookYaw = Math.max(-20.0F, Math.min(20.0F, headYaw - bodyYaw));
+        float lookPitch = pitch / 57.29578F;
+        if (limbSwingAmount > 0.2F) lookPitch += MathHelper.cos(limbSwing * 0.4F) * 0.15F * limbSwingAmount;
+        EntityHorse horse = (EntityHorse) entity;
         float eating = horse.getGrassEatingAmount(partialTicks);
         float rearing = horse.getRearingAmount(partialTicks);
         float standing = 1.0F - rearing;
-        float mouth = horse.getMouthOpennessAngle(partialTicks);
-        float age = m.tickCount + partialTicks;
-        float swingCos = MathHelper.cos(f * 0.6662F + (float) Math.PI);
-        float frontSwing = swingCos * 0.8F * f1;
-        float neutral = 1.0F - Math.max(rearing, eating);
-
-        // neck and head: look, rear (head up), eat (head down)
-        this.neck.rotateAngleX = rearing * (0.2617994F + lookPitch) + eating * 2.1816616F + neutral * (0.5235988F + lookPitch);
-        this.neck.rotateAngleY = rearing * lookYaw / (180.0F / (float) Math.PI) + neutral * lookYaw / (180.0F / (float) Math.PI);
-        this.neck.rotateAngleZ = 0.0F;
-        this.neck.rotationPointY = rearing * -6.0F + eating * 11.0F + neutral * 4.0F;
-        this.neck.rotationPointZ = rearing * -1.0F + eating * -10.0F + neutral * -10.0F;
-        this.head.rotationPointY = this.neck.rotationPointY;
-        this.head.rotationPointZ = this.neck.rotationPointZ;
-        this.head.rotateAngleX = this.neck.rotateAngleX;
-        this.head.rotateAngleY = this.neck.rotateAngleY;
-        this.head.rotateAngleZ = 0.0F;
-        this.mouthTop.rotateAngleX = -0.09424778F * mouth;
-        this.mouthBottom.rotateAngleX = 0.15707964F * mouth;
-        followHead(this.horseLeftEar, 0.0F);
-        followHead(this.horseRightEar, 0.0F);
-        followHead(this.muleLeftEar, 0.2617994F);
-        followHead(this.muleRightEar, -0.2617994F);
-        followHead(this.mane, 0.0F);
-        followHead(this.horseFaceRopes, 0.0F);
-        followHead(this.horseLeftFaceMetal, 0.0F);
-        followHead(this.horseRightFaceMetal, 0.0F);
-        followHead(this.horseLeftRein, 0.0F);
-        followHead(this.horseRightRein, 0.0F);
-
-        // body tilt while rearing, and everything attached to it
-        float tilt = rearing * -((float) Math.PI / 4.0F);
-        this.body.rotateAngleX = tilt;
-        attachToBody(this.horseSaddleBottom, 2.0F, 2.0F, tilt);
-        attachToBody(this.horseSaddleFront, 2.0F, 2.0F, tilt);
-        attachToBody(this.horseSaddleBack, 2.0F, 2.0F, tilt);
-        attachToBody(this.horseLeftSaddleRope, 3.0F, 2.0F, tilt);
-        attachToBody(this.horseLeftSaddleMetal, 3.0F, 2.0F, tilt);
-        attachToBody(this.horseRightSaddleRope, 3.0F, 2.0F, tilt);
-        attachToBody(this.horseRightSaddleMetal, 3.0F, 2.0F, tilt);
-        // chests keep their own 90 degree turn; only their position follows the tilt (the Euler order cannot tilt them about the body axis)
-        attachToBody(this.muleLeftChest, 3.0F, 10.0F, tilt);
-        attachToBody(this.muleRightChest, 3.0F, 10.0F, tilt);
-        this.muleLeftChest.rotateAngleX = this.muleRightChest.rotateAngleX = 0.0F;
-        this.muleLeftChest.rotateAngleZ = this.muleRightChest.rotateAngleZ = 0.0F;
-
-        // tail: hangs from the rump, lifts a little when the horse moves
-        float tailAngle = -1.134464F + f1 * 0.5F + tilt;
-        this.tailBase.rotateAngleX = this.tailMiddle.rotateAngleX = tailAngle;
-        this.tailTip.rotateAngleX = tailAngle - 0.26761F;
-        // the tail's resting point rides on the tilted body
-        float dy = 3.0F - 11.0F;
-        float dz = 14.0F - 9.0F;
-        this.tailBase.rotationPointY = this.tailMiddle.rotationPointY = this.tailTip.rotationPointY = 11.0F + dy * MathHelper.cos(tilt) - dz * MathHelper.sin(tilt);
-        this.tailBase.rotationPointZ = this.tailMiddle.rotationPointZ = this.tailTip.rotationPointZ = 9.0F + dy * MathHelper.sin(tilt) + dz * MathHelper.cos(tilt);
-
-        // legs
+        float mouth = horse.func_110201_q(partialTicks);
+        boolean waggingTail = horse.field_110278_bp != 0;
+        boolean ridden = Entity.mcc$get$riddenByEntity(horse) != null;
+        float age = Entity.mcc$get$ticksExisted(entity) + partialTicks;
+        float swing = MathHelper.cos(limbSwing * 0.6662F + 3.141593F);
+        float stride = swing * 0.8F * limbSwingAmount;
+        this.head.rotationPointY = 4.0F;
+        this.head.rotationPointZ = -10.0F;
+        this.tailBase.rotationPointY = 3.0F;
+        this.tailMiddle.rotationPointZ = 14.0F;
+        this.muleRightChest.rotationPointY = 3.0F;
+        this.muleRightChest.rotationPointZ = 10.0F;
+        this.body.rotateAngleX = 0.0F;
+        this.head.rotateAngleX = 0.5235988F + lookPitch;
+        this.head.rotateAngleY = lookYaw / 57.29578F;
+        this.head.rotateAngleX = ((rearing * (0.2617994F + lookPitch)) + (eating * 2.18166F)) + ((1.0F - Math.max(rearing, eating)) * this.head.rotateAngleX);
+        this.head.rotateAngleY = (rearing * (lookYaw / 57.29578F)) + ((1.0F - Math.max(rearing, eating)) * this.head.rotateAngleY);
+        this.head.rotationPointY = ((rearing * -6.0F) + (eating * 11.0F)) + ((1.0F - Math.max(rearing, eating)) * this.head.rotationPointY);
+        this.head.rotationPointZ = ((rearing * -1.0F) + (eating * -10.0F)) + ((1.0F - Math.max(rearing, eating)) * this.head.rotationPointZ);
+        this.tailBase.rotationPointY = (rearing * 9.0F) + (standing * this.tailBase.rotationPointY);
+        this.tailMiddle.rotationPointZ = (rearing * 18.0F) + (standing * this.tailMiddle.rotationPointZ);
+        this.muleRightChest.rotationPointY = (rearing * 5.5F) + (standing * this.muleRightChest.rotationPointY);
+        this.muleRightChest.rotationPointZ = (rearing * 15.0F) + (standing * this.muleRightChest.rotationPointZ);
+        this.body.rotateAngleX = (rearing * -0.7853981F) + (standing * this.body.rotateAngleX);
+        this.horseLeftEar.rotationPointY = this.head.rotationPointY;
+        this.horseRightEar.rotationPointY = this.head.rotationPointY;
+        this.muleLeftEar.rotationPointY = this.head.rotationPointY;
+        this.muleRightEar.rotationPointY = this.head.rotationPointY;
+        this.neck.rotationPointY = this.head.rotationPointY;
+        this.mouthTop.rotationPointY = 0.02F;
+        this.mouthBottom.rotationPointY = 0.0F;
+        this.mane.rotationPointY = this.head.rotationPointY;
+        this.horseLeftEar.rotationPointZ = this.head.rotationPointZ;
+        this.horseRightEar.rotationPointZ = this.head.rotationPointZ;
+        this.muleLeftEar.rotationPointZ = this.head.rotationPointZ;
+        this.muleRightEar.rotationPointZ = this.head.rotationPointZ;
+        this.neck.rotationPointZ = this.head.rotationPointZ;
+        this.mouthTop.rotationPointZ = 0.02F - (mouth * 1.0F);
+        this.mouthBottom.rotationPointZ = 0.0F + (mouth * 1.0F);
+        this.mane.rotationPointZ = this.head.rotationPointZ;
+        this.horseLeftEar.rotateAngleX = this.head.rotateAngleX;
+        this.horseRightEar.rotateAngleX = this.head.rotateAngleX;
+        this.muleLeftEar.rotateAngleX = this.head.rotateAngleX;
+        this.muleRightEar.rotateAngleX = this.head.rotateAngleX;
+        this.neck.rotateAngleX = this.head.rotateAngleX;
+        this.mouthTop.rotateAngleX = 0.0F - (0.09424778F * mouth);
+        this.mouthBottom.rotateAngleX = 0.0F + (0.15707964F * mouth);
+        this.mane.rotateAngleX = this.head.rotateAngleX;
+        this.horseLeftEar.rotateAngleY = this.head.rotateAngleY;
+        this.horseRightEar.rotateAngleY = this.head.rotateAngleY;
+        this.muleLeftEar.rotateAngleY = this.head.rotateAngleY;
+        this.muleRightEar.rotateAngleY = this.head.rotateAngleY;
+        this.neck.rotateAngleY = this.head.rotateAngleY;
+        this.mouthTop.rotateAngleY = 0.0F;
+        this.mouthBottom.rotateAngleY = 0.0F;
+        this.mane.rotateAngleY = this.head.rotateAngleY;
+        this.muleLeftChest.rotateAngleX = stride / 5.0F;
+        this.muleRightChest.rotateAngleX = -stride / 5.0F;
         float hindLift = 0.2617994F * rearing;
-        float idle = MathHelper.cos(age * 0.6F + (float) Math.PI);
-        this.frontLeftLeg.rotationPointY = -2.0F * rearing + 9.0F * standing;
-        this.frontLeftLeg.rotationPointZ = -2.0F * rearing + -8.0F * standing;
+        float paw = MathHelper.cos(((age * 0.6F) + 3.141593F));
+        this.frontLeftLeg.rotationPointY = (-2.0F * rearing) + (9.0F * standing);
+        this.frontLeftLeg.rotationPointZ = (-2.0F * rearing) + (-8.0F * standing);
         this.frontRightLeg.rotationPointY = this.frontLeftLeg.rotationPointY;
         this.frontRightLeg.rotationPointZ = this.frontLeftLeg.rotationPointZ;
-        this.backLeftLeg.rotateAngleX = hindLift + swingCos * 0.5F * f1 * standing;
-        this.backRightLeg.rotateAngleX = hindLift - swingCos * 0.5F * f1 * standing;
-        this.frontLeftLeg.rotateAngleX = (-1.0471976F + idle) * rearing + frontSwing * standing;
-        this.frontRightLeg.rotateAngleX = (-1.0471976F - idle) * rearing + -frontSwing * standing;
-        hangShin(this.backLeftLeg, this.backLeftShin, this.backLeftHoof);
-        hangShin(this.backRightLeg, this.backRightShin, this.backRightHoof);
-        hangShin(this.frontLeftLeg, this.frontLeftShin, this.frontLeftHoof);
-        hangShin(this.frontRightLeg, this.frontRightShin, this.frontRightHoof);
+        this.backLeftShin.rotationPointY = this.backLeftLeg.rotationPointY + (MathHelper.sin(((1.5707964F + hindLift) + (standing * ((-swing * 0.5F) * limbSwingAmount)))) * 7.0F);
+        this.backLeftShin.rotationPointZ = this.backLeftLeg.rotationPointZ + (MathHelper.cos(((4.712389F + hindLift) + (standing * ((-swing * 0.5F) * limbSwingAmount)))) * 7.0F);
+        this.backRightShin.rotationPointY = this.backRightLeg.rotationPointY + (MathHelper.sin(((1.5707964F + hindLift) + (standing * ((swing * 0.5F) * limbSwingAmount)))) * 7.0F);
+        this.backRightShin.rotationPointZ = this.backRightLeg.rotationPointZ + (MathHelper.cos(((4.712389F + hindLift) + (standing * ((swing * 0.5F) * limbSwingAmount)))) * 7.0F);
+        float frontLeft = ((-1.0471976F + paw) * rearing) + (stride * standing);
+        float frontRight = ((-1.0471976F + -paw) * rearing) + (-stride * standing);
+        this.frontLeftShin.rotationPointY = this.frontLeftLeg.rotationPointY + (MathHelper.sin((1.5707964F + frontLeft)) * 7.0F);
+        this.frontLeftShin.rotationPointZ = this.frontLeftLeg.rotationPointZ + (MathHelper.cos((4.712389F + frontLeft)) * 7.0F);
+        this.frontRightShin.rotationPointY = this.frontRightLeg.rotationPointY + (MathHelper.sin((1.5707964F + frontRight)) * 7.0F);
+        this.frontRightShin.rotationPointZ = this.frontRightLeg.rotationPointZ + (MathHelper.cos((4.712389F + frontRight)) * 7.0F);
+        this.backLeftLeg.rotateAngleX = hindLift + (((-swing * 0.5F) * limbSwingAmount) * standing);
+        this.backLeftShin.rotateAngleX = (-0.08726646F * rearing) + ((((-swing * 0.5F) * limbSwingAmount) - Math.max(0.0F, ((swing * 0.5F) * limbSwingAmount))) * standing);
+        this.backLeftHoof.rotateAngleX = this.backLeftShin.rotateAngleX;
+        this.backRightLeg.rotateAngleX = hindLift + (((swing * 0.5F) * limbSwingAmount) * standing);
+        this.backRightShin.rotateAngleX = (-0.08726646F * rearing) + ((((swing * 0.5F) * limbSwingAmount) - Math.max(0.0F, ((-swing * 0.5F) * limbSwingAmount))) * standing);
+        this.backRightHoof.rotateAngleX = this.backRightShin.rotateAngleX;
+        this.frontLeftLeg.rotateAngleX = frontLeft;
+        this.frontLeftShin.rotateAngleX = ((this.frontLeftLeg.rotateAngleX + (3.1415927F * Math.max(0.0F, (0.2F + (paw * 0.2F))))) * rearing) + ((stride + Math.max(0.0F, ((swing * 0.5F) * limbSwingAmount))) * standing);
+        this.frontLeftHoof.rotateAngleX = this.frontLeftShin.rotateAngleX;
+        this.frontRightLeg.rotateAngleX = frontRight;
+        this.frontRightShin.rotateAngleX = ((this.frontRightLeg.rotateAngleX + (3.1415927F * Math.max(0.0F, (0.2F - (paw * 0.2F))))) * rearing) + ((-stride + Math.max(0.0F, ((-swing * 0.5F) * limbSwingAmount))) * standing);
+        this.frontRightHoof.rotateAngleX = this.frontRightShin.rotateAngleX;
+        this.backLeftHoof.rotationPointY = this.backLeftShin.rotationPointY;
+        this.backLeftHoof.rotationPointZ = this.backLeftShin.rotationPointZ;
+        this.backRightHoof.rotationPointY = this.backRightShin.rotationPointY;
+        this.backRightHoof.rotationPointZ = this.backRightShin.rotationPointZ;
+        this.frontLeftHoof.rotationPointY = this.frontLeftShin.rotationPointY;
+        this.frontLeftHoof.rotationPointZ = this.frontLeftShin.rotationPointZ;
+        this.frontRightHoof.rotationPointY = this.frontRightShin.rotationPointY;
+        this.frontRightHoof.rotationPointZ = this.frontRightShin.rotationPointZ;
+        if (horse.isHorseSaddled()) {
+            this.horseSaddleBottom.rotationPointY = (rearing * 0.5F) + (standing * 2.0F);
+            this.horseSaddleBottom.rotationPointZ = (rearing * 11.0F) + (standing * 2.0F);
+            this.horseSaddleFront.rotationPointY = this.horseSaddleBottom.rotationPointY;
+            this.horseSaddleBack.rotationPointY = this.horseSaddleBottom.rotationPointY;
+            this.horseLeftSaddleRope.rotationPointY = this.horseSaddleBottom.rotationPointY;
+            this.horseRightSaddleRope.rotationPointY = this.horseSaddleBottom.rotationPointY;
+            this.horseLeftSaddleMetal.rotationPointY = this.horseSaddleBottom.rotationPointY;
+            this.horseRightSaddleMetal.rotationPointY = this.horseSaddleBottom.rotationPointY;
+            this.muleLeftChest.rotationPointY = this.muleRightChest.rotationPointY;
+            this.horseSaddleFront.rotationPointZ = this.horseSaddleBottom.rotationPointZ;
+            this.horseSaddleBack.rotationPointZ = this.horseSaddleBottom.rotationPointZ;
+            this.horseLeftSaddleRope.rotationPointZ = this.horseSaddleBottom.rotationPointZ;
+            this.horseRightSaddleRope.rotationPointZ = this.horseSaddleBottom.rotationPointZ;
+            this.horseLeftSaddleMetal.rotationPointZ = this.horseSaddleBottom.rotationPointZ;
+            this.horseRightSaddleMetal.rotationPointZ = this.horseSaddleBottom.rotationPointZ;
+            this.muleLeftChest.rotationPointZ = this.muleRightChest.rotationPointZ;
+            this.horseSaddleBottom.rotateAngleX = this.body.rotateAngleX;
+            this.horseSaddleFront.rotateAngleX = this.body.rotateAngleX;
+            this.horseSaddleBack.rotateAngleX = this.body.rotateAngleX;
+            this.horseLeftRein.rotationPointY = this.head.rotationPointY;
+            this.horseRightRein.rotationPointY = this.head.rotationPointY;
+            this.horseFaceRopes.rotationPointY = this.head.rotationPointY;
+            this.horseLeftFaceMetal.rotationPointY = this.head.rotationPointY;
+            this.horseRightFaceMetal.rotationPointY = this.head.rotationPointY;
+            this.horseLeftRein.rotationPointZ = this.head.rotationPointZ;
+            this.horseRightRein.rotationPointZ = this.head.rotationPointZ;
+            this.horseFaceRopes.rotationPointZ = this.head.rotationPointZ;
+            this.horseLeftFaceMetal.rotationPointZ = this.head.rotationPointZ;
+            this.horseRightFaceMetal.rotationPointZ = this.head.rotationPointZ;
+            this.horseLeftRein.rotateAngleX = lookPitch;
+            this.horseRightRein.rotateAngleX = lookPitch;
+            this.horseFaceRopes.rotateAngleX = this.head.rotateAngleX;
+            this.horseLeftFaceMetal.rotateAngleX = this.head.rotateAngleX;
+            this.horseRightFaceMetal.rotateAngleX = this.head.rotateAngleX;
+            this.horseFaceRopes.rotateAngleY = this.head.rotateAngleY;
+            this.horseLeftFaceMetal.rotateAngleY = this.head.rotateAngleY;
+            this.horseLeftRein.rotateAngleY = this.head.rotateAngleY;
+            this.horseRightFaceMetal.rotateAngleY = this.head.rotateAngleY;
+            this.horseRightRein.rotateAngleY = this.head.rotateAngleY;
+            if (ridden) {
+                this.horseLeftSaddleRope.rotateAngleX = -1.0471976F;
+                this.horseLeftSaddleMetal.rotateAngleX = -1.0471976F;
+                this.horseRightSaddleRope.rotateAngleX = -1.0471976F;
+                this.horseRightSaddleMetal.rotateAngleX = -1.0471976F;
+                this.horseLeftSaddleRope.rotateAngleZ = 0.0F;
+                this.horseLeftSaddleMetal.rotateAngleZ = 0.0F;
+                this.horseRightSaddleRope.rotateAngleZ = 0.0F;
+                this.horseRightSaddleMetal.rotateAngleZ = 0.0F;
+            } else {
+                this.horseLeftSaddleRope.rotateAngleX = stride / 3.0F;
+                this.horseLeftSaddleMetal.rotateAngleX = stride / 3.0F;
+                this.horseRightSaddleRope.rotateAngleX = stride / 3.0F;
+                this.horseRightSaddleMetal.rotateAngleX = stride / 3.0F;
+                this.horseLeftSaddleRope.rotateAngleZ = stride / 5.0F;
+                this.horseLeftSaddleMetal.rotateAngleZ = stride / 5.0F;
+                this.horseRightSaddleRope.rotateAngleZ = -stride / 5.0F;
+                this.horseRightSaddleMetal.rotateAngleZ = -stride / 5.0F;
+            }
+        }
+        float tailLift = Math.min(0.0F, -1.3089F + limbSwingAmount * 1.5F);
+        if (waggingTail) {
+            this.tailBase.rotateAngleY = MathHelper.cos(age * 0.7F);
+            tailLift = 0.0F;
+        } else {
+            this.tailBase.rotateAngleY = 0.0F;
+        }
+        this.tailMiddle.rotateAngleY = this.tailBase.rotateAngleY;
+        this.tailTip.rotateAngleY = this.tailBase.rotateAngleY;
+        this.tailMiddle.rotationPointY = this.tailBase.rotationPointY;
+        this.tailTip.rotationPointY = this.tailBase.rotationPointY;
+        this.tailMiddle.rotationPointZ = this.tailBase.rotationPointZ;
+        this.tailTip.rotationPointZ = this.tailBase.rotationPointZ;
+        this.tailBase.rotateAngleX = tailLift;
+        this.tailMiddle.rotateAngleX = tailLift;
+        this.tailTip.rotateAngleX = -0.2618F + tailLift;
     }
 }

@@ -383,4 +383,11 @@ public class BlockRailBase extends Block {
             }
         }
     }
+
+    /** The box follows the metadata before the ray is tried on it. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition collisionRayTrace(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.util.Vec3 start, legacyconnector.v1_7_10.net.minecraft.util.Vec3 end) {
+        if (mcc$vanilla == null) setBlockBoundsBasedOnState(world, x, y, z);
+        return super.collisionRayTrace(world, x, y, z, start, end);
+    }
 }
