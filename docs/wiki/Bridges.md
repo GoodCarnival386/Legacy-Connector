@@ -1232,7 +1232,8 @@ swapped (`RegistrySwapRebindTest`; the fixture add-on `LegacyTestSwap` swaps `Le
 
 **Vanilla blocks replaced in 1.7.10 (and older).** A mod's block written over a vanilla name or id in the registry (an End overhaul's dragon egg), or handed to
 `GameRegistry.addSubstitutionAlias` (with FML's checks and its two exceptions), runs in the world's vanilla block: `VanillaSwap1710` forwards the hooks the mod's
-class declares (placing, breaking, ticks, neighbours, clicks, touching, walking, falling, block events, harvest and drops) from the game's call sites
+class declares (placing, breaking, ticks, neighbours, clicks, touching, walking, falling, block events, harvest and drops) from the game's call sites;
+hardness, explosion resistance and light its constructor set are written into the vanilla block (`core/SwappedNumbers`), the hooks run from
 (`mixin/VanillaSwap*`), and a call the mod passes on to `super` runs vanilla's part of the same call. Hooks the class does not declare stay vanilla's. Two limits:
 a replacement with a tile entity of its own class does not run (the vanilla block entity could not hold its data; logged), and a mod that only
 writes the `Blocks` constant changes lookups, not the world, as in 1.7.10. A substituted item answers lookups; its code does not run in the vanilla
