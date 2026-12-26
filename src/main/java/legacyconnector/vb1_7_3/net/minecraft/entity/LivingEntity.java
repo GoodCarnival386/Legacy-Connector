@@ -98,8 +98,8 @@ public abstract class LivingEntity extends Entity {
     }
     public final void mcc$tryDespawn(){tryDespawn();}
     protected String getRandomSound(){return null;}
-    protected String getHurtSound(){return null;}
-    protected String getDeathSound(){return null;}
+    protected String getHurtSound(){return "random.hurt";}
+    protected String getDeathSound(){return "random.hurt";}
     public final String mcc$randomSound(){return getRandomSound();}
     public final String mcc$hurtSound(){return getHurtSound();}
     public final String mcc$deathSound(){return getDeathSound();}
