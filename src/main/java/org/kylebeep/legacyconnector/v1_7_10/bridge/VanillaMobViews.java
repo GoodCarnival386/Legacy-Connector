@@ -85,6 +85,7 @@ public final class VanillaMobViews {
         if (modern instanceof net.minecraft.world.entity.animal.IronGolem) return new legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityIronGolem(modern);
         if (modern instanceof net.minecraft.world.entity.animal.SnowGolem) return new legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySnowman(modern);
         if (modern instanceof net.minecraft.world.entity.animal.Squid) return new legacyconnector.v1_7_10.net.minecraft.entity.passive.EntitySquid(modern);
+        if (modern instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) return new legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon(modern);
         if (modern instanceof Animal) return new AnimalView(modern);
         if (modern instanceof Monster) return new MobView(modern);
         // any other Mob (a flying or water mob, a modded one): mods cast the living entity of spawn and AI events to EntityLiving
@@ -124,6 +125,7 @@ public final class VanillaMobViews {
         if (modern instanceof net.minecraft.world.entity.animal.IronGolem) return legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityIronGolem.class;
         if (modern instanceof net.minecraft.world.entity.animal.SnowGolem) return legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySnowman.class;
         if (modern instanceof net.minecraft.world.entity.animal.Squid) return legacyconnector.v1_7_10.net.minecraft.entity.passive.EntitySquid.class;
+        if (modern instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) return legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon.class;
         return null;
     }
 

@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.Map;
 import legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon;
@@ -33,5 +34,19 @@ class VanillaMobFields1710Test {
         assertEquals(150, EntityDragon.mcc$get$deathTicks(old));
         EntityDragon.mcc$set$deathTicks(old, 199);
         assertEquals(199, dragon.dragonDeathTime);
+    }
+
+    @Test
+    void theDragonsHitBoxesAreTheGames() throws ReflectiveOperationException {
+        var dragon = made(EntityType.ENDER_DRAGON);
+        var old = (EntityDragon) VanillaMobViews.create(dragon);
+        var parts = dragon.getSubEntities();
+        assertEquals(7, old.getParts().length);
+        assertSame(old.dragonPartHead, old.mcc$part(parts[0]));
+        assertEquals("neck", old.mcc$part(parts[1]).field_146032_b);
+        assertSame(old.dragonPartWing2, old.mcc$part(parts[7]));
+        parts[2].setPos(3.0, 70.0, 5.0);
+        assertEquals(70.0, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(old.dragonPartBody));
+        assertSame(old, old.dragonPartBody.entityDragonObj);
     }
 }

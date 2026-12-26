@@ -188,6 +188,10 @@ public final class EntityBridge1122 {
         if (modern instanceof net.minecraft.world.entity.LightningBolt bolt) return new legacyconnector.v1_12_2.net.minecraft.entity.effect.EntityLightningBolt(bolt);
         // its 1.12.2 class has no constructor with only a world
         if (modern instanceof net.minecraft.world.entity.projectile.FishingHook hook) return new legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFishHook(hook);
+        if (modern instanceof net.minecraft.world.entity.boss.EnderDragonPart part && wrap(part.parentMob) instanceof legacyconnector.v1_12_2.net.minecraft.entity.boss.EntityDragon dragon) {
+            var known = dragon.mcc$part(part);
+            if (known != null) return known;
+        }
         Entity typed = vanillaView(modern);
         if (typed != null) return typed;
         return baseView(modern);

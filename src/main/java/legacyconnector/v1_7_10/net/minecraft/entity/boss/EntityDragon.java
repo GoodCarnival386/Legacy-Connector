@@ -126,7 +126,31 @@ public class EntityDragon extends EntityLiving implements IBossDisplayData, IEnt
         this.targetY = 100.0D;
     }
 
+    /** The hit box that stands for this one of the game's dragon, or null. Its neck is not among 1.7.10's seven. */
+    public EntityDragonPart mcc$part(net.minecraft.world.entity.boss.EnderDragonPart part) {
+        if (mcc$neck != null && mcc$neck.mcc$entity == part) return mcc$neck;
+        if (dragonPartArray != null) for (EntityDragonPart known : dragonPartArray) if (known.mcc$entity == part) return known;
+        return null;
+    }
+
+    private EntityDragonPart mcc$neck;
+
     private void createParts() {
+        var games = mcc$games();
+        if (games != null) {
+            // the game's own order: head, neck, body, three of the tail, two wings
+            var parts = games.getSubEntities();
+            mcc$neck = new EntityDragonPart(this, parts[1]);
+            dragonPartArray = new EntityDragonPart[] {
+                    dragonPartHead = new EntityDragonPart(this, parts[0]),
+                    dragonPartBody = new EntityDragonPart(this, parts[2]),
+                    dragonPartTail1 = new EntityDragonPart(this, parts[3]),
+                    dragonPartTail2 = new EntityDragonPart(this, parts[4]),
+                    dragonPartTail3 = new EntityDragonPart(this, parts[5]),
+                    dragonPartWing1 = new EntityDragonPart(this, parts[6]),
+                    dragonPartWing2 = new EntityDragonPart(this, parts[7])};
+            return;
+        }
         dragonPartArray = new EntityDragonPart[] {
                 dragonPartHead = new EntityDragonPart(this, "head", 6.0F, 6.0F),
                 dragonPartBody = new EntityDragonPart(this, "body", 8.0F, 8.0F),
@@ -191,6 +215,8 @@ public class EntityDragon extends EntityLiving implements IBossDisplayData, IEnt
     /** Hits off the head do a quarter; only players and explosions hurt the dragon; it veers off when hit. */
     @Override
     public boolean attackEntityFromPart(EntityDragonPart part, DamageSource source, float damage) {
+        var games = mcc$games();
+        if (games != null) return part != null && part.mcc$entity instanceof net.minecraft.world.entity.boss.EnderDragonPart hit && source != null && games.hurt(hit, source.mcc$modern(games.level()), damage);
         if (part != dragonPartHead) damage = damage / 4.0F + 1.0F;
         float yaw = mcc$get$rotationYaw(this) * (float) Math.PI / 180.0F;
         targetX = mcc$get$posX(this) + MathHelper.sin(yaw) * 5.0F + (rand.nextFloat() - 0.5F) * 2.0F;
@@ -202,6 +228,7 @@ public class EntityDragon extends EntityLiving implements IBossDisplayData, IEnt
 
     @Override
     public boolean attackEntityFrom(DamageSource source, float damage) {
+        if (mcc$games() != null) return super.attackEntityFrom(source, damage); // it takes the hit on its body itself
         return attackEntityFromPart(dragonPartBody, source, damage);
     }
 
