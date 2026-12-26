@@ -1967,6 +1967,17 @@ public final class MiscCompat {
         }
     }
 
+    /** {@code Scoreboard.getDisplaySlotNames()}: the slot names commands took, in slot order ({@code belowName} is {@code below_name} now). */
+    public static String[] displaySlotNames() {
+        net.minecraft.world.scores.DisplaySlot[] slots = net.minecraft.world.scores.DisplaySlot.values();
+        String[] names = new String[slots.length];
+        for (int n = 0; n < slots.length; n++) {
+            String name = slots[n].getSerializedName();
+            names[n] = name.equals("below_name") ? "belowName" : name;
+        }
+        return names;
+    }
+
     /** 1.20.1's {@code AnimalPanic(float, Predicate)}: the predicate decides when panic starts, where 1.21.1 only takes a damage tag. */
     public static <E extends net.minecraft.world.entity.PathfinderMob> net.minecraft.world.entity.ai.behavior.AnimalPanic<E> animalPanic(float speed,
             java.util.function.Predicate<E> shouldPanic) {

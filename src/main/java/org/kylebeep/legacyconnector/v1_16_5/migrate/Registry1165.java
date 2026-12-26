@@ -108,4 +108,17 @@ public final class Registry1165 {
             net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<T>> key, com.mojang.serialization.Lifecycle lifecycle) {
         return new net.minecraft.core.DefaultedMappedRegistry<>(name, key, lifecycle, false);
     }
+
+    /** {@code register(key, value, lifecycle)} on such a registry up to 1.18.2: it answers the value. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static Object register(net.minecraft.core.DefaultedRegistry registry, net.minecraft.resources.ResourceKey key, Object value,
+            com.mojang.serialization.Lifecycle lifecycle) {
+        return Misc1165.registerValue((net.minecraft.core.WritableRegistry) registry, key, value, lifecycle);
+    }
+
+    /** {@code registerMapping(id, key, value, lifecycle)}: 1.21.1 registries number their entries themselves, so the entry gets the next id. */
+    public static Object registerMapping(net.minecraft.core.DefaultedRegistry<?> registry, int id, net.minecraft.resources.ResourceKey<?> key, Object value,
+            com.mojang.serialization.Lifecycle lifecycle) {
+        return register(registry, key, value, lifecycle);
+    }
 }

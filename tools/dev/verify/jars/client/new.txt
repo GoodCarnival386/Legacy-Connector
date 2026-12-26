@@ -89,3 +89,5 @@ creative-slots
 unidict1122-villager-trades
 deepaether1201-aether
 lost-chest1710-mekanism
+worldfailure1201-screen
+failedmenu1201-stays
