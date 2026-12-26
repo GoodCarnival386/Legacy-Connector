@@ -337,16 +337,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         int min = region.getMinBuildHeight();
         int passes = org.kylebeep.legacyconnector.core.worldgen.OreSpread.deepPasses(min);
         int pass = org.kylebeep.legacyconnector.core.worldgen.OreSpread.passIndex(s[0], min, passes);
-        return mcc$refuseOrePartition(region.getBlockState(p), state, pass, s[0] != 0 && s[0] == min, passes, p.getX(), p.getY() - s[0], p.getZ());
+        return mcc$refuseOrePartition(region.getBlockState(p), state, pass, s[0] != 0 && s[0] == min, passes, p.getX(), p.getY() - s[0], p.getZ(),
+                (x, z) -> org.kylebeep.legacyconnector.core.worldgen.RegionChunks.ground(region, x, z));
     }
 
     /** Two passes (the normal one and the one at the bottom), {@code shiftedPass} telling which: for tests of the plain partition. */
     static boolean mcc$refuseOrePartition(BlockState current, BlockState state, boolean shiftedPass) {
-        return mcc$refuseOrePartition(current, state, shiftedPass ? 1 : 0, shiftedPass, 1, 0, Integer.MIN_VALUE, 0);
+        return mcc$refuseOrePartition(current, state, shiftedPass ? 1 : 0, shiftedPass, 1, 0, Integer.MIN_VALUE, 0, null);
     }
 
     /** The write's legacy position (the generator's own coordinates) decides which pass keeps an ore, see {@code OreSpread}. */
-    static boolean mcc$refuseOrePartition(BlockState current, BlockState state, int pass, boolean bottomPass, int deepPasses, int x, int legacyY, int z) {
+    static boolean mcc$refuseOrePartition(BlockState current, BlockState state, int pass, boolean bottomPass, int deepPasses, int x, int legacyY, int z,
+            org.kylebeep.legacyconnector.core.worldgen.OreSpread.Ground ground) {
         // a block with a block entity is never an ore: a dungeon's chest or spawner, a mod's marker block that a later tick reads back where
         // the generator put it (ApocalypseCraft's city grid on the bedrock layer, #339)
         boolean entity = state != null && state.hasBlockEntity();
@@ -355,7 +357,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // a bedrock ore (bedrock replaced by a solid block) belongs to the floor only the bottom pass reaches (#380)
         boolean bedrockOre = !entity && state != null && !state.isAir() && current.is(net.minecraft.world.level.block.Blocks.BEDROCK)
                 && !state.is(net.minecraft.world.level.block.Blocks.BEDROCK);
-        int vein = ore ? (legacyY == Integer.MIN_VALUE ? deepPasses : org.kylebeep.legacyconnector.core.worldgen.OreSpread.veinPass(x, legacyY, z, deepPasses)) : 0;
+        int vein = ore ? (legacyY == Integer.MIN_VALUE ? deepPasses : org.kylebeep.legacyconnector.core.worldgen.OreSpread.veinPass(x, legacyY, z, deepPasses, ground)) : 0;
         return org.kylebeep.legacyconnector.core.worldgen.OreSpread.refuse(ore, bedrockOre, pass, bottomPass, vein);
     }
 
@@ -1464,10 +1466,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /**
      * Height of the first block that stops motion or holds fluid, scanning down. In a generation region only the generation
      * heightmaps exist, so the surface is found from the blocks themselves.
+     *
+     * <p>A shifted pass of the deep layer is told the height the normal pass sees, here and wherever the height of a column is asked: generators draw the
+     * height of a vein from it (Thaumcraft's amber and crystals), and with another answer in every pass the passes made different veins, of which none
+     * kept most of those that came out above y=64. The passes keep ores only, so nothing is built on that surface.
      */
     private int surface(int x, int z, Heightmap.Types type) {
-        int y = surfaceModern(x, z, type);
-        return y - SHIFT.get()[0];
+        return surfaceModern(x, z, type);
     }
 
     private int surfaceModern(int x, int z, Heightmap.Types type) {
@@ -1500,11 +1505,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (x < -30000000 || z < -30000000 || x >= 30000000 || z >= 30000000) return seaLevel + 1;
         if (acc() instanceof net.minecraft.server.level.WorldGenRegion region && (shifted() || !outsideRegion(new net.minecraft.core.BlockPos(x, 0, z)))
                 && org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x >> 4, z >> 4)) {
-            return Chunk.mcc$lightHeight(this, region.getChunk(x >> 4, z >> 4), x, z) - SHIFT.get()[0];
+            return Chunk.mcc$lightHeight(this, region.getChunk(x >> 4, z >> 4), x, z);
         }
         // the chunk's height map of 1.12: above the topmost block that takes light away; grass, flowers, torches, snow layers and glass do not count.
         // The top block of any kind bounds it from above, so mostly one block is read; the modern maps by motion miss cobwebs and count glass and fences
-        return mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.WORLD_SURFACE), (below, p) -> mcc$dimsLight(this, acc(), below, p)) - SHIFT.get()[0];
+        return mcc$walkDown(x, z, surfaceModern(x, z, Heightmap.Types.WORLD_SURFACE), (below, p) -> mcc$dimsLight(this, acc(), below, p));
     }
 
     /**
@@ -1560,7 +1565,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** A modern surface height as legacy code sees it, or 1.12's -1 for a column without such a block (the End's void); getHeight answers 0 there. */
     private int mcc$topOrNone(int modern) {
-        return acc() != null && modern <= acc().getMinBuildHeight() ? org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK : modern - SHIFT.get()[0];
+        return acc() != null && modern <= acc().getMinBuildHeight() ? org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK : modern;
     }
 
     public IBlockState getGroundAboveSeaLevel(BlockPos pos) {
@@ -3158,8 +3163,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return shifted();
     }
 
+    /**
+     * What the provider says, as in 1.12.2 (256, 128 in the Nether), while the world generates: a mod scales the heights of
+     * its ores by it (Forestry), and with another answer in every pass of the deep layer the passes made different veins. The limit of the column that
+     * is generated is {@link #getHeight()}. Where players act, the modern top.
+     */
     public int getActualHeight() {
-        return mcc$get$provider(this).isNether() ? 128 : getHeight();
+        int provided = mcc$get$provider(this).getActualHeight();
+        if (shifted() || !(acc() instanceof Level)) return provided;
+        return provided >= 256 ? getHeight() : provided;
     }
 
     private boolean mcc$askingSpawn;

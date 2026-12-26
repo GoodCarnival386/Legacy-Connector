@@ -72,6 +72,10 @@ public class WorldGenMinable extends WorldGenerator {
     public boolean generate(World world, Random rand, int x, int y, int z) {
         mcc$lookUp();
         if (field_150519_a == null || field_150518_c == null) return false;
+        return org.kylebeep.legacyconnector.core.worldgen.OreSpread.vein(x, y, z, () -> mcc$vein(world, rand, x, y, z));
+    }
+
+    private boolean mcc$vein(World world, Random rand, int x, int y, int z) {
         float f = rand.nextFloat() * (float) Math.PI;
         double d0 = x + 8 + MathHelper.sin(f) * numberOfBlocks / 8.0F;
         double d1 = x + 8 - MathHelper.sin(f) * numberOfBlocks / 8.0F;

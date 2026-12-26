@@ -215,7 +215,10 @@ the normal pass (the mod's own heights) and `spreadSteps - 1` deep passes with l
 placed feature `<generator>_s<k>` at a different `above_bottom`. Each ore VEIN is kept whole by exactly one pass: a vein whose first block is at or above legacy y=64 stays at its
 own height (normal pass: hills and mountains keep their ores); a vein that starts below y=64 goes, by a hash of where it starts, to one of the passes with equal chance. The
 shifted copies of an ore's height range, at most 16 apart, overlap into one continuous band from (range bottom - 64) to the range top, so no height is left without ore, also
-for an ore whose own range starts high (copper 40-75 now has ore from -24 to 75). A vein is the run of ore writes within 10 blocks of its first write, is never cut at a line,
+for an ore whose own range starts high (copper 40-75 now has ore from -24 to 75). A vein that starts above the ground of its column (the
+terrain before any feature; the floor under an ocean) stays at its own height too: the old game put it into water or air, so there was none, and a deeper pass would make one
+(copper was 5.6 times as common under oceans as in 1.7.10). Every pass tells a generator the height of the real surface, because mods draw the heights of veins from it (Thaumcraft's
+amber and infused stone). A vein is the run of ore writes within 10 blocks of its first write, is never cut at a line,
 and follows its origin also where it reaches above y=64. The same holds for ore written past the generation region (wide floating islands), and such ore is placed only where rock is once its chunk is there (its generator saw the predicted terrain). `World.blockExists` is true, while a chunk is populated, for that chunk, the ones beside it and chunks that are finished: in 1.7.10 a chunk existed with its terrain or not at all. So a generator that spreads until the next chunk is missing does not go on into land that is not made yet. Bedrock ores (a bedrock-floor ore, HBM's depth rock, #380) are not spread: they always land on the real floor (the bottom
 pass). Density: the mod's ore count per chunk is unchanged (each vein is written once), but 64 legacy layers now cover 128 modern ones, so an ore band is about half as dense per
 layer than the mod meant; ores meant for y 64+ keep their density, but only where the real terrain has stone. Where the passes disagree about the first block of a vein (the normal
@@ -242,7 +245,7 @@ minimum build height), not a constant -64: the Nether and the End (bottom 0) run
 floor, and a data pack can move it per generator. Legacy y=0 is the floor, so the top the generator may use is the modern top minus the shift
 (384 in the overworld). Until 0.5.1 the pass reported the unshifted height (1.7.10: 256, 1.12.2: 320), so veins that reached for the old
 or modern limit stopped at modern y=192 (1.7.10) or 256 (1.12.2), a flat face (CustomOreGen #82, #295); `World.getHeight()` (1.12.2) and the 1.7.10 top of the shifted view (`getHeight`, the air-above-the-world line) now answer the shifted range,
-and only during the shifted pass (`WorldProvider.getHeight()` keeps 256). The probe `ORE_PROBE_TALL=1 tools/dev/ore-probe.sh` generates an all-stone overworld (veins only replace stone) and prints the highest ore per type.
+and only during the shifted pass (`WorldProvider.getHeight()` keeps 256). `World.getActualHeight()` answers what the provider says in every pass (256), as the old games did: Forestry scales the heights of its ores by it, and every pass has to make the same veins. Which pass keeps a vein is decided by the position the generator starts it at, not by the first block that finds stone. The probe `ORE_PROBE_TALL=1 tools/dev/ore-probe.sh` generates an all-stone overworld (veins only replace stone) and prints the highest ore per type.
 
 The probe `tools/dev/ore-probe.sh` (with `tools/dev/server-scripts/ore-connectivity.js`, `tools/dev/render_ore_slice.py`) counts ores and
 measures vein connectivity over 11x11 chunks of one seed, for before/after comparisons.
