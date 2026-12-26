@@ -39,13 +39,14 @@ public final class BiomeAmounts {
     }
 
     private static final Set<String> SLOPES = Set.of("snowy_slopes", "meadow", "grove", "cherry_grove");
-    private static final Set<String> STAY = Set.of("mushroom_fields", "jagged_peaks", "frozen_peaks", "stony_peaks", "lush_caves", "dripstone_caves", "deep_dark");
+    private static final Set<String> STAY = Set.of("mushroom_fields", "lush_caves", "dripstone_caves", "deep_dark");
 
     /** {@code OldBiomeMap.kindOf} by names: no tags are bound without a server. */
     static OldBiomeMap.Kind kind(String biome) {
         if (biome.contains("river")) return OldBiomeMap.Kind.RIVER;
         if (biome.contains("beach") || biome.equals("stony_shore")) return OldBiomeMap.Kind.SHORE;
         if (biome.contains("ocean") || STAY.contains(biome)) return OldBiomeMap.Kind.STAYS;
+        if (biome.endsWith("_peaks")) return OldBiomeMap.Kind.PEAK;
         if (biome.equals("swamp") || biome.equals("mangrove_swamp")) return OldBiomeMap.Kind.SWAMP;
         return SLOPES.contains(biome) ? OldBiomeMap.Kind.SLOPE : OldBiomeMap.Kind.LAND;
     }
@@ -128,7 +129,7 @@ public final class BiomeAmounts {
                         if (key == null) key = overlay.at(kind, true, qx, qz, () -> climate);
                         if (laid[i] > 1) {
                             boolean far = Math.abs(OldBiomeMap.climate(climate.temperature()) - map.climate(qx, qz)) > 1;
-                            int why = first != null ? 0 : kind == OldBiomeMap.Kind.RIVER ? 1 : kind == OldBiomeMap.Kind.SHORE ? 2 : kind == OldBiomeMap.Kind.STAYS ? 3
+                            int why = first != null ? 0 : kind == OldBiomeMap.Kind.RIVER ? 1 : kind == OldBiomeMap.Kind.SHORE ? 2 : kind == OldBiomeMap.Kind.STAYS || kind == OldBiomeMap.Kind.PEAK ? 3
                                     : far ? 4 : kind == OldBiomeMap.Kind.SLOPE ? 5 : 6;
                             fate.incrementAndGet(laid[i] * 8 + why);
                         }

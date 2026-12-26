@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.core.worldgen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.List;
@@ -63,6 +65,23 @@ class OldBiomeMapTest {
 
     private static ResourceKey<Biome> choose(Kind kind, Climate.TargetPoint climate, int x) {
         return OldBiomeMap.choose(List.of(new OldBiomeMap.Laid(SOURCE, 1, (cx, cz) -> OldBiomeMap.WARM)), kind, climate, x, 5);
+    }
+
+    @Test
+    void aHighBiomeWithItsOwnGroundTakesTheSummit() {
+        var cliffs = new Drawn(3, PEAKS, Relief.HIGH, null, null, 1, 0.5F);
+        var plain = new Drawn(1, HILLS, Relief.ROLLING, null, null, 0.1F, 0.2F);
+        assertFalse(OldBiomeMap.stands(cliffs, Kind.PEAK, SLOPING), "the game's land stays, a summit does too");
+        OldBiomeMap.ownGround = true;
+        try {
+            assertTrue(OldBiomeMap.stands(cliffs, Kind.PEAK, SLOPING));
+            assertFalse(OldBiomeMap.stands(plain, Kind.PEAK, SLOPING));
+            assertFalse(OldBiomeMap.stands(plain, Kind.SLOPE, SLOPING));
+            assertTrue(OldBiomeMap.stands(new Drawn(2, CITY, Relief.FLAT, null, null, 0.1F, 0.05F), Kind.LAND, SLOPING), "it makes its own flat land");
+            assertFalse(OldBiomeMap.stands(new Drawn(2, CITY, Relief.FLAT, null), Kind.LAND, SLOPING), "no numbers, no ground");
+        } finally {
+            OldBiomeMap.ownGround = false;
+        }
     }
 
     @Test

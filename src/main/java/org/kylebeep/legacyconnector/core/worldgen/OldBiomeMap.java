@@ -227,7 +227,7 @@ public final class OldBiomeMap {
     }
 
     /** {@code SWAMP}: land with one of the game's own swamps. */
-    enum Kind { STAYS, RIVER, SHORE, SLOPE, LAND, SWAMP }
+    enum Kind { STAYS, RIVER, SHORE, PEAK, SLOPE, LAND, SWAMP }
 
     /**
      * What a place gets, or null when it keeps its biome.
@@ -260,6 +260,8 @@ public final class OldBiomeMap {
             case STAYS -> false;
             case RIVER -> d.biome.equals(d.river);
             case SHORE -> d.biome.equals(d.shore);
+            // a high biome that brings its ground along takes the summit with the slopes: left alone it was a needle in the middle of the old land
+            case PEAK -> ownGround && !Float.isNaN(d.height) && d.relief == Relief.HIGH;
             case SLOPE, LAND, SWAMP -> (ownGround && !Float.isNaN(d.height) || d.relief != Relief.FLAT || flat(climate))
                     && (kind != Kind.SLOPE || d.relief == Relief.HIGH);
         };
@@ -378,8 +380,8 @@ public final class OldBiomeMap {
     private static Kind kindOf(Holder<Biome> own) {
         if (own.is(BiomeTags.IS_RIVER)) return Kind.RIVER;
         if (own.is(BiomeTags.IS_BEACH) || own.is(Biomes.STONY_SHORE)) return Kind.SHORE;
-        if (own.is(BiomeTags.IS_OCEAN) || own.is(Biomes.MUSHROOM_FIELDS)
-                || own.is(Tags.Biomes.IS_MOUNTAIN_PEAK) || own.is(Tags.Biomes.IS_UNDERGROUND) || own.is(Tags.Biomes.IS_CAVE)) return Kind.STAYS;
+        if (own.is(BiomeTags.IS_OCEAN) || own.is(Biomes.MUSHROOM_FIELDS) || own.is(Tags.Biomes.IS_UNDERGROUND) || own.is(Tags.Biomes.IS_CAVE)) return Kind.STAYS;
+        if (own.is(Tags.Biomes.IS_MOUNTAIN_PEAK)) return Kind.PEAK;
         if (own.is(Biomes.SWAMP) || own.is(Biomes.MANGROVE_SWAMP)) return Kind.SWAMP;
         return own.is(Tags.Biomes.IS_MOUNTAIN_SLOPE) ? Kind.SLOPE : Kind.LAND;
     }
