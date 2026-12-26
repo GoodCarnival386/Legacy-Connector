@@ -231,7 +231,8 @@ public abstract class Entity {
         addVelocity(-dx,0,-dz);other.addVelocity(dx,0,dz);velocityModified=other.velocityModified=true;
     }
     public void lookAt(Entity other,float yawLimit,float pitchLimit){
-        double dx=other.x-x,dz=other.z-z,dy=other.y+other.getEyeHeight()-(y+getEyeHeight());
+        double dx=other.x-x,dz=other.z-z,eye=y+getEyeHeight();
+        double dy=(other instanceof LivingEntity?other.y+other.getEyeHeight():(other.boundingBox.minY+other.boundingBox.maxY)/2)-eye;
         yaw=turn(yaw,(float)(Math.atan2(dz,dx)*180/Math.PI)-90,yawLimit);
         pitch=turn(pitch,(float)(-Math.atan2(dy,Math.sqrt(dx*dx+dz*dz))*180/Math.PI),pitchLimit);
     }
@@ -344,6 +345,12 @@ public abstract class Entity {
         if (previous != null && previous.passenger == this) previous.passenger=null;
         vehicle=next;if(next!=null)next.passenger=this;
     }
+    /** Beta's {@code setAngles}: turns by mouse movement. */
+    public void changeLookDirection(float yawDelta,float pitchDelta){
+        float oldPitch=pitch,oldYaw=yaw;
+        yaw=(float)(yaw+yawDelta*.15D);pitch=Math.clamp((float)(pitch-pitchDelta*.15D),-90F,90F);
+        prevPitch+=pitch-oldPitch;prevYaw+=yaw-oldYaw;
+    }
     public double getStandingEyeHeight(){return standingEyeHeight;}
     public double getPassengerRidingHeight(){return height*.75D;}
     public void updatePassengerPosition(){if(passenger!=null)passenger.setPosition(x,y+getPassengerRidingHeight()+passenger.getStandingEyeHeight(),z);}
@@ -352,7 +359,10 @@ public abstract class Entity {
     }
     public final void mcc$onLanding(float distance){onLanding(distance);}
     public float getBrightnessAtEyes(float partial) {
-        return world==null||world.mcc$level()==null?0:world.mcc$access().getMaxLocalRawBrightness(net.minecraft.core.BlockPos.containing(x,y+getEyeHeight(),z))/15F;
+        if(world==null||world.mcc$level()==null)return minBrightness;
+        // measured at two thirds of the body, through the dimension's brightness table
+        double height=(boundingBox.maxY-boundingBox.minY)*.66D;
+        return Math.max(minBrightness,world.method_1782((int)Math.floor(x),(int)Math.floor(y-standingEyeHeight+height),(int)Math.floor(z)));
     }
     public legacyconnector.vb1_7_3.net.minecraft.entity.ItemEntity dropItem(int id,int count) {
         if(count<=0||world==null)return null;

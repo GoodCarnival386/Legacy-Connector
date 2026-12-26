@@ -367,9 +367,10 @@ public class World implements BlockView {
     }
 
     @Override
+    /** Beta's brightness of a light level: the dimension's table, not a straight line (level 8 of 15 is 0.26, what mobs compare with 0.5 needs 12). */
     public float method_1782(int x, int y, int z) {
-        if(missingTerrain(x,z)!=null)return getLightLevel(x,y,z)/15.0F;
-        requireRegionChunk(x>>4,z>>4);return mcc$level == null ? 1.0F : mcc$access().getMaxLocalRawBrightness(pos(x, y, z)) / 15.0F;
+        if(missingTerrain(x,z)!=null)return dimension.lightLevelToLuminance[Math.clamp(getLightLevel(x,y,z),0,15)];
+        requireRegionChunk(x>>4,z>>4);return mcc$level == null ? 1.0F : dimension.lightLevelToLuminance[Math.clamp(getLightLevel(x,y,z),0,15)];
     }
 
     @Override
@@ -394,7 +395,11 @@ public class World implements BlockView {
 
     @Override
     public boolean shouldSuffocate(int x, int y, int z) {
-        return mcc$level != null && state(x, y, z).isRedstoneConductor(mcc$level, pos(x, y, z));
+        if (mcc$level == null) return false;
+        BlockState state = state(x, y, z);
+        // a mod's block by its material and isFullCube, as Beta: a full block of glass is none
+        if (state.getBlock() instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block host) return host.normalCube();
+        return state.isRedstoneConductor(mcc$level, pos(x, y, z));
     }
 
     // -------------------------------------------------------------------------------------------------------- blocks
@@ -661,6 +666,10 @@ public class World implements BlockView {
     public boolean canPlace(int id, int x, int y, int z, boolean ignoreEntities, int side) {
         if (id <= 0 || id >= Block.BLOCKS.length || Block.BLOCKS[id] == null) return false;
         BlockState s = state(x, y, z);
+        if (!ignoreEntities) {
+            var box = Block.BLOCKS[id].getCollisionShape(this, x, y, z);
+            if (box != null && !canSpawnEntity(box)) return false;
+        }
         if (!s.isAir() && !s.canBeReplaced()) return false;
         return Block.BLOCKS[id].canPlaceAt(this, x, y, z, side);
     }
@@ -686,6 +695,32 @@ public class World implements BlockView {
 
     public long getTime() {
         return mcc$level == null ? properties.mcc$ownTime() : mcc$level.getGameTime();
+    }
+
+    /** Beta's {@code getCelestialAngle}. */
+    public float getTime(float partial) {
+        return dimension.getTimeOfDay(mcc$level == null ? properties.mcc$ownTime() : mcc$level.getDayTime(), partial);
+    }
+
+    public float getRainGradient(float partial) {
+        return mcc$level == null ? 0.0F : mcc$level.getRainLevel(partial);
+    }
+
+    /** As in Beta, thunder counts by how hard it rains. */
+    public float getThunderGradient(float partial) {
+        return mcc$level == null ? 0.0F : mcc$level.getThunderLevel(partial);
+    }
+
+    /** Beta's {@code calculateSkylightSubtracted}: how much darker than noon the sky is, 0 to 11. */
+    public int getAmbientDarkness(float partial) {
+        float light = Math.clamp((float) Math.cos(getTime(partial) * Math.PI * 2) * 2.0F + 0.5F, 0.0F, 1.0F);
+        light *= 1.0F - getRainGradient(partial) * 5.0F / 16.0F;
+        light *= 1.0F - getThunderGradient(partial) * 5.0F / 16.0F;
+        return (int) ((1.0F - light) * 11.0F);
+    }
+
+    public legacyconnector.vb1_7_3.net.minecraft.util.math.Vec3d getFogColor(float partial) {
+        return dimension.getFogColor(getTime(partial), partial);
     }
 
     /** Beta's {@code setWorldTime}: the world clock (also moves the modern day time). */
@@ -891,7 +926,7 @@ public class World implements BlockView {
     }
 
     public void playSound(legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity, String sound, float volume, float pitch) {
-        if(entity!=null)playSound(entity.x,entity.y,entity.z,sound,volume,pitch);
+        if(entity!=null)playSound(entity.x,entity.y-entity.standingEyeHeight,entity.z,sound,volume,pitch);
     }
     public void playStreaming(String name,int x,int y,int z){
         org.kylebeep.legacyconnector.vb1_7_3.AudioB173.play(mcc$level,new org.kylebeep.legacyconnector.vb1_7_3.AudioB173.Request(org.kylebeep.legacyconnector.vb1_7_3.AudioB173.Kind.STREAMING,name,x+.5,y+.5,z+.5,4,1,false));
