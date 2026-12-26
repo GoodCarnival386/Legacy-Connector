@@ -138,3 +138,5 @@ buildcraft1710-tank-fluid
 original-marks-forge1710
 original-marks-forge1122
 tanks1710-fluid
+heroes1122-join-clean
+portalmod1165-portal-unload
