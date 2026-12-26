@@ -43,5 +43,9 @@
 - **Many small answers now match the original game,** compared with its own code (1.7.10 and 1.12.2): shears that cut an area keep all drops, machines get experience from newer ores, items are counted correctly, and kills count for scoreboards.
 - **Mobs of old mods act as they did** (1.7.10 and 1.12.2, by maxgamer134): their AI reaches as far and acts as often as in the original game, and splash potions, wither skulls and mods' own potion effects work.
 - **Biomes of 1.7.10 and 1.12.2 mods get their own ground,** also biomes that only a mod's own map layers place, and Witchery's town walls follow hills and cross cave mouths (by maxgamer134).
-- **Machine slots of 1.13.2 to 1.20.1 mods take full stacks again** instead of one item per click, and mods hear again when the game's ids are set, which Thermal's recipes and Botania's glass colours wait for (by maxgamer134).
+- **Machine slots of 1.13.2 to 1.20.1 mods take full stacks again** instead of one item per click (by maxgamer134).
 - **Worlds with C2ME close, save and unload dimensions without hanging,** and old mods keep their chunk data beside it (by maxgamer134).
+- **MineFactory Reloaded's harvester no longer locks up the server** beside a generator that claims to have free slots but takes nothing, and the moving pictures of 1.4.7 mods (conveyor belts, computer screens) are no longer painted over the game's own items.
+- **A question before a world of the original 1.7.10 or 1.12.2 Forge is opened,** with a backup: the blocks of its mods cannot be converted. Extra data that Forge mods kept on players and on the game's own mobs stays.
+- **1.12.2 observers notice what mods change, and 1.7.10 mods that listen to the world hear block changes, sounds and particles of old mods;** item counts are drawn in a mod's own font.
+- **Potion effects, attributes and biome sounds** are found again by 1.16.5 to 1.20.1 mods that look them up themselves, such as Vampirism.
