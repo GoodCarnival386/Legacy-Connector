@@ -1,7 +1,6 @@
 package org.kylebeep.legacyconnector.v1_16_5.migrate;
 
 import com.mojang.authlib.GameProfile;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -21,7 +20,6 @@ import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
-import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkSource;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -118,17 +116,11 @@ public final class LevelChunks1165 {
     }
 
     /**
-     * 1.16's {@code SkullTileEntity.updateGameProfile(profile)} (fills a profile by name from the profile cache): the cached complete profile when
-     * the game has one now, else the profile as given (1.21.1 resolves the rest itself, asynchronously).
+     * 1.16's {@code SkullTileEntity.updateGameProfile(profile)}: the complete profile when the game knows it now, else the profile as given, which gets its
+     * skin when the lookup answers.
      */
     public static GameProfile updateGameprofile(GameProfile profile) {
-        if (profile == null || profile.getName() == null || profile.getName().isBlank() || !profile.getProperties().isEmpty()) return profile;
-        try {
-            Optional<GameProfile> known = SkullBlockEntity.fetchGameProfile(profile.getName()).getNow(Optional.empty());
-            return known.orElse(profile);
-        } catch (RuntimeException e) {
-            return profile;
-        }
+        return org.kylebeep.legacyconnector.core.FilledProfiles.of(profile);
     }
 
     // ---- blocks --------------------------------------------------------------------------------------------------------------------------------
