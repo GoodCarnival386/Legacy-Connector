@@ -2921,7 +2921,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** Forge: {@code provider.getSeed()}, as the time below: a mod dimension's provider answers for its world (Twilight Forest, RFTools Dimensions). */
     public long getSeed() {
         var provider = mcc$answering("getSeed");
-        if (provider != null) return provider.getSeed();
+        return provider != null ? provider.getSeed() : mcc$levelSeed();
+    }
+
+    /** The seed of the level itself: does not make the provider, which a world that is still being built must not do. */
+    public long mcc$levelSeed() {
         if (acc() instanceof WorldGenLevel g) return g.getSeed();
         return level instanceof ServerLevel sl ? sl.getSeed() : mcc$get$worldInfo(this).getSeed();
     }
