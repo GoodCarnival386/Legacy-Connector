@@ -1584,8 +1584,20 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     protected EntityDimensions getDefaultDimensions(Pose pose) {
         // without a size of its own a mob keeps the one its type was made with, and still has its own eyes
         var size = width > 0 ? EntityDimensions.scalable(width, height) : super.getDefaultDimensions(pose);
-        return size.withEyeHeight(eyes = legacy == null ? size.height() * 0.85F : legacy.getEyeHeight());
+        if (legacy == null || askingEyes) return size.withEyeHeight(legacy == null ? eyes = size.height() * 0.85F : size.height() * 0.85F);
+        askingEyes = true;
+        try {
+            return size.withEyeHeight(eyes = legacy.getEyeHeight());
+        } finally {
+            askingEyes = false;
+        }
     }
+
+    /**
+     * The mob is being asked for its eyes. The old rule takes them from the height, and a mod that works out {@code getBbHeight} from the dimensions comes back
+     * here for that: the size alone answers it. (No start value: the game asks for the dimensions before this class is constructed.)
+     */
+    private boolean askingEyes;
 
     /** Forge's {@code updateEquipmentIfNeeded}: the mob takes the item in its own way (a villager keeps food). */
     @Override

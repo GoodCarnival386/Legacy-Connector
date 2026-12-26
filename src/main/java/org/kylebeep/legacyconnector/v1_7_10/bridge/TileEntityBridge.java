@@ -257,7 +257,7 @@ public final class TileEntityBridge {
         return level.getBlockEntity(pos);
     }
 
-    /** Whether a running server's world is asked by a thread that is not the server's. */
+    /** Whether a running server's world is asked by a thread that is not the server's. Not so for generators: their level is a WorldGenRegion, so their tiles are made. */
     private static boolean otherThread(net.minecraft.world.level.LevelAccessor level) {
         return level instanceof net.minecraft.server.level.ServerLevel server && server.getServer().isRunning() && !server.getServer().isSameThread();
     }
