@@ -31,6 +31,11 @@ public enum HorseArmorType1132 {
         return protection;
     }
 
+    /** The same, under the name the translation gives the call (1.14's horse armour item has a {@code getProtection} too). */
+    public int getProtection() {
+        return protection;
+    }
+
     /** {@code getHash}: part of the key of a horse's layered texture. */
     public String func_188574_d() {
         return hash;
