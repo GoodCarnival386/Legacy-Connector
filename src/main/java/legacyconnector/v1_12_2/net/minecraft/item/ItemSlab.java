@@ -34,11 +34,15 @@ public class ItemSlab extends ItemBlock {
 
     @Override
     protected String defaultKey(ItemStack stack) {
+        String games = mcc$gamesKey(stack);
+        if (games != null) return games;
         return singleSlab.getUnlocalizedName(stack.mcc$rawDamage());
     }
 
     @Override
     public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        var games = mcc$placeGames(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
+        if (games != null) return games;
         ItemStack itemstack = player.getHeldItem(hand);
         if (itemstack.isEmpty()) return EnumActionResult.FAIL;
         if (!org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b.slabUseAllowed(worldIn, pos, facing, itemstack)) return EnumActionResult.FAIL; // coremod hook site (no-op unless listed)

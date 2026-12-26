@@ -19,6 +19,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 public class ItemFirework extends Item {
     @Override
     public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (mcc$vanillaModern != null) return super.onItemUse(player, worldIn, pos, hand, facing, hitX, hitY, hitZ); // the game's own item
         if (!worldIn.isRemote) {
             ItemStack stack = player.getHeldItem(hand);
             worldIn.spawnEntity(new EntityFireworkRocket(worldIn, pos.getX() + hitX, pos.getY() + hitY, pos.getZ() + hitZ, stack));
