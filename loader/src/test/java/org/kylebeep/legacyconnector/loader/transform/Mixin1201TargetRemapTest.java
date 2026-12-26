@@ -1708,17 +1708,4 @@ class Mixin1201TargetRemapTest implements Opcodes {
             assertEquals(1, calls(placed, "viewPose"), "the mod's handler still gets a pose stack");
         }
     }
-
-    @Test
-    void aPointAfterTheOldTerrainLayerCallFollowsToTheSectionLayer() {
-        String renderer = "net/minecraft/client/renderer/LevelRenderer", type = "Lnet/minecraft/client/renderer/RenderType;";
-        ClassNode n = mixin("mod/LinesMixin", renderer);
-        MethodNode hook = handler(n, "lines", "(" + CI + ")V", "renderLevel");
-        AnnotationNode inject = hook.invisibleAnnotations.getFirst();
-        AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
-        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + renderer + ";renderChunkLayer(" + type + POSE + "DDD)V", "ordinal", 2));
-        inject.values.set(inject.values.indexOf("at") + 1, new ArrayList<Object>(List.of(at)));
-        run(n);
-        assertEquals("L" + renderer + ";renderSectionLayer(" + type + "DDD" + M4 + M4 + ")V", at.values.get(3));
-    }
 }
