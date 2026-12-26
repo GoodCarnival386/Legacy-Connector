@@ -1762,3 +1762,21 @@ M	net/minecraft/world/level/lighting/BlockLightEngine	getLightEmission	(J)I	(JLn
 C	net/minecraft/world/entity/Mob	getEquipmentSlotForItem(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EquipmentSlot;	net/minecraft/world/entity/LivingEntity	-
 # 1.20.1's ThrownPotion.applySplash took the effects as a List; 1.21.1 passes the contents' Iterable (same effects, same locals after it)
 M	net/minecraft/world/entity/projectile/ThrownPotion	applySplash	(Ljava/util/List;Lnet/minecraft/world/entity/Entity;)V	(Ljava/lang/Iterable;Lnet/minecraft/world/entity/Entity;)V	MixinTargetCompat.effectList@0,1		locals
+# JukeboxBlockEntity.startPlaying/stopPlaying: 1.21.1's song player plays; the layer calls the old ones when it started or stopped (JukeboxLegacyTick1201Mixin).
+# The call of stopPlaying in the old tick is the end of the disc
+E	net/minecraft/world/level/block/entity/JukeboxBlockEntity	lc$startPlaying	()V	layer
+M	net/minecraft/world/level/block/entity/JukeboxBlockEntity	startPlaying	()V	()V			name=lc$startPlaying
+E	net/minecraft/world/level/block/entity/JukeboxBlockEntity	lc$stopPlaying	()V	layer
+M	net/minecraft/world/level/block/entity/JukeboxBlockEntity	stopPlaying	()V	()V			name=lc$stopPlaying
+A	net/minecraft/world/level/block/entity/JukeboxBlockEntity	stopPlaying	()V	lc$songFinished	()V
+# Mob.tickLeash and PathfinderMob.tickLeash (which called the first): Leashable.tickLeash in 1.21.1. The layer runs the old two around it (LegacyLeash)
+E	net/minecraft/world/entity/Mob	lc$leashEnds	()V	layer
+M	net/minecraft/world/entity/Mob	tickLeash	()V	()V			name=lc$leashEnds
+E	net/minecraft/world/entity/PathfinderMob	lc$leashPull	()V	layer
+M	net/minecraft/world/entity/PathfinderMob	tickLeash	()V	()V			name=lc$leashPull
+A	net/minecraft/world/entity/Mob	tickLeash	()V	lc$leashEnds	()V	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyLeash$Ends
+# Player.findRespawnPositionAndUseSpawnBlock is private in ServerPlayer and answers an angle too; the old one is asked in its place (LegacyRespawn)
+E	net/minecraft/world/entity/player/Player	lc$findRespawn	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;FZZ)Ljava/util/Optional;	static private
+M	net/minecraft/world/entity/player/Player	findRespawnPositionAndUseSpawnBlock	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;FZZ)Ljava/util/Optional;	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;FZZ)Ljava/util/Optional;	0,1,2,3,4		name=lc$findRespawn
+# the frame time the game renderer hands to screens and overlays comes from its DeltaTracker
+A	net/minecraft/client/Minecraft	getDeltaFrameTime	()F	getGameTimeDeltaTicks	()F	net/minecraft/client/DeltaTracker

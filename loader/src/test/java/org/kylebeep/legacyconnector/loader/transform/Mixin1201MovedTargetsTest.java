@@ -319,6 +319,41 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         return st;
     }
 
+    /** Methods 1.21.1 moved off the class (the leash tick, the jukebox's song player, the respawn search): hooks land in the old ones the layer runs. */
+    @Test
+    void hooksOfMethodsTheLayerStillRunsStay() {
+        String jukebox = "net/minecraft/world/level/block/entity/JukeboxBlockEntity", mob = "net/minecraft/world/entity/Mob";
+        String find = "Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;FZZ";
+        String[][] cases = {{jukebox, "startPlaying()V", CI, "lc$startPlaying"}, {jukebox, "stopPlaying()V", CI, "lc$stopPlaying"},
+                {mob, "tickLeash", CI, "lc$leashEnds"}, {"net/minecraft/world/entity/PathfinderMob", "tickLeash", CI, "lc$leashPull"},
+                {"net/minecraft/world/entity/player/Player", "findRespawnPositionAndUseSpawnBlock", find + CIR, "lc$findRespawn"}};
+        for (String[] c : cases) {
+            ClassNode n = mixin("m/HookMixin", c[0]);
+            handler(n, c[2].endsWith(CIR) ? ACC_STATIC : 0, "hook", "(" + c[2] + ")V", INJECT, c[1]);
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, c[1] + st.repair.notes);
+            assertTrue(n.methods.stream().anyMatch(m -> m.visibleAnnotations != null && !m.visibleAnnotations.isEmpty() && INJECT.equals(m.visibleAnnotations.get(0).desc) && selector(m).startsWith(c[3])), c[1] + st.repair.notes);
+        }
+
+        ClassNode pull = mixin("m/PullMixin", "net/minecraft/world/entity/PathfinderMob");
+        AnnotationNode at = at(handler(pull, 0, "afterEnds", "(" + CI + ")V", INJECT, "tickLeash"), "Lnet/minecraft/world/entity/Mob;tickLeash()V");
+        assertEquals(0, run(pull).repair.dropped);
+        assertEquals("Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyLeash$Ends;lc$leashEnds()V", at.values.get(3));
+
+        ClassNode frame = mixin("m/FrameMixin", "net/minecraft/client/renderer/GameRenderer");
+        at = at(handler(frame, 0, "frame", "(FJZ" + CI + ")V", INJECT, "render"), "Lnet/minecraft/client/Minecraft;getDeltaFrameTime()F");
+        assertEquals(0, run(frame).repair.dropped);
+        assertEquals("Lnet/minecraft/client/DeltaTracker;getGameTimeDeltaTicks()F", at.values.get(3));
+    }
+
+    /** Points the (only) @At of an @Inject handler at a call. */
+    @SuppressWarnings("unchecked")
+    private static AnnotationNode at(MethodNode handler, String call) {
+        AnnotationNode at = ((List<AnnotationNode>) handler.visibleAnnotations.get(0).values.get(3)).get(0);
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", call));
+        return at;
+    }
+
     private static ClassNode mixin(String name, String target) {
         ClassNode n = new ClassNode();
         n.version = V17;

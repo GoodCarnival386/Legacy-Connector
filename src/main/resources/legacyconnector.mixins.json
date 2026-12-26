@@ -230,7 +230,7 @@
     "PlayerPostHurtEffectsLegacy1201Mixin",
     "ServerPlayerFudgeSpawnLegacy1201Mixin",
     "EntityLeashingPlayer1201Mixin",
-    "EntityLegacyLeashTick1201Mixin",
+    "EntityLegacyLeashTick1201Mixin", "MobLeashLegacy1201Mixin", "PathfinderMobLeashLegacy1201Mixin", "PlayerRespawnLegacy1201Mixin", "ServerPlayerRespawnLegacy1201Mixin",
     "RegistrationEventsAccess",
     "PathfinderMobLegacyLeashDistance1201Mixin",
     "EntityHook1122Mixin",
