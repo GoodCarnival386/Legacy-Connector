@@ -26,6 +26,7 @@ The numbers are read from the world itself, so it does not matter that a server 
 - block updates that were still waiting;
 - what mods saved about players (research, extra equipment slots and what is in them, energy);
 - what mods saved for the whole world (networks, teams, quests); not checked mod by mod, some may be read;
+- a mod's plant in one of the game's flower pots;
 - items that a mod keeps in its own data and that belong to a mod that is not installed.
 
 Maps and the game's own saved data are upgraded by the game; this has not been checked here. Land that nobody has visited is made by today's game
@@ -70,6 +71,9 @@ upgrade carries along. The game upgrades what is left, then:
 - each mod entity goes to the host of its old name (`Mekanism.Robit`; `modid:name` from 1.11), the old NBT unchanged with the UUID in its new form, so
   the mod's own `readEntityFromNBT` reads it;
 - the stand-ins become hosted stacks, read by the version's shim as the old game read them. What a mod's stack holds in its own tag is left as it is.
+
+Two things the game's own upgrade would lose are repaired before it runs (`OriginalRepairs`): the plant in a 1.7.10 flower pot (saved as a number where
+the upgrade reads a name), and the text of a 1.8 to 1.12.2 sign that has a line saved as `null`.
 
 There is no rewrite pass: a chunk is converted when it is read and reaches the disk when the game saves it. A dedicated server's or the client's
 "Optimize world" cannot convert such a world and fails on it.

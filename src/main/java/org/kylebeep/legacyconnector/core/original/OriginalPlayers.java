@@ -15,7 +15,10 @@ public final class OriginalPlayers {
     /** A {@code playerdata} file as read. */
     public static CompoundTag read(CompoundTag player) {
         OriginalIds ids = OriginalIds.current();
-        if (ids != null && old(player)) OriginalStacks.wrap(player, ids);
+        if (ids != null && old(player)) {
+            OriginalRepairs.apply(player, ids);
+            OriginalStacks.wrap(player, ids);
+        }
         return player;
     }
 
@@ -24,7 +27,10 @@ public final class OriginalPlayers {
         try {
             OriginalIds ids = OriginalIds.read(root);
             CompoundTag data = root.getCompound("Data");
-            if (ids != null && old(data) && data.contains("Player", Tag.TAG_COMPOUND)) OriginalStacks.wrap(data.get("Player"), ids);
+            if (ids != null && old(data) && data.contains("Player", Tag.TAG_COMPOUND)) {
+                OriginalRepairs.apply(data.get("Player"), ids);
+                OriginalStacks.wrap(data.get("Player"), ids);
+            }
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/OriginalWorld").error("The player in level.dat of the original world cannot be read", e);
         }
