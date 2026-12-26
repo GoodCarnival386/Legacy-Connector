@@ -1,5 +1,11 @@
 package org.kylebeep.legacyconnector.loader.fabric.compat;
 
+import org.objectweb.asm.tree.AnnotationNode;
+import java.util.Set;
+import java.util.Map;
+import java.util.List;
+import java.util.HashSet;
+import java.util.Arrays;
 import java.nio.charset.StandardCharsets;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
@@ -25,10 +31,56 @@ import org.objectweb.asm.tree.VarInsnNode;
  */
 public final class FabricAsmEnums {
     static final String EXTENDER = "com/chocohead/mm/EnumExtender", ADDER = "com/chocohead/mm/api/EnumAdder", TINKERERS = "com/chocohead/mm/api/ClassTinkerers";
+    private static final Set<String> CATEGORIES = Set.of("net/minecraft/class_1886", "net/minecraft/world/item/enchantment/EnchantmentCategory");
     private static final String GONE = "org/kylebeep/legacyconnector/fabric/v1_20_1/GoneEnums";
     private static final String NODE = "org/objectweb/asm/tree/ClassNode", HELPER = "org/kylebeep/legacyconnector/fabric/v1_20_1/EnumExtensions";
 
     private FabricAsmEnums() {}
+
+    /**
+     * A constant added to an enum with its own subclass names, as superclass, the mixin class the mod puts on that enum: Fabric-ASM makes the enum the
+     * superclass when it adds the constant. For an enum that is gone nothing does, and a mixin class cannot be loaded, so such a subclass of a mixin of the
+     * enchantment category stands on its own: the layer only asks it for its own method.
+     */
+    public static void detach(Map<String, byte[]> originals, Map<String, byte[]> entries) {
+        Set<String> mixins = new HashSet<>();
+        for (var e : originals.entrySet()) if (e.getKey().endsWith(".class") && ofCategory(e.getValue())) mixins.add(e.getKey().substring(0, e.getKey().length() - 6));
+        if (mixins.isEmpty()) return;
+        for (var e : entries.entrySet()) {
+            if (!e.getKey().endsWith(".class")) continue;
+            String parent = new ClassReader(e.getValue()).getSuperName();
+            if (!mixins.contains(parent) || mixins.contains(e.getKey().substring(0, e.getKey().length() - 6))) continue;
+            ClassNode node = new ClassNode();
+            new ClassReader(e.getValue()).accept(node, 0);
+            node.superName = "java/lang/Object";
+            for (MethodNode m : node.methods) for (AbstractInsnNode in : m.instructions) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(parent) && call.name.equals("<init>")) call.owner = node.superName;
+            }
+            e.setValue(write(node));
+        }
+    }
+
+    /** Whether the mod adds enum constants through Fabric-ASM. */
+    public static boolean addsConstants(Map<String, byte[]> entries) {
+        return entries.entrySet().stream().anyMatch(e -> e.getKey().endsWith(".class") && !e.getKey().startsWith("com/chocohead/")
+                && new String(e.getValue(), StandardCharsets.ISO_8859_1).contains(ADDER));
+    }
+
+    private static boolean ofCategory(byte[] data) {
+        ClassNode node = new ClassNode();
+        new ClassReader(data).accept(node, ClassReader.SKIP_CODE);
+        for (var annotations : Arrays.asList(node.invisibleAnnotations, node.visibleAnnotations)) {
+            if (annotations == null) continue;
+            for (AnnotationNode a : annotations) {
+                if (!a.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;") || a.values == null) continue;
+                for (int i = 1; i < a.values.size(); i += 2) {
+                    if (a.values.get(i) instanceof List<?> list && list.stream().anyMatch(o -> CATEGORIES.contains(
+                            (o instanceof Type t ? t.getInternalName() : String.valueOf(o)).replace('.', '/')))) return true;
+                }
+            }
+        }
+        return false;
+    }
 
     public static byte[] fit(String entry, byte[] data) {
         if (entry.equals(ADDER + ".class")) return gone(data);

@@ -123,7 +123,7 @@ public final class GoneEnums {
                     }
                 }
                 LOGGER.warn("The enchantment category {} a mod added does not say which items it takes: it takes none", name);
-            } catch (ReflectiveOperationException | LinkageError e) {
+            } catch (ReflectiveOperationException | Error e) { // Mixin refuses a class with an Error of its own
                 LOGGER.warn("The enchantment category {} a mod added cannot be made: it takes no item ({})", name, e.toString());
             }
             return item -> false;

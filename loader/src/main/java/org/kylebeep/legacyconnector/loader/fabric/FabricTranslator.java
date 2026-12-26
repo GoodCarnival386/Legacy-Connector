@@ -321,6 +321,7 @@ public final class FabricTranslator {
                 e.setValue(ConnectorMixins.fit(c, u.classes, game, dropped));
             }
             withoutSuper(out, u.classes, set, dropped);
+            if (FabricAsmEnums.addsConstants(out)) FabricAsmEnums.detach(read(Files.readAllBytes(u.named)), out);
             unit.notes.addAll(dropped);
             result.report.addAll(dropped);
             if (u.meta != null) mixinConfigs(u.meta, out);
