@@ -3172,8 +3172,11 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public List selectEntitiesWithinAABB(Class type, AxisAlignedBB box, legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {
         List<Object> out = new ArrayList<>();
         // only the query below knew the parts of multi-part entities
-        java.util.function.Predicate<net.minecraft.world.entity.Entity> asked = e -> !(e instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity) && visibleToLegacy(e);
-        out.addAll(lvl().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(EntityBridge.modernBase(type)), box.mcc$modern(), asked));
+        var wanted = box.mcc$modern();
+        var search = org.kylebeep.legacyconnector.core.EntityReach.search(wanted, MAX_ENTITY_RADIUS);
+        java.util.function.Predicate<net.minecraft.world.entity.Entity> asked = e -> !(e instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity)
+                && visibleToLegacy(e) && org.kylebeep.legacyconnector.core.EntityReach.touches(e, wanted, search);
+        out.addAll(lvl().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(EntityBridge.modernBase(type)), search, asked));
         org.kylebeep.legacyconnector.core.EntityViewSearch.keep(out, type, EntityBridge.wanted(type), EntityBridge.SEARCH, null,
                 selector == null ? null : e -> selector.isEntityApplicable((Entity) e));
         if (lvl() instanceof net.minecraft.server.level.WorldGenRegion region && !inDeepPass()) { // the region itself finds no entity at all
@@ -3186,7 +3189,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     public List getEntitiesWithinAABBExcludingEntity(Entity except, AxisAlignedBB box) {
         List<Entity> out = new ArrayList<>();
         var exceptModern = except == null ? null : except.mcc$entity();
-        for (var e : lvl().getEntities(exceptModern, box.mcc$modern(), World::visibleToLegacy)) {
+        var wanted = box.mcc$modern();
+        var search = org.kylebeep.legacyconnector.core.EntityReach.search(wanted, MAX_ENTITY_RADIUS);
+        for (var e : lvl().getEntities(exceptModern, search, World::visibleToLegacy)) {
+            if (!org.kylebeep.legacyconnector.core.EntityReach.touches(e, wanted, search)) continue;
             if (e instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity part && (part.getParent() == exceptModern || part.legacy() == except || !part.stands())) continue;
             out.add(EntityBridge.wrap(e));
         }

@@ -68,7 +68,8 @@ public final class CoremodHookScan {
                 if (seen.put(name, true) == null) out.add(new Change(name, deobf, false, node(originalSrg), node(result)));
             });
             // a plugin without a sorting index whose transformer still expects the deobfuscated class under its obfuscated name
-            if (!obf.equals(deobf)) transformers.applyToVanilla(obf.replace('/', '.'), deobf.replace('/', '.'), originalSrg, false, mc, false, (name, result) -> {
+            // (not asked of one that patched the class under its obfuscated names: it looks for obfuscated members, finds none here and reports that it failed)
+            if (!obf.equals(deobf)) transformers.applyToVanilla(obf.replace('/', '.'), deobf.replace('/', '.'), originalSrg, false, mc, false, seen.keySet(), (name, result) -> {
                 if (seen.put(name, true) == null) out.add(new Change(name, deobf, false, node(originalSrg), node(result)));
             });
             // sorted after the deobfuscation: once, the class in SRG names under the name it has in the jar (some run only once per class)

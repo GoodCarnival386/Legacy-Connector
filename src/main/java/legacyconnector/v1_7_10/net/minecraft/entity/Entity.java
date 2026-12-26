@@ -2532,12 +2532,48 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void copyDataFrom(Entity other, boolean full) {
-        NBTTagCompound tag = new NBTTagCompound();
-        other.writeToNBT(tag);
-        tag.removeTag("Dimension");
-        readFromNBT(tag);
+        if (!mcc$dataCopied) {
+            NBTTagCompound tag = new NBTTagCompound();
+            other.writeToNBT(tag);
+            tag.removeTag("Dimension");
+            readFromNBT(tag);
+        }
         mcc$set$timeUntilPortal(this, mcc$get$timeUntilPortal(other));
         mcc$copyPortal(other);
+    }
+
+    private boolean mcc$dataCopied;
+
+    /**
+     * The game has copied the stored data into this copy in another dimension: a mod's own {@code copyDataFrom}, which takes over what is not
+     * stored, is still asked, and the copy it asks of this class does not read the data a second time.
+     */
+    public final void mcc$travelledFrom(Entity old) {
+        if (!mcc$ownCopy(getClass())) {
+            mcc$copyPortal(old);
+            return;
+        }
+        mcc$dataCopied = true;
+        try {
+            copyDataFrom(old, true);
+        } finally {
+            mcc$dataCopied = false;
+        }
+    }
+
+    /** Whether a mod's class between {@code type} and the shim's own declares {@code copyDataFrom}. */
+    static boolean mcc$ownCopy(Class<?> type) {
+        for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            try {
+                c.getDeclaredMethod("copyDataFrom", Entity.class, boolean.class);
+                return true;
+            } catch (NoSuchMethodException e) {
+                // the class above
+            } catch (LinkageError e) {
+                return false;
+            }
+        }
+        return false;
     }
 
     /** Which way it went into a portal: the teleporter at the other end reads that from the copy that arrives. */

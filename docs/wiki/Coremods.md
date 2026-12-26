@@ -221,6 +221,10 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
 5. **Check.** The hook mixins inject with `require = 0` (a pack without the mods must not fail), so a mixin whose target no longer matches is silent.
    `CoremodMixinCheck1710` and `CoremodMixinCheck1122` look for each merged handler in the target class and report the ones that are missing (client smoke
    test and the server probes below).
+   - 1.12.2 start of an entity's tick (`TICK_START`, on `EntityTickEvent.Pre`; falling blocks, primed TNT and minecarts, whose 1.12.2 ticks did not call
+     `Entity.onUpdate`, have places of their own) and the check in front of the open container's validity check (`CONTAINER_KEPT`: false leaves it out,
+     also on the clicks 1.12.2 did not check). Client scenario `coremod1122-hooks` (a test coremod of our own). A transformer that patched a class under
+     its obfuscated names is no longer asked again with that name and SRG members, where it logged that its injection failed.
 
 ## Reading the log
 

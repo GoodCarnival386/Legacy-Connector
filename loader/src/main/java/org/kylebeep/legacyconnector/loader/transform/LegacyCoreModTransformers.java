@@ -1073,7 +1073,14 @@ public final class LegacyCoreModTransformers {
      *         that change was kept instead of the one under its own names, issue 704)
      */
     public synchronized void applyToVanilla(String name, String transformedName, byte[] bytes, boolean afterDeobf, String mc, boolean notchBytes, VanillaResult out) {
+        applyToVanilla(name, transformedName, bytes, afterDeobf, mc, notchBytes, java.util.Set.of(), out);
+    }
+
+    /** {@link #applyToVanilla} without the transformers named in {@code skip}. */
+    public synchronized void applyToVanilla(String name, String transformedName, byte[] bytes, boolean afterDeobf, String mc, boolean notchBytes,
+            java.util.Set<String> skip, VanillaResult out) {
         for (Transformer t : transformers) {
+            if (skip.contains(t.name)) continue;
             if (t.afterDeobf != afterDeobf || !t.mc.equals(mc) || notchBytes && (t.srgSource != null || t.mcpSource != null)) continue;
             if (t.from132 && (!notchBytes || view132() == null)) continue; // FML 1.3.2 had one name per class, the obfuscated one
             try {
