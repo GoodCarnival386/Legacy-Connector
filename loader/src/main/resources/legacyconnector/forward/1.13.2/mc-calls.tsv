@@ -321,3 +321,4 @@ net/minecraft/world/level/Level	func_72954_a	(Lorg/kylebeep/legacyconnector/v1_1
 net/minecraft/world/level/Level	func_72848_b	(Lorg/kylebeep/legacyconnector/v1_13_2/migrate/WorldListener1132;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/WorldListeners1132	remove	-
 net/minecraft/world/level/Level	func_175664_x	(Lnet/minecraft/core/BlockPos;)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	checkLight	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z
 net/minecraft/world/level/chunk/LevelChunkSection	<init>	(IZ)V	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	chunkSection	(IZ)Lnet/minecraft/world/level/chunk/LevelChunkSection;
+net/minecraft/server/level/ServerChunkCache	getGenerator	()Lnet/minecraft/world/gen/IChunkGenerator;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	generator	(Lnet/minecraft/server/level/ServerChunkCache;)Lnet/minecraft/world/level/chunk/ChunkGenerator;
