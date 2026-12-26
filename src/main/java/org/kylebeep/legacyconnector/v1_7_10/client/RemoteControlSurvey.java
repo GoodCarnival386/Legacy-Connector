@@ -58,7 +58,8 @@ import org.slf4j.LoggerFactory;
 final class RemoteControlSurvey {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Survey");
     private static final Set<String> NOT_MODS = Set.of("minecraft", "neoforge", "forge", "c", "legacyconnector");
-    private static final int FLOOR = 150;
+    /** Low enough for a flier that keeps itself under a height of its own (Ice and Fire holds a Stymphalian bird at 80), high above a flat world. */
+    private static final int FLOOR = 70;
     private static final int CHANGED = 30;
     private static final int THUMB_W = 160, THUMB_H = 105, COLUMNS = 8;
 
