@@ -218,7 +218,7 @@ def main(argv):
     if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
         print("no DISPLAY: start this under xvfb-run", file=sys.stderr)
         return 2
-    if any(sc.server is not None for sc in scs.values()) and os.environ.get("MINECRAFT_EULA") != "true":  # client.py writes its server's eula.txt
+    if any(sc.server is not None or sc.original for sc in scs.values()) and os.environ.get("MINECRAFT_EULA") != "true":  # client.py writes eula.txt
         print("Read https://aka.ms/MinecraftEULA and set MINECRAFT_EULA=true if you accept it.", file=sys.stderr)
         return 2
     return run(names, scs)

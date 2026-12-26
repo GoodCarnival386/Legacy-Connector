@@ -1,0 +1,124 @@
+package org.kylebeep.legacyconnector.core.original;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * The numbers the original game gave the mods' blocks and items in one of its worlds (FML's table in {@code level.dat}). The game drops the table with
+ * its first write of the file, so it is kept under {@link #KEY} for as long as the world exists: chunks are converted when they are first read, which may
+ * be years later. {@code numbered}: a 1.7.10 world, whose stacks and much of its mods' data name things by these numbers. Nothing is written before the game itself writes the file, which is after the player agreed ({@code core.WorldQuestion}).
+ */
+public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> items, boolean numbered) {
+    private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/OriginalWorld");
+    static final String KEY = "legacyconnector_original";
+    /** The data version of 1.12.2, the newest game that wrote FML's table. */
+    public static final int LAST_VERSION = 1343;
+
+    /** The open world's table, null for every other world. Chunks are read on other threads. */
+    private static volatile OriginalIds current;
+    private static Path file;
+
+    /** The table of the world being played, or null: then there is nothing to convert. */
+    public static OriginalIds current() {
+        return current;
+    }
+
+    public static synchronized void onLevelRead(CompoundTag root, Path levelDat) {
+        current = null;
+        file = levelDat;
+        try {
+            current = read(root);
+        } catch (RuntimeException e) {
+            LOG.error("The original game's numbers in {} cannot be read; its mods' blocks cannot be converted", levelDat, e);
+        }
+    }
+
+    /** Where the open world keeps the blocks of a dimension that nobody here hosts. */
+    static synchronized Path keptDir(String namespace, String path) {
+        return file == null || file.getParent() == null ? null : file.getParent().resolve("legacyconnector/original-kept").resolve(namespace).resolve(path);
+    }
+
+    /** The game writes a world's file: the open one's, or one it only renames or optimizes, which keeps what it has. */
+    public static synchronized void onLevelWrite(CompoundTag root, Path levelDat) {
+        if (!root.contains("Data") || root.contains(KEY)) return;
+        OriginalIds ids = current;
+        if (ids == null || !levelDat.equals(file)) {
+            if (!Files.isRegularFile(levelDat)) return;
+            try {
+                ids = read(NbtIo.readCompressed(levelDat, NbtAccounter.unlimitedHeap()));
+            } catch (IOException | RuntimeException e) {
+                LOG.error("The original game's numbers in {} cannot be read and are lost", levelDat, e);
+                return;
+            }
+        }
+        if (ids != null) root.put(KEY, ids.save());
+    }
+
+    /** The table of a {@code level.dat}: the one kept there, or FML's own; null for a world with neither. */
+    static OriginalIds read(CompoundTag root) {
+        Map<Integer, String> blocks = new LinkedHashMap<>(), items = new LinkedHashMap<>();
+        boolean numbered;
+        if (root.contains(KEY, Tag.TAG_COMPOUND)) {
+            CompoundTag kept = root.getCompound(KEY);
+            load(kept.getCompound("blocks"), blocks);
+            load(kept.getCompound("items"), items);
+            numbered = kept.getBoolean("numbered");
+        } else {
+            if (!root.contains("FML", Tag.TAG_COMPOUND)) return null;
+            CompoundTag data = root.getCompound("Data"); // 1.7.10 wrote no DataVersion
+            if (data.contains("DataVersion", Tag.TAG_ANY_NUMERIC) && data.getInt("DataVersion") > LAST_VERSION) return null;
+            CompoundTag fml = root.getCompound("FML");
+            // 1.7.x: one list, the name behind a character that says block or item
+            ListTag list = fml.getList("ItemData", Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size(); i++) {
+                String key = list.getCompound(i).getString("K");
+                if (key.length() < 2) continue;
+                Map<Integer, String> into = key.charAt(0) == 1 ? blocks : key.charAt(0) == 2 ? items : null;
+                if (into != null) into.put(list.getCompound(i).getInt("V"), key.substring(1));
+            }
+            numbered = !list.isEmpty();
+            // 1.8.9 on: one list per registry
+            registry(fml, "minecraft:blocks", blocks);
+            registry(fml, "minecraft:items", items);
+        }
+        return blocks.isEmpty() && items.isEmpty() ? null : new OriginalIds(blocks, items, numbered);
+    }
+
+    private static void registry(CompoundTag fml, String registry, Map<Integer, String> into) {
+        ListTag list = fml.getCompound("Registries").getCompound(registry).getList("ids", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) into.put(list.getCompound(i).getInt("V"), list.getCompound(i).getString("K"));
+    }
+
+    private CompoundTag save() {
+        CompoundTag out = new CompoundTag();
+        out.put("blocks", save(blocks));
+        out.put("items", save(items));
+        out.putBoolean("numbered", numbered);
+        return out;
+    }
+
+    private static CompoundTag save(Map<Integer, String> names) {
+        CompoundTag out = new CompoundTag();
+        names.forEach((number, name) -> out.putInt(name, number));
+        return out;
+    }
+
+    private static void load(CompoundTag saved, Map<Integer, String> into) {
+        for (String name : saved.getAllKeys()) into.put(saved.getInt(name), name);
+    }
+
+    /** Whether the name is a mod's: the game's own things are converted by the game. */
+    public static boolean ofMod(String name) {
+        return name != null && name.indexOf(':') > 0 && !name.startsWith("minecraft:");
+    }
+}

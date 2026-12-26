@@ -45,6 +45,7 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fabric_drop  # noqa: E402
+import original_world  # noqa: E402
 import verify  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -111,6 +112,7 @@ class Scenario:
     def __init__(self, name, mods, world, steps, scripts=(), data=(), server=None, steps_from=(), props=(), all_failures=False, heap=()):
         self.name, self.mods, self.world, self.steps, self.scripts, self.data = name, mods, world, steps, list(scripts), list(data)
         self.server = server  # port of the dedicated server the scenario joins, or None
+        self.original = None  # spec of a world the original game's server makes first, as saves/original-<spec> (original_world.py)
         self.props = list(props)  # "legacyconnector.<name>=<value>"
         self.all_failures = all_failures  # goes on after a failed expect
         self.heap = list(heap)  # classes whose old instances a failed count of the heap (gcClassHistogram) has explained
@@ -168,6 +170,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
     mods, world, steps, scripts, data, server, props = [], "minecraft:flat", [], [], [], None, []
     seen = list(seen) if seen else [name]
     steps_from, all_failures, heap = [], False, []
+    original = None
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -198,6 +201,10 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
                 raise ScenarioError("%s:%d: heap needs '<class> ...' (full names, the owner first: a server, then its levels)" % (name, no))
         elif low.startswith("world:"):
             world = line[6:].strip()
+        elif low.startswith("original:"):
+            original = line[9:].strip()
+            if not re.match(r"[a-z0-9]+$", original) or not os.path.isfile(os.path.join(HERE, "original", original + ".json")):
+                raise ScenarioError("%s:%d: original needs the name of a spec under tools/dev/verify/original" % (name, no))
         elif low.startswith("steps:"):
             taken, names = included_steps(name, line[6:].strip(), no, scenario_dir, seen)
             steps.extend(taken)
@@ -250,7 +257,9 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
         for st in steps:
             if st.kind == "control" and st.text.strip() == "connect":
                 st.text = "connect 127.0.0.1:%d" % server  # not localhost: it may resolve to ::1 where the server is not bound
-    return Scenario(name, mods, world, steps, scripts, data, server, steps_from, props, all_failures, heap)
+    scenario = Scenario(name, mods, world, steps, scripts, data, server, steps_from, props, all_failures, heap)
+    scenario.original = original
+    return scenario
 
 
 def matches(pattern, answer):
@@ -274,7 +283,7 @@ def log_hit(pattern, log_text):
 
 def step_timeout(step):
     """Seconds a step may take to answer: a minute plus the ticks it holds keys or waits."""
-    if step.line.startswith(("reload", "connect", "newworld")):
+    if step.line.startswith(("reload", "connect", "newworld", "open ")):
         return 240
     m = re.match(r"(wait|holduse|walk|attack|sneak|jump|button)\s+(?:\w+\s+)?(\d+)", step.line)
     return 60 + (int(m.group(2)) / 10 if m else 0)
@@ -856,6 +865,8 @@ def solo_reason(sc):
         return "scripts or data"
     if sc.props:
         return "prop"
+    if sc.original:
+        return "original world"
     m = SOLO_STEPS.search("\n".join(st.line for st in sc.steps))
     return m.group(0) if m else None
 
@@ -944,6 +955,11 @@ def run_scenarios(scs, out_root, without=()):
         os.makedirs(d, exist_ok=True)
     shots = shots_of[first.name]
     prepare(jars, game_dir, first.scripts, data)
+    if first.original:
+        try:
+            original_world.build(first.original, os.path.join(game_dir, "saves", "original-" + first.original), [j for _, j in jars])
+        except (Exception, SystemExit) as e:  # whatever goes wrong there is this scenario's failure
+            return [("FAIL", "the original world was not made: %s" % e)]
     server = None
     if first.server is not None:
         server = Server(game_dir, first.server)
@@ -1092,7 +1108,7 @@ def fatal_fall(sc):
     line, ticks = None, 0
     for st in sc.steps:
         text = st.line
-        if re.match(r"cmd /gamerule fallDamage false|cmd /(?:tp|teleport|effect) |cmd /gamemode (?:creative|spectator)|(?:connect|reload|newworld)\b", text):
+        if re.match(r"cmd /gamerule fallDamage false|cmd /(?:tp|teleport|effect) |cmd /gamemode (?:creative|spectator)|(?:connect|reload|newworld|open)\b", text):
             if line is None and not text.startswith("cmd /gamemode"):
                 return None  # stands somewhere of its own choice, or falls unhurt
             if line is not None and ticks < FALL_TICKS:

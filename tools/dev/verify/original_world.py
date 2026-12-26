@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""Makes a world with the ORIGINAL game: installs the real Forge server of an old Minecraft, gives it the scenario's mod jars, types commands into its
+console and saves (docs/wiki/Original-Worlds.md, "Checked against the original game"). For the client scenarios with an `original:` header; nothing it
+makes or downloads is committed.
+
+usage: original_world.py <spec> <world folder> <mod jar>...     <spec>: a name under tools/dev/verify/original/ (<spec>.json)
+
+Java 8 comes from JAVA8_HOME, or JAVA_HOME_8_X64 (GitHub's runners have it). The server only starts with MINECRAFT_EULA=true in the environment.
+"""
+import gzip
+import hashlib
+import io
+import json
+import os
+import queue
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+import zlib
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SPECS = os.path.join(HERE, "original")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+CACHE = os.path.join(ROOT, "test-mods-ci", "original-server")  # gitignored
+FORGE = "https://maven.minecraftforge.net/net/minecraftforge/forge/%s/forge-%s-installer.jar"
+VERSIONS = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+PORT = int(os.environ.get("VERIFY_ORIGINAL_PORT", "25791"))
+
+
+def fetch(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "legacy-connector-tests"})
+    with urllib.request.urlopen(request, timeout=120) as response:
+        return response.read()
+
+
+def download(url, path, sha1):
+    if not (os.path.isfile(path) and hashlib.sha1(open(path, "rb").read()).hexdigest() == sha1):
+        data = fetch(url)
+        if hashlib.sha1(data).hexdigest() != sha1:
+            raise SystemExit("original_world: %s is not the file its index names (SHA-1 differs)" % url)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(data)
+    return path
+
+
+# ------------------------------------------------------------------ NBT, only reading
+
+def read_nbt(data):
+    stream = io.BytesIO(data)
+
+    def number(fmt):
+        return struct.unpack(">" + fmt, stream.read(struct.calcsize(fmt)))[0]
+
+    def text():
+        return stream.read(number("H")).decode("utf-8", "replace")
+
+    def payload(kind):
+        if 1 <= kind <= 6:
+            return number("bhiqfd"[kind - 1])
+        if kind == 7:
+            return list(stream.read(number("i")))
+        if kind == 8:
+            return text()
+        if kind == 9:
+            of = number("b")
+            return [payload(of) for _ in range(number("i"))]
+        if kind == 10:
+            out = {}
+            while True:
+                of = number("b")
+                if of == 0:
+                    return out
+                name = text()
+                out[name] = payload(of)
+        if kind in (11, 12):
+            count = number("i")
+            return [number("i" if kind == 11 else "q") for _ in range(count)]
+        raise ValueError("NBT tag %d" % kind)
+
+    kind = number("b")
+    text()
+    return payload(kind)
+
+
+def level_dat(world):
+    with gzip.open(os.path.join(world, "level.dat"), "rb") as f:
+        return read_nbt(f.read())
+
+
+def item_ids(world):
+    """1.7.x: the numbers Forge gave the mods' blocks and items in this world, by "modid:name"."""
+    table = level_dat(world).get("FML", {}).get("ItemData", [])
+    return {e["K"][1:]: e["V"] for e in table if e["K"][:1] in ("\x01", "\x02")}
+
+
+def chunk(world, cx, cz):
+    path = os.path.join(world, "region", "r.%d.%d.mca" % (cx >> 5, cz >> 5))
+    with open(path, "rb") as f:
+        region = f.read()
+    at = 4 * ((cx & 31) + (cz & 31) * 32)
+    start = int.from_bytes(region[at:at + 3], "big") * 4096
+    if not start:
+        raise SystemExit("original_world: chunk %d, %d was not saved" % (cx, cz))
+    length = int.from_bytes(region[start:start + 4], "big")
+    kind, data = region[start + 4], region[start + 5:start + 4 + length]
+    return read_nbt(zlib.decompress(data) if kind == 2 else gzip.decompress(data))["Level"]
+
+
+def saved_at(world, positions):
+    """What the original server wrote of the tile entities at these positions, keyed "x,y,z"."""
+    out = {}
+    for x, y, z in positions:
+        for tile in chunk(world, x >> 4, z >> 4).get("TileEntities", []):
+            if (tile["x"], tile["y"], tile["z"]) == (x, y, z):
+                out["%d,%d,%d" % (x, y, z)] = tile
+    return out
+
+
+# ------------------------------------------------------------------ the server
+
+class Server:
+    def __init__(self, java, jar, folder):
+        self.lines = queue.Queue()
+        self.log = []
+        self.process = subprocess.Popen([java, "-Xmx1G", "-Dlog4j2.formatMsgNoLookups=true", "-Dfml.queryResult=confirm", "-jar", jar, "nogui"],
+                                        cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        threading.Thread(target=self.read, daemon=True).start()
+
+    def read(self):
+        for raw in self.process.stdout:
+            self.lines.put(raw.decode("utf-8", "replace").rstrip())
+        self.lines.put(None)
+
+    def wait(self, pattern, seconds):
+        end = time.time() + seconds
+        while time.time() < end:
+            try:
+                line = self.lines.get(timeout=max(1, end - time.time()))
+            except queue.Empty:
+                break
+            if line is None:
+                break
+            self.log.append(line)
+            if re.search(pattern, line):
+                return line
+        raise SystemExit("original_world: the server did not say %r; its last lines:\n%s" % (pattern, "\n".join(self.log[-60:])))
+
+    def send(self, command):
+        self.process.stdin.write((command + "\n").encode("utf-8"))
+        self.process.stdin.flush()
+
+    def save(self):
+        self.send("save-all")
+        self.wait(r"Saved the world|Saved the game", 120)
+        time.sleep(5)  # 1.7.10 writes the chunks on its own thread
+
+
+def java8():
+    for name in ("JAVA8_HOME", "JAVA_HOME_8_X64"):
+        home = os.environ.get(name)
+        if home:
+            return os.path.join(home, "bin", "java")
+    raise SystemExit("original_world: set JAVA8_HOME to a Java 8 (the original servers need it)")
+
+
+def install(mc, forge):
+    folder = os.path.join(CACHE, forge)
+    jar_name = re.compile(r"forge-%s.*(universal)?\.jar$" % re.escape(mc))
+
+    def server_jar():
+        found = [n for n in os.listdir(folder) if jar_name.match(n) and "installer" not in n] if os.path.isdir(folder) else []
+        return os.path.join(folder, sorted(found)[0]) if found else None
+
+    if server_jar():
+        return folder, server_jar()
+    os.makedirs(folder, exist_ok=True)
+    url = FORGE % (forge, forge)
+    installer = download(url, os.path.join(CACHE, "forge-%s-installer.jar" % forge), fetch(url + ".sha1").decode().strip())
+    # the old installers fetch the game from an address that is gone; they keep a jar that is there already
+    versions = json.loads(fetch(VERSIONS))["versions"]
+    entry = next(v for v in versions if v["id"] == mc)
+    server = json.loads(fetch(entry["url"]))["downloads"]["server"]
+    download(server["url"], os.path.join(folder, "minecraft_server.%s.jar" % mc), server["sha1"])
+    subprocess.run([java8(), "-jar", os.path.abspath(installer), "--installServer"], cwd=folder, check=True, timeout=600)
+    if not server_jar():
+        raise SystemExit("original_world: the installer left no server jar: %s" % os.listdir(folder))
+    return folder, server_jar()
+
+
+def fill(command, ids):
+    """<modid:name> becomes the number this world gave the name."""
+    def number(match):
+        if match.group(1) not in ids:
+            raise SystemExit("original_world: the world has no %s; it has %s" % (match.group(1), sorted(ids)[:80]))
+        return str(ids[match.group(1)])
+
+    return re.sub(r"<(\w+:\w+)>", number, command)
+
+
+def build(spec, destination, jars):
+    if os.environ.get("MINECRAFT_EULA") != "true":
+        raise SystemExit("original_world: the original server needs MINECRAFT_EULA=true (https://aka.ms/MinecraftEULA)")
+    with open(os.path.join(SPECS, spec + ".json"), encoding="utf-8") as f:
+        plan = json.load(f)
+    folder, jar = install(plan["mc"], plan["forge"])
+    for name in ("mods", "config", "world", "logs"):
+        shutil.rmtree(os.path.join(folder, name), ignore_errors=True)
+    os.makedirs(os.path.join(folder, "mods"))
+    for mod in jars:
+        shutil.copy2(mod, os.path.join(folder, "mods"))
+    with open(os.path.join(folder, "eula.txt"), "w") as f:
+        f.write("eula=true\n")
+    with open(os.path.join(folder, "server.properties"), "w") as f:
+        f.write("level-type=%s\nlevel-seed=%s\nserver-port=%d\nserver-ip=127.0.0.1\nonline-mode=false\ngamemode=1\nspawn-protection=0\n"
+                "view-distance=4\nenable-command-block=true\n" % (plan["level-type"], plan["seed"], PORT))
+    world = os.path.join(folder, "world")
+    server = Server(java8(), os.path.basename(jar), folder)
+    try:
+        server.wait(r"Done \(", 600)
+        server.save()
+        ids = item_ids(world) if plan["mc"].startswith("1.7") else {}
+        for command in plan["commands"]:
+            server.send(fill(command, ids))
+            time.sleep(1)
+        time.sleep(10)
+        server.save()
+        server.send("stop")
+        server.process.wait(180)
+    finally:
+        if server.process.poll() is None:
+            server.process.kill()
+    while not server.lines.empty():
+        line = server.lines.get()
+        if line is not None:
+            server.log.append(line)
+    said = [line for line in server.log if re.search(r"Block placed|placed|summoned|Unable|Cannot|Invalid|Usage|[Ee]rror|Exception", line)]
+    print("original_world: the original server said:\n%s" % "\n".join(said[-60:]))
+    positions = [tuple(p) for p in plan["tiles"]]
+    tiles = saved_at(world, positions)
+    missing = [p for p in positions if "%d,%d,%d" % p not in tiles]
+    if missing:
+        raise SystemExit("original_world: the original server saved no tile entity at %s" % missing)
+    shutil.rmtree(destination, ignore_errors=True)
+    shutil.copytree(world, destination, ignore=shutil.ignore_patterns("session.lock"))
+    with open(os.path.join(destination, "expected.json"), "w", encoding="utf-8") as f:
+        json.dump({"tiles": tiles, "ids": {str(v): k for k, v in ids.items()}}, f)
+    print("original_world: %s written, the original server's tile entities: %s" % (destination, json.dumps(tiles)[:3000]))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3:
+        raise SystemExit(__doc__)
+    build(sys.argv[1], sys.argv[2], sys.argv[3:])
