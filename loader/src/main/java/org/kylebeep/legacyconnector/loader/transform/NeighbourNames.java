@@ -165,7 +165,7 @@ public final class NeighbourNames {
             Score s = n.score(refs, supers);
             // a declaration needs only that the letters fit no worse; it says nothing when they are the same in both
             if (n.id.equals(declared) && s.gained() > 0 && s.gained() >= s.lost() && s.share() >= MIN_SHARE) return n.id;
-            if (s.better() && s.resolved() > most) {
+            if (s.better() && s.resolved() > most && !n.contradicts(supers)) {
                 best = n.id;
                 most = s.resolved();
             }
@@ -174,6 +174,38 @@ public final class NeighbourNames {
     }
 
     private static final double FULL_SHARE = 0.9;
+
+    /**
+     * Whether the jar cannot be of the line of {@code baseId}: under the names of each of its releases a class of the jar implements a game class that is none, or extends an
+     * interface (a 1.5.1 vehicle's {@code implements} names 1.4.7's {@code Entity$EnumEntitySize}). Says something about jars with too few references to count, too.
+     */
+    public static boolean ruledOut(ZipFile zip, String baseId) {
+        Map<String, String[]> supers = new HashMap<>();
+        references(zip, supers);
+        NotchNames base = NotchNames.get(baseId);
+        if (!contradicts(supers, base, java.util.function.UnaryOperator.identity())) return false;
+        for (String neighbour : NEIGHBOURS.getOrDefault(baseId, List.of())) {
+            NeighbourNames n = get(neighbour, baseId);
+            if (n != null && !n.contradicts(supers)) return false;
+        }
+        return true;
+    }
+
+    private boolean contradicts(Map<String, String[]> supers) {
+        return contradicts(supers, base, classes::get);
+    }
+
+    private static boolean contradicts(Map<String, String[]> supers, NotchNames base, java.util.function.UnaryOperator<String> toBase) {
+        for (String[] up : supers.values()) {
+            for (int i = 0; i < up.length; i++) { // the superclass, then the interfaces
+                if (up[i].indexOf('/') >= 0 || supers.containsKey(up[i])) continue;
+                String cls = toBase.apply(up[i]);
+                Boolean isInterface = cls == null ? null : base.isInterface(cls);
+                if (isInterface != null && isInterface != i > 0) return true;
+            }
+        }
+        return false;
+    }
 
     /** Share of the references to obfuscated classes the jar does not hold that resolve here; -1 when there are too few to say. */
     double share(Set<String[]> refs, Map<String, String[]> supers) {

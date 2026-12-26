@@ -1324,6 +1324,13 @@ public final class LegacyJarInspector {
             // BaseMod exists up to 1.5.2; without any other evidence a bare ModLoader mod is taken for the oldest supported version
             // ... unless its obfuscated names fit none of the supported versions (a snapshot's, or a neighbour's in a build without its table): then it is reported, not guessed. Only here: Minecraft 1.2.5 and Beta jars were
             // decided before this point (they never reach it), and a jar with any other evidence (declared version, markers, file name) keeps its version.
+            for (LegacyVersion later : new LegacyVersion[] {LegacyVersion.V1_5_2, LegacyVersion.V1_6_4}) {
+                // ... or its class hierarchy cannot be 1.4's
+                if (!org.kylebeep.legacyconnector.loader.transform.NeighbourNames.ruledOut(zip, "1.4.7")) break;
+                if (org.kylebeep.legacyconnector.loader.transform.NeighbourNames.ruledOut(zip, later.id())) continue;
+                jar.versionEvidence = "ModLoader mod (extends BaseMod); its classes cannot implement what they do under the names of 1.4.7: taken for " + later.id();
+                return later;
+            }
             if (jar.sourceVersion == null && otherVersionScores(score)) jar.otherVersionReason = OTHER_VERSION_REASON;
             jar.versionEvidence = "ModLoader mod (extends BaseMod), no version evidence: taken for 1.4.7";
             return LegacyVersion.V1_4_7;
