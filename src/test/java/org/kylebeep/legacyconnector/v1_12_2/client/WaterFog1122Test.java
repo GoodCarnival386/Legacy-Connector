@@ -17,7 +17,7 @@ class WaterFog1122Test {
 
     /** What of a colour is left at the distance, as the rewritten shader function works it out from the range. */
     private static double left(float[] range, double distance) {
-        boolean exp2 = range[0] < -1.5E-6F;
+        boolean exp2 = range[0] > 1.5E-6F;
         double z = (exp2 ? ExpFogSource.END_EXP2 : ExpFogSource.END_EXP) / range[1] * distance;
         return Math.exp(exp2 ? -z * z : -z);
     }

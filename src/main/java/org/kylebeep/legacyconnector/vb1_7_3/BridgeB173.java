@@ -49,7 +49,8 @@ public final class BridgeB173 {
             if (VanillaB173.isVanillaId(block.id) && VanillaB173.modernBlock(block.id) != null) {
                 // a mod's replacement of a vanilla block (same id): the vanilla block it replaced stays the modern one and runs the replacement's hooks
                 block.mcc$modern = VanillaB173.modernBlock(block.id);
-                VanillaSwapB173.replaced(block.mcc$modern);
+                String numbers = VanillaSwapB173.replaced(block.mcc$modern, block);
+                if (!numbers.isEmpty()) LOG.info("b1.7.3: {} replaces vanilla block {} with its{}", block.getClass().getName(), block.id, numbers);
                 replaced++;
                 continue;
             }
@@ -157,6 +158,8 @@ public final class BridgeB173 {
             // keeps the default
         }
         if (!opaque) p.noOcclusion();
+        p.isRedstoneConductor((s, l, at) -> LegacyB173Block.normalCube(block));
+        p.isSuffocating((s, l, at) -> LegacyB173Block.normalCube(block));
         if (m != null) {
             if (!m.blocksMovement()) p.noCollission();
             if (m.isBurnable()) p.ignitedByLava();

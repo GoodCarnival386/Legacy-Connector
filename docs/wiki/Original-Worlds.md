@@ -10,18 +10,19 @@ way and have not been tried.
 
 **Comes over**, for the mods installed here:
 
-- blocks with their metadata, also with numbers above 255;
+- blocks with their metadata, also with numbers above 255 and, with an ID extender, above 4095 (metadata above 15 is not);
 - chests, machines and other block entities with their data;
 - items in containers, frames, dropped items and on mobs, and in each player's inventory, armour and ender chest (every player's own file, also of
   players who were offline, and the single player in `level.dat`);
-- the mods' creatures and other entities;
-- the Nether and the End.
+- the mods' creatures and other entities, with their data (checked for one kind per version so far);
+- the Nether and the End;
+- the dimensions of installed mods that register the same number as then (copy the configs), and the players standing in them.
 
 The numbers are read from the world itself, so it does not matter that a server used other ID settings than this computer.
 
 **Does not come over:**
 
-- dimensions that mods added (their folders stay on disk, unused);
+- dimensions of mods that are not installed or that now have another number (their folders stay on disk, unused);
 - biomes that mods added: their places become other biomes;
 - block updates that were still waiting;
 - what mods saved about players (research, extra equipment slots and what is in them, energy);
@@ -30,10 +31,14 @@ The numbers are read from the world itself, so it does not matter that a server 
 - items that a mod keeps in its own data and that belong to a mod that is not installed.
 
 Maps and the game's own saved data are upgraded by the game; this has not been checked here. Land that nobody has visited is made by today's game
-with the world's seed and the mods' generators, so its edges need not fit the old land.
+with the world's seed and the mods' generators, so its edges need not fit the old land. Below the old bedrock (y 0) today's game adds the
+new deep underground, ores of the mods included.
 
-**Cannot be opened at all:** worlds saved with an ID extender (NotEnoughIDs, JustEnoughIDs), which is what numbers above 4095 take: converted, their
-land would be empty, so they stay closed and untouched. Worlds of 1.6.4 and older open without their mods' content.
+**ID extenders:** the chunks of NotEnoughIDs and EndlessIDs (1.7.10) and of JustEnoughIDs and RoughlyEnoughIDs (1.12.2) are read, and such a
+world opens like any other (NotEnoughIDs, EndlessIDs and RoughlyEnoughIDs are tested with worlds of the original server running them; JustEnoughIDs
+saves the same format as RoughlyEnoughIDs).
+
+**Cannot be opened at all:** a world that stores its blocks in any other way; it stays closed and untouched. Worlds of 1.6.4 and older open without their mods' content.
 
 **The original world** is not left as it was: before anything is written the whole world folder is saved as a zip file beside it (about as much free
 disk space as the world takes; if that fails, the world stays closed), and then the world itself is converted. Conversion happens chunk by chunk as
@@ -78,6 +83,13 @@ the upgrade reads a name), and the text of a 1.8 to 1.12.2 sign that has a line 
 There is no rewrite pass: a chunk is converted when it is read and reaches the disk when the game saves it. A dedicated server's or the client's
 "Optimize world" cannot convert such a world and fails on it.
 
+## Mods' dimensions
+
+The old `DIM<n>` folder (or the one the mod's provider names) is not moved: the hosted dimension reads and writes it where it is
+(`core/original/OriginalDimensions`). The match is by number, as FML saved no names. A player file or `level.dat` player in such a dimension is put back
+there. A dimension the game already made chunks for under `dimensions/` keeps those. Dimensions a mod creates while the game is played (Mystcraft ages
+and the like) are read only when the mod registers them again under their old numbers. Tested with the Aether of 1.7.10 and 1.12.2.
+
 ## Players
 
 `playerdata` and `level.dat`'s player: mod stacks are wrapped when the file is read, before the game's upgrade, and hosted when the player is loaded
@@ -86,7 +98,7 @@ There is no rewrite pass: a chunk is converted when it is read and reaches the d
 ## What the question names
 
 Before the player agrees, the question lists the mods that are not installed and what a conversion leaves out, as far as `level.dat` and file names
-tell (`core/OriginalWorld.losses`; no chunk is read): mod dimensions (`DIM<n>` folders with regions), mod biomes (1.8 and later list the biomes; an
+tell (`core/OriginalWorld.losses`; no chunk is read): mod dimensions (`DIM<n>` folders with regions; named whether or not a mod will read them), mod biomes (1.8 and later list the biomes; an
 older world does not, so it is always named there), waiting block updates of mods (always named), what mods saved on players (when the world has a
 player), and mods' world data (`data/*.dat` files that are not the game's).
 
@@ -105,8 +117,8 @@ it is moved. It becomes the mod's item when the player, entity or chunk that hol
 
 For a world as if the mod had been there from the start, restore the backup, install the mod and open the world again.
 
-An ID extender's sections (`Blocks16`, or a `Palette` beside `Blocks`) are found by looking into a few chunks before the question
-(`OriginalWorld.unreadable`), and the world is refused.
+A few chunks are looked into before the question (`OriginalWorld.unreadable`): a section whose blocks `OriginalSections` cannot read refuses the
+world.
 
 ## Checked against the original game
 
@@ -127,8 +139,6 @@ passed in a game, as have `original-server-forge1710` and `-forge1122`. The terr
 |---|---|---|
 | Scheduled ticks of mod blocks | `TileTicks` entries, same id table. | Easy to medium |
 | Biomes of mods | Chunk biome bytes, by the numbers the mods register now (same configs as then, else wrong). | Medium |
-| ID extenders | Read `Blocks16`/`Data16` (1.7.10) and the palettes (1.12.2), checked against worlds they saved. | Medium |
-| Mod dimensions | `DIM<n>` folders to `dimensions/<namespace>/<path>`. FML saved no names for dimension numbers: only the numbers installed mods register now can be matched. Needs a folder move, so only after the question. | Medium to hard |
 | `WorldSavedData` in `data/` | Same files; check that each name loads. | Unknown |
 | Extended properties (1.7.10), capabilities (1.12.2) of players | Keep the old tags and hand them to the mod on first load. | Hard |
 | Mods renaming blocks between the world's version and the installed one | Forge's missing-mappings event with the world's table. | Medium |

@@ -514,6 +514,9 @@ public final class LegacyConnector {
         });
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.StackHolders.clearEncoderCache());
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.MissingContent.onServerStopped());
+        game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylebeep.legacyconnector.core.original.OriginalIds
+                .onServerStarting(org.kylebeep.legacyconnector.core.WorldQuestion.takeBackup()));
+        game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.original.OriginalIds.onServerStopped());
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.numbers.SavedNumbers.onServerStopped());
         game.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
             var server = e.getServer();

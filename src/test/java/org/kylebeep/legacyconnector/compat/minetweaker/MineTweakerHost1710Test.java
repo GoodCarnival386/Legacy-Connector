@@ -44,6 +44,27 @@ class MineTweakerHost1710Test {
         assertEquals(1, applied.get());
     }
 
+    /** What MineTweaker did on a reload: said what it undoes, then undid it. */
+    @Test
+    void anUndoableActionIsUndoneWithItsDescription() {
+        StringBuilder calls = new StringBuilder();
+        IUndoableAction undoable = new IUndoableAction() {
+            @Override public void apply() { calls.append("apply "); }
+            @Override public boolean canUndo() { return true; }
+            @Override public void undo() { calls.append("undo "); }
+            @Override public String describe() { return "Adding"; }
+            @Override public String describeUndo() { calls.append("describeUndo "); return "Removing"; }
+            @Override public Object getOverrideKey() { return null; }
+        };
+        MineTweakerHost1710.undo(undoable);
+        assertEquals("describeUndo undo ", calls.toString());
+        var adapted = (com.blamejared.crafttweaker.api.action.base.IUndoableAction) MineTweakerHost1710.Native.adapt(undoable);
+        assertEquals("Removing", adapted.describeUndo());
+        adapted.undo();
+        assertEquals("describeUndo undo describeUndo undo ", calls.toString());
+        assertEquals(MineTweakerHost1710.Native.NativeAction.class, MineTweakerHost1710.Native.adapt(action(new AtomicInteger())).getClass());
+    }
+
     @Test
     void directApplicationRunsTheAction() {
         AtomicInteger applied = new AtomicInteger();

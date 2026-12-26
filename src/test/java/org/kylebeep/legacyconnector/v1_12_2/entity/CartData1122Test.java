@@ -67,6 +67,20 @@ class CartData1122Test {
         }
     }
 
+    /** Forge started a cart with its own top speed, which a mod may set below or above the usual 1.2. */
+    static class SlowCart extends ModCart {
+        @Override
+        public float getMaxCartSpeedOnRail() {
+            return 0.2F;
+        }
+    }
+
+    @Test
+    void aCartStartsWithItsOwnTopSpeed() {
+        assertEquals(1.2F, new ModCart().getCurrentCartSpeedCapOnRail());
+        assertEquals(0.2F, new SlowCart().getCurrentCartSpeedCapOnRail());
+    }
+
     @Test
     void theClientsCopySeesTheHitAndTheBlock() {
         var server = new ModCart();

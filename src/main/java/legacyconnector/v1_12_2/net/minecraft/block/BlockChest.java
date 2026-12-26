@@ -253,7 +253,7 @@ public class BlockChest extends BlockContainer {
 
     /** A solid block above, or a sitting cat on top, keeps the chest shut. */
     protected boolean isBlocked(World worldIn, BlockPos pos) {
-        return worldIn.getBlockState(pos.up()).isSideSolid(worldIn, pos.up(), EnumFacing.DOWN);
+        return worldIn.getBlockState(pos.up()).doesSideBlockChestOpening(worldIn, pos.up(), EnumFacing.DOWN);
     }
 
     @Override

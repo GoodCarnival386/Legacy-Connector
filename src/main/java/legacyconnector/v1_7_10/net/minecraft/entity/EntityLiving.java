@@ -299,12 +299,18 @@ public abstract class EntityLiving extends EntityLivingBase {
         double dz = target.mcc$z() - mcc$z();
         double dy = target instanceof EntityLivingBase l
                 ? l.mcc$y() + l.getEyeHeight() - (mcc$y() + getEyeHeight())
-                : target.mcc$y() - (mcc$y() + getEyeHeight());
+                : mcc$middle(target) - (mcc$y() + getEyeHeight());
         double dist = Math.sqrt(dx * dx + dz * dz);
         float yaw = (float) (Math.atan2(dz, dx) * 180.0 / Math.PI) - 90.0F;
         float pitch = (float) -(Math.atan2(dy, dist) * 180.0 / Math.PI);
         mcc$set$rotationPitch(this, updateRotation(mcc$get$rotationPitch(this), pitch, maxPitchChange));
         mcc$set$rotationYaw(this, updateRotation(mcc$get$rotationYaw(this), yaw, maxYawChange));
+    }
+
+    /** Half way up the target's box: where a mob looks at something that is not living (an item, a boat). */
+    static double mcc$middle(Entity target) {
+        var box = Entity.mcc$get$boundingBox(target);
+        return box == null ? target.mcc$y() : (box.minY + box.maxY) / 2.0D;
     }
 
     private float updateRotation(float current, float target, float max) {

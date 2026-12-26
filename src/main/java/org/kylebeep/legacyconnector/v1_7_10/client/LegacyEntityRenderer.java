@@ -117,7 +117,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
             RenderContext.beginWorld(pose, buffers, own == null ? light : own, overlay);
             RenderContext.startCulled(); // a living entity's renderer switches it off
             pose.pushPose();
-            // 1.7.10 drew entities inside RenderGlobal.renderEntities' pass 0: MinecraftForgeClient.getRenderPass() answered 0
+            // 1.7.10 drew entities inside RenderGlobal.renderEntities' passes: MinecraftForgeClient.getRenderPass() answered 0, or 1 (inPasses)
             int previousPass = legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$swapRenderPass(0);
             try {
                 // the pose is at the entity's feet (modern y), not at the legacy posY: undoing only the feet position lets the
@@ -130,7 +130,7 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
                 if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.ENTITY_RENDER.listed()
                         || !org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesRender.legacyEntity(renderer, legacy, x, y, z, legacyYaw, partialTicks)) {
                     Render drawing = renderer;
-                    ownTag = Render.mcc$drawsOwnTag(legacy, () -> drawing.doRender(legacy, x, y, z, legacyYaw, partialTicks));
+                    ownTag = Render.mcc$drawsOwnTag(legacy, () -> inPasses(legacy, () -> drawing.doRender(legacy, x, y, z, legacyYaw, partialTicks)));
                 }
                 if (org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampling(renderer.getClass())) org.kylebeep.legacyconnector.core.degraded.RenderAudit.sampled("entity", renderer.getClass(), RenderContext.quadCount() - quadsBefore, RenderContext.texture());
                 int logged = LOGGED.merge(renderer.getClass(), 1, Integer::sum);
@@ -195,6 +195,24 @@ public class LegacyEntityRenderer extends EntityRenderer<Entity> {
         if (rm.options == null) {
             var legacy = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft();
             rm.options = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$gameSettings(legacy);
+        }
+    }
+
+    /**
+     * 1.7.10 drew the entities twice a frame, solid (pass 0) and translucent (pass 1), each time those whose Forge {@code shouldRenderInPass(pass)} is true; by
+     * default the first only. An aura or a lightning bolt asks for the second, a train for both and draws other parts in each, a seat for none.
+     */
+    static void inPasses(legacyconnector.v1_7_10.net.minecraft.entity.Entity legacy, Runnable draw) {
+        for (int pass = 0; pass < 2; pass++) {
+            boolean wanted;
+            try {
+                wanted = legacy.shouldRenderInPass(pass);
+            } catch (RuntimeException | LinkageError e) {
+                wanted = pass == 0;
+            }
+            if (!wanted) continue;
+            legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$renderPass(pass);
+            draw.run();
         }
     }
 }

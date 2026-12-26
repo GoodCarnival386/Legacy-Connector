@@ -27,6 +27,13 @@ public class CompoundIngredient extends Ingredient {
     }
 
     @Override
+    public ItemStack[] mcc$listedStacks() {
+        List<ItemStack> all = new ArrayList<>();
+        for (Ingredient child : children) for (ItemStack s : child.mcc$listedStacks()) all.add(s);
+        return all.toArray(new ItemStack[0]);
+    }
+
+    @Override
     public boolean apply(ItemStack target) {
         if (target == null) return false;
         for (Ingredient child : children) if (child.apply(target)) return true;
