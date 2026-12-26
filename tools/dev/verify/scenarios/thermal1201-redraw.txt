@@ -2,11 +2,12 @@
 # one static map with (block state, fluid stack) as key. Forge's stacks were equal by fluid and tag; without that the map got an entry per draw, and two
 # threads that made it grow at once crashed the client (ArrayIndexOutOfBoundsException in Object2ObjectOpenHashMap.rehash). Every second round empties the map
 # first, so the threads fill it together. Then one Mekanism tank, whose renderer keeps its models in a map with a fluid stack as key: one entry, not one per frame.
-# Run with the performance mods (Sodium): SEARCH_EXTRA=<test jars> PERFMODS=<performance mods> tools/dev/verify-client.sh thermal1201-redraw
+# Sodium is a mods line (GitHub runs without performance mods): NOPERF=1 SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh thermal1201-redraw
 mods: 1.20.1 cofh_core-1.20.1
 mods: 1.20.1 thermal_foundation-1.20.1
 mods: 1.20.1 thermal_expansion-1.20.1
 mods: 1.20.1 Mekanism-1.20.1-10
+mods: . sodium-neoforge-0.8.15
 cmd /gamerule doMobSpawning false
 cmd /gamerule doDaylightCycle false
 cmd /time set 6000

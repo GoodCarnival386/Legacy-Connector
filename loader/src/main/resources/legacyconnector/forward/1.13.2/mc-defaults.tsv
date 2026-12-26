@@ -1,0 +1,4 @@
+# 1.13.2 -> 1.14.4 (forward stage Y0). Methods 1.21.1 declares abstract that a 1.13.2 class never had to write; columns as in
+# forward/1.20.1/mc-defaults.tsv. A particle of 1.13 named its sheet with a number (func_70537_b) and could leave the drawing to the game.
+net/minecraft/client/particle/Particle	getRenderType	()Lnet/minecraft/client/particle/ParticleRenderType;	org/kylebeep/legacyconnector/v1_13_2/migrate/Particles1132.renderType	-
+net/minecraft/client/particle/Particle	render	(Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/client/Camera;F)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Particles1132.render	-

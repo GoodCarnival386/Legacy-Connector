@@ -41,12 +41,10 @@ public class BlockPistonBase extends legacyconnector.v1_7_10.net.minecraft.block
 
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
-        if (mcc$vanilla != null) {
-            super.onBlockPlacedBy(world, x, y, z, placer, stack);
-            return;
-        }
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onBlockPlacedBy")) return; // a mod's block running in a vanilla one
         world.setBlockMetadataWithNotify(x, y, z, determineOrientation(world, x, y, z, placer), 2);
-        if (!world.isRemote) updatePistonState(world, x, y, z);
+        if (mcc$vanilla != null) super.onNeighborBlockChange(world, x, y, z, this); // the game's piston looks for power itself
+        else if (!world.isRemote) updatePistonState(world, x, y, z);
     }
 
     @Override

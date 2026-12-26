@@ -37,6 +37,12 @@ public final class TwinOreItems1710 {
 
     private static final Map<Broken, Map.Entry<Long, net.minecraft.world.level.block.Block>> BROKEN = new ConcurrentHashMap<>();
 
+    static {
+        // the last ones stay until 256 more are mined, and each holds its level
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(BROKEN::clear);
+    }
+
+
     private TwinOreItems1710() {}
 
     public static List<Twin> all() {

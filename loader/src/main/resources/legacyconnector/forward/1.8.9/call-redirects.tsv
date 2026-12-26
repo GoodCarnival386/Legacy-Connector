@@ -1,5 +1,4 @@
 # Call redirects of 1.8.9 jars (see ForwardRedirects; format and {S} as forward/1.11.2/call-redirects.tsv). Class names are the 1.12.2 ones (class-renames.tsv applies first); targets are in Redirects189.
-static	net/minecraft/item/ItemStack	loadItemStackFromNBT	(L{S}net/minecraft/nbt/NBTTagCompound;)L{S}net/minecraft/item/ItemStack;	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	loadItemStackFromNBT
 static	net/minecraft/util/math/AxisAlignedBB	fromBounds	(DDDDDD)L{S}net/minecraft/util/math/AxisAlignedBB;	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	fromBounds
 virtual	*	playSoundAtEntity	(L{S}net/minecraft/entity/Entity;Ljava/lang/String;FF)V	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	playSoundAtEntity
 # 1.9 renumbered the level events (playAuxSFX is playEvent under the 1.12.2 names)

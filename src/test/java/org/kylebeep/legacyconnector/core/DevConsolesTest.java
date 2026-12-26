@@ -19,4 +19,12 @@ class DevConsolesTest {
     void failureWithoutCause() {
         assertEquals("DevScript.eval failed", DevConsoles.failed("DevScript.eval", null).getMessage());
     }
+
+    /** The scenario runner shows the first line of an answer: "ScriptException:" and nothing after it told nobody what failed. */
+    @Test
+    void failureIsOneLineWithWhatItWraps() {
+        var e = new javax.script.ScriptException(new RuntimeException("\nfirst\r\n  second", new IllegalStateException("root")));
+        assertEquals("DevScript.eval failed: javax.script.ScriptException: java.lang.RuntimeException: | first | second; caused by java.lang.IllegalStateException: root",
+                DevConsoles.failed("DevScript.eval", e).getMessage());
+    }
 }

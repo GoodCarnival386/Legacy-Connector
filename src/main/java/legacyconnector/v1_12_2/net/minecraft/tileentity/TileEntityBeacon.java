@@ -113,7 +113,10 @@ public class TileEntityBeacon extends TileEntity implements org.kylebeep.legacyc
     @Override public void clear() { payment = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY; }
     @Override public String getName() { return hasCustomName() ? customName : "container.beacon"; }
     @Override public boolean hasCustomName() { return customName != null && !customName.isEmpty(); }
-    public void setName(String name) { customName = name; }
+    public void setName(String name) {
+        customName = name;
+        if (mcc$beacon != null) mcc$beacon.setCustomName(name == null || name.isEmpty() ? null : net.minecraft.network.chat.Component.literal(name));
+    }
 
     /** The coloured parts of the beam (a mod's beacon fills them in its update; a view reads the modern beacon's). */
     private final java.util.List<BeamSegment> beamSegments = new java.util.ArrayList<>();

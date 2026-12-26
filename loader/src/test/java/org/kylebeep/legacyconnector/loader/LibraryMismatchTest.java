@@ -81,6 +81,18 @@ class LibraryMismatchTest {
         assertTrue(text.contains("these mods need the one for 1.21.1: newmod"), text);
     }
 
+    /** An add-on of a content mod that is in no table of libraries, beside that mod's 1.21.1 build (#768). */
+    @Test
+    void anAddOnOfAContentModIsToldToo() throws Exception {
+        LegacyJar mod = old("addon.jar", "oldmod", "Old Add-on", "[[dependencies.oldmod]]\nmodId=\"skyland\"\nmandatory=true\nversionRange=\"[1.20.1,]\"\n");
+        Path base = jar("skyland.jar", "META-INF/neoforge.mods.toml", "modLoader=\"javafml\"\nloaderVersion=\"[4,)\"\n[[mods]]\nmodId=\"skyland\"\nversion=\"1.5\"\n"
+                + "displayName=\"The Skyland\"\n", "com/skyland/block/Kept");
+        String report = missing("com.skyland.api.Types", "com.skyland.item.KeyItem", "com.skyland.network.Handler");
+        String text = LibraryMismatch.message(LibraryMismatch.judge(mod, report, List.of(mod), LibraryMismatch.nativeMods(List.of(base))));
+        assertTrue(text.contains("Old Add-on (for Minecraft 1.20.1) needs The Skyland for Minecraft 1.20.1 (1.20.1 or newer). Installed is The Skyland 1.5 for 1.21.1, "
+                + "which lacks 3 classes and 0 methods"), text);
+    }
+
     @Test
     void anUnimportantMissSaysNothing() throws Exception {
         LegacyJar mod = old("oldmod.jar", "oldmod", "Old Mod", dependency(true)), optional = old("opt.jar", "oldmod", "Old Mod", dependency(false));

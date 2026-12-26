@@ -11,8 +11,8 @@ import net.minecraft.network.chat.Component;
  * Client only. A legacy mod's missing member that throws while a world is being loaded or created leaves the player on the title screen with nothing but a log
  * line (vanilla shows no screen for a failed new world): names the mod there. A screen vanilla shows itself (its data pack failure screen) is left alone.
  */
-final class WorldFailureScreen1201 {
-    private WorldFailureScreen1201() {}
+final class WorldFailureClientScreen1201 {
+    private WorldFailureClientScreen1201() {}
 
     static void show(String mod, String version, String detail) {
         Minecraft mc = Minecraft.getInstance();

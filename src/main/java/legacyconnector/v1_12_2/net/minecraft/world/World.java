@@ -528,6 +528,12 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private static final java.util.concurrent.ConcurrentHashMap<java.util.UUID, Pending> PENDING = new java.util.concurrent.ConcurrentHashMap<>();
 
+    static {
+        // chunks that were still being generated when their level closed: their entities are in its save, and an entry holds the level and the region
+        org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(level -> PENDING.values().removeIf(p -> p.modern.level() == level));
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(PENDING::clear);
+    }
+
     /**
      * Called when an entity joins a level (server thread). The proto chunk stored a COPY of a generator-spawned entity as saved data (so the
      * object a mod holds never joins itself): when the copy arrives the pending entry goes, so it is never listed twice, and when a legacy
@@ -2421,10 +2427,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (sl.getBlockState(origin).is(fallState.getBlock())) sl.removeBlock(origin, false);
         }
         org.kylebeep.legacyconnector.core.worldgen.GenerationTraders.deferTrades(acc(), modern);
+        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.spawnedInPreview(acc(), modern)) return true;
         boolean added = acc().addFreshEntity(modern);
         org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(added ? org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
         if (added && acc() instanceof net.minecraft.server.level.WorldGenRegion) {
-            rememberGenerated(modern);
             if (mcc$generated.size() < LOADED_ENTITY_CAPACITY_LIMIT) {
                 mcc$generated.add(entity);
                 if (acc() instanceof net.minecraft.server.level.WorldGenRegion gr) mcc$generatedAt.put(modern, (long) gr.getServer().getTickCount());
@@ -2438,14 +2444,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     /**
-     * Entities a legacy generator spawned into its generation region: the region keeps them as saved data of the proto chunk, but 1.12 generators
-     * asked the world for entities in a box afterwards (Twilight Forest's tower wings test a new painting against the ones placed before it).
-     * Per generator thread, the most recent ones.
-     */
-    private static final ThreadLocal<java.util.ArrayDeque<net.minecraft.world.entity.Entity>> GENERATED = ThreadLocal.withInitial(java.util.ArrayDeque::new);
-
-    /**
-     * The entities a generation-region query sees in a box: those the level held at the last server tick and those any generator thread
+     * The entities a generation-region query sees in a box (the region keeps the ones spawned into it as saved data only, but 1.12 generators ask for them
+     * afterwards: Twilight Forest's tower wings test a new painting against the ones placed before it): those the level held at the last server tick and those any generator thread
      * spawned since that the level does not hold yet, by chunk (no walk over every entity).
      */
     private List<net.minecraft.world.entity.Entity> mcc$near(net.minecraft.world.phys.AABB box) {
@@ -2465,12 +2465,6 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             }
         }
         return out;
-    }
-
-    private static void rememberGenerated(net.minecraft.world.entity.Entity e) {
-        var list = GENERATED.get();
-        list.addLast(e);
-        while (list.size() > 512) list.removeFirst();
     }
 
     public boolean addWeatherEffect(Entity entity) {

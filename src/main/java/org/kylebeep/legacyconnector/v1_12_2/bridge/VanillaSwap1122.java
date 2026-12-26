@@ -262,6 +262,36 @@ public final class VanillaSwap1122 {
         return true;
     }
 
+    /** Whether the block is running a forwarded call whose {@code super} call has not come yet: that one is {@link #superToVanilla}'s. */
+    public static boolean awaitsSuper(Object legacy) {
+        Object[] frame = SUPER.get();
+        return frame != null && frame[0] == legacy && frame[1] != null;
+    }
+
+    private record Plain(Block legacy, String site) {}
+
+    /** The replacement whose next call at that site from the game is vanilla's own: set around a call into the state that must not come back to the mod. */
+    private static final ThreadLocal<Plain> PLAIN = new ThreadLocal<>();
+
+    /** Runs {@code call}, a call into a state of {@code legacy} at {@code site}, with that call's forwarding left out (what it causes elsewhere is forwarded). */
+    public static void plain(Block legacy, String site, Runnable call) {
+        Plain outer = PLAIN.get();
+        PLAIN.set(new Plain(legacy, site));
+        try {
+            call.run();
+        } finally {
+            if (outer == null) PLAIN.remove();
+            else PLAIN.set(outer);
+        }
+    }
+
+    private static boolean takePlain(BlockSwap s, String site) {
+        Plain p = PLAIN.get();
+        if (p == null || p.legacy != s.replacement || !p.site.equals(site)) return false;
+        PLAIN.remove();
+        return true;
+    }
+
     interface LegacyCallBody {
         void run() throws Exception;
     }
@@ -293,7 +323,7 @@ public final class VanillaSwap1122 {
     // ------------------------------------------------------------------ forwarded calls (answer whether the call was forwarded)
 
     public static boolean entityInside(BlockSwap s, BlockState state, Level level, BlockPos pos, Entity entity, Runnable vanilla) {
-        if (!s.collision) return false;
+        if (!s.collision || takePlain(s, "entityInside")) return false;
         forward("entityInside", s, vanilla, () -> s.replacement.onEntityCollision(world(level), pos(pos), StatesBridge1122.toLegacy(state), entity(entity)));
         return true;
     }
@@ -317,7 +347,7 @@ public final class VanillaSwap1122 {
     }
 
     public static boolean tick(BlockSwap s, BlockState state, ServerLevel level, BlockPos pos, Runnable vanilla) {
-        if (!s.tick) return false;
+        if (!s.tick || takePlain(s, "tick")) return false;
         forward("tick", s, vanilla, () -> {
             World w = world(level);
             s.replacement.updateTick(w, pos(pos), StatesBridge1122.toLegacy(state), w.rand);
@@ -326,7 +356,7 @@ public final class VanillaSwap1122 {
     }
 
     public static boolean randomTick(BlockSwap s, BlockState state, ServerLevel level, BlockPos pos, Runnable vanilla) {
-        if (!s.randomTick) return false;
+        if (!s.randomTick || takePlain(s, "tick")) return false;
         forward("randomTick", s, vanilla, () -> {
             World w = world(level);
             s.replacement.randomTick(w, pos(pos), StatesBridge1122.toLegacy(state), w.rand);
@@ -336,7 +366,7 @@ public final class VanillaSwap1122 {
 
     public static boolean neighborChanged(BlockSwap s, BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block neighbor,
             BlockPos from, Runnable vanilla) {
-        if (!s.neighbor) return false;
+        if (!s.neighbor || takePlain(s, "neighborChanged")) return false;
         forward("neighborChanged", s, vanilla, () -> s.replacement.neighborChanged(StatesBridge1122.toLegacy(state), world(level), pos(pos),
                 StatesBridge1122.legacyBlock(neighbor.defaultBlockState()), pos(from)));
         return true;

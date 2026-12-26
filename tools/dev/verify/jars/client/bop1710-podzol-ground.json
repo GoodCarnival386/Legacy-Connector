@@ -1,5 +1,5 @@
 {"suite": "bop1710-podzol-ground",
  "jars": [
-  {"line": ["1.7.10", "BiomesOPlenty-1.7.10"], "file": "BiomesOPlenty-1.7.10-2.1.0.1067-universal.jar", "project": "HXF82T3G", "version": "mrtlegZu", "size": 5708678, "sha1": "156893d536b119e8b51962722b5d9d44fbde0556", "sha512": "6f4dc3a6976c8a75cc4bfb9b562c1a3b9e162897c40f7e3b0aeecbdb90b9fc1f7ef9bc75f6b789529ceb4df938ba718d8e809748fc63f11c132fe362622f6c6a", "url": "https://cdn.modrinth.com/data/HXF82T3G/versions/mrtlegZu/BiomesOPlenty-1.7.10-2.1.0.1067-universal.jar"}
+  {"line": ["1.7.10", "BiomesOPlenty-1.7.10-2.1.0.2308"], "file": "BiomesOPlenty-1.7.10-2.1.0.2308-universal.jar", "project": "HXF82T3G", "version": "YoWpRk0h", "size": 5755198, "sha1": "b0d13f227f0fe0ec1be8b401d916831fc533048d", "sha512": "8161e3fef48d02e9bf84ecac9cfc1102bf21d34c2dd7834198bc77a6262b5c74f5060d966c36738b1c563390cfbcf3feb86f2406940d730f163688da1b52df1c", "url": "https://cdn.modrinth.com/data/HXF82T3G/versions/YoWpRk0h/BiomesOPlenty-1.7.10-2.1.0.2308-universal.jar"}
  ],
  "missing": []}

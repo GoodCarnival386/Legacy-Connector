@@ -22,6 +22,16 @@ public final class VanillaBlockStatesB173 {
         // Beta ladder metadata is the side it faces (2 north, 3 south, 4 west, 5 east), as for chests
         if(id==65&&base.is(Blocks.LADDER))return base.setValue(net.minecraft.world.level.block.LadderBlock.FACING,
                 switch(meta&15){case 3->Direction.SOUTH;case 4->Direction.WEST;case 5->Direction.EAST;default->Direction.NORTH;});
+        // a furnace faces as a chest does; whether it burns is its id, which a metadata write leaves
+        if((id==61||id==62)&&base.is(Blocks.FURNACE))return base.setValue(net.minecraft.world.level.block.AbstractFurnaceBlock.FACING,
+                switch(meta&15){case 3->Direction.SOUTH;case 4->Direction.WEST;case 5->Direction.EAST;default->Direction.NORTH;});
+        if((id==86||id==91)&&(base.is(Blocks.CARVED_PUMPKIN)||base.is(Blocks.JACK_O_LANTERN)))
+            return base.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,Direction.from2DDataValue(meta&3));
+        if((id==93||id==94)&&base.is(Blocks.REPEATER))return base.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,Direction.from2DDataValue(meta&3))
+                .setValue(net.minecraft.world.level.block.RepeaterBlock.DELAY,(meta>>2&3)+1);
+        if(id==96&&base.is(Blocks.OAK_TRAPDOOR))return base.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
+                switch(meta&3){case 1->Direction.SOUTH;case 2->Direction.WEST;case 3->Direction.EAST;default->Direction.NORTH;})
+                .setValue(net.minecraft.world.level.block.TrapDoorBlock.HALF,Half.BOTTOM).setValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN,(meta&4)!=0);
         if(isTorch(id,base)){
             meta&=15;
             var torch=id==50?(meta>=1&&meta<=4?Blocks.WALL_TORCH:Blocks.TORCH)
@@ -84,6 +94,10 @@ public final class VanillaBlockStatesB173 {
             case NORTH->2;case SOUTH->3;case WEST->4;case EAST->5;default->throw new IllegalStateException("Nonhorizontal chest facing");};
         if(state.is(Blocks.LADDER))return switch(state.getValue(net.minecraft.world.level.block.LadderBlock.FACING)){
             case NORTH->2;case SOUTH->3;case WEST->4;case EAST->5;default->throw new IllegalStateException("Nonhorizontal ladder facing");};
+        if(state.is(Blocks.FURNACE))return state.getValue(net.minecraft.world.level.block.AbstractFurnaceBlock.FACING).get3DDataValue();
+        if(state.is(Blocks.CARVED_PUMPKIN)||state.is(Blocks.JACK_O_LANTERN))return state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).get2DDataValue();
+        if(state.is(Blocks.REPEATER))return state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).get2DDataValue()|state.getValue(net.minecraft.world.level.block.RepeaterBlock.DELAY)-1<<2;
+        if(state.is(Blocks.OAK_TRAPDOOR))return (state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).get3DDataValue()-2)|(state.getValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN)?4:0);
         if(state.is(Blocks.TORCH)||state.is(Blocks.REDSTONE_TORCH))return 5;
         if(state.is(Blocks.WALL_TORCH)||state.is(Blocks.REDSTONE_WALL_TORCH))
             return switch(state.getValue(WallTorchBlock.FACING)){case EAST->1;case WEST->2;case SOUTH->3;case NORTH->4;default->throw new IllegalStateException("Nonhorizontal torch facing");};

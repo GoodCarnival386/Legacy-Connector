@@ -241,7 +241,8 @@ public class LegacyBlockItemAdapter extends BlockItem implements LegacyItemHolde
 
     @Override
     public int getMaxDamage(ItemStack stack) {
-        return org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.currentDefault(stack, net.minecraft.core.component.DataComponents.MAX_DAMAGE, 0);
+        return ItemCallbacks.maxDamage(binding.legacy(), stack,
+                org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.currentDefault(stack, net.minecraft.core.component.DataComponents.MAX_DAMAGE, 0));
     }
 
     /** Runs {@code replacement} from now on (a registry or id-table swap of the legacy item); the modern item and its stacks stay. */

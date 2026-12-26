@@ -42,7 +42,9 @@ Each line gives the mod, the count and the first two symbols; the 12 worst are l
 ## "A mod does not work with the version of a library that is installed"
 
 An old mod runs on the NeoForge 1.21.1 build of a library when that build is installed. Some libraries changed so much that the old mod misses many
-classes there, and its features fail one after the other. The message names the mod, the library, the installed version and the version to install.
+classes there, and its features fail one after the other. The same goes for an add-on of a content mod: Aether: Lost Content 1.20.1 needs The Aether for
+1.20.1, whose 1.21.1 build has other moa types, accessories and boss messages.
+The message names the mod, the library, the installed version and the version to install.
 
 - Take the 1.21.1 build of the library out of the mods folder and put the version for the mod's own Minecraft version in, on the server and on every client.
 - With both versions in the folder the 1.21.1 build is used. Only a library without content, network channels or mixins of its own runs in both versions.

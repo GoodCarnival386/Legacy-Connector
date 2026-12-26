@@ -287,4 +287,12 @@ public final class World1132 {
     public static net.minecraft.world.level.chunk.LevelChunkSection chunkSection(int bottomY, boolean sky) {
         return org.kylebeep.legacyconnector.v1_16_5.migrate.LevelChunks1165.newSection(bottomY);
     }
+
+    /**
+     * 1.13's {@code ChunkProviderServer.getChunkGenerator()}, typed with the interface {@code IChunkGenerator} 1.14 removed. The game's generator is
+     * handed out as it is: a mod asks it which kind it is, and the overworld's is not the layer's {@code LegacyOverworldGenerator1152}.
+     */
+    public static net.minecraft.world.level.chunk.ChunkGenerator generator(net.minecraft.server.level.ServerChunkCache chunks) {
+        return chunks.getGenerator();
+    }
 }

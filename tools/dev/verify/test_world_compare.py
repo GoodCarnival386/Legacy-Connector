@@ -33,7 +33,7 @@ class Compare(unittest.TestCase):
     def test_a_difference_is_said_and_no_problem(self):
         problems, lines = compare(ONE, TWO)
         self.assertEqual([], problems)
-        self.assertEqual(["a:b: 1 of 2 chunks hold other blocks: 1,1", "a:b: blocks mod:brick 3 -> 0, minecraft:stone 14 -> 17", "a:b: chunks with blocks of mods in one world only: 1,1",
+        self.assertEqual(["a:b: 1 of 2 chunks hold other blocks: 1,1", "a:b: blocks mod:brick 3 -> 0 (1 chunks), minecraft:stone 14 -> 17 (1 chunks)", "a:b: chunks with blocks of mods in one world only: 1,1",
                           "a:b: 1 structure starts; other: mod:tower at 1,1, mod:tower at 1,2"], lines)
 
     def test_a_missing_or_shorter_fingerprint_is_a_problem(self):
@@ -86,7 +86,7 @@ class Control(unittest.TestCase):
     def test_only_what_goes_beyond(self):
         lines = self.lines(ONE, TWO, self.KNOWN)
         self.assertEqual(["a:b: 1 of 2 chunks hold other blocks, without mods 1 of 2: no more than the game's own",
-                          "a:b: 1 chunks differ in blocks that never do without mods: 1,1", "a:b: blocks mod:brick 3 -> 0"], lines[:3])
+                          "a:b: 1 chunks differ in blocks that never do without mods: 1,1", "a:b: blocks mod:brick 3 -> 0 (1 chunks)"], lines[:3])
         lines = self.lines(ONE, ONE.replace("minecraft:stone=5", "minecraft:stone=6"), self.KNOWN)
         self.assertIn("0 chunks differ in blocks that never do", lines[1])
         self.assertFalse([l for l in lines if ": blocks " in l])

@@ -5,6 +5,8 @@
 # copy of the library runs next to it as an isolated unit (SideBySide; config experimental.sideBySideLibraries).
 # The 4th column holds comma separated flags: sideBySide (above) and nativeOnly: the translated 1.20.1 copy cannot start, so it is NOT loaded as the fallback when the
 # native build is missing; the mods that need it are skipped with one line naming the build to install (NativeLibraries1201.refusedFallback).
+# otherApi: the 1.21.1 build moved its classes (AeroBlender: teamrazor.aeroblender to io.github.razordevs.aeroblender, and it reads the 1.21.1 Aether's fields), so it cannot stand
+# in for the 1.20.1 copy and is never suggested.
 architectury	Architectury API	https://modrinth.com/mod/architectury-api
 curios	Curios API	https://modrinth.com/mod/curios
 geckolib	GeckoLib	https://modrinth.com/mod/geckolib
@@ -60,7 +62,7 @@ igleelib	Iglee Library	https://modrinth.com/mod/iglee-library
 cerbons_api	Cerbons API	https://modrinth.com/mod/cerbons-api
 necronomicon	Necronomicon	https://modrinth.com/mod/necronomicon
 s_lib	S-Lib	https://modrinth.com/mod/s-lib
-aeroblender	AeroBlender	https://modrinth.com/mod/aeroblender
+aeroblender	AeroBlender	https://modrinth.com/mod/aeroblender	otherApi
 azurelib	AzureLib	https://modrinth.com/mod/azurelib
 mutil	MUtil	https://modrinth.com/mod/mutil
 attributefix	AttributeFix	https://modrinth.com/mod/attributefix

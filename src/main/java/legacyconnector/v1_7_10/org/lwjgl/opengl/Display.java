@@ -28,6 +28,15 @@ public class Display {
     public static void create(PixelFormat format) {
     }
 
+    /** The window has the version and profile the game asked for. */
+    public static void create(PixelFormat pixelFormat, ContextAttribs attribs) throws legacyconnector.v1_7_10.org.lwjgl.LWJGLException {
+        create(pixelFormat, null, attribs);
+    }
+
+    public static void create(PixelFormat pixelFormat, Drawable sharedDrawable, ContextAttribs attribs) throws legacyconnector.v1_7_10.org.lwjgl.LWJGLException {
+        if (pixelFormat == null) throw new NullPointerException("pixel_format cannot be null");
+    }
+
     public static void destroy() {
     }
 

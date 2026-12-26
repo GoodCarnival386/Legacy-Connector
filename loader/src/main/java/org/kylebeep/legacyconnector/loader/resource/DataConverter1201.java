@@ -522,6 +522,8 @@ public final class DataConverter1201 {
                 for (int i = Worldgen1182.convert(root); i > 0; i--) c.hit("worldgen_1182");
             }
             if (np.contains("/worldgen/") || dir.equals("dimension_type")) worldgenShapes(root, c);
+            else if (!np.contains("/tags/")) numberProviders(root, c);
+            if (dir.equals("trim_material") && root.isJsonObject()) trimMaterial(root.getAsJsonObject(), c);
             if (np.contains("/biome_modifier/") && root.isJsonObject()) modifierSpawners(root.getAsJsonObject(), c);
             if (np.contains("/lithostitched/worldgen_modifier/") && root.isJsonObject()) modLoadedPredicate(root.getAsJsonObject(), c);
             // a tag file with "replace": "false" (a string; 1.20.1 read it leniently) is a boolean in 1.21
@@ -3061,13 +3063,7 @@ public final class DataConverter1201 {
         }
         if (!e.isJsonObject()) return;
         JsonObject o = e.getAsJsonObject();
-        if (o.has("type") && o.get("type").isJsonPrimitive() && o.get("type").getAsJsonPrimitive().isString() && NESTED_INT_PROVIDERS.contains(o.get("type").getAsString())
-                && o.has("value") && o.get("value").isJsonObject()) {
-            JsonObject inner = o.getAsJsonObject("value");
-            o.remove("value");
-            for (Map.Entry<String, JsonElement> en : inner.entrySet()) o.add(en.getKey(), en.getValue());
-            c.hit("int_provider");
-        }
+        unnestProvider(o, c);
         // a root placer (mangrove roots) without trunk_offset_y: 1.20.1 read it as optional, 1.21.1 requires it, and one unparsable feature fails the whole data load
         if (o.has("root_provider") && o.has("type") && !o.has("trunk_offset_y")) {
             o.addProperty("trunk_offset_y", 0);
@@ -3075,6 +3071,51 @@ public final class DataConverter1201 {
         }
         if (o.has("particle") && o.get("particle").isJsonObject()) particleOptions(o.getAsJsonObject("particle"), c);
         for (Map.Entry<String, JsonElement> en : new ArrayList<>(o.entrySet())) worldgenShapes(en.getValue(), c);
+    }
+
+    private static void unnestProvider(JsonObject o, Ctx c) {
+        if (!(o.get("type") instanceof JsonPrimitive type) || !type.isString() || !NESTED_INT_PROVIDERS.contains(type.getAsString())
+                || !(o.get("value") instanceof JsonObject inner)) return;
+        o.remove("value");
+        for (Map.Entry<String, JsonElement> en : inner.entrySet()) o.add(en.getKey(), en.getValue());
+        c.hit("int_provider");
+    }
+
+    /** The fields of the number providers in {@link #NESTED_INT_PROVIDERS}: outside world generation a {@code value} without one of them is not theirs. */
+    private static final Set<String> PROVIDER_FIELDS = Set.of("min_inclusive", "max_inclusive", "max_exclusive", "source", "mean", "plateau");
+
+    /**
+     * The nested providers in the rest of a mod's data: its own loot modifiers, loot functions and data registries read the game's int and float provider
+     * codecs too (the "rolls" of a dungeon loot modifier), and one old shape left out the whole file.
+     */
+    private static void numberProviders(JsonElement e, Ctx c) {
+        if (e.isJsonArray()) {
+            for (JsonElement x : e.getAsJsonArray()) numberProviders(x, c);
+        } else if (e.isJsonObject()) {
+            JsonObject o = e.getAsJsonObject();
+            if (o.get("value") instanceof JsonObject inner && inner.keySet().stream().anyMatch(PROVIDER_FIELDS::contains)) unnestProvider(o, c);
+            for (Map.Entry<String, JsonElement> en : new ArrayList<>(o.entrySet())) numberProviders(en.getValue(), c);
+        }
+    }
+
+    // ---- armour trims --------------------------------------------------------------------------------------------------------------
+
+    /** The armour materials 1.20.1 could name in a trim material (its {@code ArmorMaterials} enum). */
+    private static final Set<String> TRIM_ARMOR = Set.of("leather", "chainmail", "iron", "gold", "diamond", "turtle", "netherite");
+
+    /**
+     * A trim material's {@code override_armor_materials}: 1.20.1 knew only the game's own armour there and read a map with any other name (a mod's own
+     * material) as an empty one; 1.21.1 looks each name up as a registered armour material and leaves out the whole trim material. Emptied as 1.20.1 did.
+     */
+    private static void trimMaterial(JsonObject o, Ctx c) {
+        if (!(o.get("override_armor_materials") instanceof JsonObject overrides)) return;
+        for (String key : overrides.keySet()) {
+            if (!TRIM_ARMOR.contains(key.startsWith("minecraft:") ? key.substring("minecraft:".length()) : key)) {
+                o.remove("override_armor_materials");
+                c.hit("trim_override_armor");
+                return;
+            }
+        }
     }
 
     // ---- dimension types -----------------------------------------------------------------------------------------------------------

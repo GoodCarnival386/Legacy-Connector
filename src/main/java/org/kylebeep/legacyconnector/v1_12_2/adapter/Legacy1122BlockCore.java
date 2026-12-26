@@ -86,6 +86,8 @@ public final class Legacy1122BlockCore {
     private final boolean harvested;
     private final boolean playerDestroy;
     private final boolean collision;
+    /** A mod's own {@code modifyAcceleration} on a water-material block. */
+    private final boolean acceleration;
     private final boolean walk;
     private final boolean fallen;
     private final boolean landed;
@@ -183,6 +185,9 @@ public final class Legacy1122BlockCore {
         this.harvested = overrides(legacy, "onBlockHarvested", W, P, S, EntityPlayer.class);
         this.playerDestroy = overrides(legacy, "onPlayerDestroy", W, P, S);
         this.collision = overrides(legacy, "onEntityCollision", W, P, S, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
+        this.acceleration = legacy.getMaterialLegacy() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER
+                && modDeclares(legacy.getClass(), "modifyAcceleration", W, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class,
+                        legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.class);
         this.walk = overrides(legacy, "onEntityWalk", W, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
         this.fallen = overrides(legacy, "onFallenUpon", W, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class, float.class);
         this.landed = overrides(legacy, "onLanded", W, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
@@ -942,13 +947,39 @@ public final class Legacy1122BlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("isBurning", legacy, e, null);
         }
-        if (!collision) return;
-        try {
-            legacy.onEntityCollision(world(level), pos(pos), state(state), entity(entity));
-        } catch (RuntimeException | LinkageError e) {
-            LegacyCall.failed("entityInside", legacy, e, null);
-            failure("onEntityCollision", e);
+        if (collision) {
+            try {
+                legacy.onEntityCollision(world(level), pos(pos), state(state), entity(entity));
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("entityInside", legacy, e, null);
+                failure("onEntityCollision", e);
+            }
         }
+        if (acceleration) {
+            // 1.12.2 asked every water block an entity was in (World.handleMaterialAcceleration); mods' fluids give their effects there. The push it
+            // returns is left alone: the modern fluid moves the entity
+            try {
+                legacy.modifyAcceleration(world(level), pos(pos), entity(entity), legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.ZERO);
+            } catch (RuntimeException | LinkageError e) {
+                LegacyCall.failed("modifyAcceleration", legacy, e, null);
+                failure("modifyAcceleration", e);
+            }
+        }
+    }
+
+    /** Whether a class of the mod, below the layer's own, declares the method. */
+    static boolean modDeclares(Class<?> cls, String name, Class<?>... params) {
+        for (Class<?> c = cls; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            try {
+                c.getDeclaredMethod(name, params);
+                return true;
+            } catch (NoSuchMethodException ignored) {
+                // the next class up
+            } catch (LinkageError e) {
+                return false;
+            }
+        }
+        return false;
     }
 
     @HostOverride

@@ -83,7 +83,7 @@ public class BlockSilverfish extends Block {
     @Override
     public void onBlockDestroyedByPlayer(World world, int x, int y, int z, int meta) {
         super.onBlockDestroyedByPlayer(world, x, y, z, meta);
-        if (mcc$vanilla != null || world.isRemote) return;
+        if (world.isRemote) return; // the game breaks its own without asking here: only a mod's tool or machine comes this way
         EntitySilverfish silverfish = new EntitySilverfish(world);
         silverfish.setLocationAndAngles(x + 0.5D, y, z + 0.5D, 0.0F, 0.0F);
         world.spawnEntityInWorld(silverfish);

@@ -3213,3 +3213,5 @@ net/minecraft/core/HolderGetter$Provider	getElement	(Lnet/minecraft/world/level/
 net/minecraft/core/HolderGetter$Provider	getElementOptional	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyLootDataId;)Ljava/util/Optional;	LegacyLootData	getElementOptional	-
 net/minecraft/core/HolderGetter$Provider	getElementOptional	(Lnet/minecraft/world/level/storage/loot/LootDataType;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	LegacyLootData	getElementOptional	-
 net/minecraft/world/level/storage/loot/ValidationContext	getProblems	()Lcom/google/common/collect/Multimap;	org/kylebeep/legacyconnector/v1_19_2/migrate/Loot1192	problems	-
+net/minecraft/world/entity/ai/behavior/AnimalPanic	<init>	(FLjava/util/function/Predicate;)V	MiscCompat	animalPanic	(FLjava/util/function/Predicate;)Lnet/minecraft/world/entity/ai/behavior/AnimalPanic;
+net/minecraft/world/level/LevelAccessor	noCollision	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Z	MiscCompat	noCollision	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Z

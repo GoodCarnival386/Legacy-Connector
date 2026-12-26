@@ -9,11 +9,13 @@ tools/dev/agent-tasks/static-state-audit.tsv with one row per candidate field:
 
 category   what the type or name says the field may hold (level, server, registry, blockentity, entity, player, storage,
            scoreboard, recipe, scheduler, itemstack, dimension-map, cache); "?" marks name-only matches
-lifecycle  weak (weak keys/values: dies with its referent), cleared (some code clears/reassigns it), none (never cleared)
+lifecycle  weak (weak keys/values: dies with its referent), cleared (some code clears/reassigns it), consumed (a map or list whose
+           entries hold a world, level, server, entity or block entity, and which only ever loses single entries: what never comes for
+           its entry stays, and with it the closed world, #744), none (never cleared)
 cleared-where  files:lines where the field is cleared, reset or reassigned null/new, plus the lifecycle hooks of the owner file
 
 Usage: python tools/dev/static_state_audit.py [--summary] [--out FILE]
-Review `none` rows by hand; add a justified entry to tools/dev/agent-tasks/static-state-reviewed.tsv
+Review `none` and `consumed` rows by hand; add a justified entry to tools/dev/agent-tasks/static-state-reviewed.tsv
 (class<TAB>field<TAB>verdict<TAB>reason) to record a world-independent field (shown as verdict in the TSV).
 """
 import sys as _sys; [_s.reconfigure(encoding="utf-8", errors="replace") for _s in (_sys.stdout, _sys.stderr) if hasattr(_s, "reconfigure")]  # Windows cp1252 consoles
@@ -59,6 +61,39 @@ IMMUTABLE_TYPE = re.compile(r"^(int|long|short|byte|boolean|char|float|double|St
 
 FIELD_RE = re.compile(r"^\s*((?:(?:public|private|protected|static|final|volatile|transient)\s+)+)([\w.<>,?\[\]& ]+?)\s+(\w+)\s*(=|;)")
 GEN_RE = re.compile(r"<(.*)>")
+RECORD_RE = re.compile(r"\brecord\s+(\w+)\s*(?:<[^>]*>)?\s*\(([^)]*)\)")
+NESTED_RE = re.compile(r"\bclass\s+(\w+)[^{;]*\{(.*?)\n    \}", re.S)
+# what keeps a closed world in memory when an entry of a static collection holds it
+HOLDS_WORLD = re.compile(r"\b(World|WorldServer|WorldClient|Level|ServerLevel|ClientLevel|LevelAccessor|WorldGenLevel|WorldGenRegion|MinecraftServer|IntegratedServer|"
+                         r"Entity|LivingEntity|EntityLivingBase|EntityPlayer\w*|Mob|Player|ServerPlayer|BlockEntity|TileEntity|LevelChunk|ChunkAccess|Chunk)\b")
+# a point where everything (or everything of one level) goes, as opposed to one entry
+WHOLE_CLEAR = r"\s*(::\s*(clear|invalidateAll|clearAll|remove)\b|\.\s*(clear|set|reset|invalidateAll|clearAll)\s*\(|=\s*(null|new|Collections|List\.of|Map\.of|Set\.of)\b|=\s*[^=;]*(null|\bnew\b))"
+LIFECYCLE_LINE = re.compile(r"WorldStateReset\s*\.|LevelReleases\s*\.\s*on|Server(Stopped|Stopping)Event|LevelEvent\.Unload|LoggingOut")
+
+
+def held_types(typ, text):
+    """The type with the component types of the records and nested classes of the same file it names."""
+    out = typ
+    for m in RECORD_RE.finditer(text):
+        if re.search(r"\b%s\b" % m.group(1), typ):
+            out += " " + m.group(2)
+    for m in NESTED_RE.finditer(text):
+        if re.search(r"\b%s\b" % m.group(1), typ):
+            out += " " + " ".join(re.findall(r"(?m)^        (?:(?:public|private|protected|final|volatile)\s+)*([\w.<>, ]+?)\s+\w+\s*[;=]", m.group(2)))
+    return out
+
+
+def only_consumed(name, lines, decl):
+    """No line of the owner clears the whole collection or drops a level's entries in a lifecycle hook (seen within the ten lines after the hook)."""
+    whole = re.compile(r"\b" + re.escape(name) + WHOLE_CLEAR)
+    named = re.compile(r"\b" + re.escape(name) + r"\b")
+    for j, ln in enumerate(lines):
+        if j != decl and named.search(ln):
+            if whole.search(ln):
+                return False
+            if any(LIFECYCLE_LINE.search(x) for x in lines[max(0, j - 10):j + 1]):
+                return False
+    return True
 
 
 def java_files():
@@ -132,7 +167,7 @@ def main():
                 continue  # constant
             if IMMUTABLE_TYPE.match(typ):
                 continue
-            cats = categories(typ, name)
+            cats = categories(held_types(typ, text), name)
             mutable = bool(MUTABLE_TYPE.search(typ))
             if not cats:
                 continue
@@ -161,6 +196,9 @@ def main():
                     break
             final_ref = "final" in mods.split()
             life = "weak" if weak else ("cleared" if where else "none")
+            if life == "cleared" and MUTABLE_TYPE.search(typ) and "ThreadLocal" not in typ and HOLDS_WORLD.search(held_types(typ, text)) \
+                    and all(w.startswith(simple + ":") for w in where) and only_consumed(name, lines, i):
+                life = "consumed"
             if not mutable and cats and all(c.endswith("?") for c in cats):
                 continue
             hooks = ",".join(events)

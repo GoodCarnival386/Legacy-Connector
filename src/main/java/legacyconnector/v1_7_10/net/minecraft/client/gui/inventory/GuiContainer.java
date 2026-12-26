@@ -165,6 +165,16 @@ public abstract class GuiContainer extends GuiScreen {
         this.guiTop = top;
     }
 
+    /** A stand-in of a window the game draws itself: that window's container, size and place, and the slot under the pointer. */
+    public final void mcc$standFor(Container shown, int width, int height, int left, int top, Slot pointed) {
+        this.inventorySlots = shown;
+        this.xSize = width;
+        this.ySize = height;
+        this.guiLeft = left;
+        this.guiTop = top;
+        this.theSlot = pointed;
+    }
+
     public void mcc$drawBackground(float partialTicks, int mouseX, int mouseY) {
         drawGuiContainerBackgroundLayer(partialTicks, mouseX, mouseY);
     }

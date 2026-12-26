@@ -82,8 +82,8 @@ public class BlockHopper extends BlockContainer {
 
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
-        super.onBlockPlacedBy(world, x, y, z, placer, stack);
-        if (mcc$vanilla != null || !stack.hasDisplayName()) return;
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onBlockPlacedBy")) return; // a mod's block running in a vanilla one passed the call on
+        if (stack == null || !stack.hasDisplayName()) return;
         TileEntityHopper hopper = func_149920_e(world, x, y, z);
         if (hopper != null) hopper.func_145886_a(stack.getDisplayName());
     }

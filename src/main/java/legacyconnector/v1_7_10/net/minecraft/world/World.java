@@ -2423,7 +2423,7 @@ public class World implements IBlockAccess {
         if (state.isAir()) return;
         var from = neighbor == null ? state.getBlock() : BlockBridge.modernBlock(neighbor);
         // plain: a mod's block that took the place of the game's passed the call on, which must not come back to it
-        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.plain(seen, () -> org.kylebeep.legacyconnector.core.NeighbourUpdates.tell(level, p, state, from, p));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.plain(seen, "onNeighborBlockChange", () -> org.kylebeep.legacyconnector.core.NeighbourUpdates.tell(level, p, state, from, p));
     }
 
     @Override
@@ -3752,7 +3752,11 @@ public class World implements IBlockAccess {
 
     /** Whether the biome here is humid (rainfall above 0.85: jungles and swamps); Forge asks the provider. */
     public boolean isBlockHighHumidity(int x, int y, int z) {
-        return mcc$get$provider(this).isBlockHighHumidity(x, y, z);
+        // Forge: the dimension's provider answers (by default from the biome)
+        var provider = mcc$get$provider(this);
+        if (provider != null) return provider.isBlockHighHumidity(x, y, z);
+        var biome = getBiomeGenForCoords(x, z);
+        return biome != null && biome.isHighHumidity();
     }
 
     /** Whether the player may break the block (spawn protection and world border on a server). */

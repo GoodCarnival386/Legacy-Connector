@@ -76,6 +76,8 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   regions as the most crowded analog has biomes (at most 16), a biome gets regions in proportion to its weight, and the analog keeps some where
   there are spare ones. The regions' total weight is the total legacy weight / 3, clamped to 1-12 and at least the region count (TerraBlender's
   vanilla region has weight 10).
+  A region type a 1.16.5 to 1.20.1 mod adds to TerraBlender (regions of its own dimension) works as in TerraBlender 3 (`compat/terrablender/RegionTypes`):
+  TerraBlender 4 knows no surface rules for it and would stop the server, so it gets the rule category of the same name the mod added, else the overworld's.
 - **Without TerraBlender** (or when none of our regions could be registered with it) Legacy Connector places them itself (`core/worldgen/OwnBiomePlacement`). `BiomeAreas` divides the world into irregular areas
   about 512 blocks wide. In each area the legacy biomes of an analog and the analog itself (weight 20) compete by weight (`LegacyBiomeLayout`), so a
   biome gets exactly its share of the analog's land, and adding a mod only changes the areas its biomes win. The world's own biome is looked up first
@@ -341,6 +343,13 @@ in the middle, whose neighbours were all made): two worlds of the original Forge
 longer depends on the block it starts in. The ground of 1.21.1 adds dripstone and patches of other stone, which differ too. The largest single
 differences are the same in both games: Actually Additions' lush caves, halls of up to 1,900 blocks, stand higher in one world than in the other. The mod draws their height
 from 15 up to 15 below the ground of one column, and a trunk counts as ground there: one other tree, and the cave moves.
+
+Which kinds are left (`samegen-village1122` on GitHub, 25 December 2026, three of the five mods, 441 chunks; 309 differ, 331 without any mod). The village
+is the same in both worlds. What differs is all made in the hosted overworld's features step and reaches over a chunk's border: ore veins of all three mods
+(a vein takes only stone, so of two that meet the first one wins), Forestry's trees (a tree needs free air and its height starts on what stands there), Actually
+Additions' lush caves and the plants and ores in them. Nothing of it draws other random numbers than in the other world. To make it the same, the neighbours
+would have to be decorated in a fixed order, the game's own features and other mods' included, which means one chunk at a time; the old game did not have that
+either, so the layer leaves it. A report's "blocks that never do without mods" therefore always lists a mod's ores; the number of chunks behind each block says what moves.
 
 ## Structures, fluids and input
 
