@@ -165,6 +165,7 @@ final class ConnectorMixins {
         for (MethodNode m : node.methods) {
             if (m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> FabricNames.mixinAnnotation(a.desc)) && nameParameters(node, m)) removed[0]++;
         }
+        removed[0] += dotAnonymousTargets(node);
         if (removed[0] == 0) return data;
         return written(node, data, notes);
     }
@@ -423,6 +424,29 @@ final class ConnectorMixins {
 
     private static boolean has(MethodNode m, String desc) {
         return m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> a.desc.equals(desc));
+    }
+
+    private static final Pattern ANONYMOUS_GAME_CLASS = Pattern.compile("^(net|com)/(minecraft|mojang)/.+\\$\\d+$");
+
+    /**
+     * Writes a target that is an anonymous class of the game with dots ({@code a.b.Menu$4}), which Mixin reads the same. Sinytra Connector's adapter
+     * (DynamicAnonClassIndexPatch) moves such a mixin to the first OTHER anonymous class of the method that makes it: porting_lib's grindstone output
+     * slot hook went from {@code GrindstoneMenu$4} to the input slot {@code $2}, its shadow is not there, and the mod did not start. The adapter looks
+     * the dotted name up among class files, finds none and leaves the target as it is.
+     */
+    private static int dotAnonymousTargets(ClassNode node) {
+        int changed = 0;
+        for (List<AnnotationNode> as : java.util.Arrays.asList(node.visibleAnnotations, node.invisibleAnnotations)) {
+            if (as == null) continue;
+            for (AnnotationNode a : as) {
+                if (!a.desc.equals(MIXIN) || !list(value(a, "value")).isEmpty()) continue;
+                List<?> targets = list(value(a, "targets"));
+                if (targets.size() != 1 || !(targets.get(0) instanceof String s) || !ANONYMOUS_GAME_CLASS.matcher(s).matches()) continue;
+                set(a, "targets", new ArrayList<>(List.of(s.replace('/', '.'))));
+                changed++;
+            }
+        }
+        return changed;
     }
 
     private static List<String> targets(ClassNode node) {
