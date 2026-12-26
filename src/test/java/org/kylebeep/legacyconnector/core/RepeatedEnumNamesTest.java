@@ -100,10 +100,10 @@ class RepeatedEnumNamesTest {
                 legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.RED, "x"), EnumRarity::values, EnumRarity::ordinal, () -> EnumRarity.valueOf(n));
         twice("enchantment type", () -> legacyconnector.v1_12_2.net.minecraftforge.common.util.EnumHelper.addEnchantmentType(n, i -> true),
                 EnumEnchantmentType::values, EnumEnchantmentType::ordinal, () -> EnumEnchantmentType.valueOf(n));
-        // the generic factory of a class-backed tier, as the linker redirects it
+        // the generic factory
         Class<?>[] types = {legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.class, String.class};
         Object[] args = {legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.BLUE, "y"};
-        twice("generic rarity", () -> (EnumRarity) LegacyEnums.addClassConstant(EnumRarity.class, n, types, args), EnumRarity::values, EnumRarity::ordinal,
+        twice("generic rarity", () -> legacyconnector.v1_12_2.net.minecraftforge.common.util.EnumHelper.addEnum(EnumRarity.class, n, types, args), EnumRarity::values, EnumRarity::ordinal,
                 () -> EnumRarity.valueOf(n));
         twice(legacyconnector.v1_12_2.net.minecraft.item.EnumAction.class, n, () -> legacyconnector.v1_12_2.net.minecraftforge.common.util.EnumHelper.addAction(n));
         twice(legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureAttribute.class, n,

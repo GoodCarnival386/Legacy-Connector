@@ -41,10 +41,19 @@ public final class Round3ClientCompat {
         };
     }
 
-    /** A sprite that only carries the contents of one frame: 1.20.1's item element helpers took the {@code SpriteContents}, 1.21.1's take the atlas sprite. */
+    /**
+     * A sprite that only carries the contents of one frame: 1.20.1's item element helpers took the {@code SpriteContents}, 1.21.1's take the atlas sprite,
+     * because NeoForge moves the side faces by the sprite's shrink ratio (4 / atlas size) against seams. Contents know no atlas: with their own size taken
+     * for it a 16 pixel item's side faces stood up to two pixels off its front. Forge 1.20.1 did not move them, so the ratio is 0.
+     */
     private static final class ContentsSprite extends TextureAtlasSprite {
         ContentsSprite(SpriteContents contents) {
             super(ResourceLocation.withDefaultNamespace("textures/atlas/blocks.png"), contents, contents.width(), contents.height(), 0, 0);
+        }
+
+        @Override
+        public float uvShrinkRatio() {
+            return 0F;
         }
     }
 

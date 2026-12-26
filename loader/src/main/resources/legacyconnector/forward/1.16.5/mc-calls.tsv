@@ -3041,6 +3041,8 @@ net/minecraft/client/renderer/entity/EntityRenderDispatcher	$get$renderers	()Lja
 # hills mixin reads a mod parent's number back through it); the layer's own code keeps the vanilla table (DataBiomes1165.byId)
 org/kylebeep/legacyconnector/v1_16_5/world/DataBiomes1165	byId	(I)Lnet/minecraft/resources/ResourceKey;	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	key
 # loss row 103: a biome's raw id in 1.16's biome registry was its 1.16 number (vanilla's registered under their numbers, mods' under Forge's ids);
+# ForgeRegistry.getKey(number) of a biome: the 1.16 number, as getID answers it here (forge-call-rewrites.tsv); 1.17.1 and newer have the registry's own for both
+legacyconnector/v1_20_1/net/minecraftforge/registries/ForgeRegistry	getKey	(I)Lnet/minecraft/resources/ResourceKey;	org/kylebeep/legacyconnector/v1_16_5/migrate/LinkGaps1165	registryKeyById	-
 # getId/byId on a biome registry answer the layer's 1.16 numbering, every other map as it does (LegacyBiomeIds1165.registryGetId)
 net/minecraft/core/IdMap	getId	(Ljava/lang/Object;)I	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryGetId	(Lnet/minecraft/core/IdMap;Ljava/lang/Object;)I
 net/minecraft/core/IdMap	byId	(I)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_16_5/newbiome/LegacyBiomeIds1165	registryById	(Lnet/minecraft/core/IdMap;I)Ljava/lang/Object;

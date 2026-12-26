@@ -37,7 +37,7 @@ LAYER = "org/kylebeep/legacyconnector/"
 MIGRATE = LAYER + "v1_20_1/migrate/"
 FLAGS = ["src/main/java/" + LAYER + "core/flags/Flags.java", "src/main/java/" + LAYER + "compat/CompatFlags.java", "loader/src/main/java/" + LAYER + "loader/LoaderFlags.java"]
 SWITCH_PAGE = "docs/wiki/Diagnostic-Switches.md"
-SCRIPTS = ["check_forward_tables.py", "check_mod_specific.py", "check_mixin_wrap_types.py", "check_exclusive_injectors.py", "check_layer_priority.py", "check_name_lists.py",
+SCRIPTS = ["check_forward_tables.py", "check_mod_specific.py", "check_mixin_wrap_types.py", "check_exclusive_injectors.py", "check_layer_priority.py", "check_name_lists.py", "check_former_enums.py",
            "check_runtime_resources.py --before-build", "gen_block_hosts.py --check", "gen_projectile_host.py --check", "check_mixin_targets.py --any"]
 ALWAYS_EARLY = {"net/minecraft/resources/ResourceLocation", "net/minecraft/resources/ResourceKey", "net/minecraft/core/registries/Registries"}
 repo = Repo()

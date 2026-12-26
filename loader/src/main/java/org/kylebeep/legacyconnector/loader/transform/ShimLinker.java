@@ -142,7 +142,6 @@ public final class ShimLinker {
                         checkLibrary(hierarchy, report, node.name, f.owner, f.name + ":" + f.desc, hierarchy.resolveField(f.owner, f.name, f.desc));
                     }
                 } else if (insn instanceof MethodInsnNode m) {
-                    adaptExtensibleEnum(m, hierarchy);
                     if (demand != null && !m.owner.startsWith("[")) {
                         AbstractInsnNode fixed = missingMethod(method, m, hierarchy, demand, report, node.name);
                         if (fixed != null) {
@@ -171,28 +170,6 @@ public final class ShimLinker {
             if (demand != null && hierarchy.isSynth(iface)) demand.interfaces.add(iface);
         }
         return redirected;
-    }
-
-    private static final String SIDE_GUARD = "org/kylebeep/legacyconnector/compat/jdk/SideGuard";
-
-    // Forge's generic helper erases to Enum. An extensible tier represented by a shim class
-    // cannot pass that return cast, even though its constructor maintains values() and ordinal().
-    private static void adaptExtensibleEnum(MethodInsnNode call, Hierarchy hierarchy) {
-        if (call.getOpcode() != Opcodes.INVOKESTATIC || !call.name.equals("addEnum")
-                || !call.owner.equals("legacyconnector/v1_12_2/net/minecraftforge/common/util/EnumHelper")
-                || !call.desc.endsWith(")Ljava/lang/Enum;")) return;
-        AbstractInsnNode next = call.getNext();
-        // the client-only guard (ClientOnlyMethodGuard) may stand between the call and its cast when the tier is a client class
-        while (next != null && (next.getOpcode() < 0 || next instanceof MethodInsnNode g && g.getOpcode() == Opcodes.INVOKESTATIC
-                && g.owner.equals(SIDE_GUARD) && g.desc.equals("()V"))) next = next.getNext();
-        if (!(next instanceof TypeInsnNode cast) || cast.getOpcode() != Opcodes.CHECKCAST || !hierarchy.isShim(cast.desc)) return;
-        var type = hierarchy.find(cast.desc);
-        if (type == null || !"java/lang/Object".equals(type.superName)
-                || !type.hasMethod("values", "()[L" + cast.desc + ";")
-                || !type.hasMethod("ordinal", "()I") || !type.hasMethod("name", "()Ljava/lang/String;")) return;
-        call.owner = "org/kylebeep/legacyconnector/core/LegacyEnums";
-        call.name = "addClassConstant";
-        call.desc = call.desc.substring(0, call.desc.indexOf(')') + 1) + "Ljava/lang/Object;";
     }
 
     /**
