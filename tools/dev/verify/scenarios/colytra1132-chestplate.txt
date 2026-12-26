@@ -1,6 +1,7 @@
-# 1.13.2 in a real client: Colytra's elytra chestplate, made by its recipe (diamond chestplate and elytra), is worn and seen from behind.
+# 1.13.2 in a real client: Colytra crafting and wearing only. NOT its main feature: gliding with the chestplate does not work (docs/wiki/Legacy-1.13.2.md).
+# Colytra's elytra chestplate, made by its recipe (diamond chestplate and elytra), is worn and seen from behind.
 # Gliding is not checked: Caelus's hooks are a coremod on 1.13's flight methods and its flight attribute is made after registration.
-# Run: SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh colytra1132-flight
+# Run: SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh colytra1132-chestplate
 mods: 1.13.2 colytra-1.13.2-2.0-beta2
 mods: 1.13.2 caelus-1.13.2-0.5
 failures: all
@@ -22,5 +23,5 @@ expect ^CRAFTED minecraft:diamond_chestplate$ :: CRAFT()
 wait 20
 js mc.execute(function(){mc.options.setCameraType(Java.type('net.minecraft.client.CameraType').THIRD_PERSON_BACK);}); 'back'
 wait 30
-shot colytra1132-flight
+shot colytra1132-chestplate
 logabsent (NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|AbstractMethodError|IllegalAccessError|ClassCastException|Reported exception thrown)
