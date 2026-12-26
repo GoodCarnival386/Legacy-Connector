@@ -80,6 +80,11 @@ public final class AccessCheck {
         }
     }
 
+    /** The access transformers of every jar of a set: the game applies each to itself, so what one jar opens is open to all of them. */
+    public void transformersOf(Iterable<Path> paths) {
+        for (Path path : paths) transformerOf(path);
+    }
+
     /** The access transformer of the jar at {@code path}, when it has one. */
     public void transformerOf(Path path) {
         try (ZipFile zip = new ZipFile(path.toFile())) {

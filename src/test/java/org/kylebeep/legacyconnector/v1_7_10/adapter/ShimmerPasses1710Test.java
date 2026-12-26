@@ -3,7 +3,6 @@ package org.kylebeep.legacyconnector.v1_7_10.adapter;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import legacyconnector.v1_7_10.net.minecraft.init.Items;
 import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import org.junit.jupiter.api.BeforeAll;
@@ -17,23 +16,8 @@ class ShimmerPasses1710Test {
         GameForTests.boot();
     }
 
-    private static Item shimmersOn(int only, int passes) {
+    private static Item shimmersOn(int only) {
         return new Item() {
-            @Override
-            public boolean requiresMultipleRenderPasses() {
-                return passes > 1;
-            }
-
-            @Override
-            public int getRenderPasses(int metadata) {
-                return passes;
-            }
-
-            @Override
-            public int getDamage(ItemStack stack) {
-                return 0;
-            }
-
             @Override
             public boolean hasEffect(ItemStack stack, int pass) {
                 return pass == only;
@@ -43,12 +27,9 @@ class ShimmerPasses1710Test {
 
     @Test
     void anyDrawnPassShimmers() {
-        var stack = new ItemStack(Items.stick);
-        assertTrue(ItemCallbacks.foil(shimmersOn(0, 1), stack));
-        assertTrue(ItemCallbacks.foil(shimmersOn(0, 2), stack));
-        assertTrue(ItemCallbacks.foil(shimmersOn(1, 2), stack));
-        assertTrue(ItemCallbacks.foil(shimmersOn(2, 3), stack));
-        assertFalse(ItemCallbacks.foil(shimmersOn(1, 1), stack)); // a pass that is not drawn
-        assertFalse(ItemCallbacks.foil(shimmersOn(2, 2), stack));
+        assertTrue(ItemCallbacks.laterPassShimmers(shimmersOn(1), null, 2));
+        assertTrue(ItemCallbacks.laterPassShimmers(shimmersOn(2), null, 3));
+        assertFalse(ItemCallbacks.laterPassShimmers(shimmersOn(2), null, 2)); // a pass that is not drawn
+        assertFalse(ItemCallbacks.laterPassShimmers(shimmersOn(7), null, 1));
     }
 }
