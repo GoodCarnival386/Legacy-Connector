@@ -112,7 +112,6 @@ net/minecraft/entity/passive/EntityRabbit$AIEvilAttack	net/minecraft/entity/pass
 net/minecraft/entity/passive/EntityTurtle$AIPanic	net/minecraft/entity/passive/TurtleEntity$PanicGoal
 net/minecraft/entity/passive/EntityTurtle$PathNavigater	net/minecraft/entity/passive/TurtleEntity$Navigator
 net/minecraft/entity/passive/EntityVillager$ITradeList	net/minecraft/entity/merchant/villager/VillagerTrades$ITrade
-net/minecraft/entity/passive/HorseArmorType	net/minecraft/item/HorseArmorItem
 net/minecraft/init/Bootstrap$BehaviorDispenseBoat	net/minecraft/dispenser/DispenseBoatBehavior
 net/minecraft/init/Bootstrap$BehaviorDispenseOptional	net/minecraft/dispenser/OptionalDispenseBehavior
 net/minecraft/init/Bootstrap$BehaviorDispenseShulkerBox	net/minecraft/dispenser/ShulkerBoxDispenseBehavior
