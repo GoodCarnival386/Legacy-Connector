@@ -279,7 +279,7 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     /** Beta's mobs sank in water four times as fast as the game's; in lava both sink alike. */
     @Override public net.minecraft.world.phys.Vec3 getFluidFallingAdjustedMovement(double gravity,boolean falling,net.minecraft.world.phys.Vec3 motion){
         if(legacy==null||!isInWater())return super.getFluidFallingAdjustedMovement(gravity,falling,motion);
-        return new net.minecraft.world.phys.Vec3(motion.x,org.kylebeep.legacyconnector.core.LegacySwim.sunk(motion.y,gravity),motion.z);
+        return new net.minecraft.world.phys.Vec3(motion.x,org.kylebeep.legacyconnector.core.LegacySwim.sunk(this, motion.y,gravity),motion.z);
     }
     /** Beta's LivingEntity rose in a liquid by the same step whatever moves the mob. */
     @Override public void jumpInFluid(net.neoforged.neoforge.fluids.FluidType type){if(legacy==null)super.jumpInFluid(type);else org.kylebeep.legacyconnector.core.LegacySwim.rise(this,type);}

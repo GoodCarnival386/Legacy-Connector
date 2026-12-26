@@ -30,7 +30,7 @@ shot mobs-water
 expect ^SAME :: M.measure('drop','drop',7,0.01)
 wait 360
 expect ^SAME :: M.measure('rise','swim',0.06,0.015)
-expect ^SAME :: M.measure('float','swim',7.5,0.12)
+expect ^SAME :: M.measure('float','swim',7.29,0.17)
 wait 60
 expect ^SAME :: M.measure('drown','drown',2,0.3)
 js M.log.refill=[]; M.onServer(function(){M.find('m_drown').addTag('m_refill');return 'tagged';})

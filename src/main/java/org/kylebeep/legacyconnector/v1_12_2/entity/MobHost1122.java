@@ -599,7 +599,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public net.minecraft.world.phys.Vec3 getFluidFallingAdjustedMovement(double gravity, boolean falling, net.minecraft.world.phys.Vec3 motion) {
         if (living() == null || !isInWater()) return super.getFluidFallingAdjustedMovement(gravity, falling, motion);
-        return new net.minecraft.world.phys.Vec3(motion.x, org.kylebeep.legacyconnector.core.LegacySwim.sunk(motion.y, gravity), motion.z);
+        return new net.minecraft.world.phys.Vec3(motion.x, org.kylebeep.legacyconnector.core.LegacySwim.sunk(this, motion.y, gravity), motion.z);
     }
 
     /** 1.12.2's {@code handleJumpWater} and {@code handleJumpLava}: how the mob rises in a liquid. */

@@ -607,7 +607,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public net.minecraft.world.phys.Vec3 getFluidFallingAdjustedMovement(double gravity, boolean falling, net.minecraft.world.phys.Vec3 motion) {
         if (living() == null || !isInWater()) return super.getFluidFallingAdjustedMovement(gravity, falling, motion);
-        return new net.minecraft.world.phys.Vec3(motion.x, org.kylebeep.legacyconnector.core.LegacySwim.sunk(motion.y, gravity), motion.z);
+        return new net.minecraft.world.phys.Vec3(motion.x, org.kylebeep.legacyconnector.core.LegacySwim.sunk(this, motion.y, gravity), motion.z);
     }
 
     /** A mob rose in a liquid by the same step whatever its navigation is ({@link org.kylebeep.legacyconnector.core.LegacySwim}). */
