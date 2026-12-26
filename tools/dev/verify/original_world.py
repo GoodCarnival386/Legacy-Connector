@@ -10,6 +10,7 @@ Java 8 comes from JAVA8_HOME, or JAVA_HOME_8_X64 (GitHub's runners have it). The
 import collections
 import gzip
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -36,6 +37,24 @@ VERSIONS = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 # Forge 1.7.2 does not start on Java 8 without Forge's own fix for it
 JAVA_FIXER = "https://maven.minecraftforge.net/net/minecraftforge/lex/legacyjavafixer/1.0/legacyjavafixer-1.0.jar"
 PORT = int(os.environ.get("VERIFY_ORIGINAL_PORT", "25791"))
+TRIES, PAUSE = 3, 30  # the download mirrors of the original game and of Forge fail for minutes at a time
+CACHE_PREFIX = "original-server-"
+
+
+class Unavailable(Exception):
+    """The original server's files could not be downloaded: nothing was tested."""
+
+
+def retry(what, action, tries=TRIES, pause=PAUSE):
+    for attempt in range(1, tries + 1):
+        try:
+            return action()
+        except (OSError, ValueError, http.client.HTTPException, subprocess.SubprocessError, SystemExit) as e:
+            print("original_world: %s failed (try %d of %d): %s" % (what, attempt, tries, e), file=sys.stderr, flush=True)
+            error = e
+            if attempt < tries:
+                time.sleep(pause)
+    raise Unavailable("original server could not be downloaded: %s, %d tries, the last: %s" % (what, tries, error))
 
 
 def fetch(url):
@@ -211,34 +230,55 @@ def java_for(mc):
 def install(mc, forge):
     folder = os.path.join(CACHE, forge)
     jar_name = re.compile(r"forge-%s.*(universal)?\.jar$" % re.escape(mc))
+    # from 1.17 the installer leaves an argument file for Java instead of a jar
+    arguments = "libraries/net/minecraftforge/forge/%s/unix_args.txt" % forge
+    new = int(mc.split(".")[1]) >= 17
+    done = os.path.join(folder, "installed")  # written when the installer finished: a broken one leaves jars too
 
-    def server_jar():
+    def launch():
+        if new:
+            return "@" + arguments if os.path.isfile(os.path.join(folder, arguments)) else None
         found = [n for n in os.listdir(folder) if jar_name.match(n) and "installer" not in n] if os.path.isdir(folder) else []
         return os.path.join(folder, sorted(found)[0]) if found else None
 
-    # from 1.17 the installer leaves an argument file for Java instead of a jar
-    arguments = "libraries/net/minecraftforge/forge/%s/unix_args.txt" % forge
-    if int(mc.split(".")[1]) >= 17:
-        if not os.path.isfile(os.path.join(folder, arguments)):
-            os.makedirs(folder, exist_ok=True)
-            url = FORGE % (forge, forge)
-            installer = download(url, os.path.join(CACHE, "forge-%s-installer.jar" % forge), fetch(url + ".sha1").decode().strip())
-            subprocess.run([java_for(mc), "-jar", os.path.abspath(installer), "--installServer"], cwd=folder, check=True, timeout=900)
-        return folder, "@" + arguments
-    if server_jar():
-        return folder, server_jar()
-    os.makedirs(folder, exist_ok=True)
-    url = FORGE % (forge, forge)
-    installer = download(url, os.path.join(CACHE, "forge-%s-installer.jar" % forge), fetch(url + ".sha1").decode().strip())
-    # the old installers fetch the game from an address that is gone; they keep a jar that is there already
-    versions = json.loads(fetch(VERSIONS))["versions"]
-    entry = next(v for v in versions if v["id"] == mc)
-    server = json.loads(fetch(entry["url"]))["downloads"]["server"]
-    download(server["url"], os.path.join(folder, "minecraft_server.%s.jar" % mc), server["sha1"])
-    subprocess.run([java8(), "-jar", os.path.abspath(installer), "--installServer"], cwd=folder, check=True, timeout=600)
-    if not server_jar():
-        raise SystemExit("original_world: the installer left no server jar: %s" % os.listdir(folder))
-    return folder, server_jar()
+    if os.path.isfile(done) and launch():
+        return folder, launch()
+    java = java_for(mc)
+
+    def once():
+        os.makedirs(folder, exist_ok=True)
+        url = FORGE % (forge, forge)
+        installer = download(url, os.path.join(CACHE, "forge-%s-installer.jar" % forge), fetch(url + ".sha1").decode().strip())
+        if not new:
+            # the old installers fetch the game from an address that is gone; they keep a jar that is there already
+            versions = json.loads(fetch(VERSIONS))["versions"]
+            entry = next(v for v in versions if v["id"] == mc)
+            server = json.loads(fetch(entry["url"]))["downloads"]["server"]
+            download(server["url"], os.path.join(folder, "minecraft_server.%s.jar" % mc), server["sha1"])
+        subprocess.run([java, "-jar", os.path.abspath(installer), "--installServer"], cwd=folder, check=True, timeout=900)
+        if not launch():
+            raise OSError("the installer left no server: %s" % os.listdir(folder))
+
+    retry("Forge %s" % forge, once)
+    open(done, "w").close()
+    return folder, launch()
+
+
+def plan_of(spec):
+    with open(os.path.join(SPECS, spec + ".json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def cache_key(specs):
+    """(key, prefix) of the Actions cache that holds these specs' installed servers: the Forge versions and their installers' hashes. When the
+    hashes cannot be asked for, the key matches nothing and the prefix restores what was saved before."""
+    forges = sorted({plan_of(spec)["forge"] for spec in specs})
+    prefix = CACHE_PREFIX + "_".join(forges) + "-"
+    try:
+        hashes = retry("the installers' hashes", lambda: [fetch(FORGE % (f, f) + ".sha1").decode().strip() for f in forges])
+    except Unavailable:
+        return prefix + "unknown", prefix
+    return prefix + hashlib.sha1(" ".join(hashes).encode()).hexdigest()[:12], prefix
 
 
 # 1.7.10 to 1.12.2 biome numbers, as the present game names them
@@ -519,8 +559,9 @@ def fresh(folder, jars, level_type, seed):
     for mod in jars:
         shutil.copy2(mod, os.path.join(folder, "mods"))
     if os.path.basename(folder).startswith("1.7.2-"):
-        shutil.copy2(download(JAVA_FIXER, os.path.join(CACHE, "legacyjavafixer-1.0.jar"), fetch(JAVA_FIXER + ".sha1").decode().strip()),
-                     os.path.join(folder, "mods"))
+        fixer = retry("the Java fix for Forge 1.7.2", lambda: download(JAVA_FIXER, os.path.join(CACHE, "legacyjavafixer-1.0.jar"),
+                                                                     fetch(JAVA_FIXER + ".sha1").decode().strip()))
+        shutil.copy2(fixer, os.path.join(folder, "mods"))
     with open(os.path.join(folder, "eula.txt"), "w") as f:
         f.write("eula=true\n")
     with open(os.path.join(folder, "server.properties"), "w") as f:
