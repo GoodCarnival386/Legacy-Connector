@@ -1889,10 +1889,7 @@ public final class ForgeApi1201 {
     public static Object readRegistryIdAny(Object buf) {
         net.minecraft.network.FriendlyByteBuf b = (net.minecraft.network.FriendlyByteBuf) buf;
         net.minecraft.resources.ResourceLocation name = b.readResourceLocation();
-        // 1.20.1's enchantments were a registry of the game; 1.21.1 has them per world
-        if (name.equals(net.minecraft.core.registries.Registries.ENCHANTMENT.location()))
-            return readRegistryIdUnsafe(b, legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS);
-        net.minecraft.core.Registry registry = (net.minecraft.core.Registry) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(name);
+        net.minecraft.core.Registry registry = org.kylebeep.legacyconnector.v1_20_1.migrate.RegistryNumbers1201.named(name);
         if (registry == null) throw new io.netty.handler.codec.DecoderException("Unknown registry " + name);
         return registry.byId(b.readVarInt());
     }

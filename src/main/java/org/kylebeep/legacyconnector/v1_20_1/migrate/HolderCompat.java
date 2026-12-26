@@ -540,11 +540,14 @@ public final class HolderCompat {
                         // numeric ids (a mod's packet writes getId(enchantment) and reads byId(id), as with 1.20.1's static registry): the wrapper
                         // answers the id of the entry it stands for, and an id reads back as the wrapper (before: -1, the reader failed and the
                         // client was disconnected)
-                        if (args != null && args.length == 1 && name.equals("getId") && args[0] instanceof LegacyEnchantment e) {
+                        if (args != null && args.length == 1 && (name.equals("getId") || name.equals("getIdOrThrow")) && args[0] instanceof LegacyEnchantment e) {
                             ResourceLocation id = e.wrappedId() != null ? e.wrappedId() : LegacyEnchantments.idOf(e);
                             Enchantment entry = id == null ? null : real.get(id);
-                            return entry == null ? -1 : real.getId(entry);
+                            int number = entry == null ? -1 : real.getId(entry);
+                            if (number == -1 && name.equals("getIdOrThrow")) throw new IllegalArgumentException("Can't find id for '" + id + "' in map " + real);
+                            return number;
                         }
+                        if (args == null && name.equals("asHolderIdMap")) return RegistryNumbers1201.enchantmentHolders(real);
                         if (args != null && args.length == 1 && (name.equals("byId") || name.equals("byIdOrThrow")) && args[0] instanceof Integer n) {
                             Enchantment entry = real.byId(n);
                             LegacyEnchantment e = entry == null ? null : real.getResourceKey(entry).map(k -> LegacyEnchantments.lookupLegacy(k.location())).orElse(null);
