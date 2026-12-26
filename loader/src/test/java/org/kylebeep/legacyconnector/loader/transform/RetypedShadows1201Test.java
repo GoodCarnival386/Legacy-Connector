@@ -225,4 +225,23 @@ class RetypedShadows1201Test {
         assertEquals("getCategory(" + HOLDER + ")" + tabs, calls.get(calls.size() - 1));
         assertTrue(calls.get(0).startsWith("recipeHolder("), calls.toString());
     }
+
+    /** ServerGamePacketListenerImpl.updateBookPages is gone: a mod writing its own paper like a book keeps its hook, the helper writes the pages. */
+    @Test
+    void aGoneShadowMethodGoesToItsHelper() {
+        ClassNode n = new ClassNode();
+        n.name = "mod/PaperMixin";
+        n.superName = "java/lang/Object";
+        String desc = "(Ljava/util/List;Ljava/util/function/UnaryOperator;L" + NM + "world/item/ItemStack;)V";
+        shadow(n, "updateBookPages", desc);
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "hook", "()V", null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        for (int i = 0; i < 3; i++) m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, n.name, "updateBookPages", desc, false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        assertEquals(1, Mixin1201.rerouteShadowedCalls(n, List.of(NM + "server/network/ServerGamePacketListenerImpl"), new Mc1201Hierarchy(), Mc1201Tables.get()));
+        MethodInsnNode call = (MethodInsnNode) m.instructions.get(4);
+        assertEquals("BookPages1201.updateBookPages", call.owner.substring(call.owner.lastIndexOf('/') + 1) + "." + call.name);
+    }
 }
