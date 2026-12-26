@@ -15,7 +15,10 @@ final class ModTicksClientB173 {
     private static final AtomicBoolean PENDING=new AtomicBoolean();
     /** The drawing of one turn of the hooks: {@code game} under an open window, {@code gui} (OnTickInGUI) over {@code shown}, the window it was made for. */
     private record Drawing(List<Consumer<GuiGraphics>> game,List<Consumer<GuiGraphics>> gui,Object shown){static final Drawing NONE=new Drawing(List.of(),List.of(),null);}
-    private static volatile Drawing display=Drawing.NONE;
+    /** The game hooks' part of the last turn; {@link #over} holds the rest. */
+    private static volatile List<Consumer<GuiGraphics>> display=List.of();
+    private static volatile Drawing over=Drawing.NONE;
+    private static void show(Drawing drawing){display=drawing.game();over=drawing;}
     /** Mouse and key events since the last turn of the hooks, and whether that turn polled for them ({@link HookInputB173}). */
     private static final List<Object> INPUT=new ArrayList<>();
     private static volatile HookInputB173.Polled polled=new HookInputB173.Polled(false,false);
@@ -59,7 +62,7 @@ final class ModTicksClientB173 {
     private static void installScreens(net.neoforged.bus.api.IEventBus bus){
         var first=net.neoforged.bus.api.EventPriority.HIGH;
         bus.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Render.Post event)->{
-            var drawing=display;
+            var drawing=over;
             if(drawing.shown()==event.getScreen()&&!drawing.gui().isEmpty())replay(event.getGuiGraphics(),drawing.gui());
         });
         bus.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Opening event)->{synchronized(INPUT){INPUT.clear();}polled=new HookInputB173.Polled(false,false);});
@@ -113,29 +116,29 @@ final class ModTicksClientB173 {
         else if(helloTicks++%20==0)GameHookNetworkB173.sendContext(GameHookNetworkB173.HELLO,remoteSession,context);
     }
     private static void frame(GuiGraphics graphics){
-        if(!ContentB173.hasClientHooks()){display=Drawing.NONE;return;}
-        var mc=Minecraft.getInstance();if(mc.level==null||mc.player==null){display=Drawing.NONE;return;}
+        if(!ContentB173.hasClientHooks()){show(Drawing.NONE);return;}
+        var mc=Minecraft.getInstance();if(mc.level==null||mc.player==null){show(Drawing.NONE);return;}
         // Original code sizes its own overlays from the Minecraft singleton (new ScreenScaler(mc.options, mc.displayWidth, mc.displayHeight)):
         // it must see the real window and GUI scale, not the defaults (auto scale picks a larger factor and the overlay comes out smaller).
         var singleton=legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$instance();
         singleton.displayWidth=mc.getWindow().getWidth();singleton.displayHeight=mc.getWindow().getHeight();
         singleton.options.guiScale=mc.options.guiScale().get();
-        if(previous!=mc.level){previous=mc.level;display=Drawing.NONE;lastTick=Long.MIN_VALUE;}
+        if(previous!=mc.level){previous=mc.level;show(Drawing.NONE);lastTick=Long.MIN_VALUE;}
         int[] metrics=new int[256];for(int i=0;i<metrics.length;i++)metrics[i]=mc.font.width(String.valueOf((char)i));
         var server=mc.getSingleplayerServer();
         boolean turn=server==null?!remoteReady:PENDING.compareAndSet(false,true);
         var options=!turn?null:new Options(mc.getWindow().getWidth(),mc.getWindow().getHeight(),mc.getWindow().getGuiScaledWidth(),
                 mc.getWindow().getGuiScaledHeight(),mc.options.guiScale().get(),mc.options.hideGui,!mc.options.getCameraType().isFirstPerson(),mc.screen!=null,mc.isPaused(),mc.mouseHandler.isMouseGrabbed()&&mc.isWindowActive(),metrics,window(mc),takeInput());
-        if(server==null){if(turn)display=capture(mc.player,options);}
+        if(server==null){if(turn)show(capture(mc.player,options));}
         else if(turn){
             var uuid=mc.player.getUUID();var level=mc.level;
             server.execute(()->{
-                try{var player=server.getPlayerList().getPlayer(uuid);if(player!=null){var next=capture(player,options);if(previous==level)display=next;}}
+                try{var player=server.getPlayerList().getPlayer(uuid);if(player!=null){var next=capture(player,options);if(previous==level)show(next);}}
                 catch(RuntimeException|LinkageError error){org.slf4j.LoggerFactory.getLogger("LegacyConnector/b1.7.3").warn("Beta client frame callback failed",error);}
                 finally{PENDING.set(false);}
             });
         }
-        if(server!=null||!remoteReady){replay(graphics,display.game());return;}
+        if(server!=null||!remoteReady){replay(graphics,display);return;}
         var before=HudState.capture();
         try{graphics.flush();ClientGuiB173.begin(graphics);replayRemote(graphics);}
         finally{try{ClientGuiB173.end();graphics.flush();}finally{before.restore();}}
