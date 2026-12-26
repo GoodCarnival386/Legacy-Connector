@@ -231,6 +231,8 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
     }
 
     public void spawnParticle(String name, double x, double y, double z, double vx, double vy, double vz) {
+        // a world listener that hands the particle on to the renderer: the world has drawn it already
+        if (legacyconnector.v1_7_10.net.minecraft.world.World.mcc$telling()) return;
         doSpawnParticle(name, x, y, z, vx, vy, vz);
     }
 

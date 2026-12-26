@@ -142,4 +142,36 @@ class Answers1710Test {
             table.remove(Hunter.class);
         }
     }
+
+    @Test
+    void aWorldListenerHearsTheWorld() throws ReflectiveOperationException {
+        var world = Allocated.of(testmod1710.GridWorld1710.class);
+        Allocated.set(world, legacyconnector.v1_7_10.net.minecraft.world.World.class, "worldAccesses", new java.util.concurrent.CopyOnWriteArrayList<>());
+        var heard = new java.util.ArrayList<String>();
+        var listener = new legacyconnector.v1_7_10.net.minecraft.world.IWorldAccess() {
+            @Override
+            public void onEntityCreate(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+                heard.add("created");
+            }
+
+            @Override
+            public void onEntityDestroy(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+                heard.add("destroyed");
+                throw new IllegalStateException("a listener that fails");
+            }
+
+            @Override
+            public void onStaticEntitiesChanged() {
+                heard.add("still " + legacyconnector.v1_7_10.net.minecraft.world.World.mcc$telling());
+            }
+        };
+        world.addWorldAccess(listener);
+        world.onEntityAdded(null);
+        world.onEntityRemoved(null);
+        world.func_147450_X();
+        assertFalse(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$telling());
+        world.removeWorldAccess(listener);
+        world.onEntityAdded(null);
+        assertEquals(java.util.List.of("created", "destroyed", "still true"), heard);
+    }
 }
