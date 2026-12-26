@@ -290,6 +290,7 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
 
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction callback) {
+        if (org.kylebeep.legacyconnector.core.host.PartRiding.place(this, passenger)) return;
         if (legacy != null && (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat || HookState1122.customRider(legacy))) legacy.updatePassenger(EntityBridge1122.wrap(passenger));
         else super.positionRider(passenger, callback);
     }
