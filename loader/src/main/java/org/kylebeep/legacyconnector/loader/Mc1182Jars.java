@@ -140,7 +140,9 @@ public final class Mc1182Jars {
             "net/minecraftforge/client/event/ModelRegistryEvent", "net/minecraftforge/client/event/ParticleFactoryRegisterEvent",
             "net/minecraftforge/event/entity/EntityJoinWorldEvent", "net/minecraftforge/event/entity/living/LivingEvent$LivingUpdateEvent",
             "net/minecraft/world/level/levelgen/feature/StructureFeature", "net/minecraft/world/level/levelgen/feature/ConfiguredStructureFeature",
-            "net/minecraft/world/level/biome/Biome$BiomeCategory"};
+            "net/minecraft/world/level/biome/Biome$BiomeCategory",
+            // 1.19 made paintings data (PaintingVariant): a paintings mod that declares no version names only this class
+            "net/minecraft/world/entity/decoration/Motive"};
 
     /** Classes added in 1.19 or later: a jar that references one is not a 1.18 jar, whatever its metadata says. */
     static final String[] ADDED_IN_119_OR_LATER = {

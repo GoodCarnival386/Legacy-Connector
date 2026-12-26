@@ -149,6 +149,8 @@ class Mc1182JarsTest {
         LegacyJar j = inspect(jar("h.jar", toml("[1,)", null, null), "net/minecraft/network/chat/TextComponent net/minecraft/world/item/Item"));
         assertEquals(LegacyVersion.V1_18_2, j.sourceVersion);
         assertTrue(j.versionEvidence.contains("net.minecraft.network.chat.TextComponent"), j.versionEvidence);
+        // a paintings mod that declares no version names only the painting class 1.19 removed
+        assertEquals(LegacyVersion.V1_18_2, inspect(jar("motive.jar", toml("[28,)", null, null), "net/minecraft/world/entity/decoration/Motive")).sourceVersion);
         // the Forge event.world package alone (shared with 1.16.5's MCP-named jars) is no evidence
         assertTrue(inspect(jar("i.jar", toml("[1,)", null, null), "net/minecraftforge/event/world/BlockEvent")).sourceVersion != LegacyVersion.V1_18_2);
         // a 1.19+ marker beside it wins
