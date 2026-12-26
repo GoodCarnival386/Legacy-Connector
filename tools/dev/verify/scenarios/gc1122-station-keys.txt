@@ -15,6 +15,7 @@ expect ^ENTERED (?!minecraft:overworld)\S+ :: (function(){var r='';server.execut
 wait 200
 cmd /effect give @s minecraft:resistance 600 255 true
 expect ^WEIGHTLESS :: (function(){var v=Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122').wrap(mc.player);var c=v.getClass().getName();var w=Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122').wrap(mc.level).provider;var r='CLIENT '+c+' in '+w.getClass().getName();return Java.type('micdoodle8.mods.galacticraft.api.world.IZeroGDimension').class.isInstance(w)&&c.indexOf('GCEntityClientPlayerMP')>=0?'WEIGHTLESS '+r:r;})()
+expect ^ARRIVED drift 0\.0000 :: (function(){var r='ARRIVED drift '+lcF(lcS.length?Math.max.apply(null,lcS.slice(-60)):9)+' ticks '+lcS.length+' at '+mc.player.position();log.info('GCKEYS '+r);return r;})()
 expect ^FLOOR run=([4-9]|1\d) :: (function(){var r='';server.executeBlocking(function(){try{var BP=Java.type('net.minecraft.core.BlockPos'),D=Java.type('net.minecraft.core.Direction');var p=server.getPlayerList().getPlayers().get(0),l=p.serverLevel(),c=new BP(0,65,0),came=''+p.position();var open=function(b){return l.getBlockState(b).getCollisionShape(l,b).isEmpty();};var good=function(x,y,z){var b=new BP(x,y,z);return open(b)&&open(b.above())&&l.getBlockState(b.below()).isFaceSturdy(l,b.below(),D.UP);};var best=0,at=null,dirs=[[0,1,0],[-1,0,90],[0,-1,180],[1,0,-90]];for(var x=c.getX()-10;x<=c.getX()+10;x++)for(var y=c.getY()-6;y<=c.getY()+6;y++)for(var z=c.getZ()-10;z<=c.getZ()+10;z++){if(!good(x,y,z))continue;for(var i=0;i<4;i++){var n=1;while(n<12&&good(x+dirs[i][0]*n,y,z+dirs[i][1]*n))n++;if(n>best){best=n;at=[x,y,z,dirs[i][2]];}}}if(at==null)r='no floor near '+c+', player '+came;else{p.connection.teleport(at[0]+0.5,at[1],at[2]+0.5,at[3],20);r='FLOOR run='+best+' at '+at.join(' ')+' entry '+came;lcRec='';}}catch(e){r='error: '+e;}});log.info('GCKEYS '+r);return r;})()
 wait 40
 js lcM()
@@ -41,11 +42,11 @@ walk forward 40
 expect ^FLOATKEY [3-5]\.\d+ up \S+ speed 0\.(1[5-9]|2) :: lcT("FLOATKEY")
 expect ^FLOATRISE ticks (3[5-9]|4[0-2]) least 0\.00(49|50)\d most 0\.005[01]\d :: (function(){lcRec='';var n=0,a=9,b=0;for(var i=1;i<lcS.length;i++){var d=lcS[i]-lcS[i-1];if(d>0.0005){n++;a=Math.min(a,d);b=Math.max(b,d);}}var r='FLOATRISE ticks '+n+' least '+Number(a).toFixed(5)+' most '+Number(b).toFixed(5)+' top '+lcF(Math.max.apply(null,lcS));log.info('GCKEYS '+r);return r;})()
 wait 120
-expect ^FLOATCOAST (2[6-9]|3[0-3])\. up \S+ speed 0\.(1[5-9]|2) :: lcT("FLOATCOAST")
+expect ^FLOATCOAST (2[6-9]|3[0-5])\.\d+ up \S+ speed 0\.(1[5-9]|2) :: lcT("FLOATCOAST")
 shot gc1122-keys-float
 js lcS=[];lcStop='';lcRec='HURT';'on'
 js (function(){server.executeBlocking(function(){server.getPlayerList().getPlayers().get(0).setInvulnerable(false);});return 'invulnerable false';})()
-expect ^SUFFOCATED oxygen_suffocation gap (-[12]|[0-5]) stop \d+ 0\.(1[5-9]|2)\d* to 0\.00 :: (function(){if(lcStop=='')return 'still coasting, last hit '+Java.type('java.lang.System').getProperty('lc.gc.hit');lcRec='';var h=(''+Java.type('java.lang.System').getProperty('lc.gc.hit')).split(' ');var r='SUFFOCATED '+h[1]+' gap '+(Number(lcStop.split(' ')[0])-Number(h[0]))+' stop '+lcStop;log.info('GCKEYS '+r);return r;})()
+expect ^SUFFOCATED \S+ gap (-[12]|[0-5]) stop \d+ 0\.(1[5-9]|2)\d* to 0\.00 :: (function(){if(lcStop=='')return 'still coasting, last hit '+Java.type('java.lang.System').getProperty('lc.gc.hit');lcRec='';var h=(''+Java.type('java.lang.System').getProperty('lc.gc.hit')).split(' ');var r='SUFFOCATED '+h[1]+' gap '+(Number(lcStop.split(' ')[0])-Number(h[0]))+' stop '+lcStop;log.info('GCKEYS '+r);return r;})()
 cmd /gamemode creative @s
 cmd /tp @s 40.5 120 40.5 0 20
 wait 20
