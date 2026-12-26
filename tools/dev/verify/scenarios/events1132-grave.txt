@@ -1,6 +1,6 @@
 # 1.13.2 in a real client: Corail Tombstone fills its grave in Forge 25's own event for a dead player's drops (PlayerDropsEvent). Without the event the
 # things lie on the ground and there is no grave.
-#   events1132-grave   the grave where the player died, nothing on the ground beside it
+#   events1132-grave   one grave holding all the player had (next to the death point), nothing on the ground
 # Run: SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh events1132-grave
 mods: 1.13.2 tombstone-1.13.2-3.5.2
 failures: all
@@ -32,7 +32,7 @@ wait 20
 expect ^DIAG :: server.submit(new (Java.type('java.util.function.Supplier'))(function(){return DIAG();})).get()
 wait 60
 expect ^DIAG :: server.submit(new (Java.type('java.util.function.Supplier'))(function(){return DIAG();})).get()
-expect ^GRAVE 1 tombstone:\S+ ITEMS 0$ :: server.submit(new (Java.type('java.util.function.Supplier'))(function(){return GR();})).get()
+expect ^DIAG blocks=\[tombstone:grave_\S+ TileEntityGrave holds=12\] atDeath=\S+ below=\S+ items=0 :: server.submit(new (Java.type('java.util.function.Supplier'))(function(){return DIAG();})).get()
 cmd /gamemode creative
 cmd /tp @s 0 151 4 180 25
 wait 40
