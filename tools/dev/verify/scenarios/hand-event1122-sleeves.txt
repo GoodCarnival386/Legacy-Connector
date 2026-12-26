@@ -1,7 +1,10 @@
 # RenderSpecificHandEvent, a second mod: Armored Arms 1.12.2 draws the bare arm of the first person with the sleeve of the worn chestplate over it.
+# The mod draws from RenderHandEvent on Forge and from RenderArmEvent where that class exists (Cleanroom): it must not find the latter here.
 # judge: sleeve-none shows the bare arm; sleeve-diamond the same arm in a blue diamond sleeve in the same place; sleeve-gold in a golden one.
 failures: all
 mods: 1.12.2 ArmoredArms-v1.5.3-1.12.2-release
+js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
+js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/hand-event1122-sleeves.js").normalize().toAbsolutePath())); "loaded"
 cmd /time set 6000
 cmd /gamemode creative @s
 cmd /fill -4 148 -4 4 148 4 minecraft:stone
@@ -15,6 +18,8 @@ shot sleeve-none
 cmd /item replace entity @s armor.chest with minecraft:diamond_chestplate
 wait 40
 shot sleeve-diamond
+expect ^pipeline ArmRenderPipelineForge render true off false model \S+ given up \[\]$ :: sleeves()
 cmd /item replace entity @s armor.chest with minecraft:golden_chestplate
 wait 40
 shot sleeve-gold
+expect ^pipeline ArmRenderPipelineForge render true off false model \S+ given up \[\]$ :: sleeves()
