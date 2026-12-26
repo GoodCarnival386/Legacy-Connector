@@ -32,6 +32,9 @@ public class GenRegionForTests extends WorldGenRegion {
     }
 
     private static class Chunk extends ProtoChunk {
+        /** Whether it holds block entities ({@link GenRegionForTests#withTiles}). */
+        private boolean tiles;
+
         Chunk(ChunkPos pos) {
             super(pos, net.minecraft.world.level.chunk.UpgradeData.EMPTY, sections(), new net.minecraft.world.ticks.ProtoChunkTicks<>(),
                     new net.minecraft.world.ticks.ProtoChunkTicks<>(), net.minecraft.world.level.LevelHeightAccessor.create(0, 256), null, null);
@@ -47,8 +50,8 @@ public class GenRegionForTests extends WorldGenRegion {
         }
 
         @Override public void markPosForPostprocessing(BlockPos pos) { }
-        @Override public BlockEntity getBlockEntity(BlockPos pos) { return null; }
-        @Override public void removeBlockEntity(BlockPos pos) { }
+        @Override public BlockEntity getBlockEntity(BlockPos pos) { return tiles ? super.getBlockEntity(pos) : null; }
+        @Override public void removeBlockEntity(BlockPos pos) { if (tiles) super.removeBlockEntity(pos); }
     }
 
     /** A chunk's place in the region's cache, with its terrain done. */
@@ -93,6 +96,12 @@ public class GenRegionForTests extends WorldGenRegion {
         return region;
     }
 
+    /** From here on its middle chunk holds block entities, and as in the game a block without one takes away what stood in its place. */
+    public GenRegionForTests withTiles() {
+        ((Chunk) getChunk(0, 0)).tiles = true;
+        return this;
+    }
+
     /** Blocks the world says it has below y=0 and above y=256 (for its heights only). */
     private int below, above;
 
@@ -121,7 +130,8 @@ public class GenRegionForTests extends WorldGenRegion {
     @Override public BlockState getBlockState(BlockPos pos) { return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState()); }
     @Override public FluidState getFluidState(BlockPos pos) { return getBlockState(pos).getFluidState(); }
     @Override public boolean setBlock(BlockPos pos, BlockState state, int flags, int limit) {
-        blocks.put(pos.immutable(), state);
+        BlockState before = blocks.put(pos.immutable(), state);
+        if (before != null && before.hasBlockEntity() && !state.hasBlockEntity()) getChunk(pos).removeBlockEntity(pos);
         // generators' reads go past the region to the chunk's sections
         ChunkAccess chunk = getChunk(pos);
         chunk.getSection(chunk.getSectionIndex(pos.getY())).setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);

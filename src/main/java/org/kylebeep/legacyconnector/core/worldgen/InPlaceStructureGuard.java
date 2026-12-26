@@ -391,12 +391,33 @@ public final class InPlaceStructureGuard {
         JOURNAL.set(j); // what the callback asks for and writes belongs to the call
         try {
             gone.forEach((pos, state) -> {
-                if (state.getBlock() instanceof TakenBack block) block.mcc$takenBack(j.region, pos, state);
+                if (!(state.getBlock() instanceof TakenBack block)) return;
+                Old old = undo ? j.old.get(pos) : null;
+                if (old != null) replaced(j.region, pos, old.state(), () -> block.mcc$takenBack(j.region, pos, state));
+                else block.mcc$takenBack(j.region, pos, state); // refused: another block stands there
             });
         } finally {
             if (outer == null) JOURNAL.remove();
             else JOURNAL.set(outer);
             if (!undo) countEntities(j, true);
+        }
+    }
+
+    /**
+     * Runs {@code told} as the old {@code Chunk} called {@code breakBlock}: what comes back stands there already, the tile entity of the block that goes is
+     * still to be had, and it is gone afterwards. (A block that looks at its place, or at its neighbours of one kind, counted itself.)
+     */
+    private static void replaced(WorldGenRegion region, BlockPos pos, BlockState now, Runnable told) {
+        ChunkAccess chunk = region.getChunk(pos);
+        // made on the first request, from the block that still stands there
+        BlockEntity tile = chunk.getBlockEntity(pos);
+        if (tile == null && chunk.getBlockEntityNbt(pos) != null) tile = region.getBlockEntity(pos);
+        region.setBlock(pos, now, 2 | 16);
+        if (tile != null) chunk.setBlockEntity(tile);
+        try {
+            told.run();
+        } finally {
+            chunk.removeBlockEntity(pos);
         }
     }
 
