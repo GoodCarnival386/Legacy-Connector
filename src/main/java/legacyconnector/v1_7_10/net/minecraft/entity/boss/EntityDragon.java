@@ -33,11 +33,61 @@ public class EntityDragon extends EntityLiving implements IBossDisplayData, IEnt
     public EntityDragonPart dragonPartTail3;
     public EntityDragonPart dragonPartWing1;
     public EntityDragonPart dragonPartWing2;
-    public float prevAnimTime;
-    public float animTime;
     public boolean forceNewTarget;
     public boolean slowed;
+
+    private net.minecraft.world.entity.boss.enderdragon.EnderDragon mcc$games() {
+        return mcc$standsForGames() && mcc$entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon d ? d : null;
+    }
+
+    /** Phantom: the beat of the wings a tick ago. */
+    @Deprecated
+    public float prevAnimTime;
+    private float mcc$local_prevAnimTime;
+
+    public static float mcc$get$prevAnimTime(EntityDragon e) {
+        var m = e.mcc$games();
+        return m != null ? m.oFlapTime : e.mcc$local_prevAnimTime;
+    }
+
+    public static void mcc$set$prevAnimTime(EntityDragon e, float v) {
+        var m = e.mcc$games();
+        if (m != null) m.oFlapTime = v;
+        else e.mcc$local_prevAnimTime = v;
+    }
+
+    /** Phantom: the beat of the wings. */
+    @Deprecated
+    public float animTime;
+    private float mcc$local_animTime;
+
+    public static float mcc$get$animTime(EntityDragon e) {
+        var m = e.mcc$games();
+        return m != null ? m.flapTime : e.mcc$local_animTime;
+    }
+
+    public static void mcc$set$animTime(EntityDragon e, float v) {
+        var m = e.mcc$games();
+        if (m != null) m.flapTime = v;
+        else e.mcc$local_animTime = v;
+    }
+
+    /** Phantom: for how long it has been dying. */
+    @Deprecated
     public int deathTicks;
+    private int mcc$local_deathTicks;
+
+    public static int mcc$get$deathTicks(EntityDragon e) {
+        var m = e.mcc$games();
+        return m != null ? m.dragonDeathTime : e.mcc$local_deathTicks;
+    }
+
+    public static void mcc$set$deathTicks(EntityDragon e, int v) {
+        var m = e.mcc$games();
+        if (m != null) m.dragonDeathTime = v;
+        else e.mcc$local_deathTicks = v;
+    }
+
     /** Phantom: the crystal healing the dragon (redirected to {@code mcc$get$healingEnderCrystal}). */
     @Deprecated
     public legacyconnector.v1_7_10.net.minecraft.entity.item.EntityEnderCrystal healingEnderCrystal;
@@ -111,8 +161,8 @@ public class EntityDragon extends EntityLiving implements IBossDisplayData, IEnt
     /** Records this tick's yaw and height (what vanilla's flight AI did first each tick; mods' copies do it themselves). */
     @Override
     public void onLivingUpdate() {
-        prevAnimTime = animTime;
-        animTime += 0.1F;
+        mcc$local_prevAnimTime = mcc$local_animTime;
+        mcc$local_animTime += 0.1F;
         float yaw = MathHelper.wrapAngleTo180_float(mcc$get$rotationYaw(this));
         mcc$set$rotationYaw(this, yaw);
         double y = mcc$get$posY(this);
@@ -170,24 +220,24 @@ public class EntityDragon extends EntityLiving implements IBossDisplayData, IEnt
             super.onDeathUpdate();
             return;
         }
-        ++deathTicks;
+        ++mcc$local_deathTicks;
         World world = mcc$world();
         double x = mcc$get$posX(this), y = mcc$get$posY(this), z = mcc$get$posZ(this);
-        if (deathTicks >= 180 && deathTicks <= 200) {
+        if (mcc$local_deathTicks >= 180 && mcc$local_deathTicks <= 200) {
             float i = (rand.nextFloat() - 0.5F) * 8.0F;
             float j = (rand.nextFloat() - 0.5F) * 4.0F;
             float k = (rand.nextFloat() - 0.5F) * 8.0F;
             world.spawnParticle("hugeexplosion", x + i, y + 2.0D + j, z + k, 0.0D, 0.0D, 0.0D);
         }
         if (!world.isRemote) {
-            if (deathTicks > 150 && deathTicks % 5 == 0) mcc$experience(world, 1000);
-            if (deathTicks == 1) world.playBroadcastSound(1018, (int) x, (int) y, (int) z, 0);
+            if (mcc$local_deathTicks > 150 && mcc$local_deathTicks % 5 == 0) mcc$experience(world, 1000);
+            if (mcc$local_deathTicks == 1) world.playBroadcastSound(1018, (int) x, (int) y, (int) z, 0);
         }
         moveEntity(0.0D, 0.10000000149011612D, 0.0D);
         float yaw = mcc$get$rotationYaw(this) + 20.0F;
         mcc$set$rotationYaw(this, yaw);
         mcc$set$renderYawOffset(this, yaw);
-        if (deathTicks == 200 && !world.isRemote) {
+        if (mcc$local_deathTicks == 200 && !world.isRemote) {
             mcc$experience(world, 2000);
             createEnderPortal(MathHelper.floor_double(mcc$get$posX(this)), MathHelper.floor_double(mcc$get$posZ(this)));
             setDead();

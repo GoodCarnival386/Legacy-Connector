@@ -239,6 +239,7 @@ public final class EntityBridge1122 {
         if (modern instanceof LivingEntity l) return new LivingBaseView(l);
         if (modern instanceof net.minecraft.world.entity.projectile.AbstractArrow a) return new ArrowView(a);
         if (modern instanceof net.minecraft.world.entity.projectile.ThrowableProjectile t) return new ThrowableView(t);
+        if (modern instanceof net.minecraft.world.entity.projectile.AbstractHurtingProjectile f) return new FireballView(f);
         return new View(modern);
     }
 
@@ -512,6 +513,16 @@ public final class EntityBridge1122 {
         @Override
         protected legacyconnector.v1_12_2.net.minecraft.item.ItemStack getArrowStack() {
             return Stacks1122.fromModern(((net.minecraft.world.entity.projectile.AbstractArrow) mcc$entity).getPickupItemStackOrigin());
+        }
+    }
+
+    public static final class FireballView extends legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFireball {
+        FireballView(net.minecraft.world.entity.projectile.AbstractHurtingProjectile modern) {
+            super(modern);
+        }
+
+        @Override
+        protected void onImpact(legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult result) {
         }
     }
 

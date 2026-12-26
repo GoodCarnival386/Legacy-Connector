@@ -249,7 +249,8 @@ public final class EntityBridge {
             Entity typed = VanillaMobViews.create(living);
             return typed != null ? typed : new LivingView(living);
         }
-        return new View(modern);
+        Entity thing = org.kylebeep.legacyconnector.v1_7_10.entity.VanillaThings1710.create(modern);
+        return thing != null ? thing : new View(modern);
     }
 
     /** Registers an existing legacy object as the view of a freshly created modern entity. */

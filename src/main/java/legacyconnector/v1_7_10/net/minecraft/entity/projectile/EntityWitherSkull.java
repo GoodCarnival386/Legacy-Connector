@@ -35,10 +35,12 @@ public class EntityWitherSkull extends EntityFireball {
 
     /** Whether this is the blue skull (the wither's charged shot, which breaks any block and is stronger). */
     public boolean isInvulnerable() {
+        if (mcc$standsForGames() && mcc$entity instanceof net.minecraft.world.entity.projectile.WitherSkull skull) return skull.isDangerous();
         return dataWatcher.getWatchableObjectByte(10) == 1;
     }
 
     public void setInvulnerable(boolean invulnerable) {
+        if (mcc$standsForGames() && mcc$entity instanceof net.minecraft.world.entity.projectile.WitherSkull skull) skull.setDangerous(invulnerable);
         dataWatcher.updateObject(10, (byte) (invulnerable ? 1 : 0));
     }
 
@@ -73,9 +75,9 @@ public class EntityWitherSkull extends EntityFireball {
         World world = mcc$world();
         if (world.isRemote) return;
         if (position.entityHit != null) {
-            if (shootingEntity != null) {
-                if (position.entityHit.attackEntityFrom(DamageSource.causeMobDamage(shootingEntity), 8.0F) && !position.entityHit.isEntityAlive()) {
-                    shootingEntity.heal(5.0F);
+            if (mcc$get$shootingEntity(this) != null) {
+                if (position.entityHit.attackEntityFrom(DamageSource.causeMobDamage(mcc$get$shootingEntity(this)), 8.0F) && !position.entityHit.isEntityAlive()) {
+                    mcc$get$shootingEntity(this).heal(5.0F);
                 }
             } else {
                 position.entityHit.attackEntityFrom(DamageSource.magic, 5.0F);

@@ -449,6 +449,11 @@ public abstract class Entity implements ICommandSender {
                 && (h.mcc$legacy() == this || mcc$madeForHost && h.mcc$legacy() == null);
     }
 
+    /** Whether this object stands for an entity of the game (not for a mod's own one, nor for one that is in no world yet). */
+    protected final boolean mcc$standsForGames() {
+        return mcc$entity != null && !mcc$hosted();
+    }
+
     /** A host is making this object: it stores the object only when the constructor is done, which calls setSize, setTamed... before that. */
     private boolean mcc$madeForHost;
 
