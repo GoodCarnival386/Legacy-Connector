@@ -63,6 +63,7 @@ public final class ItemCallbacks1122 {
     final boolean dropped;
     final boolean enchantTable;
     final boolean bookEnchant;
+    final boolean enchantable;
     final boolean highlightTip;
     final boolean creatorModId;
     final boolean fontRenderer;
@@ -118,6 +119,7 @@ public final class ItemCallbacks1122 {
         dropped = o("onDroppedByPlayer", S, P);
         enchantTable = o("canApplyAtEnchantingTable", S, legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.class);
         bookEnchant = o("isBookEnchantable", S, S);
+        enchantable = o("isEnchantable", S);
         highlightTip = o("getHighlightTip", S, String.class);
         creatorModId = o("getCreatorModId", S);
         fontRenderer = o("getFontRenderer", S);
@@ -217,6 +219,16 @@ public final class ItemCallbacks1122 {
 
     /** The anvil repairs the item with what its getIsRepairable accepts (its tool or armor material's repair item, a mod's own rule). */
     /** Forge's Item.isBookEnchantable: the anvil asks the item whether the book may be applied. */
+    /** {@code Item.isEnchantable}, for items that override it: whether the enchanting table takes the stack (a wand that never wears); null when the item failed. */
+    Boolean enchantable(net.minecraft.world.item.ItemStack stack) {
+        try {
+            return legacy.isEnchantable(Stacks1122.fromModern(stack));
+        } catch (RuntimeException | LinkageError e) {
+            failure("isEnchantable", e);
+            return null;
+        }
+    }
+
     boolean bookEnchantable(net.minecraft.world.item.ItemStack stack, net.minecraft.world.item.ItemStack book) {
         try {
             return legacy.isBookEnchantable(Stacks1122.fromModern(stack), Stacks1122.fromModern(book));

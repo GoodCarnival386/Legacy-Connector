@@ -497,6 +497,12 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
     }
 
     @Override
+    public boolean isEnchantable(ItemStack stack) {
+        Boolean own = cb().enchantable ? cb().enchantable(stack) : null;
+        return own != null ? own : super.isEnchantable(stack);
+    }
+
+    @Override
     public void onCraftedBy(ItemStack stack, net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player) {
         super.onCraftedBy(stack, level, player);
         if (cb().created) cb().created(stack, level, player);
