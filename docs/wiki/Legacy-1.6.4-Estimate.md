@@ -175,3 +175,7 @@ Fixed generically: a mod class (notch-named too) that declares a hook and calls 
 Self test artefacts, not defects: ComputerCraft's GUI opening looks the world up in `world.playerEntities`, which a fake player is not in; Ancient Warfare, Sorcery and Raycraft items read per-player state that the fake player lacks; Geneses Bosses' MCreator block calls `Minecraft.getMinecraft()` in `onBlockAdded` (client class on a dedicated server); Power of the Elements' projectiles save by calling their own `writeEntityToNBT` (recursion in the mod's own reobfuscated bytecode).
 
 New regression suites with baselines: `old164a`-`old164d`, `old152a`-`old152c`, `old147a`, `old147b` (in addition to `openblocks164`, `redpower147`).
+
+## Jars built for Minecraft 1.6.1 and 1.6.2
+
+A 1.6.1 or 1.6.2 jar with obfuscated names is renamed to 1.6.4's letters before translation, the same way as 1.4.5 jars are (see the 1.4.7 page: table joined by SRG id at build time, taken only when it resolves references the 1.6.4 names do not and loses none).

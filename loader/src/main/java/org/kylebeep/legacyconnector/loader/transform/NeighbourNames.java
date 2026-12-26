@@ -27,7 +27,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Jars built for the Minecraft release next to a supported one (1.4.5 is read as 1.4.7, 1.5.1 as 1.5.2): the API is the same, the obfuscation is not, so a part of the
+ * Jars built for the Minecraft release next to a supported one (1.4.5 is read as 1.4.7, 1.5.1 as 1.5.2, 1.6.1 and 1.6.2 as 1.6.4): the API is the same, the obfuscation is not, so a part of the
  * letters means other members. Such a jar is renamed from its own obfuscation to the supported release's ({@link NeighbourMappings}) and is an ordinary jar of that release
  * from there on. {@link #pick} takes a neighbour only when it explains the jar strictly better: it resolves references the supported release's names do not and loses none
  * that those resolve.
@@ -35,7 +35,7 @@ import java.util.zip.ZipFile;
  */
 public final class NeighbourNames {
     /** Supported release to the neighbours with a table. */
-    private static final Map<String, List<String>> NEIGHBOURS = Map.of("1.4.7", List.of("1.4.5"), "1.5.2", List.of("1.5.1"));
+    private static final Map<String, List<String>> NEIGHBOURS = Map.of("1.4.7", List.of("1.4.5"), "1.5.2", List.of("1.5.1"), "1.6.4", List.of("1.6.2", "1.6.1"));
     private static final Map<String, NeighbourNames> TABLES = new HashMap<>();
 
     private final String id;
@@ -46,7 +46,7 @@ public final class NeighbourNames {
     private NeighbourNames(String id, String baseId) {
         this.id = id;
         this.base = NotchNames.get(baseId);
-        this.version = baseId.equals("1.4.7") ? LegacyVersion.V1_4_7 : LegacyVersion.V1_5_2;
+        this.version = java.util.Arrays.stream(LegacyVersion.values()).filter(v -> v.id().equals(baseId)).findFirst().orElseThrow();
     }
 
     /** The table of a neighbour, or null when this build carries none. */

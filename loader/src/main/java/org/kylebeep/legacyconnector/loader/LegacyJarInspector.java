@@ -404,7 +404,7 @@ public final class LegacyJarInspector {
             if (annotated && (jar.version == LegacyVersion.V1_4_7 || jar.version == LegacyVersion.V1_5_2 || jar.version == LegacyVersion.V1_6_4)) {
                 addModLoaderMods(jar, modLoaderMods, infoById);
             }
-            if (jar.version == LegacyVersion.V1_4_7 || jar.version == LegacyVersion.V1_5_2) {
+            if (jar.version == LegacyVersion.V1_4_7 || jar.version == LegacyVersion.V1_5_2 || jar.version == LegacyVersion.V1_6_4) {
                 jar.neighbour = org.kylebeep.legacyconnector.loader.transform.NeighbourNames.pick(zip, jar.version.id());
                 if (jar.neighbour != null) jar.versionEvidence = "Minecraft " + jar.neighbour + " names (read as " + jar.version.id() + " after a name rewrite; " + jar.versionEvidence + ")";
             }
