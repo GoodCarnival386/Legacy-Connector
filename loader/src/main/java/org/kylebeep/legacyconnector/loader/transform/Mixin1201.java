@@ -3436,6 +3436,11 @@ final class Mixin1201 {
                 notes.add("Mixin " + node.name + ": shadow field " + shadowName + " (" + was + ") reads 1.21.1's " + r[0] + "." + r[3]);
                 continue;
             }
+            Set<MethodNode> u = users.getOrDefault(f.name + ":" + f.desc, Set.of());
+            if (keepConstructorOnlyShadow(f, u, node.name)) {
+                notes.add("Mixin " + node.name + ": shadow field " + f.name + " (" + target + " no longer has it as declared) was only set by the mixin's field initializers; it is the mixin's own field now, which the game does not read");
+                continue;
+            }
             if (rerouteShadowedField(node, f, target, t)) {
                 goneFields.add(f);
                 notes.add("Mixin " + node.name + ": shadow field " + f.name + " (retyped in 1.21.1) goes through the migration helpers");
@@ -3443,11 +3448,6 @@ final class Mixin1201 {
             }
             if (shadowOfReplacedClass(node, f, target, h)) {
                 notes.add("Mixin " + node.name + ": shadow field " + shadowName + " (" + was + ") is read as 1.21.1's " + Type.getType(f.desc).getClassName());
-                continue;
-            }
-            Set<MethodNode> u = users.getOrDefault(f.name + ":" + f.desc, Set.of());
-            if (keepConstructorOnlyShadow(f, u, node.name)) {
-                notes.add("Mixin " + node.name + ": shadow field " + f.name + " (" + target + " no longer has it) was only set by the mixin's field initializers; it is the mixin's own field now, which the game does not read");
                 continue;
             }
             // the field has a stand-in helper (AreaEffectCloud.effects): reads go to it, the shadow goes
