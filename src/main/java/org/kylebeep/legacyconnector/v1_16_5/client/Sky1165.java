@@ -72,6 +72,18 @@ public final class Sky1165 {
         return handler instanceof Older || writtenFor.startsWith("1.16");
     }
 
+    /** Handlers set on effects that several levels share (the game's own, from one level's dimension): the level each belongs to. */
+    private static final Map<Object, java.lang.ref.WeakReference<net.minecraft.world.level.Level>> ONLY_IN = Collections.synchronizedMap(new WeakHashMap<>());
+
+    public static void onlyIn(Object handler, net.minecraft.world.level.Level level) {
+        if (handler != null) ONLY_IN.put(handler, new java.lang.ref.WeakReference<>(level));
+    }
+
+    public static boolean drawsIn(Object handler, net.minecraft.world.level.Level level) {
+        var only = ONLY_IN.get(handler);
+        return only == null || only.get() == level;
+    }
+
     /** A handler the layer wraps around one of a 1.13 to 1.15 mod. */
     public interface Older {}
 

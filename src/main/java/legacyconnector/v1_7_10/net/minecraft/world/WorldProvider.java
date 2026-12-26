@@ -9,6 +9,8 @@ import net.minecraft.world.level.Level;
  * dimensions yet, but the classes load and their logic can be called.
  */
 public class WorldProvider {
+    /** A mod set a sky, cloud or weather renderer on some provider: the level renderer asks the game's own dimensions as well (LevelRendererProviderHandlersMixin). */
+    public static volatile boolean mcc$anyRenderer;
     public int dimensionId;
     public boolean hasNoSky;
     public boolean isHellWorld;
@@ -205,6 +207,7 @@ public class WorldProvider {
 
     public void setSkyRenderer(legacyconnector.v1_7_10.net.minecraftforge.client.IRenderHandler renderer) {
         this.mcc$skyRenderer = renderer;
+        if (renderer != null) mcc$anyRenderer = true;
     }
 
     public legacyconnector.v1_7_10.net.minecraftforge.client.IRenderHandler getCloudRenderer() {
@@ -213,6 +216,7 @@ public class WorldProvider {
 
     public void setCloudRenderer(legacyconnector.v1_7_10.net.minecraftforge.client.IRenderHandler renderer) {
         this.mcc$cloudRenderer = renderer;
+        if (renderer != null) mcc$anyRenderer = true;
     }
 
     public legacyconnector.v1_7_10.net.minecraftforge.client.IRenderHandler getWeatherRenderer() {
@@ -221,6 +225,7 @@ public class WorldProvider {
 
     public void setWeatherRenderer(legacyconnector.v1_7_10.net.minecraftforge.client.IRenderHandler renderer) {
         this.mcc$weatherRenderer = renderer;
+        if (renderer != null) mcc$anyRenderer = true;
     }
 
     /** The time of day as a 0..1 angle (vanilla's curve: the sun lingers near the horizon). */

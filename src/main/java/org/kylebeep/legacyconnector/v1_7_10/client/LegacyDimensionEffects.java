@@ -44,6 +44,44 @@ public final class LegacyDimensionEffects extends DimensionSpecialEffects {
         }
     }
 
+    /** The provider of a level that has the game's own effects, once a mod gave any provider a renderer; null otherwise. Mods' dimensions have these effects, which ask their provider. */
+    private static WorldProvider hosted(ClientLevel level) {
+        if (!WorldProvider.mcc$anyRenderer || level == null || level.effects() instanceof LegacyDimensionEffects || level.effects() instanceof org.kylebeep.legacyconnector.v1_12_2.client.LegacyDimensionEffects1122) return null;
+        try {
+            return World.mcc$get$provider(World.mcc$wrap(level));
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
+    private static IRenderHandler usable(WorldProvider p, String what, IRenderHandler handler) {
+        return handler == null || handler == drawing || FAILED.contains(p.getClass().getName() + ":" + what) ? null : handler;
+    }
+
+    /** The sky renderer a mod gave the Overworld, Nether or End, drawn instead of the game's sky; false when there is none. */
+    public static boolean hostedSky(ClientLevel level, float partialTick, Matrix4f modelView, Runnable setupFog) {
+        WorldProvider p = hosted(level);
+        IRenderHandler handler = p == null ? null : usable(p, "sky", p.getSkyRenderer());
+        if (handler == null) return false;
+        setupFog.run();
+        return draw(p, "sky", handler, level, partialTick, modelView, RenderContext.KIND_SKY);
+    }
+
+    public static boolean hostedClouds(ClientLevel level, float partialTick, Matrix4f modelView) {
+        WorldProvider p = hosted(level);
+        IRenderHandler handler = p == null ? null : usable(p, "clouds", p.getCloudRenderer());
+        return handler != null && draw(p, "clouds", handler, level, partialTick, modelView, RenderContext.KIND_WORLD);
+    }
+
+    public static boolean hostedWeather(ClientLevel level, float partialTick) {
+        WorldProvider p = hosted(level);
+        IRenderHandler handler = p == null ? null : usable(p, "weather", p.getWeatherRenderer());
+        return handler != null && draw(p, "weather", handler, level, partialTick, new Matrix4f(), RenderContext.KIND_WORLD);
+    }
+
+    /** The renderer that draws now: one that asks for the game's sky ({@code RenderGlobal.renderSky}) while it is still set gets that, not itself. */
+    private static IRenderHandler drawing;
+
     private static boolean overrides(WorldProvider p, String name, Class<?>... params) {
         try {
             return LegacyBlockAdapter.overrides(p, name, params);
@@ -192,7 +230,7 @@ public final class LegacyDimensionEffects extends DimensionSpecialEffects {
             LOG.info("Sky of dimension {} ({}): legacy sky renderer {}, cloud renderer {}, hasNoSky {}", org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.label(p.dimensionId), p.getClass().getName(),
                     handler == null ? "none (the vanilla sky is drawn)" : handler.getClass().getName(), p.getCloudRenderer() == null ? "none" : "set", p.hasNoSky);
         }
-        if (handler == null) return false;
+        if (handler == null || handler == drawing) return false;
         setupFog.run();
         return draw(p, "sky", handler, level, partialTick, modelView, RenderContext.KIND_SKY);
     }
@@ -222,6 +260,8 @@ public final class LegacyDimensionEffects extends DimensionSpecialEffects {
         pose.last().pose().set(handlerMatrix(what, modelView));
         var buffers = mc.renderBuffers().bufferSource();
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, kind);
+        IRenderHandler outer = drawing;
+        drawing = handler;
         try {
             handler.render(partialTick, (WorldClient) World.mcc$wrap(level), legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
             return true;
@@ -229,6 +269,7 @@ public final class LegacyDimensionEffects extends DimensionSpecialEffects {
             fail(p, what, e);
             return false;
         } finally {
+            drawing = outer;
             RenderContext.end();
             buffers.endBatch();
         }
