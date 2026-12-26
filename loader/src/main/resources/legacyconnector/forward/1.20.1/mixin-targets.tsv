@@ -241,6 +241,8 @@ E	net/minecraft/world/item/WrittenBookItem	useOn	(Lnet/minecraft/world/item/cont
 # Forge 1.20.1's Sheep.onSheared(player, stack, level, pos, fortune) with its body; 1.21.1's four-argument one asks it only when a translated mixin hooks it, else runs 1.21.1's shear (SheepShearedLegacy1201Mixin, LegacyHookTargets)
 E	net/minecraft/world/entity/animal/Sheep	onSheared	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Ljava/util/List;	public
 E	net/minecraft/world/entity/animal/Sheep	onSheared	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/List;	public
+# the shears' own call of it (ShearsItem.interactLivingEntity) lost Forge's fortune argument: a hook beside the call follows it
+A	net/neoforged/neoforge/common/IShearable	onSheared	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Ljava/util/List;	onSheared	(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Ljava/util/List;
 # AbstractMinecart.destroy(source) (MinecartDestroyLegacy1201Mixin), SmallFireball.isPickable (SmallFireballPickableLegacy1201Mixin)
 E	net/minecraft/world/entity/vehicle/AbstractMinecart	destroy	(Lnet/minecraft/world/damagesource/DamageSource;)V	public
 E	net/minecraft/world/entity/projectile/SmallFireball	isPickable	()Z	public
@@ -492,6 +494,7 @@ M	net/minecraft/world/item/enchantment/EnchantmentHelper	getEnchantments	(Lnet/m
 # With the method's own name and descriptor, it moves an @Inject's point inside that method (a FIELD target becomes the INVOKE named), and a handler capturing
 # locals may then follow the method's new parameters: the row says the locals at the new point are the old ones.
 # Optional columns: the new point's ordinal ("-": none), the new method's locals at that point (a descriptor) and, per local the handler captured, its index there.
+# (@params in place of the locals' descriptor: each captured local comes from the new method's parameters, in M rows' argmap tokens, as for a point HEAD)
 # Column 14 argsOnly=T:Helper.method[;...]: a moved handler's @Local(argsOnly = true) of type T names a parameter the new method does not have; the helper
 #   (no arguments) gives its value there (the handler is re-signed without it: InjectionRepair.supplyArgsOnly).
 #   callbackOnly there: an @Inject handler that takes its callback alone follows the row into a method with other parameters (same return type).
@@ -904,6 +907,9 @@ S	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	renderSlot	
 # CrossbowItem.shootProjectile: up to 1.18.2 a mod hooked the arrow right after getArrow built it (locals: the firework flag, the projectile); 1.21.1
 # builds the projectile before and hands it to shootProjectile: the hook runs at its head, for arrows only, with the flag and the projectile from the parameters
 S	net/minecraft/world/item/CrossbowItem	shootProjectile	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;FZFFF)V	shootProjectile	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;FZFFF)V	Lnet/minecraft/world/item/CrossbowItem;getArrow(	HEAD		ProjectileTargetCompat.arrow@1	ProjectileTargetCompat.firework@1,1
+# it also put the projectile into the world, aimed, before the sound; 1.21.1's caller does (ProjectileWeaponItem.shoot), after this method: the hook runs
+# before the sound, with the same two locals from the parameters
+S	net/minecraft/world/item/CrossbowItem	shootProjectile	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;FZFFF)V	shootProjectile	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;FZFFF)V	Lnet/minecraft/world/level/Level;addFreshEntity(	Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/player/Player;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V	-	@params	ProjectileTargetCompat.firework@1,1
 # DebugScreenOverlay.render: 1.19.2 drew the text and then the charts in render itself; 1.20+ draws them in a lambda of render (lambda$render$2 in this
 # host): a hook before the left text moves to the start of the text there (collectGameInformationText), one at the chart option read to the read of the
 # overlay's own chart flag, so a handler that cancels there skips the vanilla charts as before

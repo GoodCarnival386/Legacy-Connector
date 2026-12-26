@@ -1442,12 +1442,7 @@ public final class InjectionRepair {
                     }
                 }
                 setString(at, "value", "HEAD");
-                for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) {
-                    if (!"locals".equals(a.values.get(i))) continue;
-                    a.values.remove(i + 1);
-                    a.values.remove(i);
-                    break;
-                }
+                dropLocals(a);
                 TargetRemap.captureAt(a, s);
                 counts.notes.add("Mixin " + id + ": @Inject into " + sel + " at " + target + " moved to the head of " + s.newName()
                         + " (1.21.1 hands the method what the old one built there; the captured locals come from its parameters)");
@@ -1485,6 +1480,7 @@ public final class InjectionRepair {
             if (points.length > 1) addPoints(a, at, points);
             MOVED_POINT.put(a, points[0]);
             TargetRemap.captureAt(a, s);
+            if (s.fromParams() != null && !s.fromParams().isEmpty()) dropLocals(a); // the wrapper makes them from the parameters
             boolean toCall = "FIELD".equals(string(at, "value")) && s.atNew().contains("(");
             if (toCall) {
                 // the row says the method holds the same locals at the call as it did at the field (a locals-capturing handler may follow a reshape)
@@ -1502,6 +1498,16 @@ public final class InjectionRepair {
             return true;
         }
         return false;
+    }
+
+    /** The injector captures no locals of its target any more. */
+    private static void dropLocals(AnnotationNode a) {
+        for (int i = 0; a.values != null && i + 1 < a.values.size(); i += 2) {
+            if (!"locals".equals(a.values.get(i))) continue;
+            a.values.remove(i + 1);
+            a.values.remove(i);
+            return;
+        }
     }
 
     /**

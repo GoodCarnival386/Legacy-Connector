@@ -519,6 +519,23 @@ class Mixin1201MovedTargetsTest implements Opcodes {
                 () -> "" + st.repair.notes);
     }
 
+    /** The shears' call of IShearable.onSheared has no fortune argument in 1.21.1: a hook before or after the call stays at it. */
+    @Test
+    void hooksAtTheShearsCallFollowTheShorterSignature() {
+        String stack = "Lnet/minecraft/world/item/ItemStack;", player = "Lnet/minecraft/world/entity/player/Player;";
+        String shear = "Lnet/neoforged/neoforge/common/IShearable;onSheared(" + player + stack + "Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;";
+        for (String place : new String[] {"INVOKE", "INVOKE_ASSIGN"}) {
+            ClassNode n = mixin("m/ShearsMixin", "net/minecraft/world/item/ShearsItem");
+            MethodNode h = handler(n, 0, "sheared", "(" + stack + player + "Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;" + CIR + ")V", INJECT,
+                    "interactLivingEntity", "cancellable", true);
+            AnnotationNode at = at(h, shear + "I)Ljava/util/List;");
+            at.values.set(1, place);
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped + st.repair.atDropped, () -> "" + st.repair.notes);
+            assertEquals(shear + ")Ljava/util/List;", at.values.get(3), () -> "" + st.repair.notes);
+        }
+    }
+
     /** Mixin drops the whitespace of a selector and of a call's name before reading them ("eat (L...;)V"): so do the tables and the refmap. */
     @Test
     void spacesInASelectorAreNotPartOfTheName() {
