@@ -45,6 +45,14 @@ class LegacySwimTest {
         assertTrue(Files.readString(Path.of("src/main/java/org/kylebeep/legacyconnector/core/LegacySwim.java")).contains("wet(mob.yo,"), "the height before the move");
     }
 
+    @Test
+    void theSwimmingTaskAsksTheOldQuestionToo() throws Exception {
+        for (String shim : new String[] {"v1_7_10", "v1_12_2"}) {
+            String source = Files.readString(Path.of("src/main/java/legacyconnector", shim, "net/minecraft/entity/ai/EntityAISwimming.java"));
+            assertTrue(source.contains("LegacyFloatGoal::new"), shim);
+        }
+    }
+
     /** Seen on the original 1.12.2 server (original-mobs-forge1122): a soldier in water eight blocks deep floats at 7.19 on average, not at 7.43. */
     @Test
     void aFloatingMobKeepsFourTenthsOfItsBoxInTheWater() {
