@@ -97,6 +97,11 @@ public final class ForgeSpriteLoaders1201 {
         };
     }
 
+    /** Whether a mod's sprite loader made the sprite, or still has to: it knows the sprite by these contents and their size. */
+    public static boolean hasLoader(SpriteContents contents) {
+        return MADE.containsKey(contents) || SPRITES_1192.containsKey(contents) || LOADERS_1165.containsKey(contents) || LATE.containsKey(contents);
+    }
+
     /**
      * Done once the mods' client setup ran (the mixin on NeoForge's {@code ClientModLoader}). Forge 36 mods register their sprite loaders there; 1.16
      * loaded every model before it stitched an atlas, so their textures found them, while 1.21.1 stitches beside the setup.
