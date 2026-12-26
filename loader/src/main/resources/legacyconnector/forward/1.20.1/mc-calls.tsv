@@ -3158,10 +3158,10 @@ net/minecraft/world/level/gameevent/PositionSourceType	toNetwork	(Lnet/minecraft
 net/minecraft/world/level/gameevent/PositionSourceType	fromNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/level/gameevent/PositionSource;	LateGaps1201	positionSourceFromNetwork
 # LivingEntity.playEquipSound(ItemStack), gone with 1.19.4 (the sound is a Holder of the item's Equipable since)
 net/minecraft/world/entity/LivingEntity	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound
-net/minecraft/world/entity/player/Player	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound
-net/minecraft/server/level/ServerPlayer	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound
-net/minecraft/world/entity/Mob	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound
-net/minecraft/world/entity/TamableAnimal	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound
+net/minecraft/world/entity/player/Player	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/server/level/ServerPlayer	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/entity/Mob	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/entity/TamableAnimal	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V
 # Scoreboard display slots by number: the DisplaySlot enum since 1.20.2
 net/minecraft/world/scores/Scoreboard	getDisplaySlotName	(I)Ljava/lang/String;	RemovedCalls1201	displaySlotName
 net/minecraft/world/scores/Scoreboard	getDisplaySlotByName	(Ljava/lang/String;)I	RemovedCalls1201	displaySlotByName
