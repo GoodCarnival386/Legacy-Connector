@@ -1837,6 +1837,13 @@ public final class RenderContext {
         st().forcedLight = packed;
     }
 
+    /** The lightmap coordinates of the next vertex of an array draw (0 to 240 each); they last until the draw ends. */
+    public static void arrayLight(float block, float sky) {
+        State s = st();
+        if (!s.lightmap) return; // the unit's texture is off: drawn fully lit
+        s.immediate.light(Math.max(0, Math.min(240, (int) block)) | Math.max(0, Math.min(240, (int) sky)) << 16);
+    }
+
     public static int vertexLight() {
         return vertexLight(st());
     }
@@ -2596,6 +2603,7 @@ public final class RenderContext {
         s.oldLights = null;
         s.forcedLight = -1;
         s.activeUnit = 0;
+        ClientArrays.clientUnit(0x84C0); // 1.7.10's Tessellator selected the default unit after every lit draw
         s.lightmap = true;
         // 1.7.10's renderer had GL_FOG on for world drawing and set its own fog again before the next pass
         s.fog = true;

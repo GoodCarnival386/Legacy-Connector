@@ -391,6 +391,8 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   list that switches it on is not baked. Lines drawn while no camera is known (captured blocks) stay whole.
 - *Queries*: `glGet*` and `glIsEnabled` answer the state legacy code set: the alpha function and reference, fog, shade model, matrix mode, and inside a
   legacy frame blend and depth state, which the render types change in the real context. What a renderer reads and writes back is what was there.
+- *Texture units of client arrays*: `glClientActiveTexture` and `OpenGlHelper.setClientActiveTexture` choose what `glTexCoordPointer` and
+  `GL_TEXTURE_COORD_ARRAY` mean: the texture's coordinates, or the lightmap's, which each vertex is then lit with. Arrays of other units are ignored.
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
 - *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type, for raw geometry and for model boxes
   (`ModelRenderer`); lines and points are never culled. A hosted screen starts with culling on, as 1.7.10's `renderWorld` left it; a world render

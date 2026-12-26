@@ -1393,6 +1393,12 @@ public class GL11 extends GL11Guard {
         }
 
         @Override
+        public void light(float block, float sky) {
+            if (DisplayLists.recording() && DisplayLists.record(() -> RenderContext.arrayLight(block, sky))) return;
+            RenderContext.arrayLight(block, sky);
+        }
+
+        @Override
         public void vertex(float x, float y, float z) {
             glVertex3f(x, y, z);
         }
