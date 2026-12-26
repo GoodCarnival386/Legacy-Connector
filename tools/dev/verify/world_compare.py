@@ -2,7 +2,7 @@
 """Compares two fresh worlds of one seed: what tools/dev/server-scripts/scenarios/world-fingerprint.js wrote in each launch of a suite with
 `# fresh-world: yes`, and the order the chunks of 1.12.2 dimensions were populated in (LC_POPULATE_AUDIT=1).
 
-  world_compare.py <fingerprint folder> [<game log of launch 1> <game log of launch 2> ...]      after a run: run-verify/<suite>/fingerprint and
+  world_compare.py [--require-villages] <fingerprint folder> [<game log of launch 1> <game log of launch 2> ...]  after a run: run-verify/<suite>/fingerprint and
                                                                                          build/devtools/verify-<suite>-gradle.log, -gradle-launch2.log
 
   world_compare.py record <fingerprint folder> | <metrics.json of a job>      after a run of owed-samegen-control: writes world-control.json next to this file
@@ -12,7 +12,8 @@ is decorated first depends on its worker threads. world-control.json holds what 
 goes beyond that is listed.
 
 A difference is reported and is no failure: the order chunks are populated in may differ between runs, and with it what a generator that reaches into its
-neighbours leaves (docs/wiki/World-Generation.md, "Same seed, same place?"). Exit 1 only when a launch wrote no complete file or not the same area.
+neighbours leaves (docs/wiki/World-Generation.md, "Same seed, same place?"). The fixed-seed village suite additionally requires identical village pieces
+and rejects a run with no legacy building.
 """
 import json
 import os
@@ -43,13 +44,13 @@ def load(path):
     return areas, blocks, starts, complete
 
 
-def pieces(path):
+def pieces(path, villages_only=False):
     """{dimension: {"building at box"}} of a world written with LC_FINGERPRINT_VILLAGE=1."""
     out = {}
     with open(path, encoding="utf-8") as f:
         for line in f:
             p = line.rstrip("\n").split("\t")
-            if p[0] == "piece" and len(p) == 6:
+            if p[0] == "piece" and len(p) == 6 and (not villages_only or p[3].startswith("minecraft:village_")):
                 out.setdefault(p[1], set()).add("%s at %s" % (p[4], p[5]))
     return out
 
@@ -135,7 +136,7 @@ def compare_blocks(dim, one, two, head, known=None):
     return out
 
 
-def compare(folder, launches, logs=(), without_mods=None):
+def compare(folder, launches, logs=(), without_mods=None, require_villages=False):
     """(problems, lines): each launch after the first against the first; without_mods: control()."""
     problems, lines, worlds = [], [], []
     for n in range(1, launches + 1):
@@ -146,6 +147,13 @@ def compare(folder, launches, logs=(), without_mods=None):
         worlds.append(world)
     if problems:
         return problems, lines
+    village_pieces = [pieces(os.path.join(folder, "%d.txt" % n), villages_only=True).get("minecraft:overworld", set())
+                      for n in range(1, launches + 1)] if require_villages else []
+    for n, buildings in enumerate(village_pieces, 1):
+        if not any(piece.startswith("LegacyVillage1122[") for piece in buildings):
+            problems.append("launch %d: no legacy 1.12.2 village building in the overworld fingerprint" % n)
+        if n > 1 and buildings != village_pieces[0]:
+            problems.append("launch %d: village buildings and streets differ from launch 1: %s" % (n, some(sorted(buildings ^ village_pieces[0]))))
     first = worlds[0]
     for n, world in enumerate(worlds[1:], 2):
         if world[0] != first[0]:
@@ -173,6 +181,9 @@ def compare(folder, launches, logs=(), without_mods=None):
 
 
 def main(argv):
+    require_villages = argv[1:2] == ["--require-villages"]
+    if require_villages:
+        argv = argv[:1] + argv[2:]
     if len(argv) < 2:
         sys.stderr.write(__doc__)
         return 2
@@ -184,7 +195,7 @@ def main(argv):
     for path in argv[2:]:
         with open(path, encoding="utf-8", errors="replace") as f:
             logs.append(f.read())
-    problems, lines = compare(argv[1], max(2, len(logs)), logs, control())
+    problems, lines = compare(argv[1], max(2, len(logs)), logs, control(), require_villages=require_villages)
     print("\n".join(["PROBLEM: " + p for p in problems] + lines))
     return 1 if problems else 0
 
