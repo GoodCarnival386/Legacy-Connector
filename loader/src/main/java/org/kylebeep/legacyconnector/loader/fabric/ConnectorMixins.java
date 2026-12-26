@@ -123,7 +123,7 @@ final class ConnectorMixins {
                 }
                 boolean noLocal = !ownPoint && a.desc.equals(VARIABLE) && localGone(a, Type.getArgumentTypes(m.desc), targets, game);
                 boolean stops = noLocal || fit == Fit.MOVED && (adapterStops(a, targets, game) || sugar(m, a)) || constantGone(a, targets, game)
-                        || !ownPoint && constantOfGoneMethod(a, targets, game);
+                        || !ownPoint && constantOfGoneMethod(a, targets, game) || fit == Fit.MOVED && adapterMixesUp(m, a);
                 // the adapter follows the call into a static method of NeoForge's class (a lambda), where Mixin takes no instance handler: the whole mixin
                 // fails, and MixinExtras then leaves every handler with captured locals in that class half made (a VerifyError)
                 if (fit == Fit.MOVED && !stops && (m.access & Opcodes.ACC_STATIC) == 0 && onlyStaticPlaces(a, targets, game)) {
@@ -424,6 +424,21 @@ final class ConnectorMixins {
 
     private static boolean has(MethodNode m, String desc) {
         return m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> a.desc.equals(desc));
+    }
+
+    /**
+     * NeoForge asks the block ({@code BlockState.canHarvestBlock}) where {@code destroyBlock} asked the player ({@code Player.hasCorrectToolForDrops}).
+     * Connector's adapter rewrites a wrap of that call to the block's, but a body that reads the player gets the block state in its place: the game's
+     * class then does not verify ({@code ServerPlayerGameMode}, porting_lib's harvest check), and every block a player breaks ends the game.
+     */
+    private static boolean adapterMixesUp(MethodNode handler, AnnotationNode a) {
+        if (!a.desc.endsWith("/WrapOperation;") && !a.desc.endsWith("/Redirect;")) return false;
+        boolean call = list(value(a, "at")).stream().anyMatch(o -> o instanceof AnnotationNode at
+                && String.valueOf(value(at, "target")).contains(";hasCorrectToolForDrops("));
+        if (!call || list(value(a, "method")).stream().noneMatch(s -> String.valueOf(s).contains("destroyBlock"))) return false;
+        int player = (handler.access & Opcodes.ACC_STATIC) == 0 ? 1 : 0;
+        for (AbstractInsnNode in : handler.instructions) if (in instanceof VarInsnNode v && v.var == player) return true;
+        return false;
     }
 
     private static final Pattern ANONYMOUS_GAME_CLASS = Pattern.compile("^(net|com)/(minecraft|mojang)/.+\\$\\d+$");
