@@ -35,6 +35,8 @@ wait 100
 expect ^ALIVE illageandspillage:twittollager :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var i=p.serverLevel().getAllEntities().iterator();while(i.hasNext()){var e=i.next();if(''+BR.ENTITY_TYPE.getKey(e.getType())=='illageandspillage:twittollager')return 'ALIVE illageandspillage:twittollager '+e.getHealth()+' '+e.tickCount;}return 'GONE';}catch(e){return 'ERR '+e;}}})).get()
 wait 10
 shot twittollager
+expect ^RAIDERS .*twittollager.*VALUES [1-9][0-9] :: (function(){try{var R=Java.type('net.minecraft.world.entity.raid.Raid$RaiderType'),v=R.values(),n=[];for(var i=0;i<v.length;i++)n.push(v[i].name());var f=R.class.getDeclaredField('VALUES');f.setAccessible(true);return 'RAIDERS '+n.join(',')+' VALUES '+Java.type('java.lang.reflect.Array').getLength(f.get(null));}catch(e){return 'ERR '+e;}})()
+logabsent RaiderType.create\(.*was not declared
 logabsent An exception was thrown in the code of legacy 1.20.1 mod
 logabsent NoSuchFieldError
 logabsent NoSuchMethodError
