@@ -177,14 +177,16 @@ def main():
         out = args[args.index("--out") + 1]
     reviewed = {}
     if os.path.exists(REVIEWED):
-        for ln in open(REVIEWED, encoding="utf-8"):
-            p = ln.rstrip("\n").split("\t")
-            if len(p) >= 4 and not ln.startswith("#"):
-                reviewed[(p[0], p[1])] = (p[2], p[3])
+        with open(REVIEWED, encoding="utf-8") as f:
+            for ln in f:
+                p = ln.rstrip("\n").split("\t")
+                if len(p) >= 4 and not ln.startswith("#"):
+                    reviewed[(p[0], p[1])] = (p[2], p[3])
     texts = {}
     for p in java_files():
         try:
-            texts[p] = open(p, encoding="utf-8", errors="replace").read()
+            with open(p, encoding="utf-8", errors="replace") as f:
+                texts[p] = f.read()
         except OSError:
             pass
     # clearing patterns per field name, searched in every file (static fields are mostly referenced by simple name in the owner)
