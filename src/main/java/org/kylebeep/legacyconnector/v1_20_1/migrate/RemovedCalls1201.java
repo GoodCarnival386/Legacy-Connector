@@ -1,5 +1,8 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.item.Equipable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -783,5 +786,41 @@ public final class RemovedCalls1201 {
     /** 1.20.1's {@code FireworkRocketItem.Shape.getName()}: the shape's name ({@code "small_ball"}, ...), 1.21.1's {@code getSerializedName()}. */
     public static String fireworkShapeName(net.minecraft.world.item.component.FireworkExplosion.Shape shape) {
         return shape.getSerializedName();
+    }
+
+    /** {@code LivingEntity.playEquipSound(ItemStack)}: the sound and game event of putting the item on. */
+    public static void playEquipSound(LivingEntity entity, ItemStack stack) {
+        Equipable equipable = stack.isEmpty() ? null : Equipable.get(stack);
+        if (equipable == null || entity.isSpectator()) return;
+        entity.gameEvent(GameEvent.EQUIP);
+        entity.playSound(equipable.getEquipSound().value(), 1.0F, 1.0F);
+    }
+
+    /** {@code Scoreboard.getDisplaySlotName(int)}: "list", "sidebar", "belowName", "sidebar.team.red", or null. */
+    public static String displaySlotName(int slot) {
+        DisplaySlot s = slot < 0 || slot >= DisplaySlot.values().length ? null : DisplaySlot.BY_ID.apply(slot);
+        if (s == null) return null;
+        return s == DisplaySlot.BELOW_NAME ? "belowName" : s.getSerializedName();
+    }
+
+    /** {@code Scoreboard.getDisplaySlotByName(String)}: the slot's number, or -1. */
+    public static int displaySlotByName(String name) {
+        for (int i = 0; i < DisplaySlot.values().length; i++) {
+            String n = displaySlotName(i);
+            if (n != null && n.equalsIgnoreCase(name)) return i;
+        }
+        return -1;
+    }
+
+    public static void setDisplayObjective(Scoreboard board, int slot, Objective objective) {
+        DisplaySlot s = displaySlotName(slot) == null ? null : DisplaySlot.BY_ID.apply(slot);
+        if (s != null) board.setDisplayObjective(s, objective);
+    }
+
+    /** {@code FlowingFluid.canConvertToSource()} asked without a level: what the fluid answers in the overworld. */
+    public static boolean canConvertToSource(FlowingFluid fluid) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null || server.overworld() == null) return fluid.isSame(net.minecraft.world.level.material.Fluids.WATER);
+        return fluid.canConvertToSource(fluid.getSource().defaultFluidState(), server.overworld(), net.minecraft.core.BlockPos.ZERO);
     }
 }
