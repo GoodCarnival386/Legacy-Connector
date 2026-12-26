@@ -49,7 +49,7 @@ all	webs	setInWeb 16/3	bytecode	x, z * 0.25, y * 0.05	the same; setInWeb() of th
 all	reach of the push	collideWithNearbyEntities 18/1	bytecode	the box widened by 0.2 up to 1.8.9, not after	the box itself	modern rule kept on purpose: no mob depends on it
 all	flowing water	isPushedByWater 3/1 + handleWaterMovement 12/6	bytecode	0.014 along the flow	the same (at least 0.0045 for a resting mob)	same
 1.8.9-1.12.2	persistence	enablePersistence 0/17	bytecode	persistenceRequired, or a name	the same flag	same
-1.4.7-1.8.9	turning while walking	setAIMoveSpeed 2/15	bytecode	30 degrees a tick (from 1.9 90)	90	differs, fixed: LegacyMobRules.walkingTurn
+b1.7.3-1.8.9	turning while walking	setAIMoveSpeed 2/15	bytecode	30 degrees a tick (from 1.9 90)	90	differs, fixed: LegacyMobRules.walkingTurn
 all	breathing in	setAir 1/10 + canBreatheUnderwater 14/2	bytecode	setAir(300) as soon as the head is out	4 a tick	differs, fixed: increaseAirSupply of the hosts
 all	the void	outOfWorld 0/14 + kill 4/8	bytecode	4 damage below y -64	4 damage 64 below the bottom of the world	same
 1.8.9-1.12.2	turning the head	getVerticalFaceSpeed 7/7 + getHorizontalFaceSpeed 3/3	bytecode	40 up and down, 10 sideways	the same; the sideways speed of the mod counts in EntityAIWatchClosest, not when it looks around idly	Open: the idle look of 3 jars

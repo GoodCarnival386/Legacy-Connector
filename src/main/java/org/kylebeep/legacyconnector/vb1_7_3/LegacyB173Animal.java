@@ -56,6 +56,9 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     public net.minecraft.world.phys.Vec3 lastPreTravelVelocity(){return preTravelVelocity;}
     public LegacyB173Animal(EntityType<? extends PathfinderMob> type,Level level,LivingEntity original){
         super(type,level);
+        moveControl=new net.minecraft.world.entity.ai.control.MoveControl(this){
+            @Override protected float rotlerp(float from,float to,float most){return super.rotlerp(from,to,org.kylebeep.legacyconnector.core.LegacyMobRules.walkingTurn(most));}
+        };
         try{legacy=original!=null?original:(LivingEntity)Declared.publicConstructor(AnimalsB173.info(type).registration().type(), World.class).newInstance(World.mcc$wrap(level));}
         catch(ReflectiveOperationException e){throw new IllegalStateException("Beta animal constructor failed",e);}
         legacy.mcc$modern=this;legacy.world=World.mcc$wrap(level);

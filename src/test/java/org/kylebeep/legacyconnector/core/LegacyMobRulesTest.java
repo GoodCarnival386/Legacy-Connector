@@ -62,7 +62,7 @@ class LegacyMobRulesTest {
     void aWalkingMobTurnsThirtyDegreesATickUpTo189() throws Exception {
         assertEquals(30.0F, LegacyMobRules.walkingTurn(90.0F));
         assertEquals(10.0F, LegacyMobRules.walkingTurn(10.0F));
-        for (String host : new String[] {"v1_7_10/entity/LegacyMobHost", "v1_12_2/entity/MobHost1122"})
+        for (String host : new String[] {"v1_7_10/entity/LegacyMobHost", "v1_12_2/entity/MobHost1122", "vb1_7_3/LegacyB173Animal"})
             assertTrue(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/org/kylebeep/legacyconnector", host + ".java")).contains("LegacyMobRules.walkingTurn(most)"), host);
     }
 }

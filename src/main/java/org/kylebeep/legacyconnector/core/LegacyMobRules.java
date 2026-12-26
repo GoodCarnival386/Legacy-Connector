@@ -43,7 +43,7 @@ public final class LegacyMobRules {
         return damage * (25 - Math.min(25, Math.max(0, points))) / 25.0F;
     }
 
-    /** How far a walking mob turns towards its way in a tick: 30 degrees up to 1.8.9 ({@code EntityMoveHelper}), 90 since. */
+    /** How far a walking mob turns towards its way in a tick: 30 degrees up to 1.8.9 ({@code EntityMoveHelper}, Beta's {@code tickLiving}), 90 since. */
     public static float walkingTurn(float most) {
         return Math.min(30.0F, most);
     }
