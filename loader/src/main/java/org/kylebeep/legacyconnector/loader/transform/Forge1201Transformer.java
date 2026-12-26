@@ -1444,6 +1444,9 @@ public final class Forge1201Transformer {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
                 continue;
             }
+            // a library's own class that a table renames onto a JDK class (its users extend Object now): written under that name it was a
+            // java/lang/Object in the jar, its own super class, and every walk up the jar's hierarchy never ended
+            if (PeerClasses.renamedOntoJdk(node.name)) continue;
             // a Scala class's pickled signature names the classes it used before the renames: the same renaming (ScalaPickles)
             scalaPickles += ScalaPickles.apply(node, n -> mapper.map(mcp != null ? mcp.classes.getOrDefault(n, n) : n));
             if (registryEntry && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) rewrites += RegistryEntry1182Pass.apply(node, entryType);

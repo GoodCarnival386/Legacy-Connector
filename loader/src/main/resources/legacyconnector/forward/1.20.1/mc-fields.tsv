@@ -644,3 +644,15 @@ net/minecraft/client/renderer/Sheets	SHIELD_SHEET	Lnet/minecraft/resources/Resou
 net/minecraft/client/renderer/Sheets	SIGN_SHEET	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylebeep/legacyconnector/v1_20_1/client/SheetIds1201.sign
 net/minecraft/client/renderer/Sheets	CHEST_SHEET	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylebeep/legacyconnector/v1_20_1/client/SheetIds1201.chest
 net/minecraft/client/renderer/Sheets	ARMOR_TRIMS_SHEET	Lnet/minecraft/resources/ResourceLocation;	-	none	org/kylebeep/legacyconnector/v1_20_1/client/SheetIds1201.armorTrims
+# the cat variants are registry keys since 1.20.5
+net/minecraft/world/entity/animal/CatVariant	TABBY	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
+net/minecraft/world/entity/animal/CatVariant	BLACK	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
+net/minecraft/world/entity/animal/CatVariant	RED	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
+net/minecraft/world/entity/animal/CatVariant	SIAMESE	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
+net/minecraft/world/entity/animal/CatVariant	BRITISH_SHORTHAIR	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
+net/minecraft/world/entity/animal/CatVariant	CALICO	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
+net/minecraft/world/entity/animal/CatVariant	PERSIAN	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
+net/minecraft/world/entity/animal/CatVariant	RAGDOLL	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
+net/minecraft/world/entity/animal/CatVariant	WHITE	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
+net/minecraft/world/entity/animal/CatVariant	JELLIE	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
+net/minecraft/world/entity/animal/CatVariant	ALL_BLACK	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf

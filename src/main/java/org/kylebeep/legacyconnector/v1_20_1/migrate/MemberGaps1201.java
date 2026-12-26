@@ -124,6 +124,11 @@ public final class MemberGaps1201 {
         return BuiltInRegistries.FROG_VARIANT.get(key);
     }
 
+    /** {@code CatVariant.ALL_BLACK} and the others, keys like the frogs'. */
+    public static net.minecraft.world.entity.animal.CatVariant catVariantOf(ResourceKey<net.minecraft.world.entity.animal.CatVariant> key) {
+        return BuiltInRegistries.CAT_VARIANT.get(key);
+    }
+
     /** {@code BossHealthOverlay.GUI_BARS_LOCATION}: the sheet 1.20.2 split into sprites, composed when it is first bound ({@code LegacyGuiSheets}). */
     public static ResourceLocation guiBars() {
         return ResourceLocation.withDefaultNamespace("textures/gui/bars.png");
