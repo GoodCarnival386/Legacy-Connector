@@ -2708,6 +2708,20 @@ public final class InjectionRepair {
     }
 
     /** The descriptor of a void method taking the parameters an @Inject handler captures (those before its callback), or null without a callback. */
+    /**
+     * Whether a value handler {@code (value, captured parameters...)} of the old method {@code old} fits the method {@code now} unchanged: the same value,
+     * and what it captures are the first parameters of both.
+     */
+    static boolean keepsCaptured(MethodNode handler, String old, String now) {
+        Type[] ha = Type.getArgumentTypes(handler.desc);
+        Type[] before = Type.getArgumentTypes(old);
+        Type[] after = Type.getArgumentTypes(now);
+        if (ha.length < 2 || !Type.getReturnType(old).equals(Type.getReturnType(now)) || !Type.getReturnType(handler.desc).equals(Type.getReturnType(now))) return false;
+        if (ha.length - 1 > Math.min(before.length, after.length)) return false;
+        for (int i = 1; i < ha.length; i++) if (!ha[i].equals(before[i - 1]) || !ha[i].equals(after[i - 1])) return false;
+        return true;
+    }
+
     private static String capturedVoidDesc(MethodNode handler) {
         Type[] ha = Type.getArgumentTypes(handler.desc);
         int cb = HandlerResigner.callbackIndex(ha);
@@ -2943,6 +2957,9 @@ public final class InjectionRepair {
             // the value is the same, and the handler reads an old parameter 1.21.1 reshaped: a wrapper rebuilds it from the row, as a @Redirect's does
             if (re != null && readsRebuilt(handler, o, re) && lk.declared().contains(re.newDesc()) && !lk.declared().contains(o))
                 return Outcome.remap(prefix + name + re.newDesc(), re.capturing(1));
+            // the value is the same and the handler reads only leading parameters 1.21.1 kept in place (the enchantment list's level and stack): it fits as it is
+            if (re != null && lk.declared().contains(re.newDesc()) && !lk.declared().contains(o) && keepsCaptured(handler, o, re.newDesc()))
+                return Outcome.repair(prefix + TargetRemap.renamed(owner, name, idx.allSupers(owner)) + re.newDesc(), List.of());
         }
         if (!inject) {
             // a name-only selector of a method 1.21.1 overloads: the translated jar has no refmap, so Mixin would take the first overload; the refmap's
