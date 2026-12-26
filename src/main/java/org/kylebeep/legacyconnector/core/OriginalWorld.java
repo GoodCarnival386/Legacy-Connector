@@ -9,7 +9,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * A world the original game with Forge wrote (1.12.2 and older): its {@code level.dat} holds FML's table of the mods' blocks and items. The layer
- * cannot convert such a world: the game's upgrade knows none of the mods' numbers, so their blocks become air and their things vanish. Nothing
+ * cannot convert such a world: the game's upgrade knows none of the mods' numbers, so their blocks become air, and items 1.7.10 saved by
+ * number vanish (1.12.2 saved names, which can come over without their variant). Nothing
  * said so before the world was rewritten; now {@link WorldQuestion} asks first. Read only while {@code level.dat} is read.
  */
 public final class OriginalWorld {

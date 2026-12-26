@@ -166,7 +166,7 @@ written without them. Block entities are on no version's list: their data goes w
 either, those versions of Forge saved no names for them.
 
 **Worlds saved by the original game** (Forge 1.12.2 or older) cannot be converted: the game's upgrade knows nothing of the mods' numbers, so their
-blocks become air and their items vanish, their own dimensions are not read, and much of what they saved in players and the world is left behind.
+blocks become air, items saved by number (1.7.10 and older) vanish (1.12.2 saved item names: those can come over, without their variant), their own dimensions are not read, and much of what they saved in players and the world is left behind.
 Before such a world is touched, the same question is asked, with the mods it holds content of and the backup on a yes. Worlds saved before this was added say nothing about 1.13.2 to 1.15.2 mods until they are saved again.
 
 For 1.13.2 to 1.15.2 mods the same holds, with the kinds their Forge saved: blocks, items, entities, effects, biomes, sounds, potions, enchantments, villager

@@ -89,5 +89,10 @@ class OriginalWorldTest {
         var fixed = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, (Tag) stack), 99,
                 net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
         assertEquals("minecraft:air", ((CompoundTag) fixed).getString("id"), fixed.toString());
+
+        stack.putString("id", "somemod:ingot"); // 1.12.2 saved names
+        var named = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, (Tag) stack), 1343,
+                net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
+        assertEquals("somemod:ingot", ((CompoundTag) named).getString("id"), named.toString());
     }
 }

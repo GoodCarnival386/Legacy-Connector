@@ -147,7 +147,7 @@ public final class WorldQuestion {
     public Component message(boolean backup) {
         var out = Component.empty();
         if (original != null) {
-            out.append(text("original", "This world was saved by the original Minecraft (1.12.2 or older) with Forge. Legacy Connector cannot convert such a world: the blocks, items and dimensions of its mods are lost from it, and much of what they saved."));
+            out.append(text("original", "This world was saved by the original Minecraft (1.12.2 or older) with Forge. Legacy Connector cannot convert such a world: the blocks and dimensions of its mods are lost from it, most of their items, and much of what they saved."));
             if (backup) out.append("\n").append(text("backup", "A backup of the world is made first."));
             out.append("\n").append(text("original.mods", "Mods with content in this world:"));
             original.forEach((mod, count) -> out.append("\n- " + mod + " (" + count + ")"));
