@@ -37,11 +37,12 @@ expect lc plain line :: tip('minecraft:dirt')
 expect ^Stone\|lc hold Shift :: tip('minecraft:stone')
 expect A gear :: tip('kubejs:lc_gear')
 expect ^true$ :: String(server.getPlayerList().getPlayers().get(0).getTags().contains('lc_logged_in'))
-cmd /gamemode survival @s
 cmd /fill -3 148 -3 3 148 3 minecraft:smooth_stone
 cmd /tp @s 0.5 149 0.5 0 30
 cmd /setblock 0 149 2 minecraft:gold_block
 wait 20
+cmd /gamemode survival @s
+wait 10
 look 0 40
 use
 wait 20

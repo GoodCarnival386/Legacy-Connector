@@ -116,7 +116,7 @@
   api.Text = api.Component = over(text, {
     join: function (a, b) {
       if (arguments.length === 2 && LC.isList(b)) return text.joinSep ? text.joinSep(a, b) : text.join(a, b)
-      return arguments.length === 1 ? text.join(a) : text.join.apply(text, arr(arguments))
+      return arguments.length === 1 ? text.join(a) : LC.call(text.join, text, arr(arguments))
     },
     translate: function (key) {
       let more = []
@@ -270,7 +270,7 @@
       }
       return LC.answers(function (type) {
         let id = ns + ':' + type
-        if (LC.hasSchema(event, id)) return own.get(type)
+        if (LC.hasSchema(event, id)) return own[type]
         return function () { return withoutSchema(event, id, argsOf(arguments)) }
       })
     })
@@ -299,7 +299,7 @@
     }
   }, { recipes: function () { return recipesOf(this) } }, undefined)
   LC.add(RECIPES, {
-    campfire_cooking: function () { return this.campfireCooking.apply(this, argsOf(arguments)) },
+    campfire_cooking: function () { return LC.call(this.campfireCooking, this, argsOf(arguments)) },
     setItemErrors: function () {},
     customFilter: function (f) { return f },
     addRecipe: function (json) { return custom(this, json) }
@@ -857,7 +857,7 @@
   }
 
   // ---- event groups ---------------------------------------------------------------------------------------------------------------------------------
-  function to(group, event) { return function () { let a = argsOf(arguments); a[a.length - 1] = LC.guard(a[a.length - 1]); return N[group][event].apply(N[group], a) } }
+  function to(group, event) { return function () { let a = argsOf(arguments); a[a.length - 1] = LC.guard(a[a.length - 1]); return LC.call(N[group][event], N[group], a) } }
   function none(what) { return function () { LC.say(what) } }
   function command(id, handler) { N.ServerEvents.basicCommand(id, LC.guard(handler)) }
   const tagsOf = function (registry) { return function (handler) { N.ServerEvents.tags(registry, LC.guard(handler)) } }

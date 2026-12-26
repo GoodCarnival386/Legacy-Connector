@@ -329,6 +329,9 @@ public final class OldHost {
             // 1.19.4 and before: no template. An empty one is a recipe the smithing table takes with that slot empty.
             json.addProperty("type", "minecraft:smithing_transform");
             json.add("template", new JsonArray());
+            JsonObject now = OldValues.convert("recipes", json);
+            now.add("template", new JsonArray());
+            return asWritten(cx, event, now);
         }
         String type = json.get("type").getAsString();
         ResourceLocation id = ResourceLocation.tryParse(type);
@@ -343,6 +346,25 @@ public final class OldHost {
             now = converted;
         }
         return event.custom(cx, now);
+    }
+
+    /** A recipe with the JSON as it is, past the checks of KubeJS's description of the type (it refuses an empty ingredient, the game does not). */
+    private static KubeRecipe asWritten(Context cx, RecipesKubeEvent event, JsonObject json) {
+        ResourceLocation id = ResourceLocation.parse(json.get("type").getAsString());
+        var type = new UnknownRecipeSchemaType(event.recipeSchemaStorage.namespaces.get(id.getNamespace()), id, BuiltInRegistries.RECIPE_SERIALIZER.get(id));
+        var function = new dev.latvian.mods.kubejs.recipe.RecipeTypeFunction(event, type);
+        return event.addRecipe(type.schema.deserialize(dev.latvian.mods.kubejs.script.SourceLine.of(cx), function, null, json), true);
+    }
+
+    /** Whether the recipe's own description has a call of this name: KubeJS looks there only after the Java object, where old scripts' names are asked. */
+    static boolean recipeHas(KubeRecipe recipe, String name) {
+        for (var value : recipe.getRecipeComponentValues()) if (value.key.getValidFunctionNames().contains(name)) return true;
+        return recipe.type.schemaType.schema.functions.containsKey(name);
+    }
+
+    /** {@code f.apply(self, args)}: KubeJS's own function objects have no {@code apply}. */
+    public Object call(Context cx, Object f, Object self, Object args) {
+        return ((Callable) f).call(cx, scope.api, self instanceof Scriptable s ? s : cx.toObject(self, scope.api), list(args));
     }
 
     /** NBT or a {@code forge:} id anywhere in a recipe: 1.21.1 ignores the one and finds nothing for the other. */

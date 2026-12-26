@@ -218,6 +218,7 @@ public final class OldScripts {
         OldScope scope = OldScope.of(cx);
         if (scope == null) return null;
         Object java = o.unwrap();
+        if (java instanceof dev.latvian.mods.kubejs.recipe.KubeRecipe recipe && OldHost.recipeHas(recipe, name)) return null;
         OldMembers.Found f = scope.members.addition(java, name);
         if (f == null && !OldHost.answersAnything(java)) return null;
         if (!scope.calling(cx, true)) return null;
