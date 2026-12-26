@@ -187,8 +187,13 @@ public class LegacyMenu1122 extends AbstractContainerMenu {
         legacy.updateProgressBar(id, value);
     }
 
+    /** The game repeats this while it answers the slot's item, so an answer without anything moved counts as "nothing". */
     @Override
     public net.minecraft.world.item.ItemStack quickMoveStack(Player player, int index) {
+        return org.kylebeep.legacyconnector.core.inventory.QuickMoves.moved(slots, index, () -> transfer(player, index));
+    }
+
+    private net.minecraft.world.item.ItemStack transfer(Player player, int index) {
         EntityPlayer p = legacyPlayer(player);
         if (p == null) return net.minecraft.world.item.ItemStack.EMPTY;
         var result = legacy.transferStackInSlot(p, index);

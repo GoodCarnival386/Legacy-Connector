@@ -330,7 +330,9 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
 
     @Override
-    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
+    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        if (mixinClassName.endsWith(".ClothKeyCodeBuilderMixin")) org.kylebeep.legacyconnector.mixinplugin.compat.ClothOldNames.add(targetClass);
+    }
 
     private static synchronized void install() {
         if (installed) return;

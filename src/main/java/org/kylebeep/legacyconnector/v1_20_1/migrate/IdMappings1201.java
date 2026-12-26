@@ -33,9 +33,31 @@ public final class IdMappings1201 {
     private IdMappings1201() {
     }
 
+    /** Whether the level data of the world about to start was read. */
+    private static volatile boolean levelRead;
+
     /** A world's level data was read, after its missing entries were asked for. */
     public static void onLevelRead() {
         if (!Forge1201Runtime.active()) return;
+        levelRead = true;
+        postWorld();
+    }
+
+    /**
+     * Until 1.15.2 a client wrote a new world's {@code level.dat} and its own server read it back, so a new world posted the event like any other
+     * (Botania 1.14.4 fills its glass colours there); 1.21.1 hands the new world over in memory. A dedicated server's new world posted nothing.
+     */
+    public static void onServerAboutToStart(net.neoforged.neoforge.event.server.ServerAboutToStartEvent event) {
+        boolean read = levelRead;
+        levelRead = false;
+        if (newWorld(event.getServer().isDedicatedServer(), read)) postWorld();
+    }
+
+    static boolean newWorld(boolean dedicated, boolean read) {
+        return !dedicated && !read;
+    }
+
+    private static void postWorld() {
         Map<ResourceLocation, Map<ResourceLocation, IdMappingEvent.IdRemapping>> none = new HashMap<>();
         for (ResourceLocation registry : BuiltInRegistries.REGISTRY.keySet()) none.put(registry, Map.of());
         post(none, false);

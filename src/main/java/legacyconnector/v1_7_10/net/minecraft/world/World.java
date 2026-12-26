@@ -3752,6 +3752,9 @@ public class World implements IBlockAccess {
 
     /** Whether the biome here is humid (rainfall above 0.85: jungles and swamps). */
     public boolean isBlockHighHumidity(int x, int y, int z) {
+        // Forge: the dimension's provider answers (by default from the biome)
+        var provider = mcc$get$provider(this);
+        if (provider != null) return provider.isBlockHighHumidity(x, y, z);
         var biome = getBiomeGenForCoords(x, z);
         return biome != null && biome.isHighHumidity();
     }

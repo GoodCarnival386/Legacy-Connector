@@ -28,7 +28,7 @@ public class EnergyStorage implements IEnergyStorage {
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate) {
         if (!canReceive()) return 0;
-        int energyReceived = Math.min(capacity - energy, Math.min(this.maxReceive, maxReceive));
+        int energyReceived = Math.max(0, Math.min(capacity - energy, Math.min(this.maxReceive, maxReceive)));
         if (!simulate) energy += energyReceived;
         return energyReceived;
     }

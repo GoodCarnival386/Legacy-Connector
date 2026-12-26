@@ -342,6 +342,7 @@ public class TileEntityHopper extends TileEntity implements IHopper {
         boolean moved = false;
         if (existing == null) {
             int max = Math.min(stack.getMaxStackSize(), inventory.getInventoryStackLimit());
+            if (max <= 0) return stack; // the slot takes nothing: nothing moved, so no cooldown either
             if (max >= stack.mcc$count()) {
                 inventory.setInventorySlotContents(slot, stack);
                 stack = null;

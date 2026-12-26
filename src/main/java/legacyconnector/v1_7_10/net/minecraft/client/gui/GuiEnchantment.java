@@ -40,6 +40,13 @@ public class GuiEnchantment extends GuiContainer {
         this.title = title;
     }
 
+    /** For a stand-in of the game's own window ({@code ModernViews1710}). After the public one: a mixin that names only {@code <init>} means the first. */
+    protected GuiEnchantment(ContainerEnchantment view, String title) {
+        super(view);
+        this.container = view;
+        this.title = title;
+    }
+
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         fontRendererObj.drawString(title == null ? I18n.format("container.enchant") : title, 12, 5, 4210752);

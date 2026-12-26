@@ -23,6 +23,10 @@ import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
  * the mod reads and on the parameters of the mod's overrides of shim methods; {@link #in} (mod to shim: null becomes {@code EMPTY}) on the
  * ItemStack arguments of calls into the shim, on shim fields the mod writes and on the results of the mod's overrides of shim methods.
  * {@link #outResult}/{@link #inResult} do the same for the stack inside an {@code ActionResult}.</p>
+ *
+ * <p>A stack of size 0 that a mod made itself is not nothing: up to 1.10.2 it kept its item, and mods keep one as the kind of thing a store holds
+ * ({@code proto = stack.copy(); proto.stackSize = 0}). It passes between the mod's own methods as it is ({@link #own}), and the stack's own methods answer
+ * for it as they did ({@link #copy}, {@link #splitStack}, {@link #isItemEqual}, ...). There was no air item either ({@link #noAir}).</p>
  */
 public final class Redirects1102 {
     private Redirects1102() {}
@@ -37,6 +41,93 @@ public final class Redirects1102 {
     /** Mod to shim: null is {@code ItemStack.EMPTY}. */
     public static ItemStack in(ItemStack stack) {
         return stack == null ? ItemStack.EMPTY : stack;
+    }
+
+    /** Between two methods of the mod: only the shared empty stack is null, one of size 0 is the mod's own. */
+    public static ItemStack own(ItemStack stack) {
+        return stack == ItemStack.EMPTY ? null : stack;
+    }
+
+    /** The stack an item's own method is asked about: it has that item, so it is there whatever its size. */
+    public static ItemStack asked(ItemStack stack) {
+        return stack == null || stack == ItemStack.EMPTY || noAir(stack.getItem()) == null ? null : stack;
+    }
+
+    /** The stack a renderer is given: up to 1.10.2 it drew the item without looking at the size, the game draws nothing for size 0. */
+    public static ItemStack drawn(ItemStack stack) {
+        return stack == null ? ItemStack.EMPTY : one(stack);
+    }
+
+    /** 1.11 added the air item: until then a stack without an item, an unknown id and a block without an item had null. */
+    public static Item noAir(Item item) {
+        return item == legacyconnector.v1_12_2.net.minecraft.init.Items.AIR ? null : item;
+    }
+
+    /** The stack itself, or one of size 1 for a stack of size 0 that has an item. */
+    private static ItemStack one(ItemStack stack) {
+        if (!stack.isEmpty() || asked(stack) == null) return stack;
+        ItemStack one = stack.mcc$copyOfAnySize();
+        one.setCount(1);
+        return one;
+    }
+
+    // the methods of a stack that 1.11 taught to look at the size first
+
+    public static ItemStack copy(Object receiver) {
+        ItemStack stack = (ItemStack) receiver;
+        return stack == ItemStack.EMPTY ? null : stack.mcc$copyOfAnySize();
+    }
+
+    /** {@code ItemStack.copyItemStack(stack)}: null for null. */
+    public static ItemStack copyItemStack(ItemStack stack) {
+        return stack == null ? null : copy(stack);
+    }
+
+    public static ItemStack splitStack(Object receiver, int amount) {
+        ItemStack stack = (ItemStack) receiver;
+        if (stack == ItemStack.EMPTY) return null;
+        int n = Math.min(amount, stack.getCount());
+        ItemStack part = stack.mcc$copyOfAnySize();
+        part.setCount(n);
+        stack.shrink(n);
+        return part;
+    }
+
+    public static boolean isItemEqual(Object receiver, ItemStack other) {
+        ItemStack stack = (ItemStack) receiver;
+        if (other == null) return false;
+        if (!stack.isEmpty() && !other.isEmpty()) return stack.isItemEqual(other);
+        return stack.getItem() == other.getItem() && stack.getMetadata() == other.getMetadata();
+    }
+
+    public static boolean isItemEqualIgnoreDurability(Object receiver, ItemStack other) {
+        ItemStack stack = (ItemStack) receiver;
+        return !stack.isItemStackDamageable() ? isItemEqual(stack, other) : other != null && stack.getItem() == other.getItem();
+    }
+
+    public static boolean areItemsEqual(ItemStack a, ItemStack b) {
+        return a == b || a != null && b != null && isItemEqual(a, b);
+    }
+
+    public static boolean areItemsEqualIgnoreDurability(ItemStack a, ItemStack b) {
+        return a == b || a != null && b != null && isItemEqualIgnoreDurability(a, b);
+    }
+
+    public static boolean areItemStackTagsEqual(ItemStack a, ItemStack b) {
+        if (a == null || b == null) return a == b;
+        if (!a.isEmpty() && !b.isEmpty()) return ItemStack.areItemStackTagsEqual(a, b);
+        return java.util.Objects.equals(a.getTagCompound(), b.getTagCompound());
+    }
+
+    public static boolean areItemStacksEqual(ItemStack a, ItemStack b) {
+        if (a == null || b == null) return a == b;
+        if (!a.isEmpty() && !b.isEmpty()) return ItemStack.areItemStacksEqual(a, b);
+        return a.getCount() == b.getCount() && isItemEqual(a, b) && areItemStackTagsEqual(a, b);
+    }
+
+    /** {@code OreDictionary.getOreIDs(stack)} compared item and damage only. */
+    public static int[] getOreIDs(ItemStack stack) {
+        return legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.getOreIDs(drawn(stack));
     }
 
     /** Shim to mod, for the stack of an ActionResult a call returned. */
@@ -58,11 +149,9 @@ public final class Redirects1102 {
         return player == null || hand == null ? null : out(player.getHeldItem(hand));
     }
 
-    /** {@code ItemStack.loadItemStackFromNBT(tag)}: 1.11 made it a constructor; an invalid or empty stack was null. */
+    /** {@code ItemStack.loadItemStackFromNBT(tag)}: 1.11 made it a constructor; a stack without an item was null, one of size 0 was not. */
     public static ItemStack loadItemStackFromNBT(NBTTagCompound tag) {
-        if (tag == null) return null;
-        ItemStack stack = new ItemStack(tag);
-        return stack.isEmpty() ? null : stack;
+        return tag == null ? null : asked(new ItemStack(tag));
     }
 
     /** 1.10 read {@code mainInventory} and the like as an {@code ItemStack[]}: a snapshot of the slots, empty ones null. */

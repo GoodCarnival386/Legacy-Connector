@@ -1,7 +1,8 @@
 # Biomes O' Plenty (1.7.10): a biome that chooses its ground in genTerrainBlocks only (the Moor sets its grass and dirt there) has that ground in the
-# mod's own world type, the only one its biomes are in. Before, its columns stayed the game's grass.
+# mod's own world type, the only one its biomes are in. Before, its columns stayed the game's grass. Build 2308: the Moor of build 1067 has no such
+# pass, its ground is the game's grass by right (1889 and later have it).
 # judge: the moor's own dark grass everywhere up to the biome's edge, trees and plants on it, no holes.
-mods: 1.7.10 BiomesOPlenty-1.7.10
+mods: 1.7.10 BiomesOPlenty-1.7.10-2.1.0.2308
 world: biomesoplenty:biomesop
 wait 60
 cmd /gamemode creative @s

@@ -17,6 +17,12 @@ public class GuiFurnace extends GuiContainer {
         this.tileFurnace = furnace;
     }
 
+    /** For a stand-in of the game's own window ({@code ModernViews1710}). After the public one: a mixin that names only {@code <init>} means the first. */
+    protected GuiFurnace(ContainerFurnace view, TileEntityFurnace furnace) {
+        super(view);
+        this.tileFurnace = furnace;
+    }
+
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         String name = tileFurnace.hasCustomInventoryName() ? tileFurnace.getInventoryName() : I18n.format(tileFurnace.getInventoryName());

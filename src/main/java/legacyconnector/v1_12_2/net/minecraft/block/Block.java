@@ -519,10 +519,18 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public boolean onBlockActivated(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY, float hitZ) {
-        return false;
+        // a machine or robot of a mod clicks a block of the game: the one in the world answers
+        var level = mcc$gameLevel(world, pos);
+        if (level == null || player == null || hand != legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND) return false;
+        var at = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+        return org.kylebeep.legacyconnector.core.GameBlockCalls.use(level, at, player.mcc$player(), new net.minecraft.world.phys.BlockHitResult(
+                new net.minecraft.world.phys.Vec3(at.getX() + hitX, at.getY() + hitY, at.getZ() + hitZ),
+                net.minecraft.core.Direction.from3DDataValue(facing == null ? 1 : facing.getIndex()), at, false));
     }
 
     public void onBlockClicked(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        var level = mcc$gameLevel(world, pos);
+        if (level != null && player != null) org.kylebeep.legacyconnector.core.GameBlockCalls.attack(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()), player.mcc$player());
     }
 
     public void onBlockAdded(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
@@ -540,9 +548,23 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
      */
     protected final boolean mcc$tellGame(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, Block neighbor,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos from) {
-        return world != null && pos != null && mcc$modern instanceof net.minecraft.world.level.block.Block
-                && !(mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)
-                && getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft.") && world.mcc$tellGame(pos, this, neighbor, from);
+        return world != null && pos != null && mcc$ofTheGame() && world.mcc$tellGame(pos, this, neighbor, from);
+    }
+
+    /** Whether this is the wrapper of a block of the game, without a mod's code. */
+    private boolean mcc$ofTheGame() {
+        return mcc$modern instanceof net.minecraft.world.level.block.Block && !(mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)
+                && getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft.");
+    }
+
+    /**
+     * The level in which this block of the game stands at the place, for a hook a mod calls itself and this class has no code for: the block in the world does it.
+     * Null for a mod's block, another block there, and where the level may not be touched (a chunk being generated).
+     */
+    private net.minecraft.world.level.Level mcc$gameLevel(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (world == null || pos == null || !mcc$ofTheGame()) return null;
+        var level = world.mcc$liveLevel();
+        return org.kylebeep.legacyconnector.core.GameBlockCalls.reachable(level) && world.getBlockState(pos).getBlock() == this ? level : null;
     }
 
     public void neighborChanged(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, Block block, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos fromPos) {
@@ -552,6 +574,9 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public void updateTick(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, java.util.Random rand) {
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        // growth lamps and watering cans tick a plant of the game that has no code here (chorus flowers, snow)
+        var level = mcc$gameLevel(world, pos);
+        if (level != null) org.kylebeep.legacyconnector.core.GameBlockCalls.tick(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
     }
 
     /** A random tick: an update tick unless the block says otherwise. */
@@ -561,6 +586,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public void randomDisplayTick(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, java.util.Random rand) {
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        var level = mcc$gameLevel(world, pos);
+        if (level != null) org.kylebeep.legacyconnector.core.GameBlockCalls.animate(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
     }
 
     public int tickRate(legacyconnector.v1_12_2.net.minecraft.world.World world) {
@@ -591,6 +618,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     public void onEntityCollidedWithBlock(legacyconnector.v1_12_2.net.minecraft.world.World worldIn, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.Entity entityIn) {
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        var level = mcc$gameLevel(worldIn, pos);
+        if (level != null && entityIn != null) org.kylebeep.legacyconnector.core.GameBlockCalls.touch(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()), entityIn.mcc$modern()); // a mod's arrow in a tripwire
     }
 
     /** The older MCP name of {@link #onExplosionDestroy}. */

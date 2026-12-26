@@ -122,7 +122,7 @@ public class FluidTank implements IFluidTank, IFluidHandler {
         if (!doFill) {
             if (fluid == null) return Math.min(capacity, resource.amount);
             if (!fluid.isFluidEqual(resource)) return 0;
-            return Math.min(capacity - fluid.amount, resource.amount);
+            return Math.max(0, Math.min(capacity - fluid.amount, resource.amount));
         }
         if (fluid == null) {
             fluid = new FluidStack(resource, Math.min(capacity, resource.amount));
@@ -131,6 +131,7 @@ public class FluidTank implements IFluidTank, IFluidHandler {
         }
         if (!fluid.isFluidEqual(resource)) return 0;
         int filled = capacity - fluid.amount;
+        if (filled < 0) return 0; // a tank made smaller than what it holds takes nothing
         if (resource.amount < filled) {
             fluid.amount += resource.amount;
             filled = resource.amount;

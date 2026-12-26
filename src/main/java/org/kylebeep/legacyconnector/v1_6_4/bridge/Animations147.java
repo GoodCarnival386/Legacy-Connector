@@ -222,7 +222,7 @@ public final class Animations147 {
     }
 
     /** The sheet the tile is on: whatever {@code bindImage} binds or asks the engine for ({@code /terrain.png} when it does neither). */
-    private static String sheetOf(TextureFX fx) {
+    static String sheetOf(TextureFX fx) {
         TextureManager.mcc$lastPath = null;
         try {
             fx.bindImage(TextureManager.INSTANCE);

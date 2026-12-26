@@ -50,7 +50,7 @@ public final class ModernItemTile extends ModernCapabilityTile implements ISided
     @Override
     public int getSizeInventory() {
         IItemHandler h = handler();
-        return h == null ? 0 : h.getSlots();
+        return h == null ? 0 : org.kylebeep.legacyconnector.core.inventory.Slotless.slots(h);
     }
 
     @Override
@@ -130,7 +130,7 @@ public final class ModernItemTile extends ModernCapabilityTile implements ISided
     public int[] getAccessibleSlotsFromSide(int side) {
         IItemHandler h = side(side);
         if (h == null) return new int[0];
-        int[] slots = new int[h.getSlots()];
+        int[] slots = new int[org.kylebeep.legacyconnector.core.inventory.Slotless.slots(h)];
         for (int i = 0; i < slots.length; i++) slots[i] = i;
         return slots;
     }

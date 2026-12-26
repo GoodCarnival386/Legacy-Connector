@@ -41,7 +41,7 @@ public class ModernInventory1122 implements IInventory {
 
     @Override
     public int getSizeInventory() {
-        return modern.getContainerSize();
+        return org.kylebeep.legacyconnector.core.inventory.Slotless.slots(modern);
     }
 
     @Override

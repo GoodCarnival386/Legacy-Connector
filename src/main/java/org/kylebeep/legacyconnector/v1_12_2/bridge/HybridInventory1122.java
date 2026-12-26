@@ -40,7 +40,10 @@ public final class HybridInventory1122 {
 
     public static int getSizeInventory(Object self) {
         IItemHandler h = handler(self);
-        return h == null ? 0 : h.getSlots();
+        if (h == null) return 0;
+        // as core.inventory.Slotless: slots that are empty and take nothing are none
+        for (int i = 0, n = h.getSlots(); i < n; i++) if (h.getSlotLimit(i) > 0 || !h.getStackInSlot(i).isEmpty()) return n;
+        return 0;
     }
 
     public static legacyconnector.v1_7_10.net.minecraft.item.ItemStack getStackInSlot(Object self, int slot) {

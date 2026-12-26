@@ -41,4 +41,27 @@ class ModTextureAnimation147Test {
         assertEquals("/gui/items.png", sheet(new ModTextureAnimation(3, 1, strip, 1)));
         assertEquals("/gui/items.png", sheet(new ModTextureAnimation(3, 2, 1, strip, 1)));
     }
+
+    /** A mod's animation that names its strip as the target and binds the sheet itself, by the id the engine gives for the path. */
+    private static final class OwnBinding extends ModTextureAnimation {
+        OwnBinding(int icon, BufferedImage strip) {
+            super(icon, 1, "/mod/textures/blink.png", strip, 12);
+        }
+
+        @Override
+        public void bindImage(TextureManager engine) {
+            engine.mcc$noteBinding(engine.getTexture("/mod/textures/terrain.png"));
+        }
+    }
+
+    @Test
+    void aSubclassThatBindsTheSheetItselfDecides() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var strip = new BufferedImage(16, 32, BufferedImage.TYPE_INT_ARGB);
+        for (int tile : new int[] {20, 25}) {
+            var fx = new OwnBinding(tile, strip);
+            assertEquals("/mod/textures/terrain.png", Animations147.sheetOf(fx));
+            assertEquals("legacy147:blocks/mod_textures_terrain_png/" + tile, SpriteSheets147.spriteId(Animations147.sheetOf(fx), fx.iconIndex, true));
+        }
+    }
 }

@@ -102,4 +102,57 @@ class Forward1102Test {
         assertEquals(1, helperCalls(m, "out"));
         assertEquals(0, Forward1102.apply(user, h, LegacyVersion.V1_11_2), "only 1.10.2 jars follow the rule");
     }
+
+    /** A mod keeps {@code proto} with stackSize 0 and hands it from one of its methods to another (Storage Drawers' drawers): it is not nothing. */
+    @Test
+    void aStackOfSizeZeroPassesBetweenTheModsOwnMethods() {
+        Hierarchy h = hierarchy();
+        ClassNode user = new ClassNode();
+        user.version = V1_8;
+        user.access = ACC_PUBLIC;
+        user.name = "mod/Drawer";
+        user.superName = "java/lang/Object";
+        MethodNode proto = new MethodNode(ACC_PUBLIC, "proto", "()" + SD, null, null);
+        proto.instructions.add(new InsnNode(ACONST_NULL));
+        proto.instructions.add(new InsnNode(ARETURN));
+        MethodNode m = new MethodNode(ACC_PUBLIC, "ask", "()" + SD, null, null);
+        m.instructions.add(new VarInsnNode(ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, "mod/Drawer", "proto", "()" + SD, false));
+        m.instructions.add(new InsnNode(ARETURN));
+        user.methods.addAll(List.of(proto, m));
+        h.addLocal(ClassInfo.of(user));
+        assertEquals(1, Forward1102.apply(user, h, LegacyVersion.V1_10_2));
+        assertEquals(1, helperCalls(m, "own"));
+        assertEquals(0, helperCalls(m, "out"));
+    }
+
+    @Test
+    void theAirItemIsNullAndAnItemIsAskedAboutAStackOfAnySize() {
+        String item = P12 + "item/Item", id = "L" + item + ";";
+        ClassInfo shimItem = new ClassInfo(item, "java/lang/Object", List.of(), ACC_PUBLIC);
+        shimItem.methods.put("getItemStackLimit(" + SD + ")I", ACC_PUBLIC);
+        ClassInfo stack = new ClassInfo(STACK, "java/lang/Object", List.of(), ACC_PUBLIC);
+        stack.methods.put("getItem()" + id, ACC_PUBLIC);
+        Map<String, ClassInfo> shim = new HashMap<>();
+        for (ClassInfo c : List.of(new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC), shimItem, stack)) shim.put(c.name, c);
+        Hierarchy h = new Hierarchy(new ShimIndex(shim), null, Map.of(), LegacyVersion.V1_12_2);
+        ClassNode tool = new ClassNode();
+        tool.version = V1_8;
+        tool.access = ACC_PUBLIC;
+        tool.name = "mod/Tool";
+        tool.superName = item;
+        MethodNode limit = new MethodNode(ACC_PUBLIC, "getItemStackLimit", "(" + SD + ")I", null, null);
+        limit.instructions.add(new VarInsnNode(ALOAD, 1));
+        limit.instructions.add(new MethodInsnNode(INVOKEVIRTUAL, STACK, "getItem", "()" + id, false));
+        limit.instructions.add(new InsnNode(POP));
+        limit.instructions.add(new InsnNode(ICONST_1));
+        limit.instructions.add(new InsnNode(IRETURN));
+        limit.maxStack = 1;
+        limit.maxLocals = 2;
+        tool.methods.add(limit);
+        h.addLocal(ClassInfo.of(tool));
+        assertEquals(2, Forward1102.apply(tool, h, LegacyVersion.V1_8_9));
+        assertEquals(1, helperCalls(limit, "asked"));
+        assertEquals(1, helperCalls(limit, "noAir"));
+    }
 }

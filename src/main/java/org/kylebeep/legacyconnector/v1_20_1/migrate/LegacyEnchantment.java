@@ -287,6 +287,11 @@ public class LegacyEnchantment {
         return map;
     }
 
+    /** 1.13.2 {@code getEntityEquipment(entity)}: the stacks in the enchantment's slots, a list then (1.14 made it a map by slot). */
+    public java.util.List<ItemStack> func_185260_a(LivingEntity entity) {
+        return new java.util.ArrayList<>(getSlotItems(entity).values());
+    }
+
     public int getMinLevel() {
         return 1;
     }

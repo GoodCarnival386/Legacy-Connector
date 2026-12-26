@@ -467,7 +467,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     }
 
     public static int getIdFromItem(Item item) {
-        return REGISTRY.getIDForObject(item);
+        return item == null ? 0 : REGISTRY.getIDForObject(item);
     }
 
     public static Item getByNameOrId(String id) {

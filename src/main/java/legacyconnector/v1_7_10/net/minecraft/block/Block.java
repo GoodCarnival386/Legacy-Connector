@@ -1172,17 +1172,36 @@ public class Block {
     }
 
     public void randomDisplayTick(World world, int x, int y, int z, Random random) {
-        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "randomDisplayTick"); // a mod's block running in a vanilla one passed the call on
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "randomDisplayTick")) return; // a mod's block running in a vanilla one passed the call on
+        var level = mcc$gameLevel(world, x, y, z);
+        if (level != null) org.kylebeep.legacyconnector.core.GameBlockCalls.animate(level, new net.minecraft.core.BlockPos(x, y, z));
     }
 
     // ------------------------------------------------------------------ gameplay callbacks (called by the adapter)
 
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
-        return org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superAnswer(this, "onBlockActivated");
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superAnswer(this, "onBlockActivated")) return true;
+        // a machine or robot of a mod clicks a block of the game: its door, repeater, chest or furnace answers
+        var level = mcc$gameLevel(world, x, y, z);
+        return level != null && player != null && org.kylebeep.legacyconnector.core.GameBlockCalls.use(level, new net.minecraft.core.BlockPos(x, y, z), player.mcc$player(),
+                new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(x + hitX, y + hitY, z + hitZ), net.minecraft.core.Direction.from3DDataValue(side),
+                        new net.minecraft.core.BlockPos(x, y, z), false));
+    }
+
+    /**
+     * The level in which this block of the game stands at the place, for a hook a mod calls itself: the wrapper has no code for it, the block in the world does it.
+     * Null for a mod's block, another block there, and where the level may not be touched (a chunk being generated).
+     */
+    protected final net.minecraft.world.level.Level mcc$gameLevel(World world, int x, int y, int z) {
+        if (world == null || !mcc$vanillaShell()) return null;
+        var level = world.mcc$liveLevel();
+        return org.kylebeep.legacyconnector.core.GameBlockCalls.reachable(level) && world.getBlock(x, y, z) == this ? level : null;
     }
 
     public void onBlockClicked(World world, int x, int y, int z, EntityPlayer player) {
-        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onBlockClicked"); // a mod's block running in a vanilla one passed the call on
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onBlockClicked")) return; // a mod's block running in a vanilla one passed the call on
+        var level = mcc$gameLevel(world, x, y, z);
+        if (level != null && player != null) org.kylebeep.legacyconnector.core.GameBlockCalls.attack(level, new net.minecraft.core.BlockPos(x, y, z), player.mcc$player());
     }
 
     /** Called now and then while it rains on the block (cauldrons fill up). */
@@ -1195,7 +1214,8 @@ public class Block {
 
     public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
         if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "breakBlock")) return;
-        if (hasTileEntity(meta) && !(this instanceof BlockContainer)) world.removeTileEntity(x, y, z);
+        // a block of the game drops what it holds when it goes: a mod that calls this and then removes the block must find its contents still there
+        if (mcc$vanilla == null && hasTileEntity(meta) && !(this instanceof BlockContainer)) world.removeTileEntity(x, y, z);
     }
 
     public void onNeighborBlockChange(World world, int x, int y, int z, Block neighbor) {
@@ -1455,7 +1475,9 @@ public class Block {
     }
 
     public void onEntityCollidedWithBlock(World world, int x, int y, int z, Entity entity) {
-        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onEntityCollidedWithBlock"); // a mod's block running in a vanilla one passed the call on
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onEntityCollidedWithBlock")) return; // a mod's block running in a vanilla one passed the call on
+        var level = mcc$gameLevel(world, x, y, z); // a mod's arrow tells the block it stuck in: a pressure plate, a tripwire
+        if (level != null && entity != null) org.kylebeep.legacyconnector.core.GameBlockCalls.touch(level, new net.minecraft.core.BlockPos(x, y, z), entity.mcc$entity);
     }
 
     public void onEntityWalking(World world, int x, int y, int z, Entity entity) {
