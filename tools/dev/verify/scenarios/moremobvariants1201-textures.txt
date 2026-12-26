@@ -9,6 +9,7 @@ cmd /fill -12 149 -12 12 158 12 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 15
 cmd /clear @s
 wait 20
+cmd /difficulty easy
 cmd /time set midnight
 cmd /summon minecraft:cow -4.5 149 5.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],VariantID:"moremobvariants:albino"}
 wait 30

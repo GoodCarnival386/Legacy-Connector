@@ -1,9 +1,9 @@
-# Mythic Mounts on the native GeckoLib: dragon, griffon and nightmare are drawn with their models, the player rides the griffon.
+# Mythic Mounts on GeckoLib 3: dragon, griffon and nightmare are drawn with their models, the player rides the griffon.
 failures: all
 mods: 1.19.2 mythicmounts-19.2-7.2.1-forge
-mods: . geckolib-neoforge-1.21.1-4.9.6.jar
+mods: 1.19.2 geckolib-forge-1.19-3.1.40
 world: minecraft:flat
-expect ^LOADED true true$ :: 'LOADED'+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('mythicmounts')+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('geckolib')
+expect ^LOADED true true$ :: 'LOADED'+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('mythicmounts')+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('geckolib3')
 cmd /gamemode creative @s
 cmd /fill -12 148 -12 12 148 12 minecraft:smooth_stone
 cmd /fill -12 149 -12 12 158 12 minecraft:air
