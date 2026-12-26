@@ -202,14 +202,15 @@ public final class LegacyJarInspector {
                     bytes = in.readAllBytes();
                 }
                 ClassReader reader;
+                String pool;
                 try {
                     reader = new ClassReader(bytes);
+                    pool = constantPoolText(reader); // a damaged class may only fail here
                 } catch (RuntimeException e) {
                     jar.notes.add("Unreadable class file " + entry.getName());
                     continue;
                 }
                 // Cheap family evidence: which FML package names appear in the constant pool.
-                String pool = constantPoolText(reader);
                 if (pool.contains("cpw/mods/fml/")) refs17++;
                 if (pool.contains("net/minecraftforge/fml/")) refs112++;
                 markers.scan(pool, entry.getName());
@@ -285,7 +286,7 @@ public final class LegacyJarInspector {
                 if (folderEra != null) {
                     early = new McEarlyJars.Found(folderEra, "in mods/" + folderEra.folder, McEarlyJars.sideOf(folderEra, zip));
                 } else if (!modLoaderMods.isEmpty() || bare) {
-                    if (folder == null || !folder.toString().equals(BetaJars.FOLDER)) early = McEarlyJars.detect(zip, () -> NotchFingerprint.scores(zip), folder != null && folder.toString().equals(Mc125Jars.FOLDER));
+                    if (folder == null || !folder.toString().equals(BetaJars.FOLDER)) early = McEarlyJars.detect(zip, () -> NotchFingerprint.scores(zip), folder != null && Mc125Jars.isFolder(folder.toString()));
                 }
                 if (early != null) {
                     McEarlyJars.Era era = early.era();
@@ -313,8 +314,8 @@ public final class LegacyJarInspector {
                 String ev125 = null;
                 if (early != null) {
                     // decided above
-                } else if (folder != null && folder.toString().equals(Mc125Jars.FOLDER) && !McEarlyJars.misfiled(zip, LegacyVersion.V1_2_5)) {
-                    ev125 = "in mods/" + Mc125Jars.FOLDER;
+                } else if (folder != null && Mc125Jars.isFolder(folder.toString()) && !McEarlyJars.misfiled(zip, LegacyVersion.V1_2_5)) {
+                    ev125 = "in mods/" + folder;
                 } else if (folder == null || !folder.toString().equals(BetaJars.FOLDER)) {
                     // by content, also in mods/1.4.7/ (an older build sorted 1.2.5 jars into that folder: the folder says nothing about the Minecraft version)
                     ev125 = Mc125Jars.detect(zip, () -> NotchFingerprint.scores(zip));
@@ -356,6 +357,7 @@ public final class LegacyJarInspector {
                     mc125Evidence = ev125;
                     Mc125Jars.markHosting();
                     jar.notchSide = Mc125Jars.sideOf(zip);
+                    jar.neighbour = Mc125Jars.neighbour(zip, folder == null ? null : folder.toString());
                 }
                 if (bare && mc125Evidence == null && mcEarly == null && (folder == null || !folder.toString().equals("1.4.7"))) {
                     LegacyJar beta = BetaJars.inspect(zip, path, jar);
@@ -389,7 +391,9 @@ public final class LegacyJarInspector {
                 // Minecraft 1.3.2: hosted as 1.4.7 once Notch125To147 has renamed it with the 1.3.2 table
                 jar.version = LegacyVersion.V1_4_7;
                 jar.sourceVersion = LegacyVersion.V1_3_2;
-                jar.versionEvidence = "Minecraft 1.3.2, " + mc132Evidence + " (hosted as 1.4.7 after the 1.3.2 to 1.4.7 name rewrite)";
+                jar.neighbour = Mc132Jars.neighbour(zip, path.getParent() == null || path.getParent().getFileName() == null ? null : path.getParent().getFileName().toString());
+                String release = jar.neighbour == null ? "1.3.2" : jar.neighbour;
+                jar.versionEvidence = "Minecraft " + release + ", " + mc132Evidence + " (hosted as 1.4.7 after the " + release + " to 1.4.7 name rewrite)";
                 if (annotated) addModLoaderMods(jar, modLoaderMods, infoById);
                 return jar.mods.isEmpty() ? null : jar;
             }
@@ -397,7 +401,8 @@ public final class LegacyJarInspector {
                 // Minecraft 1.2.5 (opt-in): hosted as 1.4.7 once Notch125To147 has renamed it
                 jar.version = LegacyVersion.V1_4_7;
                 jar.sourceVersion = LegacyVersion.V1_2_5;
-                jar.versionEvidence = "Minecraft 1.2.5, " + mc125Evidence + " (hosted as 1.4.7 after the 1.2.5 to 1.4.7 name rewrite; " + (jar.notchSide == 's' ? "server" : "client") + " names)";
+                String release = jar.neighbour == null ? "1.2.5" : jar.neighbour;
+                jar.versionEvidence = "Minecraft " + release + ", " + mc125Evidence + " (hosted as 1.4.7 after the " + release + " to 1.4.7 name rewrite; " + (jar.notchSide == 's' ? "server" : "client") + " names)";
                 return jar.mods.isEmpty() ? null : jar;
             }
             if (mcEarly != null) {

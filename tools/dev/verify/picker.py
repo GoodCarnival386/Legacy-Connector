@@ -29,8 +29,8 @@ prints TSV lines `suite<TAB>status<TAB>ver<TAB>fragment<TAB>path<TAB>note`.
 import os, re, sys, zipfile
 
 VERSIONS = ["1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.7.10", "1.7.2", "1.6.4", "1.5.2", "1.4.7", "1.3.2", "1.2.5", "1.1", "1.0", "1.20.1", "1.19.2", "1.18.2", "1.16.5", "1.15.2", "1.14.4", "1.13.2", "b1.7.3"]
-# the releases read as 1.4.7, 1.5.2 or 1.6.4 (loader NeighbourNames): only their folder names them, as "1.5.1" is a common version of a mod
-NEIGHBOURS = ("1.4", "1.4.1", "1.4.2", "1.4.3", "1.4.4", "1.4.5", "1.4.6", "1.5", "1.5.1", "1.6.1", "1.6.2", "1.6.3")
+# the releases read as 1.2.5, 1.3.2, 1.4.7, 1.5.2 or 1.6.4 (loader NeighbourNames): only their folder names them, as "1.5.1" is a common version of a mod
+NEIGHBOURS = ("1.2.1", "1.2.2", "1.2.3", "1.2.4", "1.3.1", "1.4", "1.4.1", "1.4.2", "1.4.3", "1.4.4", "1.4.5", "1.4.6", "1.5", "1.5.1", "1.6.1", "1.6.2", "1.6.3")
 NAME_TOKEN = re.compile(r"(?<![\d.])(1\.(?:12\.2|11\.2|7\.10|6\.4|5\.2|4\.7|2\.5|20\.1|19\.2|18\.2|16\.5|15\.2|14\.4)|b1\.7\.3)(?![\d])")
 # a Minecraft version the layer does not host (1.21.1 native libraries, 1.17.1 jars, ...) in the name of a jar of an unlabelled folder:
 # the jar is labelled with it, so a loose fragment of a legacy line never picks it (three-part versions 1.13.x to 1.29.x, or mc1.21 / mc.1.21.1)

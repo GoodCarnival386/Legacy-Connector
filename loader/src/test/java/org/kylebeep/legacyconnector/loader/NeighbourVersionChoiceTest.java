@@ -21,6 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.kylebeep.legacyconnector.loader.mapping.NeighbourMappings;
 import org.kylebeep.legacyconnector.loader.mapping.NotchNames;
 import org.kylebeep.legacyconnector.loader.transform.NeighbourNames;
+import org.kylebeep.legacyconnector.loader.transform.Notch125To147;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
@@ -45,6 +46,49 @@ class NeighbourVersionChoiceTest {
             assertEquals(NeighbourNames.baseOf(release), jar.version.id(), release);
             assertEquals(NeighbourNames.available(release) ? release : null, jar.neighbour, release);
         }
+    }
+
+    /** 1.2.3 (1.2.1 and 1.2.2 have the same letters) and 1.3.1: renamed with a table of their own, hosted as 1.2.5 and 1.3.2. */
+    @Test
+    void theReleasesBefore125And132AreReadInTheirOwnLetters(@TempDir Path dir) throws IOException {
+        for (String[] c : new String[][] {{"1.2.3", "1.2.5"}, {"1.3.1", "1.3.2"}}) {
+            assumeTrue(Notch125To147.fromResource(c[0]) != null && Notch125To147.fromResource(c[1]) != null);
+            var before = Notch125To147.fromResource(c[0])[0];
+            var after = Notch125To147.fromResource(c[1])[0];
+            List<String[]> own = calls(before, after), its = calls(after, before);
+            for (String folder : new String[] {"root", c[0], c[1]}) {
+                Files.createDirectories(dir.resolve(folder));
+                LegacyJar jar = inspect(dir.resolve(folder).resolve("mod-" + c[0] + ".zip"), Map.of("mod_Plain", mod("mod_Plain", own)));
+                assertEquals(c[1], String.valueOf(jar.sourceVersion == null ? null : jar.sourceVersion.id()), folder + ": " + jar.versionEvidence);
+                assertEquals(c[0], jar.neighbour, folder + ": " + jar.versionEvidence);
+                assertTrue(jar.versionEvidence.startsWith("Minecraft " + c[0] + ","), jar.versionEvidence);
+                LegacyJar later = inspect(dir.resolve(folder).resolve("later-" + c[0] + ".zip"), Map.of("mod_Plain", mod("mod_Plain", its)));
+                assertEquals(c[1], String.valueOf(later.sourceVersion == null ? null : later.sourceVersion.id()), folder + ": " + later.versionEvidence);
+                assertEquals(null, later.neighbour, folder + ": " + later.versionEvidence);
+            }
+        }
+    }
+
+    @Test
+    void theFolderOfAnEarlyReleaseDecidesForAJarWithoutAnyEvidence(@TempDir Path dir) throws IOException {
+        assumeTrue(Notch125To147.fromResource("1.2.3") != null && Notch125To147.fromResource("1.3.1") != null && Notch125To147.available() && Notch125To147.available(LegacyVersion.V1_3_2));
+        for (String[] c : new String[][] {{"1.2.1", "1.2.5", "1.2.3"}, {"1.2.2", "1.2.5", "1.2.3"}, {"1.2.3", "1.2.5", "1.2.3"}, {"1.2.4", "1.2.5", null}, {"1.3.1", "1.3.2", "1.3.1"}}) {
+            Files.createDirectories(dir.resolve(c[0]));
+            LegacyJar jar = inspect(dir.resolve(c[0]).resolve("mod.zip"), Map.of("mod_Plain", mod("mod_Plain", List.of())));
+            assertEquals(c[1], String.valueOf(jar.sourceVersion == null ? null : jar.sourceVersion.id()), c[0] + ": " + jar.versionEvidence);
+            assertEquals(c[2], jar.neighbour, c[0]);
+        }
+    }
+
+    /** Forty void methods the one table has and the other has not. */
+    private static List<String[]> calls(Notch125To147.Table table, Notch125To147.Table other) {
+        var taken = new java.util.HashSet<>(other.memberNames());
+        List<String[]> own = table.memberNames().stream().filter(m -> !taken.contains(m) && m.endsWith(")V") && m.indexOf('<') < 0 && m.indexOf('/') < 0).sorted()
+                .map(m -> new String[] {"M", m.substring(0, m.indexOf('.')), m.substring(m.indexOf('.') + 1, m.indexOf(' ')), m.substring(m.indexOf(' ') + 1)})
+                .filter(m -> m[2].length() <= 3).toList();
+        List<String[]> spread = new ArrayList<>();
+        for (int i = 0; i < 40; i++) spread.add(own.get(i * own.size() / 40));
+        return spread;
     }
 
     @Test

@@ -54,7 +54,8 @@ final class DirectoryMods {
         List<Path> packages = new ArrayList<>();
         List<Path> folders;
         try (Stream<Path> files = Files.list(dir)) {
-            folders = files.filter(Files::isDirectory).filter(f -> !VERSION_FOLDERS.contains(f.getFileName().toString()) && !org.kylebeep.legacyconnector.loader.transform.NeighbourNames.FOLDERS.contains(f.getFileName().toString()))
+            folders = files.filter(Files::isDirectory).filter(f -> !VERSION_FOLDERS.contains(f.getFileName().toString()) && !org.kylebeep.legacyconnector.loader.transform.NeighbourNames.FOLDERS.contains(f.getFileName().toString())
+                    && !Mc125Jars.NEIGHBOUR_FOLDERS.contains(f.getFileName().toString()) && !Mc132Jars.NEIGHBOUR.equals(f.getFileName().toString()))
                     .sorted(Comparator.comparing(f -> f.getFileName().toString().toLowerCase())).toList();
         } catch (IOException e) {
             return out;

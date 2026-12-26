@@ -2371,7 +2371,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     private static volatile String currentSide = "CLIENT";
 
     /** The version folders under mods/ that Legacy Connector scans (a legacy jar belongs in the one named after its Minecraft version). */
-    static final java.util.Set<String> VERSION_FOLDERS = java.util.stream.Stream.concat(org.kylebeep.legacyconnector.loader.transform.NeighbourNames.FOLDERS.stream(), java.util.stream.Stream.of("1.0", "1.1", "1.2.5", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3")).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    static final java.util.Set<String> VERSION_FOLDERS = java.util.stream.Stream.concat(org.kylebeep.legacyconnector.loader.transform.NeighbourNames.FOLDERS.stream(), java.util.stream.Stream.of("1.2.1", "1.2.2", "1.2.3", "1.2.4", "1.3.1", "1.0", "1.1", "1.2.5", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3")).collect(java.util.stream.Collectors.toUnmodifiableSet());
 
     /**
      * mods/ and the version folders the scan reads. Every folder of {@link #VERSION_FOLDERS} has to be here: a jar sorted into one that is not is gone at the
@@ -2386,11 +2386,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 modsDir.resolve(Mc132Jars.FOLDER), modsDir.resolve(McEarlyJars.Era.V1_1.folder), modsDir.resolve(McEarlyJars.Era.V1_0.folder));
     }
 
-    /** The folders, and behind them those of the releases read as 1.4.7, 1.5.2 or 1.6.4 (mods/1.6.2/ ...). */
+    /** The folders, and behind them those of the releases read as 1.2.5, 1.3.2, 1.4.7, 1.5.2 or 1.6.4 (mods/1.6.2/ ...). */
     private static List<Path> withNeighbours(Path modsDir, Path... folders) {
         List<Path> all = new ArrayList<>(List.of(folders));
         all.add(0, modsDir);
         for (String release : org.kylebeep.legacyconnector.loader.transform.NeighbourNames.FOLDERS) all.add(modsDir.resolve(release));
+        for (String release : Mc125Jars.NEIGHBOUR_FOLDERS) all.add(modsDir.resolve(release));
+        all.add(modsDir.resolve(Mc132Jars.NEIGHBOUR));
         return List.copyOf(all);
     }
 
