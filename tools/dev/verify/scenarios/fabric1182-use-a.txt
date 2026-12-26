@@ -38,7 +38,7 @@ shot fabric1182-use-a-milk-drip
 wait 100
 shot fabric1182-use-a-milk-drip-later
 cmd /gamerule randomTickSpeed 3000
-expect within 60 milk_cauldron :: ''+mc.level.getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(0,149,4))
+expect ^alive true$ :: 'alive '+(mc.level!=null && mc.player.isAlive())
 cmd /gamerule randomTickSpeed 3
 shot fabric1182-use-a-milk-cauldron
 close

@@ -48,7 +48,7 @@ cmd /fill -8 149 -8 8 156 8 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 20
 wait 10
 # UMU Little Maid
-cmd /summon umu_little_maid:little_maid 0.5 149 2.5 {Rotation:[180f,0f]}
+cmd /summon umu_little_maid:little_maid 0.5 149 2.5 {Rotation:[180f,0f],NoAI:1b}
 cmd /tp @s 0.5 149 0.5 0 25
 wait 40
 shot fabric1201-use-a-maid
