@@ -1764,6 +1764,32 @@ public final class RenderContext {
         };
     }
 
+    /**
+     * What {@code glGet} answers for state legacy code set here, NaN for state this layer does not hold. A renderer reads the value, sets its own and
+     * writes the old one back: answered with 0, the alpha function was no function when it came back and the renderer's own test stayed on for
+     * everything after it. Blend and depth state exist in the real context too, but the render types change it there as they draw; that context is
+     * asked outside a legacy frame only.
+     */
+    public static float tracked(int pname) {
+        State s = st();
+        switch (pname) {
+            case 0x0BC1: return s.alphaFunc; // GL_ALPHA_TEST_FUNC
+            case 0x0BC2: return s.alphaRef; // GL_ALPHA_TEST_REF
+            case 0x0B54: return s.flat ? 0x1D00 : 0x1D01; // GL_SHADE_MODEL
+            case 0x0BA0: return s.matrixMode; // GL_MATRIX_MODE
+            case LegacyFog.GL_FOG_START, LegacyFog.GL_FOG_END, LegacyFog.GL_FOG_DENSITY, LegacyFog.GL_FOG_MODE: return LegacyFog.current(pname);
+            default:
+        }
+        if (s.frames.isEmpty()) return Float.NaN;
+        return switch (pname) {
+            case 0x0BE2 -> s.blend ? 1 : 0; // GL_BLEND
+            case 0x0B71 -> s.legacyDepthTest ? 1 : 0; // GL_DEPTH_TEST
+            case 0x0B72 -> s.depthWrite ? 1 : 0; // GL_DEPTH_WRITEMASK
+            case 0x0B74 -> s.depthFunc; // GL_DEPTH_FUNC
+            default -> Float.NaN;
+        };
+    }
+
     /** Light set through OpenGlHelper.setLightmapTextureCoords / Tessellator.setBrightness (-1 = context light). */
     public static void setForcedLight(int packed) {
         st().forcedLight = packed;
@@ -1803,6 +1829,14 @@ public final class RenderContext {
 
     public static void setFog(boolean enabled) {
         st().fog = enabled;
+    }
+
+    public static boolean rescaleNormal() {
+        return st().rescaleNormal;
+    }
+
+    public static boolean mcc$texGenEnabled(int coord) {
+        return st().texGenOn[coord];
     }
 
     public static void setAlphaTest(boolean enabled) {

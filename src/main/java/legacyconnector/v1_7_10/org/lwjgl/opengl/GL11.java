@@ -146,8 +146,12 @@ public class GL11 extends GL11Guard {
             RenderContext.readProjection(params);
         } else if (pname == GL_CURRENT_COLOR) {
             RenderContext.currentColor(params);
+        } else if (pname == org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.GL_FOG_COLOR) {
+            org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.currentColor(params);
         } else if (emulatedSwitch(pname)) {
             params.put(params.position(), glIsEnabled(pname) ? 1F : 0F);
+        } else if (!Float.isNaN(RenderContext.tracked(pname))) {
+            params.put(params.position(), RenderContext.tracked(pname));
         } else if (!legacyOnly(pname)) {
             GlNotes.realQuery("glGetFloat", pname);
             GL11Guard.glGetFloatv(pname, params);
@@ -161,6 +165,8 @@ public class GL11 extends GL11Guard {
             params.put(params.position(), org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.currentId());
         } else if (emulatedSwitch(pname)) {
             params.put(params.position(), glIsEnabled(pname) ? 1 : 0);
+        } else if (!Float.isNaN(RenderContext.tracked(pname))) {
+            params.put(params.position(), integer(pname, RenderContext.tracked(pname)));
         } else if (!legacyOnly(pname)) {
             GlNotes.realQuery("glGetInteger", pname);
             GL11Guard.glGetIntegerv(pname, params);
@@ -172,6 +178,8 @@ public class GL11 extends GL11Guard {
     public static void glGetBoolean(int pname, java.nio.ByteBuffer params) {
         if (emulatedSwitch(pname)) {
             params.put(params.position(), (byte) (glIsEnabled(pname) ? 1 : 0));
+        } else if (!Float.isNaN(RenderContext.tracked(pname))) {
+            params.put(params.position(), (byte) (RenderContext.tracked(pname) != 0 ? 1 : 0));
         } else if (!legacyOnly(pname)) {
             GlNotes.realQuery("glGetBoolean", pname);
             GL11Guard.glGetBooleanv(pname, params);
@@ -183,6 +191,8 @@ public class GL11 extends GL11Guard {
     public static void glGetDouble(int pname, java.nio.DoubleBuffer params) {
         if (emulatedSwitch(pname)) {
             params.put(params.position(), glIsEnabled(pname) ? 1D : 0D);
+        } else if (!Float.isNaN(RenderContext.tracked(pname))) {
+            params.put(params.position(), RenderContext.tracked(pname));
         } else if (!legacyOnly(pname)) {
             GlNotes.realQuery("glGetDouble", pname);
             GL11Guard.glGetDoublev(pname, params);
@@ -204,6 +214,8 @@ public class GL11 extends GL11Guard {
     public static float glGetFloat(int pname) {
         if (pname == 2849) return RenderContext.lineWidth(); // GL_LINE_WIDTH: the layer's own, GL's stays 1 (see GL11Guard.glLineWidth)
         if (emulatedSwitch(pname)) return glIsEnabled(pname) ? 1F : 0F;
+        float tracked = RenderContext.tracked(pname);
+        if (!Float.isNaN(tracked)) return tracked;
         if (legacyOnly(pname)) {
             GlNotes.zeroQuery("glGetFloat", pname);
             return 0F;
@@ -214,6 +226,8 @@ public class GL11 extends GL11Guard {
 
     public static int glGetInteger(int pname) {
         if (emulatedSwitch(pname)) return glIsEnabled(pname) ? 1 : 0;
+        float tracked = RenderContext.tracked(pname);
+        if (!Float.isNaN(tracked)) return integer(pname, tracked);
         // legacy programs are the layer's own (GlCompat): code that saves the bound program and binds it back after its pass gets that one
         if (pname == GL_CURRENT_PROGRAM) return org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.currentId();
         if (pname == 3041) return RenderContext.blendSrc(); // GL_BLEND_SRC
@@ -252,6 +266,8 @@ public class GL11 extends GL11Guard {
 
     public static double glGetDouble(int pname) {
         if (emulatedSwitch(pname)) return glIsEnabled(pname) ? 1D : 0D;
+        float tracked = RenderContext.tracked(pname);
+        if (!Float.isNaN(tracked)) return tracked;
         if (legacyOnly(pname)) {
             GlNotes.zeroQuery("glGetDouble", pname);
             return 0D;
@@ -263,12 +279,19 @@ public class GL11 extends GL11Guard {
     public static boolean glGetBoolean(int pname) {
         // Fisk's Heroes tells its texture pass from its hurt-overlay pass by GL_TEXTURE_2D, and drew suits as the overlay pass
         if (emulatedSwitch(pname)) return glIsEnabled(pname);
+        float tracked = RenderContext.tracked(pname);
+        if (!Float.isNaN(tracked)) return tracked != 0F;
         if (legacyOnly(pname)) {
             GlNotes.zeroQuery("glGetBoolean", pname);
             return false;
         }
         GlNotes.realQuery("glGetBoolean", pname);
         return GL11Guard.glGetBoolean(pname);
+    }
+
+    /** A tracked value as an integer query gives it: the alpha reference, a value from 0 to 1, over the whole integer range, any other rounded. */
+    private static int integer(int pname, float value) {
+        return pname == 0x0BC2 ? (int) (value * (double) Integer.MAX_VALUE) : Math.round(value);
     }
 
     /**
@@ -289,11 +312,15 @@ public class GL11 extends GL11Guard {
         switch (cap) {
             case 3553: return org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.unitTexture2d();
             case 2896: case 3008: case 2912: return RenderContext.fixedFunctionEnabled(cap); // GL_LIGHTING, GL_ALPHA_TEST, GL_FOG
-            case 2977: case 32826: case 2903: case 3552: case 3168: case 3169: case 3170: case 3171:
+            case 32826: return RenderContext.rescaleNormal();
+            case 3168: case 3169: case 3170: case 3171: return RenderContext.mcc$texGenEnabled(cap - 3168); // GL_TEXTURE_GEN_S..Q
+            case 2977: case 2903: case 3552:
                 return false;
             default:
                 if (cap >= 0x4000 && cap <= 0x4007) return false; // GL_LIGHT0..7
                 if (cap >= 0x3000 && cap <= 0x3005) return RenderContext.mcc$clipEnabled(cap - 0x3000); // GL_CLIP_PLANE0..5
+                float tracked = RenderContext.tracked(cap);
+                if (!Float.isNaN(tracked)) return tracked != 0F;
                 GlNotes.realQuery("glIsEnabled", cap);
                 return GL11Guard.glIsEnabled(cap);
         }
