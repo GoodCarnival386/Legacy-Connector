@@ -3,8 +3,11 @@ package legacyconnector.v1_7_10.codechicken.lib.vec;
 import java.nio.DoubleBuffer;
 import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 
-/** A 4x4 double matrix (m01 = row 0, column 1), the form CodeChickenLib transformations compile to. */
-public class Matrix4 {
+/**
+ * A 4x4 double matrix (m01 = row 0, column 1), the form CodeChickenLib transformations compile to. As in the library it is a transformation itself, so a
+ * matrix can be handed to a render pipeline: {@code model.render(CCModelLibrary.getRenderMatrix(...))}.
+ */
+public class Matrix4 extends Transformation {
     public double m00, m01, m02, m03;
     public double m10, m11, m12, m13;
     public double m20, m21, m22, m23;
@@ -44,6 +47,14 @@ public class Matrix4 {
         return this;
     }
 
+    public Matrix4 translate(double x, double y, double z) {
+        return translate(new Vector3(x, y, z));
+    }
+
+    public Matrix4 scale(double factor) {
+        return scale(new Vector3(factor, factor, factor));
+    }
+
     public Matrix4 scale(Vector3 v) {
         m00 *= v.x; m10 *= v.x; m20 *= v.x; m30 *= v.x;
         m01 *= v.y; m11 *= v.y; m21 *= v.y; m31 *= v.y;
@@ -68,6 +79,20 @@ public class Matrix4 {
         return rotate(angle, new Vector3(x, y, z));
     }
 
+    public Matrix4 rotate(Rotation rotation) {
+        rotation.apply(this);
+        return this;
+    }
+
+    /** this = o * this. */
+    public Matrix4 leftMultiply(Matrix4 o) {
+        return set(o.copy().multiply(this));
+    }
+
+    public Matrix4 transpose() {
+        return fromRowMajor(toArrayColumnMajor());
+    }
+
     /** this = this * o. */
     public Matrix4 multiply(Matrix4 o) {
         double[] a = toArrayRowMajor();
@@ -89,12 +114,26 @@ public class Matrix4 {
         return this;
     }
 
+    /** As a transformation: the given matrix is multiplied by this one. */
+    @Override
+    public void apply(Matrix4 mat) {
+        mat.multiply(this);
+    }
+
+    /** The library does not invert a general matrix either. */
+    @Override
+    public Transformation inverse() {
+        throw new IrreversibleTransformationException(this);
+    }
+
     /** Multiplies the current OpenGL matrix by this one. */
+    @Override
     public void glApply() {
         GL11.glMultMatrix(DoubleBuffer.wrap(toArrayColumnMajor()));
     }
 
     /** Transforms the vector (with translation). */
+    @Override
     public void apply(Vector3 v) {
         double x = m00 * v.x + m01 * v.y + m02 * v.z + m03;
         double y = m10 * v.x + m11 * v.y + m12 * v.z + m13;
@@ -103,6 +142,7 @@ public class Matrix4 {
     }
 
     /** Transforms a direction (no translation). */
+    @Override
     public void applyN(Vector3 v) {
         double x = m00 * v.x + m01 * v.y + m02 * v.z;
         double y = m10 * v.x + m11 * v.y + m12 * v.z;
