@@ -395,11 +395,26 @@ public final class EventBridge1710 {
         });
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Shears1710::beforeBreak);
         gameBus.addListener((net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent e) -> {
-            if (!wants(forge(), BlockEvent.PlaceEvent.class) || !(e.getEntity() instanceof net.minecraft.world.entity.player.Player pl)) return;
+            boolean multi = e instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent;
+            if (!wants(forge(), BlockEvent.PlaceEvent.class) && !(multi && wants(forge(), BlockEvent.MultiPlaceEvent.class))) return;
+            if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player pl)) return;
             var p = e.getPos();
-            BlockEvent.PlaceEvent legacy = new BlockEvent.PlaceEvent(p.getX(), p.getY(), p.getZ(), World.mcc$wrap(e.getLevel()),
-                    BlockBridge.legacyBlock(e.getPlacedBlock()), BlockBridge.legacyMeta(e.getPlacedBlock()), BlockBridge.legacyBlock(e.getPlacedAgainst()),
-                    player(pl), ItemStack.mcc$wrap(pl.getMainHandItem()));
+            var world = World.mcc$wrap(e.getLevel());
+            BlockEvent.PlaceEvent legacy;
+            if (e instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent parts) {
+                // beds, doors, tall plants: Forge posted one event with every replaced block
+                var snapshots = new java.util.ArrayList<legacyconnector.v1_7_10.net.minecraftforge.common.util.BlockSnapshot>();
+                for (var s : parts.getReplacedBlockSnapshots()) {
+                    var at = s.getPos();
+                    snapshots.add(new legacyconnector.v1_7_10.net.minecraftforge.common.util.BlockSnapshot(world, at.getX(), at.getY(), at.getZ(),
+                            BlockBridge.legacyBlock(s.getState()), BlockBridge.legacyMeta(s.getState()), (legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound) null));
+                }
+                legacy = new BlockEvent.MultiPlaceEvent(snapshots, BlockBridge.legacyBlock(e.getPlacedAgainst()), player(pl));
+            } else {
+                legacy = new BlockEvent.PlaceEvent(p.getX(), p.getY(), p.getZ(), world,
+                        BlockBridge.legacyBlock(e.getPlacedBlock()), BlockBridge.legacyMeta(e.getPlacedBlock()), BlockBridge.legacyBlock(e.getPlacedAgainst()),
+                        player(pl), ItemStack.mcc$wrap(pl.getMainHandItem()));
+            }
             if (forge().post(legacy)) e.setCanceled(true);
         });
         gameBus.addListener((net.neoforged.neoforge.event.level.BlockDropsEvent e) -> {
@@ -1349,6 +1364,7 @@ public final class EventBridge1710 {
         });
         // 1.7.10 fired these from its input loop while no screen was open, after updating the key bindings (as InputEvent.Key
         // and MouseButton.Post fire here): mods handle their key bindings in them (Fisk's Heroes' suit abilities)
+        org.kylebeep.legacyconnector.core.input.KeyRepeats.install();
         gameBus.addListener((net.neoforged.neoforge.client.event.InputEvent.Key e) -> {
             if (e.getAction() == org.lwjgl.glfw.GLFW.GLFW_REPEAT || net.minecraft.client.Minecraft.getInstance().screen != null) return;
             legacyconnector.v1_7_10.org.lwjgl.input.Keyboard.mcc$setEvent(org.kylebeep.legacyconnector.v1_7_10.client.KeyCodes.fromGlfw(e.getKey()),
@@ -1704,17 +1720,20 @@ public final class EventBridge1710 {
     }
 
     private static void notifyFailures(net.minecraft.world.entity.player.Player player) {
-        if (player.hasPermissions(2)) showRiskNotice(player);
+        if (player.hasPermissions(2)) showNotice(player, "pending-risk-notice.txt");
+        // the owner of a single-player world without cheats is no operator, but the one who can change the mods
+        if (player.hasPermissions(2) || player.getServer() != null && player.getServer().isSingleplayerOwner(player.getGameProfile()))
+            showNotice(player, "pending-library-notice.txt");
         var failures = org.kylebeep.legacyconnector.core.LegacyLifecycle.failures();
         if (failures.isEmpty() || !player.hasPermissions(2)) return;
         player.sendSystemMessage(Component.literal("§c[MC Compatibility] " + org.kylebeep.legacyconnector.core.LegacyLifecycle.failureSummary()
                 + " See logs/latest.log and logs/legacyconnector-report.txt."));
     }
 
-    /** The loader's once-per-mod-set summary of risky translated mods ({@code RiskyMods}), shown in chat instead of FML's loading screen. */
-    private static void showRiskNotice(net.minecraft.world.entity.player.Player player) {
+    /** A once-per-mod-set text of the loader (risky translated mods: {@code RiskyMods}; a library of the wrong version: {@code LibraryMismatch}), in chat instead of FML's loading screen. */
+    private static void showNotice(net.minecraft.world.entity.player.Player player, String file) {
         try {
-            java.nio.file.Path f = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve(".legacyconnector").resolve("pending-risk-notice.txt");
+            java.nio.file.Path f = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve(".legacyconnector").resolve(file);
             if (!java.nio.file.Files.isRegularFile(f)) return;
             String text = java.nio.file.Files.readString(f, java.nio.charset.StandardCharsets.UTF_8);
             java.nio.file.Files.deleteIfExists(f);

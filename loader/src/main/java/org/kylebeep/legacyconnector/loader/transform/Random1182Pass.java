@@ -219,7 +219,7 @@ final class Random1182Pass {
      * {@code changeOverTime} in 1.21.1): a call reaches the host method under its later name too. Null: no renames.
      */
     static int apply(ClassNode node, Mc1201Hierarchy h, java.util.Set<String> rewritten, Mc1201Tables tables) {
-        int n = injectHandlers(node, h) + shadowRandoms(node, h);
+        int n = injectHandlers(node, h) + shadowRandoms(node, h) + spawnPredicates(node);
         List<MethodNode> added = new ArrayList<>();
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
@@ -240,6 +240,51 @@ final class Random1182Pass {
         }
         node.methods.addAll(added);
         n += bridges(node, h, tables);
+        return n;
+    }
+
+    private static final String SPAWN_PREDICATE = "net/minecraft/world/entity/SpawnPlacements$SpawnPredicate";
+    private static final String LEVEL = "Lnet/minecraft/world/level/LevelAccessor;";
+    private static final String SERVER_LEVEL = "Lnet/minecraft/world/level/ServerLevelAccessor;";
+    /** 1.14.4's and 1.15.2's {@code SpawnPredicate.test}, in the host's names; 1.16.2 gave it the server's level. */
+    private static final String OLD_TEST = "(Lnet/minecraft/world/entity/EntityType;" + LEVEL
+            + "Lnet/minecraft/world/entity/MobSpawnType;Lnet/minecraft/core/BlockPos;" + RANDOM + ")Z";
+
+    /**
+     * A spawn predicate written before 1.16.2 takes a {@code LevelAccessor} where the host's takes a {@code ServerLevelAccessor}: without this its
+     * {@code Random} finds no host method either, and the first spawn check throws {@code AbstractMethodError} inside chunk generation. A lambda or
+     * method reference gets the host's level type (its implementation takes the wider one still); a class that implements the interface gets the
+     * method of that type, which the {@code Random} bridge then turns into the host's.
+     */
+    private static int spawnPredicates(ClassNode node) {
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            if (m.instructions == null) continue;
+            for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                if (insn instanceof InvokeDynamicInsnNode indy && lambda(indy) && indy.name.equals("test")
+                        && Type.getReturnType(indy.desc).getDescriptor().equals("L" + SPAWN_PREDICATE + ";")
+                        && ((Type) indy.bsmArgs[0]).getDescriptor().equals(OLD_TEST)) {
+                    indy.bsmArgs[0] = Type.getMethodType(OLD_TEST.replace(LEVEL, SERVER_LEVEL));
+                    indy.bsmArgs[2] = Type.getMethodType(((Type) indy.bsmArgs[2]).getDescriptor().replace(LEVEL, SERVER_LEVEL));
+                    n++;
+                }
+            }
+        }
+        if ((node.access & Opcodes.ACC_INTERFACE) == 0 && node.interfaces != null && node.interfaces.contains(SPAWN_PREDICATE)) {
+            String newDesc = OLD_TEST.replace(LEVEL, SERVER_LEVEL);
+            if (declares(node, "test", OLD_TEST) && !declares(node, "test", newDesc)) {
+                MethodNode b = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, "test", newDesc, null, null);
+                int slot = 0;
+                b.instructions.add(new VarInsnNode(Opcodes.ALOAD, slot++));
+                for (int i = 0; i < 5; i++) b.instructions.add(new VarInsnNode(Opcodes.ALOAD, slot++));
+                b.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "test", OLD_TEST, false));
+                b.instructions.add(new InsnNode(Opcodes.IRETURN));
+                b.maxLocals = slot;
+                b.maxStack = slot;
+                node.methods.add(b);
+                n++;
+            }
+        }
         return n;
     }
 

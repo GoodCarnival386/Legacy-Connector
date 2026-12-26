@@ -69,8 +69,9 @@ public final class LegacyConfig {
             # old_mod_structures: data/<mod>/structure/<name>.nbt, for structure viewers, structure blocks and /place template.
             structures.files = true
 
-            # A legacy mod that denies dungeons or ice for a chunk (Forge's PopulateChunkEvent.Populate, kinds DUNGEON and ICE) stops the game's
-            # monster rooms or snow and ice there; such mods mostly make their own instead. false: the game's are made as well.
+            # A legacy mod that denies a kind of terrain feature for a chunk (Forge's PopulateChunkEvent.Populate: dungeons, lava lakes, ice;
+            # DecorateBiomeEvent.Decorate: trees, flowers, grass, springs, sand and clay disks, ...) stops the game's features of that kind there;
+            # such mods mostly make their own instead. false: the game's are made as well.
             worldgen.deniedKinds = true
 
             # Legacy block subtypes (metadata variants with an item of their own) become blocks of their own, as in the 1.13
@@ -335,6 +336,9 @@ public final class LegacyConfig {
             perf.releaseLoaderData = true
             # One loading warning listing translated mods with unresolved references or heavy stub use, shown once per set of mods.
             warnings.riskyMods = true
+            # A message to the operator (console, and chat on joining) when a mod needs a library whose installed 1.21.1 build lacks much of what the mod
+            # uses: which mod, which library and which version to install. Shown once per change of the mods concerned.
+            warnings.nativeLibraries = true
             # Tick performance of the legacy layer. Each switch turns one optimization off (false) if it ever misbehaves;
             # all of them are on by default because they keep 1.7.10/1.12.2 behaviour. See the Performance wiki page.
             # Legacy tile entities that never tick (1.7.10 canUpdate() false or no updateEntity, 1.12.2 not ITickable) get no ticker.

@@ -58,9 +58,22 @@ public class DimensionManager {
         return DIMENSIONS.containsKey(dim);
     }
 
-    public static synchronized DimensionType getProviderType(int dim) {
-        if (!DIMENSIONS.containsKey(dim)) throw new IllegalArgumentException("Could not get provider type for dimension " + dim + ", does not exist");
-        return DIMENSIONS.get(dim);
+    /**
+     * Every world a mod sees had a type in Forge, so one of a modern dimension, which no legacy mod registered, answers as well: the type its provider
+     * names ({@code WorldProvider.getDimensionType}). Generators and world tick handlers ask this for whatever world they are handed.
+     */
+    public static DimensionType getProviderType(int dim) {
+        DimensionType type;
+        synchronized (DimensionManager.class) {
+            type = DIMENSIONS.get(dim);
+        }
+        return mcc$providerType(type, type == null && mcc$loadedLevel(dim) != null, dim);
+    }
+
+    static DimensionType mcc$providerType(DimensionType registered, boolean loaded, int dim) {
+        if (registered != null) return registered;
+        if (loaded) return DimensionType.OVERWORLD;
+        throw new IllegalArgumentException("Could not get provider type for dimension " + dim + ", does not exist");
     }
 
     public static synchronized Integer[] getIDs() {

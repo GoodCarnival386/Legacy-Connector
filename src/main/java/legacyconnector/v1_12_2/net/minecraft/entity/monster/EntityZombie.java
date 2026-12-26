@@ -419,6 +419,17 @@ public class EntityZombie extends EntityMob {
         if (!allowed && (target == null || world.getDifficulty() != legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty.HARD || rand.nextFloat() >= chance
                 || !world.getGameRules().getBoolean("doMobSpawning"))) return true;
         EntityZombie aid = allowed && event.getCustomSummonedAid() != null ? event.getCustomSummonedAid() : new EntityZombie(world);
+        if (mcc$placeAid(world, rand, aid, target, x, y, z)) {
+            getEntityAttribute(SPAWN_REINFORCEMENTS_CHANCE).applyModifier(new AttributeModifier("Zombie reinforcement caller charge", -0.05000000074505806D, 0));
+            var called = aid.getEntityAttribute(SPAWN_REINFORCEMENTS_CHANCE);
+            if (called != null) called.applyModifier(new AttributeModifier("Zombie reinforcement callee charge", -0.05000000074505806D, 0));
+        }
+        return true;
+    }
+
+    /** Places a called zombie 7 to 40 blocks from the summoner: in the dark, on solid ground, away from players. Whether a spot was found. */
+    public static boolean mcc$placeAid(World world, java.util.Random rand, EntityZombie aid,
+            legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase target, int x, int y, int z) {
         for (int i = 0; i < 50; ++i) {
             int ax = x + MathHelper.getInt(rand, 7, 40) * MathHelper.getInt(rand, -1, 1);
             int ay = y + MathHelper.getInt(rand, 7, 40) * MathHelper.getInt(rand, -1, 1);
@@ -431,12 +442,9 @@ public class EntityZombie extends EntityMob {
             world.spawnEntity(aid);
             if (target != null) aid.setAttackTarget(target);
             aid.onInitialSpawn(world.getDifficultyForLocation(new BlockPos(aid)), null);
-            getEntityAttribute(SPAWN_REINFORCEMENTS_CHANCE).applyModifier(new AttributeModifier("Zombie reinforcement caller charge", -0.05000000074505806D, 0));
-            var called = aid.getEntityAttribute(SPAWN_REINFORCEMENTS_CHANCE);
-            if (called != null) called.applyModifier(new AttributeModifier("Zombie reinforcement callee charge", -0.05000000074505806D, 0));
-            break;
+            return true;
         }
-        return true;
+        return false;
     }
 
     /** A killed villager rises as a zombie: always on hard difficulty, every other time on normal. */

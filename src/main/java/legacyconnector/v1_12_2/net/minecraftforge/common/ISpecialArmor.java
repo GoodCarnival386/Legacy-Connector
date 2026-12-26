@@ -65,9 +65,14 @@ public interface ISpecialArmor {
                 if (stack.isEmpty()) continue;
                 ArmorProperties prop = null;
                 if (stack.getItem() instanceof ISpecialArmor armor) {
-                    prop = armor.getProperties(entity, stack, source, damage, x).copy();
-                    totalArmor += prop.Armor;
-                    totalToughness += prop.Toughness;
+                    // damage that armour does not stop (drowning, hunger, magic) reaches the piece only when it says it handles it; the
+                    // method is 1.12's, so a jar of an older version is asked for its properties as before
+                    if (!source.isUnblockable() || !org.kylebeep.legacyconnector.util.LegacyCallers.sourceVersion(stack.getItem().getClass()).isEmpty()
+                            || armor.handleUnblockableDamage(entity, stack, source, damage, x)) {
+                        prop = armor.getProperties(entity, stack, source, damage, x).copy();
+                        totalArmor += prop.Armor;
+                        totalToughness += prop.Toughness;
+                    }
                 } else if (stack.getItem() instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemArmor armor && !source.isUnblockable()) {
                     prop = new ArmorProperties(0, 0, Integer.MAX_VALUE);
                     prop.Armor = armor.damageReduceAmount;

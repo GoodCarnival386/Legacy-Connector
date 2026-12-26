@@ -17,8 +17,12 @@ public final class PlayerApiB173 {
         private final Map<Class<?>,PlayerBase> bases=new LinkedHashMap<>();
         private final Map<Class<?>,RuntimeException> failures=new LinkedHashMap<>();
         private final Set<String> reported=new HashSet<>();
+        /** Callbacks whose class can never be initialized: they fail as before, without being called again on every tick. */
+        private final Set<String> dead=new HashSet<>();
         private boolean constructing;
         private long callbackFailures;
+        /** The bases whose reader threw: their writer is not asked, or their defaults would replace what was saved. */
+        private final Set<PlayerBase> unread=Collections.newSetFromMap(new IdentityHashMap<>());
     }
     /** In the order of registration. Read without a lock or a copy: every distance to a player asks for it, in games without a Beta mod too. */
     private static final Set<Class<?>> REGISTERED=new java.util.concurrent.CopyOnWriteArraySet<>();
@@ -91,18 +95,31 @@ public final class PlayerApiB173 {
     }
     private static boolean invoke(ClientPlayerEntity player,Class<?> type,String hook,Supplier<Boolean> callback){
         try{return withPlayer(player,callback);}
-        catch(RuntimeException|LinkageError error){report(player,type,hook,error);throw error;}
+        catch(RuntimeException|LinkageError error){
+            if(org.kylebeep.legacyconnector.core.event.DeadClass.of(error)!=null)player.mcc$playerApi.dead.add(type.getName()+"#"+hook);
+            report(player,type,hook,error);throw error;}
     }
     private static boolean dispatch(ClientPlayerEntity player,String hook,java.util.function.Function<PlayerBase,Boolean> callback){
         boolean replaced=false;
-        for(PlayerBase base:bases(player))try{replaced|=invoke(player,base.getClass(),hook,()->callback.apply(base));}
+        for(PlayerBase base:bases(player))if(player.mcc$playerApi.dead.contains(base.getClass().getName()+"#"+hook))player.mcc$playerApi.callbackFailures++;
+        else try{replaced|=invoke(player,base.getClass(),hook,()->callback.apply(base));}
         catch(RuntimeException|LinkageError error){player.mcc$playerApi.callbackFailures++;}
         return replaced;
     }
     public static void init(ClientPlayerEntity player){ensure(player);}
     public static boolean tick(ClientPlayerEntity player){return dispatch(player,"onLivingUpdate",PlayerBase::onLivingUpdate);}
-    public static boolean read(ClientPlayerEntity player,NbtCompound tag){return dispatch(player,"readEntityFromNBT",base->base.readEntityFromNBT(tag));}
-    public static boolean write(ClientPlayerEntity player,NbtCompound tag){return dispatch(player,"writeEntityToNBT",base->base.writeEntityToNBT(tag));}
+    public static boolean read(ClientPlayerEntity player,NbtCompound tag){
+        player.mcc$playerApi.unread.clear();
+        return dispatch(player,"readEntityFromNBT",base->{
+            try{return base.readEntityFromNBT(tag);}
+            catch(RuntimeException|LinkageError error){player.mcc$playerApi.unread.add(base);throw error;}
+        });
+    }
+    public static boolean write(ClientPlayerEntity player,NbtCompound tag){
+        return dispatch(player,"writeEntityToNBT",base->!player.mcc$playerApi.unread.contains(base)&&base.writeEntityToNBT(tag));
+    }
+    /** Whether a base could not read its data, so that the keys nobody writes have to stay as they were saved. */
+    public static boolean hasUnread(ClientPlayerEntity player){return !player.mcc$playerApi.unread.isEmpty();}
     public static boolean death(ClientPlayerEntity player){return dispatch(player,"setEntityDead",PlayerBase::setEntityDead);}
     private static final ClassValue<java.util.Set<String>> ABILITIES=new ClassValue<>(){
         @Override protected java.util.Set<String> computeValue(Class<?> type){

@@ -108,6 +108,7 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   missing state widens everything again. "The widener's own classes" are the ones `ShimAccessWidener` reaches (class references followed
   through the loader jar and its libraries) plus the MCP tables it reads, hashed by content, so other loader changes (forward tables,
   passes) keep the incremental path.
+  A test that needs the widened game cannot run against the plain merged jar: it fails with `IncompatibleClassChangeError: ... cannot inherit from final class` (run it through Gradle).
   `--rerun` forces a full recompile, needed only if the incremental state is suspect. Then
   `./gradlew generateShimIndex`, which catches "phantom field access" errors: shim code must read legacy fields that exist only as virtual
   fields through the `mcc$get$`/`mcc$set$` accessors.
@@ -570,8 +571,11 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
   ground). `samegen-return1122` and `samegen-return1710` (`# env: LC_FINGERPRINT_RETURN=1`, two launches with one world) let the chunks of the mods' dimensions be
   saved and unloaded, ask for them again and compare every block, state and tile entity place, then once more after the restart: a difference fails the suite. No
   player goes there, so what a player's arrival does is not covered.
+- **A library of the wrong version**: `library-mismatch1201` runs a 1.20.1 mod with the 1.21.1 build of its library and checks the console message, that each
+  dropped handler is named once (a `# reject-log:` may span lines and refer back, `(...)[\s\S]*\1`), and that mobs jump and tick (`server-scripts/jump-handlers.js`).
 - **Fabric mods**: suite lines `fabric-1.20.1 <jar>`, with Sinytra Connector and Forgified Fabric API as `lib` lines ([Fabric 1.20.1](Fabric-1.20.1.md), "More mods").
-- **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace; no full log).
+- **Published** per job: `metrics.json`, `report.md`, and `log.txt` (the layer's lines, errors, first frames of each trace). A failed job also uploads the
+  whole `latest.log` and game output, gzipped, as `suite-<name>-full-log` (kept 5 days).
 - **A new or changed suite**: `tools/dev/verify.sh --list <suite> > list.txt`, `python tools/dev/verify/suite_jars.py pin list.txt` (asks Modrinth by file
   hash), then `suite_jars.py check` and `suite_jars.py table`. `check` also runs before every workflow run: a changed suite file needs a new manifest.
 - The baselines were recorded on Windows: a difference seen only on the runners may be the platform's, so compare with a local run before calling it a defect.
@@ -594,7 +598,7 @@ of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's
   result or game log fail.
 - Artifacts per job: `client-<first scenario>` (`result.json`, `report.md`, trimmed `log.txt`, 30 days) and `client-shots-<first scenario>` (the screenshots, PNG only, 3 days; only when the run is started with `-f screenshots=true`, because they show mod textures). A PASS says
   nothing about looks: open the pictures of a scenario that takes them. Better let an `expect` decide: `gc1122-sensor-overlay` and `botania1144-world-last` read the frame's
-  pixels back, and a comment says what only a picture shows. Jars, translated classes and full logs never leave the runner.
+  pixels back, and a comment says what only a picture shows. Jars and translated classes never leave the runner.
 
 ### Release pre-flight and startup smoke suites
 
@@ -1264,6 +1268,10 @@ the classes of each source version (its docstring says which downloads it needs)
 Across the in-place stages (1.16.5 -> 1.17.1 -> 1.18.2 -> 1.19.2 -> 1.20.1) a row applies to its stage's source and every older one, because each
 chain holds every later stage: put a row in the newest stage whose source still has the shape. A copy of a later stage's row is redundant
 (`Mc1201TablesAuditTest.noForwardStageRepeatsARowOfALaterStage` fails on one; `python3 tools/dev/dedup_forward_tables.py --apply` removes them). A row in a too old stage is a gap for the newer sources:
+`python3 tools/compat/renamed_overrides.py` lists the rows that rename a method a mod can override (`mc-calls.tsv` "=" and `mc-members.tsv`) without the
+`mc-bridges.tsv` row that keeps an override called; `--jars <dir> --mappings <loader.jar>` shows which of them the jars' classes override.
+`check_forward_tables.py` prints the ones not yet in the reviewed list `tools/compat/renamed-overrides.txt` (`--update`), without failing.
+
 `python3 tools/compat/dead_overrides.py <version> <jar dir>` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load and are
 never called. A loader pass written in Java may still handle one, and a mixin class shows up as a false finding.
 

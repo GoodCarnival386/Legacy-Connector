@@ -17,6 +17,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -30,6 +31,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * that became registry lookups, entity and block entity methods that gained a provider or lost a parameter (see {@code mc-calls.tsv}).
  */
 public final class MiddleCompat {
+    /** The max stack size of the air item, so of every empty stack before 1.20.5. */
+    private static final int EMPTY_STACK_SIZE = 64;
+
     private MiddleCompat() {}
 
     // ------------------------------------------------------------------ item stacks
@@ -138,17 +142,19 @@ public final class MiddleCompat {
         return item.getDefaultMaxStackSize();
     }
 
-    /**
-     * {@code ItemStack.getMaxStackSize()}. 1.20.1 asked the item, and an empty stack's item is air: 64 (its bytecode, {@code Item$Properties}). 1.21.1 reads a
-     * component an empty stack does not have and answers 1, so a slot or tank that takes its limit from the stack it holds accepted one item.
-     */
+    /** {@code ItemStack.getMaxStackSize()}: an empty stack answers 64, as before item components (1.21.1 answers 1). */
     public static int stackMaxStackSize(ItemStack stack) {
-        return stack.isEmpty() ? 64 : stack.getMaxStackSize();
+        return stack.isEmpty() ? EMPTY_STACK_SIZE : stack.getMaxStackSize();
     }
 
-    /** {@code ItemStack.isStackable()}: true for an empty stack, see {@link #stackMaxStackSize}. */
-    public static boolean stackIsStackable(ItemStack stack) {
+    /** {@code ItemStack.isStackable()}: true for an empty stack, as before item components. */
+    public static boolean stackStackable(ItemStack stack) {
         return stack.isEmpty() || stack.isStackable();
+    }
+
+    /** {@code Item.getMaxStackSize(ItemStack)}, which mods ask for the stack in a slot: the air item of an empty one stacked to 64. */
+    public static int itemStackMaxStackSize(Item item, ItemStack stack) {
+        return stack.isEmpty() && item == Items.AIR ? EMPTY_STACK_SIZE : item.getMaxStackSize(stack);
     }
 
     /** {@code Item.getRarity(ItemStack)}. */

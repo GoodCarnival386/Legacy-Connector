@@ -61,7 +61,7 @@ public class FurnaceRecipes {
             Map.Entry<?, ?> e = (Map.Entry<?, ?>) o;
             if (!func_151397_a(input, (ItemStack) e.getKey())) continue;
             // a vanilla entry: once a server runs the recipe manager decides (a data pack may have removed or changed it)
-            if (vanilla.contains(e.getKey()) && net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() != null) {
+            if (vanilla.contains(e.getKey()) && mcc$recipeLevel() != null) {
                 return mcc$changed(e.getKey(), e.getValue()) ? (ItemStack) e.getValue() : mcc$modernResult(input);
             }
             // a data pack or KubeJS changed or removed the translated recipe: the recipe manager decides
@@ -69,6 +69,22 @@ public class FurnaceRecipes {
             return (ItemStack) e.getValue();
         }
         return mcc$modernResult(input);
+    }
+
+    /** Where recipes are looked up: the server's world, else the world of a client on another server, which has the server's recipes. */
+    private static net.minecraft.world.level.Level mcc$recipeLevel() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) return server.overworld();
+        return net.neoforged.fml.loading.FMLEnvironment.dist != null && net.neoforged.fml.loading.FMLEnvironment.dist.isClient() ? ClientRecipes.level() : null;
+    }
+
+    /** Only loaded on the client. */
+    private static final class ClientRecipes {
+        static net.minecraft.world.level.Level level() {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            Object level = mc == null ? null : mc.level; // through Object: a server that verifies this class must not need ClientLevel
+            return (net.minecraft.world.level.Level) level;
+        }
     }
 
     private static volatile Object mcc$cacheOwner;
@@ -81,11 +97,9 @@ public class FurnaceRecipes {
      */
     private static ItemStack mcc$modernResult(ItemStack input) {
         if (input == null || input.getItem() == null) return null;
-        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server == null) return null;
-        var level = server.overworld();
+        var level = mcc$recipeLevel();
         if (level == null) return null;
-        var manager = server.getRecipeManager();
+        var manager = level.getRecipeManager();
         if (mcc$cacheOwner != manager) {
             MCC$MODERN.clear();
             mcc$cacheOwner = manager;

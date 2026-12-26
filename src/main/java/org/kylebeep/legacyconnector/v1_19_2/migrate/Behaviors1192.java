@@ -1,5 +1,18 @@
 package org.kylebeep.legacyconnector.v1_19_2.migrate;
 
+import java.util.function.Predicate;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.behavior.StopAttackingIfTargetInvalid;
+import net.minecraft.world.entity.ai.behavior.SetEntityLookTarget;
+import net.minecraft.world.entity.ai.behavior.OneShot;
+import net.minecraft.world.entity.ai.behavior.RandomStroll;
+import net.minecraft.world.entity.ai.behavior.StayCloseToTarget;
+import net.minecraft.world.entity.ai.behavior.PositionTracker;
+import java.util.function.Function;
+import java.util.Optional;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -58,5 +71,48 @@ public final class Behaviors1192 {
     static boolean raidActive(ServerLevel level, LivingEntity entity) {
         Raid raid = level.getRaidAt(entity.blockPosition());
         return raid != null && raid.isActive() && !raid.isVictory() && !raid.isLoss();
+    }
+
+    /** {@code new StayCloseToTarget(target, closeEnough, tooFar, speed)}: 1.21.1's factory also asks whether to follow at all; 1.19.2 always did. */
+    public static BehaviorControl<LivingEntity> stayCloseToTarget(Function<LivingEntity, Optional<PositionTracker>> target, int closeEnough, int tooFar,
+            float speed) {
+        return StayCloseToTarget.create(target, entity -> true, closeEnough, tooFar, speed);
+    }
+
+    /** {@code new RandomStroll(speed, horizontal, vertical, mayStrollFromWater)}: the factory with those distances has no water flag. */
+    public static BehaviorControl<PathfinderMob> randomStroll(float speed, int horizontal, int vertical, boolean mayStrollFromWater) {
+        BehaviorControl<PathfinderMob> stroll = RandomStroll.stroll(speed, horizontal, vertical);
+        return mayStrollFromWater ? stroll : outOfWater(stroll);
+    }
+
+    /** {@code new FlyingRandomStroll(speed, mayStrollFromWater)}. */
+    public static BehaviorControl<PathfinderMob> flyingRandomStroll(float speed, boolean mayStrollFromWater) {
+        BehaviorControl<PathfinderMob> stroll = RandomStroll.fly(speed);
+        return mayStrollFromWater ? stroll : outOfWater(stroll);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static BehaviorControl<PathfinderMob> outOfWater(BehaviorControl<PathfinderMob> task) {
+        return (BehaviorControl) BrainTasks1192.runIf(entity -> !entity.isInWaterOrBubble(), (BehaviorControl) task);
+    }
+
+    /** {@code new SetEntityLookTarget(tag, maxDistance)}: look at an entity of the tagged types. */
+    public static OneShot<LivingEntity> lookAtTagged(TagKey<EntityType<?>> tag, float maxDistance) {
+        return SetEntityLookTarget.create(entity -> entity.getType().is(tag), maxDistance);
+    }
+
+    /** {@code new StopAttackingIfTargetInvalid(onErased)} of 1.17.1 and 1.18.2, told the mob alone. */
+    public static BehaviorControl<Mob> stopAttackingIfInvalid(Consumer<Mob> onErased) {
+        return StopAttackingIfTargetInvalid.create((mob, target) -> onErased.accept(mob));
+    }
+
+    /** {@code new StopAttackingIfTargetInvalid(stopWhen, onErased)} of 1.17.1 and 1.18.2; these versions gave up on unreachable targets. */
+    public static BehaviorControl<Mob> stopAttackingIfInvalid(Predicate<LivingEntity> stopWhen, Consumer<Mob> onErased) {
+        return StopAttackingIfTargetInvalid.create(stopWhen, (mob, target) -> onErased.accept(mob), true);
+    }
+
+    /** The same of 1.19.2, told the mob and the target. */
+    public static BehaviorControl<Mob> stopAttackingIfInvalid(Predicate<LivingEntity> stopWhen, BiConsumer<Mob, LivingEntity> onErased) {
+        return StopAttackingIfTargetInvalid.create(stopWhen, onErased, true);
     }
 }

@@ -45,8 +45,8 @@ class NullStacks1201Test {
         assertEquals(64, MiddleCompat.stackMaxStackSize(new ItemStack(Items.SNOWBALL, 0)), "a stack used up counts as air");
         assertEquals(16, MiddleCompat.stackMaxStackSize(new ItemStack(Items.SNOWBALL)));
         assertEquals(1, MiddleCompat.stackMaxStackSize(new ItemStack(Items.IRON_SWORD)));
-        assertTrue(MiddleCompat.stackIsStackable(ItemStack.EMPTY));
-        assertEquals(false, MiddleCompat.stackIsStackable(new ItemStack(Items.IRON_SWORD)));
+        assertTrue(MiddleCompat.stackStackable(ItemStack.EMPTY));
+        assertEquals(false, MiddleCompat.stackStackable(new ItemStack(Items.IRON_SWORD)));
     }
 
     /** {@code getItemRaw()} of a thrown item: 1.20.1 did not store a plain stack of the default item. */

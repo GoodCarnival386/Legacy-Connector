@@ -14,6 +14,18 @@ public final class Model1132 {
         void func_78087_a(float limbSwing, float limbSwingAmount, float age, float headYaw, float headPitch, float scale, Entity entity);
     }
 
+    /** A 1.13.2 model class that overrides {@code setLivingAnimations}. */
+    public interface OldLivingAnimations {
+        void func_78086_a(net.minecraft.world.entity.LivingEntity entity, float limbSwing, float limbSwingAmount, float partialTicks);
+    }
+
+    /** The 1.21.1 {@code prepareMobModel} of a 1.13.2 model. */
+    public static void prepareMobModel(Object model, Entity entity, float limbSwing, float amount, float partialTicks) {
+        if (model instanceof OldLivingAnimations old && entity instanceof net.minecraft.world.entity.LivingEntity living) {
+            old.func_78086_a(living, limbSwing, amount, partialTicks);
+        }
+    }
+
     /** The 1.21.1 {@code setupAnim(entity, 5 floats)} of a 1.13.2 model. */
     public static void setupAnim(Object model, Entity entity, float limbSwing, float amount, float age, float headYaw, float headPitch) {
         Model1144.setupAnim(model, entity, limbSwing, amount, age, headYaw, headPitch);

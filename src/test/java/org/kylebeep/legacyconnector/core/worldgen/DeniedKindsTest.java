@@ -20,7 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.core.worldgen.DeniedKinds.Kind;
 
-/** The two kinds a mod can deny: asked once per chunk, kept for that chunk's decoration only, and nothing at all without a listener. */
+/** The kinds a mod can deny: asked once per chunk, kept for that chunk's decoration only, and nothing at all without a listener. */
 class DeniedKindsTest {
     @BeforeAll
     static void bootstrap() throws Exception {
@@ -43,7 +43,13 @@ class DeniedKindsTest {
         }
 
         @Override
-        public boolean denies(WorldGenLevel level, int chunkX, int chunkZ, Kind kind) {
+        public Object event(WorldGenLevel level, int chunkX, int chunkZ, Kind kind) {
+            return kind == Kind.SPRING_LAVA ? Kind.SPRING_WATER : kind; // one event for both springs, as in 1.7.10
+        }
+
+        @Override
+        public boolean denies(WorldGenLevel level, int chunkX, int chunkZ, Object event) {
+            Kind kind = (Kind) event;
             posts.add(kind + " " + chunkX + "," + chunkZ);
             return denies.test(chunkX, kind);
         }
@@ -69,6 +75,31 @@ class DeniedKindsTest {
             if (strict || !method.getName().equals("getLevel")) throw new AssertionError("called " + method.getName());
             return null;
         });
+    }
+
+    /** A tree is a tree however deep a selector holds it, whatever the feature is called and whose it is. */
+    @Test
+    void treesAreToldByWhatTheFeatureBuilds() {
+        var oak = placed(net.minecraft.world.level.levelgen.feature.Feature.TREE, new net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration.TreeConfigurationBuilder(
+                net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider.simple(net.minecraft.world.level.block.Blocks.OAK_LOG),
+                new net.minecraft.world.level.levelgen.feature.trunkplacers.StraightTrunkPlacer(4, 2, 0),
+                net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider.simple(net.minecraft.world.level.block.Blocks.OAK_LEAVES),
+                new net.minecraft.world.level.levelgen.feature.foliageplacers.BlobFoliagePlacer(net.minecraft.util.valueproviders.ConstantInt.of(2),
+                        net.minecraft.util.valueproviders.ConstantInt.of(0), 3),
+                new net.minecraft.world.level.levelgen.feature.featuresize.TwoLayersFeatureSize(1, 0, 1)).build());
+        var selector = placed(net.minecraft.world.level.levelgen.feature.Feature.RANDOM_SELECTOR,
+                new net.minecraft.world.level.levelgen.feature.configurations.RandomFeatureConfiguration(List.of(), net.minecraft.core.Holder.direct(oak)));
+        var ice = placed(net.minecraft.world.level.levelgen.feature.Feature.FREEZE_TOP_LAYER,
+                net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration.NONE);
+        assertEquals(Kind.TREE, DeniedKinds.grownBy(oak));
+        assertEquals(Kind.TREE, DeniedKinds.grownBy(selector));
+        assertNull(DeniedKinds.grownBy(ice));
+    }
+
+    private static <C extends net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration> net.minecraft.world.level.levelgen.placement.PlacedFeature placed(
+            net.minecraft.world.level.levelgen.feature.Feature<C> feature, C config) {
+        return new net.minecraft.world.level.levelgen.placement.PlacedFeature(
+                net.minecraft.core.Holder.direct(new net.minecraft.world.level.levelgen.feature.ConfiguredFeature<>(feature, config)), List.of());
     }
 
     /** The level fails on any call, so no random, seed, registry or block is read, and no answers are kept. */
@@ -192,12 +223,27 @@ class DeniedKindsTest {
         assertEquals(8, mod.posts.size());
     }
 
+    /** Two kinds that share an event ask once and get the one answer. */
     @Test
-    void onlyVanillasDungeonsAndIceAreKinds() {
+    void kindsOfOneEventShareItsAnswer() {
+        Mod mod = mod();
+        mod.denies = (x, kind) -> true;
+        WorldGenLevel level = level(false);
+        DeniedKinds.decorating(level, 2, 3, () -> {
+            assertFalse(DeniedKinds.allow(Kind.SPRING_WATER, level, 2, 3));
+            assertFalse(DeniedKinds.allow(Kind.SPRING_LAVA, level, 2, 3));
+        });
+        assertEquals(List.of("SPRING_WATER 2,3"), mod.posts);
+    }
+
+    @Test
+    void onlyVanillasFeaturesAreKinds() {
         assertEquals(Kind.DUNGEON, DeniedKinds.kindOf(ResourceLocation.parse("minecraft:monster_room")));
         assertEquals(Kind.DUNGEON, DeniedKinds.kindOf(ResourceLocation.parse("minecraft:monster_room_deep")));
         assertEquals(Kind.ICE, DeniedKinds.kindOf(ResourceLocation.parse("minecraft:freeze_top_layer")));
-        assertNull(DeniedKinds.kindOf(ResourceLocation.parse("minecraft:trees_plains")));
+        assertEquals(Kind.FLOWERS, DeniedKinds.kindOf(ResourceLocation.parse("minecraft:flower_default")));
+        assertEquals(Kind.SPRING_LAVA, DeniedKinds.kindOf(ResourceLocation.parse("minecraft:spring_lava_frozen")));
+        assertNull(DeniedKinds.kindOf(ResourceLocation.parse("minecraft:ore_diamond")));
         assertNull(DeniedKinds.kindOf(ResourceLocation.parse("othermod:monster_room")));
     }
 }

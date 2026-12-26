@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
  * Modern block entity hosting a 1.7.10 {@link TileEntity}. Persists the legacy NBT verbatim under {@code "legacy"},
  * so the legacy tile entity sees exactly the data it wrote, and forwards ticking and description packets.
  */
-public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legacyconnector.core.perf.StaticTickers.Host {
+public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legacyconnector.core.perf.StaticTickers.Host, org.kylebeep.legacyconnector.core.UnchangedChunkSaves.Tile {
     private TileEntity legacy;
     private CompoundTag pending;
     private boolean tickFailed;
@@ -48,6 +48,12 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
                             : fallback != null && fallback.mcc$level() instanceof net.minecraft.server.level.WorldGenRegion r ? r.getLevel() : null;
                     TileEntity kept = in == null ? null : GenerationTiles.take(in, worldPosition, pending.getString("id"));
                     legacy = kept != null ? kept : TileEntityBridge.createAndLoad(new NBTTagCompound(pending));
+                    if (legacy == null && TileEntityBridge.knows(pending.getString("id"))) {
+                        // its class is here and could not read the data: a new tile entity would be saved over it. The block has none
+                        // until a load reads it (the data stays as it is)
+                        createFailed = true;
+                        return null;
+                    }
                     pending = null;
                 }
                 if (legacy == null && (level != null || fallback != null)) {
@@ -503,6 +509,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
                 legacy.zCoord = worldPosition.getZ();
             } else {
                 pending = data;
+                createFailed = false;
             }
         }
     }

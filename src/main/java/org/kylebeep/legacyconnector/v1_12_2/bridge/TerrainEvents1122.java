@@ -76,7 +76,7 @@ public final class TerrainEvents1122 {
                     return;
                 }
                 overworld(world, rand, chunkX, chunkZ, generator, world.getBiome(corner.add(16, 0, 16)), decorate,
-                        kind -> world.mcc$access() instanceof WorldGenLevel g && DeniedKinds.asked(KINDS, g, chunkX, chunkZ, kind));
+                        event -> world.mcc$access() instanceof WorldGenLevel g && DeniedKinds.asked(KINDS, g, chunkX, chunkZ, event));
             } catch (RuntimeException | LinkageError e) {
                 org.kylebeep.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "1.12.2 terrain event handler", null, "chunk " + chunkX + "," + chunkZ, e);
             }
@@ -96,13 +96,56 @@ public final class TerrainEvents1122 {
     static final DeniedKinds.Source KINDS = new DeniedKinds.Source() {
         @Override
         public boolean listens() {
+            return populating() || decorating();
+        }
+
+        private boolean populating() {
             return MinecraftForge.TERRAIN_GEN_BUS.mcc$hasListeners(PopulateChunkEvent.Populate.class)
                     || MinecraftForge.TERRAIN_GEN_BUS.mcc$hasListeners(PopulateChunkEvent.class);
         }
 
+        private boolean decorating() {
+            return MinecraftForge.TERRAIN_GEN_BUS.mcc$hasListeners(DecorateBiomeEvent.Decorate.class)
+                    || MinecraftForge.TERRAIN_GEN_BUS.mcc$hasListeners(DecorateBiomeEvent.class);
+        }
+
         @Override
-        public boolean denies(WorldGenLevel level, int chunkX, int chunkZ, DeniedKinds.Kind kind) {
-            var type = kind == DeniedKinds.Kind.DUNGEON ? PopulateChunkEvent.Populate.EventType.DUNGEON : PopulateChunkEvent.Populate.EventType.ICE;
+        public Object event(WorldGenLevel level, int chunkX, int chunkZ, DeniedKinds.Kind kind) {
+            Object populate = switch (kind) {
+                case DUNGEON -> PopulateChunkEvent.Populate.EventType.DUNGEON;
+                case ICE -> PopulateChunkEvent.Populate.EventType.ICE;
+                case LAVA_LAKE -> PopulateChunkEvent.Populate.EventType.LAVA;
+                default -> null;
+            };
+            if (populate != null) return populating() ? populate : null;
+            // the decorator of a legacy biome asks for its own kinds
+            if (!decorating() || LegacyBiomes1122.isLegacyChunk(level, chunkX, chunkZ)) return null;
+            return switch (kind) {
+                case SPRING_WATER -> DecorateBiomeEvent.Decorate.EventType.LAKE_WATER;
+                case SPRING_LAVA -> DecorateBiomeEvent.Decorate.EventType.LAKE_LAVA;
+                case ROCK -> DecorateBiomeEvent.Decorate.EventType.ROCK;
+                case ICE_SPIKES -> DecorateBiomeEvent.Decorate.EventType.ICE;
+                case DESERT_WELL -> DecorateBiomeEvent.Decorate.EventType.DESERT_WELL;
+                case FOSSIL -> DecorateBiomeEvent.Decorate.EventType.FOSSIL;
+                case GRAVEL -> DecorateBiomeEvent.Decorate.EventType.SAND_PASS2;
+                case SAND -> DecorateBiomeEvent.Decorate.EventType.SAND;
+                case CLAY -> DecorateBiomeEvent.Decorate.EventType.CLAY;
+                case TREE -> DecorateBiomeEvent.Decorate.EventType.TREE;
+                case BIG_SHROOM -> DecorateBiomeEvent.Decorate.EventType.BIG_SHROOM;
+                case FLOWERS -> DecorateBiomeEvent.Decorate.EventType.FLOWERS;
+                case GRASS -> DecorateBiomeEvent.Decorate.EventType.GRASS;
+                case DEAD_BUSH -> DecorateBiomeEvent.Decorate.EventType.DEAD_BUSH;
+                case LILYPAD -> DecorateBiomeEvent.Decorate.EventType.LILYPAD;
+                case SHROOM -> DecorateBiomeEvent.Decorate.EventType.SHROOM;
+                case REED -> DecorateBiomeEvent.Decorate.EventType.REED;
+                case PUMPKIN -> DecorateBiomeEvent.Decorate.EventType.PUMPKIN;
+                case CACTUS -> DecorateBiomeEvent.Decorate.EventType.CACTUS;
+                case DUNGEON, ICE, LAVA_LAKE -> null;
+            };
+        }
+
+        @Override
+        public boolean denies(WorldGenLevel level, int chunkX, int chunkZ, Object event) {
             boolean[] denied = new boolean[1];
             World world = WorldBridge1122.wrap(level);
             try {
@@ -114,7 +157,11 @@ public final class TerrainEvents1122 {
             legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$beginPopulating(chunkX, chunkZ);
             try {
                 Random rand = populateRandom(level.getSeed(), chunkX, chunkZ);
-                exclusive(() -> denied[0] = !TerrainGen.populate(GeneratorProviders1122.forWorld(world, null), world, rand, chunkX, chunkZ, false, type));
+                // decoration kinds each draw their own numbers: handlers that build something would put all of it at one spot otherwise
+                if (event instanceof DecorateBiomeEvent.Decorate.EventType type) rand.setSeed(rand.nextLong() + type.ordinal() * 0x9E3779B97F4A7C15L);
+                exclusive(() -> denied[0] = event instanceof PopulateChunkEvent.Populate.EventType populate
+                        ? !TerrainGen.populate(GeneratorProviders1122.forWorld(world, null), world, rand, chunkX, chunkZ, false, populate)
+                        : !TerrainGen.decorate(world, rand, new ChunkPos(chunkX, chunkZ), (DecorateBiomeEvent.Decorate.EventType) event));
             } finally {
                 legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$endPopulating();
                 WorldBridge1122.mcc$releaseRegion();
@@ -136,34 +183,40 @@ public final class TerrainEvents1122 {
      * wells and fossils were asked for in their own biomes only; a kind in {@code asked} already went out with its modern feature; the second FLOWERS and GRASS of the forest and plains classes are left out.
      */
     static void overworld(World world, Random rand, int chunkX, int chunkZ, IChunkGenerator generator, Biome biome, boolean decorate,
-            java.util.function.Predicate<DeniedKinds.Kind> asked) {
+            java.util.function.Predicate<Object> asked) {
         MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Pre(generator, world, rand, chunkX, chunkZ, false));
         if (biome != Biomes.DESERT && biome != Biomes.DESERT_HILLS && rand.nextInt(4) == 0) {
             TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.LAKE);
         }
-        if (rand.nextInt(8) == 0) TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.LAVA);
-        if (!asked.test(DeniedKinds.Kind.DUNGEON)) TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.DUNGEON);
-        if (decorate) decoration(world, rand, chunkX, chunkZ, biome);
+        if (rand.nextInt(8) == 0 && !asked.test(PopulateChunkEvent.Populate.EventType.LAVA)) TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.LAVA);
+        if (!asked.test(PopulateChunkEvent.Populate.EventType.DUNGEON)) TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.DUNGEON);
+        if (decorate) decoration(world, rand, chunkX, chunkZ, biome, asked);
         TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.ANIMALS);
-        if (!asked.test(DeniedKinds.Kind.ICE)) TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.ICE);
+        if (!asked.test(PopulateChunkEvent.Populate.EventType.ICE)) TerrainGen.populate(generator, world, rand, chunkX, chunkZ, false, PopulateChunkEvent.Populate.EventType.ICE);
         MinecraftForge.EVENT_BUS.post(new PopulateChunkEvent.Post(generator, world, rand, chunkX, chunkZ, false));
     }
 
     /** What the biome's {@code decorate} posted. */
-    private static void decoration(World world, Random rand, int chunkX, int chunkZ, Biome biome) {
+    private static void decoration(World world, Random rand, int chunkX, int chunkZ, Biome biome,
+            java.util.function.Predicate<Object> asked) {
         ChunkPos chunk = new ChunkPos(chunkX, chunkZ);
-        if (biome == Biomes.MUTATED_ICE_FLATS) TerrainGen.decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.ICE);
+        if (biome == Biomes.MUTATED_ICE_FLATS) decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.ICE, asked);
         if (biome == Biomes.REDWOOD_TAIGA || biome == Biomes.REDWOOD_TAIGA_HILLS || biome == Biomes.MUTATED_REDWOOD_TAIGA
-                || biome == Biomes.MUTATED_REDWOOD_TAIGA_HILLS) TerrainGen.decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.ROCK);
+                || biome == Biomes.MUTATED_REDWOOD_TAIGA_HILLS) decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.ROCK, asked);
         MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(world, rand, chunk));
         ores(world, rand, chunkX, chunkZ);
-        for (var type : DECORATIONS) TerrainGen.decorate(world, rand, chunk, type);
+        for (var type : DECORATIONS) decorate(world, rand, chunk, type, asked);
         MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(world, rand, chunk));
         boolean desert = biome == Biomes.DESERT || biome == Biomes.DESERT_HILLS || biome == Biomes.MUTATED_DESERT;
-        if (desert) TerrainGen.decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.DESERT_WELL);
+        if (desert) decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.DESERT_WELL, asked);
         if (desert || biome == Biomes.SWAMPLAND || biome == Biomes.MUTATED_SWAMPLAND) {
-            TerrainGen.decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.FOSSIL);
+            decorate(world, rand, chunk, DecorateBiomeEvent.Decorate.EventType.FOSSIL, asked);
         }
+    }
+
+    private static void decorate(World world, Random rand, ChunkPos chunk, DecorateBiomeEvent.Decorate.EventType type,
+            java.util.function.Predicate<Object> asked) {
+        if (!asked.test(type)) TerrainGen.decorate(world, rand, chunk, type);
     }
 
     /**

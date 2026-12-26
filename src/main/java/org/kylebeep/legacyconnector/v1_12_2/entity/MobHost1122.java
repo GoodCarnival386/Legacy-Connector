@@ -1171,6 +1171,26 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         else super.playAmbientSound();
     }
 
+    /** 1.12 turned the body in {@code updateDistance}, which mods override (a turret that keeps facing one way). */
+    @Override
+    protected float tickHeadTurn(float yaw, float movement) {
+        EntityLivingBase l = living();
+        if (l != null && Hosts1122.overrides(l.getClass(), "updateDistance", float.class, float.class)) return l.mcc$turnBody(yaw, movement);
+        return super.tickHeadTurn(yaw, movement);
+    }
+
+    /** 1.12 played the hurt sound through {@code playHurtSound}, which mods override (their own pitch, two sounds, none). */
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        EntityLivingBase l = living();
+        if (l == null || !Hosts1122.overrides(l.getClass(), "playHurtSound", legacyconnector.v1_12_2.net.minecraft.util.DamageSource.class)) {
+            super.playHurtSound(source);
+            return;
+        }
+        ambientSoundTime = -getAmbientSoundInterval(); // Mob's part of the method
+        l.mcc$playHurtSound(legacySource(source));
+    }
+
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
         EntityLivingBase l = living();
@@ -1562,7 +1582,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         showDropChances();
         super.addAdditionalSaveData(tag);
         if (legacy instanceof EntityLiving) org.kylebeep.legacyconnector.core.OwnDropChances.mark(tag);
-        if (legacy == null) return;
+        if (legacy == null || unread.write(tag)) return;
         // a throwing writeEntityToNBT must not fail the chunk save: the last good legacy keys are saved instead
         lastGoodNbt = org.kylebeep.legacyconnector.core.NbtSaveGuard.guardInPlace(tag, lastGoodNbt, () -> {
             legacy.mcc$saveExtended(new NBTTagCompound(tag));
@@ -1597,6 +1617,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return Hosts1122.legacyKeeps(this, true) && super.saveAsPassenger(tag);
     }
 
+    private final org.kylebeep.legacyconnector.core.UnreadEntityNbt unread = new org.kylebeep.legacyconnector.core.UnreadEntityNbt();
+
     /** The legacy keys of this entity's last successful save (see NbtSaveGuard). */
     private CompoundTag lastGoodNbt;
 
@@ -1605,13 +1627,11 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         super.readAdditionalSaveData(tag);
         readDropChances(tag);
         if (legacy == null) return;
-        try {
-            legacy.mcc$loadExtended(new NBTTagCompound(tag));
-            legacy.mcc$readEntityFromNBT(new NBTTagCompound(tag));
-            legacy.mcc$readCaps(new NBTTagCompound(tag));
-        } catch (RuntimeException | LinkageError e) {
-            Hosts1122.nbtFailure(this, "reading", e);
-        }
+        unread.read(tag, saved -> {
+            legacy.mcc$loadExtended(new NBTTagCompound(saved));
+            legacy.mcc$readEntityFromNBT(new NBTTagCompound(saved));
+            legacy.mcc$readCaps(new NBTTagCompound(saved));
+        }, e -> Hosts1122.nbtFailure(this, "reading", e));
     }
 
     @Override
@@ -1965,5 +1985,12 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     public void setRecordPlayingNearby(net.minecraft.core.BlockPos jukebox, boolean playing) {
         EntityLivingBase l = living();
         if (l != null) l.setPartying(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(jukebox), playing);
+    }
+
+    /** {@code isInRangeToRenderDist}, as the hosts of the other entity kinds ask it. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "isInRangeToRenderDist", double.class)) return legacy.isInRangeToRenderDist(distance);
+        return super.shouldRenderAtSqrDistance(distance);
     }
 }

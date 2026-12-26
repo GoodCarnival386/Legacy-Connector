@@ -25,7 +25,10 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * changed chunk is saved, and what such a mod had counted since was gone.
  *
  * <p>For all these versions alike, and a little more often than some of them did: every chunk when it is unloaded, and those with an entity (a player too)
- * every 600 ticks. When the world closes every chunk is unloaded. Nothing here runs before a mod for one of them listens to a chunk's data.
+ * every 600 ticks. When the world closes every chunk is unloaded. The marking with entities waits until a mod for one of them listens to a chunk's data.
+ *
+ * <p>A chunk with a hosted legacy tile entity ({@link Tile}) is saved when it is unloaded in any case: up to 1.12.2 a tile entity's fields reached the disk
+ * without {@code markDirty}, and many mods never call it for some of them.
  *
  * <p>An unloaded chunk was marked as such, then came the unload event, then the saving event, and that was the end of it. Mods count on that too: in the
  * saving event of a chunk that is no longer loaded they write their data and drop it. The game still works this way. C2ME saves the chunk before the unload
@@ -43,6 +46,9 @@ public final class UnchangedChunkSaves {
     private static final Map<LevelChunk, Boolean> LEAVING = Collections.synchronizedMap(new WeakHashMap<>());
 
     private UnchangedChunkSaves() {}
+
+    /** A modern block entity that hosts a tile entity of a version up to 1.12.2. */
+    public interface Tile {}
 
     public static synchronized void listen() {
         listening = true;
@@ -109,14 +115,19 @@ public final class UnchangedChunkSaves {
      * C2ME after that.
      */
     public static void unloading(LevelChunk chunk) {
-        if (!listening || !(chunk.getLevel() instanceof ServerLevel)) return;
+        if (!(chunk.getLevel() instanceof ServerLevel) || !listening && !holdsTile(chunk)) return;
         chunk.setUnsaved(true);
-        if (chunk.loaded) LEAVING.put(chunk, false); // one that never became part of the world gets no unload event from C2ME
+        if (listening && chunk.loaded) LEAVING.put(chunk, false); // one that never became part of the world gets no unload event from C2ME
     }
 
     /** From {@code LevelChunk.setLoaded(true)}: also C2ME taking back an unload. */
     public static void loading(LevelChunk chunk) {
         LEAVING.remove(chunk);
+    }
+
+    private static boolean holdsTile(LevelChunk chunk) {
+        for (var tile : chunk.getBlockEntities().values()) if (tile instanceof Tile) return true;
+        return false;
     }
 
     /**

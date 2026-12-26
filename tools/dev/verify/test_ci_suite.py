@@ -129,11 +129,31 @@ class Published(unittest.TestCase):
             self.assertIn("lines cut", text)
             self.assertLess(len(text.splitlines()), 210)
 
+    def test_trim_keeps_a_failing_mixin_plugin(self):
+        log = ("[LegacyConnector] mixin config plugin callback a.b.Plugin.onLoad threw java.lang.NoClassDefFoundError: x; skipped\n"
+               "java.lang.NoClassDefFoundError: x\n\tat a.b.Plugin.onLoad(Plugin.java:1)\nwhat a mod prints\n")
+        text = ci_suite.trim(log)
+        self.assertIn("Plugin.onLoad threw", text)
+        self.assertIn("at a.b.Plugin.onLoad(", text)
+        self.assertNotIn("what a mod prints", text)
+
+    def test_the_whole_logs_are_compressed(self):
+        with tempfile.TemporaryDirectory() as d:
+            ci_suite.keep_whole(d, {"latest.log": "a\nb\n", "game-output.log": ""})
+            self.assertEqual(["latest.log.gz"], os.listdir(os.path.join(d, "full")))
+            with ci_suite.gzip.open(os.path.join(d, "full", "latest.log.gz"), "rb") as f:
+                self.assertEqual(b"a\nb\n", f.read())
+
     def test_the_workflow_uploads_three_text_files_and_pastes_no_input(self):
         with open(os.path.join(ci_suite.ROOT, ".github", "workflows", "suites.yml"), encoding="utf-8") as f:
             text = f.read()
         self.assertEqual(3, len(re.findall(r"^ +build/ci/\$\{\{ matrix\.suite \}\}/(?:metrics\.json|report\.md|log\.txt)$", text, re.M)))
         self.assertNotIn("actions/cache", text)
+        # the whole log only of a failed suite, only compressed, only for a few days
+        whole = text[text.index("- name: Upload the whole log of a failed suite"):text.index("\n  left-out:\n")]
+        self.assertIn("if: failure()", whole)
+        self.assertIn("path: build/ci/${{ matrix.suite }}/full/*.gz\n", whole)
+        self.assertLessEqual(int(re.search(r"retention-days: (\d+)", whole).group(1)), 7)
         self.assertNotRegex(text, r"(?m)^\s*(?:schedule|push|pull_request\w*):")
         for run in re.findall(r"(?m)^ +run: (?:\|\n((?: {10}.*\n)+)|(.*))", text):
             self.assertNotIn("${{", "".join(run))
@@ -193,6 +213,14 @@ class Manifests(unittest.TestCase):
     def test_the_suite_copy_names_the_exact_files(self):
         doc = {"jars": [{"line": ["1.7.10", "Foo"], "file": "Foo-1.7.10-2.jar"}], "missing": [{"line": ["1.7.10", "Bar"]}]}
         self.assertEqual("# launches: 2\n1.7.10 Foo-1.7.10-2.jar\n", ci_suite.suite_copy("# launches: 2\n1.7.10 Foo\n1.7.10 Bar\n", doc))
+
+
+class LedgerTop(unittest.TestCase):
+    def test_the_report_names_what_was_swallowed(self):
+        log = "[x] LEDGER TOP swallowed 3x n: often|odd\r\n[x] LEDGER TOP swallowed 3x n: often|odd\n"
+        top = ci_suite.ledger_top(log)
+        self.assertEqual(["swallowed 3x n: often|odd"], top)
+        self.assertIn("- swallowed 3x n: often odd", ci_suite.report("s", "PASS", [], [], [], {}, top))
 
 
 if __name__ == "__main__":

@@ -29,7 +29,15 @@ public final class LiquidBlocks1201 {
     public static FlowingFluid fluidOf(Supplier<? extends FlowingFluid> fluid) {
         // a fluid that is still being built (Immersive Engineering 1.16 builds its block inside the fluid's constructor, before the flowing fluid
         // exists): Forge 1.16 to 1.20.1 read the fluid's states when the block first needed them, 1.21.1's constructor reads them at once
+        if (fluidsPending()) { // a 1.18.2 or older mod's fluid event comes after the blocks: not asked until then
+            UNRESOLVED.set(fluid);
+            return net.minecraft.world.level.material.Fluids.WATER;
+        }
         return resolveReadyOr(fluid, LiquidBlocks1201::ready, () -> net.minecraft.world.level.material.Fluids.WATER);
+    }
+
+    private static boolean fluidsPending() {
+        return org.kylebeep.legacyconnector.v1_18_2.Registry1182.legacyEventPending(net.minecraft.core.registries.Registries.FLUID);
     }
 
     /** {@link #resolveOr} where a value that is not {@code ready} yet counts as not there: the block waits for it as for a missing one. */
@@ -80,6 +88,7 @@ public final class LiquidBlocks1201 {
 
     /** Writes the fluid of every waiting block whose supplier answers now; the others wait for the next call. */
     public static void resolvePending() {
+        if (fluidsPending()) return;
         List<Object[]> todo;
         synchronized (PENDING) {
             if (PENDING.isEmpty()) return;

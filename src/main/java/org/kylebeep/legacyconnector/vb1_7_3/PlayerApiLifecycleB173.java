@@ -108,7 +108,12 @@ public final class PlayerApiLifecycleB173 {
             if(PlayerApiB173.bases(view).isEmpty())return data.lastGood==null?null:data.lastGood.copy();
             var tag=new legacyconnector.vb1_7_3.net.minecraft.nbt.NbtCompound();
             try{PlayerApiB173.write(view,tag);}finally{view.writeBack();}
-            if(before==PlayerApiB173.callbackFailures(view))data.lastGood=NbtB173.toModern(tag);
+            if(before==PlayerApiB173.callbackFailures(view)){
+                CompoundTag written=NbtB173.toModern(tag);
+                if(data.lastGood!=null&&PlayerApiB173.hasUnread(view))
+                    for(String key:data.lastGood.getAllKeys())if(!written.contains(key))written.put(key,data.lastGood.get(key).copy());
+                data.lastGood=written;
+            }
         }catch(RuntimeException|LinkageError error){report(data,"save",error);}
         finally{data.saving=false;if(data.releaseAfterSave)PlayerViewB173.release(data.player);}
         return data.lastGood==null?null:data.lastGood.copy();

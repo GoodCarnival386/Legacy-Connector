@@ -130,6 +130,10 @@ public final class ClientEvents1122 {
         bus.addListener(ClientEvents1122::onFov);
         bus.addListener(ClientEvents1122::onTooltip);
         bus.addListener(ClientEvents1122::onTooltipColor);
+        // Forge's post events, which NeoForge lacks: drawn over a finished tooltip (food bars, aspect icons)
+        org.kylebeep.legacyconnector.v1_16_5.client.Tooltips1165.activate();
+        bus.addListener((org.kylebeep.legacyconnector.v1_16_5.client.TooltipPostBackground1165 e) -> onTooltipDrawn(e, true));
+        bus.addListener((org.kylebeep.legacyconnector.v1_16_5.client.TooltipPostText1165 e) -> onTooltipDrawn(e, false));
         bus.addListener(ClientEvents1122::onInput);
         bus.addListener(ClientEvents1122::onScreenshot);
         bus.addListener(ClientEvents1122::onSoundSource);
@@ -1185,6 +1189,26 @@ public final class ClientEvents1122 {
         if (legacy.getBackground() != legacy.getOriginalBackground()) e.setBackground(legacy.getBackground());
         e.setBorderStart(legacy.getBorderStart());
         e.setBorderEnd(legacy.getBorderEnd());
+    }
+
+    /** How many {@code PostText} events went to a listener: read by the client scenario {@code appleskin1122-tooltip}. */
+    public static volatile int tooltipTexts;
+
+    /** {@code RenderTooltipEvent.PostBackground} / {@code PostText}: x, y, width and height are those of the tooltip's text, as Forge 1.12.2 gave them. */
+    private static void onTooltipDrawn(org.kylebeep.legacyconnector.v1_16_5.client.TooltipPost1165 e, boolean background) {
+        var type = background ? RenderTooltipEvent.PostBackground.class : RenderTooltipEvent.PostText.class;
+        if (e.getGraphics() == null || e.getItemStack().isEmpty() || !wants(type)) return;
+        var font = e.getFont() instanceof LegacyFont1122 own ? own.legacy() : legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE;
+        var stack = Stacks1122.view(e.getItemStack());
+        var lines = tooltipLines(e.getItemStack());
+        RenderContext.beginGui(e.getGraphics());
+        try {
+            post(background ? new RenderTooltipEvent.PostBackground(stack, lines, e.getX(), e.getY(), font, e.getWidth(), e.getHeight())
+                    : new RenderTooltipEvent.PostText(stack, lines, e.getX(), e.getY(), font, e.getWidth(), e.getHeight()), "tooltip drawing");
+            if (!background) tooltipTexts++;
+        } finally {
+            RenderContext.end();
+        }
     }
 
     private static void onInput(net.neoforged.neoforge.client.event.MovementInputUpdateEvent e) {

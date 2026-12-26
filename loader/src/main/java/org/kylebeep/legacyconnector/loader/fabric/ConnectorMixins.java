@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectionRepair;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Handle;
@@ -58,6 +59,7 @@ final class ConnectorMixins {
     private static final String ARGUMENTS = "Lorg/spongepowered/asm/mixin/injection/ModifyArgs;";
     private static final String VARIABLE = "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;";
     private static final String CONSTANTS = "Lorg/spongepowered/asm/mixin/injection/ModifyConstant;";
+    private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
     private static final String SURROGATE = "Lorg/spongepowered/asm/mixin/injection/Surrogate;";
     private static final String WRAP = "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;";
     private static final String OVERWRITE = "Lorg/spongepowered/asm/mixin/Overwrite;";
@@ -105,9 +107,32 @@ final class ConnectorMixins {
                     set(a, "require", 0);
                     removed[0]++;
                 }
+                // a call NeoForge moved into a static hook of its own that the method calls instead: the adapter follows it there, where Mixin takes
+                // no instance handler and the whole class does not load (an InvalidInjectionException in the middle of the game)
+                String hook = fit == Fit.MOVED && (m.access & Opcodes.ACC_STATIC) == 0 ? staticHook(a, targets, game) : null;
+                if (hook != null && retarget(a, hook)) {
+                    fit = Fit.HERE;
+                    set(a, "require", 0);
+                    removed[0]++;
+                    notes.add("Mixin " + node.name + "." + m.name + ": NeoForge makes this call inside its own hook, the injection is at the hook's call: " + placeName(a));
+                } else if (hook != null) {
+                    out.add(a);
+                    notes.add("Mixin " + node.name + "." + m.name + ": injection dropped, NeoForge makes the call inside a static hook of its own, which "
+                            + "this handler cannot follow, " + placeName(a));
+                    continue;
+                }
                 boolean noLocal = !ownPoint && a.desc.equals(VARIABLE) && localGone(a, Type.getArgumentTypes(m.desc), targets, game);
                 boolean stops = noLocal || fit == Fit.MOVED && (adapterStops(a, targets, game) || sugar(m, a)) || constantGone(a, targets, game)
-                        || !ownPoint && constantOfGoneMethod(a, targets, game);
+                        || !ownPoint && constantOfGoneMethod(a, targets, game) || fit == Fit.MOVED && adapterMixesUp(m, a);
+                // the adapter follows the call into a static method of NeoForge's class (a lambda), where Mixin takes no instance handler: the whole mixin
+                // fails, and MixinExtras then leaves every handler with captured locals in that class half made (a VerifyError)
+                if (fit == Fit.MOVED && !stops && (m.access & Opcodes.ACC_STATIC) == 0 && onlyStaticPlaces(a, targets, game)) {
+                    if (InjectionRepair.readsThis(m)) stops = true;
+                    else {
+                        InjectionRepair.makeStatic(m);
+                        notes.add("Mixin " + node.name + "." + m.name + ": the handler is static, as NeoForge's code has its place only in static methods, " + placeName(a));
+                    }
+                }
                 if (fit == Fit.MOVED && !stops) {
                     set(a, "require", 0);
                     dropUnread(node, m, a);
@@ -140,10 +165,65 @@ final class ConnectorMixins {
         for (MethodNode m : node.methods) {
             if (m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> FabricNames.mixinAnnotation(a.desc)) && nameParameters(node, m)) removed[0]++;
         }
+        removed[0] += dotAnonymousTargets(node);
         if (removed[0] == 0) return data;
-        ClassWriter w = new ClassWriter(0);
-        node.accept(w);
-        return w.toByteArray();
+        return written(node, data, notes);
+    }
+
+    /** The changed class, read back as Connector reads it: one that cannot be read would stop the start, so the class stays as it was and says so. */
+    private static byte[] written(ClassNode node, byte[] before, List<String> notes) {
+        try {
+            ClassWriter w = new ClassWriter(0);
+            node.accept(w);
+            byte[] out = w.toByteArray();
+            new ClassReader(out).accept(new ClassNode(), ClassReader.EXPAND_FRAMES);
+            return out;
+        } catch (RuntimeException e) {
+            notes.add("Mixin " + node.name + ": left as it was, the changed class cannot be read back (a defect of the layer, please report it): " + e);
+            return before;
+        }
+    }
+
+    /**
+     * The one call of a static NeoForge method, made by an instance method the injector names, inside which the injector's place now is
+     * ({@code Lowner;name(desc)}); "" when there are several such; null when there is none.
+     */
+    private static String staticHook(AnnotationNode injector, List<String> targets, GameCode game) {
+        List<?> ats = list(value(injector, "at"));
+        if (!game.known() || ats.size() != 1 || !(ats.get(0) instanceof AnnotationNode at) || !(value(at, "target") instanceof String)) return null;
+        Set<String> found = new HashSet<>();
+        for (Object selector : list(value(injector, "method"))) {
+            Matcher m = METHOD.matcher(String.valueOf(selector));
+            if (!m.matches()) return null;
+            for (String owner : m.group(1) != null ? List.of(m.group(1)) : targets) {
+                ClassNode host = game.host(owner);
+                if (host == null) return null;
+                for (MethodNode code : host.methods) {
+                    if (!code.name.equals(m.group(2)) || m.group(3) != null && !code.desc.equals(m.group(3)) || (code.access & Opcodes.ACC_STATIC) != 0) continue;
+                    for (AbstractInsnNode in : code.instructions) {
+                        if (!(in instanceof MethodInsnNode call) || call.getOpcode() != Opcodes.INVOKESTATIC || !call.owner.startsWith("net/neoforged/")) continue;
+                        ClassNode hooks = game.host(call.owner);
+                        if (hooks == null) continue;
+                        for (MethodNode body : hooks.methods) {
+                            if (body.name.equals(call.name) && body.desc.equals(call.desc) && Boolean.TRUE.equals(place(at, null, null, body))) {
+                                found.add("L" + call.owner + ";" + call.name + call.desc);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return found.isEmpty() ? null : found.size() == 1 ? found.iterator().next() : "";
+    }
+
+    /** Points a plain {@code @Inject} (no captured locals, no slice, the first such place) at the hook's call; false when it cannot be done. */
+    private static boolean retarget(AnnotationNode injector, String hook) {
+        if (hook.isEmpty() || !injector.desc.equals(INJECT) || value(injector, "slice") != null
+                || value(injector, "locals") instanceof String[] capture && !capture[1].equals("NO_CAPTURE")) return false;
+        AnnotationNode at = (AnnotationNode) list(value(injector, "at")).get(0);
+        if (!"INVOKE".equals(value(at, "value")) || value(at, "ordinal") != null && !Integer.valueOf(0).equals(value(at, "ordinal"))) return false;
+        set(at, "target", hook);
+        return true;
     }
 
     /**
@@ -326,9 +406,7 @@ final class ConnectorMixins {
             m.invisibleParameterAnnotations = null;
         }
         if (!changed) return data;
-        ClassWriter w = new ClassWriter(0);
-        node.accept(w);
-        return w.toByteArray();
+        return written(node, data, notes);
     }
 
     private static boolean client(String owner) {
@@ -348,6 +426,44 @@ final class ConnectorMixins {
         return m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> a.desc.equals(desc));
     }
 
+    /**
+     * NeoForge asks the block ({@code BlockState.canHarvestBlock}) where {@code destroyBlock} asked the player ({@code Player.hasCorrectToolForDrops}).
+     * Connector's adapter rewrites a wrap of that call to the block's, but a body that reads the player gets the block state in its place: the game's
+     * class then does not verify ({@code ServerPlayerGameMode}, porting_lib's harvest check), and every block a player breaks ends the game.
+     */
+    private static boolean adapterMixesUp(MethodNode handler, AnnotationNode a) {
+        if (!a.desc.endsWith("/WrapOperation;") && !a.desc.endsWith("/Redirect;")) return false;
+        boolean call = list(value(a, "at")).stream().anyMatch(o -> o instanceof AnnotationNode at
+                && String.valueOf(value(at, "target")).contains(";hasCorrectToolForDrops("));
+        if (!call || list(value(a, "method")).stream().noneMatch(s -> String.valueOf(s).contains("destroyBlock"))) return false;
+        int player = (handler.access & Opcodes.ACC_STATIC) == 0 ? 1 : 0;
+        for (AbstractInsnNode in : handler.instructions) if (in instanceof VarInsnNode v && v.var == player) return true;
+        return false;
+    }
+
+    private static final Pattern ANONYMOUS_GAME_CLASS = Pattern.compile("^(net|com)/(minecraft|mojang)/.+\\$\\d+$");
+
+    /**
+     * Writes a target that is an anonymous class of the game with dots ({@code a.b.Menu$4}), which Mixin reads the same. Sinytra Connector's adapter
+     * (DynamicAnonClassIndexPatch) moves such a mixin to the first OTHER anonymous class of the method that makes it: porting_lib's grindstone output
+     * slot hook went from {@code GrindstoneMenu$4} to the input slot {@code $2}, its shadow is not there, and the mod did not start. The adapter looks
+     * the dotted name up among class files, finds none and leaves the target as it is.
+     */
+    private static int dotAnonymousTargets(ClassNode node) {
+        int changed = 0;
+        for (List<AnnotationNode> as : java.util.Arrays.asList(node.visibleAnnotations, node.invisibleAnnotations)) {
+            if (as == null) continue;
+            for (AnnotationNode a : as) {
+                if (!a.desc.equals(MIXIN) || !list(value(a, "value")).isEmpty()) continue;
+                List<?> targets = list(value(a, "targets"));
+                if (targets.size() != 1 || !(targets.get(0) instanceof String s) || !ANONYMOUS_GAME_CLASS.matcher(s).matches()) continue;
+                set(a, "targets", new ArrayList<>(List.of(s.replace('/', '.'))));
+                changed++;
+            }
+        }
+        return changed;
+    }
+
     private static List<String> targets(ClassNode node) {
         List<String> out = new ArrayList<>();
         for (List<AnnotationNode> as : java.util.Arrays.asList(node.visibleAnnotations, node.invisibleAnnotations)) {
@@ -360,6 +476,30 @@ final class ConnectorMixins {
             }
         }
         return out;
+    }
+
+    /** Whether NeoForge's class has the injector's (single) place in what the named methods became (themselves and their lambdas), and only in static ones. */
+    private static boolean onlyStaticPlaces(AnnotationNode injector, List<String> targets, GameCode game) {
+        List<?> ats = list(value(injector, "at"));
+        if (!game.known() || ats.size() != 1 || !(ats.get(0) instanceof AnnotationNode at)) return false;
+        Set<String> named = new HashSet<>();
+        for (Object selector : list(value(injector, "method"))) {
+            Matcher m = METHOD.matcher(String.valueOf(selector));
+            if (!m.matches()) return false;
+            named.add(m.group(2));
+        }
+        boolean found = false;
+        for (String owner : targets) {
+            ClassNode host = game.host(owner);
+            if (host == null) return false;
+            for (MethodNode code : host.methods) {
+                if (named.stream().noneMatch(n -> code.name.equals(n) || code.name.startsWith("lambda$" + n + "$"))) continue;
+                if (!Boolean.TRUE.equals(place(at, null, null, code))) continue;
+                if ((code.access & Opcodes.ACC_STATIC) == 0) return false;
+                found = true;
+            }
+        }
+        return found;
     }
 
     private enum Fit { HERE, UNKNOWN, MOVED, NOWHERE }

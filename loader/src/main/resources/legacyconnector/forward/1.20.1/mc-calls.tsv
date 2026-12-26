@@ -398,9 +398,11 @@ net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag
 net/minecraft/world/item/Item	getDefaultTooltipHideFlags	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getDefaultTooltipHideFlags
 net/minecraft/world/item/Item	canBeDepleted	()Z	MiddleCompat	canBeDepleted
 net/minecraft/world/item/Item	getMaxStackSize	()I	MiddleCompat	itemMaxStackSize
-# an empty stack is air: 64 up to 1.20.4, 1 since the size is a component an empty stack does not have (a slot that asks the stack it holds took one item)
+# An empty stack stacked to 64 (the air item's size) before 1.20.5; with components it answers 1. Inventories ask the stack already in a slot for the
+# slot's limit, so an empty slot of a mod's inventory took one item per insert.
 net/minecraft/world/item/ItemStack	getMaxStackSize	()I	MiddleCompat	stackMaxStackSize
-net/minecraft/world/item/ItemStack	isStackable	()Z	MiddleCompat	stackIsStackable
+net/minecraft/world/item/ItemStack	isStackable	()Z	MiddleCompat	stackStackable
+net/minecraft/world/item/Item	getMaxStackSize	(Lnet/minecraft/world/item/ItemStack;)I@virtual	MiddleCompat	itemStackMaxStackSize
 net/minecraft/world/item/Item	getRarity	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/Rarity;	MiddleCompat	getRarity
 net/minecraft/world/item/Item	isFireResistant	()Z	MiddleCompat	isFireResistant
 net/minecraft/world/item/Item	getUseDuration	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getUseDuration
@@ -3135,3 +3137,34 @@ net/minecraft/world/level/levelgen/feature/rootplacers/RootPlacerType	register	(
 net/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacerType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/feature/foliageplacers/FoliagePlacerType;	CodecTypes1201	foliagePlacer	-
 net/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacerType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/feature/trunkplacers/TrunkPlacerType;	CodecTypes1201	trunkPlacer	-
 net/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType	register	(Ljava/lang/String;Lcom/mojang/serialization/Codec;)Lnet/minecraft/world/level/levelgen/feature/treedecorators/TreeDecoratorType;	CodecTypes1201	treeDecorator	-
+# sweep of the late lanes' probe failures (2026-12-25)
+net/minecraft/util/Mth	intFloorDiv	(II)I	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	intFloorDiv
+net/minecraft/client/gui/screens/worldselection/WorldCreationUiState	isAllowCheats	()Z	=	isAllowCommands	-
+net/minecraft/client/gui/screens/worldselection/WorldCreationUiState	setAllowCheats	(Z)V	=	setAllowCommands	-
+net/minecraft/data/BlockFamily	shouldGenerateRecipe	(Lnet/minecraft/world/flag/FeatureFlagSet;)Z	=pop	shouldGenerateRecipe	()Z
+net/minecraft/gametest/framework/GameTestHelper	makeMockSurvivalPlayer	()Lnet/minecraft/world/entity/player/Player;	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	mockSurvivalPlayer
+com/mojang/blaze3d/systems/RenderSystem	setupLevelDiffuseLighting	(Lorg/joml/Vector3f;Lorg/joml/Vector3f;Lorg/joml/Matrix4f;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGapsClient1201	setupLevelDiffuseLighting
+net/minecraft/world/entity/npc/VillagerType	registerBiomeType	(Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/world/entity/npc/VillagerType;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	registerBiomeType
+net/minecraft/world/entity/animal/Cat	getVariant	()Lnet/minecraft/world/entity/animal/CatVariant;	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	catVariant	-
+net/minecraft/network/protocol/game/ClientboundAddEntityPacket	<init>	(Lnet/minecraft/world/entity/player/Player;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	addPlayer
+net/minecraft/network/protocol/common/ClientboundResourcePackPushPacket	<init>	(Ljava/lang/String;Ljava/lang/String;ZLnet/minecraft/network/chat/Component;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	resourcePack
+net/minecraft/world/item/CompassItem	getLodestonePosition	(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/core/GlobalPos;	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	lodestonePosition
+net/minecraft/world/effect/MobEffect	setFactorDataFactory	(Ljava/util/function/Supplier;)Lnet/minecraft/world/effect/MobEffect;	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	setFactorDataFactory
+net/minecraft/world/level/storage/loot/functions/EnchantRandomlyFunction$Builder	withEnchantment	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)Lnet/minecraft/world/level/storage/loot/functions/EnchantRandomlyFunction$Builder;	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	withEnchantment
+net/minecraft/world/level/storage/loot/functions/SetStewEffectFunction$Builder	withEffect	(Lnet/minecraft/world/effect/MobEffect;Lnet/minecraft/world/level/storage/loot/providers/number/NumberProvider;)Lnet/minecraft/world/level/storage/loot/functions/SetStewEffectFunction$Builder;	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201	withStewEffect
+# 1.20.1: a predicate on stored enchantments; position sources written by hand
+net/minecraft/advancements/critereon/ItemPredicate$Builder	hasStoredEnchantment	(Lnet/minecraft/advancements/critereon/EnchantmentPredicate;)Lnet/minecraft/advancements/critereon/ItemPredicate$Builder;	RoundCompat	hasStoredEnchantment	-
+net/minecraft/world/level/gameevent/PositionSourceType	toNetwork	(Lnet/minecraft/world/level/gameevent/PositionSource;Lnet/minecraft/network/FriendlyByteBuf;)V	LateGaps1201	positionSourceToNetwork
+net/minecraft/world/level/gameevent/PositionSourceType	fromNetwork	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/level/gameevent/PositionSource;	LateGaps1201	positionSourceFromNetwork
+# LivingEntity.playEquipSound(ItemStack), gone with 1.19.4 (the sound is a Holder of the item's Equipable since)
+net/minecraft/world/entity/LivingEntity	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound
+net/minecraft/world/entity/player/Player	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/server/level/ServerPlayer	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/entity/Mob	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V
+net/minecraft/world/entity/TamableAnimal	playEquipSound	(Lnet/minecraft/world/item/ItemStack;)V	RemovedCalls1201	playEquipSound	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)V
+# Scoreboard display slots by number: the DisplaySlot enum since 1.20.2
+net/minecraft/world/scores/Scoreboard	getDisplaySlotName	(I)Ljava/lang/String;	RemovedCalls1201	displaySlotName
+net/minecraft/world/scores/Scoreboard	getDisplaySlotByName	(Ljava/lang/String;)I	RemovedCalls1201	displaySlotByName
+net/minecraft/world/scores/Scoreboard	setDisplayObjective	(ILnet/minecraft/world/scores/Objective;)V	RemovedCalls1201	setDisplayObjective
+# a call of canConvertToSource() (an override is in mc-overrides.tsv): answered for the overworld's game rules
+net/minecraft/world/level/material/FlowingFluid	canConvertToSource	()Z	RemovedCalls1201	canConvertToSource

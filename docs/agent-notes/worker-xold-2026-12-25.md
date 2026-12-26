@@ -11,7 +11,9 @@ Took over `nlanes2` (its note, `worker-nlanes2-2026-12-23.md`, still holds its o
   none of five structures. Needed: the jar, or the list of missing mobs and a screenshot of the names.
 - #742, 1 to 3 (respawn, villagers, potions): the attachments hold nothing about them; `latest.log` is needed. The same attachments show
   a gap nobody has taken: 1.12.2 `FMLCommonHandler.getClientToServerNetworkManager()` is missing from the shim, so Mo' Creatures' packets fail.
-- #310: Portal Gun 1.4.7 stops in `TextureAnimation.<init>` ("w and h must be > 0"); jar not obtainable.
+- #310, Portal Gun 1.4.7: the stop in init is solved (it asked GL for a sheet's size on the loader thread, `BoundTextureSize`). Firing, portals and
+  grabbing were followed in the translated code only. Its sounds came from a server that answers 404 now, so it is silent unless
+  `resources/portalgun` of an old instance is copied. It draws no picture through a portal: the 1.4.7 mod itself fills it with the fog colour.
 - On 1.12.2 a coremod container's `registerBus` is never called; Beta's `ModLoader.addOverride` takes a new tile per call.
 
 ## Server checks owed

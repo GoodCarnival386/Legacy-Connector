@@ -3,6 +3,15 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.LakeFeature;
+import net.minecraft.world.level.levelgen.feature.RandomPatchFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.BlockStateConfiguration;
+import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
 
 /**
  * Super calls of 1.20.1 methods whose signature 1.21.1 changed. {@code super.getCloneItemStack(getter, pos, state)} in a mod class is redirected to a static
@@ -94,10 +103,46 @@ public final class SuperCalls {
             MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(caller, MethodHandles.lookup());
             h = lookup.findSpecial(sup, name, type, caller);
         } catch (NoSuchMethodException | IllegalAccessException e) {
+            if (e instanceof NoSuchMethodException && oldFeaturePlace(sup, name, type)) return placeAsSuper(self, caller, args);
             throw new AbstractMethodError("super." + name + type + " of " + caller.getName() + ": " + (sup == null ? "no super class" : sup.getName())
                     + " has no such method in this version (" + e + ")");
         }
         return h.bindTo(self).invokeWithArguments(args);
+    }
+
+    /**
+     * {@code Feature.place(level, generator, random, pos, config)} of 1.13 to 1.16, which every feature of the game had: a mod's feature that
+     * overrides it (to ask for its dimension first) ends in {@code super.place} of whichever vanilla feature it extends.
+     */
+    static boolean oldFeaturePlace(Class<?> sup, String name, MethodType type) {
+        if (sup == null || !name.equals("place") || type.returnType() != boolean.class || type.parameterCount() != 5) return false;
+        return type.parameterType(2) == java.util.Random.class && type.parameterType(3) == BlockPos.class
+                && net.minecraft.world.level.LevelAccessor.class.isAssignableFrom(type.parameterType(0))
+                && FeatureConfiguration.class.isAssignableFrom(type.parameterType(4)) && Feature.class.isAssignableFrom(sup);
+    }
+
+    /** That super call as the game has it now: the super class's {@code place(FeaturePlaceContext)}, invoked specially from {@code caller}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static boolean placeAsSuper(Object self, Class<?> caller, Object[] args) throws Throwable {
+        if (!(args[0] instanceof WorldGenLevel level)) return false;
+        // a patch or lake configuration of the old form is placed by the layer's conversion of it; the feature of the game itself cannot read it
+        Feature<?> converting = convertedSuper(caller.getSuperclass(), args[4]);
+        if (converting != null) return org.kylebeep.legacyconnector.v1_16_5.world.Features1165.place(converting, level, (ChunkGenerator) args[1],
+                (java.util.Random) args[2], (BlockPos) args[3], (FeatureConfiguration) args[4]);
+        MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(caller, MethodHandles.lookup());
+        MethodHandle place = lookup.findSpecial(caller.getSuperclass(), "place", MethodType.methodType(boolean.class, FeaturePlaceContext.class), caller);
+        FeaturePlaceContext context = new FeaturePlaceContext(java.util.Optional.empty(), level, (ChunkGenerator) args[1],
+                org.kylebeep.legacyconnector.v1_18_2.migrate.Random1182.source(args[2]), (BlockPos) args[3], (FeatureConfiguration) args[4]);
+        return (boolean) place.bindTo(self).invokeWithArguments(context);
+    }
+
+    /** The game's patch or lake feature when a mod's subclass of it super-places a configuration in the old form, else null. */
+    private static Feature<?> convertedSuper(Class<?> sup, Object config) {
+        if (RandomPatchFeature.class.isAssignableFrom(sup) && config instanceof org.kylebeep.legacyconnector.v1_17_1.world.RandomPatchConfiguration1171) {
+            return Feature.RANDOM_PATCH;
+        }
+        if (LakeFeature.class.isAssignableFrom(sup) && config instanceof BlockStateConfiguration) return Feature.LAKE;
+        return null;
     }
 
     /**

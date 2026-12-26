@@ -84,17 +84,22 @@ public final class LegacyAttenuation implements TickableSoundInstance {
      * started such plays together (the same buffer, in the same mixing pass), so they summed into one louder play; the modern engine starts
      * each a few milliseconds apart and the copies comb into a buzz (Thaumcraft's warp whisper, played once per warp point when many arrive in
      * one packet burst). The earlier play is made that much louder instead, capped at full volume. Loops and tickable sounds are never merged
-     * (their owners steer each instance), nor are plays of different ticks, positions or sliders.
+     * (their owners steer each instance), nor are plays of different ticks, positions or sliders, nor a play into one that was stopped
+     * meanwhile ({@link #stopping}).
      */
     static boolean mergeSameTick(SoundInstance sound) {
-        SoundInstance inner = sound instanceof LegacyAttenuation w ? w.inner : sound;
-        if (inner.isLooping() || inner instanceof TickableSoundInstance) return false;
         int tick;
         try {
             tick = Minecraft.getInstance().gui.getGuiTicks();
         } catch (RuntimeException e) {
             return false;
         }
+        return mergeSameTick(sound, tick);
+    }
+
+    static boolean mergeSameTick(SoundInstance sound, int tick) {
+        SoundInstance inner = sound instanceof LegacyAttenuation w ? w.inner : sound;
+        if (inner.isLooping() || inner instanceof TickableSoundInstance) return false;
         String key = inner.getLocation() + "|" + inner.getSource() + "|" + inner.isRelative() + "|" + Math.round(inner.getX() * 8) + ","
                 + Math.round(inner.getY() * 8) + "," + Math.round(inner.getZ() * 8);
         synchronized (THIS_TICK) {
@@ -106,6 +111,26 @@ public final class LegacyAttenuation implements TickableSoundInstance {
             if (first == null) return false;
             if (first instanceof LegacyAttenuation w) w.merged++;
             return true;
+        }
+    }
+
+    /**
+     * The engine is told to stop {@code sound}: gives the instance it plays for it ({@link #playing}) and forgets that play, so the same sound started
+     * again within the tick is heard. A block that restarts its sound on the click and once more on the server's message (stop, play) does that: in
+     * single player the message is there before the next tick, and the restart was merged into the play just stopped, which left silence.
+     */
+    public static SoundInstance stopping(SoundInstance sound) {
+        SoundInstance played = playing(sound);
+        synchronized (THIS_TICK) {
+            THIS_TICK.values().removeIf(first -> first == played);
+        }
+        return played;
+    }
+
+    /** The engine stops every sound: none of this tick's plays is left to merge into. */
+    public static void stoppingAll() {
+        synchronized (THIS_TICK) {
+            THIS_TICK.clear();
         }
     }
 

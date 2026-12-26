@@ -21,6 +21,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.kylebeep.legacyconnector.core.network.LegacyNetwork;
 import org.kylebeep.legacyconnector.core.network.LegacyPayload;
+import org.kylebeep.legacyconnector.core.network.LegacyServerSends;
 import org.kylebeep.legacyconnector.core.network.LegacyClientPayloads;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -63,9 +64,9 @@ public final class FmlChannelBridge1122 {
         LegacyPayload p = payload(packet);
         switch (target) {
             case TOSERVER -> LegacyClientPayloads.send(p);
-            case ALL, DISPATCHER_REPLY_TO_ALL -> PacketDistributor.sendToAllPlayers(p);
+            case ALL, DISPATCHER_REPLY_TO_ALL -> LegacyServerSends.toAll(p);
             case PLAYER -> {
-                if (args instanceof EntityPlayerMP player && player.mcc$serverPlayer() != null) PacketDistributor.sendToPlayer(player.mcc$serverPlayer(), p);
+                if (args instanceof EntityPlayerMP player) LegacyServerSends.toPlayer(player.mcc$serverPlayer(), p);
             }
             case DIMENSION -> {
                 ServerLevel level = args instanceof Integer dim ? level(dim) : null;
@@ -88,12 +89,12 @@ public final class FmlChannelBridge1122 {
             }
             case TRACKING_ENTITY -> {
                 if (args instanceof legacyconnector.v1_12_2.net.minecraft.entity.Entity e && e.mcc$modern() != null) {
-                    PacketDistributor.sendToPlayersTrackingEntity(e.mcc$modern(), p);
+                    LegacyServerSends.toTracking(e.mcc$modern(), p, false);
                 }
             }
             case REPLY -> {
                 if (args instanceof NetHandlerPlayServer h && h.player != null && h.player.mcc$serverPlayer() != null) {
-                    PacketDistributor.sendToPlayer(h.player.mcc$serverPlayer(), p);
+                    LegacyServerSends.toPlayer(h.player.mcc$serverPlayer(), p);
                 } else if (args != null) {
                     LegacyClientPayloads.send(p);
                 }

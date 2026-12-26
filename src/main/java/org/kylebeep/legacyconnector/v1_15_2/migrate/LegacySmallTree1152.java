@@ -16,6 +16,8 @@ import net.minecraft.world.level.levelgen.feature.trunkplacers.TrunkPlacer;
  * a 1.21.1 tree configuration with a straight trunk of those heights, so the game's tree feature grows it; the numbers stay readable.
  */
 public class LegacySmallTree1152 extends TreeConfiguration {
+    /** 1.15's name of {@link TreeConfiguration#foliageProvider}. */
+    public final BlockStateProvider leavesProvider;
     public final int baseHeight;
     public final int heightRandA;
     public final int heightRandB;
@@ -36,6 +38,7 @@ public class LegacySmallTree1152 extends TreeConfiguration {
     LegacySmallTree1152(LegacyTreeBuilder1152 b, TrunkPlacer trunk, FoliagePlacer foliage, FeatureSize size) {
         super(b.trunkProvider, trunk, b.leavesProvider, foliage, Optional.empty(), BlockStateProvider.simple(Blocks.DIRT),
                 size, List.copyOf(b.decorators), b.ignoreVines, false);
+        leavesProvider = b.leavesProvider;
         baseHeight = b.baseHeight;
         heightRandA = b.heightRandA;
         heightRandB = b.heightRandB;

@@ -479,7 +479,8 @@ class Mc1201TablesAuditTest {
      */
     @Test
     void helperRowsPointAtHelperMethodsWithTheirDescriptor() throws IOException {
-        if (!Files.isDirectory(CLASSES)) return;
+        // reported as skipped, not passed: a tree without the compiled runtime classes (a worktree without Gradle) checks nothing here
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isDirectory(CLASSES), "no compiled runtime classes");
         Map<String, String> cm = classMap();
         Map<String, Set<String>> methods = new HashMap<>();
         List<String> bad = new ArrayList<>();
@@ -527,7 +528,8 @@ class Mc1201TablesAuditTest {
      */
     @Test
     void selfBridgeRowsPointAtHelperMethodsWithTheCalledDescriptor() throws IOException {
-        if (!Files.isDirectory(CLASSES)) return;
+        // reported as skipped, not passed: a tree without the compiled runtime classes (a worktree without Gradle) checks nothing here
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isDirectory(CLASSES), "no compiled runtime classes");
         List<String> bad = new ArrayList<>();
         for (ForwardStage stage : ForwardStage.ALL) for (String table : List.of("mc-bridges.tsv", "lib-bridges.tsv")) {
             try (InputStream in = stage.open(table)) {
@@ -562,7 +564,8 @@ class Mc1201TablesAuditTest {
      */
     @Test
     void argsRowHelpersNameExistingClasses() throws IOException {
-        if (!Files.isDirectory(CLASSES)) return;
+        // reported as skipped, not passed: a tree without the compiled runtime classes (a worktree without Gradle) checks nothing here
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isDirectory(CLASSES), "no compiled runtime classes");
         List<String> bad = new ArrayList<>();
         for (ForwardStage stage : ForwardStage.ALL) {
             for (String file : new String[] {"mc-calls.tsv", "lib-calls.tsv", "forge-call-rewrites.tsv"}) {
@@ -596,7 +599,8 @@ class Mc1201TablesAuditTest {
      */
     @Test
     void argsRowHelpersHaveTheCalledDescriptor() throws IOException {
-        if (!Files.isDirectory(CLASSES)) return;
+        // reported as skipped, not passed: a tree without the compiled runtime classes (a worktree without Gradle) checks nothing here
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isDirectory(CLASSES), "no compiled runtime classes");
         List<String> bad = new ArrayList<>();
         List<ForwardStage> stages = ForwardStage.ALL;
         for (int si = 0; si < stages.size(); si++) {

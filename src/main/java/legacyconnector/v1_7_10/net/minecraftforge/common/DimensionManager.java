@@ -273,13 +273,22 @@ public class DimensionManager {
         return holder == null || asking.equalsIgnoreCase(holder) || org.kylebeep.legacyconnector.v1_7_10.dimension.DimensionIds.DIMENSIONS.holds(dim, asking);
     }
 
+    /**
+     * Every world a mod sees had a type in Forge, so one of a modern dimension, which no legacy mod registered, answers as well: with its own number,
+     * which is no other dimension's type. Generators and world tick handlers ask this for whatever world they are handed.
+     */
     public static int getProviderType(int dim) {
         int internal = mcc$resolve(dim);
         synchronized (DIMENSIONS) {
             Integer type = DIMENSIONS.get(internal);
-            if (type == null) throw new IllegalArgumentException(String.format("Could not get provider type for dimension %d, does not exist", dim));
-            return org.kylebeep.legacyconnector.v1_7_10.dimension.DimensionIds.TYPES.legacyOf(type);
+            if (type != null) return org.kylebeep.legacyconnector.v1_7_10.dimension.DimensionIds.TYPES.legacyOf(type);
         }
+        return mcc$unregisteredType(getWorld(dim) != null, dim);
+    }
+
+    static int mcc$unregisteredType(boolean loaded, int dim) {
+        if (loaded) return dim;
+        throw new IllegalArgumentException(String.format("Could not get provider type for dimension %d, does not exist", dim));
     }
 
     public static WorldProvider getProvider(int dim) {

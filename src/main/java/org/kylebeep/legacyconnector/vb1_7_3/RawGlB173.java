@@ -25,6 +25,8 @@ public final class RawGlB173 {
     private static final AtomicInteger NEXT = new AtomicInteger(FIRST_NAME);
     private static final Map<Integer, Raw> TEXTURES = new ConcurrentHashMap<>();
     private static volatile int bound;
+    /** The id bound last, a texture of the mod's own or one the texture manager gave out for a path. */
+    private static volatile int named;
 
     private static final class Raw {
         int width, height;
@@ -62,6 +64,7 @@ public final class RawGlB173 {
 
     /** Whether the name is one this class allocated; the bind is then handled here. */
     public static boolean bind(int name) {
+        named = name;
         Raw raw = TEXTURES.get(name);
         bound = raw == null ? 0 : name;
         if (raw == null) return false;
@@ -157,10 +160,22 @@ public final class RawGlB173 {
         store(raw, x, y, width, height, format, bytes, ints);
     }
 
+    /** Width and height of the image a path names (Beta's own two sheets are 256 by 256), or null. */
+    static int[] sizeOf(String path) {
+        if (path == null) return null;
+        int[] sheet = org.kylebeep.legacyconnector.v1_7_10.client.BoundTextureSize.sheetOf(path, () -> "b1.7.3");
+        return sheet != null ? sheet : org.kylebeep.legacyconnector.v1_7_10.client.BoundTextureSize.ofFile(null, org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.file(path));
+    }
+
     /** glGetTexLevelParameteri for the width (4096) and height (4097) of the bound texture's level 0. */
     public static int levelParameter(int level, int pname) {
         Raw raw = TEXTURES.get(bound);
-        if (raw == null || level != 0) return 0;
+        if (raw == null) {
+            // a sheet the texture manager gave the id of: a mod makes its animated tile a sixteenth of it
+            int[] size = pname == 4096 || pname == 4097 ? sizeOf(legacyconnector.vb1_7_3.net.minecraft.client.texture.TextureManager.mcc$pathOf(named)) : null;
+            return size == null ? 0 : Math.max(1, (pname == 4096 ? size[0] : size[1]) >> level);
+        }
+        if (level != 0) return 0;
         return pname == 4096 ? raw.width : pname == 4097 ? raw.height : 0;
     }
 

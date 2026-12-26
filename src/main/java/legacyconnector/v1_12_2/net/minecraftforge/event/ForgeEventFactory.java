@@ -188,7 +188,11 @@ public class ForgeEventFactory {
 
     /** Whether a mod wants the fluid to make a source block here (the fluid's own rule otherwise). */
     public static boolean canCreateFluidSource(World world, BlockPos pos, IBlockState state, boolean def) {
-        return def;
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.CreateFluidSourceEvent(world, pos, state);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+        var result = event.getResult();
+        return result == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT ? def
+                : result == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW;
     }
 
     /**

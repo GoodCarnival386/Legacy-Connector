@@ -1,5 +1,8 @@
 package org.kylebeep.legacyconnector.v1_19_2.migrate;
 
+import java.util.Map;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.MemoryStatus;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -17,12 +20,23 @@ public final class BrainTasks1192 {
 
     /** {@code new RunIf(predicate, task)}. */
     public static RunIf1192 runIf(Predicate<LivingEntity> predicate, BehaviorControl<LivingEntity> task) {
-        return new RunIf1192(predicate, task, false);
+        return new RunIf1192(predicate, Map.of(), task, false);
     }
 
     /** {@code new RunIf(predicate, task, checkWhileRunningAlso)}. */
     public static RunIf1192 runIf(Predicate<LivingEntity> predicate, BehaviorControl<LivingEntity> task, boolean checkWhileRunning) {
-        return new RunIf1192(predicate, task, checkWhileRunning);
+        return new RunIf1192(predicate, Map.of(), task, checkWhileRunning);
+    }
+
+    /** {@code new RunIf(entryCondition, predicate, task, checkWhileRunningAlso)}. */
+    public static RunIf1192 runIf(Map<MemoryModuleType<?>, MemoryStatus> entryCondition, Predicate<LivingEntity> predicate,
+            BehaviorControl<LivingEntity> task, boolean checkWhileRunning) {
+        return new RunIf1192(predicate, entryCondition, task, checkWhileRunning);
+    }
+
+    /** {@code new RunIf(entryCondition, task)}. */
+    public static RunIf1192 runIf(Map<MemoryModuleType<?>, MemoryStatus> entryCondition, BehaviorControl<LivingEntity> task) {
+        return new RunIf1192(entity -> true, entryCondition, task, false);
     }
 
     /** {@code new RunSometimes(task, interval)}. */

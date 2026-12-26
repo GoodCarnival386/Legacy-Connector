@@ -228,6 +228,62 @@ class LayerSavedDataTest {
         new legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage((DimensionDataStorage) null).saveData(n);
     }
 
+    public static class Unreadable extends Old {
+        public Unreadable(String name) {
+            super(name);
+        }
+
+        @Override
+        public void readFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+            throw new IllegalStateException("a mod's reader");
+        }
+    }
+
+    public static class Unwritable extends Old {
+        public Unwritable(String name) {
+            super(name);
+        }
+
+        @Override
+        public void writeToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+            throw new NullPointerException("a mod's writer");
+        }
+    }
+
+    @Test
+    void dataAModCannotReadIsCopiedBeforeItIsReplaced() throws Exception {
+        var s = storage();
+        create(s, 7, 0);
+        save(s);
+        byte[] before = java.nio.file.Files.readAllBytes(dir.resolve("seasons.dat"));
+        var again = storage();
+        var maps = new legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage(again);
+        assertNull(maps.loadData(Unreadable.class, "seasons"));
+        Old fresh = new Old("seasons"); // what a mod does with no answer
+        fresh.markDirty();
+        maps.setData("seasons", fresh);
+        save(again);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(before, java.nio.file.Files.readAllBytes(dir.resolve("seasons.dat.damaged-1")));
+    }
+
+    @Test
+    void aWriterThatThrowsKeepsTheLastDataAndSavesTheRest() {
+        var s = storage();
+        create(s, 7, 0);
+        save(s);
+        var again = storage();
+        var maps = new legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage(again);
+        Old broken = (Old) maps.loadData(Unwritable.class, "seasons");
+        broken.markDirty();
+        Old other = new Old("other");
+        other.day = 3;
+        other.markDirty();
+        maps.setData("other", other);
+        save(again);
+        assertEquals(7, old(storage()).day);
+        assertEquals(3, ((Old) new legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage(storage()).loadData(Old.class, "other")).day);
+    }
+
     @Test
     void saveDataOf1710() {
         var s = storage();

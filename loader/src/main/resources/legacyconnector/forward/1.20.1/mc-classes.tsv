@@ -290,3 +290,9 @@ net/minecraft/commands/CommandFunction$Entry	org/kylebeep/legacyconnector/v1_20_
 net/minecraft/server/ServerFunctionManager$TraceCallbacks	org/kylebeep/legacyconnector/v1_20_1/migrate/FunctionTrace1201
 # the loader of one data registry is a private record now; a mod that loads registries of its own step by step gets the layer's (RegistryLoaders1201)
 net/minecraft/resources/RegistryDataLoader$Loader	org/kylebeep/legacyconnector/v1_20_1/migrate/RegistryLoader1201
+# the player spawn packet (1.20.2: the entity packet) and the server resource pack packet (1.20.3: push and pop), as made by mods
+net/minecraft/network/protocol/game/ClientboundAddPlayerPacket	net/minecraft/network/protocol/game/ClientboundAddEntityPacket
+net/minecraft/network/protocol/game/ClientboundResourcePackPacket	net/minecraft/network/protocol/common/ClientboundResourcePackPushPacket
+# the popup screen with a row of buttons: 1.21.1 has another screen of that name
+net/minecraft/client/gui/screens/PopupScreen	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPopupScreen1201
+net/minecraft/client/gui/screens/PopupScreen$ButtonOption	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyPopupScreen1201$ButtonOption

@@ -51,8 +51,9 @@ public class SlotCrafting extends Slot {
             if (ingredient == null) continue;
             craftMatrix.decrStackSize(i, 1);
             if (ingredient.getItem().hasContainerItem(ingredient)) {
+                ingredient.mcc$resetWear();
                 ItemStack container = ingredient.getItem().getContainerItem(ingredient);
-                if (container != null && container.isItemStackDamageable() && container.getItemDamage() > container.getMaxDamage()) continue;
+                if (container != null && container.mcc$brokenByCrafting()) continue;
                 if (!ingredient.getItem().doesContainerItemLeaveCraftingGrid(ingredient) || !thePlayer.inventory.addItemStackToInventory(container)) {
                     if (craftMatrix.getStackInSlot(i) == null) craftMatrix.setInventorySlotContents(i, container);
                     else thePlayer.dropPlayerItemWithRandomChoice(container, false);

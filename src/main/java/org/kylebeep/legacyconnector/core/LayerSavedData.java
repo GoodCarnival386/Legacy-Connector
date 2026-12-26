@@ -17,6 +17,9 @@ import org.slf4j.LoggerFactory;
  * {@code data} belongs to the layer {@link #OWNER} names, in files written before that name was kept to the first layer that asks. The other layer's
  * part is under {@link #OTHERS}. When no mod of the owner's layer is installed any more, {@code data} goes to the layer that asks: the player replaced
  * the mod by its build for the other version. Parts nobody asked for are written back as they were read.
+ *
+ * <p>A mod's data that cannot be read is copied aside before anything replaces it, and a mod whose {@code writeToNBT} throws keeps what it wrote last
+ * (1.7.10 and 1.12.2 caught that; here it would stop the game's whole save).</p>
  */
 public final class LayerSavedData extends SavedData {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/SavedData");
@@ -30,6 +33,24 @@ public final class LayerSavedData extends SavedData {
         CompoundTag write();
 
         boolean dirty();
+
+        /** The mod's object, for reports. */
+        default Object source() {
+            return this;
+        }
+    }
+
+    /** By storage and file: whether something may replace a file that could not be read (there is a copy of it). */
+    private static final Map<DimensionDataStorage, Map<String, Boolean>> UNREADABLE = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static void unreadable(DimensionDataStorage storage, String file) {
+        // asked once: mods ask for data that was never saved every tick
+        UNREADABLE.computeIfAbsent(storage, s -> new java.util.concurrent.ConcurrentHashMap<>()).computeIfAbsent(file, f -> SavedDataFiles.keepCopy(storage, f));
+    }
+
+    private static boolean refused(DimensionDataStorage storage, String file) {
+        Map<String, Boolean> of = UNREADABLE.get(storage);
+        return of != null && Boolean.FALSE.equals(of.get(file));
     }
 
     private final Map<String, Part> parts = new HashMap<>();
@@ -53,15 +74,23 @@ public final class LayerSavedData extends SavedData {
     public static Part load(DimensionDataStorage storage, String file, String version, Function<CompoundTag, ? extends Part> read) {
         try {
             LayerSavedData all = open(storage, file);
-            return all == null ? null : all.part(version, read);
-        } catch (RuntimeException e) {
+            if (all == null) {
+                unreadable(storage, file); // no file, or one the game cannot read
+                return null;
+            }
+            Part part = all.part(version, read);
+            if (part == null && all.holds(version)) unreadable(storage, file);
+            return part;
+        } catch (RuntimeException | LinkageError e) {
             LOG.warn("Cannot load legacy saved data {} of {}", file, version, e);
+            unreadable(storage, file);
             return null;
         }
     }
 
     /** Makes {@code part} the data of {@code version} in {@code file}. */
     public static void set(DimensionDataStorage storage, String file, String version, Part part) {
+        if (refused(storage, file)) return;
         LayerSavedData all;
         try {
             all = open(storage, file);
@@ -78,6 +107,7 @@ public final class LayerSavedData extends SavedData {
      * {@code MapStorage.saveData} did). The live object of that layer, if there is one, stays as it is, its dirty mark too; no other file is written.
      */
     public static void write(DimensionDataStorage storage, String file, String version, CompoundTag written) throws IllegalAccessException {
+        if (refused(storage, file)) return;
         LayerSavedData all = open(storage, file);
         if (all == null) storage.set(file, all = new LayerSavedData(new CompoundTag()));
         all.write(version, written, SavedDataFiles.folder(storage).resolve(file + ".dat").toFile());
@@ -105,6 +135,10 @@ public final class LayerSavedData extends SavedData {
         return part;
     }
 
+    private synchronized boolean holds(String version) {
+        return version.equals(owner) ? data != null : others.contains(version, 10);
+    }
+
     private CompoundTag saved(String version) {
         if (version.equals(owner)) return data;
         if (others.contains(version, 10)) return others.getCompound(version);
@@ -126,7 +160,8 @@ public final class LayerSavedData extends SavedData {
     @Override
     public synchronized CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         parts.forEach((version, part) -> {
-            CompoundTag written = part.write();
+            CompoundTag written = NbtSaveGuard.attempt(part::write, part.source(), null, "saved data");
+            if (written == null) return; // the last data stays
             if (version.equals(owner)) data = written;
             else others.put(version, written);
         });

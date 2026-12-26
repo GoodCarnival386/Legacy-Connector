@@ -35,3 +35,6 @@ net/fabricmc/fabric/api/network/ClientSidePacketRegistry	org/kylebeep/legacyconn
 net/fabricmc/fabric/api/network/ServerSidePacketRegistry	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyServerPacketRegistry	hand
 net/fabricmc/fabric/impl/networking/ClientSidePacketRegistryImpl	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyClientPacketRegistry	hand
 net/fabricmc/fabric/impl/networking/ServerSidePacketRegistryImpl	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyServerPacketRegistry	hand
+# gone from Fabric API 1.21.1: a stand-in that never fires
+net/fabricmc/fabric/api/event/registry/RegistryEntryRemovedCallback	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyEntryRemovedCallback	hand
+net/fabricmc/fabric/api/resource/conditions/v1/ConditionJsonProvider	org/kylebeep/legacyconnector/fabric/v1_20_1/LegacyConditionProvider	hand

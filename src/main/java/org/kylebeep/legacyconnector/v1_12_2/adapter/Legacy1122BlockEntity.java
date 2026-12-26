@@ -17,7 +17,7 @@ import org.slf4j.LoggerFactory;
 /** Modern block entity hosting a 1.12.2 tile entity; the legacy NBT is stored verbatim under "legacy". */
 public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entity.BlockEntity
         implements org.kylebeep.legacyconnector.core.perf.StaticTickers.Host, org.kylebeep.legacyconnector.core.crossversion.Hybrid.Outer,
-        org.kylebeep.legacyconnector.core.BlockEntityJoins.HostsOnLoad {
+        org.kylebeep.legacyconnector.core.BlockEntityJoins.HostsOnLoad, org.kylebeep.legacyconnector.core.UnchangedChunkSaves.Tile {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/TileEntities");
     private TileEntity legacy;
     /**
@@ -195,7 +195,8 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
                 boolean fresh = pending == null;
                 if (pending != null) {
                     legacy = TileEntityBridge1122.createAndLoad(block, world, state, new NBTTagCompound(pending));
-                    pending = null;
+                    // nothing made of the data (no tile for the state, no class for its id): it is kept and saved as it is
+                    if (legacy != null) pending = null;
                 } else if (block != null && block.hasTileEntity(placedState != null ? placedState : state)) {
                     legacy = block.createTileEntity(world, placedState != null ? placedState : state);
                 }

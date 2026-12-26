@@ -245,9 +245,9 @@ public class KeyBinding implements Comparable<KeyBinding> {
         return modern != null && mapping().isDown();
     }
 
-    /** True once per press (the presses are counted). */
+    /** True once per press (the presses are counted; the repeats of a held key are none). */
     public boolean isPressed() {
-        return modern != null && mapping().consumeClick();
+        return modern != null && org.kylebeep.legacyconnector.core.input.KeyRepeats.consume(mapping());
     }
 
     public String getKeyCategory() {
@@ -372,20 +372,10 @@ public class KeyBinding implements Comparable<KeyBinding> {
     @Deprecated
     public int pressTime;
 
-    private static java.lang.reflect.Field clickCount;
-
-    private static synchronized java.lang.reflect.Field mcc$clickCount() throws ReflectiveOperationException {
-        if (clickCount == null) {
-            clickCount = net.minecraft.client.KeyMapping.class.getDeclaredField("clickCount");
-            clickCount.setAccessible(true);
-        }
-        return clickCount;
-    }
-
     public static int mcc$get$pressTime(KeyBinding k) {
         try {
-            return mcc$clickCount().getInt(k.mcc$modern());
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            return org.kylebeep.legacyconnector.core.input.KeyRepeats.presses((net.minecraft.client.KeyMapping) k.mcc$modern());
+        } catch (RuntimeException | LinkageError e) {
             return 0;
         }
     }
@@ -414,8 +404,8 @@ public class KeyBinding implements Comparable<KeyBinding> {
 
     public static void mcc$set$pressTime(KeyBinding k, int v) {
         try {
-            mcc$clickCount().setInt(k.mcc$modern(), v);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            org.kylebeep.legacyconnector.core.input.KeyRepeats.set((net.minecraft.client.KeyMapping) k.mcc$modern(), v);
+        } catch (RuntimeException | LinkageError e) {
             // no client
         }
     }

@@ -45,6 +45,7 @@ class Numbers1710Test {
         lane.use(lane.build(Map.of(), false), true);
         assertEquals(1, Block.getIdFromBlock(Blocks.stone));
         assertSame(Blocks.stone, Block.getBlockById(1));
+        assertSame(Blocks.air, Block.getBlockById(31999), "a number nothing has: air, as the registry answered");
         assertEquals(264, Item.getIdFromItem(Item.getItemById(264)));
         assertNull(Item.getItemById(-1));
     }
@@ -90,6 +91,8 @@ class Numbers1710Test {
         lane.use(lane.build(Map.of(), false), true);
         Map<Integer, Block> seen = new HashMap<>();
         for (var modern : BuiltInRegistries.BLOCK) {
+            // (another test's blocks stay in the registry and were never numbered)
+            if (!BuiltInRegistries.BLOCK.getKey(modern).getNamespace().equals("minecraft")) continue;
             Block b = BlockBridge.legacyBlock(modern.defaultBlockState());
             int id = Block.getIdFromBlock(b);
             assertSame(b, Block.getBlockById(id), modern + " " + id);
@@ -173,6 +176,8 @@ class Numbers1710Test {
     void aWorldOfAnEarlierBuildKeepsTheNumbersItHad() {
         Map<Object, Integer> before = new java.util.IdentityHashMap<>();
         for (var modern : BuiltInRegistries.BLOCK) {
+            // (another test's blocks stay in the registry and were never numbered)
+            if (!BuiltInRegistries.BLOCK.getKey(modern).getNamespace().equals("minecraft")) continue;
             Block b = BlockBridge.legacyBlock(modern.defaultBlockState());
             if (b != null) before.put(b, Block.getIdFromBlock(b));
         }

@@ -18,6 +18,7 @@ import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import org.kylebeep.legacyconnector.loader.ClassRefs;
 import org.kylebeep.legacyconnector.loader.LegacyJar;
 import org.kylebeep.legacyconnector.loader.LegacyModDecl;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
@@ -320,7 +321,7 @@ public final class LegacyJarTransformer {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry e = entries.nextElement();
-                if (e.isDirectory()) continue;
+                if (e.isDirectory() || ClassRefs.isMacFile(e.getName())) continue;
                 byte[] data;
                 try (InputStream in = zip.getInputStream(e)) {
                     data = in.readAllBytes();
@@ -334,7 +335,7 @@ public final class LegacyJarTransformer {
                             String nn = n.getName();
                             if (n.isDirectory() || nn.startsWith("META-INF/") && !nn.startsWith("META-INF/services/")) continue;
                             byte[] bytes = nested.readAllBytes();
-                            if (nn.endsWith(".class")) classes.putIfAbsent(nn.substring(0, nn.length() - 6), bytes);
+                            if (nn.endsWith(".class") && ClassRefs.isClassFile(bytes)) classes.putIfAbsent(nn.substring(0, nn.length() - 6), bytes);
                             else if (nn.startsWith(SERVICES)) other.merge(nn, bytes, LegacyJarTransformer::joinProviders);
                             else other.putIfAbsent(nn, bytes);
                         }
@@ -351,7 +352,7 @@ public final class LegacyJarTransformer {
                     // a class file kept as data under assets/ or data/ (TFC Florae carries the TFC classes it replaces there): its internal name is
                     // not its path, so no class loader would load it from here; it stays a resource the mod reads
                     other.put(name, data);
-                } else if (name.endsWith(".class")) {
+                } else if (name.endsWith(".class") && ClassRefs.isClassFile(data)) {
                     classes.put(name.substring(0, name.length() - 6), data);
                 } else if (name.startsWith(SERVICES)) {
                     other.merge(name, data, LegacyJarTransformer::joinProviders);
@@ -1051,6 +1052,7 @@ public final class LegacyJarTransformer {
             result.virtualFieldRedirects += ShimLinker.apply(node, hierarchy, result.links, shim.size() == 0 ? null : result.demand);
             result.compatRedirects += Wildcard147.apply(node, version);
             if (jar.sourceVersion == LegacyVersion.V1_2_5 || jar.sourceVersion == LegacyVersion.V1_3_2) result.compatRedirects += Torches125Pass.apply(node);
+            if (jar.sourceVersion != null && jar.sourceVersion.isNotchSource()) result.compatRedirects += DrawnBounds132.apply(node, hierarchy, version);
             buildHeightChecks += BuildHeightRewriter.apply(node, hierarchy, version);
             buildHeightChecks += PosHeightChecks.apply1122(node, version);
             floorReads += WorldFloorReadRewriter.apply(node, hierarchy, version);

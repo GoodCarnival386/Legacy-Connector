@@ -55,6 +55,7 @@ class ReflectiveAdapters1201Test {
         var codec = com.mojang.serialization.Codec.class;
         var stack = net.minecraft.world.item.ItemStack.class;
         var trigger = net.minecraft.advancements.CriterionTrigger.class;
+        var poi = net.minecraft.world.entity.ai.village.poi.PoiType.class;
         Class<?> map = java.util.Map.class, v = void.class, i = int.class;
         return java.util.List.of(
                 new Original(false, ModConfig.class, "setConfigData", v, CommentedConfig.class),
@@ -81,6 +82,8 @@ class ReflectiveAdapters1201Test {
                 new Original(false, net.minecraft.world.entity.projectile.ThrowableItemProjectile.class, "getItemRaw", stack), // m_37454_
                 new Original(true, net.minecraft.world.level.storage.loot.BuiltInLootTables.class, "register", id, id), // m_78769_
                 new Original(true, net.minecraft.advancements.CriteriaTriggers.class, "register", trigger, trigger), // m_10595_
+                new Original(true, poi, "register", poi, String.class, java.util.Set.class, i, i), // 1.14 to 1.16
+                new Original(true, poi, "registerBlockStates", poi, poi),
                 new Original(true, shaped, "keyFromJson", map, json), // m_44210_
                 new Original(true, shaped, "patternFromJson", String[].class, com.google.gson.JsonArray.class), // m_44196_
                 new Original(true, shaped, "shrink", String[].class, String[].class), // m_44186_

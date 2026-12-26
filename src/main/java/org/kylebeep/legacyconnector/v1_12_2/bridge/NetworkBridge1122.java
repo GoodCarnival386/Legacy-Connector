@@ -16,6 +16,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.kylebeep.legacyconnector.core.network.LegacyNetwork;
 import org.kylebeep.legacyconnector.core.network.LegacyPayload;
+import org.kylebeep.legacyconnector.core.network.LegacyServerSends;
 import org.kylebeep.legacyconnector.core.network.LegacyClientPayloads;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,6 +57,8 @@ public final class NetworkBridge1122 {
         private final Map<Class<?>, IMessageHandler<IMessage, IMessage>> serverByType = new ConcurrentHashMap<>();
         private final Map<Class<?>, IMessageHandler<IMessage, IMessage>> clientByType = new ConcurrentHashMap<>();
 
+        private final org.kylebeep.legacyconnector.core.network.PeerNames unhandled = new org.kylebeep.legacyconnector.core.network.PeerNames();
+
         Channel(String name) {
             this.name = name;
         }
@@ -83,7 +86,14 @@ public final class NetworkBridge1122 {
             var handler = (toServer ? serverHandlers : clientHandlers).get(payload.discriminator());
             Class<? extends IMessage> type = types.get(payload.discriminator());
             if (handler == null && type != null) handler = (toServer ? serverByType : clientByType).get(type);
-            if (handler == null || type == null) return;
+            if (handler == null || type == null) {
+                org.kylebeep.legacyconnector.core.degraded.Ledgers.packetDropped(toServer ? "no server handler" : "no client handler", name, "#" + payload.discriminator());
+                if (unhandled.first(toServer + ":" + payload.discriminator())) {
+                    LOG.warn("Legacy message #{} ({}) arrived {} on channel {}, which has no handler for it: dropped (logged once)", payload.discriminator(),
+                            type == null ? "unknown type" : type.getName(), toServer ? "at the server" : "at the client", name);
+                }
+                return;
+            }
             try {
                 var ctor = type.getDeclaredConstructor();
                 ctor.setAccessible(true);
@@ -97,7 +107,7 @@ public final class NetworkBridge1122 {
                 IMessage reply = toServer ? org.kylebeep.legacyconnector.core.worldgen.LegacySearches.request(
                         context.player(), () -> answering.onMessage(message, ctx)) : handler.onMessage(message, ctx);
                 if (reply != null) context.reply(encode(reply));
-            } catch (Exception e) {
+            } catch (Exception | LinkageError | AssertionError e) {
                 org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);
                 LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);
             }
@@ -108,11 +118,11 @@ public final class NetworkBridge1122 {
         }
 
         public void sendTo(IMessage message, ServerPlayer player) {
-            PacketDistributor.sendToPlayer(player, encode(message));
+            LegacyServerSends.toPlayer(player, encode(message));
         }
 
         public void sendToAll(IMessage message) {
-            PacketDistributor.sendToAllPlayers(encode(message));
+            LegacyServerSends.toAll(encode(message));
         }
 
         public void sendToDimension(IMessage message, int dimension) {
@@ -123,7 +133,7 @@ public final class NetworkBridge1122 {
 
         /** To every player tracking the entity (and the entity itself when it is a player). */
         public void sendToAllTracking(IMessage message, net.minecraft.world.entity.Entity entity) {
-            if (entity != null) PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, encode(message));
+            LegacyServerSends.toTracking(entity, encode(message), true);
         }
 
         /** To every player tracking the chunk the point is in. */

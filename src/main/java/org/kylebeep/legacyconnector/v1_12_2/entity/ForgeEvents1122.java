@@ -72,6 +72,7 @@ public final class ForgeEvents1122 {
                     ? null : sleepingTime(player(player), BlockPos.mcc$of(pos));
         });
         PotionEvents1122.register(game);
+        org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionBeds1122.register(game);
         EnteringChunk1122.register(game);
         org.kylebeep.legacyconnector.v1_11_2.bridge.Achievements1112.register(game);
         org.kylebeep.legacyconnector.core.GameRuleChanges.add((server, rule) -> legacyconnector.v1_12_2.net.minecraft.command.CommandGameRule.mcc$changed(

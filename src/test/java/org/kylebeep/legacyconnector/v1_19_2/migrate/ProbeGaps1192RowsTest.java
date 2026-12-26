@@ -36,7 +36,9 @@ class ProbeGaps1192RowsTest {
             List<String> want = new ArrayList<>();
             if (!ctor && !STATIC_CALLS.contains(f[1])) want.add(Type.getObjectType(f[0]).getDescriptor());
             for (Type t : call.getArgumentTypes()) want.add(t.getDescriptor());
-            Method m = Arrays.stream(helper.getMethods()).filter(x -> x.getName().equals(f[4])).findFirst().orElse(null);
+            // of overloads the one with the call's arguments: getMethods() has no fixed order
+            Method m = Arrays.stream(helper.getMethods()).filter(x -> x.getName().equals(f[4]))
+                    .max(java.util.Comparator.comparing(x -> want.equals(Arrays.stream(Type.getArgumentTypes(x)).map(Type::getDescriptor).toList()))).orElse(null);
             assertTrue(m != null && Modifier.isStatic(m.getModifiers()), "no public static " + f[4] + ": " + l);
             Type got = Type.getType(m);
             assertEquals(want, Arrays.stream(got.getArgumentTypes()).map(Type::getDescriptor).toList(), l);

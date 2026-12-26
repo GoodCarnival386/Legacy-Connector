@@ -176,6 +176,17 @@ public final class Registry1182 {
     /** Whether block item caches were checked after the item event (BlockItems1182). */
     private static boolean blockItemsRefreshed;
 
+    /**
+     * Whether the legacy event of {@code key} is still held until after the block event ({@link #AFTER_BLOCKS_IN_FORGE_40}). A mod's supplier of such
+     * an entry must not be asked yet: a memoizing one would keep the null for good, and Forge 40 did not ask while blocks were built.
+     */
+    public static boolean legacyEventPending(ResourceKey<?> key) {
+        if (installedModIds == null || !AFTER_BLOCKS_IN_FORGE_40.contains(key)) return false;
+        synchronized (HELD) {
+            return !blocksPosted;
+        }
+    }
+
     private static void post(RegisterEvent e, Collection<String> modIds) {
         // stairs whose base block and liquid blocks whose fluid was a supplier: written once what they wait for is registered
         if (!e.getRegistryKey().equals(Registries.BLOCK)) {

@@ -43,15 +43,17 @@ public final class CreativeTabBridge1122 {
         }
         for (CreativeTabs tab : tabs) {
             if (tab.getTabIndex() < VANILLA_TABS) continue;
-            String label = tab.getTabLabel() != null ? tab.getTabLabel() : "tab" + tab.getTabIndex();
+            String label = label(tab);
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy12_" + Ids.normalizePath(label).replace('/', '_').replace('.', '_'));
             synchronized (CreativeTabBridge1122.class) {
                 TAB_IDS.put(tab, id);
             }
             if (BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(id)) continue;
+            // title, search bar and panel are client matters: a mod's methods for them are not called on a dedicated server
+            boolean client = net.neoforged.fml.loading.FMLEnvironment.dist.isClient();
+            Component name = Component.translatableWithFallback("itemGroup." + label, label);
             CreativeModeTab.Builder builder = CreativeModeTab.builder()
-                    .title(new org.kylebeep.legacyconnector.core.LiveTitle(
-                            Component.translatableWithFallback("itemGroup." + label, label), () -> title(tab, label)))
+                    .title(client ? new org.kylebeep.legacyconnector.core.LiveTitle(name, () -> title(tab, label)) : name)
                     .icon(() -> icon(tab))
                     .displayItems((params, output) -> {
                         var listing = new ArrayList<net.minecraft.world.item.ItemStack>();
@@ -60,11 +62,11 @@ public final class CreativeTabBridge1122 {
                     })
                     .withTabsBefore(CreativeModeTabs.SPAWN_EGGS);
             try {
-                if (tab.hasSearchBar()) builder.withSearchBar();
+                if (client && tab.hasSearchBar()) builder.withSearchBar();
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not check whether tab {} has a search bar", label, e);
             }
-            org.kylebeep.legacyconnector.core.CreativeTabLook.apply(builder, label, new org.kylebeep.legacyconnector.core.CreativeTabLook.Look() {
+            if (client) org.kylebeep.legacyconnector.core.CreativeTabLook.apply(builder, label, new org.kylebeep.legacyconnector.core.CreativeTabLook.Look() {
                 @Override
                 public String background() {
                     var image = tab.getBackgroundImage();
@@ -152,6 +154,17 @@ public final class CreativeTabBridge1122 {
      * As 1.12's creative screen drew it, {@code I18n.format(tab.getTranslatedTabLabel())}, asked each time it is drawn ({@code LiveTitle}): mods override it with
      * a plain or translated name, or with one built from their state or the language files, which are not read yet while mods load.
      */
+    /** The tab's label; a mod's override that fails costs the tab its name, not the registration of the tabs. */
+    private static String label(CreativeTabs tab) {
+        try {
+            String label = tab.getTabLabel();
+            if (label != null) return label;
+        } catch (RuntimeException | LinkageError e) {
+            // named by its index
+        }
+        return "tab" + tab.getTabIndex();
+    }
+
     private static Component title(CreativeTabs tab, String label) {
         String key = titleKey(tab);
         if (key == null || key.isEmpty() || key.equals("itemGroup.")) key = "itemGroup." + label;

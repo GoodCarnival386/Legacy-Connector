@@ -191,8 +191,13 @@ public final class EntityBridge {
 
     /** Gives a view the extended properties kept in the persistent data; asked also when they saved nothing (mods set their defaults there). */
     private static void readSaved(Entity view, net.minecraft.world.entity.Entity modern) {
-        if (!view.mcc$hasExtended() || !modern.getPersistentData().contains(EXTENDED_KEY, 10)) return;
-        view.mcc$loadExtended(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(modern.getPersistentData().getCompound(EXTENDED_KEY)));
+        var persistent = modern.getPersistentData();
+        boolean stored = persistent.contains(EXTENDED_KEY, 10);
+        if (!stored && !org.kylebeep.legacyconnector.core.AbsentModData.any(persistent)) return;
+        // also without any property: what a missing mod saved is put aside before the player dies or it is written over
+        var saved = org.kylebeep.legacyconnector.core.AbsentModData.extended(persistent, persistent.getCompound(EXTENDED_KEY), view.mcc$extendedIds());
+        if (!saved.isEmpty()) persistent.put(EXTENDED_KEY, saved); // what came back stays, should the data be read again
+        if (view.mcc$hasExtended() && (stored || !saved.isEmpty())) view.mcc$loadExtended(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(saved));
     }
 
     /** The view already made for a modern entity, or null (no view is created). */

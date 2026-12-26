@@ -34,6 +34,19 @@ class PlayerApiB173Test {
         public BrokenTick(ClientPlayerEntity player){super(player);}
         @Override public boolean onLivingUpdate(){throw new IllegalStateException("fixture tick failure");}
     }
+    public static class BrokenReader extends PlayerBase {
+        public BrokenReader(ClientPlayerEntity player){super(player);}
+        @Override public boolean readEntityFromNBT(NbtCompound tag){throw new IllegalStateException("fixture read failure");}
+        @Override public boolean writeEntityToNBT(NbtCompound tag){tag.putInt("stored",0);return false;}
+    }
+    @Test void aBaseThatCouldNotReadDoesNotWriteItsDefaults(){
+        PlayerAPI.RegisterPlayerBase(BrokenReader.class);PlayerAPI.RegisterPlayerBase(First.class);
+        var player=new Player();var saved=new NbtCompound();saved.putInt("stored",41);
+        PlayerApiB173.read(player,saved);
+        assertTrue(PlayerApiB173.hasUnread(player));
+        var out=new NbtCompound();PlayerApiB173.write(player,out);
+        assertFalse(out.contains("stored"));assertEquals(37,out.getInt("owned"));
+    }
     public static class Healer extends PlayerBase {
         public Healer(ClientPlayerEntity player){super(player);}
         @Override public boolean heal(int amount){return true;}
@@ -68,6 +81,19 @@ class PlayerApiB173Test {
         assertEquals(1,Broken.attempts);assertNull(PlayerAPI.getPlayerBase(player,Broken.class));
         long failures=PlayerApiB173.callbackFailures(player);assertDoesNotThrow(()->PlayerApiB173.tick(player));
         assertEquals(failures+1,PlayerApiB173.callbackFailures(player));assertTrue(CALLS.contains("second tick"));assertNull(PlayerApiB173.currentPlayer());
+    }
+    private static final class Unusable{static final Object VALUE=java.util.Objects.requireNonNull(null,"not there");}
+    public static final class DeadTick extends PlayerBase{
+        static int calls;
+        public DeadTick(ClientPlayerEntity player){super(player);}
+        @Override public boolean onLivingUpdate(){calls++;return Unusable.VALUE!=null;}
+    }
+    @Test void aTickWhoseClassCanNeverStartIsCalledOnceAndStillCountsAsFailed(){
+        PlayerAPI.RegisterPlayerBase(DeadTick.class);PlayerAPI.RegisterPlayerBase(Second.class);
+        var player=new Player();PlayerApiB173.ensure(player);DeadTick.calls=0;long failures=PlayerApiB173.callbackFailures(player);
+        for(int i=0;i<3;i++)PlayerApiB173.tick(player);
+        assertEquals(1,DeadTick.calls);assertEquals(failures+3,PlayerApiB173.callbackFailures(player));
+        assertEquals(3,CALLS.stream().filter("second tick"::equals).count());
     }
     @Test void originalSuppliedNbtAndNestedActorScopesRemainOwned(){
         PlayerAPI.RegisterPlayerBase(First.class);var player=new Player();var other=new Player();var tag=new NbtCompound();

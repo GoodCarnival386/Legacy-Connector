@@ -99,6 +99,14 @@ public final class ReflectiveAdapters1201 {
             if (owner == net.minecraft.advancements.CriteriaTriggers.class && "register".equals(name) && params.length == 1
                     && params[0] == net.minecraft.advancements.CriterionTrigger.class)
                 return ReflectiveAdapters1201.class.getMethod("criteriaRegister", net.minecraft.advancements.CriterionTrigger.class);
+            // PoiType's private register(name, states, maxTickets, validRange) and registerBlockStates(type) of 1.14 to 1.16, which MCreator's villager
+            // professions and dimension portals call in their register event (NeoForge maps a type's states when the type is registered)
+            if (owner == net.minecraft.world.entity.ai.village.poi.PoiType.class && "register".equals(name) && params.length == 4
+                    && params[0] == String.class && params[1] == java.util.Set.class && params[2] == int.class && params[3] == int.class)
+                return ReflectiveAdapters1201.class.getMethod("poiRegister", String.class, java.util.Set.class, int.class, int.class);
+            if (owner == net.minecraft.world.entity.ai.village.poi.PoiType.class && "registerBlockStates".equals(name) && params.length == 1
+                    && params[0] == owner)
+                return ReflectiveAdapters1201.class.getMethod("poiRegisterBlockStates", owner);
             if (owner == net.minecraft.world.item.crafting.ShapedRecipe.class) {
                 Method shaped = shapedStatic(name, params);
                 if (shaped != null) return shaped;
@@ -466,5 +474,23 @@ public final class ReflectiveAdapters1201 {
         config.getSpec().correct(defaults);
         format.createWriter().write(defaults, file, WritingMode.REPLACE);
         return true;
+    }
+
+    /**
+     * {@code PoiType.register(name, states, maxTickets, validRange)}: the type under that name, registered at once as the game did it. The mod's
+     * following {@code event.getRegistry().register(type)} finds the same object under the same name, which the layer's registry ignores.
+     */
+    public static net.minecraft.world.entity.ai.village.poi.PoiType poiRegister(String name,
+            java.util.Set<net.minecraft.world.level.block.state.BlockState> states, int maxTickets, int validRange) {
+        var registry = net.minecraft.core.registries.BuiltInRegistries.POINT_OF_INTEREST_TYPE;
+        var id = net.minecraft.resources.ResourceLocation.parse(name);
+        if (registry.containsKey(id)) return registry.get(id);
+        var type = new net.minecraft.world.entity.ai.village.poi.PoiType(java.util.Set.copyOf(states), maxTickets, validRange);
+        org.kylebeep.legacyconnector.v1_18_2.migrate.RegistryNames1182.setRegistryName(type, id);
+        return net.minecraft.core.Registry.register(registry, id, type);
+    }
+
+    public static net.minecraft.world.entity.ai.village.poi.PoiType poiRegisterBlockStates(net.minecraft.world.entity.ai.village.poi.PoiType type) {
+        return type;
     }
 }

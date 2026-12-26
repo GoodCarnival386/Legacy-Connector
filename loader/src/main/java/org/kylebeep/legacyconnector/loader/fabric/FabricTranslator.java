@@ -160,6 +160,8 @@ public final class FabricTranslator {
         }
     }
 
+    private static final java.util.Set<String> LOADER_LIBRARIES = java.util.Set.of("mm", "mm_shedaniel");
+
     /** @param file a plain file name */
     private Unit unit(String file, FabricSource source, byte[] data, Map<String, byte[]> entries, int depth, ArchiveBudget budget) throws IOException {
         Unit u = new Unit();
@@ -233,6 +235,9 @@ public final class FabricTranslator {
         // a jar of data or assets only (a compatibility pack) still has the folders and formats of its version
         boolean resources = out.keySet().stream().anyMatch(n -> n.startsWith("data/") || n.startsWith("assets/"));
         if (!u.usesMinecraft && !resources && u.nested.isEmpty() && access.isEmpty()) u.unchanged = data;
+        // a library that works on Fabric Loader's and Mixin's own insides (Fabric-ASM): Connector hosts it as it is, and the translation's reflection
+        // helpers and weakened mixin configs have no place in it
+        if (u.meta != null && LOADER_LIBRARIES.contains(u.meta.id()) && u.nested.isEmpty()) u.unchanged = data;
         // a folder of its own: the file name goes into the translation's provenance, and nested jars of two mods may share one
         u.named = ArchivePaths.child(Files.createDirectories(work.resolve("unit" + counter++)), u.file);
         if (u.named == null) throw new IOException("not a usable file name: " + u.file);

@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_7_10.net.minecraft.entity.ai.attributes.BaseAttributeMap;
 import legacyconnector.v1_7_10.net.minecraft.potion.Potion;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -11,6 +12,10 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeMap;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
 import org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710;
 import org.slf4j.Logger;
@@ -209,13 +214,124 @@ public final class PotionBridge {
         }
     }
 
+    /**
+     * Whose attribute map is whose: the modern effect is told only the map, a 1.7.10 potion the entity. NeoForge posts
+     * {@code MobEffectEvent.Added}, {@code Expired} and {@code Remove} with the entity just before the game changes the attributes.
+     */
+    private static final Map<AttributeMap, Owner> OWNERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * The entity, and the amplifier each potion's changes on it have: the game takes an effect off the entity before it asks for the removal of its changes.
+     * Written when the changes go on (a weaker dose that is refused changes nothing), and before an expiry or removal (an effect read from a save).
+     */
+    private record Owner(java.lang.ref.WeakReference<LivingEntity> entity, Map<MobEffect, Integer> amplifiers) {}
+
+    private static boolean listening;
+
+    private static synchronized void listen() {
+        if (listening) return;
+        listening = true;
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Added e) -> own(e.getEntity(), e.getEffectInstance(), false));
+        bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Expired e) -> own(e.getEntity(), e.getEffectInstance(), true));
+        bus.addListener(EventPriority.LOWEST, (MobEffectEvent.Remove e) -> own(e.getEntity(), e.getEffectInstance(), true));
+    }
+
+    private static void own(LivingEntity entity, net.minecraft.world.effect.MobEffectInstance instance, boolean leaving) {
+        if (entity != null && instance != null && instance.getEffect().value() instanceof LegacyMobEffect) {
+            record(entity.getAttributes(), entity, instance, leaving);
+        }
+    }
+
+    static void record(AttributeMap attributes, LivingEntity entity, net.minecraft.world.effect.MobEffectInstance instance, boolean leaving) {
+        Owner owner = OWNERS.computeIfAbsent(attributes,
+                map -> new Owner(new java.lang.ref.WeakReference<>(entity), new java.util.concurrent.ConcurrentHashMap<>()));
+        if (leaving) owner.amplifiers().put(instance.getEffect().value(), instance.getAmplifier());
+    }
+
+    /** The amplifier the removal of the effect's changes is told; 0 when none was seen. */
+    static int amplifierAtRemoval(AttributeMap attributes, MobEffect effect) {
+        Owner owner = OWNERS.get(attributes);
+        return owner == null ? 0 : owner.amplifiers().getOrDefault(effect, 0);
+    }
+
+    private static LivingEntity owner(AttributeMap map) {
+        Owner owner = OWNERS.get(map);
+        return owner == null ? null : owner.entity().get();
+    }
+
     /** A legacy mod potion as a modern effect: ticking defers to the legacy isReady/performEffect. */
     static final class LegacyMobEffect extends MobEffect {
         private final Potion potion;
 
+        /** The potion applies or removes its attribute changes itself (overrides 1.7.10's methods for them). */
+        private final boolean ownAttributes;
+
+        /** The potion has its own instant effect ({@code affectEntity}). */
+        private final boolean ownInstant;
+
         LegacyMobEffect(Potion potion) {
             super(potion.isBadEffect() ? MobEffectCategory.HARMFUL : MobEffectCategory.BENEFICIAL, potion.getLiquidColor());
             this.potion = potion;
+            Class<?> cls = potion.getClass();
+            this.ownAttributes = LegacyHosts.overrides(cls, "applyAttributesModifiersToEntity", EntityLivingBase.class, BaseAttributeMap.class, int.class)
+                    || LegacyHosts.overrides(cls, "removeAttributesModifiersFromEntity", EntityLivingBase.class, BaseAttributeMap.class, int.class);
+            this.ownInstant = LegacyHosts.overrides(cls, "affectEntity", EntityLivingBase.class, EntityLivingBase.class, int.class, double.class);
+            if (ownAttributes) listen();
+        }
+
+        /**
+         * 1.7.10's {@code EntityPotion} handed instant effects to {@code affectEntity} (thrower, target); drinking ran {@code performEffect},
+         * which is the game's default here.
+         */
+        @Override
+        public void applyInstantenousEffect(net.minecraft.world.entity.Entity source, net.minecraft.world.entity.Entity indirect, LivingEntity entity,
+                int amplifier, double health) {
+            if (!ownInstant || source == entity) {
+                super.applyInstantenousEffect(source, indirect, entity, amplifier, health);
+                return;
+            }
+            try {
+                if (!(EntityBridge.wrap(entity) instanceof EntityLivingBase target)) return;
+                var thrower = EntityBridge.wrap(indirect != null ? indirect : source) instanceof EntityLivingBase living ? living : null;
+                potion.affectEntity(thrower, target, amplifier, health);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("Legacy potion {} failed", potion, e);
+            }
+        }
+
+        /**
+         * 1.7.10's {@code applyAttributesModifiersToEntity}. The changes the potion registered are this effect's own modifiers; a potion that
+         * overrides the method (or its removal) applies them itself, as in 1.7.10 where nothing else did.
+         */
+        @Override
+        public void addAttributeModifiers(AttributeMap map, int amplifier) {
+            if (!ownAttributes) {
+                super.addAttributeModifiers(map, amplifier);
+                return;
+            }
+            try {
+                if (!(EntityBridge.wrap(owner(map)) instanceof EntityLivingBase target)) return;
+                OWNERS.get(map).amplifiers().put(this, amplifier);
+                potion.applyAttributesModifiersToEntity(target, target.getAttributeMap(), amplifier);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("Legacy potion {} failed", potion, e);
+            }
+        }
+
+        /** 1.7.10's {@code removeAttributesModifiersFromEntity}, with the amplifier the effect had. */
+        @Override
+        public void removeAttributeModifiers(AttributeMap map) {
+            if (!ownAttributes) {
+                super.removeAttributeModifiers(map);
+                return;
+            }
+            try {
+                if (!(EntityBridge.wrap(owner(map)) instanceof EntityLivingBase target)) return;
+                potion.removeAttributesModifiersFromEntity(target, target.getAttributeMap(), amplifierAtRemoval(map, this));
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("Legacy potion {} failed", potion, e);
+            }
         }
 
         /** Asked each time, as 1.7.10 did: a potion may cycle its colour. */

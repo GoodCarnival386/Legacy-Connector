@@ -23,6 +23,11 @@ public enum NetworkDirection {
         return reception == LogicalSide.CLIENT ? LogicalSide.SERVER : LogicalSide.CLIENT;
     }
 
+    /** The direction an answer travels: the other one of the same phase. */
+    public NetworkDirection reply() {
+        return values()[ordinal() ^ 1];
+    }
+
     public int getVanillaPacketType() {
         return ordinal() & 1;
     }

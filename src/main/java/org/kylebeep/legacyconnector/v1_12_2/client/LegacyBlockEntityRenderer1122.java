@@ -30,7 +30,12 @@ public final class LegacyBlockEntityRenderer1122 implements BlockEntityRenderer<
      */
     @Override
     public void render(Legacy1122BlockEntity be, float partialTick, PoseStack pose, MultiBufferSource hostBuffers, int light, int overlay) {
-        TileEntity te = be.legacy();
+        renderTile(be, be.legacy(), partialTick, pose, hostBuffers, light, overlay);
+    }
+
+    /** Draws the legacy tile entity {@code te} of {@code be} (one it hosts, or the view of a block entity of the game's) with the renderer bound to its class. */
+    static void renderTile(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity te, float partialTick, PoseStack pose, MultiBufferSource hostBuffers,
+            int light, int overlay) {
         if (te == null) return;
         TileEntityRendererDispatcher dispatcher = TileEntityRendererDispatcher.instance;
         TileEntitySpecialRenderer<TileEntity> renderer = dispatcher.getRenderer(te);

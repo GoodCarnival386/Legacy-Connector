@@ -65,6 +65,7 @@ public class ModelPlayer extends ModelBiped {
     @Override
     public void render(Entity entityIn, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scale) {
         super.render(entityIn, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
+        if (org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.standsForModernBody(this)) return; // the modern body has its own outer layer
         GlStateManager.pushMatrix();
         if (isChild) {
             GlStateManager.scale(0.5F, 0.5F, 0.5F);

@@ -669,19 +669,30 @@ final class Datagen1201 {
         while (changed) {
             changed = false;
             Set<String> used = new HashSet<>();
+            List<MethodNode> walk = new ArrayList<>();
+            Set<MethodNode> walked = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             for (ClassNode n : byName.values()) {
                 if (!keptOrNested(n.name, out)) continue;
-                for (MethodNode m : n.methods) {
-                    if (m.instructions == null) continue;
-                    for (AbstractInsnNode in : m.instructions) {
-                        String owner = null;
-                        if (in instanceof MethodInsnNode mi) owner = mi.owner;
-                        else if (in instanceof FieldInsnNode fi) owner = fi.owner;
-                        else if (in instanceof TypeInsnNode ti) owner = ti.desc;
-                        if (owner == null || owner.startsWith("[") || out.contains(owner)) continue;
-                        if (candidates.contains(owner)) used.add(owner);
-                        else if (external != null && !byName.containsKey(owner) && !owner.startsWith("net/minecraft/") && !owner.startsWith("net/neoforged/") && datagenName(owner)) external.add(owner);
+                for (MethodNode m : n.methods) if (walked.add(m)) walk.add(m);
+            }
+            // and the methods of the jar's other classes those call: a kept list may build its entries through a helper that is no data generation
+            // class itself (Create: Connected's advancements make their triggers through CCTriggers.addSimple)
+            for (int i = 0; i < walk.size(); i++) { // grows while walked
+                MethodNode m = walk.get(i);
+                if (m.instructions == null) continue;
+                for (AbstractInsnNode in : m.instructions) {
+                    String owner = null;
+                    if (in instanceof MethodInsnNode mi) owner = mi.owner;
+                    else if (in instanceof FieldInsnNode fi) owner = fi.owner;
+                    else if (in instanceof TypeInsnNode ti) owner = ti.desc;
+                    if (owner == null || owner.startsWith("[")) continue;
+                    ClassNode other = byName.get(owner);
+                    if (in instanceof MethodInsnNode mi && other != null && !candidates.contains(owner)) {
+                        for (MethodNode x : other.methods) if (x.name.equals(mi.name) && x.desc.equals(mi.desc) && walked.add(x)) walk.add(x);
                     }
+                    if (out.contains(owner)) continue;
+                    if (candidates.contains(owner)) used.add(owner);
+                    else if (external != null && other == null && !owner.startsWith("net/minecraft/") && !owner.startsWith("net/neoforged/") && datagenName(owner)) external.add(owner);
                 }
             }
             if (!used.isEmpty()) {
@@ -710,32 +721,65 @@ final class Datagen1201 {
     }
 
     /**
-     * Classes built by run-time code of the jar that are data generation classes by its verdict ({@code candidates}, for classes of the jar) or by name (another
-     * jar's provider): the target of a {@code NEW} or a constructor reference in a method that is not data generation itself. A class initializer or
-     * constructor of a class that is no candidate runs in the game; another method does unless its descriptor names a data generation type or
-     * {@code GatherDataEvent} (a provider factory handed to the data generator). Needs {@link #VIEW} bound for the jar's verdicts.
+     * The jar's methods that run in the game: those of classes that are neither data generation by the verdict nor by name, unless their descriptor
+     * names a data generation type or {@code GatherDataEvent} (class initializers and constructors always), and every method of the jar such a method
+     * calls, outside the classes of the verdict. A mod may keep run-time code in a data generation package (Create: Connected's advancement triggers
+     * sit in {@code datagen.advancements}; its advancement list builds them through {@code addSimple}, whose descriptor names the trigger's class, and
+     * common setup registers them).
      */
-    static Set<String> runtimeConstructed(List<ClassNode> nodes, Set<String> candidates) {
-        Set<String> out = new java.util.TreeSet<>();
+    private static List<MethodNode> runtimeMethods(List<ClassNode> nodes, Set<String> candidates) {
+        Map<String, ClassNode> byName = new java.util.HashMap<>();
+        for (ClassNode c : nodes) byName.put(c.name, c);
+        List<MethodNode> out = new ArrayList<>();
+        Set<MethodNode> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (ClassNode c : nodes) {
             if (candidates.contains(c.name) || datagenName(c.name) || nestedIn(c.name, candidates)) continue;
             for (MethodNode m : c.methods) {
                 if (m.instructions == null || m.instructions.size() == 0) continue;
                 boolean init = m.name.equals("<init>") || m.name.equals("<clinit>");
                 if (!init && (descriptorUsesDatagen(m.desc) || m.desc.contains("Lnet/neoforged/neoforge/data/event/GatherDataEvent;"))) continue;
-                for (AbstractInsnNode in : m.instructions) {
-                    String target = null;
-                    if (in instanceof TypeInsnNode t && t.getOpcode() == Opcodes.NEW) {
-                        // new Gen()::generate (Registrate's blockstate callbacks): the object only carries a method for data generation
-                        if (!boundAsMethodReference(t)) target = t.desc;
-                    } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d && d.bsmArgs.length >= 2 && d.bsmArgs[1] instanceof org.objectweb.asm.Handle h
-                            && h.getTag() == Opcodes.H_NEWINVOKESPECIAL && !descriptorUsesDatagen(h.getDesc())) {
-                        // Provider::new taking the data generator's types is a factory handed to data generation; another constructor reference builds at run time
-                        target = h.getOwner();
-                    }
-                    if (target == null) continue;
-                    if (candidates.contains(target) || (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/") && datagenName(target))) out.add(target);
+                if (seen.add(m)) out.add(m);
+            }
+        }
+        for (int i = 0; i < out.size(); i++) { // grows while walked
+            for (AbstractInsnNode in : out.get(i).instructions) {
+                // a call, or a method reference handed on (common setup's CCAdvancements::register)
+                org.objectweb.asm.Handle call = null;
+                if (in instanceof MethodInsnNode mi) call = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, mi.owner, mi.name, mi.desc, false);
+                else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d && d.bsmArgs.length >= 2 && d.bsmArgs[1] instanceof org.objectweb.asm.Handle h) call = h;
+                if (call == null) continue;
+                ClassNode owner = byName.get(call.getOwner());
+                if (owner == null || candidates.contains(owner.name) || nestedIn(owner.name, candidates)) continue;
+                for (MethodNode m : owner.methods) {
+                    if (m.name.equals(call.getName()) && m.desc.equals(call.getDesc()) && m.instructions != null && m.instructions.size() > 0 && seen.add(m)) out.add(m);
                 }
+                // the class's initializer runs with the call
+                for (MethodNode m : owner.methods) if (m.name.equals("<clinit>") && seen.add(m)) out.add(m);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Classes built by run-time code of the jar ({@link #runtimeMethods}) that are data generation classes by its verdict ({@code candidates}, for classes of
+     * the jar) or by name (another jar's provider): the target of a {@code NEW} or a constructor reference there. Needs {@link #VIEW} bound for the jar's
+     * verdicts.
+     */
+    static Set<String> runtimeConstructed(List<ClassNode> nodes, Set<String> candidates) {
+        Set<String> out = new java.util.TreeSet<>();
+        for (MethodNode m : runtimeMethods(nodes, candidates)) {
+            for (AbstractInsnNode in : m.instructions) {
+                String target = null;
+                if (in instanceof TypeInsnNode t && t.getOpcode() == Opcodes.NEW) {
+                    // new Gen()::generate (Registrate's blockstate callbacks): the object only carries a method for data generation
+                    if (!boundAsMethodReference(t)) target = t.desc;
+                } else if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d && d.bsmArgs.length >= 2 && d.bsmArgs[1] instanceof org.objectweb.asm.Handle h
+                        && h.getTag() == Opcodes.H_NEWINVOKESPECIAL && !descriptorUsesDatagen(h.getDesc())) {
+                    // Provider::new taking the data generator's types is a factory handed to data generation; another constructor reference builds at run time
+                    target = h.getOwner();
+                }
+                if (target == null) continue;
+                if (candidates.contains(target) || (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/") && datagenName(target))) out.add(target);
             }
         }
         return out;

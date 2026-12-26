@@ -198,6 +198,14 @@ public class BlockEvent extends Event {
         }
     }
 
+    /** A flowing fluid between two sources is about to become a source: the result DENY stops it, ALLOW forces it. */
+    @Event.HasResult
+    public static class CreateFluidSourceEvent extends BlockEvent {
+        public CreateFluidSourceEvent(World world, BlockPos pos, IBlockState state) {
+            super(world, pos, state);
+        }
+    }
+
     @Cancelable
     public static class NeighborNotifyEvent extends BlockEvent {
         private final EnumSet<EnumFacing> notifiedSides;

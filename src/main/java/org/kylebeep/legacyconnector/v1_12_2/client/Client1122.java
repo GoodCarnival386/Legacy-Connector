@@ -217,7 +217,9 @@ public final class Client1122 {
     /** ModelBakeEvent: mods look up and replace baked models by legacy location. */
     private static void onModifyBaking(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
         if (!present()) return;
+        Models1122.reloaded();
         Models1122.invalidate();
+        OrphanVariants1122.clear(); // their quads point into the atlas before this reload
         CustomModels1122.setBaking(event.getModels());
         var textureGetter = event.getTextureGetter();
         Sprites1122.setBaking(id -> textureGetter.apply(new net.minecraft.client.resources.model.Material(TextureAtlas.LOCATION_BLOCKS, id)));
@@ -326,6 +328,7 @@ public final class Client1122 {
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        org.kylebeep.legacyconnector.core.client.ReplacedSignRenderer.add(new SignRenderer1122());
         if (TileEntityBridge1122.type() != null) event.registerBlockEntityRenderer(TileEntityBridge1122.type(), ctx -> new LegacyBlockEntityRenderer1122());
         // 1.12.2 mod entities: drawn by the legacy renderer their mod registered (RenderingRegistry)
         for (var type : org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.allTypes()) {

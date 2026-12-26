@@ -397,6 +397,18 @@ public final class Model1144 {
         callRender(model, entity, limbSwing, amount, age, headYaw, headPitch, scale);
     }
 
+    /** {@link #callSetupAnim} for a call on the elytra model class (typed as that class: a dedicated server verifies the caller without loading either). */
+    public static void callElytraSetupAnim(net.minecraft.client.model.ElytraModel<?> model, net.minecraft.world.entity.LivingEntity entity, float limbSwing,
+            float amount, float age, float headYaw, float headPitch, float scale) {
+        animate(model, entity, limbSwing, amount, age, headYaw, headPitch);
+    }
+
+    /** {@link #callRender} for a call on the elytra model class (typed as that class: a dedicated server verifies the caller without loading either). */
+    public static void callElytraRender(net.minecraft.client.model.ElytraModel<?> model, net.minecraft.world.entity.LivingEntity entity, float limbSwing,
+            float amount, float age, float headYaw, float headPitch, float scale) {
+        callRender(model, entity, limbSwing, amount, age, headYaw, headPitch, scale);
+    }
+
     /** The class of {@code model}'s chain that extends Minecraft's model class directly (the class whose super call this is, for a direct subclass). */
     private static Class<?> callerOf(Object model) {
         Class<?> caller = model.getClass();

@@ -195,3 +195,11 @@ net/minecraft/client/gui/Font	drawInBatch	(Lnet/minecraft/network/chat/Component
 net/minecraft/client/gui/Font	drawInBatch	(Lnet/minecraft/util/FormattedCharSequence;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;ZII)I	drawInBatch	(Lnet/minecraft/util/FormattedCharSequence;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;II)I	0,1,2,3,4,5,6,org/kylebeep/legacyconnector/v1_19_2/migrate/OwnFonts1192.seeThrough@7,8,9	-	-
 # an evaluator's own evaluateBlockPathType with the door flags of 1.16 to 1.19.2 (a boss that walks through walls); super calls: mc-calls.tsv
 net/minecraft/world/level/pathfinder/WalkNodeEvaluator	evaluateBlockPathType	(Lnet/minecraft/world/level/BlockGetter;ZZLnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/pathfinder/PathType;)Lnet/minecraft/world/level/pathfinder/PathType;	-	-	-	mark:org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyBlockPathEvaluator1192	-
+# 1.19.2 Entity.wasKilled(level, victim) is 1.19.3's killedEntity: a mod's override keeps being asked
+net/minecraft/world/entity/Entity	wasKilled	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)Z	killedEntity	(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;)Z	-	-	-
+# renamed methods a mod overrides (a call row renames only the mod's calls): custom boats, explosions and map colours
+net/minecraft/world/entity/vehicle/Boat	getBoatType	()Lnet/minecraft/world/entity/vehicle/Boat$Type;	getVariant	()Lnet/minecraft/world/entity/vehicle/Boat$Type;	-	-	-
+net/minecraft/world/entity/vehicle/Boat	setType	(Lnet/minecraft/world/entity/vehicle/Boat$Type;)V	setVariant	(Lnet/minecraft/world/entity/vehicle/Boat$Type;)V	-	-	-
+net/minecraft/world/level/Explosion	getPosition	()Lnet/minecraft/world/phys/Vec3;	center	()Lnet/minecraft/world/phys/Vec3;	-	-	-
+net/minecraft/world/level/Explosion	getSourceMob	()Lnet/minecraft/world/entity/LivingEntity;	getIndirectSourceEntity	()Lnet/minecraft/world/entity/LivingEntity;	-	-	-
+net/minecraft/world/level/block/state/BlockBehaviour	defaultMaterialColor	()Lnet/minecraft/world/level/material/MapColor;	defaultMapColor	()Lnet/minecraft/world/level/material/MapColor;	-	-	-

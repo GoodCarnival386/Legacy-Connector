@@ -37,7 +37,7 @@ class StackSizeRow1201Test implements Opcodes {
             MethodInsnNode size = asked(source, "getMaxStackSize", "()I");
             assertEquals("org/kylebeep/legacyconnector/v1_20_1/migrate/MiddleCompat.stackMaxStackSize(L" + STACK + ";)I", size.owner + "." + size.name + size.desc, source);
             MethodInsnNode stackable = asked(source, "isStackable", "()Z");
-            assertEquals("org/kylebeep/legacyconnector/v1_20_1/migrate/MiddleCompat.stackIsStackable(L" + STACK + ";)Z", stackable.owner + "." + stackable.name + stackable.desc, source);
+            assertEquals("org/kylebeep/legacyconnector/v1_20_1/migrate/MiddleCompat.stackStackable(L" + STACK + ";)Z", stackable.owner + "." + stackable.name + stackable.desc, source);
         }
     }
 }

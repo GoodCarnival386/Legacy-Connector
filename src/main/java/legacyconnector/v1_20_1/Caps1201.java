@@ -42,6 +42,8 @@ public final class Caps1201 {
     private static final class Attached {
         final List<ICapabilityProvider> providers = new java.util.concurrent.CopyOnWriteArrayList<>();
         CapabilityDispatcher saved;
+        /** With no provider that saves: what was read for missing mods, written again. */
+        net.minecraft.nbt.CompoundTag absent;
         /** The providers the event's listeners attached, by their names (Forge's dispatcher keys). */
         Map<net.minecraft.resources.ResourceLocation, ICapabilityProvider> byKey = Map.of();
         /** What the event's listeners asked to be told when the object goes ({@code event.addListener(lazy::invalidate)}). */
@@ -396,6 +398,16 @@ public final class Caps1201 {
         // data of a mod that is not installed: kept in the component, and kept apart
         var type = org.kylebeep.legacyconnector.core.data.CompatComponents.FORGE_CAPS.get();
         return java.util.Objects.equals(a.get(type), b.get(type));
+    }
+
+    static net.minecraft.nbt.CompoundTag absent(Object object) {
+        Attached a = state(object);
+        return a == null ? null : a.absent;
+    }
+
+    static void absent(Object object, net.minecraft.nbt.CompoundTag data) {
+        Attached a = state(object);
+        if (a != null) a.absent = data.isEmpty() ? null : data;
     }
 
     /** The serializable providers attached to an object, by their ids (what Forge saved as {@code ForgeCaps}), or null. */

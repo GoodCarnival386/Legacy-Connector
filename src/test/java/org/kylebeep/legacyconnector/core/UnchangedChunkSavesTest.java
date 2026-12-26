@@ -53,11 +53,30 @@ class UnchangedChunkSavesTest {
         Field level = LevelChunk.class.getDeclaredField("level");
         level.setAccessible(true);
         level.set(chunk, bare(ServerLevel.class));
+        var tiles = new java.util.HashMap<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity>();
+        set(net.minecraft.world.level.chunk.ChunkAccess.class, "blockEntities", chunk, tiles);
         UnchangedChunkSaves.unloading(chunk);
         assertFalse(chunk.isUnsaved(), "no old mod listens");
         UnchangedChunkSaves.listen();
         UnchangedChunkSaves.unloading(chunk);
         assertTrue(chunk.isUnsaved());
+    }
+
+    /** A tile entity of 1.12.2 that never calls markDirty was saved with its chunk at the unload; no chunk data listener is needed for that. */
+    @Test
+    void anUnloadedChunkWithALegacyTileEntityIsSaved() throws Exception {
+        LevelChunk chunk = bare(LevelChunk.class);
+        set(LevelChunk.class, "level", chunk, bare(ServerLevel.class));
+        var at = net.minecraft.core.BlockPos.ZERO;
+        for (var type : java.util.List.of(org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity.class,
+                org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity.class, org.kylebeep.legacyconnector.vb1_7_3.LegacyB173BlockEntity.class)) {
+            chunk.setUnsaved(false);
+            var tiles = new java.util.HashMap<net.minecraft.core.BlockPos, net.minecraft.world.level.block.entity.BlockEntity>();
+            tiles.put(at, bare(type));
+            set(net.minecraft.world.level.chunk.ChunkAccess.class, "blockEntities", chunk, tiles);
+            UnchangedChunkSaves.unloading(chunk);
+            assertTrue(chunk.isUnsaved(), type.getSimpleName());
+        }
     }
 
     /** Else a mod that marks its chunk while it is saved has it saved once more, after the unload and without the mod's data. */

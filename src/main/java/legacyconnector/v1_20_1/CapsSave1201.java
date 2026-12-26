@@ -36,16 +36,21 @@ public final class CapsSave1201 {
     public static void save(Object object, CompoundTag tag) {
         if (!active || tag == null) return;
         CapabilityDispatcher saved = Caps1201.saved(object);
-        if (saved == null) return;
-        CompoundTag caps = new CompoundTag();
-        Throwable failed = saved.mcc$save(caps);
-        if (failed != null) warn("save", object, failed);
+        CompoundTag absent = object instanceof net.minecraft.world.entity.Entity ? null : Caps1201.absent(object);
+        if (saved == null && absent == null) return;
+        CompoundTag caps = absent == null ? new CompoundTag() : absent.copy();
+        if (saved != null) {
+            Throwable failed = saved.mcc$save(caps);
+            if (failed != null) warn("save", object, failed);
+        }
         if (!caps.isEmpty()) tag.put(KEY, caps);
     }
 
     /** Attaches the providers of an object being loaded and gives them their saved data back. */
     public static void load(Object object, CompoundTag tag) {
-        if (!active || tag == null || !tag.contains(KEY, 10)) return;
+        if (!active || tag == null) return;
+        boolean aside = object instanceof net.minecraft.world.entity.Entity e && org.kylebeep.legacyconnector.core.AbsentModData.any(e.getPersistentData());
+        if (!tag.contains(KEY, 10) && !aside) return;
         restore(object, tag.getCompound(KEY));
     }
 
@@ -54,6 +59,13 @@ public final class CapsSave1201 {
         try {
             Caps1201.attach(object);
             CapabilityDispatcher saved = Caps1201.saved(object);
+            if (object instanceof net.minecraft.world.entity.Entity entity) {
+                // a missing mod's part is put aside: the next save writes only what has a provider
+                caps = org.kylebeep.legacyconnector.core.AbsentModData.caps(entity.getPersistentData(), caps, saved == null ? java.util.Set.of() : saved.mcc$names(),
+                        org.kylebeep.legacyconnector.core.AbsentModData::installed);
+            } else if (saved == null) {
+                Caps1201.absent(object, org.kylebeep.legacyconnector.core.AbsentModData.unattached(caps, java.util.Set.of()));
+            }
             Throwable failed = saved == null ? null : saved.mcc$load(caps);
             if (failed != null) warn("load", object, failed);
         } catch (RuntimeException | LinkageError e) {

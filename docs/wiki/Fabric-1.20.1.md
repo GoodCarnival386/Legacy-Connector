@@ -106,6 +106,11 @@ Traps in plain code, handled in `ConnectorCode`, `compat/FabricAsmEnums` and the
 - Forgified Fabric API's `RegistryIdRemapCallback.event` throws "Not implemented on NeoForge". The call goes to `FabricRegistryEvents`, which fires on NeoForge's `IdMappingEvent`.
 - Fabric-ASM, a library mods nest, adds enum constants with the constructor of 1.20.1. Where 1.21.1 changed it (`Pose` has a network id now), `EnumExtensions` adds the old
   constructor, which calls the new one: a new number is the ordinal, a new text the lower-case name. Without a constructor that fits, the constants are left out.
+  The library itself (`mm`, `mm_shedaniel`) is hosted as it is: it works on Fabric Loader's and Mixin's insides, not on the game. Its additions to an enum
+  1.21.1 no longer has go to the layer's stand-in (`GoneEnums`: enchantment categories work; any other such enum is named in a warning and left out), and
+  `ClassTinkerers.getEnum` of a stand-in is answered by the layer. Not seen in a game.
+- `RegistryEntryRemovedCallback` (gone from Fabric API) is a stand-in that never fires: `LegacyEntryRemovedCallback`.
+- A `fabric-gametest` generator of a mod that fails (porting_lib_gametest builds 1.20.1's `TestFunction`) is left out with a log line (`FabricGameTestGeneratorMixin`).
 - The model providers of the old `ModelLoadingRegistry` (`legacyconnector/fabric/api-classes.tsv`) go through a `ModelLoadingPlugin`.
 
 ## Status
@@ -243,6 +248,10 @@ Limits known so far:
 - The set is translated on one thread.
 - Libraries (Cloth Config, Architectury, GeckoLib, Trinkets...) need their Fabric or NeoForge 1.21.1 build; calls to API they changed are not adapted beyond the
   `lib-*` rows of the 1.20.1 stage.
+- Architectury: the NeoForge 1.21.1 build is the one to install (a Fabric mod's `architectury` dependency is met by it). Sinytra Connector runs Fabric entrypoints
+  before NeoForge has a mod list, so what a mod registers through Architectury at its start is kept and put on its event bus when the layer's own mod is made
+  (`compat/architectury/EarlyArchitectury`, only with hosted Fabric mods installed; what it registers there goes into the game's registry at once, and
+  `Platform.getMod` answers from the list of mods FML found). Connector Extras has no Architectury bridge for 1.21.1.
 - Trinkets 3.10 names the slot of a trinket by id instead of UUID and takes attribute holders. A mod's own `getModifiers` with the UUID is called through a bridge (rows in
   `forward/1.20.1/lib-*.tsv`, runtime `AccessoryModifiers`, shared with Curios); `TrinketInventory.getModifiers()` still answers with ids as keys.
 

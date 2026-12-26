@@ -191,7 +191,7 @@ version's copy. For every version the layer decides, in this order:
    build does not have (`LibraryApiCheck1201`: class gone after the table renames, or method not declared on the native class or its supertypes, no call/member row
    for it, nor a JDK supertype's method such as `ordinal()`; fields and Forge-named descriptors are not judged), the planner runs the 1.20.1 copy as a unit (step 2) instead of leaving the references unresolved,
    and says so in the report line of the library (`side-by-side: ... Cloth Config API is code only (...) and the installed native build lacks references of x.jar (n, e.g. ...)`).
-   A mod whose library copy is not in the pack gets the note `installing the 1.20.1 copy of the library lets this mod load`; judged for it are classes of the
+   A mod whose library copy is not in the pack gets the note `installing the 1.20.1 copy of the library lets this mod load` (in place of the 1.21.1 build unless the library is code only); judged for it are classes of the
    native build's packages to the fourth segment (`net/blay09/mods/balm` does not cover `net/blay09/mods/waystones`) or of a package named after the library
    (`net/darkhax/bookshelf/api`), never classes of a 1.20.1 jar of the pack (the mod's own, an add-on's). Stateful libraries (content, shared
    state) keep the bridge rows; the big ones only (GeckoLib, Architectury, Curios, Patchouli, Caelus, Citadel, Blueprint, Bookshelf, Create, Farmer's Delight, EMI, PlayerAnimator),
@@ -991,7 +991,10 @@ which NEI and the search list read; no tab did. The modern creative screen and J
 could not be found. Rule (`CreativeTabBridge.registerUnlistedTabs`): for mods of source version 1.4.7, 1.5.2 or 1.6.4, an item with
 no tab whose block or item class (the mod's own, below the shim base) declares `addCreativeItems`, `getSubBlocks` or `getSubItems` joins
 a tab `legacyconnector:unlisted_<mod>` named after its mod, with exactly the stacks that listing returns. Items without such a listing
-(multiblock parents, technical blocks) stay hidden, as in the original. The mod's own `addCreativeItems` is called directly when
+(multiblock parents, technical blocks) stay hidden, as in the original, unless a crafting recipe makes them: then the tab shows the stacks the
+recipes make (Decoratives' 16 carpets for 1.3.2, one block with the colour in the metadata). An item whose own `addCreativeItems` adds nothing stays out.
+A metadata value without a modern item of its own is given with `/legacyconnector give <item> <metadata> [count]` or as
+`<item>[legacyconnector:legacy_meta=<metadata>]` in vanilla commands. The mod's own `addCreativeItems` is called directly when
 it declares one (shim `BlockFlower` is 1.7.10's coloured flower and would list nine vanilla subtypes for RedPower's plants block).
 
 ## Block subtypes (flattening)
@@ -1455,6 +1458,8 @@ layer serves each source:
   ChromatiCraft's 147): their hums and pulses played at full volume however far away. Legacy positioned sounds (client sounds, and world
   sounds of a legacy mod's namespace) therefore play without OpenAL attenuation and with the 1.7.10 gain recomputed every tick from the
   camera distance; loops out of range start silent and fade in.
+  Identical one-shots of one client tick are one louder play, as they summed in 1.7.10; a play that was stopped in between is not merged into, so
+  a mod that stops and restarts its sound within a tick is heard (on the click and again on the server's message, #705).
 
 ## Vanilla texture and model renames (1.12.2)
 

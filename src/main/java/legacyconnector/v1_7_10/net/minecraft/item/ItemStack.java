@@ -314,6 +314,8 @@ public final class ItemStack {
 
     /** Inside this stack's own Item damage hook: a hook that reads the stack's damage gets the field (no endless recursion). */
     private boolean mcc$inDamageHook;
+    /** The last damage set on this view was past the maximum; a modern stack clamps it to the maximum, so the value itself cannot tell. */
+    private boolean mcc$wornPast;
 
     /**
      * Forge 1.7.10: the item's {@code getDamage(stack)}, so items that keep their wear elsewhere (an energy tool's charge) answer it.
@@ -363,8 +365,19 @@ public final class ItemStack {
         }
     }
 
+    /** 1.7.10's {@code getItemDamage() > getMaxDamage()} of a container item: true when crafting wore it out. */
+    public boolean mcc$brokenByCrafting() {
+        return isItemStackDamageable() && (getItemDamage() > getMaxDamage() || mcc$wornPast && getItemDamage() >= getMaxDamage());
+    }
+
+    /** Forgets an earlier write past the maximum, before the item is asked for its container item. */
+    public void mcc$resetWear() {
+        mcc$wornPast = false;
+    }
+
     /** Stores damage or metadata (1.7.10's itemDamage field). */
     public void mcc$setLegacyDamage(int damage) {
+        mcc$wornPast = damage > 0 && damage != Short.MAX_VALUE && mcc$item != null && isItemStackDamageable() && damage > getMaxDamage();
         if (mcc$item == null && mcc$deferredBlock != null) {
             // a stack of a block with no item yet keeps its metadata for when it binds (Thermal Expansion's sawmill sets it per Forestry log, #382)
             mcc$resolveDeferred();
@@ -886,6 +899,7 @@ public final class ItemStack {
         ItemStack c = new ItemStack(ItemBridge.upgradeVariant(mcc$item, mcc$stack.copy()), mcc$item);
         c.mcc$enchantmentsWait = mcc$enchantmentsWait;
         c.mcc$shownAsOre = mcc$shownAsOre;
+        c.mcc$wornPast = mcc$wornPast;
         return c;
     }
 

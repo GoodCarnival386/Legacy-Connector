@@ -65,6 +65,7 @@ class OwnItemEntity1710Test {
     void theHostWritesTheStackOnce() throws ReflectiveOperationException {
         var host = Allocated.of(LegacyItemHost.class);
         Allocated.set(host, LegacyItemHost.class, "legacy", item(3));
+        Allocated.set(host, LegacyItemHost.class, "unread", new org.kylebeep.legacyconnector.core.UnreadEntityNbt());
         Allocated.set(host, net.minecraft.world.entity.Entity.class, "blockPosition", net.minecraft.core.BlockPos.ZERO);
         var tag = new CompoundTag();
         host.addAdditionalSaveData(tag);

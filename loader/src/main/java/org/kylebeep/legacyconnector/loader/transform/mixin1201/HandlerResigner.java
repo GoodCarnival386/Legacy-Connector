@@ -9,7 +9,6 @@ import org.objectweb.asm.Type;
 import org.objectweb.asm.TypeReference;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
-import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.LocalVariableAnnotationNode;
 import org.objectweb.asm.tree.LocalVariableNode;
@@ -127,13 +126,14 @@ public final class HandlerResigner {
             insSlot[k] = paramSlot[sorted.get(k).index()];
             insWidth[k] = Type.getType(sorted.get(k).desc()).getSize();
         }
-        List<AbstractInsnNode> frames = new ArrayList<>();
         for (AbstractInsnNode insn = handler.instructions.getFirst(); insn != null; insn = insn.getNext()) {
             if (insn instanceof VarInsnNode v) v.var += shiftFor(v.var, insSlot, insWidth);
             else if (insn instanceof IincInsnNode ii) ii.var += shiftFor(ii.var, insSlot, insWidth);
-            else if (insn instanceof FrameNode) frames.add(insn);
         }
-        for (AbstractInsnNode f : frames) handler.instructions.remove(f); // the class is written with recomputed frames
+        // the full frames name the parameters: a class that keeps its own frames needs them right. From the end, so the old indexes hold
+        for (int k = sorted.size() - 1; k >= 0; k--) {
+            FrameLocals.insert(handler, (isStatic ? 0 : 1) + sorted.get(k).index(), frameType(Type.getType(sorted.get(k).desc())));
+        }
         if (handler.localVariables != null) for (LocalVariableNode lv : handler.localVariables) lv.index += shiftFor(lv.index, insSlot, insWidth);
         shiftLocalVariableAnnotations(handler.visibleLocalVariableAnnotations, insSlot, insWidth);
         shiftLocalVariableAnnotations(handler.invisibleLocalVariableAnnotations, insSlot, insWidth);
@@ -156,6 +156,16 @@ public final class HandlerResigner {
         for (int w : insWidth) total += w;
         handler.maxLocals += total;
         return true;
+    }
+
+    private static Object frameType(Type t) {
+        return switch (t.getSort()) {
+            case Type.BOOLEAN, Type.BYTE, Type.CHAR, Type.SHORT, Type.INT -> Opcodes.INTEGER;
+            case Type.LONG -> Opcodes.LONG;
+            case Type.FLOAT -> Opcodes.FLOAT;
+            case Type.DOUBLE -> Opcodes.DOUBLE;
+            default -> t.getInternalName();
+        };
     }
 
     @SuppressWarnings("unchecked")

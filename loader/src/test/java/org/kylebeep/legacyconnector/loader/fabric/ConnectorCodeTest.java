@@ -114,6 +114,40 @@ class ConnectorCodeTest {
         assertSame(other, FabricAsmEnums.fit("my/mod/EnumExtender.class", other));
     }
 
+    @Test
+    void aLookupInAnEnumThatIsAStandInNowIsTheLayers() throws Exception {
+        String stand = "org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory";
+        ClassNode n = type("my/mod/Uses");
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "look", "()V", null, null);
+        for (Type t : List.of(Type.getObjectType(stand), Type.getObjectType("net/minecraft/world/entity/Pose"))) {
+            m.visitLdcInsn(t);
+            m.visitLdcInsn("X");
+            m.visitMethodInsn(Opcodes.INVOKESTATIC, "com/chocohead/mm/api/ClassTinkerers", "getEnum", "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;", false);
+            m.visitInsn(Opcodes.POP);
+        }
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(2, 0);
+        n.methods.add(m);
+        MethodNode out = node(FabricAsmEnums.fit("my/mod/Uses.class", bytes(n))).methods.get(0);
+        List<String> calls = java.util.stream.StreamSupport.stream(out.instructions.spliterator(), false)
+                .filter(in -> in instanceof MethodInsnNode).map(in -> ((MethodInsnNode) in).owner.replaceAll(".*/", "") + "." + ((MethodInsnNode) in).name).toList();
+        assertEquals(List.of("GoneEnums.get", "ClassTinkerers.getEnum"), calls);
+        new Analyzer<>(new BasicVerifier()).analyze("my/mod/Uses", out);
+    }
+
+    @Test
+    void theBuilderRegistersNothingForAnEnumThatIsGone() throws Exception {
+        ClassNode n = type("com/chocohead/mm/api/EnumAdder");
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "build", "()V", null, null);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 1);
+        n.methods.add(m);
+        MethodNode out = node(FabricAsmEnums.fit("com/chocohead/mm/api/EnumAdder.class", bytes(n))).methods.get(0);
+        assertTrue(java.util.stream.StreamSupport.stream(out.instructions.spliterator(), false)
+                .anyMatch(in -> in instanceof MethodInsnNode c && c.owner.endsWith("/GoneEnums") && c.name.equals("take")));
+        new Analyzer<>(new BasicVerifier()).analyze("com/chocohead/mm/api/EnumAdder", out);
+    }
+
     private static ClassNode mixin(String target, String injector, String method, String at) {
         ClassNode n = type("my/mod/mixin/M");
         AnnotationNode mixin = new AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");

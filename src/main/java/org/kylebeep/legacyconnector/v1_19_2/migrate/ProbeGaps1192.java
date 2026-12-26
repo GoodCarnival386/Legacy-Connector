@@ -108,6 +108,12 @@ public final class ProbeGaps1192 {
         return registry.getTag(tag).isPresent();
     }
 
+    /** 1.18.2's {@code getRingPositionsFor(placement)}. */
+    @Nullable
+    public static List<ChunkPos> ringPositions(ChunkGenerator generator, ConcentricRingsStructurePlacement placement) {
+        return ringPositions(generator, placement, null);
+    }
+
     /**
      * {@code ChunkGenerator.getRingPositionsFor(placement, randomState)}: 1.19.3 moved the ring positions to the level's structure state; this asks the
      * state of the running server's level that uses this generator (null without one, as 1.19.2 answered for a placement it did not know).

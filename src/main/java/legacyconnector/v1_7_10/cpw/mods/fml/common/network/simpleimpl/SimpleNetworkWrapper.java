@@ -72,7 +72,7 @@ public class SimpleNetworkWrapper {
 
         @Override
         public void mcc$send(net.minecraft.server.level.ServerPlayer player) {
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payload);
+            org.kylebeep.legacyconnector.core.network.LegacyServerSends.toPlayer(player, payload);
         }
 
         @Override

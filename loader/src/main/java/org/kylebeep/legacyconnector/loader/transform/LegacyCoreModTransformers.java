@@ -1000,8 +1000,8 @@ public final class LegacyCoreModTransformers {
 
     /**
      * Shows a source version's coremod the class under that version's names ({@link SourceCoremodView}): its class names and SRG ids, or its MCP names when it
-     * was told that it runs in a development environment. Of the latter only patches that add to the class are taken: 1.8.9's Render Player API renames and
-     * wraps methods, which keeps the way it had (only the members it adds).
+     * was told that it runs in a development environment. Of the latter only patches that keep the game's code are taken: they add to the class, or move a
+     * method's body as it is into an added one (Render Player API), which is swapped in place on the shim class ({@link CoremodInPlaceSwaps}).
      *
      * @return the patched class in 1.12.2's SRG names, or null when it changed nothing or its patch cannot be used
      */
@@ -1025,7 +1025,7 @@ public final class LegacyCoreModTransformers {
             if (writesOwnNotch(named, transformedName, bytes, next)) return null;
             if (!mcp) next = deobfNotch(internal, next, t.mc); // names from FML's remapper
             next = SourceCoremodNames.renamed(source, bytes, next);
-            return mcp && !SourceCoremodView.onlyAdds(bytes, next) ? null : next;
+            return mcp && !SourceCoremodView.onlyAdds(bytes, next) && !SourceCoremodView.keepsBodies(bytes, next) ? null : next;
         }
         return null;
     }

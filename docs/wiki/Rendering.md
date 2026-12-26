@@ -29,6 +29,8 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
   `ISimpleBlockRenderingHandler` get a model that runs the handler while the chunk is meshed: the Tessellator
   captures its quads (`RenderBlocks` implements the face renderers) and they become the block's baked quads.
   Tile entity special renderers (`TileEntitySpecialRenderer`) run in the render context like entity renderers.
+  A renderer a mod bound to the game's `TileEntitySign` draws the game's signs (`core/client/ReplacedSignRenderer`, 1.12.2 and 1.7.10 families); its `super`
+  call draws the modern sign. For the game's other tile entities (chests, skulls, banners) a mod's renderer is not used yet.
 - **Items:** Forge `IItemRenderer`s and 3D `ISimpleBlockRenderingHandler` inventory renders draw through a
   `builtin/entity` model. `AdvancedModelLoader` loads Wavefront OBJ models for renderers. Items whose icon follows the stack
   draw through that model too; a tool among them (`isFull3D`, no item renderer) gets item/handheld's hand transforms, so it is held

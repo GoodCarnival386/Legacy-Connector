@@ -1,6 +1,9 @@
 package org.kylebeep.legacyconnector.core;
 
 import java.util.HashMap;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -12,6 +15,8 @@ import net.minecraft.nbt.Tag;
  * Saved data a mod's object failed to read. The old versions lost it with the next save: 1.7.10's Entity.readFromNBT caught the exception of an extended
  * property and saved its defaults later, and both versions dropped an entity or block entity whose loading failed. Here, on purpose, it is kept: written
  * again until the object holds something else than right after it had failed.
+ *
+ * <p>The same when writing fails: what the object read or wrote last is saved (every save tag is new, so it would be gone).</p>
  */
 public final class UnreadData {
     /** What was to be read, and what the object wrote after it had failed: null when it could not, until the first time it can. */
@@ -31,6 +36,36 @@ public final class UnreadData {
     private static final String BESIDE = "LegacyConnectorUnread";
 
     private Map<Object, Failure> failures;
+    /** What each object read or wrote last: a value for {@link #write}, its own keys for {@link #writeShared}. */
+    private Map<Object, Tag> good;
+    private Set<Object> reported;
+    private Throwable swallowed;
+
+    /** The exception of the last write that {@link #write} answered with kept data, once; null when there was none. */
+    public Throwable takeFailure() {
+        Throwable e = swallowed;
+        swallowed = null;
+        return e;
+    }
+
+    private void good(Object key, Tag tag) {
+        if (good == null) good = new HashMap<>();
+        if (tag == null) good.remove(key);
+        else good.put(key, tag);
+    }
+
+    /** The data kept for an object whose writer threw; without any, the exception is the caller's. */
+    private Tag kept(Object key, Throwable e) {
+        Tag was = good == null ? null : good.get(key);
+        if (was == null) {
+            if (e instanceof Error error) throw error;
+            throw (RuntimeException) e;
+        }
+        swallowed = e;
+        if (reported == null) reported = new HashSet<>();
+        if (reported.add(key)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/SavedData").warn("{} could not write its data; what it saved last is kept", key, e);
+        return was.copy();
+    }
 
     /** Lets the object {@code key} read {@code saved}. Returns its exception, or null. */
     public Throwable read(Object key, Tag saved, Runnable read, Supplier<Tag> write) {
@@ -48,13 +83,22 @@ public final class UnreadData {
             return e;
         }
         if (failures != null) failures.remove(key);
+        good(key, before);
         return null;
     }
 
     /** What to save for the object {@code key}. */
     public Tag write(Object key, Supplier<Tag> write) {
         Failure f = failures == null ? null : failures.get(key);
-        if (f == null) return write.get();
+        if (f == null) {
+            try {
+                Tag now = write.get();
+                good(key, now);
+                return now;
+            } catch (RuntimeException | LinkageError e) {
+                return kept(key, e);
+            }
+        }
         Tag now;
         try {
             now = write.get();
@@ -64,6 +108,7 @@ public final class UnreadData {
         if (f.now == null && now != null) f.now = now.copy();
         if (Objects.equals(now, f.now)) return f.saved.copy();
         failures.remove(key);
+        good(key, now);
         org.slf4j.LoggerFactory.getLogger("LegacyConnector/SavedData").warn("{} could not read its saved data and holds something new now, which replaces it", key);
         return now;
     }
@@ -94,6 +139,15 @@ public final class UnreadData {
             return e;
         }
         if (failures != null) failures.remove(key);
+        // which keys are its own: what it writes now, so that a writer that fails at the first save still keeps what was read
+        CompoundTag now = new CompoundTag();
+        try {
+            write.accept(now);
+        } catch (RuntimeException | LinkageError e) {
+            now = new CompoundTag();
+            if (tag.contains(name)) now.put(name, tag.get(name)); // it cannot save yet: most name their data after themselves
+        }
+        good(key, now.isEmpty() ? null : own(tag, now));
         return null;
     }
 
@@ -107,13 +161,25 @@ public final class UnreadData {
     /** The object {@code key} is loaded again from data that has nothing for it. */
     public void forget(Object key) {
         if (failures != null) failures.remove(key);
+        if (good != null) good.remove(key);
     }
 
     /** {@link #write} for such an object, into the shared tag. */
     public void writeShared(Object key, CompoundTag tag, Consumer<CompoundTag> write) {
         Failure f = failures == null ? null : failures.get(key);
         if (f == null) {
-            write.accept(tag);
+            Set<String> before = new HashSet<>(tag.getAllKeys());
+            try {
+                write.accept(tag);
+            } catch (RuntimeException | LinkageError e) {
+                for (String k : new ArrayList<>(tag.getAllKeys())) if (!before.contains(k)) tag.remove(k); // half written
+                CompoundTag was = (CompoundTag) kept(key, e);
+                for (String k : was.getAllKeys()) tag.put(k, was.get(k));
+                return;
+            }
+            CompoundTag own = new CompoundTag();
+            for (String k : tag.getAllKeys()) if (!before.contains(k)) own.put(k, tag.get(k));
+            good(key, own.isEmpty() ? null : own);
             return;
         }
         if (f.whole) {

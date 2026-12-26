@@ -1677,6 +1677,10 @@ public abstract class EntityLivingBase extends Entity {
         return isChild() ? (rand.nextFloat() - rand.nextFloat()) * 0.2F + 1.5F : (rand.nextFloat() - rand.nextFloat()) * 0.2F + 1.0F;
     }
 
+    public final void mcc$playHurtSound(DamageSource source) {
+        playHurtSound(source);
+    }
+
     protected void playHurtSound(DamageSource source) {
         var sound = getHurtSound(source);
         if (sound != null) playSound(sound, getSoundVolume(), getSoundPitch());
@@ -2137,6 +2141,10 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     /** Turns the body towards the movement direction, at most 75 degrees from the head; returns the walk animation direction. */
+    public final float mcc$turnBody(float yaw, float distance) {
+        return updateDistance(yaw, distance);
+    }
+
     protected float updateDistance(float yaw, float distance) {
         float body = mcc$get$renderYawOffset(this);
         float f = net.minecraft.util.Mth.wrapDegrees(yaw - body);

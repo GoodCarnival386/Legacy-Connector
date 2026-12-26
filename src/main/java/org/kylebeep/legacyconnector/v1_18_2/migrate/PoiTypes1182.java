@@ -191,4 +191,9 @@ public final class PoiTypes1182 {
     public static java.util.Map<BlockState, Object> stateMap() {
         return org.kylebeep.legacyconnector.v1_20_1.migrate.PoiStates1201.VIEW;
     }
+
+    @SuppressWarnings("unchecked")
+    public static java.util.Optional<net.minecraft.core.BlockPos> take(PoiManager m, Predicate p, Predicate posPredicate, net.minecraft.core.BlockPos pos, int distance) {
+        return m.take(holderTest(p), (type, at) -> posPredicate.test(at), pos, distance);
+    }
 }

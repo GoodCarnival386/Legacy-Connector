@@ -1056,7 +1056,8 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
                     bus.post(event);
                     attached = event.getCapabilities();
                 }
-                if (!attached.isEmpty() || provider instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable<?>) {
+                if (!attached.isEmpty() || provider instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable<?>
+                        || capNbt != null && !org.kylebeep.legacyconnector.core.AbsentModData.unattached(capNbt.mcc$modern(), java.util.Set.of()).isEmpty()) {
                     var d = new legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher(attached, provider);
                     if (capNbt != null) {
                         Throwable failed = d.mcc$load(capNbt);

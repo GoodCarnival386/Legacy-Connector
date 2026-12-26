@@ -45,6 +45,14 @@ class DegradedTest {
     }
 
     @Test
+    void theMostFrequentSwallowedExceptionsAreNamed() {
+        Degraded.note(Category.SWALLOWED, "m", "rare", "x");
+        for (int i = 0; i < 3; i++) Degraded.note(Category.SWALLOWED, "n", "often", "x");
+        assertEquals(java.util.List.of("LEDGER TOP swallowed 3x n: often", "LEDGER TOP swallowed 1x m: rare"), LedgerSummary.top(10));
+        assertEquals(java.util.List.of("LEDGER TOP swallowed 3x n: often"), LedgerSummary.top(1));
+    }
+
+    @Test
     void countsEveryOccurrenceButKeepsOneEntryPerKey() {
         for (int i = 0; i < 5; i++) Degraded.note(Category.GL_EMULATION, "modA", "glGetInteger(0x1234)", "read the real context");
         Degraded.note(Category.GL_EMULATION, "modA", "glGetFloat(0x1)", "read the real context");

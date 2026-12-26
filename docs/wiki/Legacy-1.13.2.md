@@ -44,6 +44,9 @@ Measured offline over the 110 real jars (`gap1132`, 2026-12-22; no game was run 
 | Skipped as engine or library mods | 9 | 9 |
 | Distinct missing symbols | 3,323 | 2,737 |
 
+Members several mods call that 1.14 dropped (entity data, distances, explosions, block state questions, recipe queries, menu constructors, `IEntityOwnable`, model
+animation hooks) are in `Members1132`/`ClientMembers1132`; not run in a game.
+
 ## Limits
 
 - A 1.13.2 block without a loot table (1.13 mods ship none) drops what its class dropped in 1.13: itself, two from a double slab, a sapling from leaves, nothing from glass (`Blocks1132.withoutTable`).

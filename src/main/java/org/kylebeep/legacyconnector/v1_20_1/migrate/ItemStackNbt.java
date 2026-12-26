@@ -383,7 +383,8 @@ public final class ItemStackNbt {
         out.putInt("count", stack.getCount());
         CompoundTag legacy = getTag(stack);
         if (legacy != null) out.put("tag", legacy.copy()); // a copy: a saved form that is changed is no longer the stack's
-        Tag modern = stack.save(provider);
+        // 1.21.1's codec throws on a count above 99, which mods' own stacks reach (a barrel's contents); only the components are taken here
+        Tag modern = (stack.getCount() > 99 ? stack.copyWithCount(1) : stack).save(provider);
         if (modern instanceof CompoundTag m && m.contains("components", Tag.TAG_COMPOUND)) out.put("components", m.getCompound("components"));
         return out;
     }
@@ -417,10 +418,14 @@ public final class ItemStackNbt {
         if (tag.contains("components", Tag.TAG_COMPOUND)) {
             CompoundTag modern = new CompoundTag();
             modern.putString("id", id.toString());
-            modern.putInt("count", Math.max(1, tag.contains("count", Tag.TAG_ANY_NUMERIC) ? tag.getInt("count") : tag.getByte("Count")));
+            int saved = Math.max(1, tag.contains("count", Tag.TAG_ANY_NUMERIC) ? tag.getInt("count") : tag.getByte("Count"));
+            modern.putInt("count", Math.min(saved, 99));
             modern.put("components", tag.getCompound("components"));
             ItemStack parsed = ItemStack.parseOptional(MigrateContext.provider(), modern);
-            if (!parsed.isEmpty()) return parsed;
+            if (!parsed.isEmpty()) {
+                if (saved > 99) parsed.setCount(saved);
+                return parsed;
+            }
         }
         int count = tag.contains("count", Tag.TAG_ANY_NUMERIC) ? tag.getInt("count") : tag.contains("Count", Tag.TAG_ANY_NUMERIC) ? tag.getByte("Count") : 1;
         ItemStack stack = new ItemStack(item, count);

@@ -108,7 +108,7 @@ class PopulationEvents1122Test {
     /** A kind that went out with its modern feature is not posted a second time, and only that one is left out. */
     @Test
     void aKindAskedByItsFeatureIsNotPostedAgain() {
-        var seen = seen(world -> TerrainEvents1122.overworld(world, new Random(1), 2, 3, null, legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS, true, kind -> kind == org.kylebeep.legacyconnector.core.worldgen.DeniedKinds.Kind.DUNGEON));
+        var seen = seen(world -> TerrainEvents1122.overworld(world, new Random(1), 2, 3, null, legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS, true, event -> event == legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.PopulateChunkEvent.Populate.EventType.DUNGEON));
         assertEquals(false, seen.contains("populate DUNGEON"));
         assertEquals(1, seen.stream().filter("populate ICE"::equals).count());
     }

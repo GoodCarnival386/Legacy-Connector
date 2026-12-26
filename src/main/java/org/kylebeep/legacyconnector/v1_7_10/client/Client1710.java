@@ -99,6 +99,8 @@ public final class Client1710 {
                 (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> {
                     VanillaModelIcons.clear();
                     ClasspathTextures.reloaded();
+                    LegacyParticleSheets.reloaded();
+                    BoundTextureSize.reloaded();
                 }));
         modBus.addListener(Client1710::onRegisterExtensions);
         modBus.addListener(Client1710::onRegisterItemColors);
@@ -132,6 +134,7 @@ public final class Client1710 {
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        org.kylebeep.legacyconnector.core.client.ReplacedSignRenderer.add(new SignRenderer1710());
         if (TileEntityBridge.type() != null) event.registerBlockEntityRenderer(TileEntityBridge.type(), ctx -> new LegacyBlockEntityRenderer());
         for (var type : org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.allTypes()) {
             @SuppressWarnings("unchecked")

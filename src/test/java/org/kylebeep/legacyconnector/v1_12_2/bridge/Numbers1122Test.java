@@ -74,6 +74,7 @@ class Numbers1122Test {
         assertEquals(0, Block.getIdFromBlock(Blocks.AIR));
         assertEquals(1, Block.getIdFromBlock(Blocks.STONE));
         assertSame(Blocks.ANVIL, Block.getBlockById(145));
+        assertSame(Blocks.AIR, Block.getBlockById(31999), "a number nothing has: air, as the registry answered");
         assertEquals(264, Item.getIdFromItem(Items.DIAMOND));
         assertSame(Items.DIAMOND, Item.getItemById(264));
         assertEquals(1, Item.getIdFromItem(Item.getItemFromBlock(Blocks.STONE)));

@@ -132,6 +132,12 @@ public final class Structures1182 {
         return configured(start.getStructure());
     }
 
+    /** {@code StructureFeatureManager.getStructureAt(pos, configured)}: a view of a structure that is no 1.18.2 one asks for that structure. */
+    public static StructureStart getStructureAt(net.minecraft.world.level.StructureManager manager, net.minecraft.core.BlockPos pos,
+            ConfiguredStructureFeature1182<?> feature) {
+        return manager.getStructureAt(pos, feature instanceof StructureView1182 view ? view.structure() : feature);
+    }
+
     private static final Map<net.minecraft.world.level.levelgen.structure.Structure, StructureView1182> STRUCTURE_VIEWS =
             new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap();
 

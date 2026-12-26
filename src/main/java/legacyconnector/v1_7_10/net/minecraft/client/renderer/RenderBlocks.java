@@ -57,8 +57,18 @@ public class RenderBlocks {
 
     /** Minecraft 1.4.7's int {@code overrideBlockTexture} (-1: none; a tile index while breaking progress is drawn), read by mods' block renderers. */
     public int mcc$overrideIndex() {
+        if (overrideBlockTexture instanceof org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.OverrideTile tile) return tile.index;
         return overrideBlockTexture == null ? -1 : 0;
     }
+
+    /** The override as {@code block}'s faces are drawn with it: a tile a 1.4.7 or older mod named by number is a tile of the sheet that block is drawn from. */
+    private IIcon mcc$override(Block block) {
+        if (!(overrideBlockTexture instanceof org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.OverrideTile tile)) return overrideBlockTexture;
+        // nothing says which sheet is meant: the vanilla tile
+        if (block == null && org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.sheet() == null) return tile;
+        return mcc$tile(block, tile.index);
+    }
+
     public boolean flipTexture;
     /** Mirrors the U of north and east faces (1.7.10 sets it while drawing ambient-occluded faces of some blocks). */
     public boolean field_152631_f;
@@ -186,7 +196,7 @@ public class RenderBlocks {
 
     /** The icon of a placed block's side; a block without a world icon falls back to its metadata icon, then to "missingno". */
     public IIcon getBlockIcon(Block block, IBlockAccess access, int x, int y, int z, int side) {
-        if (overrideBlockTexture != null) return overrideBlockTexture;
+        if (overrideBlockTexture != null) return mcc$override(block);
         IIcon icon = block.getIcon(access, x, y, z, side);
         if (icon == null && access != null) icon = block.getIcon(side, access.getBlockMetadata(x, y, z));
         return mcc$inSheet(getIconSafe(icon));
@@ -302,6 +312,11 @@ public class RenderBlocks {
         } finally {
             clearOverrideBlockTexture();
         }
+    }
+
+    /** Minecraft 1.4.7 and older: the override is a tile index (vanilla drew its breaking stages this way). */
+    public void renderBlockUsingTexture(Block block, int x, int y, int z, int tile) {
+        renderBlockUsingTexture(block, x, y, z, tile < 0 ? null : new org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.OverrideTile(tile));
     }
 
     public void renderBlockAllFaces(Block block, int x, int y, int z) {
@@ -638,7 +653,7 @@ public class RenderBlocks {
     /** Draws {@code icon} as two crossing upright squares centred on the block (plants, crops, tall grass). */
     public void drawCrossedSquares(IIcon icon, double x, double y, double z, float scale) {
         Tessellator t = Tessellator.mcc$get$instance();
-        if (overrideBlockTexture != null) icon = overrideBlockTexture;
+        if (overrideBlockTexture != null) icon = mcc$override(null);
         double u1 = icon.getMinU();
         double u2 = icon.getMaxU();
         double v1 = icon.getMinV();
@@ -752,7 +767,9 @@ public class RenderBlocks {
                 // a block without a texture file
             }
         }
-        final float u0 = ((tile & 15) << 4) / 256.0F, v0 = (tile & 240) / 256.0F, size = 16.0F / 256.0F;
+        // rows below the sixteenth are the tiles ModLoader handed out (SpriteSheets147.tileAt); any other index past the sheet starts over
+        int drawn = org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.drawnTile(org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.sheet(), tile);
+        final float u0 = (drawn & 15) / 16.0F, v0 = (drawn >> 4) / 16.0F, size = 16.0F / 256.0F;
         return new IIcon() {
             public int getIconWidth() { return 16; }
             public int getIconHeight() { return 16; }
@@ -775,7 +792,7 @@ public class RenderBlocks {
 
     public void renderFaceYNeg(Block block, double x, double y, double z, IIcon icon) {
         Tessellator t = Tessellator.mcc$get$instance();
-        if (hasOverrideBlockTexture()) icon = overrideBlockTexture;
+        if (hasOverrideBlockTexture()) icon = mcc$override(block);
         if (icon == null) return;
         double u0 = icon.getInterpolatedU(renderMinX * 16.0D), u1 = icon.getInterpolatedU(renderMaxX * 16.0D);
         double v0 = icon.getInterpolatedV(renderMinZ * 16.0D), v1 = icon.getInterpolatedV(renderMaxZ * 16.0D);
@@ -820,7 +837,7 @@ public class RenderBlocks {
 
     public void renderFaceYPos(Block block, double x, double y, double z, IIcon icon) {
         Tessellator t = Tessellator.mcc$get$instance();
-        if (hasOverrideBlockTexture()) icon = overrideBlockTexture;
+        if (hasOverrideBlockTexture()) icon = mcc$override(block);
         if (icon == null) return;
         double u0 = icon.getInterpolatedU(renderMinX * 16.0D), u1 = icon.getInterpolatedU(renderMaxX * 16.0D);
         double v0 = icon.getInterpolatedV(renderMinZ * 16.0D), v1 = icon.getInterpolatedV(renderMaxZ * 16.0D);
@@ -865,7 +882,7 @@ public class RenderBlocks {
 
     public void renderFaceZNeg(Block block, double x, double y, double z, IIcon icon) {
         Tessellator t = Tessellator.mcc$get$instance();
-        if (hasOverrideBlockTexture()) icon = overrideBlockTexture;
+        if (hasOverrideBlockTexture()) icon = mcc$override(block);
         if (icon == null) return;
         double u0 = icon.getInterpolatedU(renderMinX * 16.0D), u1 = icon.getInterpolatedU(renderMaxX * 16.0D);
         if (field_152631_f) {
@@ -919,7 +936,7 @@ public class RenderBlocks {
 
     public void renderFaceZPos(Block block, double x, double y, double z, IIcon icon) {
         Tessellator t = Tessellator.mcc$get$instance();
-        if (hasOverrideBlockTexture()) icon = overrideBlockTexture;
+        if (hasOverrideBlockTexture()) icon = mcc$override(block);
         if (icon == null) return;
         double u0 = icon.getInterpolatedU(renderMinX * 16.0D), u1 = icon.getInterpolatedU(renderMaxX * 16.0D);
         double v0 = icon.getInterpolatedV(16.0D - renderMaxY * 16.0D), v1 = icon.getInterpolatedV(16.0D - renderMinY * 16.0D);
@@ -969,7 +986,7 @@ public class RenderBlocks {
 
     public void renderFaceXNeg(Block block, double x, double y, double z, IIcon icon) {
         Tessellator t = Tessellator.mcc$get$instance();
-        if (hasOverrideBlockTexture()) icon = overrideBlockTexture;
+        if (hasOverrideBlockTexture()) icon = mcc$override(block);
         if (icon == null) return;
         double u0 = icon.getInterpolatedU(renderMinZ * 16.0D), u1 = icon.getInterpolatedU(renderMaxZ * 16.0D);
         double v0 = icon.getInterpolatedV(16.0D - renderMaxY * 16.0D), v1 = icon.getInterpolatedV(16.0D - renderMinY * 16.0D);
@@ -1019,7 +1036,7 @@ public class RenderBlocks {
 
     public void renderFaceXPos(Block block, double x, double y, double z, IIcon icon) {
         Tessellator t = Tessellator.mcc$get$instance();
-        if (hasOverrideBlockTexture()) icon = overrideBlockTexture;
+        if (hasOverrideBlockTexture()) icon = mcc$override(block);
         if (icon == null) return;
         double u0 = icon.getInterpolatedU(renderMinZ * 16.0D), u1 = icon.getInterpolatedU(renderMaxZ * 16.0D);
         if (field_152631_f) {
@@ -1362,7 +1379,7 @@ public class RenderBlocks {
         tessellator.setColorOpaque_F(f, f1, f2);
         IIcon iicon = this.getBlockIconFromSideAndMetadata(blockbrewingstand, 0, 0);
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(blockbrewingstand);
         }
 
         double d8 = (double)iicon.getMinV();
@@ -1927,7 +1944,7 @@ public class RenderBlocks {
     public void renderPistonRodUD(double d0, double d1, double d2, double d3, double d4, double d5, float f, double d6) {
         IIcon iicon = BlockPistonBase.getPistonBaseIcon("piston_side");
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(null);
         }
 
         Tessellator tessellator = Tessellator.mcc$get$instance();
@@ -1945,7 +1962,7 @@ public class RenderBlocks {
     public void renderPistonRodSN(double d0, double d1, double d2, double d3, double d4, double d5, float f, double d6) {
         IIcon iicon = BlockPistonBase.getPistonBaseIcon("piston_side");
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(null);
         }
 
         Tessellator tessellator = Tessellator.mcc$get$instance();
@@ -1963,7 +1980,7 @@ public class RenderBlocks {
     public void renderPistonRodEW(double d0, double d1, double d2, double d3, double d4, double d5, float f, double d6) {
         IIcon iicon = BlockPistonBase.getPistonBaseIcon("piston_side");
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(null);
         }
 
         Tessellator tessellator = Tessellator.mcc$get$instance();
@@ -2326,7 +2343,7 @@ public class RenderBlocks {
         tessellator.setColorOpaque_F(1.0F, 1.0F, 1.0F);
         IIcon iicon = this.getBlockIconFromSide(block, 0);
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(block);
         }
 
         double d0 = (double)iicon.getMinU();
@@ -2491,7 +2508,7 @@ public class RenderBlocks {
         tessellator.setColorOpaque_F(1.0F, 1.0F, 1.0F);
         IIcon iicon = this.getBlockIconFromSide(block, 0);
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(block);
         }
 
         double d0 = (double)iicon.getMinU();
@@ -2761,7 +2778,7 @@ public class RenderBlocks {
         boolean flag = (l & 4) == 4;
         boolean flag1 = (l & 2) == 2;
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(block);
         }
 
         tessellator.setBrightness(block.getMixedBrightnessForBlock(this.blockAccess, i, j, k));
@@ -2880,7 +2897,7 @@ public class RenderBlocks {
         IIcon iicon1 = blockfire.getFireIcon(1);
         IIcon iicon2 = iicon;
         if (this.hasOverrideBlockTexture()) {
-            iicon2 = this.overrideBlockTexture;
+            iicon2 = mcc$override(blockfire);
         }
 
         tessellator.setColorOpaque_F(1.0F, 1.0F, 1.0F);
@@ -3301,7 +3318,7 @@ public class RenderBlocks {
         int l = this.blockAccess.getBlockMetadata(i, j, k);
         IIcon iicon = this.getBlockIconFromSideAndMetadata(blockrailbase, 0, l);
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(blockrailbase);
         }
 
         if (blockrailbase.isPowered()) {
@@ -3367,7 +3384,7 @@ public class RenderBlocks {
         Tessellator tessellator = Tessellator.mcc$get$instance();
         IIcon iicon = this.getBlockIconFromSide(block, 0);
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(block);
         }
 
         tessellator.setBrightness(block.getMixedBrightnessForBlock(this.blockAccess, i, j, k));
@@ -3414,7 +3431,7 @@ public class RenderBlocks {
         Tessellator tessellator = Tessellator.mcc$get$instance();
         IIcon iicon = this.getBlockIconFromSide(block, 0);
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(block);
         }
 
         tessellator.setBrightness(block.getMixedBrightnessForBlock(this.blockAccess, i, j, k));
@@ -3505,8 +3522,8 @@ public class RenderBlocks {
         IIcon iicon;
         IIcon iicon1;
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
-            iicon1 = this.overrideBlockTexture;
+            iicon = mcc$override(block);
+            iicon1 = mcc$override(block);
         } else {
             int j1 = this.blockAccess.getBlockMetadata(i, j, k);
             iicon = this.getBlockIconFromSideAndMetadata(block, 0, j1);
@@ -3846,8 +3863,8 @@ public class RenderBlocks {
         IIcon iicon;
         IIcon iicon1;
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
-            iicon1 = this.overrideBlockTexture;
+            iicon = mcc$override(blockpane);
+            iicon1 = mcc$override(blockpane);
         } else {
             int j1 = this.blockAccess.getBlockMetadata(i, j, k);
             iicon = this.getBlockIconFromSideAndMetadata(blockpane, 0, j1);
@@ -4361,7 +4378,7 @@ public class RenderBlocks {
         Tessellator tessellator = Tessellator.mcc$get$instance();
         IIcon iicon = this.getBlockIconFromSideAndMetadata(block, 0, i);
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(block);
         }
 
         double d5 = (double)iicon.getMinU();
@@ -4414,7 +4431,7 @@ public class RenderBlocks {
         Tessellator tessellator = Tessellator.mcc$get$instance();
         IIcon iicon = this.getBlockIconFromSideAndMetadata(block, 0, i);
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(block);
         }
 
         double d4 = (double)iicon.getMinU();
@@ -4447,7 +4464,7 @@ public class RenderBlocks {
         Tessellator tessellator = Tessellator.mcc$get$instance();
         IIcon iicon = this.getBlockIconFromSide(block, 1);
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(block);
         }
 
         float f = 0.015625F;
@@ -4480,7 +4497,7 @@ public class RenderBlocks {
         Tessellator tessellator = Tessellator.mcc$get$instance();
         IIcon iicon = blockstem.getStemIcon();
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(blockstem);
         }
 
         double d4 = (double)iicon.getMinU();
@@ -4524,7 +4541,7 @@ public class RenderBlocks {
         Tessellator tessellator = Tessellator.mcc$get$instance();
         IIcon iicon = this.getBlockIconFromSideAndMetadata(block, 0, i);
         if (this.hasOverrideBlockTexture()) {
-            iicon = this.overrideBlockTexture;
+            iicon = mcc$override(block);
         }
 
         double d3 = (double)iicon.getMinU();

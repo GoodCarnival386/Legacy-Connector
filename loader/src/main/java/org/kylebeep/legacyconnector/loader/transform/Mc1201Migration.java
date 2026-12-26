@@ -1,5 +1,8 @@
 package org.kylebeep.legacyconnector.loader.transform;
 
+import org.objectweb.asm.tree.AnnotationNode;
+import java.util.ArrayList;
+import java.util.Set;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -113,6 +116,7 @@ public final class Mc1201Migration {
         swapChatSerializerSuper(node);
         swapBiomeSourceSuper(node);
         swapDamageSourceSuper(node, c);
+        swapBehaviorSuper(node, c);
         swapLootContextSuper(node);
         swapProcessingRecipeSuper(node);
         swapItemPredicateSuper(node, c);
@@ -124,6 +128,7 @@ public final class Mc1201Migration {
         keepAbstractOnlyInMethods(node, h);
         keepLayerReadOnlyInMethods(node, h);
         dropEmptySubscriber(node);
+        clientExtensionsOffServer(node);
         // a switch over a class that is no enum any more: a value its table does not know takes the default branch
         c.calls += FormerEnumSwitch1201.apply(node, t);
         c.calls += WidenedStandInTests1201.apply(node, t);
@@ -685,6 +690,37 @@ public final class Mc1201Migration {
         node.superName = standIn;
     }
 
+    /** The brain behaviors 1.19.3 (and before it) left as factories, which a mod's subclass extends: factory class to the stand-in with its old shape. */
+    static final java.util.Map<String, String> FORMER_BEHAVIORS = java.util.Map.of(
+            "net/minecraft/world/entity/ai/behavior/RandomStroll", "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyRandomStroll1192",
+            "net/minecraft/world/entity/ai/behavior/SetWalkTargetFromLookTarget",
+            "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacySetWalkTargetFromLookTarget1192",
+            "net/minecraft/world/entity/ai/behavior/DoNothing", "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyDoNothing1192",
+            "net/minecraft/world/entity/ai/behavior/AcquirePoi", "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyAcquirePoi1192",
+            "net/minecraft/world/entity/ai/behavior/ValidateNearbyPoi", "org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyValidateNearbyPoi1192");
+
+    /**
+     * A class extending a behavior that is a factory today (a villager mod's stroll, wait or point-of-interest task): it extends the stand-in, a
+     * {@code Behavior} with the old constructors and methods; its super calls follow. Only the superclass: {@code new RandomStroll(..)} elsewhere
+     * stays with the constructor rows of {@code mc-calls.tsv}.
+     */
+    static void swapBehaviorSuper(ClassNode node, Counts counts) {
+        String factory = node.superName;
+        String standIn = factory == null ? null : FORMER_BEHAVIORS.get(factory);
+        if (standIn == null) return;
+        for (MethodNode m : node.methods) {
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals(factory)) {
+                    call.owner = standIn;
+                    if (!call.name.equals("<init>")) counts.standInSuperCalls.add(call);
+                } else if (in instanceof FieldInsnNode field && field.owner.equals(factory) && field.getOpcode() != Opcodes.GETSTATIC) {
+                    field.owner = standIn;
+                }
+            }
+        }
+        node.superName = standIn;
+    }
+
     /**
      * A class extending {@code LootContext} and calling its 1.19.2 constructor {@code (random, luck, level, tables, conditions, params, dynamicDrops)}
      * (a recipe viewer's random context, made without a level): it extends the stand-in {@code LegacyLootContext1192}, which has that constructor.
@@ -743,6 +779,47 @@ public final class Mc1201Migration {
                 }
             }
         }
+    }
+
+    /** NeoForge's client extension interfaces: a default method of each needs a client class to verify. */
+    private static final Set<String> CLIENT_EXTENSIONS = Set.of("net/neoforged/neoforge/client/extensions/common/IClientItemExtensions",
+            "net/neoforged/neoforge/client/extensions/common/IClientBlockExtensions", "net/neoforged/neoforge/client/extensions/common/IClientFluidTypeExtensions",
+            "net/neoforged/neoforge/client/extensions/common/IClientMobEffectExtensions");
+
+    /**
+     * A class that is itself a client extension object ({@code class ArmorItem implements IItemRenderProperties}) keeps the interface on the client only
+     * ({@code @OnlyIn(value = CLIENT, _interface = ...)}, which FML's dist cleaner applies). The JVM links a class's interfaces with it, and verifying
+     * {@code IClientItemExtensions.getGenericArmorModel} (a {@code HumanoidModel} returned as a {@code Model}) loads a client class: on a dedicated
+     * server the item's class could not be loaded, and the mod's item class died with it (Ice and Fire registered no item).
+     */
+    static void clientExtensionsOffServer(ClassNode node) {
+        List<AnnotationNode> marks = new ArrayList<>();
+        for (String itf : node.interfaces) {
+            if (!CLIENT_EXTENSIONS.contains(itf)) continue;
+            AnnotationNode mark = new AnnotationNode("Lnet/neoforged/api/distmarker/OnlyIn;");
+            mark.values = new ArrayList<>(List.of("value", new String[] {"Lnet/neoforged/api/distmarker/Dist;", "CLIENT"}, "_interface", Type.getObjectType(itf)));
+            marks.add(mark);
+        }
+        if (marks.isEmpty()) return;
+        if (node.visibleAnnotations == null) node.visibleAnnotations = new ArrayList<>();
+        // the class's own interface marks join them: one annotation type may stand on a class once, several go into its container
+        for (var it = node.visibleAnnotations.iterator(); it.hasNext(); ) {
+            AnnotationNode a = it.next();
+            if (a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIn;")) {
+                marks.add(a);
+                it.remove();
+            } else if (a.desc.equals("Lnet/neoforged/api/distmarker/OnlyIns;") && a.values != null && a.values.size() == 2) {
+                for (Object o : (List<?>) a.values.get(1)) marks.add((AnnotationNode) o);
+                it.remove();
+            }
+        }
+        if (marks.size() == 1) {
+            node.visibleAnnotations.add(marks.get(0));
+            return;
+        }
+        AnnotationNode all = new AnnotationNode("Lnet/neoforged/api/distmarker/OnlyIns;");
+        all.values = new ArrayList<>(List.of("value", marks));
+        node.visibleAnnotations.add(all);
     }
 
     /**
