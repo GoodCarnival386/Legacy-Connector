@@ -48,7 +48,7 @@ cmd /fill -8 149 -8 8 156 8 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 20
 wait 10
 # UMU Little Maid
-cmd /summon umu_little_maid:little_maid 0.5 149 2.5 {Rotation:[180f,0f],NoAI:1b}
+cmd /summon umu_little_maid:little_maid 0.5 149 2.5 {Rotation:[180f,0f],attributes:[{id:"minecraft:generic.movement_speed",base:0.0d}]}
 cmd /tp @s 0.5 149 0.5 0 25
 wait 40
 shot fabric1201-use-a-maid
@@ -56,7 +56,7 @@ cmd /item replace entity @s hotbar.0 with minecraft:cake
 slot 0
 wait 10
 button 1
-wait 20
+wait 200
 cmd /item replace entity @s hotbar.0 with minecraft:air
 wait 10
 js (function(){var s=mc.getSingleplayerServer();var r='';s.executeBlocking(function(){var it=s.overworld().getAllEntities().iterator();while(it.hasNext()){var e=it.next();if(''+e.getType()=='entity.umu_little_maid.little_maid'){r='tamed '+e.isTamed()+' owner '+e.getOwner()+' main hand '+e.getMainHandItem()+' player '+s.getPlayerList().getPlayers().get(0).getUUID();}}});return r;})()
