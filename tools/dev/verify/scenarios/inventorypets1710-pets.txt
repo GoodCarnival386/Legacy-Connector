@@ -30,3 +30,5 @@ useitem
 wait 20
 expect ^WINDOW [A-Z] :: mc.screen==null?'no window':'WINDOW '+mc.screen.getClass().getSimpleName()+' '+mc.screen.getTitle().getString()
 shot pets-grid
+# the custom pet's tooltip copies the item registry's names into an array of 500, enough for 1.7.10's items and the mod's own
+expect ^KEYS [1-4]\d\d\b :: tOn(function(p,l){var n=0,o=[];tT('legacyconnector.v1_7_10.net.minecraft.item.Item').itemRegistry.getKeys().forEach(function(k){n++;var i=tT('legacyconnector.v1_7_10.net.minecraft.item.Item').itemRegistry.getObject(k);var w=(''+k);if(!/^inventorypets:/i.test(w))o.push(w.replace('minecraft:',''));});return 'KEYS '+n+' '+o.join(' ');})
