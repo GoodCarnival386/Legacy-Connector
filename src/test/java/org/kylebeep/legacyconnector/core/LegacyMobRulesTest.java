@@ -1,0 +1,76 @@
+package org.kylebeep.legacyconnector.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+/** The old games' numbers for mobs. */
+class LegacyMobRulesTest {
+    @Test
+    void theShoreIsPlainGround() {
+        assertEquals(0.0F, LegacyMobRules.pathCost(PathType.WATER_BORDER, 8.0F, false, false));
+        assertEquals(4.0F, LegacyMobRules.pathCost(PathType.WATER_BORDER, 4.0F, false, false), "a cost somebody set stays");
+        assertEquals(8.0F, LegacyMobRules.pathCost(PathType.DANGER_FIRE, 8.0F, true, true));
+    }
+
+    @Test
+    void waterWasFreeUpTo189() {
+        assertEquals(0.0F, LegacyMobRules.pathCost(PathType.WATER, 8.0F, true, false));
+        assertEquals(8.0F, LegacyMobRules.pathCost(PathType.WATER, 8.0F, false, false));
+        assertEquals(-1.0F, LegacyMobRules.pathCost(PathType.WATER, -1.0F, true, false), "the mod has the mob avoid it");
+        assertEquals(0.0F, LegacyMobRules.pathCost(PathType.WATER, -1.0F, true, true), "a swimmer in it finds its way out");
+        assertEquals(32.0F, LegacyMobRules.pathCost(PathType.WATER, 32.0F, true, true));
+    }
+
+    @Test
+    void aHeavyMobIsPushedLess() {
+        Vec3 before = new Vec3(0.1D, 0.0D, 0.0D);
+        Vec3 after = new Vec3(0.15D, 0.0D, -0.05D);
+        assertEquals(before, LegacyMobRules.reduced(before, after, 1.0F));
+        assertEquals(0.125D, LegacyMobRules.reduced(before, after, 0.5F).x, 1.0E-9D);
+        assertEquals(-0.025D, LegacyMobRules.reduced(before, after, 0.5F).z, 1.0E-9D);
+    }
+
+    @Test
+    void armourTakesATwentyFifthPerPoint() {
+        assertEquals(4.0F, LegacyMobRules.afterArmour(10.0F, 15), 1.0E-6F);
+        assertEquals(0.0F, LegacyMobRules.afterArmour(10.0F, 40), 1.0E-6F);
+        assertEquals(10.0F, LegacyMobRules.afterArmour(10.0F, -3), 1.0E-6F);
+    }
+
+    @Test
+    void theNewAiPaddlesTwiceAsHard() {
+        assertEquals(0.04F, LegacyMobRules.paddle(0.02F, true), 1.0E-6F);
+        assertEquals(0.02F, LegacyMobRules.paddle(0.02F, false), 1.0E-6F);
+    }
+
+    /** The fluid types are not registered in a unit test. */
+    @Test
+    void theHostsAskForTheRules() throws Exception {
+        for (String host : new String[] {"v1_7_10/entity/LegacyMobHost", "v1_12_2/entity/MobHost1122", "vb1_7_3/LegacyB173Animal"}) {
+            String source = Files.readString(Path.of("src/main/java/org/kylebeep/legacyconnector", host + ".java"));
+            for (String rule : new String[] {"LegacyMobRules.pathCost(", "int increaseAirSupply(int air)", "NeoForgeMod.LAVA_TYPE.value()"}) assertTrue(source.contains(rule), host + " " + rule);
+        }
+    }
+
+    /** The mod's own speeds of turning the head reach the game's look control, also from the game's idle look. */
+    @Test
+    void theModsHeadSpeedsAreAsked() throws Exception {
+        String host = Files.readString(Path.of("src/main/java/org/kylebeep/legacyconnector/v1_12_2/entity/MobHost1122.java"));
+        assertTrue(host.contains("public int getHeadRotSpeed()") && host.contains("return l.getHorizontalFaceSpeed();"));
+        assertTrue(host.contains("public int getMaxHeadXRot()") && host.contains("return l.getVerticalFaceSpeed();"));
+    }
+
+    @Test
+    void aWalkingMobTurnsThirtyDegreesATickUpTo189() throws Exception {
+        assertEquals(30.0F, LegacyMobRules.walkingTurn(90.0F));
+        assertEquals(10.0F, LegacyMobRules.walkingTurn(10.0F));
+        for (String host : new String[] {"v1_7_10/entity/LegacyMobHost", "v1_12_2/entity/MobHost1122", "vb1_7_3/LegacyB173Animal"})
+            assertTrue(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/org/kylebeep/legacyconnector", host + ".java")).contains("LegacyMobRules.walkingTurn(most)"), host);
+    }
+}

@@ -50,6 +50,7 @@ final class Forge1201Events {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, Forge1201Events::onEntitySize);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onEffectParticles);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, Forge1201Events::onChangeTarget);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, org.kylebeep.legacyconnector.core.LegacyKnockback::onKnockBack);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Forge1201Events::onCropGrowPre);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Forge1201Events::onCreateFluidSource);
         // Forge's MobSpawnEvent.AllowDespawn, asked where NeoForge asks MobDespawnEvent (Mob.checkDespawn)

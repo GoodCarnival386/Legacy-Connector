@@ -1461,7 +1461,8 @@ public final class EventBridge1710 {
         gameBus.addListener((net.neoforged.neoforge.client.event.InputEvent.Key e) -> {
             if (e.getAction() == org.lwjgl.glfw.GLFW.GLFW_REPEAT || net.minecraft.client.Minecraft.getInstance().screen != null) return;
             legacyconnector.v1_7_10.org.lwjgl.input.Keyboard.mcc$setEvent(org.kylebeep.legacyconnector.v1_7_10.client.KeyCodes.fromGlfw(e.getKey()),
-                    e.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS, '\0');
+                    e.getAction() == org.lwjgl.glfw.GLFW.GLFW_PRESS,
+                    org.kylebeep.legacyconnector.core.input.KeyCharacters.of(e.getKey(), e.getScanCode(), e.getAction(), e.getModifiers()));
             // LWJGL 2 kept the last event it had read until the next one: mods poll Keyboard.getEventKey()/getEventKeyState() from tick handlers
             // (Legends' ability keys, together with KeyBinding.isPressed), so the event is NOT cleared after the KeyInputEvent
             if (wants(fml(), legacyconnector.v1_7_10.cpw.mods.fml.common.gameevent.InputEvent.KeyInputEvent.class)) {

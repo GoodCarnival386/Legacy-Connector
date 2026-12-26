@@ -152,6 +152,7 @@ public class ModelBlock {
     // ------------------------------------------------------------------ JSON
 
     static ModelBlock fromJson(JsonObject json, com.google.gson.JsonDeserializationContext ctx) {
+        org.kylebeep.legacyconnector.v1_12_2.Assets1122.ownText(json, org.kylebeep.legacyconnector.util.LegacyCallers::callerWrittenFor);
         List<BlockPart> elements = Lists.newArrayList();
         if (json.has("elements")) {
             for (JsonElement e : json.getAsJsonArray("elements")) elements.add(ctx != null ? ctx.deserialize(e, BlockPart.class) : part(e.getAsJsonObject(), null));
@@ -176,8 +177,8 @@ public class ModelBlock {
 
     static ItemCameraTransforms transforms(JsonObject display) {
         return new ItemCameraTransforms(transform(display, "thirdperson_lefthand", "thirdperson_righthand", true),
-                transform(display, "thirdperson_righthand", "thirdperson", false), transform(display, "firstperson_lefthand", "firstperson_righthand", true),
-                transform(display, "firstperson_righthand", "firstperson", false), transform(display, "head", null, false), transform(display, "gui", null, false),
+                transform(display, "thirdperson_righthand", null, false), transform(display, "firstperson_lefthand", "firstperson_righthand", true),
+                transform(display, "firstperson_righthand", null, false), transform(display, "head", null, false), transform(display, "gui", null, false),
                 transform(display, "ground", null, false), transform(display, "fixed", null, false));
     }
 

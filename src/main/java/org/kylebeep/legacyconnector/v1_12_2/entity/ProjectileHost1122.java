@@ -526,6 +526,13 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
         return again != null ? again : super.repositionEntityAfterLoad();
     }
 
+    /** Forge's {@code shouldRiderSit}: a vehicle one stands on says false, and the renderers ask the vehicle. */
+    @Override
+    public boolean shouldRiderSit() {
+        Boolean sits = HostForwards1122.riderSits(legacy);
+        return sits != null ? sits : super.shouldRiderSit();
+    }
+
     @Override
     public boolean canRiderInteract() {
         Boolean interact = HostForwards1122.riderInteract(legacy);
