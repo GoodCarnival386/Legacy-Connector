@@ -269,7 +269,7 @@ def log_hit(pattern, log_text):
 
 def step_timeout(step):
     """Seconds a step may take to answer: a minute plus the ticks it holds keys or waits."""
-    if step.line.startswith(("reload", "connect", "newworld")):
+    if step.line.startswith(("reload", "connect", "newworld", "open ")):
         return 240
     m = re.match(r"(wait|holduse|walk|attack|sneak|jump|button)\s+(?:\w+\s+)?(\d+)", step.line)
     return 60 + (int(m.group(2)) / 10 if m else 0)
@@ -1086,7 +1086,7 @@ def fatal_fall(sc):
     line, ticks = None, 0
     for st in sc.steps:
         text = st.line
-        if re.match(r"cmd /gamerule fallDamage false|cmd /(?:tp|teleport|effect) |cmd /gamemode (?:creative|spectator)|(?:connect|reload|newworld)\b", text):
+        if re.match(r"cmd /gamerule fallDamage false|cmd /(?:tp|teleport|effect) |cmd /gamemode (?:creative|spectator)|(?:connect|reload|newworld|open)\b", text):
             if line is None and not text.startswith("cmd /gamemode"):
                 return None  # stands somewhere of its own choice, or falls unhurt
             if line is not None and ticks < FALL_TICKS:
