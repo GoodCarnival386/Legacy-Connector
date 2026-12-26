@@ -29,7 +29,7 @@ import net.minecraft.world.level.levelgen.blending.Blender;
  * its terrain into the air (floating islands, structures) and its {@code populate}. Biome features of the game and of other
  * mods run everywhere.
  */
-public class LegacyEndChunkGenerator extends NoiseBasedChunkGenerator {
+public class LegacyEndChunkGenerator extends NoiseBasedChunkGenerator implements org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator {
     public static final MapCodec<LegacyEndChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(ChunkGenerator::getBiomeSource),
             NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(NoiseBasedChunkGenerator::generatorSettings))
@@ -42,6 +42,11 @@ public class LegacyEndChunkGenerator extends NoiseBasedChunkGenerator {
     public LegacyEndChunkGenerator(BiomeSource biomeSource, Holder<NoiseGeneratorSettings> settings) {
         super(biomeSource, settings);
         this.legacy = new LegacyChunkGenerator(1, biomeSource);
+    }
+
+    @Override
+    public void releaseLevel(net.minecraft.server.level.ServerLevel level) {
+        legacy.releaseLevel(level);
     }
 
     /** Whether {@link #getBaseHeight} is the noise terrain's own height at this column (not the legacy main island's stand-in). */
