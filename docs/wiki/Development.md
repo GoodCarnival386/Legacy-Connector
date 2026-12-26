@@ -583,7 +583,7 @@ after a pause (at most 4 tries); a compile error, a missing artifact and everyth
 ### Client scenarios on GitHub's runners
 
 `.github/workflows/client-scenario.yml` (Actions > **Client scenarios**, started by hand, input `scenarios`: names, a Minecraft version such as `1.16.5`
-for all pinned scenarios with a jar of it, or the groups `default`, `more`, `new`, `all`; at most 80 clients in one run, so `all` is refused by now) runs scenarios
+for all pinned scenarios with a jar of it, or the groups `default`, `more`, `new`, `all`; at most 100 clients in one run, so `all` is refused by now) runs scenarios
 of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`, five clients at a time. Groups are
 `tools/dev/verify/jars/client/<group>.txt`: `new` holds scenarios of fixes nobody has seen in a game; move one to `more` once it passed, or to `default` (about 130 runner minutes, 28 on the clock) when it covers something that list lacks. `attack` mines there too: a hidden test client counts as focused.
 
