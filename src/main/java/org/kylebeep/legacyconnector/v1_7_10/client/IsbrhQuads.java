@@ -45,7 +45,7 @@ final class IsbrhQuads {
                 }
             }
             if (sheet != null) {
-                int index = sheetTileIndex(capture, q), col = index % 16, row = index / 16;
+                int index = sheetTileIndex(sheet, capture, q), col = index % 16, row = index / 16;
                 var found = sheetTile(sheet, index);
                 if (found != null) {
                     quadSprite = found;
@@ -230,14 +230,13 @@ final class IsbrhQuads {
     private static final java.util.concurrent.ConcurrentHashMap<String, net.minecraft.resources.ResourceLocation> WHOLE = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The tile (row * 16 + column) of its 1.4.7 sheet that quad {@code q} draws: the tile under the centre of its UVs, as 1.4.7's 16x16 sheets were cut. */
-    static int sheetTileIndex(RenderContext.Capture capture, int q) {
+    static int sheetTileIndex(String sheet, RenderContext.Capture capture, int q) {
         double cu = 0, cv = 0;
         for (int i = 0; i < 4; i++) {
             cu += capture.get(q, i, 3) / 4;
             cv += capture.get(q, i, 4) / 4;
         }
-        int col = Mth.clamp((int) Math.floor(cu * 16), 0, 15), row = Mth.clamp((int) Math.floor(cv * 16), 0, 15);
-        return row * 16 + col;
+        return org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.tileAt(sheet, cu, cv);
     }
 
     /** The block atlas sprite of tile {@code index} of a 1.4.7 sprite sheet; null when the pack has no such tile. */
@@ -349,7 +348,7 @@ final class IsbrhQuads {
                 if (mapped != null) {
                     how = "the whole image";
                 } else {
-                    int index = sheetTileIndex(capture, first);
+                    int index = sheetTileIndex(sheet, capture, first);
                     how = "tile " + index;
                     mapped = sheetTile(sheet, index);
                 }
