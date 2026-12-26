@@ -401,12 +401,8 @@ def join(server, mc, plan, ids, base):
     time.sleep(5)
 
 
-def build(spec, destination, jars):
-    if os.environ.get("MINECRAFT_EULA") != "true":
-        raise SystemExit("original_world: the original server needs MINECRAFT_EULA=true (https://aka.ms/MinecraftEULA)")
-    with open(os.path.join(SPECS, spec + ".json"), encoding="utf-8") as f:
-        plan = json.load(f)
-    folder, jar = install(plan["mc"], plan["forge"])
+def fresh(folder, jars, level_type, seed):
+    """An installed server without a world, with these mods."""
     for name in ("mods", "config", "world", "logs"):
         shutil.rmtree(os.path.join(folder, name), ignore_errors=True)
     os.makedirs(os.path.join(folder, "mods"))
@@ -416,7 +412,19 @@ def build(spec, destination, jars):
         f.write("eula=true\n")
     with open(os.path.join(folder, "server.properties"), "w") as f:
         f.write("level-type=%s\nlevel-seed=%s\nserver-port=%d\nserver-ip=127.0.0.1\nonline-mode=false\ngamemode=1\nspawn-protection=0\n"
-                "view-distance=4\nenable-command-block=true\nnetwork-compression-threshold=-1\n" % (plan["level-type"], plan["seed"], PORT))
+                "view-distance=4\nenable-command-block=true\nnetwork-compression-threshold=-1\n" % (level_type, seed, PORT))
+
+
+def build(spec, destination, jars):
+    if os.environ.get("MINECRAFT_EULA") != "true":
+        raise SystemExit("original_world: the original server needs MINECRAFT_EULA=true (https://aka.ms/MinecraftEULA)")
+    with open(os.path.join(SPECS, spec + ".json"), encoding="utf-8") as f:
+        plan = json.load(f)
+    if "maps" in plan:
+        import original_biomes  # it uses this module
+        return original_biomes.build(plan, destination)
+    folder, jar = install(plan["mc"], plan["forge"])
+    fresh(folder, jars, plan["level-type"], plan["seed"])
     world = os.path.join(folder, "world")
     server = start(folder, jar, None)
     try:

@@ -8,6 +8,8 @@ import legacyconnector.v1_12_2.net.minecraft.init.Biomes;
  */
 public class GenLayerBiome extends GenLayer {
     private final java.util.List<Object[]>[] biomes;
+    /** Climates whose list a mod changed: Forge rolls tens in the others (their weights are tens), and the original's maps depend on it. */
+    private final boolean[] modded = new boolean[4];
     private final legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkGeneratorSettings settings;
 
     @SuppressWarnings("unchecked")
@@ -41,6 +43,7 @@ public class GenLayerBiome extends GenLayer {
                 list.add(new Object[] {Biomes.TAIGA, 10});
             }
             biomes[t] = list;
+            modded[t] = legacyconnector.v1_12_2.net.minecraftforge.common.BiomeManager.isTypeListModded(legacyconnector.v1_12_2.net.minecraftforge.common.BiomeManager.BiomeType.getType(types[t]));
         }
     }
 
@@ -89,7 +92,7 @@ public class GenLayerBiome extends GenLayer {
         int total = 0;
         for (Object[] e : list) total += (Integer) e[1];
         if (total <= 0) return id(Biomes.PLAINS);
-        long n = nextLong(total);
+        long n = modded[type] || total < 10 ? nextLong(total) : nextLong(total / 10) * 10;
         for (Object[] e : list) {
             n -= (Integer) e[1];
             if (n < 0) return id((legacyconnector.v1_12_2.net.minecraft.world.biome.Biome) e[0]);

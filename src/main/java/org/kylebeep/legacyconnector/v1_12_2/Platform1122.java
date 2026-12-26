@@ -453,9 +453,11 @@ public final class Platform1122 implements LegacyPlatform {
     /** The capabilities Forge itself registers exist before any mod's preInit. */
     @Override
     public void beforePreInit() {
-        Loader.mcc$buildPackageOwners();
-        org.kylebeep.legacyconnector.v1_12_2.bridge.MapGenStructures1122.provide();
-        injectLibraryCapabilities(Thread.currentThread().getContextClassLoader());
+        step("the vanilla structures", () -> {
+            Loader.mcc$buildPackageOwners();
+            org.kylebeep.legacyconnector.v1_12_2.bridge.MapGenStructures1122.provide();
+        });
+        step("the capabilities of the libraries", () -> injectLibraryCapabilities(Thread.currentThread().getContextClassLoader()));
         // Forge populated the vanilla registries before mods indexed them during preInit.
         // the 1.12 sound registry in its original order (numeric ids), before any mod registers its own
         try {
@@ -463,21 +465,29 @@ public final class Platform1122 implements LegacyPlatform {
         } catch (Throwable t) {
             LOG.error("Could not populate the vanilla sound registry", t);
         }
-        org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.ensureLoaded();
-        org.kylebeep.legacyconnector.compat.groovyscript.GroovyScript1122Compat.prepareLegacyDecompiler();
-        org.kylebeep.legacyconnector.compat.Compat1122.beforePreInit();
-        legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.CapabilityFluidHandler.register();
-        legacyconnector.v1_12_2.net.minecraftforge.items.CapabilityItemHandler.register();
-        legacyconnector.v1_12_2.net.minecraftforge.energy.CapabilityEnergy.register();
+        step("the vanilla blocks and items", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.ensureLoaded());
+        step("the script libraries", () -> org.kylebeep.legacyconnector.compat.groovyscript.GroovyScript1122Compat.prepareLegacyDecompiler());
+        step("the replaced libraries", () -> org.kylebeep.legacyconnector.compat.Compat1122.beforePreInit());
+        step("the capabilities", () -> {
+            legacyconnector.v1_12_2.net.minecraftforge.fluids.capability.CapabilityFluidHandler.register();
+            legacyconnector.v1_12_2.net.minecraftforge.items.CapabilityItemHandler.register();
+            legacyconnector.v1_12_2.net.minecraftforge.energy.CapabilityEnergy.register();
+        });
         // Baubles' capabilities exist before any mod's @CapabilityInject for them is resolved (only with Curios: the Baubles bridge)
-        if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) legacyconnector.v1_12_2.baubles.api.cap.BaublesCapabilities.mcc$init();
+        step("the Baubles capabilities", () -> {
+            if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) legacyconnector.v1_12_2.baubles.api.cap.BaublesCapabilities.mcc$init();
+        });
         // Patchouli's guide book is a modern item 1.12 recipes and loot name
-        if (org.kylebeep.legacyconnector.compat.patchouli.PatchouliBooks1122.active()) org.kylebeep.legacyconnector.compat.patchouli.PatchouliBooks1122.registerBridge();
-        if (FMLEnvironment.dist.isClient()) legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.mcc$addModPacks();
-        syncConfigs();
+        step("the guide book", () -> {
+            if (org.kylebeep.legacyconnector.compat.patchouli.PatchouliBooks1122.active()) org.kylebeep.legacyconnector.compat.patchouli.PatchouliBooks1122.registerBridge();
+        });
+        step("the mods' resource packs", () -> {
+            if (FMLEnvironment.dist.isClient()) legacyconnector.v1_12_2.net.minecraftforge.fml.client.FMLClientHandler.mcc$addModPacks();
+        });
+        step("the configuration classes", () -> syncConfigs());
         // mods create their own registries here, before any preInit (EnderIO needs its mod object registry then)
-        post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.NewRegistry());
-        Loader.mcc$distributeState(LoaderState.PREINITIALIZATION, legacyconnector.v1_12_2.net.minecraftforge.fml.common.discovery.ASMDataTable.mcc$get(), Loader.instance().getConfigDir());
+        step("the mods' own registries", () -> post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.NewRegistry()));
+        step("the preInit state", () -> Loader.mcc$distributeState(LoaderState.PREINITIALIZATION, legacyconnector.v1_12_2.net.minecraftforge.fml.common.discovery.ASMDataTable.mcc$get(), Loader.instance().getConfigDir()));
     }
 
     /**
@@ -598,20 +608,20 @@ public final class Platform1122 implements LegacyPlatform {
     /** Forge 1.12 posted the registry events after preInit: blocks first, then items (item blocks look their block up). */
     @Override
     public void registryEvents() {
-        org.kylebeep.legacyconnector.compat.Compat1122.beforeRegistryEvents();
+        step("the replaced libraries' content", () -> org.kylebeep.legacyconnector.compat.Compat1122.beforeRegistryEvents());
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(
                 org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS));
         // hybrid blocks swapped into an older parent's fields that no 1.12.2 registry took (the parent's 1.12.2 release registered them itself)
-        org.kylebeep.legacyconnector.core.crossversion.CrossVersion.registerUnclaimedHybrids();
+        step("the blocks shared between versions", () -> org.kylebeep.legacyconnector.core.crossversion.CrossVersion.registerUnclaimedHybrids());
         MISSING_BLOCK_HOLDERS.clear();
         injectObjectHolders(); // Forge fills the holders after each registry event: item registration reads block holders
         java.util.Set<String> blocksMissingForItems = new java.util.TreeSet<>(MISSING_BLOCK_HOLDERS);
         // Forge registers the enabled universal bucket during the item registry event.
-        org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.registerForgeBucket();
+        step("the universal bucket", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.registerForgeBucket());
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(
                 org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS));
         injectObjectHolders(); // later registry events (recipes) read the holders
-        org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.flushPendingBlockItems(); // an ItemBlock whose block came after its item is registered now
+        step("the block items", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.flushPendingBlockItems()); // an ItemBlock whose block came after its item is registered now
         // Forge 1.12 posted the other registries sorted by name and filled the object holders after each one: Vampirism's skills
         // (vampirism:skills) are built from the actions registered before them (vampirism:actions) through holder fields; and a
         // mod registry named before "minecraft:" (bloodmagic:blood_orbs) is complete before the recipes event reads its holders
@@ -626,32 +636,32 @@ public final class Platform1122 implements LegacyPlatform {
             var name = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.customName(custom);
             (name != null && name.toString().toLowerCase(java.util.Locale.ROOT).compareTo("minecraft:") < 0 ? early : late).add(custom);
         }
-        for (var custom : early) postCustom(custom);
+        for (var custom : early) step("a mod's own registry", () -> postCustom(custom));
         // Forge sorts the remaining registries by name. Both must be populated before recipes: mods such as
         // CraftTweaker snapshot entity and biome definitions at the start of the recipe registry event.
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES));
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ENTITIES));
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.SOUND_EVENTS));
-        org.kylebeep.legacyconnector.v1_12_2.entity.Effects1122.flush();
+        step("the potion effects", () -> org.kylebeep.legacyconnector.v1_12_2.entity.Effects1122.flush());
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.POTIONS));
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ENCHANTMENTS));
         // vanilla potion types are registry entries before any mod code runs (JSON recipe ingredients and constants name them)
-        org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.registerVanillaPotionTypes();
+        step("the vanilla potion types", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.registerVanillaPotionTypes());
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.DATA_SERIALIZERS));
         injectObjectHolders();
         // registries typed by classes only the synthesizer has; the events go out once the type is known
-        org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.postSynthesized(Platform1122::post);
-        for (var custom : late) postCustom(custom);
+        step("the potion types and villagers", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122R.postSynthesized(Platform1122::post));
+        for (var custom : late) step("a mod's own registry", () -> postCustom(custom));
         if (FMLEnvironment.dist.isClient()) {
             post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelRegistryEvent());
-            org.kylebeep.legacyconnector.v1_12_2.client.Client1122.earlyStitchPre();
+            step("the first atlas stitch", () -> org.kylebeep.legacyconnector.v1_12_2.client.Client1122.earlyStitchPre());
         }
         // Forge's Loader.initializeMods came to the recipes after every other registry and the models: the game's own are in the registry, then
         // CraftingHelper.loadRecipes read each mod's assets/<mod>/recipes JSON, and only then the recipe event went out. Its handlers find all of
         // them, and replace or remove what is in their way.
         injectObjectHolders(); // recipe code reads the potion, sound and enchantment holders
-        org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES.mcc$fill();
-        org.kylebeep.legacyconnector.v1_12_2.bridge.JsonRecipes1122.load();
+        step("the vanilla recipes", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES.mcc$fill());
+        step("the mods' recipe files", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.JsonRecipes1122.load());
         post(new legacyconnector.v1_12_2.net.minecraftforge.event.RegistryEvent.Register<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.RECIPES));
         MISSING_HOLDERS.clear();
         injectObjectHolders();
@@ -818,66 +828,79 @@ public final class Platform1122 implements LegacyPlatform {
         }
     }
 
+    private static void step(String what, org.kylebeep.legacyconnector.core.LoadSteps.Step step) {
+        org.kylebeep.legacyconnector.core.LoadSteps.step("1.12.2", what, step);
+    }
+
+    /** Each step on its own: an error one mod causes in one of them must not cost the other mods the steps after it. */
     @Override
     public void afterPostInit() {
         Loader.mcc$distributeState(LoaderState.AVAILABLE);
-        org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.refreshChanged(); // blocks set up after they were registered
-        legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.mcc$registerNumbered(); // 1.8 biomes, registered by number only
-        legacyconnector.v1_12_2.net.minecraft.stats.StatList.mcc$fillArrays(org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems());
-        org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.completeSubtypes(); // mods' own registries are filled by now
-        org.kylebeep.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.register(); // ore blocks whose subtypes need different block tags: one block each
-        org.kylebeep.legacyconnector.v1_12_2.bridge.TwinOres1122.register(); // the ore dictionary is complete by now
-        org.kylebeep.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.finish();
+        step("reading the blocks' properties again", () -> org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.refreshChanged()); // blocks set up after they were registered
+        step("the 1.8 biomes", () -> legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.mcc$registerNumbered()); // 1.8 biomes, registered by number only
+        step("the statistics", () -> legacyconnector.v1_12_2.net.minecraft.stats.StatList.mcc$fillArrays(org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()));
+        step("the subtypes of the items", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.completeSubtypes()); // mods' own registries are filled by now
+        step("the subtype blocks", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.register()); // ore blocks whose subtypes need different block tags: one block each
+        step("the deepslate ores", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.TwinOres1122.register()); // the ore dictionary is complete by now
+        step("the subtype blocks' deepslate ores", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.finish());
         // multiblocks the mods made in preInit (before their blocks were modern blocks) go to the modern Patchouli now
-        if (org.kylebeep.legacyconnector.compat.patchouli.PatchouliBooks1122.active()) org.kylebeep.legacyconnector.compat.patchouli.PatchouliApi1122.flush();
+        step("the guide books' multiblocks", () -> {
+            if (org.kylebeep.legacyconnector.compat.patchouli.PatchouliBooks1122.active()) org.kylebeep.legacyconnector.compat.patchouli.PatchouliApi1122.flush();
+        });
         PlacementSelfTest1122.register();
         org.kylebeep.legacyconnector.compat.top.TopSelfTest1122.register();
         OracleSelfTest1122.register();
-        org.kylebeep.legacyconnector.compat.Compat1122.beforeFluids();
-        org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.register();
-        org.kylebeep.legacyconnector.compat.Compat1122.afterFluids();
-        org.kylebeep.legacyconnector.core.crossversion.VersionBridges.itemsReady("1.12.2"); // the subtypes are complete by now
-        org.kylebeep.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.registerType();
-        if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) {
-            org.kylebeep.legacyconnector.compat.curios.CuriosBaubles1122.registerItems();
-            // not with the bridge switched off: the real Baubles has the same channel and numbers
-            if (LegacyMods.isBridged("Baubles", "1.12.2")) legacyconnector.v1_12_2.baubles.common.network.PacketHandler.init();
-        }
-        org.kylebeep.legacyconnector.compat.waila.Waila1122.processPlugins();
-        org.kylebeep.legacyconnector.compat.top.TopBridge1122.processRegistrations();
-        java.util.Map<String, int[]> perMod = new java.util.TreeMap<>();
-        for (var item : org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) {
-            var name = item.getRegistryName();
-            if (name != null) perMod.computeIfAbsent(name.getNamespace(), k -> new int[2])[0]++;
-        }
-        for (var block : org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS.getValues()) {
-            var name = block.getRegistryName();
-            if (name != null && block.mcc$modern != null && !"minecraft".equals(name.getNamespace())) perMod.computeIfAbsent(name.getNamespace(), k -> new int[2])[1]++;
-        }
-        StringBuilder sb = new StringBuilder();
-        perMod.forEach((k, v) -> sb.append(' ').append(k).append('=').append(v[0]).append('/').append(v[1]));
-        LOG.info("1.12.2 items/blocks per mod:{}", sb);
-        String unlisted = org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.unlistedSummary();
-        if (!unlisted.isEmpty()) LOG.info("1.12.2 block subtypes no creative tab lists, registered as items:{}", unlisted);
-        String dbg = Flags.DEBUG_ITEMS.get();
-        if (dbg != null) {
-            StringBuilder ids = new StringBuilder();
+        step("the fluids", () -> {
+            org.kylebeep.legacyconnector.compat.Compat1122.beforeFluids();
+            org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.register();
+            org.kylebeep.legacyconnector.compat.Compat1122.afterFluids();
+        });
+        step("the version bridges", () -> org.kylebeep.legacyconnector.core.crossversion.VersionBridges.itemsReady("1.12.2")); // the subtypes are complete by now
+        step("the block entity type", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.TileEntityBridge1122.registerType());
+        step("the Baubles items", () -> {
+            if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) {
+                org.kylebeep.legacyconnector.compat.curios.CuriosBaubles1122.registerItems();
+                // not with the bridge switched off: the real Baubles has the same channel and numbers
+                if (LegacyMods.isBridged("Baubles", "1.12.2")) legacyconnector.v1_12_2.baubles.common.network.PacketHandler.init();
+            }
+        });
+        step("the Waila plugins", () -> org.kylebeep.legacyconnector.compat.waila.Waila1122.processPlugins());
+        step("the TOP registrations", () -> org.kylebeep.legacyconnector.compat.top.TopBridge1122.processRegistrations());
+        step("the summary", () -> {
+            java.util.Map<String, int[]> perMod = new java.util.TreeMap<>();
             for (var item : org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) {
                 var name = item.getRegistryName();
-                if (name != null && name.getNamespace().equals(dbg)) ids.append(' ').append(name.getPath());
+                if (name != null) perMod.computeIfAbsent(name.getNamespace(), k -> new int[2])[0]++;
             }
-            LOG.info("1.12.2 items of {}:{}", dbg, ids);
-        }
-        LOG.info("1.12.2 content registered: {} blocks, {} items, {} recipes, {} fluids, {} ore dictionary names",
-                org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems().stream().filter(i -> i instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock).count(),
-                org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems().size(),
-                org.kylebeep.legacyconnector.v1_12_2.bridge.GameRecipes1122.registeredByMods(),
-                legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry.getRegisteredFluids().size(),
-                legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.getOreNames().length);
-        org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.registerMissingEggs();
-        org.kylebeep.legacyconnector.v1_12_2.bridge.CreativeTabBridge1122.registerTabs();
-        org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyWorldPresets1122.registerNames();
-        org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyBiomeClimate1122.readAhead();
+            for (var block : org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS.getValues()) {
+                var name = block.getRegistryName();
+                if (name != null && block.mcc$modern != null && !"minecraft".equals(name.getNamespace())) perMod.computeIfAbsent(name.getNamespace(), k -> new int[2])[1]++;
+            }
+            StringBuilder sb = new StringBuilder();
+            perMod.forEach((k, v) -> sb.append(' ').append(k).append('=').append(v[0]).append('/').append(v[1]));
+            LOG.info("1.12.2 items/blocks per mod:{}", sb);
+            String unlisted = org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.unlistedSummary();
+            if (!unlisted.isEmpty()) LOG.info("1.12.2 block subtypes no creative tab lists, registered as items:{}", unlisted);
+            String dbg = Flags.DEBUG_ITEMS.get();
+            if (dbg != null) {
+                StringBuilder ids = new StringBuilder();
+                for (var item : org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) {
+                    var name = item.getRegistryName();
+                    if (name != null && name.getNamespace().equals(dbg)) ids.append(' ').append(name.getPath());
+                }
+                LOG.info("1.12.2 items of {}:{}", dbg, ids);
+            }
+            LOG.info("1.12.2 content registered: {} blocks, {} items, {} recipes, {} fluids, {} ore dictionary names",
+                    org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems().stream().filter(i -> i instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBlock).count(),
+                    org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems().size(),
+                    org.kylebeep.legacyconnector.v1_12_2.bridge.GameRecipes1122.registeredByMods(),
+                    legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry.getRegisteredFluids().size(),
+                    legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.getOreNames().length);
+        });
+        step("the spawn eggs", () -> org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.registerMissingEggs());
+        step("the creative tabs", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.CreativeTabBridge1122.registerTabs());
+        step("the world types", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyWorldPresets1122.registerNames());
+        step("the biome map", () -> org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyBiomeClimate1122.readAhead());
     }
 
     @Override

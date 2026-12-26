@@ -113,6 +113,7 @@ public abstract class GenLayer {
         GenLayer voronoi = new GenLayerVoronoiZoom(10L, mix);
         mix.initWorldGenSeed(seed);
         voronoi.initWorldGenSeed(seed);
+        if (mcc$rivers != null) riverInit.initWorldGenSeed(seed); // the hills' noise, which the original river map seeds
         return new GenLayer[] {mix, voronoi, mix};
     }
 
@@ -179,7 +180,7 @@ public abstract class GenLayer {
 
     public abstract int[] getInts(int x, int z, int width, int depth);
 
-    /** Whether two biome ids are the same biome (the mesa plateaus count as one). */
+    /** Whether two biome ids are the same kind of biome, by their classes; the mesa plateaus are only like each other. */
     protected static boolean biomesEqualOrMesaPlateau(int a, int b) {
         if (a == b) return true;
         Biome ba = Biome.getBiome(a);
@@ -187,7 +188,7 @@ public abstract class GenLayer {
         if (ba == null || bb == null) return false;
         Biome plateau = legacyconnector.v1_12_2.net.minecraft.init.Biomes.MESA_ROCK;
         Biome plateauClear = legacyconnector.v1_12_2.net.minecraft.init.Biomes.MESA_CLEAR_ROCK;
-        if ((ba == plateau || ba == plateauClear) && (bb == plateau || bb == plateauClear)) return true;
+        if (ba == plateau || ba == plateauClear) return bb == plateau || bb == plateauClear;
         return ba == bb || ba.getBiomeClass() == bb.getBiomeClass();
     }
 
