@@ -237,6 +237,9 @@ public final class LegacyConfig {
             # included, when its original did so (e.g. a ritual that resets the End). Such chunks are gone for good. false: both dimensions stay
             # loaded, and no legacy mod can delete them that way.
             legacy.unloadGameDimensions = true
+            # A 1.7.10 or 1.12.2 mod that reads or changes blocks of a chunk in the events of that chunk's unload gets the chunk that goes. Off: the server
+            # reads the chunk from its file again for some of these calls, and that older copy can later be saved over the newer one.
+            legacy.unloadEventChunk = true
             # Forge 1.20.1 mods are remapped in place and loaded as NeoForge mods (alpha; read by the loader at startup).
             experimental.forge1201 = true
             # Minecraft 1.2.5 mods (mods/1.2.5/; ModLoader and early Forge, translated to the 1.4.7 layer; alpha). false leaves such jars alone
@@ -996,6 +999,11 @@ public final class LegacyConfig {
     /** {@code legacy.unloadGameDimensions}: legacy mods may unload the Nether and the End, and then delete their chunks (LevelUnloads, DimensionFolders). */
     public static boolean unloadGameDimensions() {
         return bool("legacy.unloadGameDimensions", true);
+    }
+
+    /** {@code legacy.unloadEventChunk}: hosted handlers of a chunk's unload and saving event get the chunk that goes ({@link UnloadingChunk}). */
+    public static boolean unloadEventChunk() {
+        return bool("legacy.unloadEventChunk", true);
     }
 
     /** {@code perf.releaseUnloadedLevels}: legacy views of unloaded levels and stopped servers are released (see LevelReleases). */
