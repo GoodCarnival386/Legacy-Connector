@@ -559,6 +559,7 @@ net/minecraft/client/resources/model/BakedModel	getLayerModels	(Lnet/minecraft/w
 # rendering leftovers: vertex formats and buffers a mod draws itself, the 1.16 BufferBuilder members 1.21.1 has not (Vertex1165)
 com/mojang/blaze3d/vertex/VertexFormat	<init>	(Lcom/google/common/collect/ImmutableList;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Vertex1165	newVertexFormat
 com/mojang/blaze3d/vertex/VertexFormat	setupBufferState	(J)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Vertex1165	setupBufferState	-
+com/mojang/blaze3d/vertex/VertexFormat	clearBufferState	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/Vertex1165	clearBufferState	-
 com/mojang/blaze3d/vertex/VertexBuffer	bind	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/Vertex1165	bind	-
 com/mojang/blaze3d/vertex/VertexBuffer	draw	(Lorg/joml/Matrix4f;I)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Vertex1165	draw	-
 # a mod's raw texture binds: also the shader texture slot of the active unit (1.16 draws sampled what each GL unit had bound)

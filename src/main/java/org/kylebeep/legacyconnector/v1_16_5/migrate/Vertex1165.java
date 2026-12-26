@@ -84,9 +84,13 @@ public final class Vertex1165 {
         format.setupBufferState();
     }
 
-    /** {@code format.clearBufferState()} as 1.16 called it: unchanged, listed for symmetry. */
+    /**
+     * {@code format.clearBufferState()}: nothing. In 1.16 it switched GL's one set of client arrays off, and every draw switched its own on again.
+     * Since 1.17 the call switches attributes off in whatever vertex array is bound, and the game sets up its buffers' arrays only when their format
+     * changes: a mod that cleared after its buffer was already unbound switched off the positions of the game's immediate draw buffer for good, so
+     * no block, creature, hand or item picture was drawn any more (PortalMod's portal renderer, once another draw had left that buffer bound).
+     */
     public static void clearBufferState(VertexFormat format) {
-        format.clearBufferState();
     }
 
     // ------------------------------------------------------------------ vertex buffers
