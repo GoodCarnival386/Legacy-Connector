@@ -353,11 +353,16 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         boolean bidi = bidiFlag;
         bidiFlag = false; // the run was put in order already; the style's code must stay in front
         try {
-            mcc$drawModern(italic ? "\u00a7o" + ch : String.valueOf(ch), posX, posY, mcc$color(), false);
+            mcc$drawModern(mcc$slanted(ch, italic), posX, posY, mcc$color(), false);
         } finally {
             bidiFlag = bidi;
         }
         return getCharWidth(ch);
+    }
+
+    /** The character as the modern font is given it: a slanted one behind the code for italic. */
+    public static String mcc$slanted(char ch, boolean italic) {
+        return italic ? "\u00a7o" + ch : String.valueOf(ch);
     }
 
     private float renderChar(char ch) {
