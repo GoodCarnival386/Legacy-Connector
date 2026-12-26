@@ -459,6 +459,39 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         }
     }
 
+    /** ModelPart.render hands its cubes one packed colour: a hook of one of the four floats, or of the whole call, still gets and sets them. */
+    @Test
+    void hooksOfThePartsDrawCallKeepTheFourFloats() {
+        String pose = "Lcom/mojang/blaze3d/vertex/PoseStack", buffer = "Lcom/mojang/blaze3d/vertex/VertexConsumer;", part = "Lnet/minecraft/client/model/geom/ModelPart;";
+        String render = "render(" + pose + ";" + buffer + "IIFFFF)V", compile = part + "compile(" + pose + "$Pose;" + buffer + "IIFFFF)V";
+        ClassNode n = mixin("m/PartMixin", "net/minecraft/client/model/geom/ModelPart");
+        MethodNode alpha = handler(n, 0, "alpha", "(F)F", "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", render, "index", 7);
+        at(alpha, compile);
+        MethodNode whole = handler(n, 0, "whole", "(" + part + pose + "$Pose;" + buffer + "IIFFFF)V", "Lorg/spongepowered/asm/mixin/injection/Redirect;", render);
+        at(whole, compile);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, () -> "" + st.repair.notes);
+        long moved = n.methods.stream().filter(m -> m.visibleAnnotations != null && !m.visibleAnnotations.isEmpty())
+                .filter(m -> String.valueOf(((AnnotationNode) m.visibleAnnotations.get(0).values.get(3)).values.get(3)).endsWith("compile(" + pose + "$Pose;" + buffer + "III)V")).count();
+        assertEquals(2, moved, () -> "" + st.repair.notes);
+    }
+
+    /** The chunk compiler's draw of a block (Snow! Real Magic! draws what a snow layer covers there) lost Forge 1.19.2's flag; Forge 1.18.2 had no render type. */
+    @Test
+    void hooksOfTheChunksBlockDrawFollowTheNeoForgeSignature() {
+        String shared = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/BlockAndTintGetter;"
+                + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLnet/minecraft/util/RandomSource;Lnet/neoforged/neoforge/client/model/data/ModelData;";
+        String type = "Lnet/minecraft/client/renderer/RenderType;";
+        String[][] shapes = {{shared + type + "Z", "V", "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;"}, {shared, "Z", CIR}};
+        for (String[] s : shapes) {
+            ClassNode n = mixin("m/DispatcherMixin", "net/minecraft/client/renderer/block/BlockRenderDispatcher");
+            handler(n, 0, "draw", "(" + s[0] + s[2] + ")V", INJECT, "renderBatched(" + s[0] + ")" + s[1], "cancellable", true);
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, () -> "" + st.repair.notes);
+            assertTrue(hooks(n, INJECT, "renderBatched(" + shared + type + ")V"), () -> "" + st.repair.notes);
+        }
+    }
+
     /** Mixin drops the whitespace of a selector and of a call's name before reading them ("eat (L...;)V"): so do the tables and the refmap. */
     @Test
     void spacesInASelectorAreNotPartOfTheName() {
