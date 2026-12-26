@@ -94,6 +94,18 @@ From Connector's transformer and Mixin run offline over 77 jars (`tools/dev/conn
 | immersive-cursedness | overwrite of `Player.getPortalWaitTime` | no, portals ask their block |
 | biome-makeover | `setSelectedTab` of the creative screen | yes, but the handler takes the layer's creative tab stand-in |
 
+## Fabric API calls with nothing behind them
+
+References of 431 jars (the most downloaded 1.16.5 Fabric mods of Modrinth) against Forgified Fabric API and the layer's rows, counted by jar.
+Only missing classes and members show this way; an event that exists but is not fired does not.
+
+| Missing | Jars | What it needs |
+|---|---|---|
+| `FabricStructureBuilder`, structures in `BiomeModifications` | 9 and 6 | 1.16 structure registration and generation settings |
+| `OverworldBiomes`, `OverworldClimate` | 3 | adding biomes to the overworld's climate list |
+| `DynamicAttributeTool`, `FabricMaterialBuilder`, `CommandRegistry`, `BlockSettingsInternals`, `FabricBlockInternals` | 1-2 | stand-ins |
+| `TagDelegate`, `ModelLoadingRegistryImpl`, `CreativeGuiExtensions` (Fabric's internals) | 1-2 | stand-ins |
+
 ## Next
 
 The first start in a game. After it only what a second mod needs: every gap known today belongs to one or two mods.
