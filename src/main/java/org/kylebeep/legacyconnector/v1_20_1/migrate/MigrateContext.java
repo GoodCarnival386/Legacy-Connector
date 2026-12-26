@@ -168,6 +168,13 @@ public final class MigrateContext {
         return remembered != null ? remembered : STATIC;
     }
 
+    /** The data-driven registry of the world this client has joined, or null: no client, no world, or the server does not send it. */
+    public static <T> net.minecraft.core.Registry<T> joinedRegistry(net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<T>> key) {
+        if (FMLEnvironment.dist == null || !FMLEnvironment.dist.isClient()) return null;
+        RegistryAccess ra = Client.registries();
+        return ra == null ? null : ra.registry(key).orElse(null);
+    }
+
     /**
      * {@code value} as NBT, written with the registries it belongs to. In single player both sides run in one game, each with its own holders of the data-driven
      * registries (enchantments), and a thread that is neither side's (a chunk mesh being built) handles stacks of either: the other side's registries are

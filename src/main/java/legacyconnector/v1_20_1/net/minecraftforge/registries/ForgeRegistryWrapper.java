@@ -138,6 +138,9 @@ public final class ForgeRegistryWrapper<V> extends ForgeRegistry<V> {
         if (builtin != null) return builtin; // a registry of the layer or of a mod (static, not data driven)
         var server = ServerLifecycleHooks.getCurrentServer();
         if (server != null) return server.registryAccess().registryOrThrow(key);
+        // a client joined to a server: the registries that server sent (biomes)
+        Registry<V> joined = org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.joinedRegistry(key);
+        if (joined != null) return joined;
         throw new IllegalStateException("The registry " + key.location() + " is data driven and no world is loaded yet");
     }
 
