@@ -1731,3 +1731,6 @@ Q	net/minecraft/server/players/PlayerList	Lnet/minecraft/server/level/ServerPlay
 M	net/minecraft/client/renderer/entity/player/PlayerRenderer	<init>	(Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;Z)V	(Lnet/minecraft/client/renderer/entity/EntityRendererProvider$Context;Z)V	MixinTargetClientCompat.renderDispatcher@0,1
 # the witch keeps the potion it drinks as a Holder (aiStep's one Holder local)
 V	net/minecraft/world/entity/monster/Witch	aiStep	()V	Lnet/minecraft/world/item/alchemy/Potion;	Lnet/minecraft/core/Holder;	MixinTargetCompat.localPotion	MixinTargetCompat.localPotionHolder
+# 1.16-1.19 BlockLightEngine.getLightEmission(pos): 1.20 calls it getEmission and hands it the state too (mods that give a position a light of its own)
+R	net/minecraft/world/level/lighting/BlockLightEngine	getLightEmission	getEmission
+M	net/minecraft/world/level/lighting/BlockLightEngine	getLightEmission	(J)I	(JLnet/minecraft/world/level/block/state/BlockState;)I	0
