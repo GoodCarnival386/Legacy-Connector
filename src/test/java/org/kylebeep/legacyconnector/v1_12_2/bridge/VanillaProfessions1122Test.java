@@ -24,7 +24,9 @@ class VanillaProfessions1122Test {
         assertNotNull(librarian);
         assertEquals("librarian", librarian.getCareer(0).getName());
         assertEquals("cartographer", librarian.getCareer(1).getName());
-        assertEquals(6, ForgeRegistries.VILLAGER_PROFESSIONS.getValues().size());
+        // other tests of the same run may have registered professions of their own
+        assertEquals(6, ForgeRegistries.VILLAGER_PROFESSIONS.getValuesCollection().stream()
+                .filter(p -> ((VillagerRegistry.VillagerProfession) p).getRegistryName().getNamespace().equals("minecraft")).count());
     }
 
     @Test

@@ -184,6 +184,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     }
 
     /** Handing the client over as an executor makes the verifier load its class, which a dedicated server refuses: only touched on a client. */
+    @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
     private static final class ClientTasks {
         static com.google.common.util.concurrent.ListenableFuture<Object> add(Runnable task) {
             return legacyconnector.v1_12_2.net.minecraft.util.IThreadListener.mcc$of(mc()).addScheduledTask(task);
