@@ -9,8 +9,8 @@ import legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString;
 public class GuiUtilRenderComponents {
     /** The text without colour codes when the player turned chat colours off (unless colours are forced). */
     public static String removeTextColorsIfConfigured(String text, boolean forceTextColor) {
-        boolean colors = net.minecraft.client.Minecraft.getInstance().options.chatColors().get();
-        return !forceTextColor && !colors ? legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes(text) : text;
+        return !forceTextColor && !net.minecraft.client.Minecraft.getInstance().options.chatColors().get()
+                ? legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes(text) : text;
     }
 
     /**
