@@ -1,4 +1,4 @@
-# Better Nether Map: its map item, used in the Nether, draws the real ground (netherrack, lava) and not the noise a vanilla map shows under a ceiling (the mod hooks MapItem.update).
+# Better Nether Map: a map used in the Nether draws the real ground (netherrack, lava) and not the noise a vanilla map shows under a ceiling (the mod hooks MapItem.update).
 failures: all
 mods: 1.20.1 betternethermap-1.2-1.20.1
 world: minecraft:flat
@@ -17,9 +17,9 @@ cmd /execute in minecraft:the_nether run fill -3 100 -3 3 103 3 minecraft:air
 cmd /execute in minecraft:the_nether run tp @s 0.5 100 0.5 0 0
 wait 40
 cmd /clear @s
-cmd /give @s betternethermap:fixedmap 1
+cmd /give @s minecraft:map 1
 wait 10
-expect ^HAS betternethermap:fixedmap :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var s=mc.player.getInventory(),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries');for(var i=0;i<s.getContainerSize();i++)if(''+BR.ITEM.getKey(s.getItem(i).getItem())=='betternethermap:fixedmap')return 'HAS betternethermap:fixedmap '+i;return 'MISSING';}catch(e){return 'ERR '+e;}}})).get()
+expect ^HAS minecraft:map :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var s=mc.player.getInventory(),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries');for(var i=0;i<s.getContainerSize();i++)if(''+BR.ITEM.getKey(s.getItem(i).getItem())=='minecraft:map')return 'HAS minecraft:map '+i;return 'MISSING';}catch(e){return 'ERR '+e;}}})).get()
 slot 0
 useitem
 wait 200
