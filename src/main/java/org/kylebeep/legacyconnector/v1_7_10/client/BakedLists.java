@@ -150,6 +150,7 @@ final class BakedLists {
     static boolean tryCall(DisplayLists.Entry e) {
         RenderContext.BakeState now = RenderContext.bakeState();
         if (now == null) {
+            if (!SLOT_COPIES) return false;
             KeptDraw.Store<RenderContext.SlotState, DisplayLists.Entry> slots = e.slots;
             if (slots == null) {
                 if (RenderContext.slotLight() == null || !RenderSystem.isOnRenderThread()) return false;
@@ -221,6 +222,12 @@ final class BakedLists {
         return true;
     }
 
+    /**
+     * Copies for items in slots (#105) are off, every such item is written out: they were never run in a game. Before this becomes true, a client has to show
+     * inventory pictures equal to those without copies, for enchanted, damaged and animated items and after the resources were loaded again.
+     */
+    private static final boolean SLOT_COPIES = false;
+
     /** Geometry of a slot item below this many bytes (some 30 quads) is written out: a draw call of its own costs more. */
     private static final int MIN_SLOT_BYTES = 4096;
 
@@ -259,7 +266,7 @@ final class BakedLists {
      * of another kind (a mod that collects the whole hotbar and draws it later) the item would come before its background.
      */
     static boolean drawInSlot(KeptDraw.Store<RenderContext.SlotState, DisplayLists.Entry> store) {
-        if (!DisplayLists.baking() || RenderContext.slotLight() == null || RenderContext.clipped() || org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.anyCurrent()
+        if (!SLOT_COPIES || !DisplayLists.baking() || RenderContext.slotLight() == null || RenderContext.clipped() || org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.anyCurrent()
                 || org.kylebeep.legacyconnector.compat.IrisState.overridingShaders()) return false;
         RenderContext.SlotState now = RenderContext.slotState();
         if (now == null) return false;
