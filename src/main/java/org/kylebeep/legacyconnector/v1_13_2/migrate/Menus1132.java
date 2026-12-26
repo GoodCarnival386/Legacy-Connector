@@ -135,4 +135,9 @@ public final class Menus1132 {
     public static int getFieldCount(Container inventory) {
         return inventory instanceof FieldCounter fields ? fields.func_174890_g() : 0;
     }
+
+    /** {@code ContainerRepair.maximumCost}, a public number in 1.13.2; the game keeps it in a slot the client is told of. */
+    public static void setCost(net.minecraft.world.inventory.AnvilMenu menu, int cost) {
+        menu.setMaximumCost(cost);
+    }
 }
