@@ -34,7 +34,7 @@ public final class VanillaPayloads1710 {
             var player = net.minecraft.client.Minecraft.getInstance().player;
             if (player == null || player.containerMenu.containerId != window) return;
             if (legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$currentScreen(minecraft) instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.GuiMerchant gui
-                    && gui.func_147035_g() != null) gui.func_147035_g().setRecipes(trades);
+                    && gui.getMerchant() != null) gui.getMerchant().setRecipes(trades);
         }
     }
 

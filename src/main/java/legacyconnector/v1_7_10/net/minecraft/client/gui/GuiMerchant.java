@@ -19,7 +19,7 @@ import org.kylebeep.legacyconnector.v1_7_10.gui.ModernContainers1710;
 
 /**
  * 1.7.10's trading screen: one trade at a time, an arrow button on each side. The game's own is announced to mods as one of these, with
- * {@link #func_147035_g} its trader; a mod's subclass opened in its place trades through the menu the server opened.
+ * {@link #getMerchant} its trader; a mod's subclass opened in its place trades through the menu the server opened.
  */
 public class GuiMerchant extends GuiContainer {
     private static final ResourceLocation field_147038_v = new ResourceLocation("textures/gui/container/villager.png");
@@ -134,7 +134,7 @@ public class GuiMerchant extends GuiContainer {
     }
 
     /** The trader. */
-    public IMerchant func_147035_g() {
+    public IMerchant getMerchant() {
         return field_147037_w;
     }
 
