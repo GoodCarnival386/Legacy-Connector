@@ -238,7 +238,7 @@ public abstract class BlockLiquid extends Block {
 
     /** The fizz and smoke of lava meeting water. */
     protected void triggerMixEffects(World worldIn, BlockPos pos) {
-        var level = worldIn.mcc$level();
+        var level = worldIn.mcc$access(); // nothing to hear while a chunk generates
         if (level != null) level.levelEvent(1501, org.kylebeep.legacyconnector.v1_12_2.bridge.Inventories1122.pos(pos), 0);
     }
 

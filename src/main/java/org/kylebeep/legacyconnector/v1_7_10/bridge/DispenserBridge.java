@@ -75,7 +75,7 @@ public final class DispenserBridge {
         @Override
         protected ItemStack dispenseStack(IBlockSource source, ItemStack stack) {
             if (source == null || stack == null || source.getWorld() == null
-                    || !(source.getWorld().mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel server)) return stack;
+                    || !(source.getWorld().mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel server)) return stack;
             var pos = new net.minecraft.core.BlockPos(source.getXInt(), source.getYInt(), source.getZInt());
             var be = server.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.DispenserBlockEntity d ? d : null;
             try {

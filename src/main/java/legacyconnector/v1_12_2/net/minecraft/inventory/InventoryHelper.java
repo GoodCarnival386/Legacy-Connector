@@ -30,7 +30,7 @@ public class InventoryHelper {
     /** Splits the stack into random handfuls (10-30) thrown from a random point of the block; the stack ends up empty. */
     public static void spawnItemStack(World world, double x, double y, double z, ItemStack stack) {
         if (world == null || stack == null) return;
-        var level = world.mcc$level();
+        var level = world.mcc$levelObject(); // to construct the entities: drops happen during generation too
         if (!(level instanceof net.minecraft.server.level.ServerLevel)) return;
         float f = RANDOM.nextFloat() * 0.8F + 0.1F;
         float f1 = RANDOM.nextFloat() * 0.8F + 0.1F;
@@ -40,7 +40,7 @@ public class InventoryHelper {
             if (part.isEmpty()) continue;
             var entity = org.kylebeep.legacyconnector.core.worldgen.GenerationSafe.itemEntity(level, x + f, y + f1, z + f2, part);
             entity.setDeltaMovement(RANDOM.nextGaussian() * 0.05D, RANDOM.nextGaussian() * 0.05D + 0.2D, RANDOM.nextGaussian() * 0.05D);
-            level.addFreshEntity(entity);
+            world.mcc$access().addFreshEntity(entity);
         }
     }
 }

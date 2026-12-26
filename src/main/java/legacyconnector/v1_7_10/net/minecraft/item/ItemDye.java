@@ -29,17 +29,25 @@ public class ItemDye extends Item {
      */
     public static boolean applyBonemeal(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, legacyconnector.v1_7_10.net.minecraft.world.World world,
             int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
-        var level = world.mcc$fullLevel();
-        if (level == null) return false;
+        var level = world.mcc$liveLevel();
+        if (level == null) return world.mcc$level() != null && mcc$growGenerated(stack, world, x, y, z);
         net.minecraft.world.item.ItemStack modern = stack == null || ItemStack.mcc$toModern(stack).isEmpty()
                 ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BONE_MEAL) : ItemStack.mcc$toModern(stack);
         return net.minecraft.world.item.BoneMealItem.applyBonemeal(modern, level, new net.minecraft.core.BlockPos(x, y, z),
                 player == null ? null : (net.minecraft.world.entity.player.Player) player.mcc$entity);
     }
 
+    /** A world generator's bone meal: the block's own growth in the generation region, never the real level (it waits for the chunk being generated). */
+    private static boolean mcc$growGenerated(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (!(world.getBlock(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.block.IGrowable g) || !g.canFertilize(world, x, y, z, false)) return false;
+        if (g.shouldFertilize(world, world.rand, x, y, z)) g.fertilize(world, world.rand, x, y, z);
+        if (stack != null) ItemStack.mcc$set$stackSize(stack, ItemStack.mcc$get$stackSize(stack) - 1);
+        return true;
+    }
+
     /** Bone meal without a player (dispensers, machines): applied as the world's fake player on the server, nothing on the client. */
     public static boolean func_150919_a(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
-        if (world == null || world.isRemote || !(world.mcc$fullLevel() instanceof net.minecraft.server.level.ServerLevel)) return false;
+        if (world == null || world.isRemote || !(world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel)) return false;
         return applyBonemeal(stack, world, x, y, z, null);
     }
 
