@@ -80,7 +80,11 @@ cmd /tp @s 0.5 149 -1.5 0 0
 wait 30
 shot fabric1201-use-b-wall
 cmd /effect give @s spelunker:spelunker 120 0
-wait 60
+wait 20
+# the mod sends the ores when the player moves
+walk back 6
+walk forward 6
+wait 40
 shot fabric1201-use-b-spelunker
 wait 200
 shot fabric1201-use-b-spelunker-later
