@@ -15,6 +15,8 @@ M	net/minecraft/world/World	isBlockGettingPowered	(III)Z	isBlockIndirectlyGettin
 M	net/minecraft/world/World	isBlockIndirectlyProvidingPowerTo	(IIII)Z	getIndirectPowerOutput
 R	net/minecraft/world/World	setBlockAndMetadataWithUpdate	(IIIIIZ)Z	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	setBlockAndMetadataWithUpdate	(Lnet/minecraft/world/World;IIIIIZ)Z
 R	net/minecraft/block/Block	isBlockNormalCube	(Lnet/minecraft/world/World;III)Z	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	isBlockNormalCube	(Lnet/minecraft/block/Block;Lnet/minecraft/world/World;III)Z
+R	net/minecraft/world/World	isBlockNormalCube	(III)Z	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	isBlockNormalCube	(Lnet/minecraft/world/IBlockAccess;III)Z
+R	net/minecraft/world/IBlockAccess	isBlockNormalCube	(III)Z	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	isBlockNormalCube	(Lnet/minecraft/world/IBlockAccess;III)Z
 F	net/minecraft/client/gui/GuiScreen	controlList	buttonList
 R	net/minecraft/item/crafting/FurnaceRecipes	getSmeltingResult	(I)Lnet/minecraft/item/ItemStack;	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	getSmeltingResult	(Lnet/minecraft/item/crafting/FurnaceRecipes;I)Lnet/minecraft/item/ItemStack;
 R	net/minecraft/item/crafting/FurnaceRecipes	getExperience	(I)F	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	getExperience	(Lnet/minecraft/item/crafting/FurnaceRecipes;I)F
