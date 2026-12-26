@@ -36,7 +36,7 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
 
     public EntityThrowable(World world) {
         super(world);
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
     }
 
     public EntityThrowable(World world, double x, double y, double z) {

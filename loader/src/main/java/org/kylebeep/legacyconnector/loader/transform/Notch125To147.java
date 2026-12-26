@@ -857,6 +857,13 @@ public final class Notch125To147 {
                         return;
                     }
                     String key = owner + "." + n + d;
+                    // Item.getColorFromDamage(damage, pass) takes a stack since 1.3: an adapter would hand over none, and a block's item reads the
+                    // damage from it (Risugami's Shelf draws a lever or a torch flat, #779). The shim makes the stack. A super call keeps the adapter
+                    if (op != org.objectweb.asm.Opcodes.INVOKESPECIAL && d.equals("(II)I") && b[2].equals("(L" + byClass.map("aan") + ";I)I")) {
+                        adapted.merge(key, 1, Integer::sum);
+                        super.visitMethodInsn(op, owner, "mcc125$getColorFromDamage", d, itf);
+                        return;
+                    }
                     String oldMapped = byClass.mapDesc(d);
                     String[] reason = new String[1];
                     OverrideBridges.Plan plan = OverrideBridges.planCall(oldMapped, b[2], reason);

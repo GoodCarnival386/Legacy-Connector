@@ -63,9 +63,28 @@ public final class ModuleReaders {
         }
     }
 
-    private static Object read(Field field, Object owner) throws IllegalAccessException {
+    static Object read(Field field, Object owner) throws IllegalAccessException {
         if (!open(field.getDeclaringClass()) || !field.trySetAccessible()) throw new IllegalAccessException("cannot read " + field);
         return field.get(owner);
+    }
+
+    /**
+     * The entries of each jar as listed the first time: a mounted jar does not change, and a mod's class path scanner lists every module again for
+     * each scan it makes (Solaris a dozen times while it starts). Given up when memory runs short.
+     */
+    private static final java.util.Map<cpw.mods.jarhandling.SecureJar, java.lang.ref.SoftReference<java.util.List<String>>> LISTINGS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    static java.util.List<String> listing(cpw.mods.jarhandling.SecureJar jar) throws java.io.IOException {
+        var known = LISTINGS.get(jar);
+        java.util.List<String> entries = known == null ? null : known.get();
+        if (entries != null) return entries;
+        java.nio.file.Path root = jar.getRootPath();
+        try (var files = java.nio.file.Files.walk(root)) {
+            entries = files.filter(java.nio.file.Files::isRegularFile).map(path -> root.relativize(path).toString().replace('\\', '/')).toList();
+        }
+        LISTINGS.put(jar, new java.lang.ref.SoftReference<>(entries));
+        return entries;
     }
 
     /** {@code result} unless it is the null a SecureJar module reader's {@code list()} returned: then the jar's entries as a stream. */
@@ -87,11 +106,7 @@ public final class ModuleReaders {
             if (owner == null) return null;
             // VirtualJar's provider has no resources: both findFile and open return Optional.empty().
             if (owner.getClass() == cpw.mods.jarhandling.VirtualJar.class) return java.util.stream.Stream.empty();
-            java.nio.file.Path root = owner.getRootPath();
-            try (var files = java.nio.file.Files.walk(root)) {
-                return files.filter(java.nio.file.Files::isRegularFile)
-                        .map(path -> root.relativize(path).toString().replace('\\', '/')).toList().stream();
-            }
+            return listing(owner).stream();
         } catch (ReflectiveOperationException | java.io.IOException | RuntimeException e) {
             throw new InvocationTargetException(e);
         }

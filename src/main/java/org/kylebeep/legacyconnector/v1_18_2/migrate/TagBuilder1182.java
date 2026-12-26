@@ -35,6 +35,8 @@ public class TagBuilder1182 extends ArrayList<TagLoader.EntryWithSource> {
     public final List<TagLoader.EntryWithSource> entries = this;
     /** Forge 1.18.2's {@code replace} flag of a built tag file (written by {@link #serializeToJson()}). */
     private boolean replace;
+    /** The source name of entries read without one (it only appears in messages). */
+    private static final String SOURCE = "legacyconnector";
 
     private static volatile Boolean enabled;
 
@@ -123,17 +125,31 @@ public class TagBuilder1182 extends ArrayList<TagLoader.EntryWithSource> {
     }
 
     /**
-     * 1.18.2's {@code addFromJson(JsonObject, String)}: a tag file read the way 1.21.1's {@code TagLoader.load} reads it ({@code replace} clears the
-     * entries, the values follow, then NeoForge's {@code remove} entries).
+     * {@code addFromJson(JsonObject, String)} of 1.16 to 1.18.2: a tag file's values, each on its own ({@link #parseEntry}), and Forge's {@code remove}
+     * list; {@code replace} clears the entries first. Mods inject here to take entry kinds of their own out of the file.
      */
     public TagBuilder1182 addFromJson(JsonObject json, String source) {
-        TagFile file = TagFile.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
-        if (file.replace()) {
+        return read(json, source, TagBuilder1182::parseEntry);
+    }
+
+    /**
+     * {@code addFromJson(elementLookup, json)} of 1.14 and 1.15, where entries had no source yet; the place for those versions' hooks. An element the
+     * registry does not have is reported when the tag is built.
+     */
+    @SuppressWarnings("rawtypes")
+    public TagBuilder1182 addFromJson(Function elements, JsonObject json) {
+        return addFromJson(json, SOURCE);
+    }
+
+    private TagBuilder1182 read(JsonObject json, String source, Function<JsonElement, TagEntry> parser) {
+        deserializeTagAdditions(new java.util.ArrayList<>(), json, new java.util.ArrayList<>());
+        List<TagEntry> values = entries(json, "values", parser), removals = entries(json, "remove", parser);
+        if (json.has("replace") && json.get("replace").getAsBoolean()) {
             clear();
             replace = true;
         }
-        for (TagEntry e : file.entries()) super.add(new TagLoader.EntryWithSource(e, source));
-        for (TagEntry e : file.remove()) super.add(new TagLoader.EntryWithSource(e, source, true));
+        for (TagEntry e : values) super.add(new TagLoader.EntryWithSource(e, source));
+        for (TagEntry e : removals) super.add(new TagLoader.EntryWithSource(e, source, true));
         return this;
     }
 
@@ -147,28 +163,33 @@ public class TagBuilder1182 extends ArrayList<TagLoader.EntryWithSource> {
     }
 
     /**
-     * A tag file the way 1.18.2's {@code Tag.Builder.addFromJson} read it: each value on its own ({@link #parseEntry}, where 1.18.2 mods add their
-     * own entry kinds), NeoForge's {@code remove} list likewise. {@code TagLoader.load} asks this when 1.21.1's {@code TagFile.CODEC} cannot read a file
-     * (TagLoaderLegacyBuilderMixin); the vanilla error stands when this fails too.
-     */
-    /**
      * Forge 1.18.2's {@code ForgeHooks.deserializeTagAdditions(entries, json, all)}, which read a tag file's {@code remove} list: a place for its hooks, which
      * take entries of kinds a mod adds out of the list. {@link #parseTagFile} reads the list itself, from the copy the hooks changed.
      */
     public static void deserializeTagAdditions(java.util.List<?> entries, JsonObject json, java.util.List<?> all) {
     }
 
-    public static DataResult<TagFile> parseTagFile(JsonElement json) {
-        return parseTagFile(json, TagBuilder1182::parseEntry);
+    /**
+     * A tag file the way {@code Tag.Builder.addFromJson} of 1.14 to 1.18.2 read it: each value on its own ({@link #parseEntry}, where mods add their own
+     * entry kinds), NeoForge's {@code remove} list likewise. {@code TagLoader.load} asks this when 1.21.1's {@code TagFile.CODEC} cannot read a file
+     * (TagLoaderLegacyBuilderMixin); the vanilla error stands when this fails too. {@code elements} answers the thing with an id, for the hooks.
+     */
+    @SuppressWarnings("rawtypes")
+    public static DataResult<TagFile> parseTagFile(JsonElement json, Function elements) {
+        return file(json, (builder, obj) -> builder.addFromJson(elements, obj));
     }
 
-    static DataResult<TagFile> parseTagFile(JsonElement json, Function<JsonElement, TagEntry> entries) {
+    static DataResult<TagFile> parseTagFileWith(JsonElement json, Function<JsonElement, TagEntry> entries) {
+        return file(json, (builder, obj) -> builder.read(obj, SOURCE, entries));
+    }
+
+    private static DataResult<TagFile> file(JsonElement json, java.util.function.BiConsumer<TagBuilder1182, JsonObject> reader) {
         try {
             if (!json.isJsonObject()) return DataResult.error(() -> "Not a tag file: " + json);
-            JsonObject obj = json.getAsJsonObject().deepCopy();
-            deserializeTagAdditions(new java.util.ArrayList<>(), obj, new java.util.ArrayList<>());
-            boolean replace = obj.has("replace") && obj.get("replace").getAsBoolean();
-            return DataResult.success(new TagFile(entries(obj, "values", entries), replace, entries(obj, "remove", entries)));
+            TagBuilder1182 builder = new TagBuilder1182();
+            reader.accept(builder, json.getAsJsonObject().deepCopy());
+            return DataResult.success(new TagFile(builder.getEntries().map(TagLoader.EntryWithSource::entry).toList(), builder.replace,
+                    builder.getRemoveEntries().map(TagLoader.EntryWithSource::entry).toList()));
         } catch (RuntimeException e) {
             return DataResult.error(() -> "Not a legacy tag file either: " + e.getMessage());
         }

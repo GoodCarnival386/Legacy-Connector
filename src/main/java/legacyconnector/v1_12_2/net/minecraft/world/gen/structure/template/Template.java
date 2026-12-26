@@ -221,6 +221,7 @@ public class Template {
 
     /** Places the original template entity data using the legacy entity factory and its orientation callbacks. */
     public void addEntitiesToWorld(World world, BlockPos origin, Mirror mirror, Rotation rotation, StructureBoundingBox box) {
+        if (org.kylebeep.legacyconnector.core.worldgen.LegacyStructureFiles.trial()) return;
         for (EntityInfo entry : entities) {
             try {
                 if (box != null && !box.isVecInside(getTransformedPos(entry.blockPos, mirror, rotation).add(origin))) continue;

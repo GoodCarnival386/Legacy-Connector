@@ -42,4 +42,18 @@ public class BlockMagma extends Block {
     public int getPackedLightmapCoords(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess source, BlockPos pos) {
         return 15728880;
     }
+
+    /** It boils away the water above it. */
+    @Override
+    public void updateTick(World worldIn, BlockPos pos, IBlockState state, java.util.Random rand) {
+        BlockPos above = pos.up();
+        Block there = worldIn.getBlockState(above).getBlock();
+        if (there != legacyconnector.v1_12_2.net.minecraft.init.Blocks.WATER && there != legacyconnector.v1_12_2.net.minecraft.init.Blocks.FLOWING_WATER) return;
+        worldIn.setBlockToAir(above);
+        worldIn.playSound((legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer) null, pos, legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.BLOCK_FIRE_EXTINGUISH,
+                legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.BLOCKS, 0.5F, 2.6F + (worldIn.rand.nextFloat() - worldIn.rand.nextFloat()) * 0.8F);
+        if (worldIn instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer server) {
+            server.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.SMOKE_LARGE, above.getX() + 0.5D, above.getY() + 0.25D, above.getZ() + 0.5D, 8, 0.5D, 0.25D, 0.5D, 0.0D);
+        }
+    }
 }

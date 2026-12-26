@@ -96,7 +96,7 @@ public final class SingleWorldGuis {
         synchronized (WAITING) {
             gui = WAITING.remove(id);
         }
-        return new LegacyMenu(GuiBridge.menuType(), windowId, inv, new Mirror(gui == null ? null : gui.inventorySlots), gui);
+        return new LegacyMenu(GuiBridge.menuType(), windowId, inv, new Mirror(gui == null ? null : gui.inventorySlots, inv), gui);
     }
 
     /** Slots over the client's player inventory or a tile entity of the client world show the server's instead. */
@@ -117,11 +117,12 @@ public final class SingleWorldGuis {
 
     /**
      * The client's side of such a container: one stand-in slot per slot, with the stack the server sent last. The mod's own container belongs to the server's thread;
-     * a click guessed on the client would move its stacks a second time.
+     * a click guessed on the client would move its stacks a second time. The player's slots are the client player's own: the one inventory of 1.2.5 was what the
+     * hotbar and the hand showed while a screen was open.
      */
     static final class Mirror extends Container {
-        Mirror(Container of) {
-            if (of != null) for (Object o : of.inventorySlots) addSlotToContainer(new MirrorSlot((Slot) o));
+        Mirror(Container of, Inventory client) {
+            if (of != null) for (Object o : of.inventorySlots) addSlotToContainer(new MirrorSlot((Slot) o, client));
         }
 
         @Override
@@ -138,11 +139,16 @@ public final class SingleWorldGuis {
     /** One slot of a {@link Mirror}. */
     public static final class MirrorSlot extends Slot {
         private final Slot of;
+        /** The client player's inventory when this is one of that player's slots, else null. */
+        private final Inventory client;
         private ItemStack stack;
 
-        MirrorSlot(Slot of) {
+        MirrorSlot(Slot of, Inventory client) {
             super(of.inventory, of.getSlotIndex(), of.xDisplayPosition, of.yDisplayPosition);
             this.of = of;
+            this.client = client != null && of.inventory instanceof InventoryPlayer owner && of.getSlotIndex() >= 0 && of.getSlotIndex() < owner.getSizeInventory()
+                    && (owner.player == null || client.player == null || owner.player.mcc$entity != null && owner.player.mcc$entity.getUUID().equals(client.player.getUUID()))
+                    ? client : null;
         }
 
         /** The mod moved its slot (scrolling lists, tabs). */
@@ -153,19 +159,22 @@ public final class SingleWorldGuis {
 
         @Override
         public ItemStack getStack() {
-            return stack;
+            if (client == null) return stack;
+            var held = client.getItem(getSlotIndex());
+            return held.isEmpty() ? null : ItemStack.mcc$wrap(held);
         }
 
         @Override
         public void putStack(ItemStack stack) {
-            this.stack = stack;
+            if (client == null) this.stack = stack;
+            else client.setItem(getSlotIndex(), ItemStack.mcc$toModern(stack));
         }
 
         @Override
         public ItemStack decrStackSize(int amount) {
-            if (stack == null || amount < stack.mcc$count()) return stack == null ? null : stack.splitStack(amount);
-            ItemStack all = stack;
-            stack = null;
+            ItemStack all = getStack();
+            if (all == null || amount < all.mcc$count()) return all == null ? null : all.splitStack(amount);
+            putStack(null);
             return all;
         }
 

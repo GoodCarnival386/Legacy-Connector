@@ -33,7 +33,7 @@ public class EntitySlime extends legacyconnector.v1_12_2.net.minecraft.entity.En
     public EntitySlime(World world) {
         super(world);
         if (mcc$entity == null || mcc$hosted()) moveHelper = new SlimeMoveHelper(this); // a slime of the game keeps the game's
-        setSize(0.51000005F, 0.51000005F);
+        mcc$kindSize(0.51000005F, 0.51000005F);
     }
 
     @Override

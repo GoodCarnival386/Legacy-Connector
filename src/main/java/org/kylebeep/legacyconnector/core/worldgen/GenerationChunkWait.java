@@ -21,7 +21,11 @@ public final class GenerationChunkWait {
     static final long FIRST_MILLIS = 20_000;
     /** Once a wait was in vain the next ones of the same kind are too, and a building asks for thousands of blocks. */
     static final long NEXT_MILLIS = 2_000;
-    private static volatile boolean inVain;
+    static volatile boolean inVain;
+
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> inVain = false); // the next world gets the long limit again
+    }
 
     private GenerationChunkWait() {}
 

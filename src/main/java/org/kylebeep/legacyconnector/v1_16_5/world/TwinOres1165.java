@@ -160,7 +160,7 @@ public final class TwinOres1165 {
                 ResourceLocation deepslateSuffix = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_deepslate");
                 ResourceLocation deepslatePrefix = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "deepslate_" + id.getPath());
                 if (BuiltInRegistries.BLOCK.containsKey(deepslateSuffix) || BuiltInRegistries.BLOCK.containsKey(deepslatePrefix)) continue;
-                if (OreHost.drawnOn(id, path -> text(id.getNamespace(), path)) != null) {
+                if (OreHost.inOtherRock(List.of(id.getPath())) || OreHost.drawnOn(id, path -> text(id.getNamespace(), path)) != null) {
                     // worlds of an earlier build may hold the variant: it reads as the ore
                     BuiltInRegistries.BLOCK.addAlias(deepslateSuffix, id);
                     BuiltInRegistries.ITEM.addAlias(deepslateSuffix, id);

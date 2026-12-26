@@ -37,7 +37,7 @@ public class EntitySkeleton extends EntityMob implements legacyconnector.v1_7_10
         tasks.addTask(6, new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAILookIdle(this));
         targetTasks.addTask(1, new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAIHurtByTarget(this, false));
         targetTasks.addTask(2, new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAINearestAttackableTarget(this, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class, 0, true));
-        setSize(0.6F, 1.8F);
+        mcc$kindSize(0.6F, 1.8F);
         if (mcc$entity != null && !mcc$entity.level().isClientSide) setCombatTask();
     }
 

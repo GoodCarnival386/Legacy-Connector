@@ -2,7 +2,7 @@ package legacyconnector.v1_7_10.net.minecraft.world.biome;
 
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 
-/** The stone beach: bare stone, no animals and nothing growing. */
+/** The stone beach (1.7.10 {@code BiomeGenStoneBeach}): bare stone, no trees or animals. */
 public class BiomeGenStoneBeach extends BiomeGenBase {
     public BiomeGenStoneBeach(int id) {
         super(id);

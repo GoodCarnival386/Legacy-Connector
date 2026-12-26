@@ -202,11 +202,10 @@ public final class Misc1152 {
 
     /**
      * 1.15's {@code server.getResources()} (the reloadable data manager): 1.16's data pack resources' manager, on which a registered loader joins every
-     * later data reload (LateReloadListeners1165). A loader registered at server start misses the initial load, which 1.21.1 runs before the server.
+     * later data reload (LateReloadListeners1165), and the world's first load when the server is only about to start (OldServerStart1152).
      */
     public static net.minecraft.server.packs.resources.ReloadableResourceManager serverResources(net.minecraft.server.MinecraftServer server) {
-        return (net.minecraft.server.packs.resources.ReloadableResourceManager)
-                org.kylebeep.legacyconnector.v1_16_5.migrate.Misc1165.serverResourcesOf(server).getResourceManager();
+        return org.kylebeep.legacyconnector.v1_16_5.migrate.LateReloadListeners1165.ofOldServer(server);
     }
 
     /** 1.15's {@code server.getStorageSource()}: the saves folder the world is in (1.21.1's server keeps only its own world's access). */

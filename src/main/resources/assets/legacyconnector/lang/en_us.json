@@ -186,5 +186,11 @@
   "legacyconnector.missing.original.not.players": "What some mods keep about players in files of their own, such as research. The inventory, armour, ender chest and what mods saved on the player come over.",
   "legacyconnector.missing.original.not.data": "What mods saved for the whole world, such as networks, teams or quests (%s).",
   "item.legacyconnector.original_item": "Item of a missing mod (%s)",
-  "legacyconnector.missing.more": "and %s more"
+  "legacyconnector.missing.more": "and %s more",
+  "legacyconnector.recipe_group.any": "Any of these %s items",
+  "legacyconnector.recipe_group.tag.head_armor": "Helmets",
+  "legacyconnector.recipe_group.tag.chest_armor": "Chestplates",
+  "legacyconnector.recipe_group.tag.leg_armor": "Leggings",
+  "legacyconnector.recipe_group.tag.foot_armor": "Boots",
+  "legacyconnector.recipe_group.part": "%1$s of the %2$s items in %3$s"
 }

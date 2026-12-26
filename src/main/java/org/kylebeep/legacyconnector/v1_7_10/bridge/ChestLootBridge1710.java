@@ -4,15 +4,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import legacyconnector.v1_7_10.net.minecraft.item.ItemEnchantedBook;
 import legacyconnector.v1_7_10.net.minecraft.util.WeightedRandomChestContent;
 import legacyconnector.v1_7_10.net.minecraft.world.gen.structure.StructureChestFields;
 import legacyconnector.v1_7_10.net.minecraftforge.common.ChestGenHooks;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
 import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
+import net.minecraft.world.level.storage.loot.functions.EnchantWithLevelsFunction;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
@@ -64,7 +71,7 @@ public final class ChestLootBridge1710 {
             for (var entry : TABLES.entrySet()) {
                 if (!e.getName().toString().equals(entry.getValue())) continue;
                 try {
-                    LootPool pool = pool(entry.getKey());
+                    LootPool pool = pool(entry.getKey(), org.kylebeep.legacyconnector.v1_20_1.migrate.LootTableRegistries.of(e));
                     if (pool != null) e.getTable().addPool(pool);
                 } catch (RuntimeException | LinkageError ex) {
                     LOG.warn("Could not add the legacy loot of {} to {}: {}", entry.getKey(), entry.getValue(), ex.toString());
@@ -73,7 +80,19 @@ public final class ChestLootBridge1710 {
         });
     }
 
-    private static LootPool pool(String category) {
+    /**
+     * An enchanted book as 1.7.10's Item.getChestGenBase gave it, whatever the entry's own stack held: a book enchanted at level 30 in each
+     * chest, with what the enchanting table has (its list left the treasure enchantments out, which 1.7.10 did not have).
+     */
+    private static LootPoolSingletonContainer.Builder<?> book(WeightedRandomChestContent c, HolderLookup.Provider registries) {
+        int min = Math.max(1, c.theMinimumChanceToGenerateItem);
+        return LootItem.lootTableItem(net.minecraft.world.item.Items.BOOK).setWeight(Math.max(1, c.itemWeight) * VARIANT_ROLLS)
+                .apply(new EnchantWithLevelsFunction.Builder(ConstantValue.exactly(30.0F)).fromOptions(
+                        registries.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(EnchantmentTags.IN_ENCHANTING_TABLE)))
+                .apply(SetItemCountFunction.setCount(UniformGenerator.between(min, Math.max(min, c.theMaximumChanceToGenerateItem))));
+    }
+
+    static LootPool pool(String category, HolderLookup.Provider registries) {
         ChestGenHooks info = ChestGenHooks.getInfo(category);
         WeightedRandomChestContent[] hooked = info.mcc$contents().toArray(new WeightedRandomChestContent[0]);
         // Mods that appended to the structure piece's own chest array (reflection or direct access) instead of ChestGenHooks.
@@ -87,6 +106,12 @@ public final class ChestLootBridge1710 {
         int added = 0;
         for (WeightedRandomChestContent c : items) {
             if (c == null || c.theItemId == null) continue;
+            if (c.theItemId.getItem() != null && c.theItemId.getItem().getClass() == ItemEnchantedBook.class) {
+                builder.add(book(c, registries));
+                weight += Math.max(1, c.itemWeight);
+                added++;
+                continue;
+            }
             // the table is built once, so an item that rolls its entry anew per chest (getChestGenBase) is offered as the variants of
             // a number of rolls, which share the entry's weight
             Random random = new Random(added);

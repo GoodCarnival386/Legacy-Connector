@@ -121,4 +121,10 @@ public class BlockSign extends BlockContainer {
         }
         super.onNeighborBlockChange(world, x, y, z, neighbor);
     }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB getSelectedBoundingBoxFromPool(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (mcc$vanilla == null) setBlockBoundsBasedOnState(world, x, y, z);
+        return super.getSelectedBoundingBoxFromPool(world, x, y, z);
+    }
 }

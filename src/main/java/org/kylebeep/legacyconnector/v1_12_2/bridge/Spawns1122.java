@@ -108,6 +108,25 @@ public final class Spawns1122 {
 
     private record AddKey(EntityType<?> type, boolean modEntity, EnumCreatureType creature, int weight, int min, int max) {}
 
+    private record ChangeKey(EntityType<?> type, net.minecraft.world.entity.MobCategory category,
+            List<org.kylebeep.legacyconnector.core.worldgen.LegacySpawnListModifier.Group> entries) {}
+
+    private static boolean lists(java.util.Collection<Entry> list, Class<?> cls) {
+        for (Entry e : list) if (e.cls() == cls) return true;
+        return false;
+    }
+
+    /** The entries of the class that spawn something. */
+    private static List<Entry> of(java.util.Collection<Entry> list, Class<?> cls) {
+        List<Entry> out = new ArrayList<>();
+        for (Entry e : list) if (e.cls() == cls && e.weight() > 0) out.add(e);
+        return out;
+    }
+
+    private static boolean sameEntries(List<Entry> a, List<Entry> b) {
+        return a.size() == b.size() && a.containsAll(b) && b.containsAll(a);
+    }
+
     public static void contribute(Map<String, Supplier<byte[]>> out) {
         try {
             legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS.getBiomeName(); // the vanilla biome views exist
@@ -116,6 +135,7 @@ public final class Spawns1122 {
         }
         Map<AddKey, Set<String>> adds = new LinkedHashMap<>();
         Map<EntityType<?>, Set<String>> removes = new LinkedHashMap<>();
+        Map<ChangeKey, Set<String>> changes = new LinkedHashMap<>();
         Map<Biome, Map<EnumCreatureType, Set<Entry>>> packed = new IdentityHashMap<>();
         for (Biome biome : Registries1122.BIOMES.getValues()) {
             List<ResourceLocation> modern = BiomeBridge1122.modernIds(biome);
@@ -138,7 +158,7 @@ public final class Spawns1122 {
                 packed.computeIfAbsent(biome, b -> new java.util.EnumMap<>(EnumCreatureType.class)).put(type, new java.util.HashSet<>(now));
                 // added (or changed) entries
                 for (Entry e : now) {
-                    if (e.weight() <= 0 || baseline.contains(e)) continue;
+                    if (e.weight() <= 0 || lists(baseline, e.cls())) continue;
                     Hosts1122.Info info = Hosts1122.info(e.cls());
                     EntityType<?> et = info != null ? info.type() : VanillaEntities1122.mcc$modernTypeOf(e.cls());
                     if (et == null) continue;
@@ -147,13 +167,19 @@ public final class Spawns1122 {
                     Set<String> biomes = adds.computeIfAbsent(key, k -> new LinkedHashSet<>());
                     for (ResourceLocation id : modern) biomes.add(id.toString());
                 }
-                // vanilla entries a mod removed (a class no longer listed at all)
+                // vanilla entries a mod removed (a class no longer listed at all) or gave another weight or group size
                 for (Entry e : baseline) {
-                    boolean still = false;
-                    for (Entry n : now) if (n.cls() == e.cls()) still = true;
-                    if (still) continue;
                     EntityType<?> et = VanillaEntities1122.mcc$modernTypeOf(e.cls());
                     if (et == null) continue;
+                    if (lists(now, e.cls())) {
+                        List<Entry> mine = of(now, e.cls());
+                        if (sameEntries(of(baseline, e.cls()), mine)) continue;
+                        List<org.kylebeep.legacyconnector.core.worldgen.LegacySpawnListModifier.Group> groups = new ArrayList<>();
+                        for (Entry m : mine) groups.add(org.kylebeep.legacyconnector.core.worldgen.LegacySpawnListModifier.Group.of(m.weight(), m.min(), m.max()));
+                        Set<String> biomes = changes.computeIfAbsent(new ChangeKey(et, mobCategory(type), groups), k -> new LinkedHashSet<>());
+                        for (ResourceLocation id : modern) biomes.add(id.toString());
+                        continue;
+                    }
                     Set<String> biomes = removes.computeIfAbsent(et, k -> new LinkedHashSet<>());
                     for (ResourceLocation id : modern) biomes.add(id.toString());
                 }
@@ -187,7 +213,13 @@ public final class Spawns1122 {
             json.addProperty("entity_types", typeId.toString());
             put(out, "remove_" + typeId.getNamespace() + "_" + typeId.getPath() + "_" + (r++), json);
         }
-        if (n + r > 0) LOG.info("1.12.2 mob spawns: {} additions and {} removals applied to the modern biomes", n, r);
+        int c = 0;
+        for (var entry : changes.entrySet()) {
+            ChangeKey k = entry.getKey();
+            org.kylebeep.legacyconnector.core.worldgen.LegacySpawnListModifier.contribute(out, "spawns1122/change_" + c++, entry.getValue(), List.of(), k.category(),
+                    k.type(), k.entries());
+        }
+        if (n + r + c > 0) LOG.info("1.12.2 mob spawns: {} additions, {} removals and {} changed entries applied to the modern biomes", n, r, c);
         PACKED = packed;
         late = null;
     }
@@ -196,12 +228,24 @@ public final class Spawns1122 {
 
     /** The spawn lists as the last generated data pack saw them (its biome modifiers carry those entries). */
     private static volatile Map<Biome, Map<EnumCreatureType, Set<Entry>>> PACKED = Map.of();
-    /** Entries added since, per modern biome and category; null: to be worked out again. */
+    /** What changed since for one biome and category: the mobs whose packed entries no longer hold, and the entries they have now. */
+    private static final class Late {
+        final Set<EntityType<?>> gone = new java.util.HashSet<>();
+        final List<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> now = new ArrayList<>();
+
+        void add(net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData data) {
+            // several legacy biomes can be one modern biome
+            for (var d : now) if (d.type == data.type && d.getWeight().equals(data.getWeight()) && d.minCount == data.minCount && d.maxCount == data.maxCount) return;
+            now.add(data);
+        }
+    }
+
+    /** Edits made since, per modern biome and category; null: to be worked out again. */
     private static volatile Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>,
-            Map<net.minecraft.world.entity.MobCategory, List<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData>>> late;
+            Map<net.minecraft.world.entity.MobCategory, Late>> late;
 
     /**
-     * Spawn entries a mod adds after the server's data pack was built (1.12 mods that read their spawn config in
+     * Spawn entries a mod adds, changes or takes away after the server's data pack was built (1.12 mods that read their spawn config in
      * {@code FMLServerStartingEvent}, which runs after the world's data packs and biome modifiers were loaded) reach the natural spawner
      * through NeoForge's {@code LevelEvent.PotentialSpawns}, the runtime spawn list of a position; the next data pack build turns them
      * into biome modifiers like the rest.
@@ -222,14 +266,15 @@ public final class Spawns1122 {
             var extra = byCategory.get(e.getMobCategory());
             if (extra == null) return;
             // the same instances every time: the spawner checks a chosen entry against this list again before spawning it
-            for (var data : extra) if (!e.getSpawnerDataList().contains(data)) e.addSpawnerData(data);
+            for (var data : List.copyOf(e.getSpawnerDataList())) if (extra.gone.contains(data.type) && !extra.now.contains(data)) e.removeSpawnerData(data);
+            for (var data : extra.now) if (!e.getSpawnerDataList().contains(data)) e.addSpawnerData(data);
         });
     }
 
     private static Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>,
-            Map<net.minecraft.world.entity.MobCategory, List<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData>>> computeLate() {
+            Map<net.minecraft.world.entity.MobCategory, Late>> computeLate() {
         Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>,
-                Map<net.minecraft.world.entity.MobCategory, List<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData>>> out = new java.util.HashMap<>();
+                Map<net.minecraft.world.entity.MobCategory, Late>> out = new java.util.HashMap<>();
         var packed = PACKED;
         int count = 0;
         try {
@@ -244,13 +289,21 @@ public final class Spawns1122 {
                     } catch (RuntimeException | LinkageError e) {
                         continue;
                     }
-                    if (list == null || list.isEmpty()) continue;
+                    if (list == null) continue;
                     Set<Entry> seen = packedLists == null ? Set.of() : packedLists.getOrDefault(type, Set.of());
-                    Set<Entry> done = new java.util.HashSet<>();
-                    for (Biome.SpawnListEntry e : List.copyOf(list)) {
-                        if (e == null || e.entityClass == null || e.itemWeight <= 0) continue;
-                        Entry entry = Entry.of(e);
-                        if (seen.contains(entry) || !done.add(entry)) continue;
+                    Set<Entry> now = new LinkedHashSet<>();
+                    for (Biome.SpawnListEntry e : List.copyOf(list)) if (e != null && e.entityClass != null && e.itemWeight > 0) now.add(Entry.of(e));
+                    for (Entry old : seen) {
+                        if (old.weight() <= 0 || now.contains(old)) continue;
+                        Hosts1122.Info info = Hosts1122.info(old.cls());
+                        EntityType<?> et = info != null ? info.type() : VanillaEntities1122.mcc$modernTypeOf(old.cls());
+                        if (et == null) continue;
+                        for (ResourceLocation id : modern) late(out, id, mobCategory(type)).gone.add(et);
+                        count++;
+                    }
+                    for (Entry entry : now) {
+                        // an entry that still holds comes from the data pack, unless another of its mob went and took it along
+                        if (seen.contains(entry) && now.containsAll(of(seen, entry.cls()))) continue;
                         Hosts1122.Info info = Hosts1122.info(entry.cls());
                         EntityType<?> et = info != null ? info.type() : VanillaEntities1122.mcc$modernTypeOf(entry.cls());
                         if (et == null) continue;
@@ -259,8 +312,7 @@ public final class Spawns1122 {
                         int min = Math.max(1, entry.min());
                         var data = new net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData(et, entry.weight(), min, Math.max(min, entry.max()));
                         for (ResourceLocation id : modern) {
-                            out.computeIfAbsent(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, id), k -> new java.util.EnumMap<>(net.minecraft.world.entity.MobCategory.class))
-                                    .computeIfAbsent(category, k -> new ArrayList<>()).add(data);
+                            late(out, id, category).add(data);
                         }
                         count++;
                     }
@@ -269,8 +321,14 @@ public final class Spawns1122 {
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Could not read the 1.12.2 spawn lists: {}", e.toString());
         }
-        if (count > 0) LOG.info("1.12.2 mob spawns: {} entries added after the data pack was built spawn through the runtime spawn lists", count);
+        if (count > 0) LOG.info("1.12.2 mob spawns: {} entries changed after the data pack was built go through the runtime spawn lists", count);
         return out;
+    }
+
+    private static Late late(Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>, Map<net.minecraft.world.entity.MobCategory, Late>> out,
+            ResourceLocation biome, net.minecraft.world.entity.MobCategory category) {
+        return out.computeIfAbsent(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, biome),
+                k -> new java.util.EnumMap<>(net.minecraft.world.entity.MobCategory.class)).computeIfAbsent(category, k -> new Late());
     }
 
     private static JsonArray array(Set<String> values) {

@@ -20,4 +20,11 @@ public class EntityDamageSourceIndirect extends EntityDamageSource {
     public Entity getTrueSource() {
         return indirectEntity;
     }
+
+    /** Names who shot, or what hit when nobody did. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent getDeathMessage(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase victim) {
+        Entity named = indirectEntity == null ? damageSourceEntity : indirectEntity;
+        return named == null || victim == null ? super.getDeathMessage(victim) : mcc$message(victim, named, indirectEntity);
+    }
 }

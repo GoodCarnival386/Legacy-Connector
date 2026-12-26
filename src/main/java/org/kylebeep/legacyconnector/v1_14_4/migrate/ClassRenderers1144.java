@@ -38,10 +38,20 @@ public final class ClassRenderers1144 {
         return version.startsWith("1.14") || version.startsWith("1.13");
     }
 
+    /** Whether the type is of such a mod. */
+    public static boolean byClass(EntityType<?> type) {
+        return byClass(LegacyCallers.registeredBy(EntityType.getKey(type).getNamespace()));
+    }
+
+    public static void nothingDrawn(java.util.List<String> types) {
+        org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("Legacy entities without a renderer (their mod registered none, often because its client"
+                + " setup failed earlier in the log); they render nothing: {}", types);
+    }
+
     /** Some entity types have no renderer: those of a mod of 1.13.2 or 1.14.4 get one when their first entity comes, also when no mod registered any by class. */
     public static void missing(java.util.Collection<EntityType<?>> types) {
         for (EntityType<?> type : types) {
-            if (!byClass(LegacyCallers.registeredBy(EntityType.getKey(type).getNamespace()))) continue;
+            if (!byClass(type)) continue;
             listen();
             return;
         }
@@ -95,7 +105,10 @@ public final class ClassRenderers1144 {
         var now = net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().renderers.get(type);
         if (now != null && now.getClass() != net.minecraft.client.renderer.entity.NoopRenderer.class) return;
         var provider = nearestOfTheGame(entity.getClass(), c -> Renderers1144.provider(typeOf(c)));
-        if (provider == null) return;
+        if (provider == null) {
+            nothingDrawn(java.util.List.of(EntityType.getKey(type).toString()));
+            return;
+        }
         LOG.info("Entity {} has no renderer of its own; it is drawn as its superclass, as in 1.14", EntityType.getKey(type));
         LateRenderers1165.bind(type, provider);
     }

@@ -54,8 +54,7 @@ public final class RenderGlobal {
 
     /** 1.6.4 {@code RenderGlobal.setWorldAndLoadRenderers(world)}: the client world changed, so every chunk renderer is rebuilt. */
     public static void setWorldAndLoadRenderers(legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderGlobal self, legacyconnector.v1_7_10.net.minecraft.client.multiplayer.WorldClient world) {
-        net.minecraft.client.renderer.LevelRenderer renderer = net.minecraft.client.Minecraft.getInstance().levelRenderer;
-        if (renderer != null) renderer.allChanged();
+        org.kylebeep.legacyconnector.client.RendererReload.request();
     }
 
     /** 1.6.4 {@code RenderGlobal.updateClouds()}: the modern cloud layer scrolls on its own, so there is nothing to tick. */

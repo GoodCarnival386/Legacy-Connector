@@ -18,6 +18,8 @@ public class ItemTool extends Item {
     protected float attackDamage;
     protected float attackSpeed;
     protected final ToolMaterial toolMaterial;
+    /** Forge: the one class a pickaxe, axe or shovel names, whatever else is set beside it; null for other tools. */
+    private String toolClass;
 
     protected ItemTool(ToolMaterial material, Set<Block> effectiveBlocks) {
         this(0.0F, 0.0F, material, effectiveBlocks);
@@ -31,10 +33,21 @@ public class ItemTool extends Item {
         this.efficiency = material.getEfficiency();
         this.attackDamage = attackDamage + material.getAttackDamage();
         this.attackSpeed = attackSpeed;
-        String toolClass = this instanceof ItemPickaxe ? "pickaxe" : this instanceof ItemAxe ? "axe" : this instanceof ItemSpade ? "shovel" : null;
-        if (toolClass != null && material != null) setHarvestLevel(toolClass, material.getHarvestLevel());
+        this.toolClass = this instanceof ItemPickaxe ? "pickaxe" : this instanceof ItemAxe ? "axe" : this instanceof ItemSpade ? "shovel" : null;
         // 1.12 put it in this tab unless the mod chose another
         setCreativeTab(legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs.TOOLS);
+    }
+
+    @Override
+    public Set<String> getToolClasses(ItemStack stack) {
+        return toolClass != null ? com.google.common.collect.ImmutableSet.of(toolClass) : super.getToolClasses(stack);
+    }
+
+    /** Forge: the level the mod set, else the material's for the tool's own class. */
+    @Override
+    public int getHarvestLevel(ItemStack stack, String toolClass, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, IBlockState blockState) {
+        int set = super.getHarvestLevel(stack, toolClass, player, blockState);
+        return set == -1 && toolClass != null && toolClass.equals(this.toolClass) ? toolMaterial.getHarvestLevel() : set;
     }
 
     /** Forge: full efficiency on blocks one of the tool's classes is effective on, or on the tool's own effective blocks. */
@@ -89,9 +102,12 @@ public class ItemTool extends Item {
     /** Forge 1.12's rule (ForgeHooks.canHarvestBlock): a tool class that mines the block, at a harvest level at least the block's. */
     public static boolean mcc$canHarvest(Item item, ItemStack stack, IBlockState state) {
         if (item == null || state == null || state.getBlock() == null) return false;
+        int needed = mcc$requiredLevel(state);
+        // Forge asked the item for its level of the block's own class, also one the mod set beside those the item names
+        String named = state.getBlock().getHarvestTool(state);
+        if (named != null) return item.getHarvestLevel(stack, named, null, state) >= needed;
         java.util.Set<String> classes = item.getToolClasses(stack);
         if (classes == null || classes.isEmpty()) return false;
-        int needed = mcc$requiredLevel(state);
         for (String type : classes) {
             if (mcc$effective(type, state) && item.getHarvestLevel(stack, type, null, state) >= needed) return true;
         }

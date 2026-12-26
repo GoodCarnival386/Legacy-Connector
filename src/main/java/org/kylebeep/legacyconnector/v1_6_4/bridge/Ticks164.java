@@ -48,6 +48,12 @@ public final class Ticks164 {
         listenFor(side);
     }
 
+    /** A handler of a 1.2.5 client build: world ticks reach it in the form that FML's client gave them. */
+    public static void registerClient125(ITickHandler handler, Side side) {
+        DISPATCH.add(handler, side, true);
+        listenFor(side);
+    }
+
     private static void listenFor(Side side) {
         for (Side s : Side.values()) {
             if (s != side) continue;

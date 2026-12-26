@@ -6,6 +6,7 @@ import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.init.Items;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
+import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
@@ -102,5 +103,11 @@ public class BlockOre extends Block {
     @Override
     public int damageDropped(IBlockState state) {
         return mcc$named(this, "lapis_ore") ? 4 : 0;
+    }
+
+    /** The ore itself, without a subtype. */
+    @Override
+    public ItemStack getItem(World worldIn, BlockPos pos, IBlockState state) {
+        return mcc$vanilla != null ? super.getItem(worldIn, pos, state) : new ItemStack(this);
     }
 }

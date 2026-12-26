@@ -1,8 +1,12 @@
 # What a 1.12.2 mod builds in code has structure files without anyone going there, and nothing of the ground it was built on is in the world.
 mods: 1.12.2 AbyssalCraft-1.12.2-1.11.3
+prop: legacyconnector.structurePreviews=true
 failures: all
 world: minecraft:normal
 cmd /gamemode creative @s
+wait 1000
+wait 1000
+wait 1000
 wait 1000
 wait 1000
 wait 1000

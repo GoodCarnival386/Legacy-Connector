@@ -71,9 +71,10 @@ final class ClientOnlyMethodGuard {
             if (m.instructions.size() == 0) continue;
             if (linkPrefix.contains("vb1_7_3") && layerCapturedRegistration(m)) continue;
             if (alwaysTouchesClient(m, client)) {
-                if (lifecycleHandler(m)) {
+                if (lifecycleHandler(m) || callsSuperBeforeClient(node, m, client)) {
                     // an FML init handler does common work before it reaches the client (Thaumic Exploration's load registers wand rods, then
-                    // its renderers): it must run on a dedicated server up to the first client use, never be dropped whole
+                    // its renderers): it must run on a dedicated server up to the first client use, never be dropped whole. So must an override
+                    // that calls the method it overrides first (an entity's tick): dropped whole, the entity never ticked at all
                     guardBeforeClientUse(node, m, client);
                 } else {
                     guard(node, m);
@@ -100,6 +101,16 @@ final class ClientOnlyMethodGuard {
     /** A method that takes an FML lifecycle event (FMLPreInitializationEvent, FMLInitializationEvent, ...). */
     static boolean lifecycleHandler(MethodNode m) {
         return m.desc.matches("\\(L[^;]*/fml/common/event/FML(PreInitialization|Initialization|PostInitialization|LoadComplete|ServerAboutToStart|ServerStarting|ServerStarted)Event;\\)V");
+    }
+
+    /** Whether {@code m} calls the method it overrides ({@code super.tick()}) on some path before it reaches the client. */
+    static boolean callsSuperBeforeClient(ClassNode owner, MethodNode m, String[] client) {
+        if ((m.access & Opcodes.ACC_STATIC) != 0) return false;
+        for (AbstractInsnNode insn : reachedBeforeClient(m, client)) {
+            if (insn.getOpcode() == Opcodes.INVOKESPECIAL && insn instanceof MethodInsnNode mi && mi.owner.equals(owner.superName)
+                    && mi.name.equals(m.name) && mi.desc.equals(m.desc) && !touchesClient(mi, client)) return true;
+        }
+        return false;
     }
 
     /** Before each instruction that reaches a client class: the call that ends the method on a dedicated server (as for {@code Minecraft.getMinecraft()}). */
@@ -169,7 +180,21 @@ final class ClientOnlyMethodGuard {
         return false;
     }
 
+    private static final String BETA_MINECRAFT = "legacyconnector/vb1_7_3/net/minecraft/client/Minecraft";
+
+    /**
+     * A read of Beta's {@code Minecraft.player} or {@code Minecraft.world}: the shim answers both on a dedicated server too, for the callback that
+     * runs (Beta's single player was the only game a mod knew, so its mobs compare their rider with {@code mc.player} in their tick).
+     */
+    static boolean betaServerRead(AbstractInsnNode insn) {
+        if (insn instanceof FieldInsnNode fi) {
+            return fi.getOpcode() == Opcodes.GETFIELD && fi.owner.equals(BETA_MINECRAFT) && (fi.name.equals("player") || fi.name.equals("world"));
+        }
+        return insn instanceof MethodInsnNode mi && mi.owner.equals(BETA_MINECRAFT) && (mi.name.equals("mcc$get$player") || mi.name.equals("mcc$get$world"));
+    }
+
     static boolean touchesClient(AbstractInsnNode insn, String[] client) {
+        if (betaServerRead(insn)) return false;
         if (insn instanceof MethodInsnNode mi) {
             // the render id counter is plain bookkeeping the dedicated server's FML had (mods read it in common init code, Thaumic Exploration's load)
             if (mi.name.equals("getNextAvailableRenderId") && mi.owner.endsWith("fml/client/registry/RenderingRegistry")) return false;
@@ -183,8 +208,19 @@ final class ClientOnlyMethodGuard {
 
     /** True when no path from the method's start reaches a return or a throw without passing a client reference first. */
     static boolean alwaysTouchesClient(MethodNode m, String[] client) {
-        InsnList insns = m.instructions;
+        return walk(m, client, new HashSet<>());
+    }
+
+    /** The instructions that can run before the method reaches a client reference (the references included). */
+    private static Set<AbstractInsnNode> reachedBeforeClient(MethodNode m, String[] client) {
         Set<AbstractInsnNode> seen = new HashSet<>();
+        walk(m, client, seen);
+        return seen;
+    }
+
+    /** Walks every path up to its first client reference, collecting the instructions in {@code seen}; false as soon as a path ends without one. */
+    private static boolean walk(MethodNode m, String[] client, Set<AbstractInsnNode> seen) {
+        InsnList insns = m.instructions;
         ArrayDeque<AbstractInsnNode> work = new ArrayDeque<>();
         boolean anyClient = false;
         work.add(insns.getFirst());

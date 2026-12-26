@@ -53,10 +53,27 @@ class DeferredOptionTest {
     void aLastingChangeAppliesOnce() {
         write(0);
         write(0);
-        assertEquals(1, deferred.size());
         runDeferred();
         assertEquals(List.of(false), applied);
         assertEquals(0, ao.read(this::modern));
+    }
+
+    @Test
+    void aDroppedTaskDoesNotStopTheNextWrite() {
+        write(0);
+        deferred.clear(); // Minecraft.disconnect drops the waiting tasks
+        write(0);
+        runDeferred();
+        assertEquals(List.of(false), applied);
+    }
+
+    @Test
+    void aDroppedWriteDoesNotHideALaterChangeOfTheOption() {
+        option[0] = false;
+        write(1);
+        deferred.clear();
+        option[0] = true;
+        assertEquals(2, ao.read(this::modern));
     }
 
     @Test

@@ -3,11 +3,11 @@ package legacyconnector.v1_12_2.net.minecraft.util.registry;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
-/** A registry that also numbers its entries: the next free id in registration order, or the id given to {@link #register}. */
+/** A registry that also numbers its entries: the lowest free id, or the id given to {@link #register}. */
 public class RegistryNamespaced<K, V> extends RegistrySimple<K, V> {
     protected final legacyconnector.v1_12_2.net.minecraft.util.IntIdentityHashBiMap<V> underlyingIntegerMap = new legacyconnector.v1_12_2.net.minecraft.util.IntIdentityHashBiMap<>(256);
     protected final Map<V, K> inverseObjectRegistry = new IdentityHashMap<>();
-    /** No id from here on was given by {@link #register}. */
+    /** Every id below this one is in use (ids are never given back). */
     private int mcc$nextId;
 
     @Override
@@ -20,10 +20,10 @@ public class RegistryNamespaced<K, V> extends RegistrySimple<K, V> {
         return RegistryNamespacedDefaultedByKey.mcc$synthDefault(key);
     }
 
-    /** Registers the object under the key with that numeric id. */
+    /** Registers the object under the key with that numeric id; a negative one asks for the lowest free id, as in Forge's registries (ForgeRegistry.add). */
     public synchronized void register(int id, K key, V value) {
+        if (id < 0) id = mcc$freeId();
         underlyingIntegerMap.put(value, id);
-        mcc$nextId = Math.max(mcc$nextId, id + 1);
         mcc$put(key, value);
         inverseObjectRegistry.put(value, key);
     }
@@ -37,12 +37,16 @@ public class RegistryNamespaced<K, V> extends RegistrySimple<K, V> {
     @Override
     public synchronized void putObject(K key, V value) {
         if (!registryObjects.containsKey(key)) {
-            while (underlyingIntegerMap.get(mcc$nextId) != null) mcc$nextId++; // an id a mod put into the map itself
-            register(mcc$nextId, key, value);
+            register(mcc$freeId(), key, value);
             return;
         }
         mcc$put(key, value);
         inverseObjectRegistry.put(value, key);
+    }
+
+    private int mcc$freeId() {
+        while (underlyingIntegerMap.get(mcc$nextId) != null) mcc$nextId++;
+        return mcc$nextId;
     }
 
     public synchronized K getNameForObject(V value) {

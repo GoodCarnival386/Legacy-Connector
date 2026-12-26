@@ -533,7 +533,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         var pos = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
         NBTTagCompound data = tag.contains("mcc$packet") ? new NBTTagCompound(tag.getCompound("mcc$packet")) : null;
         try {
-            te.onDataPacket(legacyconnector.v1_12_2.net.minecraft.network.NetworkManager.mcc$of(net),
+            te.mcc$take(legacyconnector.v1_12_2.net.minecraft.network.NetworkManager.mcc$of(net),
                     new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity(pos, tag.getInt("mcc$type"), data));
         } catch (RuntimeException | LinkageError e) {
             // a mod's packet handler throwing must not disconnect the player

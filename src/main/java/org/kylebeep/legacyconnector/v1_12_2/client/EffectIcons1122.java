@@ -56,8 +56,8 @@ public final class EffectIcons1122 {
             @Override
             public boolean renderInventoryIcon(MobEffectInstance instance, EffectRenderingInventoryScreen<?> screen, GuiGraphics graphics, int x, int y,
                     int blitOffset) {
-                // x is the panel's left edge + 7 (the icon column); 1.12 passed the panel's corner and drew the icon at +6, +7
-                draw(instance, graphics, x - 1, y + 7, 1.0F, false, x - 7, y, blitOffset);
+                // x is where the game draws its icon: 1.12 drew it at +6, +7 of the panel's corner and gave the potion the corner
+                draw(instance, graphics, x, y + 7, 1.0F, false, x - 6, y, blitOffset);
                 return true; // the icon only: names and durations are drawn separately
             }
 

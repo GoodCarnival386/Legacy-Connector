@@ -24,6 +24,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.kylebeep.legacyconnector.compat.nei.NeiBridge;
+import org.kylebeep.legacyconnector.compat.nei.RecipeGroupName;
+import org.kylebeep.legacyconnector.compat.nei.RecipeGroups;
 import org.kylebeep.legacyconnector.compat.nei.RecipeScreen;
 import org.kylebeep.legacyconnector.core.data.CompatComponents;
 import org.slf4j.Logger;
@@ -88,7 +90,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
                     group.registered++;
                     shown.put(NeiBridge.keyName(handler), group);
                     List<ItemStack> tables = NeiBridge.tables(handler);
-                    for (NeiBridge.Recipe r : listed) {
+                    for (NeiBridge.Recipe r : pages(listed)) {
                         registry.addRecipe(new Recipe(group, r, tables));
                         recipes++;
                     }
@@ -102,7 +104,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
                 for (ItemStack catalyst : c.catalysts) {
                     if (!catalyst.isEmpty()) registry.addWorkstation(c, EmiStack.of(catalyst));
                 }
-                for (NeiBridge.Recipe r : listed) {
+                for (NeiBridge.Recipe r : pages(listed)) {
                     registry.addRecipe(new Recipe(c, r));
                     recipes++;
                 }
@@ -139,6 +141,14 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         }
     }
 
+    /** The pages of a handler's recipes ({@link RecipeGroups}); a recipe EMI is going to leave out does not join one. */
+    private static List<NeiBridge.Recipe> pages(List<NeiBridge.Recipe> recipes) {
+        List<NeiBridge.Recipe> pages = RecipeGroups.pages(recipes, EmiSteps::disabled);
+        if (pages.size() < recipes.size()) LOG.info("NEI handler {}: {} recipes on {} pages (recipes that differ by one item share one)",
+                recipes.get(0).handler().getClass().getName(), recipes.size(), pages.size());
+        return pages;
+    }
+
     private static boolean sameLegacyStack(ItemStack a, ItemStack b) {
         return !a.isEmpty() && a.getItem() == b.getItem()
                 && java.util.Objects.equals(a.get(CompatComponents.legacyMeta()), b.get(CompatComponents.legacyMeta()));
@@ -160,27 +170,25 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
         for (Category c : handlers) {
             long start = System.nanoTime();
             Set<String> seen = new HashSet<>();
-            int found = 0;
+            List<NeiBridge.Recipe> found = new ArrayList<>();
             boolean cut = false;
             for (boolean usage : new boolean[] {false, true}) {
-                if (usage && found > 0) break; // the crafting side already gave this handler's recipes
+                if (usage && !found.isEmpty()) break; // the crafting side already gave this handler's recipes
                 for (ItemStack stack : items) {
                     if (System.nanoTime() - start > LOOKUP_BUDGET_NANOS) {
                         cut = true;
                         break;
                     }
                     for (NeiBridge.Recipe r : NeiBridge.lookup(c.handler, stack, usage)) {
-                        if (seen.add(key(r))) {
-                            add.accept(new Recipe(c, r));
-                            found++;
-                        }
+                        if (seen.add(key(r))) found.add(r);
                     }
                 }
                 if (cut) break;
             }
-            if (cut) LOG.warn("NEI handler {} answered item lookups too slowly; EMI shows the {} recipes found in {} s", c.handler.getClass().getName(), found,
+            for (NeiBridge.Recipe r : pages(found)) add.accept(new Recipe(c, r));
+            if (cut) LOG.warn("NEI handler {} answered item lookups too slowly; EMI shows the {} recipes found in {} s", c.handler.getClass().getName(), found.size(),
                     LOOKUP_BUDGET_NANOS / 1_000_000_000L);
-            else LOG.debug("NEI handler {}: {} recipes from item lookups", c.handler.getClass().getName(), found);
+            else LOG.debug("NEI handler {}: {} recipes from item lookups", c.handler.getClass().getName(), found.size());
         }
     }
 
@@ -327,7 +335,11 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             this.recipe = recipe;
             this.tables = tables == null ? List.of() : tables;
             for (NeiBridge.Slot s : recipe.inputs()) inputs.add(ingredient(s));
-            for (NeiBridge.Slot s : recipe.outputs()) outputs.addAll(ingredient(s).getEmiStacks());
+            for (NeiBridge.Slot s : recipe.outputs()) {
+                // a group's results each with their own data (as an ingredient EMI may take them for a tag of plain items)
+                if (recipe.variants() != null && recipe.variants().output() >= 0) for (ItemStack st : s.stacks()) outputs.add(EmiStack.of(st));
+                else outputs.addAll(ingredient(s).getEmiStacks());
+            }
             // what a machine merely needs or shows (fuel, a catalyst): shown, and found under its "uses" as the JEI half does
             for (NeiBridge.Slot s : recipe.others()) catalysts.add(ingredient(s));
         }
@@ -367,9 +379,10 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             return category.height;
         }
 
+        /** Not for a page of several results: EMI would count the results of the others as left over from each craft. */
         @Override
         public boolean supportsRecipeTree() {
-            return !inputs.isEmpty() && !outputs.isEmpty();
+            return (recipe.variants() == null || recipe.variants().output() < 0) && !inputs.isEmpty() && !outputs.isEmpty();
         }
 
         /**
@@ -378,10 +391,22 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
          */
         @Override
         public void addWidgets(WidgetHolder widgets) {
+            RecipeGroups.Variants v = recipe.variants();
+            // the page of one recipe, or of the one of the group that is shown now: the one the screen was opened for, else each in turn
+            int asked = v == null ? -1 : EmiSteps.askedFor(v);
+            java.util.function.IntSupplier step = v == null ? () -> 0 : asked >= 0 ? () -> asked : () -> EmiSteps.now(v.members().size());
+            java.util.function.Supplier<NeiBridge.Recipe> now = v == null ? () -> recipe : () -> v.members().get(step.getAsInt());
             TemplateRecipeHandler h = recipe.handler();
-            widgets.addDrawable(0, 0, WIDTH, category.height, (graphics, mouseX, mouseY, delta) -> draw(h, graphics));
-            for (NeiBridge.Slot s : recipe.inputs()) slot(widgets, s, false);
-            for (NeiBridge.Slot s : recipe.outputs()) slot(widgets, s, true);
+            widgets.addDrawable(0, 0, WIDTH, category.height, (graphics, mouseX, mouseY, delta) -> draw(now.get(), graphics));
+            RecipeGroupName name = v == null ? null : RecipeGroupName.of(v);
+            for (int i = 0; i < recipe.inputs().size(); i++) {
+                if (v != null && v.inputs().contains(i)) groupSlot(widgets, recipe.inputs().get(i), step, name);
+                else slot(widgets, recipe.inputs().get(i), false);
+            }
+            for (int i = 0; i < recipe.outputs().size(); i++) {
+                if (v != null && i == v.output()) groupSlot(widgets, recipe.outputs().get(i), step, name).recipeContext(this);
+                else slot(widgets, recipe.outputs().get(i), true);
+            }
             for (NeiBridge.Slot s : recipe.others()) slot(widgets, s, false).catalyst(true);
             if (!tables.isEmpty() && !recipe.outputs().isEmpty()) {
                 // the table(s) this recipe is made at, under its result (cycling when several tables share the list)
@@ -390,7 +415,7 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
                 NeiBridge.Slot out = recipe.outputs().get(0);
                 widgets.addSlot(stations.size() == 1 ? stations.get(0) : EmiIngredient.of(stations), out.x() - 1, tableRowY(recipe) - 1).catalyst(true);
             }
-            if (h != null) widgets.addTooltip((mouseX, mouseY) -> tooltip(h, mouseX, mouseY), 0, 0, WIDTH, category.height);
+            if (h != null) widgets.addTooltip((mouseX, mouseY) -> tooltip(now.get(), mouseX, mouseY), 0, 0, WIDTH, category.height);
         }
 
         private SlotWidget slot(WidgetHolder widgets, NeiBridge.Slot s, boolean output) {
@@ -398,7 +423,14 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             return output ? slot.recipeContext(this) : slot;
         }
 
-        private void draw(TemplateRecipeHandler h, net.minecraft.client.gui.GuiGraphics graphics) {
+        private SlotWidget groupSlot(WidgetHolder widgets, NeiBridge.Slot s, java.util.function.IntSupplier step, RecipeGroupName name) {
+            List<EmiStack> stacks = new ArrayList<>(s.stacks().size());
+            for (ItemStack st : s.stacks()) stacks.add(EmiStack.of(st));
+            return widgets.add(new GroupSlot(ingredient(s), stacks, step, name, s.x() - 1, s.y() - NeiBridge.pageShift(recipe) - 1)).drawBack(false);
+        }
+
+        private static void draw(NeiBridge.Recipe recipe, net.minecraft.client.gui.GuiGraphics graphics) {
+            TemplateRecipeHandler h = recipe.handler();
             if (h == null) return;
             h.cycleticks = (int) (net.minecraft.Util.getMillis() / 50L);
             graphics.pose().pushPose();
@@ -417,7 +449,8 @@ public final class LegacyConnectorEmiPlugin implements EmiPlugin {
             }
         }
 
-        private List<ClientTooltipComponent> tooltip(TemplateRecipeHandler h, int mouseX, int mouseY) {
+        private static List<ClientTooltipComponent> tooltip(NeiBridge.Recipe recipe, int mouseX, int mouseY) {
+            TemplateRecipeHandler h = recipe.handler();
             try {
                 int my = mouseY + NeiBridge.pageShift(recipe);
                 List<String> tips = new RecipeScreen(h, recipe.index(), mouseX, my).getTooltip(h, recipe.index());

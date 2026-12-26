@@ -142,6 +142,10 @@ public class API {
         legacyconnector.v1_7_10.codechicken.nei.recipe.RecipeInfo.registerOverlayHandler(gui, handler, identifier);
     }
 
+    public static void registerBookmarkContainerHandler(Class<? extends GuiContainer> gui, IBookmarkContainerHandler handler) {
+        legacyconnector.v1_7_10.codechicken.nei.BookmarkContainerInfo.registerBookmarkContainerHandler(gui, handler);
+    }
+
     public static void registerNEIGuiHandler(INEIGuiHandler handler) {
         GuiInfo.guiHandlers.add(handler);
         NeiBridge.registerGuiHandler(handler);

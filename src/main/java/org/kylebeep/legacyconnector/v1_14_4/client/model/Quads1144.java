@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import org.joml.Vector3f;
+import org.kylebeep.legacyconnector.core.client.FaceCorners;
 import org.kylebeep.legacyconnector.v1_14_4.migrate.Buffer1144;
 import org.kylebeep.legacyconnector.v1_16_5.client.pipeline.LightUtil1165;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.CompatBufferBuilder;
@@ -30,7 +31,8 @@ public final class Quads1144 {
     /** {@code new BakedQuad(data, tint, side, sprite, diffuse, format)}. */
     public static BakedQuad create(int[] data, int tint, Direction side, TextureAtlasSprite sprite, boolean diffuse, VertexFormat format) {
         int[] packed = toBlock(data, format);
-        return new BakedQuad(packed, tint, side != null ? side : facing(packed), sprite, diffuse);
+        Direction face = side != null ? side : facing(packed);
+        return new BakedQuad(FaceCorners.inModernOrder(packed, face), tint, face, sprite, diffuse);
     }
 
     /** {@code quad.getFormat()}. */
@@ -92,6 +94,12 @@ public final class Quads1144 {
         if (!format.hasColor()) for (int v = 0; v < 4; v++) out[v * INTS + 3] = -1;
         fillNormals(out);
         return out;
+    }
+
+    /** {@link #pack} for a baked quad: Forge's light pipeline (on by default up to 1.14.4) shaded a corner by its place, not by its turn. */
+    static int[] packTurned(Direction side, float[][][] data, VertexFormat format) {
+        int[] packed = pack(data, format);
+        return FaceCorners.inModernOrder(packed, side != null ? side : facing(packed));
     }
 
     static Direction side(Direction side, float[][][] data, VertexFormat format) {

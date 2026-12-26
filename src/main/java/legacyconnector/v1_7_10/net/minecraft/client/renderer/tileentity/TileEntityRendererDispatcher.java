@@ -17,7 +17,8 @@ public class TileEntityRendererDispatcher {
     public static double staticPlayerX;
     public static double staticPlayerY;
     public static double staticPlayerZ;
-    public Map mapSpecialRenderers = new HashMap();
+    /** The chunk mesh threads look renderers up too, which adds a found parent's; null keys and values stay allowed, as in 1.7.10's HashMap. */
+    public Map mapSpecialRenderers = java.util.Collections.synchronizedMap(new HashMap());
     public TextureManager renderEngine = TextureManager.INSTANCE;
     public World worldObj;
     public EntityLivingBase field_147551_g;
@@ -28,10 +29,23 @@ public class TileEntityRendererDispatcher {
     public double field_147558_l;
 
     public TileEntityRendererDispatcher() {
-        // vanilla's own renderers legacy code asks for by class; the game draws its tile entities itself and does not look here
-        TileEntityRendererPiston piston = new TileEntityRendererPiston();
-        piston.func_147497_a(this);
-        mapSpecialRenderers.put(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston.class, piston);
+        // the nine 1.7.10 made here. The game draws its own tile entities and does not look here; a mod's tile entity that extends one of these is drawn by
+        // its parent's renderer (getSpecialRendererByClass) until the mod binds one for it, and legacy code asks for them by class
+        mcc$own(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySign.class, new TileEntitySignRenderer());
+        mcc$own(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityMobSpawner.class, new TileEntityMobSpawnerRenderer());
+        mcc$own(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston.class, new TileEntityRendererPiston());
+        mcc$own(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.class, new TileEntityChestRenderer());
+        mcc$own(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityEnderChest.class, new TileEntityEnderChestRenderer());
+        mcc$own(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityEnchantmentTable.class,
+                new legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderEnchantmentTable());
+        mcc$own(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityEndPortal.class, new RenderEndPortal());
+        mcc$own(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityBeacon.class, new TileEntityBeaconRenderer());
+        mcc$own(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntitySkull.class, new TileEntitySkullRenderer());
+    }
+
+    private void mcc$own(Class<? extends TileEntity> type, TileEntitySpecialRenderer renderer) {
+        renderer.func_147497_a(this);
+        mapSpecialRenderers.put(type, renderer);
     }
 
     public TileEntitySpecialRenderer getSpecialRendererByClass(Class cls) {

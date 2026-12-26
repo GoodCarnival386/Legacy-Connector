@@ -108,7 +108,7 @@ class LegacySplitSheetsTest {
         Map<String, Supplier<byte[]>> out = new HashMap<>(Map.of(bars, own));
         LegacySplitSheets.contribute(out);
         assertSame(own, out.get(bars));
-        assertEquals(LegacySplitSheets.sheets().size() + LegacySplitSheets.MOVED.size() + 1 + 7, out.size());
+        assertEquals(LegacySplitSheets.sheets().size() + LegacySplitSheets.MOVED.size() + 1 + 7 + LegacyHorseSheets.NAMES.size(), out.size());
     }
 
     @Test

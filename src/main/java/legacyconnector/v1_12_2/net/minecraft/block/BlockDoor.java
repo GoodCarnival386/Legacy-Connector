@@ -145,7 +145,8 @@ public class BlockDoor extends Block {
 
     @Override
     public Item getItemDropped(IBlockState state, Random rand, int fortune) {
-        return state.getValue(HALF) == EnumDoorHalf.UPPER ? legacyconnector.v1_12_2.net.minecraft.init.Items.AIR : super.getItemDropped(state, rand, fortune);
+        return state.getValue(HALF) == EnumDoorHalf.UPPER ? legacyconnector.v1_12_2.net.minecraft.init.Items.AIR
+                : mcc$vanilla != null ? super.getItemDropped(state, rand, fortune) : legacyconnector.v1_12_2.net.minecraft.init.Items.OAK_DOOR;
     }
 
     @Override
@@ -299,5 +300,18 @@ public class BlockDoor extends Block {
     @Override
     public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
         return legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.CUTOUT;
+    }
+
+    /** A door is named by its item: {@code item.<name>.name}. */
+    @Override
+    public String getLocalizedName() {
+        return legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal((getTranslationKey() + ".name").replaceAll("tile", "item"));
+    }
+
+    /** A door that names no item of its own is an oak door, here and as a drop. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.item.ItemStack getItem(World worldIn, BlockPos pos, IBlockState state) {
+        return mcc$vanilla != null ? super.getItem(worldIn, pos, state)
+                : new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.OAK_DOOR);
     }
 }

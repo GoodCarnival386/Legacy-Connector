@@ -722,6 +722,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction callback) {
+        if (org.kylebeep.legacyconnector.core.host.PartRiding.place(this, passenger)) return;
         // always by the old rule: three quarters up the mount, where the modern seat is on its top; the old field knows the first rider only
         if (living() != null && passenger == getFirstPassenger()) legacy.updateRiderPosition();
         else super.positionRider(passenger, callback);
@@ -887,7 +888,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     protected void tickDeath() {
         EntityLivingBase l = living();
-        if (l != null && LegacyHosts.overrides(legacy.getClass(), "onDeathUpdate")) l.mcc$onDeathUpdate();
+        if (l != null && (LegacyHosts.overrides(legacy.getClass(), "onDeathUpdate") || legacy.mcc$answers("onDeathUpdate"))) l.mcc$onDeathUpdate();
         else super.tickDeath();
     }
 
@@ -1036,6 +1037,15 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         EntityLivingBase l = living();
         if (l != null && LegacyHosts.overrides(l.getClass(), "func_110146_f", float.class, float.class)) return l.mcc$turnBody(yaw, movement);
         return super.tickHeadTurn(yaw, movement);
+    }
+
+    /** 1.7.10 {@code func_146067_o(damage)}: more than 4 is the big fall. A mod's null is silence. */
+    @Override
+    public Fallsounds getFallSounds() {
+        EntityLivingBase l = living();
+        if (l == null) return super.getFallSounds();
+        SoundEvent small = SoundBridge.soundOrSilence(l.mcc$fallSound(4)), big = SoundBridge.soundOrSilence(l.mcc$fallSound(5));
+        return new Fallsounds(small == null ? net.minecraft.sounds.SoundEvents.EMPTY : small, big == null ? net.minecraft.sounds.SoundEvents.EMPTY : big);
     }
 
     @Override
@@ -1229,8 +1239,20 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     protected EntityDimensions getDefaultDimensions(Pose pose) {
         // without a size of its own a mob keeps the one its type was made with, and still has its own eyes
         var size = width > 0 ? EntityDimensions.scalable(width, height) : super.getDefaultDimensions(pose);
-        return size.withEyeHeight(eyes = legacy == null ? size.height() * 0.85F : legacy.getEyeHeight());
+        if (legacy == null || askingEyes) return size.withEyeHeight(legacy == null ? eyes = size.height() * 0.85F : size.height() * 0.85F);
+        askingEyes = true;
+        try {
+            return size.withEyeHeight(eyes = legacy.getEyeHeight());
+        } finally {
+            askingEyes = false;
+        }
     }
+
+    /**
+     * The mob is being asked for its eyes. The old rule takes them from the height, and a mod that works out {@code getBbHeight} from the dimensions comes back
+     * here for that: the size alone answers it. (No start value: the game asks for the dimensions before this class is constructed.)
+     */
+    private boolean askingEyes;
 
     /** The eye height the dimensions were last made with. */
     private float eyes;

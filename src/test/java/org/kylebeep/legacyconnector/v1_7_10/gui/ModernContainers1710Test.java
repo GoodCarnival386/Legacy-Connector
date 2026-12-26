@@ -49,6 +49,16 @@ class ModernContainers1710Test {
         return view;
     }
 
+    /** ContainerPlayer of 1.7.10: result, 2x2 grid, armour, then the player's 36. A sorting mod counts those back from the end. */
+    @Test
+    void thePlayersContainerEndsWithTheHotbar() {
+        var player = new Inventory(null);
+        player.setItem(9, new ItemStack(Items.STICK, 3));
+        var view = view(legacyconnector.v1_7_10.net.minecraft.inventory.ContainerPlayer.class, new net.minecraft.world.inventory.InventoryMenu(player, true, null), 45);
+        assertEquals(3, view.getSlot(view.inventorySlots.size() - 36).getStack().mcc$count());
+        assertEquals(8, view.getSlot(44).getSlotIndex());
+    }
+
     @Test
     void chestSharesItsStacks() {
         SimpleContainer chest = new SimpleContainer(27);

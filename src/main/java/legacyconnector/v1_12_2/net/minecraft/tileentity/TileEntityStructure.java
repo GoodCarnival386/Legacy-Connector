@@ -208,25 +208,110 @@ public class TileEntityStructure extends TileEntity {
         return save(true);
     }
 
-    /** Saves the blocks in the corner's box; a mod's own tile that does not override this saves nothing. */
+    /** The level's templates and server while the tile is in a loaded level of the server, else null. */
+    private legacyconnector.v1_12_2.net.minecraft.world.WorldServer mcc$server() {
+        return world instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer server && !world.isRemote ? server : null;
+    }
+
+    /** Saves the blocks in the corner's box. */
     public boolean save(boolean writeToDisk) {
-        return mcc$structure != null && getMode() == Mode.SAVE && mcc$structure.saveStructure(writeToDisk);
+        if (mcc$structure != null) return getMode() == Mode.SAVE && mcc$structure.saveStructure(writeToDisk);
+        var server = mcc$server();
+        if (mode != Mode.SAVE || server == null || name.isEmpty()) return false;
+        var templates = server.getStructureTemplateManager();
+        var id = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name);
+        legacyconnector.v1_12_2.net.minecraft.world.gen.structure.template.Template template = templates.getTemplate(world.getMinecraftServer(), id);
+        template.takeBlocksFromWorld(world, getPos().add(position), size, !ignoreEntities, legacyconnector.v1_12_2.net.minecraft.init.Blocks.STRUCTURE_VOID);
+        template.setAuthor(author);
+        return !writeToDisk || templates.writeTemplate(world.getMinecraftServer(), id);
     }
 
     public boolean load() {
         return load(true);
     }
 
-    /** Places the named structure; a mod's own tile that does not override this places nothing. */
+    /** Places the named structure. */
     public boolean load(boolean requireLoadedSize) {
-        if (mcc$structure == null || getMode() != Mode.LOAD || !(mcc$structure.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) return false;
+        if (mcc$structure == null) return mcc$load(requireLoadedSize);
+        if (getMode() != Mode.LOAD || !(mcc$structure.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) return false;
         if (requireLoadedSize) return mcc$structure.placeStructureIfSameSize(level);
         mcc$structure.placeStructure(level);
         return true;
     }
 
+    /** The tile first takes the structure's size, and places it when it had that size before (or need not). */
+    private boolean mcc$load(boolean requireLoadedSize) {
+        var server = mcc$server();
+        if (mode != Mode.LOAD || server == null || name.isEmpty()) return false;
+        legacyconnector.v1_12_2.net.minecraft.world.gen.structure.template.Template template = server.getStructureTemplateManager().get(world.getMinecraftServer(), new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name));
+        if (template == null) return false;
+        if (template.getAuthor() != null && !template.getAuthor().isEmpty()) author = template.getAuthor();
+        boolean same = size.equals(template.getSize());
+        if (!same) {
+            size = template.getSize();
+            mcc$changed();
+        }
+        if (requireLoadedSize && !same) return false;
+        var settings = new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.template.PlacementSettings().setMirror(getMirror()).setRotation(getRotation()).setIgnoreEntities(ignoreEntities)
+                .setChunk(null).setReplacedBlock(null).setIgnoreStructureBlock(false);
+        if (integrity < 1.0F) settings.setIntegrity(net.minecraft.util.Mth.clamp(integrity, 0.0F, 1.0F)).setSeed(seed);
+        template.addBlocksToWorldChunk(world, getPos().add(position), settings);
+        return true;
+    }
+
+    private void mcc$changed() {
+        markDirty();
+        var state = world.getBlockState(getPos());
+        world.notifyBlockUpdate(getPos(), state, state, 3);
+    }
+
     public void unloadStructure() {
         if (mcc$structure != null) mcc$structure.unloadStructure();
+        else if (mcc$server() != null) mcc$server().getStructureTemplateManager().remove(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name));
+    }
+
+    /** Whether there is a structure of that name to place. */
+    public boolean isStructureLoadable() {
+        if (mcc$structure != null) return mcc$structure.isStructureLoadable();
+        var server = mcc$server();
+        return mode == Mode.LOAD && server != null && server.getStructureTemplateManager().get(world.getMinecraftServer(), new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(name)) != null;
+    }
+
+    /** Save, load, corner, data and round again. */
+    public void nextMode() {
+        switch (getMode()) {
+            case SAVE -> setMode(Mode.LOAD);
+            case LOAD -> setMode(Mode.CORNER);
+            case CORNER -> setMode(Mode.DATA);
+            case DATA -> setMode(Mode.SAVE);
+        }
+    }
+
+    /** Takes the box between the corner blocks of the same name, up to 80 blocks away (one corner: between it and this block). */
+    public boolean detectSize() {
+        if (mcc$structure != null) return mcc$structure.detectSize();
+        if (mode != Mode.SAVE) return false;
+        BlockPos at = getPos();
+        java.util.List<BlockPos> corners = new java.util.ArrayList<>();
+        for (var pos : BlockPos.getAllInBoxMutable(new BlockPos(at.getX() - 80, 0, at.getZ() - 80), new BlockPos(at.getX() + 80, 255, at.getZ() + 80))) {
+            if (world.getBlockState(pos).getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.STRUCTURE_BLOCK && world.getTileEntity(pos) instanceof TileEntityStructure other
+                    && other.getMode() == Mode.CORNER && name.equals(other.getName())) corners.add(other.getPos());
+        }
+        if (corners.isEmpty()) return false;
+        BlockPos first = corners.size() > 1 ? corners.get(0) : at;
+        var box = new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureBoundingBox(first, first);
+        for (BlockPos corner : corners) box.expandTo(new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureBoundingBox(corner, corner));
+        if (box.maxX - box.minX <= 1 || box.maxY - box.minY <= 1 || box.maxZ - box.minZ <= 1) return false;
+        position = new BlockPos(box.minX - at.getX() + 1, box.minY - at.getY() + 1, box.minZ - at.getZ() + 1);
+        size = new BlockPos(box.maxX - box.minX - 1, box.maxY - box.minY - 1, box.maxZ - box.minZ - 1);
+        mcc$changed();
+        return true;
+    }
+
+    public void writeCoordinates(io.netty.buffer.ByteBuf buf) {
+        buf.writeInt(getPos().getX());
+        buf.writeInt(getPos().getY());
+        buf.writeInt(getPos().getZ());
     }
 
     @Override
@@ -316,5 +401,15 @@ public class TileEntityStructure extends TileEntity {
         public static Mode getById(int id) {
             return id >= 0 && id < values().length ? values()[id] : values()[0];
         }
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity getUpdatePacket() {
+        return new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity(pos, 7, getUpdateTag());
+    }
+
+    @Override
+    public boolean mcc$loadsPacket(int type) {
+        return type == 7;
     }
 }

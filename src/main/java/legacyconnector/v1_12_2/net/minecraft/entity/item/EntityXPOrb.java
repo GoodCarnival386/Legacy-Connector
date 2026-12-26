@@ -29,7 +29,7 @@ public class EntityXPOrb extends Entity {
 
     public EntityXPOrb(World world, double x, double y, double z, int expValue) {
         super(world);
-        setSize(0.5F, 0.5F);
+        mcc$kindSize(0.5F, 0.5F);
         setPosition(x, y, z);
         mcc$set$rotationYaw(this, (float) (Math.random() * 360.0D));
         mcc$local(expValue);
@@ -38,7 +38,7 @@ public class EntityXPOrb extends Entity {
 
     public EntityXPOrb(World world) {
         super(world);
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
     }
 
     public EntityXPOrb(ExperienceOrb modern) {

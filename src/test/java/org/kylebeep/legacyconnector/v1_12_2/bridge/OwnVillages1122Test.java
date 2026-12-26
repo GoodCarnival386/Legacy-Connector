@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,6 +53,38 @@ class OwnVillages1122Test {
         } finally {
             MapGenStructures1122.forgetForTest(first);
             MapGenStructures1122.forgetForTest(second);
+        }
+    }
+
+    @Test
+    void stoppingTheServerReleasesTheWorldButKeepsTheRegisteredGenerator() throws Exception {
+        MapGenStructure generator = new OwnVillages1122();
+        var world = new legacyconnector.v1_12_2.net.minecraft.world.World((net.minecraft.world.level.LevelAccessor) null) {
+            @Override public long getSeed() { return 123L; }
+        };
+        var worldField = legacyconnector.v1_12_2.net.minecraft.world.gen.MapGenBase.class.getDeclaredField("world");
+        var dataField = MapGenStructure.class.getDeclaredField("structureData");
+        var startsField = MapGenStructure.class.getDeclaredField("structureMap");
+        worldField.setAccessible(true);
+        dataField.setAccessible(true);
+        startsField.setAccessible(true);
+        int before = MapGenStructures1122.sources().size();
+        try {
+            MapGenStructures1122.trackForTest(generator);
+            var source = List.copyOf(MapGenStructures1122.sources()).get(before);
+            generator.mcc$startAt(world, 0, 0);
+            assertSame(world, worldField.get(generator));
+            dataField.set(generator, new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenStructureData("test"));
+            @SuppressWarnings("unchecked")
+            var starts = (it.unimi.dsi.fastutil.longs.Long2ObjectMap<legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureStart>) startsField.get(generator);
+            starts.put(0L, new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureStart());
+            org.kylebeep.legacyconnector.core.WorldStateReset.serverStopped();
+            assertNull(worldField.get(generator));
+            assertNull(dataField.get(generator));
+            assertTrue(starts.isEmpty());
+            assertSame(source, List.copyOf(MapGenStructures1122.sources()).get(before));
+        } finally {
+            MapGenStructures1122.forgetForTest(generator);
         }
     }
 

@@ -1,8 +1,15 @@
 # A structure that stands only in the mod's own dimension has its structure file without anyone going there, and nothing of the ground it was built on is in the world.
 mods: 1.7.10 shadowworld-1.3.3
+prop: legacyconnector.structurePreviews=true
 failures: all
 world: minecraft:normal
 cmd /gamemode creative @s
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
+wait 1000
 wait 1000
 wait 1000
 wait 1000

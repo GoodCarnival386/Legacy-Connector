@@ -3263,3 +3263,7 @@ net/minecraft/world/level/block/state/BlockState	onDestroyedByPlayer	(Lnet/minec
 net/minecraft/world/level/block/entity/BeaconBlockEntity	$put$BEACON_EFFECTS	([[Lnet/minecraft/world/effect/MobEffect;)V	Round17Compat	setBeaconEffects	-
 # a mixin into ItemStack that implements Forge's IForgeItemStack asks itself for an enchantment's level
 net/neoforged/neoforge/common/extensions/IItemStackExtension	getEnchantmentLevel	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I	HolderCompat	extensionEnchantmentLevel	(Ljava/lang/Object;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I
+net/minecraft/world/level/storage/loot/LootTable	getPool	(Ljava/lang/String;)Lnet/minecraft/world/level/storage/loot/LootPool;	LootPools1201	getPool	-
+net/minecraft/world/level/storage/loot/LootTable	removePool	(Ljava/lang/String;)Lnet/minecraft/world/level/storage/loot/LootPool;	LootPools1201	removePool	-
+# a class that extends CreativeModeTab (a tab with its own drawing or sub tabs): the old constructor becomes the builder one
+net/minecraft/world/item/CreativeModeTab	<init>	(Lnet/minecraft/world/item/CreativeModeTab$Row;ILnet/minecraft/world/item/CreativeModeTab$Type;Lnet/minecraft/network/chat/Component;Ljava/util/function/Supplier;Lnet/minecraft/world/item/CreativeModeTab$DisplayItemsGenerator;)V	=args	MiscCompat.tabBuilder@0+1+2+3+4+5	(Lnet/minecraft/world/item/CreativeModeTab$Builder;)V

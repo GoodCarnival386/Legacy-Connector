@@ -40,4 +40,18 @@ public class ItemDoor extends Item {
         world.notifyBlocksOfNeighborChange(x, y, z, door);
         world.notifyBlocksOfNeighborChange(x, y + 1, z, door);
     }
+
+    /** Sets the game's wooden or iron door on top of a block; a mod's door item with its own door overrides this. */
+    @Override
+    public boolean onItemUse(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
+        if (mcc$vanilla != null) return super.onItemUse(stack, player, world, x, y, z, side, hitX, hitY, hitZ);
+        if (side != 1) return false;
+        y++;
+        Block door = doorMaterial == Material.wood ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.wooden_door : legacyconnector.v1_7_10.net.minecraft.init.Blocks.iron_door;
+        if (!player.canPlayerEdit(x, y, z, side, stack) || !player.canPlayerEdit(x, y + 1, z, side, stack) || !door.canPlaceBlockAt(world, x, y, z)) return false;
+        int facing = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double((double) ((legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$rotationYaw(player) + 180.0F) * 4.0F / 360.0F) - 0.5D) & 3;
+        placeDoorBlock(world, x, y, z, facing, door);
+        stack.mcc$setCount(stack.mcc$count() - 1);
+        return true;
+    }
 }

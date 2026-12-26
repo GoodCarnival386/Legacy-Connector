@@ -55,4 +55,38 @@ public class VillageDoorInfo {
     public void setLastActivityTimestamp(int timestamp) {
         this.lastActivityTimestamp = timestamp;
     }
+
+    private int doorOpeningRestrictionCounter;
+    private boolean isDetachedFromVillageFlag;
+
+    /** The height of the door stands where its z belongs: 1.12.2's own arithmetic, which mods' villagers were made with. */
+    public boolean isInsideSide(BlockPos pos) {
+        int x = pos.getX() - doorBlockPos.getX();
+        int z = pos.getZ() - doorBlockPos.getY();
+        return x * insideDirection.getXOffset() + z * insideDirection.getZOffset() >= 0;
+    }
+
+    public void resetDoorOpeningRestrictionCounter() {
+        doorOpeningRestrictionCounter = 0;
+    }
+
+    public void incrementDoorOpeningRestrictionCounter() {
+        ++doorOpeningRestrictionCounter;
+    }
+
+    public int getDoorOpeningRestrictionCounter() {
+        return doorOpeningRestrictionCounter;
+    }
+
+    public boolean getIsDetachedFromVillageFlag() {
+        return isDetachedFromVillageFlag;
+    }
+
+    public void setIsDetachedFromVillageFlag(boolean detached) {
+        isDetachedFromVillageFlag = detached;
+    }
+
+    public legacyconnector.v1_12_2.net.minecraft.util.EnumFacing getInsideDirection() {
+        return insideDirection;
+    }
 }

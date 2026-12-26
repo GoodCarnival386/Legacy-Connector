@@ -22,6 +22,7 @@ Reports two kinds of problems:
   unproven also a name-only 'virtual' or 'special' row of call-redirects.tsv (no "=owner") without its line in tools/dev/forward-rule-owners.tsv: such a row
            holds for every class of the game with a method of that name and descriptor. Name the class ("=net/minecraft/item/ItemStack", one row per
            class javac may write as the owner), or run tools/dev/forward_rule_owners.py, which lists the classes. Never baselined.
+  receiver a 'virtual' or 'special' row of call-redirects.tsv whose helper does not take the receiver as Object: every call of it is a NoSuchMethodError.
 Also listed, never a failure: rows that rename a method a mod can override without a bridge that carries the override over, when they are not in the
 reviewed list of tools/compat/renamed_overrides.py (see there).
 Existing problems are frozen in tools/dev/forward-tables-baseline.txt: the check fails only on a problem that is not listed there, and
@@ -252,6 +253,11 @@ def scan():
             check_helper(f"{version}/forge-call-rewrites.tsv", line, FORGE_API + cls, helper)
     proof = read_proof()
     for table in sorted(FWD.glob("*/call-redirects.tsv")):
+        for line, f in rows(table):   # ForwardRedirects hands the receiver on as Object, whatever class the row names
+            text = source(f[4]) if len(f) >= 6 and f[0] in ("virtual", "special") else None
+            if text is not None and re.search(r"static [^;={]*\b" + re.escape(f[5]) + r"\s*\(", text) \
+                    and not re.search(r"static [^;={]*\b" + re.escape(f[5]) + r"\s*\(\s*(?:java\.lang\.)?Object\b", text):
+                report(f"receiver\t{table.parent.name}/call-redirects.tsv\t{f[4]}.{f[5]}", f"{table.parent.name}/call-redirects.tsv:{line}; its first parameter must be Object")
         lines = rows(table)
         for (name, desc), why in unproven([f for _, f in lines], proof).items():
             where = next(f"{table.parent.name}/call-redirects.tsv:{line}" for line, f in lines if f[2] == name and f[0] != "static")

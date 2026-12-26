@@ -71,6 +71,10 @@ public final class BiomeBridge1122 {
         map("PLAINS", "dripstone_caves", "lush_caves", "deep_dark");
     }
 
+    static void forget(java.util.Set<ResourceLocation> ids) {
+        CACHE.keySet().removeAll(ids);
+    }
+
     /** The legacy biome at a modern biome (plains when there is none). */
     public static Biome legacy(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> holder) {
         ResourceLocation key = holder == null ? null : holder.unwrapKey().map(net.minecraft.resources.ResourceKey::location).orElse(null);

@@ -92,6 +92,7 @@ public final class Renderers1165 {
             Map<EntityType<?>, EntityRenderer<?>> copy = new HashMap<>(now);
             copy.put(type, renderer);
             RENDERERS.set(dispatcher, copy);
+            org.kylebeep.legacyconnector.client.LiveRenderers.changed(type);
         } catch (ReflectiveOperationException | RuntimeException e) {
             // the provider is registered; the renderer shows after the next resource reload
         }

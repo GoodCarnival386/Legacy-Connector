@@ -43,6 +43,31 @@ class TickDispatchTest {
         }
     }
 
+    /** FML 2's client gave a world tick as (render time, game, world), its server as (world): IC2 1.103 reads the third value in its client build. */
+    @Test
+    void aClientBuildOf125FindsTheWorldInTheThirdPlace() {
+        List<Object> seen = new ArrayList<>();
+        class Reader extends Recorder {
+            final int place;
+
+            Reader(int place) {
+                super(TickType.WORLD, TickType.RENDER);
+                this.place = place;
+            }
+
+            @Override
+            public void tickStart(EnumSet<TickType> type, Object... tickData) {
+                seen.add(type.contains(TickType.WORLD) ? tickData[place] : tickData.length + " value");
+            }
+        }
+        TickDispatch d = new TickDispatch();
+        d.add(new Reader(2), Side.SERVER, true);
+        d.add(new Reader(0), Side.SERVER);
+        d.fire(Side.SERVER, TickType.WORLD, false, "world");
+        d.fire(Side.SERVER, TickType.RENDER, false, 0.5F);
+        assertEquals(List.of("world", "world", "1 value", "1 value"), seen);
+    }
+
     private static final class Broken {
         static final Object VALUE = java.util.Objects.requireNonNull(null, "not there");
     }
