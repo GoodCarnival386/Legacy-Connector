@@ -210,7 +210,11 @@ public class ReceiverOrderTest {
     void theClientsScheduledTaskOfOneTwelveIsTheListenersThatRunsAtOnce() throws IOException {
         ClassNode node = read("legacyconnector/v1_12_2/net/minecraft/client/Minecraft");
         MethodNode schedule = node.methods.stream().filter(m -> m.name.equals("addScheduledTask") && m.desc.startsWith("(Ljava/lang/Runnable;)")).findFirst().orElseThrow();
-        assertTrue(calls(schedule, "legacyconnector/v1_12_2/net/minecraft/util/IThreadListener", "mcc$of"));
+        // the client itself is touched in a holder class only: a dedicated server verifies this one
+        String holder = "legacyconnector/v1_12_2/net/minecraft/client/Minecraft$ClientTasks";
+        assertTrue(calls(schedule, holder, "add"));
+        MethodNode add = read(holder).methods.stream().filter(m -> m.name.equals("add")).findFirst().orElseThrow();
+        assertTrue(calls(add, "legacyconnector/v1_12_2/net/minecraft/util/IThreadListener", "mcc$of"));
     }
 
     private static boolean calls(MethodNode method, String owner, String name) {
