@@ -1,6 +1,8 @@
 # The switches of the back-port mods that load with their copies of Minecraft 1.21.1 content switched off (mods.disableBackportCopies).
 # Columns: mod id, its config file, the switch, the value the mod is told (the file keeps the player's), or "stands": the switch stays as it is and what it adds stands
-# for the game's own block or item, because the mod's own content or another mod's needs it. A switch is listed only after the mod's code was compared with 1.21.1.
+# for the game's own block or item, because the mod's own content or another mod's needs it.
+# "false if other": only while the loader leaves the switch "other" on for content of the mod's own (backport-own.tsv in the loader); a "false" row it leaves on so is "stands".
+# A switch is listed only after the mod's code was compared with 1.21.1. One of a later version that is not listed is judged by its name (BackportSwitches.copied).
 etfuturum	blocksitems.cfg	enableStones	false
 etfuturum	blocksitems.cfg	enablePrismarine	false
 etfuturum	blocksitems.cfg	enableInvertedSensor	false
@@ -146,3 +148,22 @@ etfuturum	blocksitems.cfg	enableBeetroot	stands
 etfuturum	blocksitems.cfg	enableSmoker	stands
 etfuturum	blocksitems.cfg	enableBlastFurnace	stands
 etfuturum	blocksitems.cfg	enableNetherite	stands
+etfuturum	blocksitems.cfg	enableBubbleColumns	false
+etfuturum	blocksitems.cfg	enableGlowLichen	false
+etfuturum	blocksitems.cfg	enableGlowBerries	false
+etfuturum	blocksitems.cfg	enablePrecipice	false
+etfuturum	blocksitems.cfg	enableCreatorMusicBox	false
+etfuturum	blocksitems.cfg	enableCreator	false
+etfuturum	blocksitems.cfg	enable5	false
+etfuturum	entities.cfg	enableFoxes	false
+etfuturum	entities.cfg	enableModernWither	false
+etfuturum	functions.cfg	petDeathMessages	false
+etfuturum	mixins.cfg	worldSaveThumbnails	false
+etfuturum	mixins.cfg	modernLoadingScreen	false
+etfuturum	mixins.cfg	signs	false
+etfuturum	mixins.cfg	adjustedLiquidPhysics	false
+etfuturum	mixins.cfg	liquidItemFloat	false
+etfuturum	mixins.cfg	enableClimbingPlants	false
+etfuturum	world.cfg	enableShipwrecks	false
+etfuturum	world.cfg	enableRuinedPortals	false
+etfuturum	blocksitems.cfg	replaceOldBoats	false if enableNewBoats

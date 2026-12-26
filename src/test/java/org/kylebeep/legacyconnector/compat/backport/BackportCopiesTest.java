@@ -52,7 +52,7 @@ class BackportCopiesTest {
     void everyRowNamesSomethingOfTheGameAndASwitchOfTheTable() {
         Set<String> switches = new HashSet<>();
         for (BackportSwitches.Row r : BackportSwitches.table()) switches.add(r.name());
-        assertEquals(359, BackportIds.allBlocks().size());
+        assertEquals(363, BackportIds.allBlocks().size());
         for (BackportIds.Entry e : BackportIds.allBlocks().values()) {
             for (String s : e.switches.split(",")) assertTrue(switches.contains(s), e.name + ": " + s);
             assertEquals(16, e.states.length);
@@ -74,6 +74,85 @@ class BackportCopiesTest {
         assertEquals(53, BackportSwitches.answer(WORLD, "amethystRarity", 53));
         assertTrue(BackportSwitches.answer(new File("config/other/blocksitems.cfg"), "enableConcrete", true));
         assertTrue(BackportSwitches.answer(null, "enableConcrete", true));
+    }
+
+    /** The switches of 2.6.2 and 2.7.12, read from the jars, and what version 2.7.12 brought. */
+    private static java.util.List<String[]> switches() throws java.io.IOException {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        try (var in = BackportCopiesTest.class.getResourceAsStream("/legacyconnector/backport-switches.tsv")) {
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) if (!line.startsWith("#")) out.add(line.split("\t"));
+        }
+        return out;
+    }
+
+    @Test
+    void whatTheLaterVersionAddsIsOffWhenTheGameHasItAndOnWhenItIsNewer() throws Exception {
+        Set<String> off = new java.util.TreeSet<>(), on = new java.util.TreeSet<>();
+        for (String[] s : switches()) {
+            if (!s[2].equals("2.7.12")) continue;
+            (BackportSwitches.answer(new File("config/etfuturum/" + s[0]), s[1], true) ? on : off).add(s[1]);
+        }
+        assertEquals(Set.of("enableGlowLichen", "enableGlowBerries", "enableBubbleColumns", "enablePrecipice", "enableCreatorMusicBox", "enableCreator", "enable5", "enableFoxes",
+                "enableModernWither", "petDeathMessages", "worldSaveThumbnails", "modernLoadingScreen", "signs", "adjustedLiquidPhysics", "liquidItemFloat", "enableClimbingPlants",
+                "enableShipwrecks", "enableRuinedPortals"), off);
+        // newer than 1.21.1 (two records, the End's flashes and light, horses that swim with a rider), or the mod's own
+        assertEquals(Set.of("enableTears", "enableLavaChicken", "endFlashes", "modernEndAmbientColor", "modernLightmapGamma", "modernBlockLightTint", "modernNightVision",
+                "riddenHorsesInWater", "enableCoopersMallet", "barrelIronChest", "baublesMending", "stopBoatRotationLock", "heldLanternPose"), on);
+    }
+
+    /** What the name rule makes of switches nobody listed: it has to agree with the list for every switch of the two versions known. */
+    @Test
+    void aSwitchOfALaterVersionIsJudgedByItsName() throws Exception {
+        Set<String> listed = new HashSet<>();
+        for (BackportSwitches.Row r : BackportSwitches.table()) listed.add(r.file() + "/" + r.name());
+        int named = 0;
+        for (String[] s : switches()) {
+            String of = BackportSwitches.copied(s[0], s[1]);
+            if (of == null) continue;
+            named++;
+            assertTrue(listed.contains(s[0] + "/" + s[1]), s[1] + " is the mod's own, not " + of);
+        }
+        assertEquals(67, named);
+        assertEquals("fox", BackportSwitches.copied("entities.cfg", "enableFoxes"));
+        assertEquals("music_disc_5", BackportSwitches.copied("blocksitems.cfg", "enable5"));
+        assertEquals("cherry_planks", BackportSwitches.copied("blocksitems.cfg", "enableCherryBlocks"));
+        for (String newer : new String[] {"enableTears", "enableLavaChicken", "enablePaleOakBlocks", "enableCopperGolem", "enableHappyGhasts", "enableLeafLitter"}) {
+            assertNull(BackportSwitches.copied("blocksitems.cfg", newer), newer);
+            assertTrue(BackportSwitches.answer(BLOCKS, newer, true), newer);
+        }
+        assertFalse(BackportSwitches.answer(BLOCKS, "enableCrafter", true));
+        assertTrue(BackportSwitches.answer(WORLD, "enableCrafter", true), "in the other files a name says too little");
+        assertTrue(BackportSwitches.answer(BLOCKS, "crafterSpeed", true));
+        Flags.BACKPORT_COPIES.set("etfuturum:enablecrafter");
+        assertTrue(BackportSwitches.answer(BLOCKS, "enableCrafter", true), "the pack keeps it");
+    }
+
+    @Test
+    void theNamesAreThoseOfTheGame() {
+        Set<String> missing = new java.util.TreeSet<>();
+        for (var registry : java.util.List.of(net.minecraft.core.registries.BuiltInRegistries.BLOCK, net.minecraft.core.registries.BuiltInRegistries.ITEM,
+                net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE)) {
+            for (var id : registry.keySet()) if (id.getNamespace().equals("minecraft") && !BackportSwitches.names().contains(id.getPath())) missing.add(id.getPath());
+        }
+        assertEquals(Set.of(), missing);
+        for (String newer : new String[] {"music_disc_tears", "music_disc_lava_chicken", "pale_oak_planks", "copper_golem", "happy_ghast"}) assertFalse(BackportSwitches.names().contains(newer));
+    }
+
+    @Test
+    void aSwitchWithContentOfTheModsOwnStaysOnAndItsCopiesStandForTheGames() {
+        assertTrue(BackportSwitches.answer(BLOCKS, "replaceOldBoats", true), "no boats of the mod: the player's value");
+        Flags.BACKPORT_COPIES.set("etfuturum:+enableNewBoats,+enableBarrel");
+        assertTrue(BackportSwitches.answer(BLOCKS, "enableNewBoats", true));
+        assertTrue(BackportSwitches.answer(BLOCKS, "enableBarrel", true));
+        assertFalse(BackportSwitches.answer(BLOCKS, "enableNewBoats", false), "the player's");
+        assertFalse(BackportSwitches.answer(BLOCKS, "enableConcrete", true));
+        assertFalse(BackportSwitches.answer(BLOCKS, "replaceOldBoats", true), "the game's boats stay the game's");
+        assertTrue(BackportSwitches.standing("etfuturum", "enableBarrel"));
+        assertNotNull(BackportIds.stateOf("etfuturum:barrel", 1), "its wooden barrel is the game's");
+        Item boat = new Item();
+        assertTrue(BackportStandIns1710.registered(boat, "etfuturum:spruce_boat"));
+        assertSame(Items.SPRUCE_BOAT, ItemBridge.toModern(boat, 1, 0).getItem());
+        assertFalse(BackportStandIns1710.registered(new Item(), "etfuturum:bop_fir_boat"));
     }
 
     @Test
@@ -114,6 +193,11 @@ class BackportCopiesTest {
         is("soul_wall_torch", "soul_torch", 1);
         is("soul_torch", "soul_torch", 5);
         is("bubble_column[drag=true]", "bubble_column_down", 0);
+        is("bubble_column[drag=false]", "bubble_column", 0);
+        is("bubble_column[drag=true]", "bubble_column", 8);
+        is("glow_lichen[up=true,down=false,north=false]", "glow_lichen", 1);
+        is("cave_vines[berries=true]", "cave_vine", 1);
+        is("cave_vines_plant[berries=false]", "cave_vine_plant", 0);
         is("daylight_detector[inverted=true,power=7]", "daylight_detector_inverted", 7);
         is("large_amethyst_bud[facing=up]", "amethyst_cluster_2", 1);
         is("cherry_leaves[persistent=true]", "leaves", 5);
@@ -151,6 +235,8 @@ class BackportCopiesTest {
         Item banner = GameRegistry.findItem("etfuturum", "banner");
         assertSame(Items.WHITE_BANNER, ItemBridge.toModern(banner, 1, 0).getItem());
         assertSame(Items.BLACK_BANNER, ItemBridge.toModern(banner, 1, 15).getItem());
+        assertSame(Items.MUSIC_DISC_5, ItemBridge.toModern(GameRegistry.findItem("etfuturum", "five_record"), 1, 0).getItem());
+        assertNull(BackportIds.item("etfuturum:tears_record"), "newer than the game");
         assertSame(Items.TOTEM_OF_UNDYING, ItemBridge.toModern(GameRegistry.findItem("etfuturum", "totem_of_undying"), 1, 0).getItem());
         NBTTagCompound saved = new NBTTagCompound();
         saved.setString("mcc:legacy", "etfuturum:concrete");
@@ -195,6 +281,17 @@ class BackportCopiesTest {
         assertTrue(BackportStandIns1710.registered(raw, "etfuturum:raw_ore"));
         assertSame(Items.RAW_IRON, ItemBridge.toModern(raw, 1, 1).getItem());
         assertFalse(BackportStandIns1710.registered(new Item(), "etfuturum:modded_raw_ore"));
+    }
+
+    @Test
+    void theModsTabsDoNotListTheGamesItemsAgain() {
+        var game = new net.minecraft.world.item.ItemStack(Items.NETHERITE_SWORD);
+        assertTrue(BackportStandIns1710.listedAgain("etfuturum", game));
+        assertFalse(BackportStandIns1710.listedAgain("othermod", game));
+        assertFalse(BackportStandIns1710.listedAgain(null, game));
+        assertFalse(BackportStandIns1710.copy(new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.diamond_sword, 1, 0)), "an old item, not a copy");
+        Flags.BACKPORT_COPIES.set("");
+        assertFalse(BackportStandIns1710.listedAgain("etfuturum", game));
     }
 
     /** The mod names its stacks after their damage, and the layer their ids after that name: with 0 for each, raw iron was called raw copper. */
