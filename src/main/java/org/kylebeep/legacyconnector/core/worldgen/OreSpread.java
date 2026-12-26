@@ -34,6 +34,21 @@ public final class OreSpread {
     /** The game's vein generator puts the middle of a vein this far from the start it is given. */
     private static final int MIDDLE = 8;
 
+    /** An addon's own choice of the pass of a vein ({@code LegacyOreVeins}). */
+    @FunctionalInterface
+    public interface Rule {
+        int choose(int y, int choices, double roll);
+    }
+
+    /** {@code null}: every pass has the same chance. */
+    private static volatile Rule rule;
+    private static volatile boolean ruleFailed;
+
+    public static void rule(Rule chosen) {
+        ruleFailed = false;
+        rule = chosen;
+    }
+
     private OreSpread() {}
 
     private static final ThreadLocal<int[]> ANCHOR = new ThreadLocal<>();
@@ -172,7 +187,20 @@ public final class OreSpread {
         h ^= h >>> 13;
         h *= 0xc2b2ae35;
         h ^= h >>> 16;
-        return Integer.remainderUnsigned(h, deepPasses + 1);
+        int even = Integer.remainderUnsigned(h, deepPasses + 1);
+        Rule own = rule;
+        return own == null ? even : ask(own, y, deepPasses + 1, h, even);
+    }
+
+    private static int ask(Rule own, int y, int choices, int h, int even) {
+        try {
+            int pass = own.choose(y, choices, Integer.toUnsignedLong(h) / (double) (1L << 32));
+            if (pass >= 0 && pass < choices) return pass;
+        } catch (RuntimeException e) {
+            if (!ruleFailed) org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldGen").warn("An addon's rule for the depth of ore veins failed; veins it fails for are spread evenly", e);
+            ruleFailed = true;
+        }
+        return even;
     }
 
     /**
