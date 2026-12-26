@@ -144,6 +144,12 @@ public class ForgeEventFactory {
         return EventHooks.onEntityDestroyBlock(living, pos(pos), state(state));
     }
 
+    /** Posts the legacy event itself: a destroyed container item has no hand, and may have no player. */
+    public static void mcc$postPlayerDestroyItem(EntityPlayer player, ItemStack stack) {
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerDestroyItemEvent(player, stack, null));
+    }
+
     /** True when the impact was canceled. */
     public static boolean onProjectileImpact(Entity entity, legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult ray) {
         if (entity == null || !(entity.mcc$modern() instanceof net.minecraft.world.entity.projectile.Projectile projectile) || ray == null) return false;

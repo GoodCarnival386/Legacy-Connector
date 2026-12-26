@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraftforge.common;
 
+import legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory;
 import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -79,7 +80,11 @@ public class ForgeHooks {
     public static ItemStack getContainerItem(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.getItem().hasContainerItem(stack)) return ItemStack.EMPTY;
         ItemStack container = stack.getItem().getContainerItem(stack);
-        if (container != null && !container.isEmpty() && container.isItemStackDamageable() && container.mcc$rawDamage() > container.getMaxDamage()) {
+        if (container != null && !container.isEmpty() && container.isItemStackDamageable() && container.getMetadata() > container.getMaxDamage()) {
+            // worn out in the grid: the mods hear of the destroyed tool, with whoever is crafting (none for a machine)
+            EntityPlayer crafter = CRAFTING_PLAYER.get();
+            if (crafter == null) crafter = org.kylebeep.legacyconnector.v1_12_2.bridge.EventBridge1122.craftingPlayer();
+            ForgeEventFactory.mcc$postPlayerDestroyItem(crafter, container);
             return ItemStack.EMPTY;
         }
         return container == null ? ItemStack.EMPTY : container;

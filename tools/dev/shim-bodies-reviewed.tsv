@@ -399,13 +399,11 @@
 1.12.2	WorldServer.getChunkProvider/0	ok	matches, or the modern game does the same
 1.12.2	DamageSource.causePlayerDamage/1	ok	matches, or the modern game does the same
 1.12.2	Block.onBlockHarvested/4	ok	matches, or the modern game does the same
-1.12.2	ForgeHooks.getContainerItem/1	differs	a worn-out container is emptied without PlayerDestroyItemEvent
 1.12.2	TileEntity.onLoad/0	ok	matches, or the modern game does the same
 1.12.2	Item.getDamage/1	ok	matches, or the modern game does the same
 1.12.2	TileEntity.handleUpdateTag/1	ok	matches, or the modern game does the same
 1.12.2	Block.tickRate/1	ok	matches, or the modern game does the same
 1.12.2	Block.getStateForPlacement/8	ok	matches, or the modern game does the same
-1.12.2	ItemBlock.onItemUse/8	differs	places getMetadata(stored value), the game asked the item first
 1.12.2	OreDictionary.getOres/2	ok	matches, or the modern game does the same
 1.12.2	ItemStackHandler.extractItem/3	ok	matches, or the modern game does the same
 1.12.2	Block.collisionRayTrace/5	ok	matches, or the modern game does the same
@@ -433,7 +431,6 @@
 1.12.2	Block.createTileEntity/2	ok	matches, or the modern game does the same
 1.12.2	Block.quantityDropped/1	ok	matches, or the modern game does the same
 1.12.2	Block.isSideSolid/4	fixed	the faces of mods' stairs, slabs, snow, farmland, hoppers
-1.12.2	Block.isToolEffective/2	differs	redstone ore and obsidian are not excluded for pickaxes; both are vanilla blocks
 1.12.2	EntityAIBase.setMutexBits/1	ok	matches, or the modern game does the same
 1.12.2	DamageSource.causeThrownDamage/2	ok	matches, or the modern game does the same
 1.12.2	Block.quantityDropped/3	ok	matches, or the modern game does the same
@@ -598,3 +595,10 @@
 1.12.2	Block.getSelectedBoundingBox/3	ok	matches, or the modern game does the same
 1.12.2	Block.rayTrace/4	ok	matches, or the modern game does the same
 1.12.2	Item.onItemUseFirst/8	ok	matches, or the modern game does the same
+1.12.2	Container.transferStackInSlot/2	ok	EMPTY on purpose: the original's slot stack loops for ever on shift-click
+1.12.2	Chunk.generateSkylightMap/0	ok	the modern light engine does it
+1.12.2	Chunk.getPos/0	ok	matches
+1.12.2	Block.isToolEffective/2	fixed	redstone ore and obsidian are left out for pickaxes
+1.12.2	ForgeHooks.getContainerItem/1	fixed	a worn-out container posts PlayerDestroyItemEvent
+1.12.2	ItemBlock.onItemUse/8	fixed	places getMetadata(stack.getMetadata())
+1.7.10	ShapelessRecipes.matches/2	ok	matches

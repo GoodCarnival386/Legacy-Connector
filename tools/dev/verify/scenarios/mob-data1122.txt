@@ -1,5 +1,5 @@
 # 1.12.2 mods' mobs are told of their data changes (notifyDataManagerChange), on the client too: a fish, a slime and a zombie of a mod
-# take their size from a synced value, and a mod's villager is drawn beside them.
+# take their size from a synced value, and a mod's villager is drawn beside them. Then the server sets the fish's size value itself.
 mods: 1.12.2 OceanicExpanse
 mods: 1.12.2 inventorypets
 world: minecraft:flat
@@ -18,4 +18,6 @@ expect oe:tropical_slime=2\.04( |$) :: (function(){var o=[];mc.level.entitiesFor
 expect oe:drowned=0\.3( |$) :: (function(){var o=[];mc.level.entitiesForRendering().forEach(function(e){var k=String(Java.type('net.minecraft.core.registries.BuiltInRegistries').ENTITY_TYPE.getKey(e.getType()));if(k.indexOf('oe:')==0||k.indexOf('inventorypets:')==0)o.push(k+'='+Math.round(e.getBbWidth()*100)/100);});return o.sort().join(' ');})()
 expect inventorypets:entitybillgates=0\.6( |$) :: (function(){var o=[];mc.level.entitiesForRendering().forEach(function(e){var k=String(Java.type('net.minecraft.core.registries.BuiltInRegistries').ENTITY_TYPE.getKey(e.getType()));if(k.indexOf('oe:')==0||k.indexOf('inventorypets:')==0)o.push(k+'='+Math.round(e.getBbWidth()*100)/100);});return o.sort().join(' ');})()
 shot mob-data1122
+# the server side: the fish is told of a value it sets itself (only its data callback resizes it here)
+expect ^SHRUNK 0\.55$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var l=server.getPlayerList().getPlayers().get(0).serverLevel(),R=Java.type('net.minecraft.core.registries.BuiltInRegistries').ENTITY_TYPE,f=null;l.getAllEntities().forEach(function(e){if(String(R.getKey(e.getType()))=='oe:salmon')f=e;});var x=f.mcc$legacy(),F=x.getClass().getDeclaredField('SALMON_SIZE');F.setAccessible(true);x.getDataManager().set(F.get(null),0);return 'SHRUNK '+Math.round(f.getBbWidth()*100)/100;}catch(e){return 'error '+e;}}})).join()
 logabsent (NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|AbstractMethodError|IllegalAccessError|ClassCastException|NullPointerException|Reported exception thrown|failed \(logged once\)|An exception was thrown in the code of legacy)
