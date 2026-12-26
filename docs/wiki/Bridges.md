@@ -1630,3 +1630,25 @@ Limits:
 - The mod's blast furnace also took clay balls and netherrack (their results are called ingots); the game's does not.
 - A script that removes an entry from the mod's composter list does not take it from the game's.
 - The recipe viewer still shows the mod's dye recipe for shulker boxes with the mod's own plain box; crafting gives the game's.
+
+## Share tags (what a client is told about a stack)
+
+Forge let an item decide what of a stack's data a client gets. 1.21.1 sends the stack's components and has no such methods, so the layer asks a hosted
+item's own override where the network form of a stack is written (`ItemStack.OPTIONAL_STREAM_CODEC`, which every packet with a stack uses: slots,
+containers, entity data, equipment, recipes). The vanilla codec has no hook, so it is a mixin (`ItemStackShareTag1122Mixin`). Only items whose class
+declares the method are asked; every other stack costs one class lookup.
+
+| Mods | Asked | Where |
+| --- | --- | --- |
+| 1.13.2 to 1.20.1 | `getShareTag(stack)` on the server, `readShareTag(stack, tag)` on the client | `ShareTags1201` |
+| 1.8.9 to 1.12.2 | `getNBTShareTag(stack)` / `readNBTShareTag(stack, nbt)` (and the boolean `getShareTag()`) | `ShareTags1122` |
+| 1.7.10 and older | `getShareTag()` false: no tag | `ShareTags1710` |
+
+For 1.13.2 to 1.20.1:
+
+- Server to client only. The server's stack is not touched: the item is asked about a copy, and a copy takes its answer.
+- `ForgeCaps` (the stack's capability data) is left out for these items, as Forge never sent it: what a client may see of it is what the item put into its tag.
+- A creative client sends its stacks back with what it has. As on 1.20.1, data the item keeps off clients is gone from a stack a creative player moves.
+- A change the share tag shows but no component records is still sent: stacks are compared with their providers' saved data (`Caps1201.sameStack`).
+- A method that throws is reported (a few times) and the stack is sent as it is.
+- A single-player connection does not encode packets, so nothing happens there (as on 1.20.1).

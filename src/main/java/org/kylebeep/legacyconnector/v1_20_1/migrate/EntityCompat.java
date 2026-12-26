@@ -204,7 +204,7 @@ public final class EntityCompat {
     }
 
     public static void readShareTag(Item item, ItemStack stack, CompoundTag tag) {
-        ItemStackNbt.setTag(stack, tag);
+        ShareTags1201.readShareTag(item, stack, tag);
     }
 
     public static boolean addBrewingRecipe(Object recipe) {
