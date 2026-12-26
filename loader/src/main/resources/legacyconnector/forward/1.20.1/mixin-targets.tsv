@@ -1521,6 +1521,10 @@ S	net/minecraft/client/MouseHandler	turnPlayer	()V	turnPlayer	(D)V	@STORE	@STORE
 # the gamma of the light map (and the largest part under night vision, same slot): 16 up to 1.18.2, 20 from 1.19.2, as in 1.21.1; slot 16 holds the block light now
 slot	net/minecraft/client/renderer/LightTexture	updateLightTexture	16	20	F	source=1.18.2
 slot	net/minecraft/client/renderer/LightTexture	updateLightTexture	16	20	F	source=1.16.5
+# a bow release: Forge up to 1.20.1 kept a flag before the arrow stack, 1.21.1 does not, so the stack, the use time and the power are one slot lower
+slot	net/minecraft/world/item/BowItem	releaseUsing	7	6	Lnet/minecraft/world/item/ItemStack;
+slot	net/minecraft/world/item/BowItem	releaseUsing	8	7	I
+slot	net/minecraft/world/item/BowItem	releaseUsing	9	8	F
 # the state a structure places: 1.17 added a list before it
 slot	net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	placeInWorld	21	22	Lnet/minecraft/world/level/block/state/BlockState;	source=1.16.5
 W	net/minecraft/client/Options	sensitivity	:D	java/lang/Double	doubleValue	()D	OptionReads1201.options@0	OptionReads1201.sensitivity@0	in=turnPlayer,ordinal=0
