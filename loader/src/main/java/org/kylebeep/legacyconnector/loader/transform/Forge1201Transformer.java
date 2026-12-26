@@ -2232,7 +2232,7 @@ public final class Forge1201Transformer {
                     gaps.values().forEach(all::addAll);
                     keptFallen.put(node.name, all);
                     datagen.shells.add(node.name);
-                    Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer);
+                    Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer, n -> Boolean.FALSE.equals(hierarchy.exactInterface(n)));
                 } else if (!gaps.isEmpty()) {
                     for (MethodNode m : node.methods) {
                         Set<String> g = gaps.get(m.name + m.desc);
@@ -2283,7 +2283,7 @@ public final class Forge1201Transformer {
                     if (!datagen.kept.contains(node.name) || keptFallen.containsKey(node.name) || !keptFallen.containsKey(node.superName)) continue;
                     keptFallen.put(node.name, Set.of("super class " + node.superName.replace('/', '.') + " fell back"));
                     datagen.shells.add(node.name);
-                    Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer);
+                    Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer, n -> Boolean.FALSE.equals(hierarchy.exactInterface(n)));
                     ClassWriter writer = MethodMaximums.writer(node);
                     node.accept(soft == null ? writer : soft.writeView(node, writer));
                     outClasses.put(node.name + ".class", writer.toByteArray());
