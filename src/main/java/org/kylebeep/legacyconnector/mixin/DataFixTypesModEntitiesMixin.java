@@ -8,7 +8,6 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.util.datafix.fixes.References;
-import org.kylebeep.legacyconnector.api.internal.InPlaceMods;
 import org.kylebeep.legacyconnector.core.EntityUpgrade;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -33,8 +32,7 @@ public abstract class DataFixTypesModEntitiesMixin {
                 id -> {
                     ResourceLocation key = ResourceLocation.tryParse(id);
                     return key != null && BuiltInRegistries.ENTITY_TYPE.containsKey(key);
-                },
-                id -> InPlaceMods.isInPlaceNamespace(id.substring(0, Math.max(0, id.indexOf(':'))))));
+                }));
         if (upgraded != null) cir.setReturnValue(upgraded);
     }
 }
