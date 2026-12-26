@@ -31,6 +31,8 @@ shot epicfight-first-down
 look 0 0
 js R.camera('THIRD_PERSON_FRONT')
 wait 20
+# the mod draws the player's name tag in RenderLivingEvent.Pre, with no legacy entity in sight that would have set the view: the tag was mirrored
+expect ^view 0$ :: R.client(function(){return 'view '+Math.abs(Math.round(R.type('legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager').mcc$instance().playerViewY-mc.gameRenderer.getMainCamera().getYRot()));})
 shot epicfight-battle
 button 0 2
 wait 5

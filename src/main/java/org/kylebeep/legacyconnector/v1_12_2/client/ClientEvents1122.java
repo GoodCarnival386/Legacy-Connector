@@ -548,6 +548,9 @@ public final class ClientEvents1122 {
         if (e.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) {
             setCamera(e.getCamera().getPosition());
             prepareTiles(e.getPartialTick().getGameTimeDeltaPartialTick(false));
+            // 1.12 cached the view here for the whole frame: a RenderLivingEvent handler on a vanilla entity turns its name tag by it
+            LegacyEntityRenderer1122.updateView(legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager.mcc$instance(),
+                    e.getPartialTick().getGameTimeDeltaPartialTick(false));
             LegacyDimensionEffects1122.lowerSky(e);
             return;
         }
