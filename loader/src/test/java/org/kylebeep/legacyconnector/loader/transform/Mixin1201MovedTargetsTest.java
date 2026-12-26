@@ -444,6 +444,21 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         assertTrue(hooks(n, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", now), () -> "" + st.repair.notes);
     }
 
+    /** Mixin drops the whitespace of a selector and of a call's name before reading them ("eat (L...;)V"): so do the tables and the refmap. */
+    @Test
+    void spacesInASelectorAreNotPartOfTheName() {
+        String level = "Lnet/minecraft/world/level/Level;", stack = "Lnet/minecraft/world/item/ItemStack;", living = "Lnet/minecraft/world/entity/LivingEntity;";
+        ClassNode n = mixin("m/SpacedMixin", "net/minecraft/world/entity/LivingEntity");
+        MethodNode h = handler(n, 0, "eaten", "(" + level + stack + CIR + ")V", INJECT, "eat (" + level + stack + ")" + stack);
+        AnnotationNode at = at(h, "Lnet/minecraft/world/entity/LivingEntity;addEatEffect (" + stack + level + living + ")V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped + st.repair.unproven, () -> "" + st.repair.notes);
+        assertTrue(hooks(n, INJECT, "eat(" + level + stack + "Lnet/minecraft/world/food/FoodProperties;)" + stack), () -> "" + st.repair.notes);
+        assertTrue(String.valueOf(at.values.get(3)).endsWith(";addEatEffect(Lnet/minecraft/world/food/FoodProperties;)V"), () -> "" + at.values);
+        assertEquals("name=/a b/", org.kylebeep.legacyconnector.loader.transform.mixin1201.Refmaps.spec("name=/a b/"), "a regular expression keeps its spaces");
+        assertEquals("/a b/", org.kylebeep.legacyconnector.loader.transform.mixin1201.Refmaps.spec("/a b/"));
+    }
+
     /** Points the (only) @At of an @Inject handler at a call. */
     @SuppressWarnings("unchecked")
     private static AnnotationNode at(MethodNode handler, String call) {
