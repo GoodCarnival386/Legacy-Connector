@@ -15,6 +15,11 @@ public class GuiCrafting extends GuiContainer {
         super(new ContainerWorkbench(inventory, world, x, y, z));
     }
 
+    /** For a stand-in of the game's own window ({@code ModernViews1710}). After the public one: a mixin that names only {@code <init>} means the first. */
+    protected GuiCrafting(ContainerWorkbench view) {
+        super(view);
+    }
+
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         fontRendererObj.drawString(I18n.format("container.crafting"), 28, 6, 4210752);

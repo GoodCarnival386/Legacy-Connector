@@ -84,4 +84,20 @@ class SwappedSlotsTest {
         view.inventorySlots.set(0, own);
         assertSame(own, ModernContainers1710.of(menu).getSlot(0));
     }
+
+    /** The other windows never swap: a chest's slots stand where they are drawn, in both views. */
+    @Test
+    void aChestsSlotsStandWhereTheyAreDrawn() {
+        var menu = net.minecraft.world.inventory.ChestMenu.threeRows(3, new net.minecraft.world.entity.player.Inventory(null), new SimpleContainer(27));
+        var of1710 = ModernContainers1710.of(menu);
+        var of1122 = ModernContainer1122.of(menu);
+        assertEquals(63, of1710.inventorySlots.size());
+        assertEquals(63, of1122.inventorySlots.size());
+        for (Slot shown : menu.slots) {
+            assertEquals(shown.x, of1710.getSlot(shown.index).xDisplayPosition);
+            assertEquals(shown.y, of1710.getSlot(shown.index).yDisplayPosition);
+            assertEquals(shown.x, of1122.getSlot(shown.index).xPos);
+            assertEquals(shown.y, of1122.getSlot(shown.index).yPos);
+        }
+    }
 }
