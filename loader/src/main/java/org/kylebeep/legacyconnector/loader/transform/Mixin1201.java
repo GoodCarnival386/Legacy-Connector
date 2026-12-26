@@ -242,9 +242,45 @@ final class Mixin1201 {
     }
 
     /** A class dropped from its config stays in the jar: without {@code @Mixin} it is a plain class, so a later load of it (Mixin: "Illegal classload request for accessor mixin") cannot fail. */
-    private static void stripMixinMarker(ClassNode node) {
-        if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
-        if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+    static void stripMixinMarker(ClassNode node) {
+        // kept under another name: a class a config's plugin lists by itself has to come back as an empty mixin when the jar still refers to it
+        for (List<AnnotationNode> list : Arrays.asList(node.invisibleAnnotations, node.visibleAnnotations)) {
+            if (list != null) for (AnnotationNode a : list) if (MIXIN.equals(a.desc)) a.desc = GIVEN_UP;
+        }
+    }
+
+    /** What {@code @Mixin} of a given-up class is renamed to. */
+    static final String GIVEN_UP = "Lorg/kylebeep/legacyconnector/GivenUpMixin;";
+
+    /**
+     * The given-up class as a mixin that does nothing: no members, its targets named softly (a target 1.21.1 lacks is a warning then). Null when the class was
+     * not a mixin given up by this translation.
+     */
+    static byte[] emptyMixin(byte[] bytes) {
+        ClassNode node = new ClassNode();
+        new org.objectweb.asm.ClassReader(bytes).accept(node, org.objectweb.asm.ClassReader.SKIP_CODE);
+        AnnotationNode mark = find(node.invisibleAnnotations, GIVEN_UP);
+        if (mark == null) mark = find(node.visibleAnnotations, GIVEN_UP);
+        if (mark == null) return null;
+        List<Object> targets = new ArrayList<>();
+        Object priority = null;
+        for (int i = 0; mark.values != null && i < mark.values.size(); i += 2) {
+            Object key = mark.values.get(i), value = mark.values.get(i + 1);
+            if (key.equals("value") && value instanceof List<?> l) for (Object type : l) targets.add(((org.objectweb.asm.Type) type).getClassName());
+            else if (key.equals("targets") && value instanceof List<?> l) targets.addAll(l);
+            else if (key.equals("priority")) priority = value;
+        }
+        mark.desc = MIXIN;
+        mark.values = new ArrayList<>(List.of("targets", targets));
+        if (priority != null) mark.values.addAll(List.of("priority", priority));
+        node.superName = "java/lang/Object";
+        node.signature = null;
+        node.interfaces = new ArrayList<>();
+        node.methods = new ArrayList<>();
+        node.fields = new ArrayList<>();
+        org.objectweb.asm.ClassWriter writer = new org.objectweb.asm.ClassWriter(0);
+        node.accept(writer);
+        return writer.toByteArray();
     }
 
     /**
@@ -1003,8 +1039,7 @@ final class Mixin1201 {
             if (stoodIn && node.methods.stream().allMatch(m -> (m.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT)) == 0 && !hasMixinAnnotation(m))) {
                 st.droppedClasses.add(node.name);
                 // a plain interface from here on: Mixin refuses a class that still carries @Mixin but is in no config ("is invalid")
-                if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
-                if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+                stripMixinMarker(node);
                 return 1;
             }
             // the interface keeps accessors Mixin applies (BYG's HoeItemAccess: its constructor invoker stood in, its TILLABLES accessors not): a plain static
@@ -1023,8 +1058,7 @@ final class Mixin1201 {
             // an accessor interface left without annotations has nothing to apply: a plain interface out of the config (the call sites go to the helper)
             if (instanceStoodIn && node.methods.stream().allMatch(m -> !hasMixinAnnotation(m))) {
                 st.droppedClasses.add(node.name);
-                if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
-                if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+                stripMixinMarker(node);
                 return 1;
             }
         }
@@ -1032,8 +1066,7 @@ final class Mixin1201 {
         if (targets.size() == 1 && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && standInRetypedAccessors(node, targets.get(0), h, t, st) > 0
                 && node.methods.stream().allMatch(m -> (m.invisibleAnnotations == null || m.invisibleAnnotations.isEmpty()) && (m.visibleAnnotations == null || m.visibleAnnotations.isEmpty()))) {
             st.droppedClasses.add(node.name);
-            if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
-            if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+            stripMixinMarker(node);
             return 1;
         }
         // a constructor @Invoker ("<init>": an enum mixin adding a constant from its own static initializer) whose constructor 1.21.1 reshaped: the
