@@ -497,6 +497,7 @@ public final class Platform1710 implements LegacyPlatform {
         // and initialise the class on this thread so no generation worker is the first to touch it.
         legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.mcc$restoreVanillaStatics();
         org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyBiomeLayers.register();
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyBiomeClimate.readAhead();
         org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyWorldPresets.registerNames();
         org.kylebeep.legacyconnector.core.DevConsoles.registerServerScript();
         org.kylebeep.legacyconnector.v1_7_10.entity.EntitySelfTest.register();
