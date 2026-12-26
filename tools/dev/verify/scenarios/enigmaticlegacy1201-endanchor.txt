@@ -1,4 +1,4 @@
-# Enigmatic Legacy 1.20.1 with the native Curios, Caelus and Patchouli: the End Anchor, charged and set as spawn, brings the player back in the End (the mod hooks the respawn search).
+# Enigmatic Legacy 1.20.1 with the native Curios, Caelus and Patchouli: the End Anchor, charged and set as spawn, brings the player back in the End (the mod hooks the respawn search); a helmet with Eternal Binding cannot be taken off (it hooks hasBindingCurse).
 failures: all
 mods: 1.20.1 EnigmaticLegacy-2.30.1
 mods: . curios-neoforge-9.5.1
@@ -17,6 +17,7 @@ wait 10
 expect ^BLOCK enigmaticlegacy:end_anchor$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var a='0 149 3'.split(' ');return 'BLOCK '+BR.BLOCK.getKey(p.serverLevel().getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(a[0]|0,a[1]|0,a[2]|0)).getBlock());}catch(e){return 'ERR '+e;}}})).get()
 wait 10
 shot end-anchor
+expect ^CURSED false true true$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var R=Java.type('net.minecraft.core.registries.Registries'),K=Java.type('net.minecraft.resources.ResourceKey'),IS=Java.type('net.minecraft.world.item.ItemStack'),E=Java.type('net.minecraft.world.item.enchantment.EnchantmentHelper'),C=Java.type('net.minecraft.world.item.enchantment.EnchantmentEffectComponents'),r=server.registryAccess().registryOrThrow(R.ENCHANTMENT);function has(id){var s=new IS(BR.ITEM.get(RL.parse('minecraft:iron_helmet')));if(id!='')s.enchant(r.getHolderOrThrow(K.create(R.ENCHANTMENT,RL.parse(id))),1);return E.has(s,C.PREVENT_ARMOR_CHANGE);}return 'CURSED '+has('')+' '+has('minecraft:binding_curse')+' '+has('enigmaticlegacy:eternal_binding');}catch(e){return 'ERR '+e;}}})).get()
 cmd /execute in minecraft:the_end run forceload add 100 0
 wait 40
 cmd /execute in minecraft:the_end run fill 96 60 -4 104 60 4 minecraft:end_stone

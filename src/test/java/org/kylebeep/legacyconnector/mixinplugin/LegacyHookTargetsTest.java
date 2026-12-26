@@ -79,6 +79,11 @@ class LegacyHookTargetsTest {
      */
     /** ItemStackNbt.loaded makes the old form of a stack only for a mod that hooks the put-back constructor. */
     @Test
+    void theCrossbowsLoadingIsWatched() {
+        assertTrue(LegacyHookTargets.watched("net/minecraft/world/item/CrossbowItem"));
+    }
+
+    @Test
     void theStackConstructorIsWatched() {
         String owner = "net/minecraft/world/item/ItemStack", tag = "(Lnet/minecraft/nbt/CompoundTag;)V";
         assertTrue(LegacyHookTargets.watched(owner));

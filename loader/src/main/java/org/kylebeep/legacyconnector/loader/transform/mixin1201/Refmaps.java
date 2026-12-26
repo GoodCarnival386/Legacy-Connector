@@ -46,6 +46,42 @@ public final class Refmaps {
         return out;
     }
 
+    /**
+     * A member spec as Mixin reads it: it drops all whitespace of one before parsing it or asking the refmap (whose keys carry none), and mods write
+     * {@code "eat (Lnet/minecraft/world/level/Level;)V"}. Regular expressions ({@code /.../}, {@code name=/.../}) and {@code @} selectors stay as written.
+     */
+    public static String spec(String text) {
+        if (text.chars().noneMatch(Character::isWhitespace) || text.startsWith("@") || text.indexOf("=/") >= 0) return text;
+        String t = text.strip();
+        return t.startsWith("/") || t.endsWith("/") ? text : text.replaceAll("\\s", "");
+    }
+
+    /** {@link #spec} for the {@code method} selectors and {@code target}s of an annotation, its nested ones included; the number of texts changed. */
+    public static int specs(org.objectweb.asm.tree.AnnotationNode a) {
+        if (a == null || a.values == null) return 0;
+        int n = 0;
+        for (int i = 0; i + 1 < a.values.size(); i += 2) {
+            boolean member = a.values.get(i).equals("method") || a.values.get(i).equals("target");
+            Object v = a.values.get(i + 1);
+            if (v instanceof org.objectweb.asm.tree.AnnotationNode inner) n += specs(inner);
+            else if (member && v instanceof String s && !spec(s).equals(s)) {
+                a.values.set(i + 1, spec(s));
+                n++;
+            } else if (v instanceof List<?> l) {
+                List<Object> out = new ArrayList<>(l.size());
+                int before = n;
+                for (Object o : l) {
+                    if (o instanceof org.objectweb.asm.tree.AnnotationNode inner) n += specs(inner);
+                    Object now = member && o instanceof String s ? spec(s) : o;
+                    if (!now.equals(o)) n++;
+                    out.add(now);
+                }
+                if (n > before) a.values.set(i + 1, out);
+            }
+        }
+        return n;
+    }
+
     /** Mixin class (internal name) to annotation string to old method descriptor. */
     public static Map<String, Map<String, String>> parse(Map<String, byte[]> resources) {
         Map<String, Map<String, String>> out = new HashMap<>();
