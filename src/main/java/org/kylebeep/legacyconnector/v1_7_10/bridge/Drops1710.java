@@ -27,6 +27,8 @@ public final class Drops1710 {
     static void onDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) {
         EventBus bus = MinecraftForge.EVENT_BUS;
         boolean player = e.getEntity() instanceof Player;
+        if (!org.kylebeep.legacyconnector.core.EventRules.postsDrops(player,
+                e.getEntity().level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY), e.getEntity().isSpectator())) return;
         if (!bus.mcc$hasListeners(player ? PlayerDropsEvent.class : LivingDropsEvent.class)) return;
         if (!(EntityBridge.wrap(e.getEntity()) instanceof EntityLivingBase dying)) return;
         ArrayList<EntityItem> drops = new ArrayList<>();

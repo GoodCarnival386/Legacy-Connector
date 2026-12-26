@@ -366,6 +366,13 @@ public final class EventBridge1710 {
             forge().post(new PlayerInteractEvent(player(e.getEntity()), PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
                     p.getX(), p.getY(), p.getZ(), -1, World.mcc$wrap(e.getLevel())));
         });
+        // and after an empty hand on a block that took nothing (the server heard nothing of it: nothing was sent for an empty hand in the air)
+        org.kylebeep.legacyconnector.core.EmptyHandClicks.add(player -> {
+            if (!wants(forge(), PlayerInteractEvent.class)) return;
+            var p = player.blockPosition();
+            forge().post(new PlayerInteractEvent(player(player), PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
+                    p.getX(), p.getY(), p.getZ(), -1, World.mcc$wrap(player.level())));
+        });
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylebeep.legacyconnector.v1_7_10.entity.AnimalItems1710::rightClick);
         // 1.7.10's ItemBucket posted FillBucketEvent for every bucket use (Aether II lights its portal with a water bucket on glowstone);
         // 1.21.1 has no such event, so a vanilla bucket's right click asks the legacy handlers with the block the bucket would hit
@@ -498,7 +505,10 @@ public final class EventBridge1710 {
             var p = e.getPos();
             World world = World.mcc$wrap(e.getLevel());
             if (wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.BonemealEvent.class)) {
-                var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.BonemealEvent(player(e.getPlayer()), world,
+                // a dispenser's bone meal was applied by the fake player of its world
+                var user = e.getPlayer() == null && e.getLevel() instanceof net.minecraft.server.level.ServerLevel server
+                        ? net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(server) : e.getPlayer();
+                var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.BonemealEvent(player(user), world,
                         block, p.getX(), p.getY(), p.getZ());
                 if (forge().post(legacy)) {
                     e.setCanceled(true);
@@ -506,7 +516,7 @@ public final class EventBridge1710 {
                 }
                 if (legacy.getResult() == Event.Result.ALLOW) {
                     // a canceled event's item is not consumed by the game: 1.7.10 used one bone meal on ALLOW
-                    if (!e.getLevel().isClientSide) e.getStack().shrink(1);
+                    if (org.kylebeep.legacyconnector.core.EventRules.usesBonemeal(true, e.getLevel().isClientSide)) e.getStack().shrink(1);
                     e.setSuccessful(true);
                     e.setCanceled(true);
                     return;
@@ -558,7 +568,15 @@ public final class EventBridge1710 {
             var p = e.getPos();
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.UseHoeEvent(player(e.getPlayer()),
                     ItemStack.mcc$wrap(e.getHeldItemStack()), World.mcc$wrap(level), p.getX(), p.getY(), p.getZ());
-            if (forge().post(legacy)) e.setCanceled(true);
+            if (forge().post(legacy)) {
+                e.setCanceled(true);
+            } else if (legacy.getResult() == Event.Result.ALLOW) {
+                // the handler tilled the block itself; the modern change is skipped and the hoe is worn
+                e.setCanceled(true);
+                var context = e.getContext();
+                if (context.getPlayer() != null) context.getItemInHand().hurtAndBreak(1, context.getPlayer(),
+                        net.minecraft.world.entity.LivingEntity.getSlotForHand(context.getHand()));
+            }
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderEntity e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.EnderTeleportEvent.class)) return;
@@ -747,8 +765,11 @@ public final class EventBridge1710 {
         // ---- Forge bus: entities
         EnteringChunk1710.register(gameBus);
         gameBus.addListener((EntityJoinLevelEvent e) -> {
-            if (!wants(forge(), EntityJoinWorldEvent.class)) return;
-            if (forge().post(new EntityJoinWorldEvent(EntityBridge.wrap(e.getEntity()), World.mcc$wrap(e.getLevel())))) e.setCanceled(true);
+            // lightning went to addWeatherEffect, which posted nothing in 1.7.10
+            if (!wants(forge(), EntityJoinWorldEvent.class) || e.getEntity() instanceof net.minecraft.world.entity.LightningBolt) return;
+            if (org.kylebeep.legacyconnector.core.EventRules.joinCancels(
+                    forge().post(new EntityJoinWorldEvent(EntityBridge.wrap(e.getEntity()), World.mcc$wrap(e.getLevel()))),
+                    e.getEntity() instanceof net.minecraft.world.entity.player.Player)) e.setCanceled(true);
         });
         // World.onEntityAdded / onEntityRemoved told every IWorldAccess of the world
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (EntityJoinLevelEvent e) -> {
@@ -785,7 +806,12 @@ public final class EventBridge1710 {
                 e.setCanceled(true);
                 return;
             }
-            if (hurt) {
+            var hit = e.getEntity();
+            boolean cooling = org.kylebeep.legacyconnector.core.HurtCooldown.cooling(hit.invulnerableTime,
+                    e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN));
+            float last = cooling ? ((org.kylebeep.legacyconnector.mixin.LivingEntityHurtAccess) hit).legacyconnector$lastHurt() : 0.0F;
+            float taken = org.kylebeep.legacyconnector.core.HurtCooldown.posted(e.getAmount(), cooling, last);
+            if (hurt && taken > 0.0F) {
                 // 1.7.10 posts LivingHurtEvent after it set the victim's hurt-resistance time and last damage, so a handler that damages the
                 // victim again (a curse hitting it for extra) is turned away unless it hits harder; modern posts the incoming event before
                 // that bookkeeping, so the handler would recurse until the stack overflowed.
@@ -797,11 +823,11 @@ public final class EventBridge1710 {
                 }
                 active.put(e.getEntity(), e.getAmount());
                 try {
-                    LivingHurtEvent legacy = new LivingHurtEvent(victim, source, e.getAmount());
+                    LivingHurtEvent legacy = new LivingHurtEvent(victim, source, taken);
                     // a cancelled LivingHurtEvent only skipped damageEntity in 1.7.10: the hurt-resistance time, the hurt animation and the
                     // knockback of the hit stood (armour that absorbs whole hits still grants i-frames), so the hit goes on with no damage
-                    if (forge().post(legacy)) e.setAmount(0.0F);
-                    else e.setAmount(legacy.ammount);
+                    if (forge().post(legacy)) e.setAmount(org.kylebeep.legacyconnector.core.HurtCooldown.back(0.0F, cooling, last));
+                    else e.setAmount(org.kylebeep.legacyconnector.core.HurtCooldown.back(legacy.ammount, cooling, last));
                 } finally {
                     if (outer == null) active.remove(e.getEntity());
                     else active.put(e.getEntity(), outer);

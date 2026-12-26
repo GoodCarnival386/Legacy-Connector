@@ -154,7 +154,9 @@ public final class EventBridge1122 {
             Side previousSide = legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.mcc$enterEffectiveSide(side);
             try {
                 var view = EntityBridge1122.wrap(e.getEntity());
-                if (view != null && post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent(view, WorldBridge1122.wrap(e.getLevel())))) {
+                if (view != null && org.kylebeep.legacyconnector.core.EventRules.joinCancels(
+                        post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent(view, WorldBridge1122.wrap(e.getLevel()))),
+                        e.getEntity() instanceof net.minecraft.world.entity.player.Player)) {
                     e.setCanceled(true);
                 }
             } finally {
@@ -363,6 +365,8 @@ public final class EventBridge1122 {
         // 1.12.2: a dying player's drops go through PlayerDropsEvent (Tombstone, soulbound mods), everything else through LivingDropsEvent
         bus.addListener((net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) -> {
             boolean isPlayer = e.getEntity() instanceof net.minecraft.world.entity.player.Player;
+            if (!org.kylebeep.legacyconnector.core.EventRules.postsDrops(isPlayer,
+                    e.getEntity().level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY), e.getEntity().isSpectator())) return;
             Class<? extends Event> type = isPlayer ? legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerDropsEvent.class
                     : legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingDropsEvent.class;
             if (!wants(type) && !(isPlayer && wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingDropsEvent.class))) return;
