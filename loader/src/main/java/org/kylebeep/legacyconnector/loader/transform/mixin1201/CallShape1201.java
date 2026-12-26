@@ -93,11 +93,19 @@ public final class CallShape1201 {
             this(newOwner, newName, newDesc, operands, operation, scope, newStatic, null);
         }
 
+        /** The same call with parameters added: the old operands are new ones, at the places {@code operands} names; no table row, see {@link #KEPT}. */
+        static Row gained(String owner, String name, String newDesc, List<String> operands, boolean isStatic) {
+            return new Row(owner, name, newDesc, operands, KEPT, null, isStatic, null, null, null, java.util.Map.of(), null, java.util.Map.of(), List.of(), isStatic, null, null);
+        }
+
         /** The {@code @At} target string of the new call. */
         public String target() {
             return "L" + newOwner + ";" + newName + newDesc;
         }
     }
+
+    /** Operation of a call that only gained parameters: the old operands go back to their places among the new ones, which stay what the game passed. */
+    private static final String KEPT = "kept";
 
     /**
      * One {@code X} row: a {@code @Redirect} of an {@code instanceof} test ({@code (Object, Class) -> boolean}, found by the call it follows,
@@ -286,7 +294,21 @@ public final class CallShape1201 {
             w.instructions.add(new VarInsnNode(newOps.get(i).getOpcode(Opcodes.ILOAD), slots[i]));
             w.instructions.add(helper(tok.substring(0, at), "(" + newOps.get(i).getDescriptor() + ")" + oldOps.get(p).getDescriptor()));
         }
-        if (wrapOp) {
+        if (wrapOp && row.operation().equals(KEPT)) {
+            w.instructions.add(new VarInsnNode(Opcodes.ALOAD, slots[newOps.size()]));
+            w.instructions.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, newOps.size()));
+            w.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(Opcodes.ANEWARRAY, "java/lang/Object"));
+            for (int i = 0; i < newOps.size(); i++) {
+                w.instructions.add(new InsnNode(Opcodes.DUP));
+                w.instructions.add(new org.objectweb.asm.tree.IntInsnNode(Opcodes.BIPUSH, i));
+                w.instructions.add(new VarInsnNode(newOps.get(i).getOpcode(Opcodes.ILOAD), slots[i]));
+                box(w.instructions, newOps.get(i));
+                w.instructions.add(new InsnNode(Opcodes.AASTORE));
+            }
+            w.instructions.add(new org.objectweb.asm.tree.LdcInsnNode(String.join(",", row.operands())));
+            w.instructions.add(helper("GainedCalls1201.operation", "(L" + OPERATION + ";[Ljava/lang/Object;Ljava/lang/String;)L" + OPERATION + ";"));
+            for (int i = 0; i < trailing.size(); i++) w.instructions.add(new VarInsnNode(trailing.get(i).getOpcode(Opcodes.ILOAD), slots[newOps.size() + 1 + i]));
+        } else if (wrapOp) {
             String tok = row.operation().trim();
             int at = tok.indexOf('@');
             StringBuilder hd = new StringBuilder("(L" + OPERATION + ";");
@@ -319,7 +341,7 @@ public final class CallShape1201 {
         }
         w.instructions.add(new InsnNode(Type.getReturnType(desc).getOpcode(Opcodes.IRETURN)));
         w.maxLocals = slot;
-        w.maxStack = slot + (row.unless() != null ? 8 : 4);
+        w.maxStack = slot + (row.unless() != null || wrapOp ? 8 : 4);
         // the annotation moves to the wrapper, aimed at the new call
         for (List<AnnotationNode> l : java.util.Arrays.asList(handler.invisibleAnnotations, handler.visibleAnnotations)) if (l != null) l.remove(annotation);
         // a @Share or @Local argument is marked on the method Mixin calls

@@ -90,3 +90,5 @@
 - **Things dropped by creatures and machines of 1.7.10 mods wait a moment before they are picked up,** sounds no longer play twice, and items with a durability of their own wear out.
 - **SRPMixins and other FermiumBooter mods load with the mod they patch** (1.12.2): only the changes meant for the installed versions are applied.
 - **Items show what the server knows about them** (1.13.2 to 1.20.1), such as the arrows in a quiver.
+- **Swimming mobs of 1.12.2 mods dive again** instead of being thrown back to the surface.
+- **Data packs inside a mod are converted too** (1.13.2 to 1.20.1): Ancient Aether creates its worlds instead of crashing.

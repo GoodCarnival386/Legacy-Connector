@@ -8,6 +8,9 @@ mods are installed. Code: `core/original`.
 For worlds of **1.7.10** and **1.12.2** Forge, checked against worlds saved by the original server. Worlds of 1.8.9 to 1.11.2 and 1.7.2 go the same
 way and have not been tried.
 
+**Known problem, being fixed:** in 1.12.2 worlds some blocks of mods come over as the wrong variant
+(seen with plants and mushrooms of Biomes O' Plenty). For a world you care about, wait for the fix, or keep the zip file, so that you can convert the world again.
+
 **Comes over**, for the mods installed here:
 
 - blocks with their metadata, also with numbers above 255 and, with an ID extender, above 4095 (metadata above 15 is not);

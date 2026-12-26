@@ -95,6 +95,13 @@ net/minecraft/network/chat/ClickEvent$Action	getName	*	getSerializedName
 net/minecraft/world/level/block/ChangeOverTimeBlock	onRandomTick	*	changeOverTime
 net/minecraft/server/level/ChunkHolder	getLastAvailableStatus	*	getLatestStatus
 net/minecraft/client/renderer/ViewArea	chunks	:*	sections
+net/minecraft/client/renderer/ViewArea	chunkGridSizeX	:*	sectionGridSizeX
+net/minecraft/client/renderer/ViewArea	chunkGridSizeY	:*	sectionGridSizeY
+net/minecraft/client/renderer/ViewArea	chunkGridSizeZ	:*	sectionGridSizeZ
+net/minecraft/server/level/ServerEntity	ap	:*	lastSentMovement
+net/minecraft/server/level/ServerEntity	yRotp	:*	lastSentYRot
+net/minecraft/server/level/ServerEntity	xRotp	:*	lastSentXRot
+net/minecraft/server/level/ServerEntity	yHeadRotp	:*	lastSentYHeadRot
 net/minecraft/client/renderer/ViewArea	getRenderChunkAt	*	getRenderSectionAt	hand
 net/minecraft/world/effect/MobEffect	isDurationEffectTick	*	shouldApplyEffectTickThisTick
 net/minecraft/server/level/ChunkHolder	getLastAvailable	*	getLatestChunk

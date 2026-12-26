@@ -1260,7 +1260,7 @@ public final class RoundCompat {
     public static net.minecraft.server.packs.repository.Pack readMetaAndCreate(String id, net.minecraft.network.chat.Component title, boolean required,
             LegacyResourcesSupplier supplier, net.minecraft.server.packs.PackType type, net.minecraft.server.packs.repository.Pack.Position position,
             net.minecraft.server.packs.repository.PackSource source) {
-        return net.minecraft.server.packs.repository.Pack.readMetaAndCreate(packInfo(id, title, source), packSupplier(supplier), type,
+        return net.minecraft.server.packs.repository.Pack.readMetaAndCreate(packInfo(DataContainment1201.ownPack(id), title, source), packSupplier(supplier), type,
                 new net.minecraft.server.packs.PackSelectionConfig(required, position, false));
     }
 
@@ -1268,7 +1268,7 @@ public final class RoundCompat {
     public static net.minecraft.server.packs.repository.Pack createPack(String id, net.minecraft.network.chat.Component title, boolean required,
             LegacyResourcesSupplier supplier, net.minecraft.server.packs.repository.Pack.Metadata metadata, net.minecraft.server.packs.PackType type,
             net.minecraft.server.packs.repository.Pack.Position position, boolean fixedPosition, net.minecraft.server.packs.repository.PackSource source) {
-        return new net.minecraft.server.packs.repository.Pack(packInfo(id, title, source), packSupplier(supplier), metadata,
+        return new net.minecraft.server.packs.repository.Pack(packInfo(DataContainment1201.ownPack(id), title, source), packSupplier(supplier), metadata,
                 new net.minecraft.server.packs.PackSelectionConfig(required, position, fixedPosition));
     }
 

@@ -47,17 +47,28 @@ public final class DataContainment1201 {
     private static volatile Set<String> legacyPacks;
     /** The data packs {@code GeneratedPack} adds (legacy mod content only). */
     private static final Set<String> GENERATED_PACKS = Set.of("legacyconnector_legacy_data", "legacyconnector_legacy_recipes");
+    /** Packs translated mods added themselves ({@link #ownPack}). */
+    private static final Set<String> OWN_PACKS = ConcurrentHashMap.newKeySet();
     /** The error map of the last failed registry load, as logged by {@code RegistryDataLoader.logErrors}. */
     public static final ThreadLocal<Map<ResourceKey<?>, Exception>> LAST_ERRORS = new ThreadLocal<>();
 
     private DataContainment1201() {}
 
     /**
-     * True when the pack id is the resource pack of a translated 1.20.1 mod ({@code mod/<id>}), or the layer's generated data pack, whose entries all
+     * A translated mod makes a repository pack of its own (a pack finder of Forge's event, under any id it likes: {@code builtin/overrides}). Its files are as
+     * old as the mod's and often replace another mod's or vanilla's. Every old way to make a pack comes through here; the answer is the id, for the caller.
+     */
+    public static String ownPack(String id) {
+        if (id != null && !id.equals("vanilla") && !id.startsWith("mod/") && !id.startsWith("file/")) OWN_PACKS.add(id);
+        return id;
+    }
+
+    /**
+     * True when the pack id is the resource pack of a translated 1.20.1 mod ({@code mod/<id>}), a pack such a mod added itself ({@link #ownPack}), or the layer's generated data pack, whose entries all
      * come from legacy mods (world generation they registered in code, written as data: a structure set naming a structure that could not be written).
      */
     public static boolean legacyPack(String sourcePackId) {
-        if (sourcePackId != null && GENERATED_PACKS.contains(sourcePackId)) return true;
+        if (sourcePackId != null && (GENERATED_PACKS.contains(sourcePackId) || OWN_PACKS.contains(sourcePackId))) return true;
         if (sourcePackId == null || !sourcePackId.startsWith("mod/")) return false;
         Set<String> ids = legacyPacks;
         if (ids == null) {

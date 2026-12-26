@@ -1139,6 +1139,15 @@ final class Mixin1201 {
                 targets = targets(mixin);
             }
         }
+        // a mixin of a class that still exists, which the layer replaced with a stand-in below it for the mods' own subclasses (MeleeAttackGoal): the game's
+        // objects are of the class itself, so the mixin belongs there; the proof below then asks for its members in that class
+        if (targets.size() == 1 && isMissing(targets.get(0), h) && !StandInTargets1201.listed(targets.get(0))) {
+            String real = StandInTargets1201.keptClass(targets.get(0), x -> !isMissing(x, h));
+            if (real != null && !StandInTargets1201.names(node, targets.get(0)) && retargetMixin(mixin, real)) {
+                st.repair.notes.add("Mixin " + node.name + ": moved from the layer's stand-in " + targets.get(0) + " onto " + real + ", the 1.21.1 class it extends");
+                targets = targets(mixin);
+            }
+        }
         // a mixin class into a class of its version that is an interface by now (1.15's TagCollection)
         List<String> interfaces = (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 ? List.of() : targets.stream().filter(x -> interfaceNow(x, h, st)).toList();
         if (!interfaces.isEmpty()) {

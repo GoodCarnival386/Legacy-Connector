@@ -126,3 +126,5 @@ real1122-scaling-health
 real1122-spartan-shields
 real1122-techguns
 novacraft1710-world
+real1122-depths-thrall
+swim1122-soldier

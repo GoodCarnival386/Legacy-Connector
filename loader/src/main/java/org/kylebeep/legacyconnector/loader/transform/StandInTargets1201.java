@@ -61,6 +61,35 @@ final class StandInTargets1201 {
         return rows().containsKey(target);
     }
 
+    /** The class a stand-in extends that is the very class it stands in for ({@code LegacyMeleeAttackGoal}: {@code MeleeAttackGoal}), or null. */
+    static String keptClass(String standIn, java.util.function.Predicate<String> present) {
+        Set<String> seen = new HashSet<>();
+        for (String c = Mc1201Hierarchy.standInSuper(standIn); c != null && seen.add(c); c = Mc1201Hierarchy.standInSuper(c)) {
+            if (standIn.equals(Mc1201Tables.classOf(c)) && present.test(c)) return c;
+        }
+        return null;
+    }
+
+    /**
+     * The mixin takes, casts to or calls the stand-in itself (outside the annotations): on the class above it such a handler would get the wrong type, and the
+     * stand-in's own methods are not there.
+     */
+    static boolean names(ClassNode node, String standIn) {
+        String type = "L" + standIn + ";";
+        for (FieldNode f : node.fields) if (f.desc.contains(type)) return true;
+        for (MethodNode m : node.methods) {
+            if (m.desc.contains(type)) return true;
+            for (var i : m.instructions) {
+                if (i instanceof org.objectweb.asm.tree.TypeInsnNode t && t.desc.contains(standIn)
+                        || i instanceof org.objectweb.asm.tree.MethodInsnNode c && (c.owner.equals(standIn) || c.desc.contains(type))
+                        || i instanceof org.objectweb.asm.tree.FieldInsnNode v && (v.owner.equals(standIn) || v.desc.contains(type))
+                        || i instanceof org.objectweb.asm.tree.LdcInsnNode l && l.cst instanceof Type t && t.getDescriptor().contains(type)
+                        || i instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d && (d.desc.contains(type) || java.util.Arrays.toString(d.bsmArgs).contains(standIn))) return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Whether the mixin, whose only target is the listed stand-in {@code target}, can apply to it: null when it can, else the first member it reaches that
      * the stand-in does not declare.

@@ -276,6 +276,13 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
 
     @Override public void aiStep(){if(legacy==null||level().isClientSide){super.aiStep();return;}syncView();autonomous(()->legacy.tickMovement());}
     public void baseMovement(){if(inMovement)throw new IllegalStateException("Recursive Beta base movement");inMovement=true;movements++;try{flushView();super.aiStep();syncView();}finally{inMovement=false;}}
+    /** Beta's mobs sank in water four times as fast as the game's; in lava both sink alike. */
+    @Override public net.minecraft.world.phys.Vec3 getFluidFallingAdjustedMovement(double gravity,boolean falling,net.minecraft.world.phys.Vec3 motion){
+        if(legacy==null||!isInWater())return super.getFluidFallingAdjustedMovement(gravity,falling,motion);
+        return new net.minecraft.world.phys.Vec3(motion.x,org.kylebeep.legacyconnector.core.LegacySwim.sunk(motion.y,gravity),motion.z);
+    }
+    /** Beta's LivingEntity rose in a liquid by the same step whatever moves the mob. */
+    @Override public void jumpInFluid(net.neoforged.neoforge.fluids.FluidType type){if(legacy==null)super.jumpInFluid(type);else org.kylebeep.legacyconnector.core.LegacySwim.rise(this,type);}
     @Override public void jumpFromGround(){
         if(legacy==null||level().isClientSide){super.jumpFromGround();return;}
         syncView();physical(legacy::mcc$jump);

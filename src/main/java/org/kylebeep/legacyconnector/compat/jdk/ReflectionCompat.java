@@ -329,6 +329,17 @@ public final class ReflectionCompat {
     }
 
     private static Class<?> forName(String name, boolean initialize, ClassLoader loader, Class<?> caller) throws ClassNotFoundException {
+        return inGame(name, find(name, initialize, loader, caller));
+    }
+
+    /** A class synthesized only so that another loader's or version's code links ({@code NeverInGame}) was not there to be found by name. */
+    static Class<?> inGame(String name, Class<?> found) throws ClassNotFoundException {
+        if (found.getName().startsWith("legacyconnector_synth.")
+                && found.isAnnotationPresent(org.kylebeep.legacyconnector.core.synth.NeverInGame.class)) throw new ClassNotFoundException(name);
+        return found;
+    }
+
+    private static Class<?> find(String name, boolean initialize, ClassLoader loader, Class<?> caller) throws ClassNotFoundException {
         // A legacy name built at run time (an access transformer line, a config) means the legacy class: where the host has a class of the same name
         // (net.minecraft.client.Minecraft) the plain lookup would hand out the modern one, which lacks the legacy members.
         if (name != null && isLegacyRoot(name) && !name.startsWith("legacyconnector")) {

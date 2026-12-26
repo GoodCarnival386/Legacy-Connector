@@ -4,27 +4,61 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.item.JukeboxSongPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.extensions.IBlockEntityExtension;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.Jukebox1201;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyJukebox;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * 1.20.1's jukebox ticked on the instance ({@code tick(level, pos, state)}); 1.21.1's {@code tick} is static. Legacy hooks land in the method put back
- * here. Applied before mods' mixins (priority).
+ * here; so do those into its {@code startPlaying()} and {@code stopPlaying()}, called when the song player starts and stops. Applied before mods' mixins (priority).
  *
  * <p>1.20.1's jukebox always saved {@code IsPlaying}, so a mod that sends the jukebox to clients also told them when the disc was gone; an empty 1.21.1
  * jukebox saves nothing, and NeoForge does not load an empty tag. It is loaded here (the game itself sends no such packet for a jukebox).
  */
 @Mixin(value = JukeboxBlockEntity.class, priority = 100)
-public abstract class JukeboxLegacyTick1201Mixin implements Jukebox1201.Ticked, IBlockEntityExtension {
+public abstract class JukeboxLegacyTick1201Mixin implements Jukebox1201.Ticked, LegacyJukebox, IBlockEntityExtension {
     @Override
     public void lc$tick(Level level, BlockPos pos, BlockState state) {
+        if (legacyconnector$played && !getSongPlayer().isPlaying()) lc$songFinished();
+    }
+
+    @Unique
+    private boolean legacyconnector$played;
+
+    @Shadow
+    public abstract JukeboxSongPlayer getSongPlayer();
+
+    @Override
+    public void lc$startPlaying() {
+    }
+
+    @Override
+    public void lc$stopPlaying() {
+    }
+
+    @Override
+    public void lc$songFinished() {
+    }
+
+    @Inject(method = "onSongChanged", at = @At("TAIL"), require = 0)
+    private void legacyconnector$songChanged(CallbackInfo ci) {
+        if (getSongPlayer().isPlaying()) lc$startPlaying();
+        else lc$stopPlaying();
+    }
+
+    @Inject(method = "tick", at = @At("HEAD"), require = 0)
+    private static void legacyconnector$ticking(Level level, BlockPos pos, BlockState state, JukeboxBlockEntity jukebox, CallbackInfo ci) {
+        ((JukeboxLegacyTick1201Mixin) (Object) jukebox).legacyconnector$played = jukebox.getSongPlayer().isPlaying();
     }
 
     @Override
