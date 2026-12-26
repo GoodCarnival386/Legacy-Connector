@@ -189,6 +189,24 @@ class MixinInterfacePartsTest implements Opcodes {
         assertEquals(List.of(DUCK), n.interfaces);
     }
 
+    /** GTNHLib's pack mixins: the method behind the interface calls one the interface has code for, through the mixin's own type. */
+    @Test
+    void aMethodWithCodeOfTheInterfaceIsThereWithIt() {
+        ClassNode n = mixin(DUCK);
+        calling(n, "marked", null, "withCode");
+        ClassNode duck = duck("marked"), above = duck();
+        above.name = "mod/asm/IAbove";
+        duck.interfaces = new ArrayList<>(List.of(above.name));
+        method(above, ACC_PUBLIC, "withCode", "()Z", null).visitInsn(ICONST_1);
+        assertTrue(MixinInterfaceParts.reduce(n, hierarchy(LegacyVersion.V1_7_10, n, duck, above)));
+        assertEquals(new TreeSet<>(List.of("<init>", "marked")), methods(n));
+        // nobody has code for it: the call would find nothing
+        ClassNode without = mixin(DUCK);
+        calling(without, "marked", null, "withCode");
+        above.methods.get(0).access |= ACC_ABSTRACT;
+        assertFalse(MixinInterfaceParts.reduce(without, hierarchy(LegacyVersion.V1_7_10, without, duck, above)));
+    }
+
     @Test
     void anInterfaceThatCannotBeImplementedIsLeftOutAndTheClassStaysAsItWas() {
         ClassNode n = mixin(DUCK);

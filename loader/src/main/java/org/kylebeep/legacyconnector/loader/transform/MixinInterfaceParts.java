@@ -48,6 +48,8 @@ final class MixinInterfaceParts {
     private final Classes hierarchy;
     private final List<ClassInfo> targets;
     private final Map<String, MethodNode> own = new HashMap<>();
+    /** The interface looked at now. */
+    private String adding;
     /** The mixin's own methods the reduced class keeps. */
     private Set<String> kept = new LinkedHashSet<>();
     /** Uses of the target's members through the mixin class (shadows, overwrites that are left out), to be made on the target class itself. */
@@ -101,6 +103,7 @@ final class MixinInterfaceParts {
             Set<String> keptBefore = new LinkedHashSet<>(kept);
             Map<org.objectweb.asm.tree.AbstractInsnNode, String> onTargetBefore = new java.util.LinkedHashMap<>(onTarget);
             Set<String> methods = new LinkedHashSet<>();
+            adding = i;
             if (abstractMethods(i, methods, new HashSet<>()) && methods.stream().allMatch(this::implemented)) {
                 interfaces.add(i);
             } else {
@@ -167,7 +170,19 @@ final class MixinInterfaceParts {
             boolean unique = (m.access & Opcodes.ACC_PRIVATE) != 0 || has(m.visibleAnnotations, m.invisibleAnnotations, UNIQUE);
             if (unique || targets.stream().noneMatch(t -> t.methods.containsKey(name + desc))) return keep(m);
         }
+        // a method with code of the interface itself: the class has it with the interface
+        if (m == null && call != null && inherits(adding, name + desc, new HashSet<>())) return true;
         return onTarget(name, call) && targetHas(plain(name) + desc, false);
+    }
+
+    /** Whether {@code type}, or an interface it extends, has the instance method with code. */
+    private boolean inherits(String type, String key, Set<String> seen) {
+        ClassInfo info = type == null || !seen.add(type) ? null : hierarchy.find(type);
+        if (info == null) return false;
+        Integer access = info.methods.get(key);
+        if (access != null) return (access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) == Opcodes.ACC_PUBLIC;
+        for (String i : info.interfaces) if (inherits(i, key, seen)) return true;
+        return false;
     }
 
     private boolean usesField(String name, FieldInsnNode access) {

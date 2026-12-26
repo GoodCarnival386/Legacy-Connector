@@ -111,9 +111,9 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
         ISimpleBlockRenderingHandler handler = currentHandler();
         if (handler == null || BROKEN.givenUp(block.getClass().getName())) return base;
         List<BakedQuad> solid = pass0 ? capture(handler, level, pos, 0) : List.of();
-        if (solid == null) return base;
+        if (solid == null || solid == NOBODY) return base;
         List<BakedQuad> translucent = pass1 ? capture(handler, level, pos, 1) : List.of();
-        if (translucent == null) return base;
+        if (translucent == null || translucent == NOBODY) return base;
         // a full cube left to its tile entity's special renderer draws nothing here; 1.7.10 filled no face in
         if (opaqueCube && !(solid.isEmpty() && translucent.isEmpty() && hasTileRenderer(level, pos))) {
             List<BakedQuad> filled = fillMissingFaces(level, pos, state, solid, translucent);
@@ -280,6 +280,14 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
         }
     }
 
+    /** The answer of {@link #capture} for a block no coremod drew in the dispatcher: its generated model shows it. */
+    private static final List<BakedQuad> NOBODY = new java.util.ArrayList<>(0);
+
+    /** Whether the data holds what a legacy renderer drew. */
+    static boolean drew(ModelData data) {
+        return data.get(QUADS) != null;
+    }
+
     /** One Forge world pass of the handler, as 1.7.10's chunk renderer ran it; null when the handler failed. */
     private List<BakedQuad> capture(ISimpleBlockRenderingHandler handler, BlockAndTintGetter level, BlockPos pos, int pass) {
         return capture(handler, handler, level, pos, pass);
@@ -310,6 +318,7 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
         var tessellator = legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator.mcc$get$instance();
         boolean started = !tessellator.isDrawing;
         if (started) tessellator.startDrawingQuads();
+        var libraryTessellator = org.kylebeep.legacyconnector.compat.gtnhlib.MeshTessellator.begin();
         try {
             legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$worldRenderPass(pass);
             // The Tessellator is shared: a renderer that added a translation and then threw (or never took it back) must not
@@ -336,7 +345,14 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
                 // the bounds the block already has
             }
             renderBlocks.setRenderBoundsFromBlock(block);
-            handler.renderWorldBlock(access, pos.getX() - ox, pos.getY(), pos.getZ() - oz, block, currentRenderId(), renderBlocks);
+            int type = currentRenderId();
+            // the dispatcher's place for coremods that draw a block whatever its type, before the handler is looked up (not for the layer's own stand-in)
+            Boolean drawn = VanillaBlockRenderers.dispatches(handler) || handler instanceof MissingFaces ? null
+                    : org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.drawnInstead(renderBlocks, block, pos.getX() - ox, pos.getY(), pos.getZ() - oz, type);
+            if (drawn == null) {
+                if (handler == VanillaBlockRenderers.DISPATCH) return NOBODY;
+                handler.renderWorldBlock(access, pos.getX() - ox, pos.getY(), pos.getZ() - oz, block, type, renderBlocks);
+            }
             if (leavesBounds) org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.settleBounds(block);
             BROKEN.succeeded(block.getClass().getName());
         } catch (RuntimeException | LinkageError e) {
@@ -356,7 +372,11 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
             try {
                 if (started && tessellator.isDrawing) tessellator.draw();
             } finally {
-                RenderContext.endCapture();
+                try {
+                    org.kylebeep.legacyconnector.compat.gtnhlib.MeshTessellator.end(libraryTessellator);
+                } finally {
+                    RenderContext.endCapture();
+                }
             }
         }
         return IsbrhQuads.bake(capture, pos.getX() - ox, pos.getY(), pos.getZ() - oz, getParticleIcon(ModelData.EMPTY));

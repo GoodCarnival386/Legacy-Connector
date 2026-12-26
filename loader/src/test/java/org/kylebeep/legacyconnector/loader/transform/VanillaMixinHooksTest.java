@@ -426,4 +426,116 @@ class VanillaMixinHooksTest implements Opcodes {
         registration(true);
         assertEquals("", list(extract(), Set.of(MIXIN)));
     }
+
+    private static final String CIR = "org/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable", RB = "net/minecraft/client/renderer/RenderBlocks", BLOCK = "net/minecraft/block/Block";
+
+    private void on(String target) {
+        mixin.invisibleAnnotations = new ArrayList<>(List.of(annotation(M + "Mixin;", "value", List.of(Type.getObjectType(target)))));
+    }
+
+    /** The place's hook as the game would call it: the copied class, loaded beside Mixin's callback classes. */
+    private Object call(String name, Class<?>[] types, Object... values) throws Exception {
+        byte[] code = bytes(copied());
+        Class<?> c = new ClassLoader(getClass().getClassLoader()) {
+            Class<?> define() {
+                return defineClass(null, code, 0, code.length);
+            }
+        }.define();
+        return c.getMethod(name, types).invoke(null, values);
+    }
+
+    /** {@code if (x > 0) cir.setReturnValue(x > 5)}: the method returns with it, or goes on. */
+    @Test
+    void aResultSetAtTheStartEndsTheMethodWithIt() throws Exception {
+        on("net/minecraftforge/client/ForgeHooksClient");
+        MethodNode h = handler("storm$take", "(IL" + CIR + ";)V", annotation(M + "injection/Inject;", "method", List.of("renderInventoryItem"),
+                "at", List.of(annotation(M + "injection/At;", "value", "HEAD")), "cancellable", true));
+        h.signature = "(IL" + CIR + "<Ljava/lang/Boolean;>;)V";
+        h.access = ACC_PRIVATE | ACC_STATIC;
+        var end = new org.objectweb.asm.Label();
+        h.visitVarInsn(ILOAD, 0);
+        h.visitJumpInsn(IFLE, end);
+        h.visitVarInsn(ALOAD, 1);
+        h.visitVarInsn(ILOAD, 0);
+        h.visitInsn(ICONST_5);
+        h.visitInsn(IDIV);
+        h.visitMethodInsn(INVOKESTATIC, "java/lang/Integer", "valueOf", "(I)Ljava/lang/Integer;", false);
+        h.visitMethodInsn(INVOKEVIRTUAL, CIR, "setReturnValue", "(Ljava/lang/Object;)V", false);
+        h.visitLabel(end);
+        h.visitFrame(F_SAME, 0, null, 0, null);
+        h.visitInsn(RETURN);
+        h.visitMaxs(3, 2);
+        var rows = extract();
+        assertEquals("net/minecraftforge/client/ForgeHooksClient.renderInventoryItem(I)Z#head-result\t" + copied().name + "\tat$storm$take\t(I)[Ljava/lang/Object;\t\n",
+                list(rows, Set.of(MIXIN)));
+        assertEquals(null, call("at$storm$take", new Class<?>[] {int.class}, 0), "the handler left the method alone");
+        assertEquals(List.of(2), List.of((Object[]) call("at$storm$take", new Class<?>[] {int.class}, 10)));
+    }
+
+    /** {@code cir.setReturnValue(cir.getReturnValue() * 2)} for a positive partial tick: the result comes first and the new one goes back. */
+    @Test
+    void aResultLookedAtAtTheEndIsPassedThrough() throws Exception {
+        MethodNode h = handler("storm$fov", "(FL" + CIR + ";)V", annotation(M + "injection/Inject;", "method", List.of("getFov(F)F"),
+                "at", List.of(annotation(M + "injection/At;", "value", "RETURN")), "cancellable", true));
+        h.access = ACC_PRIVATE | ACC_STATIC;
+        var end = new org.objectweb.asm.Label();
+        h.visitVarInsn(FLOAD, 0);
+        h.visitInsn(FCONST_0);
+        h.visitInsn(FCMPL);
+        h.visitJumpInsn(IFLE, end);
+        h.visitVarInsn(ALOAD, 1);
+        h.visitVarInsn(ALOAD, 1);
+        h.visitMethodInsn(INVOKEVIRTUAL, CIR, "getReturnValueF", "()F", false);
+        h.visitInsn(FCONST_2);
+        h.visitInsn(FMUL);
+        h.visitMethodInsn(INVOKESTATIC, "java/lang/Float", "valueOf", "(F)Ljava/lang/Float;", false);
+        h.visitMethodInsn(INVOKEVIRTUAL, CIR, "setReturnValue", "(Ljava/lang/Object;)V", false);
+        h.visitLabel(end);
+        h.visitFrame(F_SAME, 0, null, 0, null);
+        h.visitInsn(RETURN);
+        h.visitMaxs(3, 2);
+        var rows = extract();
+        assertEquals(ER + ".getFov(F)F#tail\t" + copied().name + "\tat$storm$fov\t(FF)F\tresult\n", list(rows, Set.of(MIXIN)));
+        Class<?>[] two = {float.class, float.class};
+        assertEquals(140F, call("at$storm$fov", two, 70F, 1F));
+        assertEquals(70F, call("at$storm$fov", two, 70F, 0F), "a handler that sets nothing keeps the result");
+    }
+
+    /** GTNHLib's block models: after the bounds are set, with the render type the method has in a local variable. */
+    private List<VanillaMixinHooks.Row> afterTheBounds(String local, String extra) {
+        on(RB);
+        MethodNode h = handler("storm$draw", "(L" + BLOCK + ";IIIL" + CIR + ";I)V", annotation(M + "injection/Inject;", "method", List.of("func_147805_b(L" + BLOCK + ";III)Z"),
+                "at", List.of(annotation(M + "injection/At;", "value", "INVOKE", "target", "L" + RB + ";func_147775_a(L" + BLOCK + ";)V",
+                        "shift", new String[] {"Lorg/spongepowered/asm/mixin/injection/At$Shift;", "AFTER"})), "cancellable", true));
+        h.visitVarInsn(ALOAD, 5);
+        h.visitVarInsn(ILOAD, 6);
+        h.visitMethodInsn(INVOKESTATIC, "java/lang/Integer", "valueOf", "(I)Ljava/lang/Integer;", false);
+        h.visitMethodInsn(INVOKEVIRTUAL, CIR, "setReturnValue", "(Ljava/lang/Object;)V", false);
+        h.visitInsn(RETURN);
+        h.visitMaxs(2, 7);
+        @SuppressWarnings("unchecked")
+        List<AnnotationNode>[] on = new List[6];
+        on[5] = List.of(extra == null ? annotation("Lcom/llamalad7/mixinextras/sugar/Local;", "name", List.of(local))
+                : annotation("Lcom/llamalad7/mixinextras/sugar/Local;", "name", List.of(local), extra, 1));
+        h.invisibleParameterAnnotations = on;
+        return extract();
+    }
+
+    @Test
+    void aLocalVariableThePlaceHasIsGiven() throws Exception {
+        var rows = afterTheBounds("l", null);
+        assertEquals(RB + ".func_147805_b(L" + BLOCK + ";III)Z#after:func_147775_a(L" + BLOCK + ";)V\t" + copied().name
+                + "\tat$storm$draw\t(L" + BLOCK + ";IIII)[Ljava/lang/Object;\t\n", list(rows, Set.of(MIXIN)));
+    }
+
+    /** Nothing is made up for a value the place does not have. */
+    @Test
+    void anotherLocalVariableIsReported() {
+        refused(afterTheBounds("meta", null), "captured values");
+    }
+
+    @Test
+    void aLocalVariableFoundAnotherWayIsReported() {
+        refused(afterTheBounds("l", "ordinal"), "captured values");
+    }
 }
