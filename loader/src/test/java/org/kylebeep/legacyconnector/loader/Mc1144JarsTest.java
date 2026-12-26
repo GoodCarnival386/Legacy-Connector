@@ -106,6 +106,13 @@ class Mc1144JarsTest {
         assertNotEquals(LegacyVersion.V1_14_4, source(inspect(jar("moved.jar", toml("[28,)", null), "net/minecraft/world/server/ServerWorld"))));
     }
 
+    /** A jar whose mods.toml still says [1.13.2], with class names 1.14 introduced. */
+    @Test
+    void aRangeLeftOverFrom113LeavesItToTheClasses() throws IOException {
+        assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("left.jar", toml("[25,)", "[1.13.2]"), "net/minecraft/entity/LivingEntity$net/minecraft/util/BlockRenderLayer"))));
+        assertEquals(LegacyVersion.V1_13_2, source(inspect(jar("real.jar", toml("[25,)", "[1.13.2]"), "net/minecraft/entity/player/EntityPlayer"))));
+    }
+
     /** A small client mod says its version by nothing but GL calls or a position field. */
     @Test
     void plainGlCallsAndPublicPositionsMakeA1144Jar() {

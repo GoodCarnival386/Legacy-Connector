@@ -781,9 +781,11 @@ public final class LegacyJarInspector {
         // 1.13.2 (Forge 25, MCP names; forward stage Y0 in front of Z0) before all of them: its names look like 1.14.4's to Mc1144Jars
         // 1.14.4 (Forge 26 to 28, MCP names; forward stage Z0 in front of A0) before all of them: Mc1165Jars takes every MCP-named jar of an open range
         String evidence1132 = Mc1132Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence1144 = evidence1132 != null ? null : Mc1144Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence1152 = evidence1132 != null || evidence1144 != null ? null : Mc1152Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
-        String evidence1165 = evidence1132 != null || evidence1144 != null || evidence1152 != null ? null : Mc1165Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
+        // [1.13.2] left over in a jar made of 1.14's class names: the classes decide, as without a range
+        String range = evidence1132 == null && Mc1132Jars.staleRange(zip, dependencyRange(text, "minecraft")) ? null : dependencyRange(text, "minecraft");
+        String evidence1144 = evidence1132 != null ? null : Mc1144Jars.evidence(zip, path, range, forgeMajor(text));
+        String evidence1152 = evidence1132 != null || evidence1144 != null ? null : Mc1152Jars.evidence(zip, path, range, forgeMajor(text));
+        String evidence1165 = evidence1132 != null || evidence1144 != null || evidence1152 != null ? null : Mc1165Jars.evidence(zip, path, range, forgeMajor(text));
         String evidence1171 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null ? null : Mc1171Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         String evidence1182 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null ? null : Mc1182Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
         String evidence1192 = evidence1132 != null || evidence1144 != null || evidence1152 != null || evidence1165 != null || evidence1171 != null || evidence1182 != null ? null : Mc1192Jars.evidence(zip, path, dependencyRange(text, "minecraft"), forgeMajor(text));
