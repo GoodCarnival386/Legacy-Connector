@@ -92,6 +92,7 @@ public final class Client1710 {
         ScreenEvents1710.register();
         org.kylebeep.legacyconnector.core.client.TooltipOnTop.register();
         org.kylebeep.legacyconnector.compat.gtnhlib.RenderTooltipEvents.register();
+        org.kylebeep.legacyconnector.compat.gtnhlib.MeshTessellator.register();
         RenderEvents1710.register();
         FirstPersonPose.register();
         LegacyKeyConflicts.register();

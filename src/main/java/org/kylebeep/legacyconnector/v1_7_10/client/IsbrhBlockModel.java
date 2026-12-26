@@ -318,6 +318,7 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
         var tessellator = legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator.mcc$get$instance();
         boolean started = !tessellator.isDrawing;
         if (started) tessellator.startDrawingQuads();
+        var libraryTessellator = org.kylebeep.legacyconnector.compat.gtnhlib.MeshTessellator.begin();
         try {
             legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.mcc$set$worldRenderPass(pass);
             // The Tessellator is shared: a renderer that added a translation and then threw (or never took it back) must not
@@ -371,7 +372,11 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
             try {
                 if (started && tessellator.isDrawing) tessellator.draw();
             } finally {
-                RenderContext.endCapture();
+                try {
+                    org.kylebeep.legacyconnector.compat.gtnhlib.MeshTessellator.end(libraryTessellator);
+                } finally {
+                    RenderContext.endCapture();
+                }
             }
         }
         return IsbrhQuads.bake(capture, pos.getX() - ox, pos.getY(), pos.getZ() - oz, getParticleIcon(ModelData.EMPTY));
