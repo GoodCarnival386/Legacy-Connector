@@ -42,7 +42,7 @@ public final class OriginalWorld {
      * What a conversion leaves out, of what this world holds; each a key of the question's text.
      */
     enum Lost {
-        DIMENSIONS("dimensions", "The dimensions that mods added (%s)."),
+        DIMENSIONS("dimensions", "Dimensions of mods that are not installed, or have another number now (%s)."),
         BIOMES("biomes", "The biomes that mods added: their places become other biomes."),
         TICKS("ticks", "Block updates of mods that were still waiting, such as flowing liquids or growing plants. Some may stay still until a block next to them changes."),
         PLAYERS("players", "What mods saved about players, such as learned research, extra equipment slots and what is in them, or energy. The inventory, armour and ender chest come over."),
@@ -135,7 +135,8 @@ public final class OriginalWorld {
             String name = dir.getFileName().toString();
             // the Nether and the End are the game's
             if (!DIMENSION.matcher(name).matches() || name.equals("DIM-1") || name.equals("DIM1")) continue;
-            if (!list(dir.resolve("region")).isEmpty()) dimensions.add(name);
+            if (!list(dir.resolve("region")).isEmpty()
+                    && !org.kylebeep.legacyconnector.core.original.OriginalDimensions.installed(Integer.parseInt(name.substring(3)))) dimensions.add(name);
         }
         for (Path file : list(world.resolve("data"))) {
             String name = file.getFileName().toString();

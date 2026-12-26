@@ -2,14 +2,19 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
+import legacyconnector.v1_7_10.net.minecraft.world.WorldProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylebeep.legacyconnector.core.SavedName;
 import org.kylebeep.legacyconnector.core.original.OriginalLane;
+import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity;
 import org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts;
 
@@ -57,6 +62,32 @@ public final class OriginalBlocks1710 implements OriginalLane {
         // 1.7.10 saved a name as plain text, which the host's legacy reading has to be told
         if (entity.contains("CustomName", 8) && !entity.getString("CustomName").isEmpty()) SavedName.plain(entity);
         return entity;
+    }
+
+    @Override
+    public String dimensionKey(int id) {
+        if (!legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.isDimensionRegistered(id)) return null;
+        return LegacyDimensions.levelKey(id).location().toString();
+    }
+
+    @Override
+    public String dimensionFolder(ResourceKey<Level> dimension) {
+        var dimensions = legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.mcc$modDimensions();
+        for (var entry : dimensions.entrySet()) {
+            int id = entry.getKey();
+            if (id >= -1 && id <= 1 || !LegacyDimensions.levelKey(id).equals(dimension)) continue;
+            // made here: DimensionManager.createProviderFor would load the level, which is what is being opened
+            try {
+                var constructor = Declared.constructor(entry.getValue());
+                constructor.setAccessible(true);
+                var provider = (WorldProvider) constructor.newInstance();
+                provider.setDimension(id);
+                return provider.getSaveFolder();
+            } catch (ReflectiveOperationException e) {
+                return "DIM" + id;
+            }
+        }
+        return null;
     }
 
     @Override
