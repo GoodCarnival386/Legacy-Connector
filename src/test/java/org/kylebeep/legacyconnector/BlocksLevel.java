@@ -42,6 +42,21 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         blocks.put(pos.immutable(), state);
     }
 
+    private boolean writable;
+
+    /** Also takes the blocks that code puts into it, telling nothing about them. */
+    public BlocksLevel writable() {
+        writable = true;
+        return this;
+    }
+
+    @Override
+    public boolean setBlock(BlockPos pos, BlockState state, int flags, int limit) {
+        if (!writable) return super.setBlock(pos, state, flags, limit);
+        put(pos, state);
+        return true;
+    }
+
     @Override
     public boolean isLoaded(BlockPos pos) {
         return true;

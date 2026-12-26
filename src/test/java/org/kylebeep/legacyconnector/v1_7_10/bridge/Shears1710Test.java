@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.authlib.GameProfile;
@@ -43,7 +44,9 @@ class Shears1710Test {
         items.restore();
     }
 
-    private static final class Creative extends Player {
+    private static final class Creative extends Player implements org.kylebeep.legacyconnector.core.perf.LegacySlot {
+        private Object view;
+
         Creative(Level level) {
             super(level, BlockPos.ZERO, 0.0F, new GameProfile(new UUID(5, 6), "Builder"));
         }
@@ -57,6 +60,50 @@ class Shears1710Test {
         public boolean isCreative() {
             return true;
         }
+
+        @Override
+        public Object legacyconnector$slot1710() {
+            return view;
+        }
+
+        @Override
+        public void legacyconnector$setSlot1710(Object value) {
+            view = value;
+        }
+    }
+
+    private static final class View extends legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer {
+        View(Player modern) {
+            super(modern);
+        }
+    }
+
+    /** A mod's shears that take the block beside the broken one along, asking the game's shears for each. */
+    public static class Wide extends legacyconnector.v1_7_10.net.minecraft.item.ItemShears {
+        @Override
+        public boolean onBlockStartBreak(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int x, int y, int z,
+                legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+            super.onBlockStartBreak(stack, x + 1, y, z, player);
+            return super.onBlockStartBreak(stack, x, y, z, player);
+        }
+    }
+
+    @Test
+    void wideShearsTakeOneDropFromEachBlock() throws Exception {
+        var state = LegacyBlockAdapter.create(new testmod1710.Hedge1710()).block().defaultBlockState();
+        var level = BlocksLevel.of(Map.of(AT, state, AT.east(), state)).withServer();
+        var player = new Creative(level);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS));
+        var tool = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(player.getMainHandItem());
+        var shears = Allocated.of(Wide.class);
+        var user = new View(player);
+        assertFalse(Shears1710.asking(level, AT, () -> shears.onBlockStartBreak(tool, AT.getX(), AT.getY(), AT.getZ(), user)));
+        assertEquals(1, level.added.size(), "the neighbour; the block being broken comes with the break");
+        assertEquals(AT.east(), level.added.get(0).blockPosition());
+        Shears1710.beforeBreak(new BlockEvent.BreakEvent(level, AT, state, player));
+        assertEquals(2, level.added.size());
+        assertEquals(AT, level.added.get(1).blockPosition());
+        for (var drop : level.added) assertEquals("2 minecraft:stick", ((ItemEntity) drop).getItem().toString());
     }
 
     private static BlocksLevel broken(ItemStack tool) throws Exception {
