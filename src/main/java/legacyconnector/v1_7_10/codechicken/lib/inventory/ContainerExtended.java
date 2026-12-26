@@ -135,7 +135,7 @@ public abstract class ContainerExtended extends Container implements ICrafting {
                     ItemStack.mcc$set$stackSize(in, ItemStack.mcc$get$stackSize(in) + moved);
                     ItemStack.mcc$set$stackSize(stack, size - moved);
                 } else {
-                    if (in != null || !slot.isItemValid(stack)) continue;
+                    if (in != null || limit <= 0 || !slot.isItemValid(stack)) continue;
                     slot.putStack(stack.splitStack(Math.min(size, limit)));
                 }
                 slot.onSlotChanged();
