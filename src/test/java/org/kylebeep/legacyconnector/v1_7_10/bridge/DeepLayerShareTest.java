@@ -93,6 +93,7 @@ class DeepLayerShareTest {
     void aFewStoppedRunsSettleAStructureGenerator() {
         var pylon = new Pylon();
         var g = register(pylon);
+        for (int i = 0; i < DeepLayer1710.STOPS; i++) assertFalse(learn(pylon, null, false), "a chunk without one");
         for (int i = 1; i < DeepLayer1710.STOPS; i++) {
             assertFalse(DeepLayer1710.learnStopped(g.className(), null));
             assertTrue(DeepLayer1710.runs(g), "it may still turn out to place ores");
@@ -109,6 +110,44 @@ class DeepLayerShareTest {
         assertFalse(learn(both, true, false));
         for (int i = 0; i < 2 * DeepLayer1710.STOPS; i++) assertFalse(DeepLayer1710.learnStopped(g.className(), null));
         assertTrue(DeepLayer1710.runs(g));
+    }
+
+    private static final class TowerInEveryChunk extends Base {}
+
+    /** Every run ended at the tower, so what its generator places after it was never seen. */
+    @Test
+    void stoppedRunsAloneSettleNothing() {
+        var towers = new TowerInEveryChunk();
+        var g = register(towers);
+        for (int i = 0; i < 5 * DeepLayer1710.STOPS; i++) assertFalse(DeepLayer1710.learnStopped(g.className(), null));
+        assertTrue(DeepLayer1710.runs(g));
+    }
+
+    private static final class Tower extends Base {
+        int behind;
+
+        @Override
+        public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider generator, IChunkProvider provider) {
+            DeepLayer1710.structure();
+            behind++;
+        }
+    }
+
+    /** The first chunk already: what the code names is known before an ore was seen. */
+    @Test
+    void veinsBehindABuildingAreNotLost() throws ReflectiveOperationException {
+        var veins = new oldmod.OldVeins();
+        veins.building = DeepLayer1710::structure;
+        var tower = new Tower();
+        var world = World.mcc$wrap(org.kylebeep.legacyconnector.GenRegionForTests.modernHeights());
+        var run = DeepLayer1710.class.getDeclaredMethod("run", DeepLayer1710.Generator.class, Random.class, long.class, int.class, int.class, World.class);
+        run.setAccessible(true);
+        for (IWorldGenerator g : new IWorldGenerator[] {veins, tower}) {
+            var registered = DeepLayer1710.register(g, 0, org.kylebeep.legacyconnector.core.LegacyModLocks.of(g)); // a run takes the mod's own lock
+            run.invoke(null, registered, new Random(), 1L, 0, 0, world);
+        }
+        assertEquals(1, veins.behind);
+        assertEquals(0, tower.behind, "one that names no veins ends at its building");
     }
 
     @Test

@@ -427,7 +427,8 @@ structures without that knowledge, and without changing their chance per chunk:
   stands; its on/off fields go back to what they were before the run, and so do the static fields its code sets for the time of a run, in
   other classes of its mod too, the lists it clears itself, if they were empty, and `World.scheduledUpdatesAreImmediate` (`GeneratorCode` reads
   this from the generator's code, once per class; fields of helper objects are not covered). The deep-layer pass ends the same way at the first refused block
-  with a block entity, unless the generator is known to place ores. Listeners of the populate events are never stopped.
+  with a block entity, unless the generator is known to place ores or its code names `WorldGenMinable`. It is given up for a generator that was
+  stopped four times and also came to its end four times without an ore. Listeners of the populate events are never stopped.
 - Bare sandstone is no open natural ground, and terracotta only in the badlands: a desert pyramid's roof is part of the pyramid.
 - Pieces of legacy structures made modern go through the same check against the other structures (undone per chunk).
 - Land another mod generates only to draw it from afar (Distant Horizons, `RegionChunks.preview`) must not reach those lists either. A generator whose
