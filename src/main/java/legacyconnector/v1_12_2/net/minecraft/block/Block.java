@@ -1864,9 +1864,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
                 ? net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getPath() : null;
         for (String p : paths) {
             if (name != null && "minecraft".equals(name.getNamespace()) && p.equals(name.getPath())) return true;
-            if (modern != null && MCC$MODERN_NAMES.getOrDefault(p, java.util.List.of(p)).stream().anyMatch(m -> m.equals(modern)
-                    || m.equals("*_terracotta") && modern.endsWith("_terracotta") && !modern.endsWith("glazed_terracotta"))) {
-                return true;
+            if (modern == null) continue;
+            var names = MCC$MODERN_NAMES.get(p);
+            if (names == null) {
+                if (p.equals(modern)) return true;
+                continue;
+            }
+            for (String m : names) {
+                if (m.equals(modern) || m.equals("*_terracotta") && modern.endsWith("_terracotta") && !modern.endsWith("glazed_terracotta")) return true;
             }
         }
         return false;

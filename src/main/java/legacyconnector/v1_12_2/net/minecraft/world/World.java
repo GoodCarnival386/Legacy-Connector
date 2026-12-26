@@ -873,8 +873,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     private BlockState mcc$stateInternal(net.minecraft.core.BlockPos p) {
-        var shiftedWrites = SHIFTED_WRITES.get();
-        if (shiftedWrites != null && shifted()) {
+        LevelAccessor acc = acc();
+        boolean shifted = shifted();
+        if (acc instanceof ServerLevel live && !shifted && live.getServer().isSameThread()) {
+            // the live level read on its own thread, as mods do all the time: the chunk is looked up once
+            mcc$loadForAction(live, p.getX() >> 4, p.getZ() >> 4);
+            var chunk = live.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4); // never waits for a chunk, see below
+            return chunk == null ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : chunk.getBlockState(p);
+        }
+        var shiftedWrites = shifted ? SHIFTED_WRITES.get() : null;
+        if (shiftedWrites != null) {
             BlockState written = shiftedWrites.get(p.asLong());
             if (written != null) return written;
         }
@@ -3159,8 +3167,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return mcc$get$saveHandler(this);
     }
 
+    /** The border's view, found once: spawners ask for it for every position they try. */
+    private legacyconnector.v1_12_2.net.minecraft.world.border.WorldBorder mcc$border;
+
     public legacyconnector.v1_12_2.net.minecraft.world.border.WorldBorder getWorldBorder() {
-        return legacyconnector.v1_12_2.net.minecraft.world.border.WorldBorder.mcc$of(level == null ? null : level.getWorldBorder());
+        var modern = level == null ? null : level.getWorldBorder();
+        var known = mcc$border;
+        if (modern != null && known != null && known.mcc$modern() == modern) return known;
+        return mcc$border = legacyconnector.v1_12_2.net.minecraft.world.border.WorldBorder.mcc$of(modern);
     }
 
     public int getSeaLevel() {
