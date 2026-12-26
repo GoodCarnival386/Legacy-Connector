@@ -25,7 +25,7 @@ expect ^Block.*opencomputers:screen2.* Screen$ :: R.block(0, 150, 3)
 js function OC(n){return R.type('li.cil.oc.api.Items').get(n);} function TEXT(p){var b=R.tile(p.serverLevel(),0,150,3).buffer(),t=[];for(var y=0;y<b.getHeight();y++){var l='';for(var x=0;x<b.getWidth();x++)l+=b.get(x,y);l=l.trim();if(l)t.push(l);}return t.join(' | ');} 'ready'
 cmd /setblock 1 150 3 opencomputers:casecreative
 wait 5
-expect ^PARTS ([6-9]|1\d) not $ :: R.onServer(function(p){var c=R.tile(p.serverLevel(),1,150,3),put=0,not=[];['cpu3','ram5','ram5','graphicsCard2','hdd1','openos','luaBios'].forEach(function(n){var s=OC(n).createItemStack(1);for(var i=0;i<c.getSizeInventory();i++)if(c.getStackInSlot(i).isEmpty()&&c.isItemValidForSlot(i,s)){c.setInventorySlotContents(i,s);put++;return;}not.push(n);});return 'PARTS '+put+' not '+not.join(' ');})
+expect ^PARTS ([6-9]|1\d) not $ :: R.onServer(function(p){var c=R.tile(p.serverLevel(),1,150,3),put=0,not=[];['cpu3','ram5','ram5','graphicscard2','hdd1','openos','luabios'].forEach(function(n){var s=OC(n).createItemStack(1);for(var i=0;i<c.getSizeInventory();i++)if(c.getStackInSlot(i).isEmpty()&&c.isItemValidForSlot(i,s)){c.setInventorySlotContents(i,s);put++;return;}not.push(n);});return 'PARTS '+put+' not '+not.join(' ');})
 cmd /clear @s
 cmd /give @s opencomputers:keyboard
 wait 5
@@ -35,6 +35,8 @@ expect ^STARTED true :: R.onServer(function(p){var m=R.tile(p.serverLevel(),1,15
 expect within 60 OpenOS.*# :: R.onServer(function(p){var m=R.tile(p.serverLevel(),1,150,3).machine();return TEXT(p)+' RUNNING '+m.isRunning()+' '+m.lastError();})
 cmd /clear @s
 wait 20
+look 0 0
+wait 5
 shot oc1122-world
 useat 0 150 3
 wait 15
