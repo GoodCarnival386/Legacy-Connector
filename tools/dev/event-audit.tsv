@@ -50,3 +50,11 @@ version	event	jars	how	original	ours	verdict
 1.12.2	FillBucketEvent	44	bytecode	every bucket use, cancel and ALLOW	RightClickItem on a BucketItem	ok
 1.7.10	AnvilUpdateEvent	23	bytecode	cancel refuses, an output replaces the game's	AnvilUpdateEvent	ok
 1.12.2	AnvilUpdateEvent	60	bytecode	cancel refuses, an output replaces the game's	AnvilUpdateEvent	ok
+1.20.1	LivingEvent$LivingTickEvent	63	code	in LivingEntity.tick, riders too	EntityTickEvent.Pre, which riders do not get	fixed; not run
+1.20.1	BlockEvent$BreakEvent	32	code	experience of the block for this player, a set one dropped	getExpToDrop 0, setExpToDrop ignored	fixed; not run
+1.12.2	LivingEvent$LivingUpdateEvent	-	code	riders too	a mob that rode got none	fixed; not run
+1.7.10	LivingEvent$LivingUpdateEvent (riders)	95	code	riders too	a mob that rode got none	fixed; not run
+1.20.1	LivingAttackEvent/LivingHurtEvent/LivingDamageEvent	55	code	before the shield; after the cooldown and before armor; after absorption	DamageHooks1201 at the same places	ok
+1.20.1	BonemealEvent	-	code	ALLOW uses one, dispenser by the fake player	same	ok
+1.20.1	TickEvent$ServerTickEvent/PlayerTickEvent/LevelTickEvent/ClientTickEvent/RenderTickEvent	124	code	START and END	Pre and Post	ok
+1.20.1	ProjectileImpactEvent	28	code	ImpactResult	LegacyImpactResult	ok
