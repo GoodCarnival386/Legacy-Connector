@@ -441,6 +441,14 @@ public final class MixinTargetCompat {
         return details.reason();
     }
 
+    /** 1.20.1's {@code ThrownPotion.applySplash(List<MobEffectInstance>, Entity)}: the effects 1.21.1 passes as an {@code Iterable}, as a list. */
+    public static java.util.List<net.minecraft.world.effect.MobEffectInstance> effectList(Iterable<net.minecraft.world.effect.MobEffectInstance> effects) {
+        if (effects instanceof java.util.List<net.minecraft.world.effect.MobEffectInstance> list) return list;
+        java.util.List<net.minecraft.world.effect.MobEffectInstance> list = new java.util.ArrayList<>();
+        effects.forEach(list::add);
+        return list;
+    }
+
     /** 1.18.2's {@code ServerLevel} constructor took the dimension type's holder; 1.21.1 takes the level stem holding it. */
     public static net.minecraft.core.Holder<net.minecraft.world.level.dimension.DimensionType> stemTypeHolder(net.minecraft.world.level.dimension.LevelStem stem) {
         return stem == null ? null : stem.type();
