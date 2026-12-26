@@ -4501,9 +4501,22 @@ public class World implements IBlockAccess {
         if (lvl() instanceof net.minecraft.world.level.Level level) level.createFireworks(x, y, z, motionX, motionY, motionZ, explosions);
     }
 
-    /** Whether any fluid block is inside the box (vanilla's func_147470_e). */
+    /** Whether something in the box sets on fire ({@code func_147470_e}): fire, lava or a block that says it burns; water does not. */
     public boolean func_147470_e(legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB box) {
-        return isAnyLiquid(box);
+        int x1 = (int) Math.floor(box.minX), x2 = (int) Math.floor(box.maxX + 1.0);
+        int y1 = (int) Math.floor(box.minY), y2 = (int) Math.floor(box.maxY + 1.0);
+        int z1 = (int) Math.floor(box.minZ), z2 = (int) Math.floor(box.maxZ + 1.0);
+        for (int x = x1; x < x2; x++) {
+            for (int y = Math.max(mcc$buildBottom(), y1); y < y2; y++) {
+                for (int z = z1; z < z2; z++) {
+                    var block = getBlock(x, y, z);
+                    if (block == null) continue;
+                    if (block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.lava
+                            || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.flowing_lava || block.isBurning(this, x, y, z)) return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** The modern light engine computes light itself; a written block light has it look at the block again ({@code LightRecheck.written}). */

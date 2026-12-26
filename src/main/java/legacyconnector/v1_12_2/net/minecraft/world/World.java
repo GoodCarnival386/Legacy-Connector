@@ -1619,6 +1619,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 for (int z = (int) Math.floor(box.minZ); z < Math.ceil(box.maxZ); z++) {
                     var s = mcc$state(p.set(x, y, z));
                     if (s.is(net.minecraft.tags.BlockTags.FIRE) || s.is(net.minecraft.world.level.block.Blocks.LAVA)) return true;
+                    if (s.isAir()) continue;
+                    BlockPos at = new BlockPos(x, y, z);
+                    if (getBlockState(at).getBlock().isBurning(this, at)) return true; // Forge: a mod's block may burn too
                 }
             }
         }
