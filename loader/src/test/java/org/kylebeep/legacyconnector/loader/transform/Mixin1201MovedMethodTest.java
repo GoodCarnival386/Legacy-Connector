@@ -173,4 +173,28 @@ class Mixin1201MovedMethodTest {
         String why = Mixin1201.retargetMovedMethod(node, target, "net/minecraft/client/resources/SkinManager", null, null, java.util.Map.of());
         org.junit.jupiter.api.Assertions.assertTrue(why != null && why.contains("@Local"), why);
     }
+
+    @Test
+    void aMixinThatSaysWhichSlotAnItemGoesToMovesFromMobToLivingEntity() {
+        // 1.16.5 Campanion: the static Mob.getEquipmentSlotForItem; 1.21.1 asks LivingEntity's instance method
+        for (String selector : new String[] {"getEquipmentSlotForItem",
+                "Lnet/minecraft/world/entity/Mob;getEquipmentSlotForItem(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EquipmentSlot;",
+                "getEquipmentSlotForItem(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EquipmentSlot;"}) {
+            ClassNode node = new ClassNode();
+            node.name = "test/MobMixin";
+            AnnotationNode target = new AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+            target.values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(Type.getObjectType("net/minecraft/world/entity/Mob")))));
+            node.invisibleAnnotations = new ArrayList<>(List.of(target));
+            MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "slot",
+                    "(Lnet/minecraft/world/item/ItemStack;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V", null, null);
+            AnnotationNode at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+            at.values = new ArrayList<>(List.of("value", "HEAD"));
+            AnnotationNode inject = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Inject;");
+            inject.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(selector)), "at", new ArrayList<>(List.of(at))));
+            m.visibleAnnotations = new ArrayList<>(List.of(inject));
+            node.methods.add(m);
+            assertEquals(Mixin1201.RETARGETED, Mixin1201.retargetMovedMethod(node, node.invisibleAnnotations.get(0), "net/minecraft/world/entity/Mob"));
+            assertEquals(List.of("net/minecraft/world/entity/LivingEntity"), Mixin1201.targetsOf(node));
+        }
+    }
 }
