@@ -66,6 +66,13 @@ public final class LegacyBiomes {
         return out;
     }
 
+    /** The mod biomes registered by now, in their data pack form (LateBiomes). */
+    public static Map<ResourceLocation, Supplier<JsonObject>> registered() {
+        Map<ResourceLocation, Supplier<JsonObject>> out = new java.util.LinkedHashMap<>();
+        for (BiomeGenBase b : allModBiomes()) out.putIfAbsent(b.mcc$modernId(), () -> biomeJson(b));
+        return out;
+    }
+
     private static List<BiomeGenBase> scan(List<BiomeGenBase> unlisted) {
         List<BiomeGenBase> out = new ArrayList<>();
         Map<ResourceLocation, BiomeGenBase> map = new HashMap<>();
@@ -239,6 +246,7 @@ public final class LegacyBiomes {
         initializeModBiomeClasses();
         int n = 0;
         for (BiomeGenBase b : allModBiomes()) {
+            if (org.kylebeep.legacyconnector.core.worldgen.LateBiomes.isLate(b.mcc$modernId())) continue; // its mod makes it again with its world
             try {
                 JsonObject json = biomeJson(b);
                 ResourceLocation id = b.mcc$modernId();
@@ -260,6 +268,7 @@ public final class LegacyBiomes {
     private static void contributeTags(Map<String, Supplier<byte[]>> out) {
         Map<String, String> templates = new java.util.LinkedHashMap<>();
         for (BiomeGenBase b : modBiomes()) {
+            if (org.kylebeep.legacyconnector.core.worldgen.LateBiomes.isLate(b.mcc$modernId())) continue;
             // A biome in no BiomeManager list never generated in a default overworld (it belongs to a mod dimension, like one built on the
             // plains template for it): it joins no vanilla or common tag, or the overworld's mob spawns, ores and structures that key on
             // those tags would apply in the dimension too.
@@ -392,15 +401,21 @@ public final class LegacyBiomes {
             json.add("features", steps);
         }
         while (steps.size() <= VEGETAL_DECORATION) steps.add(new JsonArray());
-        // Trees and grass come from the legacy decorator (the biome's own generators); keep the small plants.
+        // Trees, grass, the small plants and the discs of sand, clay and gravel come from the legacy decorator, in the numbers the mod gave its biome.
         JsonArray vegetation = new JsonArray();
         for (JsonElement f : steps.get(VEGETAL_DECORATION).getAsJsonArray()) {
             String id = f.isJsonPrimitive() ? f.getAsString() : "";
-            if (id.contains("tree") || id.contains("grass") || id.contains("bamboo") || id.contains("vines")) continue;
+            if (org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.decoratorMakes(id)) continue;
             vegetation.add(f);
         }
         vegetation.add("legacyconnector:legacy_biome");
         steps.set(VEGETAL_DECORATION, vegetation);
+        JsonArray ores = new JsonArray();
+        for (JsonElement f : steps.get(6).getAsJsonArray()) {
+            if (!(f.isJsonPrimitive() && f.getAsString().startsWith("minecraft:disk_"))) ores.add(f);
+        }
+        steps.set(6, ores);
+        if (b.theBiomeDecorator != null && !b.theBiomeDecorator.generateLakes) steps.set(8, new JsonArray()); // the springs
         return json;
     }
 

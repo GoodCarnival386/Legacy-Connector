@@ -223,6 +223,9 @@ def pick(ver, frag, roots, lib_root=None):
         if other:
             note = "unlabelled pick; jars of other versions also match and were ignored: " + "; ".join(p for p, _ in other[:3])
         return "ok", unknown[0][0], notes(note, inside_note(passed))
+    if pinned and other:
+        # the full file name is the jar the author means; its own version can read as a Minecraft one (Botania-1.13.7-GTNH-pre.jar for 1.7.10)
+        return "ok", other[0][0], "taken by its full file name; the version in it reads as Minecraft %s" % other[0][1]
     return "missing", "", "only jars of other Minecraft versions match: " + "; ".join("%s (%s)" % (p, v) for p, v in other[:4])
 
 

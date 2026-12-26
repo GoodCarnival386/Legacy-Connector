@@ -94,6 +94,21 @@ public final class LegacyStructureNames {
         for (int n = 2; RENAMED.putIfAbsent(before, now) != null; n++) before = before.withPath("legacy/" + old + "_" + n);
     }
 
+    /** An id without {@code legacy/} that a build gave leads to {@code now}. */
+    static void formerly(String namespace, String name, ResourceLocation now) {
+        ResourceLocation before = ResourceLocation.tryBuild(namespace, name);
+        if (before != null && !before.equals(now)) RENAMED.putIfAbsent(before, now);
+    }
+
+    /** The ids a structure had. */
+    static List<ResourceLocation> former(ResourceLocation id) {
+        List<ResourceLocation> out = new java.util.ArrayList<>();
+        RENAMED.forEach((before, now) -> {
+            if (now.equals(id)) out.add(before);
+        });
+        return out;
+    }
+
     /** The id a structure has now. */
     public static ResourceLocation current(ResourceLocation id) {
         return RENAMED.getOrDefault(id, id);
@@ -135,17 +150,66 @@ public final class LegacyStructureNames {
         return building.withPrefix("has_structure/");
     }
 
-    /** Writes the structure tags: building to its kinds. */
-    static void tags(Map<ResourceLocation, ResourceLocation> buildings, Map<String, Supplier<byte[]>> out) {
-        Map<ResourceLocation, List<String>> kinds = new TreeMap<>();
-        buildings.forEach((id, building) -> kinds.computeIfAbsent(building, b -> new java.util.ArrayList<>()).add(id.toString()));
-        kinds.forEach((building, ids) -> {
-            JsonArray values = new JsonArray();
-            ids.stream().sorted().forEach(values::add);
-            JsonObject tag = new JsonObject();
-            tag.add("values", values);
-            byte[] bytes = tag.toString().getBytes(StandardCharsets.UTF_8);
-            out.put("data/" + building.getNamespace() + "/tags/worldgen/structure/" + building.getPath() + ".json", () -> bytes);
+    /** Structures a shared word must have to be a group. */
+    private static final int GROUP_MIN = 3;
+
+    /**
+     * The groups of a mod's structures, by the words their names begin or end with, as the game groups its villages: {@code angmar_tower},
+     * {@code angmar_camp} and {@code angmar_shrine} are {@code #<mod>:angmar}, and {@code angmar_tower}, {@code mordor_tower} and
+     * {@code gondor_tower} are {@code #<mod>:tower}. Of names that share more words ({@code blue_mountains_...}) the group has them all.
+     */
+    static Map<ResourceLocation, java.util.TreeSet<ResourceLocation>> groups(Collection<ResourceLocation> ids) {
+        Map<ResourceLocation, java.util.TreeSet<ResourceLocation>> out = new TreeMap<>();
+        for (boolean front : new boolean[] {true, false}) {
+            Map<ResourceLocation, java.util.TreeSet<ResourceLocation>> shared = new TreeMap<>();
+            for (ResourceLocation id : ids) {
+                String[] words = plain(id).replaceFirst("_?\\d+$", "").split("_");
+                for (int n = 1; n <= words.length; n++) {
+                    String name = String.join("_", front ? java.util.Arrays.copyOfRange(words, 0, n) : java.util.Arrays.copyOfRange(words, words.length - n, words.length));
+                    if (!name.isEmpty()) shared.computeIfAbsent(id.withPath(name), k -> new java.util.TreeSet<>()).add(id);
+                }
+            }
+            shared.forEach((group, members) -> {
+                if (members.size() < GROUP_MIN || JOINING.contains(group.getPath())) return;
+                String word = group.getPath() + "_", end = "_" + group.getPath();
+                // the same structures under a longer shared name: that one is the group
+                for (var other : shared.entrySet()) {
+                    String path = other.getKey().getPath();
+                    if (other.getKey().getNamespace().equals(group.getNamespace()) && (front ? path.startsWith(word) : path.endsWith(end))
+                            && other.getValue().equals(members)) return;
+                }
+                out.computeIfAbsent(group, k -> new java.util.TreeSet<>()).addAll(members);
+            });
+        }
+        return out;
+    }
+
+    /** Words that name nothing by themselves. */
+    private static final java.util.Set<String> JOINING = java.util.Set.of("the", "of", "a", "an", "and", "in", "on", "base", "part", "piece", "start", "main", "old", "new");
+
+    /** Writes the structure tags: building to its kinds, and the groups ({@link #groups}) with their biomes; {@code others} are ids written elsewhere. */
+    static void tags(Map<ResourceLocation, ResourceLocation> buildings, Predicate<ResourceLocation> others, Map<String, Supplier<byte[]>> out) {
+        Map<ResourceLocation, java.util.TreeSet<ResourceLocation>> tags = new TreeMap<>();
+        buildings.forEach((id, building) -> tags.computeIfAbsent(building, b -> new java.util.TreeSet<>()).add(id));
+        groups(buildings.keySet()).forEach((group, members) -> {
+            if (others.test(group)) return; // another structure's own name, with a tag of its own
+            tags.computeIfAbsent(group, b -> new java.util.TreeSet<>()).addAll(members);
+            JsonArray biomes = new JsonArray();
+            members.stream().map(m -> "#" + biomes(buildings.get(m))).distinct().filter(t -> !t.equals("#" + biomes(group))).forEach(biomes::add);
+            String path = "data/" + group.getNamespace() + "/tags/worldgen/biome/" + biomes(group).getPath() + ".json";
+            if (!buildings.containsValue(group)) out.putIfAbsent(path, tag(biomes));
         });
+        tags.forEach((building, ids) -> {
+            JsonArray values = new JsonArray();
+            for (ResourceLocation id : ids) values.add(id.toString());
+            out.put("data/" + building.getNamespace() + "/tags/worldgen/structure/" + building.getPath() + ".json", tag(values));
+        });
+    }
+
+    private static Supplier<byte[]> tag(JsonArray values) {
+        JsonObject tag = new JsonObject();
+        tag.add("values", values);
+        byte[] bytes = tag.toString().getBytes(StandardCharsets.UTF_8);
+        return () -> bytes;
     }
 }

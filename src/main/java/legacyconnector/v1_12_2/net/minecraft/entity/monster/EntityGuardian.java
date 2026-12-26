@@ -19,7 +19,7 @@ public class EntityGuardian extends EntityMob {
     public EntityGuardian(World world) {
         super(world);
         experienceValue = 10;
-        setSize(0.85F, 0.85F);
+        mcc$kindSize(0.85F, 0.85F);
         mcc$local_clientSideTailAnimation = rand.nextFloat();
         mcc$local_clientSideTailAnimationO = mcc$local_clientSideTailAnimation;
         if (!mcc$existingNativeView()) moveHelper = new GuardianMoveHelper(this);
@@ -263,7 +263,8 @@ public class EntityGuardian extends EntityMob {
 
         if (!moving || !water) return;
         var look = getLook(0.0F);
-        float width = mcc$get$width(this), height = mcc$get$height(this);
+        float width = mcc$get$width(this);
+        float height = mcc$get$height(this);
         for (int i = 0; i < 2; i++) {
             mcc$world().spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.WATER_BUBBLE,
                     mcc$x() + (rand.nextDouble() - 0.5D) * width - look.x * 1.5D, mcc$y() + rand.nextDouble() * height - look.y * 1.5D,
@@ -330,5 +331,61 @@ public class EntityGuardian extends EntityMob {
     @Override
     public float getEyeHeight() {
         return mcc$hosted() ? mcc$get$height(this) * 0.5F : super.getEyeHeight();
+    }
+
+    @Override
+    public int getTalkInterval() {
+        return 160;
+    }
+
+    @Override
+    protected boolean canTriggerWalking() {
+        return false;
+    }
+
+    /** It turns its head as far up and down as it likes: the beam points where it looks. */
+    @Override
+    public int getVerticalFaceSpeed() {
+        return 180;
+    }
+
+    /** Water is where it wants to be. */
+    @Override
+    public float getBlockPathWeight(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (mcc$entity == null || !mcc$hosted()) return super.getBlockPathWeight(pos);
+        World world = mcc$get$world(this);
+        return world.getBlockState(pos).getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER
+                ? 10.0F + world.getLightBrightness(pos) - 0.5F : super.getBlockPathWeight(pos);
+    }
+
+    @Override
+    protected boolean isValidLightLevel() {
+        return true;
+    }
+
+    /** Unlike other monsters it may spawn in a liquid. */
+    @Override
+    public boolean isNotColliding() {
+        if (mcc$entity == null) return true;
+        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        return level.isUnobstructed(mcc$entity) && level.noCollision(mcc$entity);
+    }
+
+    /** Under the open sky (water does not hide it) only one try in twenty counts. */
+    @Override
+    public boolean getCanSpawnHere() {
+        if (mcc$entity == null) return true;
+        return (rand.nextInt(20) == 0 || !mcc$get$world(this).canBlockSeeSky(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(this))) && super.getCanSpawnHere();
+    }
+
+    /** At rest its spikes hurt who hits it by hand; hit, it soon swims off. */
+    @Override
+    public boolean attackEntityFrom(DamageSource source, float amount) {
+        if (mcc$hosted()) {
+            if (!isMoving() && !source.isMagicDamage() && source.getImmediateSource() instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase by
+                    && !source.isExplosion()) by.attackEntityFrom(DamageSource.causeThornsDamage(this), 2.0F);
+            if (wander != null) wander.makeUpdate();
+        }
+        return super.attackEntityFrom(source, amount);
     }
 }

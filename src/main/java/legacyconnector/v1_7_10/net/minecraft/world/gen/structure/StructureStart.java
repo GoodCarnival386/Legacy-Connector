@@ -31,10 +31,23 @@ public abstract class StructureStart {
     }
 
     public void generateStructure(World world, Random rand, StructureBoundingBox box) {
-        Iterator it = this.components.iterator();
-        while (it.hasNext()) {
-            StructureComponent c = (StructureComponent) it.next();
-            if (c.getBoundingBox().intersectsWith(box) && !c.addComponentParts(world, rand, box)) it.remove();
+        mcc$whole(() -> {
+            Iterator it = this.components.iterator();
+            while (it.hasNext()) {
+                StructureComponent c = (StructureComponent) it.next();
+                if (c.getBoundingBox().intersectsWith(box) && !c.addComponentParts(world, rand, box)) it.remove();
+            }
+        });
+    }
+
+    /** Runs a build of pieces of this start: together they are one structure for {@code /locate}, not one each. */
+    final void mcc$whole(Runnable build) {
+        StructureBoundingBox b = this.boundingBox;
+        if (b != null) org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.enterStart(this, this.components, (b.minX + b.maxX) >> 1, (b.minZ + b.maxZ) >> 1);
+        try {
+            build.run();
+        } finally {
+            if (b != null) org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.exit(this);
         }
     }
 

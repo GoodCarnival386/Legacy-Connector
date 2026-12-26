@@ -8,6 +8,8 @@ import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 public class RenderPig extends RenderLiving {
     private static final ResourceLocation PIG = new ResourceLocation("textures/entity/pig/pig.png");
 
+    private static final ResourceLocation SADDLE = new ResourceLocation("textures/entity/pig/pig_saddle.png");
+
     public RenderPig(ModelBase model, ModelBase saddle, float shadowSize) {
         super(model, shadowSize);
         setRenderPassModel(saddle);
@@ -21,5 +23,17 @@ public class RenderPig extends RenderLiving {
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
         return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityPig pig ? getEntityTexture(pig) : PIG;
+    }
+
+    /** The saddle, over the pig that wears one. */
+    protected int shouldRenderPass(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityPig pig, int pass, float partialTicks) {
+        if (pass != 0 || !pig.getSaddled()) return -1;
+        bindTexture(SADDLE);
+        return 1;
+    }
+
+    @Override
+    protected int shouldRenderPass(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, int pass, float partialTicks) {
+        return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityPig pig ? shouldRenderPass(pig, pass, partialTicks) : -1;
     }
 }

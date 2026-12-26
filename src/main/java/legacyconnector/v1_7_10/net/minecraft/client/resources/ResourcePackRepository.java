@@ -23,6 +23,9 @@ import org.kylebeep.legacyconnector.v1_7_10.client.LegacyResourcePacks;
 public class ResourcePackRepository {
     public static final ResourcePackRepository INSTANCE = new ResourcePackRepository();
 
+    public final IResourcePack rprDefaultResourcePack = DefaultResourcePack.mcc$INSTANCE;
+    public final legacyconnector.v1_7_10.net.minecraft.client.resources.data.IMetadataSerializer rprMetadataSerializer =
+            new legacyconnector.v1_7_10.net.minecraft.client.resources.data.IMetadataSerializer();
     private List repositoryEntriesAll = new ArrayList();
     private List repositoryEntries = new ArrayList();
     /** True once a mod set the active entries. */
@@ -83,10 +86,29 @@ public class ResourcePackRepository {
         return new ArrayList(repositoryEntries);
     }
 
-    /** Sets the active entries (mods put their own packs in); takes effect on the next resource reload. */
+    /**
+     * Sets the active entries (mods put their own packs in); takes effect on the next resource reload. The entries that are the game's own packs
+     * become its selection in this order, beside the packs it always needs.
+     */
     public void func_148527_a(List entries) {
         repositoryEntries = new ArrayList(entries);
-        mcc$entriesSet = true;
+        // only packs of the game: its own list says it from now on, also after the player changed it
+        mcc$entriesSet = false;
+        for (Object o : entries) mcc$entriesSet |= o instanceof Entry e && e.mcc$modern == null;
+        try {
+            var game = mcc$modern();
+            game.setSelected(mcc$selection(game.getSelectedPacks(), entries));
+        } catch (RuntimeException | LinkageError e) {
+            // not on a client yet: the mod's own packs are served all the same
+        }
+    }
+
+    /** The ids to select: what is not the player's choice stays, then the entries, the lowest first (not a 1.7.10 method). */
+    static List<String> mcc$selection(Collection<Pack> selected, List entries) {
+        List<String> ids = new ArrayList<>();
+        for (Pack pack : selected) if (pack.isRequired() || !mcc$listed(pack)) ids.add(pack.getId());
+        for (Object o : entries) if (o instanceof Entry e && e.mcc$modern != null && !ids.contains(e.mcc$modern.getId())) ids.add(e.mcc$modern.getId());
+        return ids;
     }
 
     /** The packs of active entries a mod added that are not the modern game's own (not a 1.7.10 method). */

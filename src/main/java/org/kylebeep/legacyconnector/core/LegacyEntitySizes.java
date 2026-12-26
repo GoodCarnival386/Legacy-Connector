@@ -16,7 +16,10 @@ import net.neoforged.neoforge.event.entity.EntityEvent;
  * Legacy mods mutate those fields directly on players and mobs every tick (1.12.2 resizing mods: LucraftCore / PymTech; 1.7.10 movement
  * mods that crawl); without routing them into {@link Entity#refreshDimensions()}, 1.21.1 keeps the entity's default {@link EntityDimensions}
  * and overwrites any bounding-box edit on the next position update. The override holds while a legacy write is active and is cleared when the
- * legacy code writes the type's default size back.
+ * legacy code writes the entity's default size back.
+ * <p>
+ * The default is the size the entity itself has now ({@link #natural}), not its type's: a slime's type is the smallest slime, a baby's the grown
+ * animal. A written size is kept as its share of that, so it follows a slime or a baby that grows.
  * <p>
  * {@code absolute}: the legacy size is the entity's size in every pose (1.7.10: a player's height did not change when sneaking, so a mod's
  * height wins over the modern crouching or swimming pose); otherwise a pose other than standing scales the pose's size by the override
@@ -42,9 +45,20 @@ public final class LegacyEntitySizes {
         float height;
         float eyeHeight;
         boolean absolute;
+        /** The entity's own size when the values above were written. */
+        EntityDimensions of;
+
+        float now(float value, float then, float natural) {
+            return value > 0.0f && then > EPS && then != natural ? value * (natural / then) : value;
+        }
     }
 
     private LegacyEntitySizes() {}
+
+    /** The standing size the game gives the entity as it is now, without a legacy write: with a slime's size, a baby's scale and the scale attribute. */
+    static EntityDimensions natural(Entity entity) {
+        return entity.getDimensions(net.minecraft.world.entity.Pose.STANDING);
+    }
 
     static void install() {
         if (INSTALLED.compareAndSet(false, true)) {
@@ -141,12 +155,20 @@ public final class LegacyEntitySizes {
 
     private static Override getOrCreate(Entity entity) {
         synchronized (OVERRIDES) {
-            return OVERRIDES.computeIfAbsent(entity, k -> new Override());
+            Override ov = OVERRIDES.computeIfAbsent(entity, k -> new Override());
+            EntityDimensions now = natural(entity), then = ov.of;
+            if (then != null && !then.equals(now)) { // it grew since: what was written before is meant for the size it had then
+                ov.width = ov.now(ov.width, then.width(), now.width());
+                ov.height = ov.now(ov.height, then.height(), now.height());
+                ov.eyeHeight = ov.now(ov.eyeHeight, then.eyeHeight(), now.eyeHeight());
+            }
+            ov.of = now;
+            return ov;
         }
     }
 
     private static void applyOrClear(Entity entity, Override ov, boolean had) {
-        EntityDimensions base = entity.getType().getDimensions();
+        EntityDimensions base = natural(entity);
         float w = ov.width > 0.0f ? ov.width : base.width();
         float h = ov.height > 0.0f ? ov.height : base.height();
         boolean widthDefault = Math.abs(w - base.width()) < RESET_EPS;
@@ -154,7 +176,7 @@ public final class LegacyEntitySizes {
         boolean eyeDefault = ov.eyeHeight <= 0.0f
                 || Math.abs(ov.eyeHeight - base.eyeHeight()) < RESET_EPS
                 || (entity instanceof net.minecraft.world.entity.player.Player && Math.abs(ov.eyeHeight - 1.62f) < RESET_EPS);
-        boolean normal = widthDefault && heightDefault && eyeDefault;
+        boolean normal = widthDefault && heightDefault && eyeDefault || eyeDefault && plain(entity, w, h);
         if (entity instanceof LivingEntity living) {
             SizeAttributes.write(living, normal || widthDefault ? 0.0f : w, normal || heightDefault ? 0.0f : h, normal || eyeDefault ? 0.0f : ov.eyeHeight, ov.absolute);
         }
@@ -169,6 +191,13 @@ public final class LegacyEntitySizes {
                 || Math.abs(entity.getBbHeight() - h) > EPS
                 || (ov.eyeHeight > 0.0f && Math.abs(entity.getEyeHeight() - ov.eyeHeight) > EPS);
         if (changed) refresh(entity);
+    }
+
+    /** Whether it is the default size without the scale attribute, which the old mod does not know: its own constant for "as usual". */
+    private static boolean plain(Entity entity, float width, float height) {
+        if (!(entity instanceof LivingEntity living) || living.getScale() == 1.0f) return false;
+        EntityDimensions base = natural(entity);
+        return Math.abs(width - base.width() / living.getScale()) < RESET_EPS && Math.abs(height - base.height() / living.getScale()) < RESET_EPS;
     }
 
     private static void refresh(Entity entity) {
@@ -190,17 +219,19 @@ public final class LegacyEntitySizes {
             SizeAttributes.Size size = event.getEntity() instanceof LivingEntity living ? SizeAttributes.read(living) : null;
             if (size != null) {
                 event.setNewSize(answer(size.width(), size.height(), size.eyeHeight(), size.absolute(), event.getNewSize(),
-                        event.getEntity().getType().getDimensions(), event.getPose() == net.minecraft.world.entity.Pose.STANDING));
+                        natural(event.getEntity()), event.getPose() == net.minecraft.world.entity.Pose.STANDING));
             }
             return;
         }
-        event.setNewSize(answer(ov.width, ov.height, ov.eyeHeight, ov.absolute, event.getNewSize(), event.getEntity().getType().getDimensions(),
+        EntityDimensions base = natural(event.getEntity()), then = ov.of == null ? base : ov.of;
+        event.setNewSize(answer(ov.now(ov.width, then.width(), base.width()), ov.now(ov.height, then.height(), base.height()),
+                ov.now(ov.eyeHeight, then.eyeHeight(), base.eyeHeight()), ov.absolute, event.getNewSize(), base,
                 event.getPose() == net.minecraft.world.entity.Pose.STANDING));
     }
 
     /**
      * The dimensions an entity with a legacy override has: {@code width}, {@code height}, {@code eyeHeight} (0 = not set), {@code current}: what the
-     * game gives for the pose, {@code base}: the type's standing size.
+     * game gives for the pose, {@code base}: the entity's own standing size.
      */
     static EntityDimensions answer(float width, float height, float eyeHeight, boolean absolute, EntityDimensions current, EntityDimensions base,
             boolean standing) {

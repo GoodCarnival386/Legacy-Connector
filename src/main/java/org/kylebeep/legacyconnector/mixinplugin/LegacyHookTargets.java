@@ -27,6 +27,8 @@ public final class LegacyHookTargets {
             "net/minecraft/world/level/chunk/status/ChunkStatus",
             "net/minecraft/server/level/ChunkMap",
             "net/minecraft/world/item/DiggerItem",
+            // a crossbow takes its projectiles through 1.20.1's loadProjectile only when hooked (CrossbowLoadLegacy1201Mixin)
+            "net/minecraft/world/item/CrossbowItem",
             "net/minecraft/world/item/WritableBookItem",
             "net/minecraft/world/item/WrittenBookItem",
             "net/minecraft/world/entity/decoration/HangingEntity",

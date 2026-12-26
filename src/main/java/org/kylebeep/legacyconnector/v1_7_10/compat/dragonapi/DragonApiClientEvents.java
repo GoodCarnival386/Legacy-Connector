@@ -70,7 +70,7 @@ public final class DragonApiClientEvents {
         org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.renderPosition(origin);
         var buffers = mc.renderBuffers().bufferSource();
         var pose = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.stagePose(e.getModelViewMatrix());
-        if (origin != cam) pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.toOrigin(pose, origin, cam);
         int previousPass = ForgeHooksClient.mcc$swapRenderPass(pass); // MinecraftForgeClient.getRenderPass(), as during renderEntities
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         try {
@@ -79,7 +79,6 @@ public final class DragonApiClientEvents {
             RenderContext.end();
             ForgeHooksClient.mcc$set$renderPass(previousPass);
             buffers.endBatch();
-            org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.renderPosition(cam);
         }
     }
 

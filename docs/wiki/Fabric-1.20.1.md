@@ -1,6 +1,6 @@
 # Fabric mods of Minecraft 1.20.1
 
-Back to [Home](Home.md). Started 2026-12-22. **Off by default** (`versions.fabric1201=true` turns it on). About 30 mods have started in the automatic server and
+Back to [Home](Home.md). Started 2026-12-22. **On by default** since 2026-12-26 (`versions.fabric1201=false` turns it off; a `false` that an earlier build wrote as its default is switched on once). About 30 mods have started in the automatic server and
 client tests; nobody has played with them (see [Status](#status)).
 
 Sinytra Connector loads Fabric mods of 1.21.1 on NeoForge 1.21.1. This lane turns a Fabric mod of 1.20.1 into one of 1.21.1 and hands it to Connector, which
@@ -16,6 +16,10 @@ Fabric jar gets one line in the log and the report that says what to install, an
   runs on 1.20.1: put those into `mods/fabric-1.20.1/` by hand, the folder then says what they are. The report has a line for such a jar when its classes use
   intermediary names that are not in the list Connector's own jar carries for 1.21.1.
 - A jar that also has a Forge or NeoForge part goes the way of that part.
+- A `mods.toml` with `"connector:placeholder" = true` beside a `fabric.mod.json` is no such part: the author wrote it so Forge asks for Sinytra Connector. The jar is
+  a Fabric mod everywhere in the layer, and may sit in `mods/1.20.1/` (it is moved to `mods/fabric-1.20.1/`; with the version switched off, a warning says what to set
+  and install). When its `fabric.mod.json` names no Minecraft version, the `mods.toml` range says it, then the nested mod of the same id. A Forge mod that
+  really depends on `connectormod` is satisfied by Connector's 1.21.1 build (id `connector`).
 - Left out with a line in the report: Fabric API for 1.20.1 itself, a mod whose 1.21.1 build is installed, the older of two versions of one mod.
 
 ## The way of a jar

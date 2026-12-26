@@ -21,7 +21,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntitySilverfish extends EntityMob {
     public EntitySilverfish(World world) {
         super(world);
-        setSize(0.4F, 0.3F);
+        mcc$kindSize(0.4F, 0.3F);
     }
 
     protected EntitySilverfish(net.minecraft.world.entity.LivingEntity modern) {

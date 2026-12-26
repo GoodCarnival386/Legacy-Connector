@@ -114,7 +114,51 @@ class WorldLines1710Test {
         } finally {
             RenderContext.setLineWidth(0);
         }
-        assertEquals(1, RenderContext.lineWidth(), "GL began with 1");
+        assertEquals(2, RenderContext.lineWidth(), "the old game left the width of its block outline");
+    }
+
+    /** An item icon is drawn without the screen at hand: its lines are still a screen's, not the thick ones shifted towards the camera of the world. */
+    @Test
+    void aLineOfAnItemIconIsALineOfTheScreen() {
+        Matrix4f screen = new Matrix4f().setOrtho(0, W / 2F, H / 2F, 0, 1000, 21000);
+        assertTrue(iconTypes(screen).toString().isEmpty() == false && !iconTypes(screen).toString().contains("legacyconnector_lines"), () -> iconTypes(screen).toString());
+        Matrix4f world = new Matrix4f().perspective(1.2F, (float) W / H, 0.05F, 100);
+        assertTrue(iconTypes(world).toString().contains("legacyconnector_lines"), "an item in the hand is in the world");
+    }
+
+    private static Set<String> iconTypes(Matrix4f projection) {
+        Set<String> types = new TreeSet<>();
+        VertexConsumer nowhere = (VertexConsumer) java.lang.reflect.Proxy.newProxyInstance(VertexConsumer.class.getClassLoader(), new Class<?>[] {VertexConsumer.class},
+                (proxy, method, args) -> VertexConsumer.class.isAssignableFrom(method.getReturnType()) ? proxy : null);
+        PoseStack pose = new PoseStack();
+        pose.translate(100, 60, -2000);
+        pose.scale(16, -16, 16);
+        RenderContext.beginItem(pose, type -> {
+            types.add(type.toString());
+            return nowhere;
+        }, 0, OverlayTexture.NO_OVERLAY);
+        RenderContext.State st = null;
+        try {
+            var field = RenderContext.class.getDeclaredMethod("st");
+            field.setAccessible(true);
+            st = (RenderContext.State) field.invoke(null);
+            st.projection = projection;
+            st.texture2d = false;
+            boolean inScreen = !SlotLight.perspective(projection);
+            assertEquals(inScreen, LineStrip.inScreen(st));
+            LineStrip camera = inScreen ? new LineStrip(new Matrix4f(pose.last().pose()), projection, 0, W, H) : null;
+            List<double[]> ends = List.of(vertex(0, 0, 0, 0), vertex(0.5, 0.25, 0.1, 0));
+            LegacyVertices.line(st, new LegacyVertices.Snapshot(LegacyVertices.GL_LINES, ends, 0, 1, 0, false), ends.get(0), ends.get(1), camera);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        } finally {
+            if (st != null) {
+                st.projection = null;
+                st.texture2d = true;
+            }
+            RenderContext.endItem();
+        }
+        return types;
     }
 
     @Test

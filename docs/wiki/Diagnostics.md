@@ -100,7 +100,7 @@ The log of a session says which of these a mod really reached, each under its ow
 |---|---|---|
 | `soft-link`, `soft-link-hot` | "member missing in 1.21.1 answered by a stand-in" (`no-op`, `default`; a member that throws also logs "Soft-linked symbol executed", one that hands its object back "Soft-linked symbol ignored") | `SoftLink1201Runtime` |
 | `facade-stub` | "call reached a stub or default return of the legacy API"; only the stubs whose missing effect a mod can notice say so, a stub that is the right answer in 1.21.1 stays silent | `Stubs1201` |
-| `event-never-posted` | "legacy event with subscribers that the layer never posted": handlers of the layer's own event classes that did not come in this session, so also of an event whose cause did not happen | `EventCensus1201` |
+| `event-never-posted` | "legacy event with subscribers that the layer never posted": handlers of one of the layer's own event classes that nothing in the layer makes. An event the layer does post, whose cause did not happen (nobody was hurt, no player joined), is under "old event with subscribers that did not come in this session", which is no fault. An object registered on both buses is served by either | `EventCensus1201` |
 
 `LinkReportAndLogTest` takes one class with all three faults through both.
 

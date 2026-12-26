@@ -17,7 +17,7 @@ public class EntityMooshroom extends EntityCow implements legacyconnector.v1_7_1
 
     public EntityMooshroom(World world) {
         super(world);
-        setSize(0.9F, 1.3F);
+        mcc$kindSize(0.9F, 1.3F);
     }
 
     @Override

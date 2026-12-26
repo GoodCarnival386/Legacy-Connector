@@ -42,6 +42,9 @@ public class EventBus implements IEventExceptionHandler {
 
     private final ReflectiveEventBus delegate;
     private final int busID;
+    /** Forge's map of the registered objects' mods, by the object (weak on both sides, as there); mods that add listeners themselves enter theirs. */
+    private final java.util.Map<Object, legacyconnector.v1_7_10.cpw.mods.fml.common.ModContainer> listenerOwners =
+            new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap();
 
     public EventBus() {
         this("legacy-1.7.10");
@@ -77,6 +80,8 @@ public class EventBus implements IEventExceptionHandler {
     }
 
     public void register(Object target) {
+        var owner = org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710.active();
+        if (owner != null) listenerOwners.putIfAbsent(target, owner);
         delegate.register(target);
     }
 

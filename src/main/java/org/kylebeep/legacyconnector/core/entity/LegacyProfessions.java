@@ -76,6 +76,7 @@ public final class LegacyProfessions {
         if (ALL.isEmpty() || !(event.getEntity() instanceof Villager villager) || villager.level().isClientSide() || villager.tickCount % 100 != 7) return;
         VillagerProfession profession = villager.getVillagerData().getProfession();
         if (profession == VillagerProfession.NONE || !ALL.containsKey(profession) || villager.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.JOB_SITE)) return;
+        if (villager.offers == null) return; // nobody asked for its trades yet: asking here would make them (up to 1.12.2 only a player's click did)
         long slot = villager.level().getGameTime() / RESTOCK_PERIOD;
         var data = villager.getPersistentData();
         if (data.contains(RESTOCK_KEY) && data.getLong(RESTOCK_KEY) == slot) return;

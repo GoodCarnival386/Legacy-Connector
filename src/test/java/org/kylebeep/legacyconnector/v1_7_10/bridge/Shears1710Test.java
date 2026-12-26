@@ -145,4 +145,36 @@ class Shears1710Test {
             depth.set(0);
         }
     }
+
+    private static final class OwnShears extends legacyconnector.v1_7_10.net.minecraft.item.ItemShears {
+        @Override
+        public boolean onBlockStartBreak(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int x, int y, int z,
+                legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+            return false;
+        }
+    }
+
+    private static final class OwnShearsItem extends net.minecraft.world.item.Item implements org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemHolder {
+        private final Object legacy = new OwnShears();
+
+        OwnShearsItem() {
+            super(new Properties());
+        }
+
+        @Override
+        public Object legacyItem() {
+            return legacy;
+        }
+
+        @Override
+        public int legacyMeta() {
+            return 0;
+        }
+    }
+
+    /** Shears with an onBlockStartBreak of their own shear only when that calls the game's. */
+    @Test
+    void shearsThatDoNotCallTheGamesTakeNothing() throws Exception {
+        assertTrue(broken(new ItemStack(new OwnShearsItem())).added.isEmpty());
+    }
 }

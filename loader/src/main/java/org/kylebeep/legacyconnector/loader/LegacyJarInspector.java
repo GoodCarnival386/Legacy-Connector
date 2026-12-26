@@ -81,6 +81,7 @@ public final class LegacyJarInspector {
         LegacyJar jar = inspect(path);
         if (jar != null) return jar;
         try (ZipFile zip = new ZipFile(path.toFile())) {
+            if (ConnectorPlaceholder.is(zip)) return null;
             ZipEntry toml = zip.getEntry("META-INF/mods.toml");
             if (toml == null || zip.getEntry("META-INF/neoforge.mods.toml") != null) return null;
             ZipEntry manifest = zip.getEntry("META-INF/MANIFEST.MF");
@@ -128,6 +129,8 @@ public final class LegacyJarInspector {
             // can carry (they are NeoForge 20.2+ interfaces). It is loaded as it is, never translated (The Impossible Library ships its NeoForge 1.21
             // code beside its 1.12 and 1.16 code).
             if (neoForgeSpiServices(zip)) return null;
+            // a Fabric mod whose mods.toml only asks for Sinytra Connector: the Fabric lane's, or Connector's own
+            if (ConnectorPlaceholder.is(zip)) return null;
             // A ModLauncher transformation service with no mod metadata (Forge 1.17 to 1.20.1 ran it from mods/): a 1.20.1 game library whose service
             // the runtime runs before the game reads its options (LegacyServices1201)
             List<String> services = org.kylebeep.legacyconnector.loader.transform.LegacyServices1201.services(zip);

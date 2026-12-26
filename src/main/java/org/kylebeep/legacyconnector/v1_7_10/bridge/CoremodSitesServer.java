@@ -43,6 +43,29 @@ public final class CoremodSitesServer {
     public static final Site SERVER_TICK = CoremodSites.site("server loop tick",
             new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.class}, "net/minecraft/server/MinecraftServer.run()V#replace:func_71217_p()V");
 
+    private static final Class<?>[] SERVER = {legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.class};
+
+    /**
+     * MinecraftServer.run, first thing (the server thread has started, the server has not): true leaves the whole run out. Place: the start of 1.21.1's
+     * {@code MinecraftServer.runServer}, on the same thread before {@code initServer}. Values: the server.
+     */
+    public static final Site SERVER_RUN = CoremodSites.site("server thread start", SERVER, "net/minecraft/server/MinecraftServer.run()V#head-cancel",
+            "net/minecraft/server/MinecraftServer.run()V#head");
+
+    /**
+     * MinecraftServer.run, last thing: its only return, after the server stopped, crashed or could not start (not when an error left the method). Place: the
+     * only return of {@code runServer}. Values: the server.
+     */
+    public static final Site SERVER_RUN_END = CoremodSites.site("server thread end", SERVER, "net/minecraft/server/MinecraftServer.run()V#tail");
+
+    /**
+     * MinecraftServer.updateTimeLightAndEntities, first thing: after the tick was counted, before the worlds, connections and players tick; true leaves all of
+     * that out. Place: the start of 1.21.1's {@code MinecraftServer.tickChildren}, which {@code tickServer} calls at the same point (not in a paused
+     * singleplayer world, as in 1.7.10). Values: the server.
+     */
+    public static final Site SERVER_LEVELS = CoremodSites.site("server tick of worlds and connections", SERVER,
+            "net/minecraft/server/MinecraftServer.func_71190_q()V#head-cancel", "net/minecraft/server/MinecraftServer.func_71190_q()V#head");
+
     /**
      * ContainerWorkbench's constructor, last thing: the hook sets up the container (a field it added: the crafting player). Place: the shim
      * container's constructor, and the crafting table view that legacy recipes get for a 1.21 crafting table. Values: container, player inventory,
@@ -108,6 +131,29 @@ public final class CoremodSitesServer {
     }
 
     // ------------------------------------------------------------------ server loop
+
+    /** The legacy server of this server thread, for its last hook: the view of a stopped server is released before the thread ends. */
+    private static final ThreadLocal<legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer> RUNNING = new ThreadLocal<>();
+
+    /** {@link #SERVER_RUN}: true when a hook leaves the run out. */
+    public static boolean runStarts(net.minecraft.server.MinecraftServer server) {
+        if (!SERVER_RUN.listed() && !SERVER_RUN_END.listed()) return false;
+        var legacy = legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.mcc$wrap(server);
+        RUNNING.set(legacy);
+        return SERVER_RUN.active() && SERVER_RUN.cancels(legacy);
+    }
+
+    /** {@link #SERVER_RUN_END}. */
+    public static void runEnds() {
+        var legacy = RUNNING.get();
+        RUNNING.remove();
+        if (legacy != null && SERVER_RUN_END.active()) SERVER_RUN_END.fire(legacy);
+    }
+
+    /** {@link #SERVER_LEVELS}: true when a hook leaves the tick of the worlds, connections and players out. */
+    public static boolean levelsTick(net.minecraft.server.MinecraftServer server) {
+        return SERVER_LEVELS.listed() && SERVER_LEVELS.active() && SERVER_LEVELS.cancels(legacyconnector.v1_7_10.net.minecraft.server.MinecraftServer.mcc$wrap(server));
+    }
 
     /** The tick a {@link #SERVER_TICK} hook may run through the server's {@code tick()} (on the server thread only). */
     private static Runnable pendingTick;
@@ -196,14 +242,14 @@ public final class CoremodSitesServer {
             CRAFTING.set(open);
             return previous;
         }
-        ContainerWorkbench view = VIEWS.get(menu);
+        ContainerWorkbench view = Tables.VIEWS.get(menu);
         if (view == null) {
             Object legacyPlayer = EntityBridge.wrap(player);
             if (!(legacyPlayer instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer p)) return previous;
             World world = World.mcc$wrap(level);
             var pos = player.blockPosition();
             view = ContainerWorkbench.mcc$view(p.inventory, world, pos.getX(), pos.getY(), pos.getZ());
-            VIEWS.put(menu, view);
+            Tables.VIEWS.put(menu, view);
             workbenchCreated(view, p.inventory, world, pos.getX(), pos.getY(), pos.getZ());
         }
         CRAFTING.set(view);
@@ -220,6 +266,14 @@ public final class CoremodSitesServer {
         return WORKBENCH_INIT.listed() ? CRAFTING.get() : null;
     }
 
-    /** One view per open 1.21 menu (weak: it goes with the menu). */
-    private static final java.util.Map<Object, ContainerWorkbench> VIEWS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** One view per open 1.21 menu; a class of its own, so that nothing listens before the first one is made. */
+    private static final class Tables {
+        static final java.util.Map<Object, ContainerWorkbench> VIEWS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+        static {
+            // a view holds the player and with it the open menu: it goes when the table is closed (its grid is emptied before the event)
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Close e) -> VIEWS.remove(e.getContainer()));
+            org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(VIEWS::clear);
+        }
+    }
 }

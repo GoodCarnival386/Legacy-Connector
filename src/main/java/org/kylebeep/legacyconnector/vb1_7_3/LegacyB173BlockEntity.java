@@ -31,6 +31,10 @@ public class LegacyB173BlockEntity extends net.minecraft.world.level.block.entit
     private static final Map<Class<?>, Boolean> TICKS = new ConcurrentHashMap<>();
     private static final Map<Level, java.util.Set<LegacyB173BlockEntity>> LOADED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
+    static {
+        org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(left -> LOADED.remove(left)); // a block entity holds its level
+    }
+
     private BlockEntity legacy;
     private CompoundTag pending;
     /** The legacy NBT of the last successful save or load (see NbtSaveGuard). */

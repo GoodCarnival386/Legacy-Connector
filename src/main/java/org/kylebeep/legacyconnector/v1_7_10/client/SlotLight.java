@@ -220,6 +220,8 @@ public final class SlotLight {
     /** The buffer a baked model's quads go to. */
     public static VertexConsumer quads(VertexConsumer buffer) {
         if (shaderOld || !RenderSystem.isOnRenderThread()) return buffer;
+        // the old game switched GL lighting for every icon itself (on for a block, off for a flat one): what a screen left on before does not dim it
+        if (model == null && slot != null && !nested) return buffer;
         return model == null ? RenderContext.legacyLit(buffer) : new SlotNormalConsumer(buffer, model, modelLit, nested ? RenderContext.oldLights() : lights);
     }
 
@@ -230,6 +232,11 @@ public final class SlotLight {
 
     private static Vector3f seen0, seen1;
     private static SlotLight seen;
+
+    /** Whether every normal gets the same from both. */
+    static boolean same(SlotLight a, SlotLight b) {
+        return a == b || a != null && b != null && a.cos == b.cos && a.bright.equals(b.bright) && a.side.equals(b.side);
+    }
 
     /** The lights of the slot being drawn; read from the shader when the item did not come through the game's item renderer. */
     static SlotLight current() {

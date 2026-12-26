@@ -18,11 +18,12 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * A world's 1.12 generator settings ({@code WorldInfo.getGeneratorOptions}, the {@code generatorName}, {@code generatorOptions},
+ * A world's 1.12 (and 1.7.10) generator settings ({@code WorldInfo.getGeneratorOptions}, the {@code generatorName}, {@code generatorOptions},
  * {@code RandomSeed} and {@code MapFeatures} keys of level.dat). Modern worlds have no options string, so it is kept in a file of the
  * save, and the 1.12 keys are added to level.dat whenever it is written: mods read level.dat themselves while the server is about to
  * start (Topography takes the chosen preset from there).
@@ -41,11 +42,13 @@ public final class GeneratorOptions1122 {
     private static volatile Settings next;
     private static boolean registered;
 
-    /** Hooks the server start; called once by the 1.12.2 platform. */
+    /** Hooks the server start; called by the 1.12.2 platform and by the first 1.7.10 world that is asked for its options. */
     public static synchronized void register() {
         if (registered) return;
         registered = true;
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, GeneratorOptions1122::onAboutToStart);
+        // another world may be made in the same folder later
+        NeoForge.EVENT_BUS.addListener(GeneratorOptions1122::onStopped);
     }
 
     /** The world type and options of the world about to be created in the save folder. */
@@ -73,6 +76,10 @@ public final class GeneratorOptions1122 {
         }
     }
 
+    private static void onStopped(ServerStoppedEvent event) {
+        SAVES.remove(root(event.getServer()));
+    }
+
     private static Settings settingsOf(MinecraftServer server, Path root) {
         Settings pending = SAVES.get(root);
         String options = pending != null ? pending.options() : "";
@@ -88,7 +95,10 @@ public final class GeneratorOptions1122 {
             if (stem == null) return null;
             if (stem.generator() instanceof net.minecraft.world.level.levelgen.FlatLevelSource) return "flat";
             var own = legacyconnector.v1_12_2.net.minecraft.world.WorldType.mcc$ofSettings(stem.generator());
-            return own != null ? own.getName() : "default";
+            if (own != null) return own.getName();
+            if (stem.generator() instanceof org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator g && !g.mcc$worldType().isEmpty()) return g.mcc$worldType();
+            if (stem.generator().getBiomeSource() instanceof org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLayeredBiomeSource s) return s.mcc$worldType();
+            return "default";
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Could not tell the world's 1.12 world type: {}", e.toString());
             return null;
@@ -159,8 +169,11 @@ public final class GeneratorOptions1122 {
     public static String of(MinecraftServer server) {
         Path root = root(server);
         Settings settings = SAVES.get(root);
-        if (settings != null) return settings.options();
-        return readFile(root);
+        if (settings == null) {
+            register();
+            SAVES.put(root, settings = settingsOf(server, root));
+        }
+        return settings.options();
     }
 
     private static Path root(MinecraftServer server) {

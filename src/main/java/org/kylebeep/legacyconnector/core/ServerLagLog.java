@@ -37,6 +37,10 @@ public final class ServerLagLog {
 
     private static volatile Thread serverThread;
     private static volatile long behind;
+    /** When the last tick began (0 without a server), and how long the next one may keep the watch waiting: packets are handled between two ticks. */
+    private static volatile long tickBegan;
+    private static volatile MinecraftServer running;
+    private static final long ENDLESS_NANOS = 10_000_000_000L;
     private static final Pace PACE = new Pace();
     private static volatile ServerLoad.Counts atStart, now;
     private static volatile boolean count;
@@ -49,9 +53,16 @@ public final class ServerLagLog {
     public static void register(IEventBus game) {
         int limit = Flags.SERVER_LAG_MS.getInt(3000);
         if (limit <= 0) return;
-        game.addListener((ServerTickEvent.Pre e) -> tick(e.getServer()));
+        game.addListener((ServerTickEvent.Pre e) -> {
+            serverThread = Thread.currentThread();
+            running = e.getServer();
+            tickBegan = Math.max(1, Util.getNanos());
+            tick(e.getServer());
+        });
         game.addListener((ServerStoppedEvent e) -> {
             serverThread = null;
+            tickBegan = 0;
+            running = null;
             behind = 0;
             atStart = now = null;
             count = false;
@@ -102,7 +113,7 @@ public final class ServerLagLog {
 
     private static void watch(long limitNanos) {
         int reports = 0;
-        long next = Util.getNanos();
+        long next = Util.getNanos(), told = 0;
         while (true) {
             try {
                 Thread.sleep(1000);
@@ -113,6 +124,15 @@ public final class ServerLagLog {
                 }
                 Thread server = serverThread;
                 long late = behind;
+                // a server that hangs: the next tick, which would notice the delay, does not come (#742)
+                long began = tickBegan;
+                MinecraftServer host = running;
+                if (server != null && host != null && began != 0 && began != told && Util.getNanos() - began > ENDLESS_NANOS && host.isRunning() && !host.isPaused()) {
+                    told = began;
+                    if (reports < MAX_REPORTS && report(server, "The server has not begun a new tick for " + (Util.getNanos() - began) / 1_000_000_000
+                            + " s: nothing in the world moves.") != null) reports++;
+                    continue;
+                }
                 if (server == null || late < limitNanos || reports >= MAX_REPORTS || Util.getNanos() - next < 0) continue;
                 if (report(server, "The server is " + late / 1_000_000 + " ms behind.") == null) continue;
                 reports++;

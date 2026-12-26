@@ -28,11 +28,14 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         level.entities = new java.util.ArrayList<>();
         level.teams = new net.minecraft.server.ServerScoreboard(null);
         Allocated.set(level, net.minecraft.world.level.Level.class, "random", net.minecraft.util.RandomSource.create(0));
+        Allocated.set(level, net.minecraft.world.level.Level.class, "worldBorder", new net.minecraft.world.level.border.WorldBorder());
         Allocated.set(level, net.minecraft.world.level.Level.class, "threadSafeRandom", net.minecraft.util.RandomSource.createThreadSafe());
         Allocated.set(level, net.minecraft.world.level.Level.class, "dimensionTypeRegistration", net.minecraft.core.Holder.direct(
                 new net.minecraft.world.level.dimension.DimensionType(java.util.OptionalLong.empty(), true, false, false, true, 1.0, true, false, -64, 384, 384,
                         net.minecraft.tags.BlockTags.INFINIBURN_OVERWORLD, net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0.0F,
                         new net.minecraft.world.level.dimension.DimensionType.MonsterSettings(false, true, net.minecraft.util.valueproviders.ConstantInt.of(0), 0))));
+        Allocated.set(level, net.minecraft.world.level.Level.class, "profiler",
+                (java.util.function.Supplier<net.minecraft.util.profiling.ProfilerFiller>) () -> net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
         level.added = level.entities;
         return level;
     }
@@ -52,14 +55,22 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
     @Override
     public boolean setBlock(BlockPos pos, BlockState state, int flags, int limit) {
+        if (writes) return writeAsAChunk(pos, state);
         if (!writable) return super.setBlock(pos, state, flags, limit);
+        boolean changed = getBlockState(pos) != state;
         put(pos, state);
-        return true;
+        return changed;
     }
 
     @Override
     public boolean isLoaded(BlockPos pos) {
         return true;
+    }
+
+    /** Time stands still. */
+    @Override
+    public long getGameTime() {
+        return 0L;
     }
 
     private net.minecraft.server.MinecraftServer server;
@@ -70,6 +81,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         server = Allocated.of(net.minecraft.server.dedicated.DedicatedServer.class);
         Allocated.set(server, net.minecraft.server.MinecraftServer.class, "serverThread", Thread.currentThread());
         Allocated.set(server, net.minecraft.server.MinecraftServer.class, "potionBrewing", net.minecraft.world.item.alchemy.PotionBrewing.EMPTY);
+        Allocated.set(server, net.minecraft.util.thread.BlockableEventLoop.class, "pendingRunnables", new java.util.concurrent.ConcurrentLinkedQueue<Runnable>());
         Allocated.set(this, ServerLevel.class, "server", server);
         var source = Allocated.of(Chunks.class);
         source.chunk = Allocated.of(OfBlocks.class);
@@ -146,6 +158,11 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         @Override
         public long getInhabitedTime() {
             return 0L;
+        }
+
+        @Override
+        public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos, EntityCreationType type) {
+            return in.writes ? null : super.getBlockEntity(pos, type);
         }
     }
 
@@ -337,9 +354,45 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public void playSound(net.minecraft.world.entity.player.Player except, double x, double y, double z, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
             net.minecraft.sounds.SoundSource source, float volume, float pitch) {}
 
+    /** Whether {@link #setBlock} writes, and asks the old and the new block in the order {@code LevelChunk.setBlockState} does; there are no block entities then. */
+    public boolean writes;
+
+    private boolean writeAsAChunk(BlockPos pos, BlockState state) {
+        BlockState old = getBlockState(pos);
+        if (old == state) return false;
+        org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.beforeWrite(this, pos, old, state, false);
+        put(pos, state);
+        old.onRemove(this, pos, state, false);
+        if (!getBlockState(pos).is(state.getBlock())) return false;
+        if (!captureBlockSnapshots) state.onPlace(this, pos, old, false);
+        return true;
+    }
+
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) {
+        return writes ? null : super.getBlockEntity(pos);
+    }
+
     /** Every chunk is there: an item frame tells the comparators beside it when it is turned. */
     @Override
     public boolean hasChunk(int x, int z) {
         return true;
+    }
+
+    /** Nothing keeps the light out. */
+    @Override
+    public boolean canSeeSky(BlockPos pos) {
+        return true;
+    }
+
+    /** Nobody listens. */
+    @Override
+    public void gameEvent(net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> event, net.minecraft.world.phys.Vec3 at,
+            net.minecraft.world.level.gameevent.GameEvent.Context context) {}
+
+    @Override
+    public net.minecraft.world.entity.Entity getEntity(int id) {
+        if (entities != null) for (var entity : entities) if (entity.getId() == id) return entity;
+        return null;
     }
 }

@@ -64,7 +64,7 @@ public final class IdRegistry {
     }
 
     private final Table[] tables = new Table[Kind.values().length];
-    private Consumer<String> log = msg -> System.getLogger("legacyconnector.1.6.4.ids").log(System.Logger.Level.WARNING, msg);
+    private Consumer<String> log = msg -> org.slf4j.LoggerFactory.getLogger("LegacyConnector/Ids164").warn(msg);
 
     public IdRegistry() {
         for (Kind k : Kind.values()) tables[k.ordinal()] = new Table(k);

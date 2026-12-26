@@ -38,7 +38,7 @@ public class EntityIronGolem extends EntityGolem {
 
     public EntityIronGolem(World world) {
         super(world);
-        setSize(1.4F, 2.9F);
+        mcc$kindSize(1.4F, 2.9F);
         mcc$avoidWater();
         tasks.addTask(1, new EntityAIAttackOnCollide(this, 1.0D, true));
         tasks.addTask(2, new EntityAIMoveTowardsTarget(this, 0.9D, 32.0F));

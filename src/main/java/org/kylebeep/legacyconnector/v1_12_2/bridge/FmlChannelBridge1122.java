@@ -52,7 +52,8 @@ public final class FmlChannelBridge1122 {
     }
 
     public static LegacyPayload payload(FMLProxyPacket packet) {
-        return new LegacyPayload(FAMILY, packet.channel(), 0, packet.mcc$bytes());
+        LegacyPayload simple = NetworkBridge1122.simple(packet.channel(), packet.mcc$bytes());
+        return simple != null ? simple : new LegacyPayload(FAMILY, packet.channel(), 0, packet.mcc$bytes());
     }
 
     private static ServerLevel level(int dimension) {
@@ -61,7 +62,18 @@ public final class FmlChannelBridge1122 {
     }
 
     public static void send(FMLProxyPacket packet, FMLOutboundHandler.OutboundTarget target, Object args) {
-        LegacyPayload p = payload(packet);
+        if (target == FMLOutboundHandler.OutboundTarget.DISPATCHER) {
+            if (args instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher d) {
+                LegacyPayload simple = NetworkBridge1122.simple(packet.channel(), packet.mcc$bytes());
+                if (simple != null) d.mcc$send(simple);
+                else d.sendProxy(packet);
+            }
+            return;
+        }
+        send(payload(packet), target, args);
+    }
+
+    public static void send(LegacyPayload p, FMLOutboundHandler.OutboundTarget target, Object args) {
         switch (target) {
             case TOSERVER -> LegacyClientPayloads.send(p);
             case ALL, DISPATCHER_REPLY_TO_ALL -> LegacyServerSends.toAll(p);
@@ -100,16 +112,16 @@ public final class FmlChannelBridge1122 {
                 }
             }
             case DISPATCHER -> {
-                if (args instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher d) d.sendProxy(packet);
+                if (args instanceof legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher d) d.mcc$send(p);
             }
-            default -> LOG.debug("Unsupported legacy outbound target {} on channel {}", target, packet.channel());
+            default -> LOG.debug("Unsupported legacy outbound target {} on channel {}", target, p.channel());
         }
     }
 
     private static void receive(LegacyPayload payload, IPayloadContext context) {
         boolean server = context.player() instanceof ServerPlayer;
         Runnable deliver = () -> deliver(payload.channel(), payload.data(), server ? Side.SERVER : Side.CLIENT,
-                server ? new NetHandlerPlayServer((EntityPlayerMP) EntityBridge1122.wrap(context.player())) : MessageContext.clientHandler(),
+                server ? EntityPlayerMP.mcc$get$connection((EntityPlayerMP) EntityBridge1122.wrap(context.player())) : MessageContext.clientHandler(),
                 legacyconnector.v1_12_2.net.minecraft.network.NetworkManager.mcc$of(context.connection()));
         // a player's packet: what its handler reads is loaded, as in 1.12
         context.enqueueWork(server ? () -> org.kylebeep.legacyconnector.core.worldgen.LegacySearches.request(context.player(), deliver) : deliver);

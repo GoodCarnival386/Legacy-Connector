@@ -288,6 +288,13 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     public void renderWorldBorder(Entity entityIn, float partialTicks) {
     }
 
+    /** Private in 1.12.2: read when the resources load. A mod that builds a RenderGlobal of its own for a second view calls it. */
+    public void updateDestroyBlockIcons() {
+        var map = Minecraft.getMinecraft().getTextureMapBlocks();
+        var icons = mcc$get$destroyBlockIcons(this);
+        for (int i = 0; i < icons.length; i++) icons[i] = map.getAtlasSprite("minecraft:blocks/destroy_stage_" + i);
+    }
+
     public void drawBlockDamageTexture(Tessellator tessellatorIn, BufferBuilder bufferBuilderIn, Entity entityIn, float partialTicks) {
     }
 
@@ -317,7 +324,7 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     /** Rebuilds every chunk (the modern renderer's allChanged). */
     public void loadRenderers() {
         var mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.levelRenderer != null && mc.level != null) mc.levelRenderer.allChanged();
+        if (mc.level != null) org.kylebeep.legacyconnector.client.RendererReload.request();
     }
 
     public void setDisplayListEntitiesDirty() {

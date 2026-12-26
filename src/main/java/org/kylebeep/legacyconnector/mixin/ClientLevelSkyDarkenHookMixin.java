@@ -1,11 +1,9 @@
 package org.kylebeep.legacyconnector.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.kylebeep.legacyconnector.mixinplugin.CoremodHook;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122;
-import org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesResults1122;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -25,11 +23,5 @@ public abstract class ClientLevelSkyDarkenHookMixin {
     @ModifyExpressionValue(method = "getSkyDarken", at = @At(value = "CONSTANT", args = "floatValue=0.2", ordinal = 1), require = 0)
     private float legacyconnector$coremodSkyFloor(float value) {
         return CoremodSites1122.SKY_BRIGHTNESS_FLOOR.listed() ? CoremodSites1122.skyBrightnessConstant(CoremodSites1122.SKY_BRIGHTNESS_FLOOR, value) : value;
-    }
-
-    /** {@code CoremodSitesResults1122.SUN_BODY}: a coremod's hook on the method's answer. */
-    @ModifyReturnValue(method = "getSkyDarken", at = @At("RETURN"), require = 0)
-    private float legacyconnector$coremodSunBody(float value) {
-        return CoremodSitesResults1122.SUN_BODY.listed() ? CoremodSitesResults1122.sunBody((ClientLevel) (Object) this, value) : value;
     }
 }

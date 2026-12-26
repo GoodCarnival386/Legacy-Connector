@@ -17,22 +17,29 @@ public final class DeferredOption {
     public static final DeferredOption AMBIENT_OCCLUSION = new DeferredOption();
 
     private Integer pending;
-    private boolean scheduled;
+    /** The game's option when {@link #pending} was written. */
+    private int seen;
+    /** Number of the newest write. The game drops waiting tasks when a world is left: a write whose task was dropped does not stop the next. */
+    private int newest;
 
     DeferredOption() {}
 
     /** The value legacy code sees: its own last write until that is applied, else the game's option. */
     public int read(IntSupplier modern) {
         Integer p = pending;
-        return p != null ? p : modern.getAsInt();
+        if (p == null) return modern.getAsInt();
+        int now = modern.getAsInt();
+        return now == seen ? p : now; // the option was changed since: a write whose task was dropped does not hide that
     }
 
     /** A legacy write: visible to legacy reads now, applied to the game's option by {@code defer} (only if it still differs then). */
     public void write(int value, Consumer<Runnable> defer, IntSupplier modern, IntConsumer apply) {
         pending = value;
-        if (scheduled) return;
-        scheduled = true;
-        defer.accept(() -> flush(modern, apply));
+        seen = modern.getAsInt();
+        int number = ++newest;
+        defer.accept(() -> {
+            if (number == newest) flush(modern, apply);
+        });
     }
 
     /**
@@ -44,7 +51,6 @@ public final class DeferredOption {
     }
 
     void flush(IntSupplier modern, IntConsumer apply) {
-        scheduled = false;
         Integer p = pending;
         pending = null;
         if (p != null && p != modern.getAsInt()) apply.accept(p);
@@ -53,6 +59,5 @@ public final class DeferredOption {
     /** Tests only. */
     void reset() {
         pending = null;
-        scheduled = false;
     }
 }

@@ -303,9 +303,13 @@ def not_translated(jar):
     try:
         with zipfile.ZipFile(jar) as z:
             names = set(z.namelist())
+            # a mods.toml that only asks for Sinytra Connector is no Forge part (loader ConnectorPlaceholder)
+            placeholder = "fabric.mod.json" in names and any(
+                re.search(r"""(?m)^[^#\r\n]*["']connector:placeholder["']\s*=\s*true\b""", z.read(n).decode("utf-8", "replace"))
+                for n in ("META-INF/mods.toml", "META-INF/neoforge.mods.toml") if n in names)
     except Exception:
         return ""
-    if ("fabric.mod.json" in names or "quilt.mod.json" in names) and "META-INF/mods.toml" not in names and "META-INF/neoforge.mods.toml" not in names:
+    if placeholder or ("fabric.mod.json" in names or "quilt.mod.json" in names) and "META-INF/mods.toml" not in names and "META-INF/neoforge.mods.toml" not in names:
         return "Fabric/Quilt jar: loaded by Sinytra Connector, never translated by the layer"
     return ""
 

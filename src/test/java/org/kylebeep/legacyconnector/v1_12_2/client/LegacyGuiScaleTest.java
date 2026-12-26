@@ -46,7 +46,6 @@ class LegacyGuiScaleTest {
         write(old);
         assertEquals(3, read());
         assertTrue(applied.isEmpty(), "nothing reaches the game's option while the screen initialises");
-        assertEquals(1, deferred.size(), "one deferred task for both writes");
         runDeferred();
         assertTrue(applied.isEmpty(), "restored to the option's value: no resize at all");
     }

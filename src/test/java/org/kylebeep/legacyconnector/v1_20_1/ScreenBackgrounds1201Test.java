@@ -86,7 +86,7 @@ class ScreenBackgrounds1201Test {
 
     @AfterEach
     void removeListeners() {
-        owners.forEach(ScreenBackgrounds1201::unregistered);
+        owners.forEach(o -> Subscriptions1201.release(NeoForge.EVENT_BUS, o));
         frame();
     }
 
@@ -127,7 +127,7 @@ class ScreenBackgrounds1201Test {
         ScreenBackgrounds1201.registered(NeoForge.EVENT_BUS, h);
         ContainerBackgrounds.drawn(screen, graphics);
         assertEquals(List.of("handler"), TOLD);
-        ScreenBackgrounds1201.unregistered(h);
+        Subscriptions1201.release(NeoForge.EVENT_BUS, h);
         frame();
         ContainerBackgrounds.drawn(screen, graphics);
         assertEquals(1, TOLD.size());

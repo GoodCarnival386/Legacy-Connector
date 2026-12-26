@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityRabbit extends EntityAnimal {
     public EntityRabbit(World world) {
         super(world);
-        setSize(0.4F, 0.5F);
+        mcc$kindSize(0.4F, 0.5F);
         jumpHelper = new RabbitJumpHelper(this);
         moveHelper = new RabbitMoveHelper(this);
         setMovementSpeed(0.0D);

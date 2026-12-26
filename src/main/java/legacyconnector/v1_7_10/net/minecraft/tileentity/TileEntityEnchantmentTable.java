@@ -95,6 +95,11 @@ public class TileEntityEnchantmentTable extends TileEntity {
         return field_145922_s != null && !field_145922_s.isEmpty();
     }
 
+    /** {@code func_145921_b}: whether it was renamed. */
+    public boolean func_145921_b() {
+        return hasCustomInventoryName();
+    }
+
     public void func_145920_a(String name) {
         this.field_145922_s = name;
     }

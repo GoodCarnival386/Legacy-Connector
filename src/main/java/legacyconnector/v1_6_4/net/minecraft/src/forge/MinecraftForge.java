@@ -202,15 +202,15 @@ public class MinecraftForge {
     // ---- tools and blocks
 
     public static void setToolClass(Item tool, String toolClass, int harvestLevel) {
-        tool.setHarvestLevel(toolClass, harvestLevel);
+        legacyconnector.v1_6_4.forward.Forward164.setToolClass(tool, toolClass, harvestLevel);
     }
 
     public static void setBlockHarvestLevel(Block block, int metadata, String toolClass, int harvestLevel) {
-        block.setHarvestLevel(toolClass, harvestLevel, metadata);
+        if (block != null) block.setHarvestLevel(toolClass, harvestLevel, metadata);
     }
 
     public static void setBlockHarvestLevel(Block block, String toolClass, int harvestLevel) {
-        block.setHarvestLevel(toolClass, harvestLevel);
+        if (block != null) block.setHarvestLevel(toolClass, harvestLevel);
     }
 
     public static void removeBlockEffectiveness(Block block, int metadata, String toolClass) {

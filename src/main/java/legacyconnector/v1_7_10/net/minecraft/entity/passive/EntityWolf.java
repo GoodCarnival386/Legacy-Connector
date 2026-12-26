@@ -29,7 +29,7 @@ public class EntityWolf extends EntityTameable {
 
     public EntityWolf(World world) {
         super(world);
-        setSize(0.6F, 0.8F);
+        mcc$kindSize(0.6F, 0.8F);
         mcc$avoidWater();
         mcc$vanillaTasks();
     }

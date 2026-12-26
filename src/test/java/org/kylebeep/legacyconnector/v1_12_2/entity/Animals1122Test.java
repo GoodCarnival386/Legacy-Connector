@@ -31,6 +31,30 @@ class Animals1122Test {
     }
 
     @Test
+    void onlyAMonstersClassHitsByItself() throws ReflectiveOperationException {
+        var cow = HostedMob1122.of(Animals1122.Cow.class);
+        var victim = HostedMob1122.of(Animals1122.Pig.class);
+        float health = victim.getHealth();
+        assertFalse(cow.attackEntityAsMob(victim));
+        assertFalse(HostedMob1122.host(cow).doHurtTarget(HostedMob1122.host(victim)));
+        assertEquals(health, victim.getHealth());
+    }
+
+    @Test
+    void aModsToolKeepsItsClassAndTheLevelTheModSet() {
+        var pickaxe = new testmod1122.OwnTools1122.Pickaxe();
+        assertEquals(2, pickaxe.getHarvestLevel(ItemStack.EMPTY, "pickaxe", null, null), "its material's");
+        pickaxe.setHarvestLevel("pickaxe", 5);
+        pickaxe.setHarvestLevel("axe", 1);
+        assertEquals(5, pickaxe.getHarvestLevel(ItemStack.EMPTY, "pickaxe", null, null));
+        assertEquals(java.util.Set.of("pickaxe"), pickaxe.getToolClasses(ItemStack.EMPTY));
+        var hammer = new testmod1122.OwnTools1122.Hammer();
+        hammer.setHarvestLevel("pickaxe", 1);
+        assertEquals(java.util.Set.of("pickaxe"), hammer.getToolClasses(ItemStack.EMPTY));
+        assertEquals(1, hammer.getHarvestLevel(ItemStack.EMPTY, "pickaxe", null, null), "not its material's");
+    }
+
+    @Test
     void baseValues() throws ReflectiveOperationException {
         values(Animals1122.Cow.class, 10.0, 0.20000000298023224);
         values(Animals1122.Mooshroom.class, 10.0, 0.20000000298023224);
