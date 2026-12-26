@@ -338,7 +338,7 @@ def census(world, base, radius, folder=None):
                 tiles["%d,%d,%d" % (tile["x"], tile["y"], tile["z"])] = [tile.get("id", ""), stacks(tile)]
             for entity in level.get("Entities", []):
                 name = entity.get("id", "")
-                if name in ("Item", "ItemFrame", "minecraft:item", "minecraft:item_frame") and "Item" in entity:
+                if "Item" in entity and (name in ("ItemFrame", "minecraft:item_frame") or name in ("Item", "minecraft:item") and entity.get("Age", 0) < 0):  # only summoned ones stay
                     loose.append([name, entity["Pos"], stacks(entity["Item"])[0]])
                 if "." in name or ":" in name and not name.startswith("minecraft:"):
                     entities[name] += 1
