@@ -12,6 +12,7 @@ import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyDirection;
 import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyInteger;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.IBakedModel;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
@@ -94,15 +95,73 @@ class MetaAliasModels1122Test {
             assertEquals(4, places.stream().map(l -> l.getVariant()).filter(v -> v.matches("meta=[0-3]")).count());
             var models = new HashMap<net.minecraft.client.resources.model.ModelResourceLocation, net.minecraft.client.resources.model.BakedModel>();
             var registry = new BakedRegistry1122(models);
-            registry.putObject(name, Models1122.unbaked());
-            registry.putObject(name, Models1122.unbaked());
-            assertEquals(2 * places.size(), registry.replaced);
+            registry.putObject(name, model());
+            registry.putObject(name, model());
+            assertEquals(2 * places.size(), registry.replaced); // two models
+            // the same model again, once per state as a mod does: nothing is written anew
+            var model = model();
+            for (int state = 0; state < 256; state++) registry.putObject(name, model);
+            assertEquals(3 * places.size(), registry.replaced);
+            // a place written past the registry, or by the name of one state, is written again
+            models.put(places.get(0), Models1122.modern(model()));
+            registry.putObject(name, model);
+            assertEquals(4 * places.size(), registry.replaced);
             assertEquals(new HashSet<>(places), models.keySet());
             assertEquals(1, new HashSet<>(models.values()).size());
             assertEquals(Map.of(), registry.stateModels);
         } finally {
             Models1122.invalidate();
         }
+    }
+
+    /** Two names share a place: the model put last is the one that stands, also when a name gets its old model back. */
+    @Test
+    void aModelPutBackAfterAnotherNameWroteItsPlacesIsWritten() throws Exception {
+        var block = new Block(Material.IRON) {
+            @Override
+            public BlockStateContainer createBlockState() {
+                return new BlockStateContainer(this, FACING);
+            }
+
+            @Override
+            public int getMetaFromState(IBlockState state) {
+                return state.getValue(FACING).getIndex();
+            }
+
+            @Override
+            public IBlockState getStateFromMeta(int meta) {
+                return getDefaultState().withProperty(FACING, meta >= 2 && meta < 6 ? EnumFacing.byIndex(meta) : EnumFacing.NORTH);
+            }
+        };
+        register(block, "shared");
+        try {
+            var north = new ModelResourceLocation("aliasfixture:shared", "facing=north");
+            var places = Models1122.modernLocations(north);
+            var one = new ModelResourceLocation("aliasfixture:shared", places.get(3).getVariant());
+            assertEquals(List.of(places.get(3)), Models1122.modernLocations(one));
+            var models = new HashMap<net.minecraft.client.resources.model.ModelResourceLocation, net.minecraft.client.resources.model.BakedModel>();
+            var registry = new BakedRegistry1122(models);
+            var first = model();
+            var second = model();
+            registry.putObject(north, first);
+            registry.putObject(one, second);
+            assertEquals(Models1122.modern(second), models.get(places.get(3)));
+            registry.putObject(north, first);
+            for (var place : places) assertEquals(Models1122.modern(first), models.get(place));
+        } finally {
+            Models1122.invalidate();
+        }
+    }
+
+    /** A model of its own (compared by identity, as a mod's model classes are). */
+    private static IBakedModel model() {
+        IBakedModel plain = Models1122.unbaked();
+        return (IBakedModel) java.lang.reflect.Proxy.newProxyInstance(IBakedModel.class.getClassLoader(), new Class<?>[] {IBakedModel.class}, (self, method, args) ->
+                switch (method.getName()) {
+                    case "equals" -> self == args[0];
+                    case "hashCode" -> System.identityHashCode(self);
+                    default -> method.invoke(plain, args);
+                });
     }
 
     private static void register(Block block, String path) throws Exception {
