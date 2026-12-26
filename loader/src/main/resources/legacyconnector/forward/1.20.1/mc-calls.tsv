@@ -3177,3 +3177,10 @@ net/minecraft/world/level/biome/Biome	getAmbientLoop	()Ljava/util/Optional;	Ambi
 net/minecraft/world/level/biome/BiomeSpecialEffects	$get$ambientLoopSoundEvent	()Ljava/util/Optional;	AmbientLoop1201	of	-
 net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	$get$ambientLoopSoundEvent	()Ljava/util/Optional;	AmbientLoop1201	of	-
 net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	$set$ambientLoopSoundEvent	(Ljava/util/Optional;)V	AmbientLoop1201	set	-
+# 1.20.1 loot validation and LootDataResolver: ids are registry keys and the resolver a registry lookup now
+net/minecraft/world/level/storage/loot/ValidationContext	hasVisitedElement	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyLootDataId;)Z	LegacyLootData	hasVisitedElement	-
+net/minecraft/core/HolderGetter$Provider	getElement	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyLootDataId;)Ljava/lang/Object;	LegacyLootData	getElement	-
+net/minecraft/core/HolderGetter$Provider	getElement	(Lnet/minecraft/world/level/storage/loot/LootDataType;Lnet/minecraft/resources/ResourceLocation;)Ljava/lang/Object;	LegacyLootData	getElement	-
+net/minecraft/core/HolderGetter$Provider	getElementOptional	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyLootDataId;)Ljava/util/Optional;	LegacyLootData	getElementOptional	-
+net/minecraft/core/HolderGetter$Provider	getElementOptional	(Lnet/minecraft/world/level/storage/loot/LootDataType;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	LegacyLootData	getElementOptional	-
+net/minecraft/world/level/storage/loot/ValidationContext	getProblems	()Lcom/google/common/collect/Multimap;	org/kylebeep/legacyconnector/v1_19_2/migrate/Loot1192	problems	-

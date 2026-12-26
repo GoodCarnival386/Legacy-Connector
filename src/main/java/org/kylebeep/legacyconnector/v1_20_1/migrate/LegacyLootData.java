@@ -291,6 +291,43 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
      * 1.20.1 {@code LootDataType.parser()}: the Gson that read and wrote that type's loot data (a script mod exports every loaded loot table as JSON
      * with it). 1.21.1 has codecs instead; this Gson writes and reads the type's values through its codec, with the current registries.
      */
+    /** 1.20.1 {@code ValidationContext.hasVisitedElement(LootDataId)}. */
+    public static boolean hasVisitedElement(net.minecraft.world.level.storage.loot.ValidationContext context, LegacyLootDataId<?> id) {
+        return context.hasVisitedElement(key(id));
+    }
+
+    /** 1.20.1 {@code LootDataResolver.getElementOptional(id)} of a validation or loot context's resolver: 1.21.1's registry lookup. */
+    public static <T> java.util.Optional<T> getElementOptional(net.minecraft.core.HolderGetter.Provider resolver, LegacyLootDataId<T> id) {
+        return resolver.get(id.type().registryKey(), key(id)).map(net.minecraft.core.Holder::value);
+    }
+
+    /** 1.20.1 {@code LootDataResolver.getElement(id)}: null when there is none. */
+    public static <T> T getElement(net.minecraft.core.HolderGetter.Provider resolver, LegacyLootDataId<T> id) {
+        return getElementOptional(resolver, id).orElse(null);
+    }
+
+    public static <T> java.util.Optional<T> getElementOptional(net.minecraft.core.HolderGetter.Provider resolver,
+            net.minecraft.world.level.storage.loot.LootDataType<T> type, ResourceLocation id) {
+        return getElementOptional(resolver, new LegacyLootDataId<T>(type, id));
+    }
+
+    public static <T> T getElement(net.minecraft.core.HolderGetter.Provider resolver, net.minecraft.world.level.storage.loot.LootDataType<T> type, ResourceLocation id) {
+        return getElement(resolver, new LegacyLootDataId<T>(type, id));
+    }
+
+    /** The manager is a resolver too. */
+    public <T> java.util.Optional<T> getElementOptional(LegacyLootDataId<T> id) {
+        return getElementOptional(id.type(), id.location());
+    }
+
+    public <T> T getElement(LegacyLootDataId<T> id) {
+        return getElement(id.type(), id.location());
+    }
+
+    private static <T> ResourceKey<T> key(LegacyLootDataId<T> id) {
+        return ResourceKey.create(id.type().registryKey(), id.location());
+    }
+
     public static com.google.gson.Gson parser(net.minecraft.world.level.storage.loot.LootDataType<?> type) {
         return PARSERS.computeIfAbsent(type, LegacyLootData::newParser);
     }
