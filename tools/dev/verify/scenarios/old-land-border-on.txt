@@ -50,7 +50,10 @@ expect ^WENT :: LB.go('cut',0,0)
 wait 20
 expect within 240 ^FULL 49$ :: LB.full()
 wait 200
-look 0 90
+# from three chunks north, looking down on the middle: straight down the picture was only sky
+expect ^WENT :: LB.go('cut',0,-3)
+wait 20
+look 0 50
 wait 10
 shot old-land-border-on-cut
 expect ^cut changed 0 generators again 0 enough blocks$ :: LB.compare('cut')
@@ -74,7 +77,10 @@ expect ^WENT :: LB.go('whole',0,0)
 wait 20
 expect within 240 ^FULL 49$ :: LB.full()
 wait 200
-look 0 90
+# from three chunks north, looking down on the middle: straight down the picture was only sky
+expect ^WENT :: LB.go('whole',0,-3)
+wait 20
+look 0 50
 wait 10
 shot old-land-border-on-whole
 expect ^whole changed 0 generators again 0 enough blocks$ :: LB.compare('whole')
