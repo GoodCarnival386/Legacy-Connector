@@ -579,6 +579,15 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
 
     private boolean inJump;
 
+    /** What the places on its way cost the mob: the shore nothing, and the water nothing to a mob of 1.8.x. */
+    @Override
+    public float getPathfindingMalus(net.minecraft.world.level.pathfinder.PathType type) {
+        float cost = super.getPathfindingMalus(type);
+        if (living() == null) return cost;
+        boolean freeWater = type == net.minecraft.world.level.pathfinder.PathType.WATER && upTo189();
+        return org.kylebeep.legacyconnector.core.LegacyMobRules.pathCost(type, cost, freeWater, false);
+    }
+
     /** Airborne speed: the legacy entity's {@code jumpMovementFactor}, 0.02 unless the mod sets it (leapers, hoverers, ridden mounts). */
     @Override
     protected float getFlyingSpeed() {

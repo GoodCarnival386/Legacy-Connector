@@ -91,7 +91,10 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         float malus = super.getPathfindingMalus(type);
         if (malus != 0.0F && legacy != null && legacy.isImmuneToFire && (type == net.minecraft.world.level.pathfinder.PathType.LAVA
                 || type == net.minecraft.world.level.pathfinder.PathType.DANGER_FIRE || type == net.minecraft.world.level.pathfinder.PathType.DAMAGE_FIRE)) return 0.0F;
-        return malus;
+        if (living() == null) return malus;
+        // 1.7.10's PathFinder dropped setAvoidsWater for a mob in the water that can swim
+        boolean swims = malus < 0.0F && isInWater() && getNavigation().canFloat();
+        return org.kylebeep.legacyconnector.core.LegacyMobRules.pathCost(type, malus, true, swims);
     }
 
     @Override

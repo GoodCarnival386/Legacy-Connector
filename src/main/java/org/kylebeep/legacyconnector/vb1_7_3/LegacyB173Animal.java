@@ -427,6 +427,7 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     public void baseSetPath(legacyconnector.vb1_7_3.net.minecraft.entity.ai.pathing.Path path){
         handedPath=path;flushView();if(path==null)getNavigation().stop();else if(path.mcc$modern()!=null)getNavigation().moveTo(path.mcc$modern(),Math.max(0,legacy.mcc$movementSpeed()));
     }
+    @Override public float getPathfindingMalus(net.minecraft.world.level.pathfinder.PathType type){float cost=super.getPathfindingMalus(type);return legacy==null?cost:org.kylebeep.legacyconnector.core.LegacyMobRules.pathCost(type,cost,true,false);}
     @Override public float getWalkTargetValue(BlockPos pos,LevelReader level){return legacy instanceof MobEntity c?c.mcc$pathFavor(pos.getX(),pos.getY(),pos.getZ()):0;}
     @Override public void thunderHit(net.minecraft.server.level.ServerLevel level,net.minecraft.world.entity.LightningBolt bolt){
         if(legacy==null){super.thunderHit(level,bolt);return;}
