@@ -309,8 +309,64 @@ public class GameSettings {
     public KeyBinding keyBindUseItem = vanilla("key.use", m -> m.keyUse);
     public KeyBinding keyBindPickBlock = vanilla("key.pickItem", m -> m.keyPickItem);
     public KeyBinding keyBindPlayerList = vanilla("key.playerlist", m -> m.keyPlayerList);
+    public KeyBinding keyBindCommand = vanilla("key.command", m -> m.keyCommand);
+    public KeyBinding keyBindScreenshot = vanilla("key.screenshot", m -> m.keyScreenshot);
+    public KeyBinding keyBindTogglePerspective = vanilla("key.togglePerspective", m -> m.keyTogglePerspective);
+    public KeyBinding keyBindSmoothCamera = vanilla("key.smoothCamera", m -> m.keySmoothCamera);
+    public KeyBinding keyBindFullscreen = vanilla("key.fullscreen", m -> m.keyFullscreen);
     public KeyBinding[] keyBindsHotbar = hotbar();
     public KeyBinding[] keyBindings = new KeyBinding[0];
+
+    // Phantoms: the four keys of the Twitch stream. There is no stream, so the controls screen does not list them (they are not in
+    // keyBindings either); each is made when a mod asks for it.
+    private KeyBinding mcc$keyBindStreamStartStop, mcc$keyBindStreamPauseUnpause, mcc$keyBindStreamCommercials, mcc$keyBindStreamToggleMic;
+    @Deprecated
+    public KeyBinding keyBindStreamStartStop;
+
+    public static KeyBinding mcc$get$keyBindStreamStartStop(GameSettings s) {
+        if (s.mcc$keyBindStreamStartStop == null) s.mcc$keyBindStreamStartStop = new KeyBinding("key.streamStartStop", 64, "key.categories.stream");
+        return s.mcc$keyBindStreamStartStop;
+    }
+
+    public static void mcc$set$keyBindStreamStartStop(GameSettings s, KeyBinding value) {
+        s.mcc$keyBindStreamStartStop = value;
+    }
+
+    @Deprecated
+    public KeyBinding keyBindStreamPauseUnpause;
+
+    public static KeyBinding mcc$get$keyBindStreamPauseUnpause(GameSettings s) {
+        if (s.mcc$keyBindStreamPauseUnpause == null) s.mcc$keyBindStreamPauseUnpause = new KeyBinding("key.streamPauseUnpause", 65, "key.categories.stream");
+        return s.mcc$keyBindStreamPauseUnpause;
+    }
+
+    public static void mcc$set$keyBindStreamPauseUnpause(GameSettings s, KeyBinding value) {
+        s.mcc$keyBindStreamPauseUnpause = value;
+    }
+
+    @Deprecated
+    public KeyBinding keyBindStreamCommercials;
+
+    public static KeyBinding mcc$get$keyBindStreamCommercials(GameSettings s) {
+        if (s.mcc$keyBindStreamCommercials == null) s.mcc$keyBindStreamCommercials = new KeyBinding("key.streamCommercial", 0, "key.categories.stream");
+        return s.mcc$keyBindStreamCommercials;
+    }
+
+    public static void mcc$set$keyBindStreamCommercials(GameSettings s, KeyBinding value) {
+        s.mcc$keyBindStreamCommercials = value;
+    }
+
+    @Deprecated
+    public KeyBinding keyBindStreamToggleMic;
+
+    public static KeyBinding mcc$get$keyBindStreamToggleMic(GameSettings s) {
+        if (s.mcc$keyBindStreamToggleMic == null) s.mcc$keyBindStreamToggleMic = new KeyBinding("key.streamToggleMic", 0, "key.categories.stream");
+        return s.mcc$keyBindStreamToggleMic;
+    }
+
+    public static void mcc$set$keyBindStreamToggleMic(GameSettings s, KeyBinding value) {
+        s.mcc$keyBindStreamToggleMic = value;
+    }
 
     public static boolean isKeyDown(KeyBinding key) {
         int code = key.getKeyCode();
