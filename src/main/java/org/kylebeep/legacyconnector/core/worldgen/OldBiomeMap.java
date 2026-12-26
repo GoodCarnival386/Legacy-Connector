@@ -356,12 +356,23 @@ public final class OldBiomeMap {
     }
 
     private record World(MultiNoiseBiomeSource source, Overlay maps, Map<ResourceKey<Biome>, Holder<Biome>> holders,
-            Map<Holder<Biome>, Kind> kinds, NoiseGeneratorSettings settings, Map<ResourceKey<Biome>, ResourceKey<Biome>> shores, NearSea nearSea) {}
+            Map<Holder<Biome>, Kind> kinds, NoiseGeneratorSettings settings, Map<ResourceKey<Biome>, ResourceKey<Biome>> shores, NearSea nearSea,
+            java.util.function.UnaryOperator<NoiseGeneratorSettings> ground) {}
 
     /** The settings a level's noise is made of: with the old biomes' ground in them where this generator has an old map, else {@code own}. */
     public static NoiseGeneratorSettings settings(net.minecraft.world.level.chunk.ChunkGenerator generator, NoiseGeneratorSettings own) {
         for (World w : worlds) if (w.settings != null && CopiedBiomeSource.same(w.source, generator.getBiomeSource())) return w.settings;
         return own;
+    }
+
+    /** Settings somebody made of this generator's own, to draw its land another way: with the old biomes' ground in them where the generator's land has it. */
+    public static NoiseGeneratorSettings withGround(net.minecraft.world.level.chunk.ChunkGenerator generator, NoiseGeneratorSettings made) {
+        for (World w : worlds) {
+            if (w.settings == null || !CopiedBiomeSource.same(w.source, generator.getBiomeSource())) continue;
+            NoiseGeneratorSettings with = w.ground.apply(made);
+            return with == null ? made : with;
+        }
+        return made;
     }
 
     /** Whether this generator's land has the old biomes' ground in it. */
@@ -514,12 +525,16 @@ public final class OldBiomeMap {
                 NoiseGeneratorSettings settings = generator.generatorSettings().value();
                 Climate.Sampler sampler = RandomState.create(settings, server.registryAccess().lookupOrThrow(Registries.NOISE), seed).sampler();
                 NoiseGeneratorSettings shaped = null;
+                java.util.function.UnaryOperator<NoiseGeneratorSettings> wire = s -> null;
                 if (LegacyConfig.oldBiomeGround()) {
                     var functions = server.registryAccess().lookupOrThrow(Registries.DENSITY_FUNCTION);
                     double high = sampler.depth().compute(new DensityFunction.SinglePointContext(0, 128, 0)), low = sampler.depth().compute(new DensityFunction.SinglePointContext(0, 0, 0));
                     // a height of 128 blocks is 1 in the game's land; a pack that measures it otherwise keeps its own
-                    if (Math.abs(low - high - 1) < 0.001) shaped = OldGround.wire(settings, functions, new OldGround(seed, OldGround.amplified(settings, functions), places(source, sampler, sources),
-                            explored(server, stem)));
+                    if (Math.abs(low - high - 1) < 0.001) {
+                        var ground = new OldGround(seed, OldGround.amplified(settings, functions), places(source, sampler, sources), explored(server, stem));
+                        wire = s -> OldGround.wire(s, functions, ground);
+                        shaped = wire.apply(settings);
+                    }
                     if (shaped == null) LOG.info("Legacy biomes: the land of {} is a data pack's own; old biomes lie on it as it is", stem.type().unwrapKey().map(k -> k.location().toString()).orElse("?"));
                 }
                 if (shaped == null) leaveGround(server, stem);
@@ -536,7 +551,7 @@ public final class OldBiomeMap {
                 // trees, ores and structures only generate in biomes the source lists
                 ((BiomeSourcePossibleBiomesAccessor) source).legacyconnector$setPossibleBiomes(() -> fixed);
                 generator.refreshFeaturesPerStep();
-                made.add(new World(source, maps, holders, new ConcurrentHashMap<>(), shaped, shores(sources, holders::containsKey), nearSea(source, sampler)));
+                made.add(new World(source, maps, holders, new ConcurrentHashMap<>(), shaped, shores(sources, holders::containsKey), nearSea(source, sampler), wire));
             }
             worlds = List.copyOf(made);
             LOG.info("Legacy biomes: {} biome(s) placed by the biome map of {} in {} dimension(s)", holders.size(), sources.stream().map(Source::version).toList(), made.size());

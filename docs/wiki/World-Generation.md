@@ -106,6 +106,9 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   had a vanilla one. Land generated then keeps its biome. Test: scenario `biomes-opencl`.
   The ground of old biomes (`worldgen.oldBiomeGround`) is a density function the module cannot translate, over which it stops the game by default. For such
   a world `OpenClFallback` lets it go on without the device (its log still names a failed code generation). With the switch off the terrain is made on the device again.
+- **With Distant Horizons** its fast far land goes by a density of its own, made from the generator's settings and checked at eight places only, where the
+  ground of old biomes was missing: the far land had other hills than the land one then came to. `mixin/compat/DistantHorizonsOldGroundMixin` puts the same
+  ground into it (`OldBiomeMap.withGround`). Test: scenario `dh1710-old-ground`. Far land saved before keeps its shape until Distant Horizons makes it anew.
 - The two draw different maps: adding or removing TerraBlender in an existing world moves biome borders in chunks that are generated afterwards. Mods
   made for 1.18.2 to 1.20.1 that use TerraBlender themselves still need it installed.
 - Earlier ways that did not work: cutting the points' humidity interval into one slice per biome showed as thin bands of many biomes side by side
