@@ -21,7 +21,7 @@ cmd /execute in minecraft:the_end run forceload add 100 0
 wait 40
 cmd /execute in minecraft:the_end run fill 96 60 -4 104 60 4 minecraft:end_stone
 cmd /execute in minecraft:the_end run fill 96 61 -4 104 64 4 minecraft:air
-cmd /execute in minecraft:the_end run setblock 100 61 0 enigmaticlegacy:end_anchor[charge=4]
+cmd /execute in minecraft:the_end run setblock 100 61 0 enigmaticlegacy:end_anchor[charges=4]
 wait 10
 expect ^SPAWN minecraft:the_end$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var P=Java.type('net.minecraft.core.BlockPos');p.setRespawnPosition(Java.type('net.minecraft.world.level.Level').END,new P(100,61,0),0,false,false);return 'SPAWN '+p.getRespawnDimension().location();}catch(e){return 'ERR '+e;}}})).get()
 expect ^RESPAWN minecraft:the_end (99|100|101|102) 6[0-9] missing=false :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var t=p.findRespawnPositionAndUseSpawnBlock(false,Java.type('net.minecraft.world.level.portal.DimensionTransition').DO_NOTHING);return 'RESPAWN '+t.newLevel().dimension().location()+' '+Math.round(t.pos().x)+' '+Math.round(t.pos().y)+' missing='+t.missingRespawnBlock();}catch(e){return 'ERR '+e;}}})).get()
