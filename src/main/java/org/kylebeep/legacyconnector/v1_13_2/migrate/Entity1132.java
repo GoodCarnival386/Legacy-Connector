@@ -174,6 +174,11 @@ public final class Entity1132 {
         return bad ? MobEffectCategory.HARMFUL : MobEffectCategory.BENEFICIAL;
     }
 
+    /** {@code horse.getHorseSize()} of 1.13: the scale its model and seat are drawn with. */
+    public static float horseSize(net.minecraft.world.entity.animal.horse.AbstractHorse horse) {
+        return horse.isBaby() ? 0.5F : 1.0F;
+    }
+
     /** Forge 25's {@code stack.getHorseArmorType()}. */
     public static HorseArmorType1132 horseArmorType(ItemStack stack) {
         return HorseArmorType1132.func_188580_a(stack);

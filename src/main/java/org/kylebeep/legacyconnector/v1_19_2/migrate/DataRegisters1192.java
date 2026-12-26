@@ -29,6 +29,17 @@ public final class DataRegisters1192 {
     /** The pending entries by key, for a lookup of the stand-in that asks for one before anything read its holder ({@link #makePending}). */
     private static final java.util.Map<ResourceKey<?>, DataHolder<?, ?>> BY_KEY = new java.util.HashMap<>();
 
+    /** The entries of each register that takes the path below: the register itself never hears of them. */
+    private static final java.util.Map<DeferredRegister<?>, List<DeferredHolder<?, ?>>> ENTRIES = new java.util.IdentityHashMap<>();
+
+    /** {@code register.getEntries()} of a 1.18.2 / 1.19.2 jar: a mod picks its random biome, or adds its biomes' dictionary types, by walking them. */
+    public static java.util.Collection<?> entries(DeferredRegister<?> register) {
+        synchronized (PENDING) {
+            List<DeferredHolder<?, ?>> data = ENTRIES.get(register);
+            return data != null ? java.util.Collections.unmodifiableList(data) : register.getEntries();
+        }
+    }
+
     /** {@code register.register(name, supplier)} of a 1.18.2 / 1.19.2 jar. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static DeferredHolder register(DeferredRegister register, String name, Supplier supplier) {
@@ -40,6 +51,7 @@ public final class DataRegisters1192 {
         DataHolder holder = new DataHolder(key, supplier);
         synchronized (PENDING) {
             PENDING.add(holder);
+            ENTRIES.computeIfAbsent(register, r -> new ArrayList<>()).add(holder);
             BY_KEY.putIfAbsent(key, holder);
         }
         return holder;
@@ -100,6 +112,7 @@ public final class DataRegisters1192 {
         synchronized (PENDING) {
             PENDING.clear();
             BY_KEY.clear();
+            ENTRIES.clear();
         }
     }
 
