@@ -190,6 +190,8 @@ modern feature:
   the state the old file gives them; pots, note blocks, skulls, beds and banners, which 1.12.2 told apart by their tile entity, become the matching modern block.
   A name no block has (`UNKNOWN_NAME`, or a block the mod dropped) is air that is placed, as in 1.12.2; it no longer stops the whole file.
   Not read: the upper halves of vanilla doors (their old state lies in the lower half) and formats of a 1.7.10 mod's own.
+- **Falling marker blocks** (1.7.10 to 1.12.2): a falling block stays where it is until its entity's first tick, which takes it, or ends the entity when
+  another block stands there by then (`core/FallingStart`). Mods use such blocks as markers that place a structure or move themselves in the same update.
 - Blocks a generator writes past the region (the chunk and its eight neighbours; legacy Minecraft generated any chunk a
   generator touched) are kept and placed when that chunk is loaded (`DeferredGenWrites`), in every dimension and both versions,
   so a template wider than three chunks (a 1.12.2 city) is placed whole. In a legacy mod dimension the waiting blocks of a chunk go in at the start of that chunk's own decoration, and the ones still waiting are saved with the dimension (`data/legacyconnector_deferred.nbt`, plain block and metadata writes) and restored when it loads, so a tree or building that reached into a chunk nobody had generated yet survives a restart. The shifted deep-layer pass defers nothing.

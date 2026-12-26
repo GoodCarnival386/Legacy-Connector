@@ -66,9 +66,8 @@ public class EntityFallingBlock extends Entity {
         if (falling != null) {
             ModernAccess.setFallingBlockState(falling, BlockBridge.toModern(block, meta));
             falling.setStartPos(falling.blockPosition());
-            // 1.7.10's falling block took its block out of the world on its first tick; the modern one expects that done already
-            int bx = MathHelper.floor_double(x), by = MathHelper.floor_double(y), bz = MathHelper.floor_double(z);
-            if (world != null && !world.isRemote && block != null && world.getBlock(bx, by, bz) == block) world.setBlockToAir(bx, by, bz);
+            // 1.7.10's falling block took its block out of the world on its first tick, or died when there was another one
+            org.kylebeep.legacyconnector.core.FallingStart.takesItsBlock(falling);
         }
     }
 

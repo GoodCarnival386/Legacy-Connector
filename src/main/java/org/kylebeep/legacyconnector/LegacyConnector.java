@@ -480,6 +480,7 @@ public final class LegacyConnector {
             org.kylebeep.legacyconnector.v1_20_1.migrate.MiddleCompat.invalidateAll();
         });
         org.kylebeep.legacyconnector.core.LevelReleases.register(game);
+        org.kylebeep.legacyconnector.core.FallingStart.register(game);
         org.kylebeep.legacyconnector.core.WorldStateReset.register(game);
         org.kylebeep.legacyconnector.core.LevelUnloads.register(game);
         org.kylebeep.legacyconnector.core.DimensionWeather.register(game);

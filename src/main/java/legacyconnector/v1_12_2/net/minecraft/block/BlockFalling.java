@@ -47,7 +47,7 @@ public class BlockFalling extends Block {
         var level = world.mcc$level();
         var mp = pos.mcc$modern();
         var below = mp.below();
-        if (!(level instanceof net.minecraft.server.level.ServerLevel server) || mp.getY() < level.getMinBuildHeight()) return;
+        if (!(level instanceof net.minecraft.server.level.ServerLevel) || mp.getY() < level.getMinBuildHeight()) return;
         var belowState = level.getBlockState(below);
         if (!(belowState.isAir() || net.minecraft.world.level.block.FallingBlock.isFree(belowState))) return;
         var state = level.getBlockState(mp);
@@ -60,8 +60,10 @@ public class BlockFalling extends Block {
             if (p.getY() > level.getMinBuildHeight()) level.setBlockAndUpdate(p.above(), state);
             return;
         }
-        var falling = net.minecraft.world.entity.item.FallingBlockEntity.fall(server, mp, state);
-        if (org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(falling) instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFallingBlock legacy) onStartFalling(legacy);
+        // the block stands until the entity's first tick (core/FallingStart)
+        var falling = new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFallingBlock(world, pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, world.getBlockState(pos));
+        onStartFalling(falling);
+        world.spawnEntity(falling);
     }
 
     @Override
