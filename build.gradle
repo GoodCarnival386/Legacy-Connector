@@ -720,6 +720,9 @@ tasks.named('processResources') {
     }
     from(project(':loader').layout.buildDirectory.dir('generated/srg-mojang/legacyconnector/mappings')) { include '1.20.1/srg-mojang.tsv'; into 'legacyconnector/mappings' }
     from(project(':loader').layout.buildDirectory.dir('generated/srg-mojang-1192/legacyconnector/mappings')) { include '1.19.2/srg-mojang.tsv'; into 'legacyconnector/mappings' }
+    // the obfuscated names of Beta 1.7.3's methods, for mods that look them up by reflection (ReflectionB173)
+    dependsOn(':loader:genBetaMappings')
+    from(project(':loader').layout.buildDirectory.dir('generated/beta-mappings'))
     // the field order of the in-place versions' game classes (OldFieldOrder1201)
     from(project(':loader').layout.buildDirectory.dir('generated/field-order'))
     // the access rows of reflected game fields (FieldAccessRows1201) read the forward stages' tables at run time; the shipped runtime sits in another
