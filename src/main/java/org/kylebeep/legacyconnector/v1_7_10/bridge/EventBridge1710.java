@@ -286,6 +286,14 @@ public final class EventBridge1710 {
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {
             if (!wants(forge(), PlayerInteractEvent.class)) return;
             var p = e.getPos();
+            if (e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) {
+                var main = org.kylebeep.legacyconnector.core.BlockClickOnce.offHand(e.getEntity(), p);
+                if (main == null) return;
+                if (main.canceled()) e.setCanceled(true);
+                e.setUseBlock(main.useBlock());
+                e.setUseItem(main.useItem());
+                return;
+            }
             PlayerInteractEvent legacy = new PlayerInteractEvent(player(e.getEntity()), PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK,
                     p.getX(), p.getY(), p.getZ(), e.getFace() == null ? -1 : e.getFace().get3DDataValue(), World.mcc$wrap(e.getLevel()));
             // handlers that trace the player's look on the server see the click's aim, as onBlockActivated does (ClickAim)
@@ -298,14 +306,25 @@ public final class EventBridge1710 {
             if (legacy.isCanceled()) e.setCanceled(true);
             e.setUseBlock(tri(legacy.useBlock));
             e.setUseItem(tri(legacy.useItem));
+            org.kylebeep.legacyconnector.core.BlockClickOnce.mainHand(e.getEntity(), new org.kylebeep.legacyconnector.core.BlockClickOnce.Answer(
+                    e.getPos().immutable(), legacy.isCanceled(), tri(legacy.useBlock), tri(legacy.useItem)));
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
             if (!wants(forge(), PlayerInteractEvent.class)) return;
+            if (e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) {
+                // an empty main hand posted nothing this click: what is stored is an earlier click's
+                var main = e.getEntity().getMainHandItem().isEmpty() ? null : org.kylebeep.legacyconnector.core.BlockClickOnce.offHand(e.getEntity(), null);
+                if (main != null && main.canceled()) e.setCanceled(true);
+                return;
+            }
             var p = e.getEntity().blockPosition();
             PlayerInteractEvent legacy = new PlayerInteractEvent(player(e.getEntity()), PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
                     p.getX(), p.getY(), p.getZ(), -1, World.mcc$wrap(e.getLevel()));
             forge().post(legacy);
-            if (legacy.isCanceled() || legacy.useItem == Event.Result.DENY) e.setCanceled(true);
+            boolean refused = legacy.isCanceled() || legacy.useItem == Event.Result.DENY;
+            if (refused) e.setCanceled(true);
+            org.kylebeep.legacyconnector.core.BlockClickOnce.mainHand(e.getEntity(), new org.kylebeep.legacyconnector.core.BlockClickOnce.Answer(
+                    null, refused, net.neoforged.neoforge.common.util.TriState.DEFAULT, net.neoforged.neoforge.common.util.TriState.DEFAULT));
         });
         // 1.7.10 fired RIGHT_CLICK_AIR on the client for an empty hand too (Fisk's Heroes shoots Spider-Man's web lines on it)
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickEmpty e) -> {
