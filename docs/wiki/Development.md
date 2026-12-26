@@ -1251,9 +1251,9 @@ levels and anything caching a result computed from them are world-dependent. Do 
 
 - `core/WorldStateReset`: `onServerStopped(Runnable)`, `onClientLogout(Runnable)`, `onWorldLeft(Runnable)` (both); register from the owner's static
   initializer; actions run on the thread that fires the event, one failing action does not stop the others.
-- A `ThreadLocal` that holds world state (the render thread's copy cannot be cleared from the server thread) carries a generation counter bumped by
-  the reset and ignores older entries (`MigrateContext`). A counter only ignores the value, the thread still holds it: what would keep a world in
-  memory on a generation worker is a `core/WorldLocal`, whose values are dropped for every thread when the server stops.
+- A per-thread value that holds world state is a `core/WorldLocal`, whose values are dropped for every thread when the server stops (`dropAll()` at
+  logout too, see `MigrateContext`). A generation counter beside a plain `ThreadLocal` is not enough: it ignores the old value, but an idle worker
+  thread still holds it and with it the whole left world.
 - Reset on stop/logout, not on server start: the data pack reload of an integrated server runs before `ServerAboutToStartEvent`, so state remembered
   there belongs to the new world and a start-time clear would erase it.
 
