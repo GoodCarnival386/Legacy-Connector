@@ -69,7 +69,7 @@ class OwnLightning1122Test {
     }
 
     private static int strikes(Class<? extends Harmless> kind, boolean spared) throws ReflectiveOperationException {
-        BlocksLevel level = BlocksLevel.of(Map.of()).withWorldData();
+        BlocksLevel level = BlocksLevel.of(Map.of()).withWorldData().withServer();
         Struck near = HostedMob1122.thing(Struck.class, level);
         Harmless bolt = HostedMob1122.thing(kind, level);
         var guard = new Guard();
