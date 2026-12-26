@@ -19,4 +19,12 @@ class ClassFileMagicTest {
         w.visitEnd();
         assertTrue(ClassRefs.isClassFile(w.toByteArray()));
     }
+
+    @Test
+    void whatAMacAddsIsKnownByItsName() {
+        assertTrue(ClassRefs.isMacFile("__MACOSX/a/._Name.class"));
+        assertTrue(ClassRefs.isMacFile("a/b/._Name.class"));
+        assertFalse(ClassRefs.isMacFile("a/b/Name.class"));
+        assertFalse(ClassRefs.isMacFile("assets/x/_.json"));
+    }
 }

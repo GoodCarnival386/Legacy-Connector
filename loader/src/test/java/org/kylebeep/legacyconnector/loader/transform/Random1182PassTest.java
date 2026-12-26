@@ -52,6 +52,35 @@ class Random1182PassTest {
         return Random1182Pass.apply(n, h);
     }
 
+    /** 1.15.2's spawn predicate: the host's takes the server's level and a RandomSource; a lambda built for the old one throws on the first check. */
+    @Test
+    void anOldSpawnPredicateLambdaIsBuiltForTheHostsInterface() {
+        needIndex();
+        String old = "(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/MobSpawnType;"
+                + "Lnet/minecraft/core/BlockPos;" + R + ")Z";
+        String host = old.replace("world/level/LevelAccessor", "world/level/ServerLevelAccessor").replace(R, S);
+        ClassNode n = cls("x/Mob", "java/lang/Object");
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "init", "()V", null, null);
+        InvokeDynamicInsnNode indy = new InvokeDynamicInsnNode("test", "()Lnet/minecraft/world/entity/SpawnPlacements$SpawnPredicate;",
+                new Handle(Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory", "()V", false),
+                Type.getMethodType(old), new Handle(Opcodes.H_INVOKESTATIC, "x/Mob", "can", old, false), Type.getMethodType(old));
+        m.instructions.add(indy);
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        MethodNode can = new MethodNode(Opcodes.ACC_STATIC, "can", old, null, null);
+        can.instructions.add(new InsnNode(Opcodes.ICONST_1));
+        can.instructions.add(new InsnNode(Opcodes.IRETURN));
+        n.methods.add(can);
+        apply(n);
+        assertEquals(host, ((Type) indy.bsmArgs[0]).getDescriptor());
+        assertEquals(host, ((Type) indy.bsmArgs[2]).getDescriptor());
+        // the implementation stays the mod's; the method in between converts the random
+        Handle impl = (Handle) indy.bsmArgs[1];
+        assertTrue(impl.getName().startsWith("lambda$random1182$"), impl.getName());
+        n.accept(new ClassWriter(ClassWriter.COMPUTE_MAXS));
+    }
+
     @Test
     void mthCallWithTheRandomFirstParksTheArguments() {
         needIndex();

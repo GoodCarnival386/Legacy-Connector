@@ -41,6 +41,14 @@ public final class ClassRefs {
         return bytes.length > 10 && bytes[0] == (byte) 0xCA && bytes[1] == (byte) 0xFE && bytes[2] == (byte) 0xBA && bytes[3] == (byte) 0xBE;
     }
 
+    /**
+     * What a Mac's archiver adds beside a jar's files ({@code __MACOSX/} and the {@code ._name} AppleDouble files): nothing reads them, and NeoForge's
+     * scan of a translated jar prints a stack trace for each one named {@code .class}, so they are left out of it.
+     */
+    public static boolean isMacFile(String entry) {
+        return entry.startsWith("__MACOSX/") || entry.startsWith("._", entry.lastIndexOf('/') + 1);
+    }
+
     static String of(byte[] bytes) {
         StringBuilder out = new StringBuilder();
         try {

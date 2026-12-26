@@ -232,6 +232,11 @@ public final class ObjectHolders1201 {
             // decorator ({@code @ObjectHolder("mod:name") Placement}) names no registry either
             layerRegistry(m, "org.kylebeep.legacyconnector.v1_17_1.world.FeatureDecorator1171", "decorator_1171");
             layerRegistry(m, "org.kylebeep.legacyconnector.v1_17_1.world.BlockPlacerType1171", "block_placer_type_1171");
+            // Forge 31's dimension and generator makers (Registries1152): MCreator's code keeps a mod's ModDimension in an {@code @ObjectHolder} field and
+            // registers its dimensions from that field, so an unfilled one is a dimension without a maker (and the vanilla generator)
+            layerRegistry(m, "org.kylebeep.legacyconnector.v1_15_2.world.LegacyModDimension1152", "mod_dimension_1152");
+            layerRegistry(m, "org.kylebeep.legacyconnector.v1_15_2.world.LegacyGeneratorType1152", "chunk_generator_type_1152");
+            layerRegistry(m, "org.kylebeep.legacyconnector.v1_15_2.world.LegacyBiomeSourceType1152", "biome_source_type_1152");
             byType = m;
         }
         return byType;

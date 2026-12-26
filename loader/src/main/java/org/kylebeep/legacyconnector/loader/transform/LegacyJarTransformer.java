@@ -321,7 +321,7 @@ public final class LegacyJarTransformer {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry e = entries.nextElement();
-                if (e.isDirectory()) continue;
+                if (e.isDirectory() || ClassRefs.isMacFile(e.getName())) continue;
                 byte[] data;
                 try (InputStream in = zip.getInputStream(e)) {
                     data = in.readAllBytes();
