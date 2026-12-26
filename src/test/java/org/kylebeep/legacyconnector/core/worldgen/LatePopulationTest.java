@@ -63,11 +63,18 @@ class LatePopulationTest {
     @Test
     void whatWaitsIsSavedWithTheChunk() {
         var waiting = LatePopulation.Waiting.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseString(
-                "{\"features\":[\"legacyconnector:legacy_worldgen\",\"a:legacy_worldgen/b\"],\"asked\":[\"TREE\",\"NOT_A_KIND\"]}")).getOrThrow();
+                "{\"features\":[\"legacyconnector:legacy_worldgen\",\"a:legacy_worldgen/b\"],\"asked\":[\"TREE\",\"NOT_A_KIND\"],\"stood\":8}")).getOrThrow();
         var saved = LatePopulation.Waiting.CODEC.encodeStart(NbtOps.INSTANCE, waiting).getOrThrow();
         var back = LatePopulation.Waiting.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
         assertEquals(List.of(LegacyWorldGenFeature.ID, ResourceLocation.parse("a:legacy_worldgen/b")), back.features);
         assertEquals(EnumSet.of(Kind.TREE), back.asked());
+        assertEquals(LatePopulation.beside(-1, 0), back.stood);
+    }
+
+    @Test
+    void theLandThatStoodBeforeIsNotedByItsSide() {
+        assertEquals(0, LatePopulation.stood(5, -7, (x, z) -> x == 5 && z == -7), "not the chunk itself");
+        assertEquals(LatePopulation.beside(-1, 1) | LatePopulation.beside(1, -1), LatePopulation.stood(5, -7, (x, z) -> x == 4 && z == -6 || x == 6 && z == -8));
     }
 
     /** An event that went out during the chunk's features does not go out again with the later population, after a restart neither. */

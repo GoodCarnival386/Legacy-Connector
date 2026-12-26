@@ -44,19 +44,26 @@ public final class LatePopulation {
     static final class Waiting {
         static final Codec<Waiting> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ResourceLocation.CODEC.listOf().fieldOf("features").forGetter(w -> w.features),
-                Codec.STRING.listOf().optionalFieldOf("asked", List.of()).forGetter(w -> w.asked().stream().map(Enum::name).toList()))
+                Codec.STRING.listOf().optionalFieldOf("asked", List.of()).forGetter(w -> w.asked().stream().map(Enum::name).toList()),
+                Codec.INT.optionalFieldOf("stood", 0).forGetter(w -> w.stood))
                 .apply(i, Waiting::new));
 
         final List<ResourceLocation> features;
         private final Set<DeniedKinds.Kind> asked = EnumSet.noneOf(DeniedKinds.Kind.class);
         /** The chunk's answers while it is the game that made them; null after a restart, {@link #asked} tells then. */
         DeniedKinds.Answers answers;
+        /**
+         * The chunks beside this one that were finished before it had its features ({@link #beside}): land that stood already. A block for them was lost while the
+         * generators ran in their own chunk's step, and must not wait for them now ({@link LateRegion}). One that is finished later is new land like this.
+         */
+        int stood;
 
         Waiting() {
-            this(List.of(), List.of());
+            this(List.of(), List.of(), 0);
         }
 
-        private Waiting(List<ResourceLocation> features, List<String> asked) {
+        private Waiting(List<ResourceLocation> features, List<String> asked, int stood) {
+            this.stood = stood;
             this.features = new ArrayList<>(features);
             for (String name : asked) {
                 for (DeniedKinds.Kind k : DeniedKinds.Kind.values()) if (k.name().equals(name)) this.asked.add(k);
@@ -111,7 +118,7 @@ public final class LatePopulation {
         for (Turn turn : finished(region, chunk, step.waiting)) {
             boolean own = turn.chunk == chunk;
             (own ? OWN : LATER).incrementAndGet();
-            WorldGenRegion around = own ? region : new LateRegion(region, turn.chunk);
+            WorldGenRegion around = own ? region : new LateRegion(region, turn.chunk, turn.waiting.stood);
             LegacyGeneratorSteps.run(generator, "applyBiomeDecoration", () -> populate(around, turn.chunk.getPos(), turn.waiting));
         }
     }
@@ -142,7 +149,10 @@ public final class LatePopulation {
         ChunkPos at = chunk.getPos();
         List<Turn> out = new ArrayList<>();
         synchronized (LOCKS.computeIfAbsent(region.getLevel(), k -> new Object())) {
-            if (own != null) chunk.setData(type, own);
+            if (own != null) {
+                own.stood = stood(at.x, at.z, (x, z) -> done(chunkAt(region, chunk, x, z)));
+                chunk.setData(type, own);
+            }
             ChunkMarks.setDecorated(chunk);
             for (ChunkPos p : due(at.x, at.z, (x, z) -> decorated(chunkAt(region, chunk, x, z)))) {
                 ChunkAccess c = chunkAt(region, chunk, p.x, p.z);
@@ -173,6 +183,24 @@ public final class LatePopulation {
             if (all) out.add(new ChunkPos(cx, cz));
         }
         return out;
+    }
+
+    /** The bit of a chunk beside another one, by its distance from it. */
+    static int beside(int dx, int dz) {
+        return 1 << (dz + 1) * 3 + dx + 1;
+    }
+
+    /** The bits of the chunks beside (x, z) that are finished. */
+    static int stood(int x, int z, Test done) {
+        int out = 0;
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) if ((dx != 0 || dz != 0) && done.at(x + dx, z + dz)) out |= beside(dx, dz);
+        }
+        return out;
+    }
+
+    private static boolean done(ChunkAccess chunk) {
+        return chunk != null && chunk.getPersistedStatus().isOrAfter(ChunkStatus.FULL);
     }
 
     /** Whether the features of a chunk are placed: in this run of the game, or by its saved status. */
