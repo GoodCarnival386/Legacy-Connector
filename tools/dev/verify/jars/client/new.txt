@@ -70,6 +70,7 @@ unread-blockentity-1201
 join-server-1710
 join-server-1122
 join-server-1201
+join-server-tinkers1201
 reload-sprites-1710
 reload-sprites-1122
 appleskin1122-tooltip

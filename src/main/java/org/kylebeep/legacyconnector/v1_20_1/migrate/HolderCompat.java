@@ -218,6 +218,11 @@ public final class HolderCompat {
         return h == null ? 0 : stack.getEnchantmentLevel(h);
     }
 
+    /** Forge's {@code IForgeItemStack.getEnchantmentLevel} called on a receiver typed as the interface (a mixin into ItemStack that implements it). */
+    public static int extensionEnchantmentLevel(Object stack, LegacyEnchantment e) {
+        return stack instanceof ItemStack s ? stackEnchantmentLevel(s, e) : 0;
+    }
+
     /** Enchantments of a stack as the 1.20.1 map from enchantment to level. */
     public static java.util.Map<LegacyEnchantment, Integer> getEnchantments(ItemStack stack) {
         java.util.Map<LegacyEnchantment, Integer> out = new java.util.LinkedHashMap<>();

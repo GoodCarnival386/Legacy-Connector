@@ -587,6 +587,13 @@ Before: 17 mixin targets and 24 members/`@At` targets named in annotations do no
   An `@Inject` or a head/argument `@ModifyVariable` whose selector names the full old descriptor follows the one 1.21.1 overload that differs only in
   such captured parameters, and converts them the same way (`retypedOverload`: `HumanoidArmorLayer.renderTrim` takes the armor material as a
   `Holder`, the handler gets the layer's material view); two fitting overloads, or any other difference, leave the injection as it was.
+- **Accessors and invokers** of a member 1.21.1 retyped, renamed or moved go to the row of the call tables (`$get$`/`$set$`/`$put$field`); an invoker also
+  takes the row of a super class of its target. When the class table moved the target to a stand-in that only inherits the member (`MeleeAttackGoal`), an
+  accessor interface targets the 1.21.1 class itself (`accessedGameClass`).
+- **Colour constants, left as they are.** 1.21.1 packs the four `1.0F` colour arguments of `renderToBuffer` into one int, so a `@ModifyConstant` of the
+  n-th `1.0F` in its callers finds nothing and changes nothing. Of 380 Forge 1.20.1 jars searched on 2026-12-25 one mod does this
+  (`LivingEntityRenderer.render`, one constant), so there is no general translation. Hooks on the call itself (`@ModifyArg`, `@ModifyArgs`, `@WrapOperation`)
+  are another shape, handled by `CallShape1201` and the rows of `mixin-targets.tsv`.
 - Not done: mixin config plugins still run unchanged (they read Forge's `LoadingModList`, which the facades answer); mixins that target another mod's class are untouched.
 
 **Signature changes** (tables in `forward/1.20.1`, helpers in `org/kylebeep/legacyconnector/v1_20_1/migrate`):

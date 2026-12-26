@@ -38,6 +38,17 @@ class RecordStandIns1165Test {
         return sub;
     }
 
+    /** The generated base class extends the record, which only loads when the access transformer takes final off it. */
+    @Test
+    void everyHostRecordLosesFinal() throws java.io.IOException {
+        java.nio.file.Path cfg = java.nio.file.Path.of("src/main/resources/META-INF/accesstransformer.cfg");
+        if (!java.nio.file.Files.exists(cfg)) cfg = java.nio.file.Path.of("..").resolve(cfg);
+        java.util.List<String> lines = java.nio.file.Files.readAllLines(cfg);
+        for (String host : RecordStandIns1165.HOSTS.keySet()) {
+            assertTrue(lines.stream().anyMatch(l -> l.strip().matches("(public|protected)-f " + java.util.regex.Pattern.quote(host.replace('/', '.')) + "(\\s.*#.*)?")), host);
+        }
+    }
+
     @Test
     void aDimensionTypeSubclassExtendsTheGeneratedBase() {
         ClassNode sub = subclass("mod/world/ModDimensionType", DIM, DIM14);

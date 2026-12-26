@@ -2580,6 +2580,8 @@ net/minecraft/client/gui/Gui	$set$screenHeight	(I)V	org/kylebeep/legacyconnector
 net/minecraft/client/renderer/LevelRenderer	$get$playingRecords	()Ljava/util/Map;	org/kylebeep/legacyconnector/v1_20_1/migrate/ShadowFields1201	playingRecords	(Ljava/lang/Object;)Ljava/util/Map;
 # ItemFrameRenderer's own renderNameTag(ItemFrame, ...) (a frame renderer subclass calling it: Tinkers' fancy item frames); 1.21 added the partial tick
 net/minecraft/client/renderer/entity/ItemFrameRenderer	renderNameTag	(Lnet/minecraft/world/entity/decoration/ItemFrame;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=args	0,1,2,3,4,Round12ClientCompat.partialTick@0	(Lnet/minecraft/world/entity/decoration/ItemFrame;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V
+# the same for PlayerRenderer's (a player renderer subclass drawing the name itself)
+net/minecraft/client/renderer/entity/player/PlayerRenderer	renderNameTag	(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	=args	0,1,2,3,4,Round12ClientCompat.partialTick@0	(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V
 # PlaceRecipe.placeRecipe with a recipe (1.21.1 takes its holder): a recipe book component placing a ghost recipe itself (Farmer's Delight cooking pot)
 net/minecraft/recipebook/PlaceRecipe	placeRecipe	(IIILnet/minecraft/world/item/crafting/Recipe;Ljava/util/Iterator;I)V	=args	0,1,2,AbstractGaps1201.recipeHolder@3,4,5	(IIILnet/minecraft/world/item/crafting/RecipeHolder;Ljava/util/Iterator;I)V
 # a vanilla packet carried inside a mod packet by its numeric id (CreativeCore's packet field type): since 1.20.5 the play protocol's codec writes and reads it with its own id
@@ -3236,3 +3238,9 @@ net/neoforged/neoforge/common/extensions/IBlockExtension	onDestroyedByPlayer	(Ln
 net/minecraft/world/level/block/state/BlockState	onDestroyedByPlayer	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z	BlockBreaks1201	stateRemoved
 # Forge's default of onInventoryTick did nothing for a slot that is not armour (armour ran onArmorTick, bridged above)
 net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V	MiscCompat	noInventoryTick	-
+# a composite loot entry's children, an array in 1.20.1 and a list in 1.21.1, read through a mixin accessor
+net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	$get$children	()[Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;	Round11Compat	compositeChildren	-
+# the beacon's effects written through a static mixin accessor (1.20.1: arrays of effects, 1.21.1: lists of holders)
+net/minecraft/world/level/block/entity/BeaconBlockEntity	$put$BEACON_EFFECTS	([[Lnet/minecraft/world/effect/MobEffect;)V	Round17Compat	setBeaconEffects	-
+# a mixin into ItemStack that implements Forge's IForgeItemStack asks itself for an enchantment's level
+net/neoforged/neoforge/common/extensions/IItemStackExtension	getEnchantmentLevel	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I	HolderCompat	extensionEnchantmentLevel	(Ljava/lang/Object;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I
