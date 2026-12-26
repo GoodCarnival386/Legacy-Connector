@@ -1180,7 +1180,7 @@ public class Block {
     // ------------------------------------------------------------------ gameplay callbacks (called by the adapter)
 
     public boolean onBlockActivated(World world, int x, int y, int z, EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
-        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superAnswer(this, "onBlockActivated")) return true;
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.awaitsSuper(this, "onBlockActivated")) return org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superAnswer(this, "onBlockActivated");
         // a machine or robot of a mod clicks a block of the game: its door, repeater, chest or furnace answers
         var level = mcc$gameLevel(world, x, y, z);
         if (level == null || player == null) return false;
@@ -1499,7 +1499,13 @@ public class Block {
     }
 
     public boolean onBlockEventReceived(World world, int x, int y, int z, int id, int param) {
-        return org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superAnswer(this, "onBlockEventReceived");
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.awaitsSuper(this, "onBlockEventReceived")) return org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superAnswer(this, "onBlockEventReceived");
+        var level = mcc$gameLevel(world, x, y, z); // a mod moves the game's piston itself
+        if (level == null) return false;
+        boolean[] took = {false};
+        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.plain(this, "onBlockEventReceived",
+                () -> took[0] = org.kylebeep.legacyconnector.core.GameBlockCalls.event(level, new net.minecraft.core.BlockPos(x, y, z), id, param));
+        return took[0];
     }
 
     public boolean canPlaceBlockAt(World world, int x, int y, int z) {

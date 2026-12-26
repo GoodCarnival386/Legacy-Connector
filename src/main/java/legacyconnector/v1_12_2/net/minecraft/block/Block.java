@@ -843,7 +843,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean eventReceived(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int id, int param) {
-        return false;
+        var level = mcc$gameLevel(world, pos); // a mod moves the game's piston itself
+        return level != null && org.kylebeep.legacyconnector.core.GameBlockCalls.event(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()), id, param);
     }
 
     /**

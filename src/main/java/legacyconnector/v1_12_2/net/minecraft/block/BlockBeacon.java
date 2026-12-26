@@ -27,6 +27,14 @@ public class BlockBeacon extends BlockContainer {
         return new TileEntityBeacon();
     }
 
+    /** A renamed beacon hands its name to the tile entity. */
+    @Override
+    public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase placer,
+            legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        super.onBlockPlacedBy(worldIn, pos, state, placer, stack);
+        if (stack.hasDisplayName() && worldIn.getTileEntity(pos) instanceof TileEntityBeacon beacon) beacon.setName(stack.getDisplayName());
+    }
+
     @Override
     public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn, EnumHand hand, EnumFacing facing, float hitX,
             float hitY, float hitZ) {

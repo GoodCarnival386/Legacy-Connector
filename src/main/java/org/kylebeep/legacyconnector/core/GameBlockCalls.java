@@ -71,6 +71,11 @@ public final class GameBlockCalls {
         state.getBlock().animateTick(state, level, pos, level.random);
     }
 
+    /** A block event: the piston moves, the chest's lid opens. Whether the block took it. */
+    public static boolean event(Level level, BlockPos pos, int id, int param) {
+        return level.getBlockState(pos).triggerEvent(level, pos, id, param);
+    }
+
     /** What the game does to a block just placed (the other half of a tall plant). */
     public static void placed(Level level, BlockPos pos, LivingEntity placer) {
         var state = level.getBlockState(pos);

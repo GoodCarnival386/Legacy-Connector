@@ -36,7 +36,7 @@ public abstract class BlockContainer extends Block implements ITileEntityProvide
 
     @Override
     public boolean onBlockEventReceived(World world, int x, int y, int z, int id, int param) {
-        super.onBlockEventReceived(world, x, y, z, id, param);
+        if (super.onBlockEventReceived(world, x, y, z, id, param) && mcc$vanilla != null) return true; // the game's block told its own block entity
         var te = world.getTileEntity(x, y, z);
         return te != null && te.receiveClientEvent(id, param);
     }

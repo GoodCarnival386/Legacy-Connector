@@ -234,6 +234,12 @@ public final class VanillaSwap1710 {
         return true;
     }
 
+    /** Whether the world runs that hook of the replacement and the vanilla behaviour has not run yet: {@link #superToVanilla} would run it. */
+    public static boolean awaitsSuper(Object legacy, String hook) {
+        Frame f = SUPER.get();
+        return f != null && !f.ran && f.legacy == legacy && f.hook.equals(hook);
+    }
+
     /** The same for a hook with an answer: vanilla's, or false outside a forwarded call. */
     public static boolean superAnswer(Object legacy, String hook) {
         return superToVanilla(legacy, hook) && Boolean.TRUE.equals(SUPER.get().answer);
