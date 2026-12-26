@@ -19,7 +19,7 @@ cmd /tp @s 0.5 150 0.5 0 0
 cmd /item replace entity @s weapon.mainhand with ringsofascension:ring_fire_resistance
 wait 30
 shot rings1152-hand
-use
+holduse 5
 wait 80
 expect ^FIRE true$ :: (function(){var o='';server.executeBlocking(function(){var p=server.getPlayerList().getPlayers().get(0);o='FIRE '+p.hasEffect(Java.type('net.minecraft.world.effect.MobEffects').FIRE_RESISTANCE)+' hand='+p.getMainHandItem();});return o.split(' hand=')[0];})()
 cmd /setblock 0 150 2 minecraft:fire
