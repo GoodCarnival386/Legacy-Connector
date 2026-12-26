@@ -49,3 +49,12 @@
 - **A question before a world of the original 1.7.10 or 1.12.2 Forge is opened,** with a backup: the blocks of its mods cannot be converted. Extra data that Forge mods kept on players and on the game's own mobs stays.
 - **1.12.2 observers notice what mods change, and 1.7.10 mods that listen to the world hear block changes, sounds and particles of old mods;** item counts are drawn in a mod's own font.
 - **Potion effects, attributes and biome sounds** are found again by 1.16.5 to 1.20.1 mods that look them up themselves, such as Vampirism.
+- **Items can be put into Storage Drawers of 1.8.9 to 1.10.2 again,** and other mods of those versions that remember an item without having one.
+- **Mods of 1.7.10 and 1.12.2 can use the game's own blocks:** open doors, press buttons, light redstone lamps through old wires (RedPower), and a chest or furnace that a mod breaks drops its contents.
+- **Overlays of 1.7.10 mods that look at the slot under the mouse** work in the creative inventory, chests, furnaces and the game's other windows, and item tooltips are drawn on top.
+- **Netherite and other newer armor** no longer switches off the player animations of 1.7.10 mods.
+- **Resource packs change the blocks and textures of 1.7.10 and 1.12.2 mods,** also textures a mod draws itself (by maxgamer134).
+- **Biomes of 1.16.5 and older mods are placed beside other biome mods,** ores of old mods come in amounts closer to the original, and see-through armor and shapes are drawn in the right order (by maxgamer134).
+- **Large redraws of the world no longer make the game stutter as much** with old mods (by maxgamer134).
+- **Biome Makeover (1.20.1) creates its worlds,** Corail Tombstone (1.13.2) hears of a player's death, and 1.13.2 to 1.15.2 mods hear of new worlds.
+- **Nothing of one world shows up in the next one:** every value of the layer that outlives a world was reviewed.
