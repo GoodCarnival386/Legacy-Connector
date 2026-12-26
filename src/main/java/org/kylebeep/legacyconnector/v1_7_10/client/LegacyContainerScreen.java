@@ -43,6 +43,8 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         this.customKeys = legacy != null && (ClientGui.overrides(legacy, "keyTyped", char.class, int.class) || ClientGui.overrides(legacy, "handleKeyboardInput"));
     }
 
+    /** What recipe viewers draw as a tooltip in the middle of this screen, drawn when the legacy GUI is done. */
+    private final org.kylebeep.legacyconnector.core.client.TooltipOnTop.Later laterTooltips = new org.kylebeep.legacyconnector.core.client.TooltipOnTop.Later();
     private boolean failed;
 
     public GuiContainer legacy() {
@@ -110,9 +112,11 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
             super.render(graphics, mouseX, mouseY, partialTick);
         } finally {
             deferTooltip = false;
+            laterTooltips.end();
         }
         if (legacy == null || failed) {
             sidePanels.end();
+            laterTooltips.draw(graphics);
             return;
         }
         legacy.mcc$pointAt(legacy.mcc$hovered == null ? null : legacy.mcc$hovered.get());
@@ -129,9 +133,8 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
             graphics.pose().popPose();
             sidePanels.end();
         }
-        if (!failed && modTooltip(graphics, mouseX, mouseY)) return;
-        if (!failed && screenTooltip(graphics, mouseX, mouseY)) return;
-        renderTooltip(graphics, mouseX, mouseY);
+        if (failed || !modTooltip(graphics, mouseX, mouseY) && !screenTooltip(graphics, mouseX, mouseY)) renderTooltip(graphics, mouseX, mouseY);
+        laterTooltips.draw(graphics);
     }
 
     private final SidePanels sidePanels = new SidePanels();
@@ -261,6 +264,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
             RenderContext.end();
             graphics.pose().popPose();
         }
+        laterTooltips.begin();
     }
 
     @Override
