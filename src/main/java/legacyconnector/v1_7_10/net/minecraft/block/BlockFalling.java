@@ -74,8 +74,9 @@ public class BlockFalling extends Block {
         boolean egg = self instanceof BlockDragonEgg; // set down without its metadata, and without telling its neighbours
         int meta = egg ? 0 : world.getBlockMetadata(x, y, z);
         world.setBlockToAir(x, y, z);
-        while (canFallBelow(world, x, y - 1, z) && y > 0) --y;
-        if (y > 0) world.setBlock(x, y, z, self, meta, egg ? 2 : 3);
+        int bottom = world.mcc$buildBottom();
+        while (canFallBelow(world, x, y - 1, z) && y > bottom) --y;
+        if (y > bottom) world.setBlock(x, y, z, self, meta, egg ? 2 : 3);
     }
 
     /** {@code func_149829_a}: called with the falling entity before it spawns (anvils make it hurt what it lands on). */
