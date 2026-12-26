@@ -67,3 +67,6 @@
 - **Textures of old mods stay sharp in the distance** when one mod brings a small or oddly sized picture.
 - **Corail Tombstone (1.13.2) sets its grave and keeps your items in it,** and blocks of 1.13.2 mods notice when they are placed.
 - **Fabric 1.16.5 mods can add their own structures and overworld biomes.**
+- **Armor made with GeckoLib 3 has its own shape** in Fabric 1.16.5 mods, instead of a plain set in its colors.
+- **1.17.1 mods with a world generator of their own** (Skyblock Builder for example) can create worlds.
+- **LittleTiles, Colossal Chests, Pixelmon and Just Enough Dimensions** (1.12.2) and other mods that read private parts of the old game get its current values, and many spawn attempts of 1.12.2 mods cost less server time.
