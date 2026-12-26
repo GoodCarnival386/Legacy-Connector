@@ -5,6 +5,8 @@ dimension with the overworld's land (3161 in 1.7.10, 3162 in 1.12.2) whose provi
 - ``getSunBrightness`` gives ``LcSunProvider.sun``; below zero it leaves the answer to the game;
 - in 1.12.2 ``getSkyRenderer`` gives, while ``LcSunProvider.sky`` is set, a sky of twelve half-transparent stripes in the south: one display list, called in
   twelve colours a frame, as The Betweenlands' sky calls its dome;
+- ... and while ``LcSky.clouds`` is set, the game's own fancy clouds instead, drawn by ``RenderGlobal.renderClouds`` as The Betweenlands' sky does for what
+  is seen through its rift. The camera is given and their age is ``LcSky.age``, so two pictures are equal; ``LcSky.nanos`` and ``calls`` time the call;
 - ``generateLightBrightnessTable`` fills the table with the game's own curve times ``LcSunProvider.scale``; ``refill()`` does it again later.
 
     py -3 tools/dev/verify/gen_sun_mod.py <out dir>      (writes <out dir>/lctestsun1710-1.0.jar and lctestsun1122-1.0.jar; needs JDK 21's javac)
@@ -49,7 +51,20 @@ SKY = """package lctest.sun1122;
 import org.lwjgl.opengl.GL11;
 public class LcSky extends net.minecraftforge.client.IRenderHandler {
     private int list;
+    public static volatile boolean clouds; public static volatile int age; public static volatile long nanos, calls;
+    private static void clouds(net.minecraft.client.Minecraft mc) {
+        net.minecraft.client.renderer.RenderGlobal game = mc.field_71438_f;
+        game.field_72773_u = age;
+        GL11.glDisable(2912);
+        mc.field_71474_y.field_74345_l = 2;
+        long from = System.nanoTime();
+        game.func_180447_b(0.0F, 2, 100.3, 64.0, 40.7);
+        nanos += System.nanoTime() - from; calls++;
+        mc.field_71474_y.field_74345_l = 0;
+        GL11.glEnable(2912);
+    }
     @Override public void render(float partial, net.minecraft.client.multiplayer.WorldClient world, net.minecraft.client.Minecraft mc) {
+        if (clouds) { GL11.glPushMatrix(); clouds(mc); GL11.glPopMatrix(); return; }
         if (list == 0) {
             list = GL11.glGenLists(1);
             GL11.glNewList(list, 4864);
@@ -103,7 +118,11 @@ VERSIONS = [
             "public static void registerDimension(int id, net.minecraft.world.DimensionType type) {}",
             [stub("net/minecraft/world/DimensionType", "public static DimensionType register(String name, String suffix, int id,"
                   " Class<? extends WorldProvider> c, boolean keep) { return null; }"),
-             stub("net/minecraft/client/multiplayer/WorldClient"), stub("net/minecraft/client/Minecraft"),
+             stub("net/minecraft/client/multiplayer/WorldClient"),
+             stub("net/minecraft/client/Minecraft", "public net.minecraft.client.renderer.RenderGlobal field_71438_f;"
+                  " public net.minecraft.client.settings.GameSettings field_71474_y;"),
+             stub("net/minecraft/client/settings/GameSettings", "public int field_74345_l;"),
+             stub("net/minecraft/client/renderer/RenderGlobal", "public int field_72773_u; public void func_180447_b(float p, int s, double x, double y, double z) {}"),
              stub("net/minecraftforge/client/IRenderHandler", "public abstract void render(float p, net.minecraft.client.multiplayer.WorldClient w,"
                   " net.minecraft.client.Minecraft mc);", "abstract class"),
              stub("org/lwjgl/opengl/GL11", "".join("public static native %s;" % m for m in (

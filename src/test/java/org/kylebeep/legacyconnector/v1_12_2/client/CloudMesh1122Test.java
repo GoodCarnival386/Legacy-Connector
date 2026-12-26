@@ -52,4 +52,35 @@ class CloudMesh1122Test {
             assertEquals(0.5F, texel - (float) Math.floor(texel), 1.0E-4F);
         }
     }
+
+    /** Kept clouds are moved by the matrix: that gives the corners of clouds made for the camera. */
+    @Test
+    void theStillCloudsMovedAreTheOnesMadeForTheCamera() {
+        for (float height : new float[] {78.33F, 0.0F, -20.0F}) {
+            var at = CloudMesh1122.Place.of(18.0, 2.04, 400.0, height);
+            List<float[]> still = new ArrayList<>();
+            CloudMesh1122.still((x, y, z, u, v, r, g, b) -> still.add(new float[] {x - at.partX(), y + height, z - at.partZ(), u, v, r, g, b}), at, 1.0F, 0.5F, 0.25F);
+            List<float[]> made = fancy(height);
+            assertEquals(made.size(), still.size());
+            for (int i = 0; i < made.size(); i++) assertArrayEquals(made.get(i), still.get(i), 1.0E-4F);
+        }
+    }
+
+    @Test
+    void aMeshIsMadeWhenItsCloudsComeASecondTime() {
+        List<String> gone = new ArrayList<>();
+        var meshes = new KeptClouds1122.Meshes<String>(gone::add);
+        var first = KeptClouds1122.Key.of(CloudMesh1122.Place.of(18.0, 2.04, 400.0, 78.33F), 1.0F, 1.0F, 1.0F);
+        // half a block on, in the same texel, and a colour that is written as the same
+        var same = KeptClouds1122.Key.of(CloudMesh1122.Place.of(18.5, 2.04, 401.0, 78.4F), 1.0F, 1.0F, 1.0F);
+        assertEquals(first, same);
+        assertEquals(null, meshes.get(first, () -> "a"));
+        assertEquals("a", meshes.get(same, () -> "a"));
+        assertEquals("a", meshes.get(first, () -> "b"));
+        for (int i = 1; i <= KeptClouds1122.MAX; i++) {
+            var next = KeptClouds1122.Key.of(CloudMesh1122.Place.of(18.0 + 12 * i, 2.04, 400.0, 78.33F), 1.0F, 1.0F, 1.0F);
+            assertEquals(null, meshes.get(next, () -> "never"));
+        }
+        assertEquals(List.of("a"), gone);
+    }
 }
