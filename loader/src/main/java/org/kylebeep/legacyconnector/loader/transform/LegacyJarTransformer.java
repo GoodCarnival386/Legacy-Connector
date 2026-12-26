@@ -70,6 +70,9 @@ public final class LegacyJarTransformer {
     /** Lower-cased ids of the legacy mods being loaded, for {@code @Optional} stripping. */
     private java.util.Map<LegacyVersion, java.util.Set<String>> presentMods = java.util.Map.of();
 
+    private java.util.List<org.kylebeep.legacyconnector.loader.LegacyModDecl> installedMods = java.util.List.of();
+    private java.util.function.BiFunction<LegacyJar, LegacyModSet, MixinQueue.Decisions> mixinDecisions;
+
     public LegacyJarTransformer(ShimIndex shim, ClassLoader libraries) {
         this.shim = shim;
         this.libraries = libraries;
@@ -274,6 +277,18 @@ public final class LegacyJarTransformer {
             byFamily.put(v, s);
         }
         this.presentMods = byFamily;
+        return this;
+    }
+
+    /** The installed legacy mods with their names and versions, for mixins made for some versions of another mod. */
+    public LegacyJarTransformer installedMods(java.util.Collection<org.kylebeep.legacyconnector.loader.LegacyModDecl> mods) {
+        this.installedMods = java.util.List.copyOf(mods);
+        return this;
+    }
+
+    /** Answers which mixins of a jar its own code would apply ({@link MixinQueue}); null where no coremods run. */
+    public LegacyJarTransformer mixinDecisions(java.util.function.BiFunction<LegacyJar, LegacyModSet, MixinQueue.Decisions> decisions) {
+        this.mixinDecisions = decisions;
         return this;
     }
 
@@ -1161,8 +1176,10 @@ public final class LegacyJarTransformer {
         if (LegacyMixinConfigs.handles(version) && jar.hasMods()) {
             jar.mixinConfigResources.clear();
             java.util.Set<String> droppedMixins = new java.util.HashSet<>(), reducedMixins = new java.util.HashSet<>();
-            result.notes.addAll(LegacyMixinConfigs.apply(jar, outResources, nodes, hierarchy, droppedMixins, remapper::map,
-                    id -> presentMods.getOrDefault(version, java.util.Set.of()).contains(id.toLowerCase(java.util.Locale.ROOT)), reducedMixins));
+            LegacyModSet mods = LegacyModSet.of(id -> presentMods.getOrDefault(version, java.util.Set.of()).contains(id.toLowerCase(java.util.Locale.ROOT)),
+                    installedMods, version.id());
+            MixinQueue.Decisions own = mixinDecisions == null || version != LegacyVersion.V1_12_2 ? null : mixinDecisions.apply(jar, mods);
+            result.notes.addAll(LegacyMixinConfigs.apply(jar, outResources, nodes, hierarchy, droppedMixins, remapper::map, mods, own, reducedMixins));
             for (String name : reducedMixins) outClasses.put(name + ".class", bytes(nodes.get(name)));
             // a mixin that is not applied is never loaded: what it references of the legacy API is not a placeholder in use
             result.links.forgetReferencesFrom(droppedMixins);
