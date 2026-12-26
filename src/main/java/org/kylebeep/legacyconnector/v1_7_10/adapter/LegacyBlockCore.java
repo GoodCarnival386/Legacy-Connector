@@ -1203,7 +1203,7 @@ public final class LegacyBlockCore {
      * always meant destruction; here it would drop the inventory that also travels with the block (a duplicate), so it is skipped.
      * Blocks without a tile entity still get breakBlock, as when a 1.7.10 piston pushed them.
      */
-    private boolean movesTileEntity(BlockState state) {
+    boolean movesTileEntity(BlockState state) {
         try {
             return legacy.hasTileEntity(meta(state));
         } catch (RuntimeException | LinkageError e) {

@@ -22,6 +22,15 @@ public interface Legacy1122EntityHost extends Legacy1122Block, EntityBlock, InPl
         mcc$core().takenBack(region, pos, state);
     }
 
+    @Override
+    default boolean mcc$holdsTileEntity(BlockState state) {
+        try {
+            return legacy().hasTileEntity(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.stateOfMeta(legacy(), state.getValue(META)));
+        } catch (RuntimeException | LinkageError e) {
+            return true; // unknown: as the class says
+        }
+    }
+
     @Nullable
     @Override
     default BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
