@@ -2,8 +2,7 @@
 #   SEARCH_EXTRA=<test jars> JAVA8_HOME=<Java 8> MINECRAFT_EULA=true tools/dev/verify-client.sh original-ids-neid
 mods: 1.7.10 ActuallyAdditions-1.7.10
 mods: 1.7.10 IronChest-6.2.0
-mods: 1.7.10 notenoughIDs-2.1.11
-mods: 1.7.10 +unimixins-all-1.7.10-0.3.1
+mods: 1.7.10 notenoughIDs-1.5.5
 world: minecraft:flat
 original: forge1710neid
 failures: all
