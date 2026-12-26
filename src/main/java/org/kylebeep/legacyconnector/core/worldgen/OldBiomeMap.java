@@ -149,29 +149,48 @@ public final class OldBiomeMap {
         return temperature < 3100 ? WARM : HOT;
     }
 
+    /** The climates of a world's cells, asked once each: all maps of a source go by the same ones. */
+    private static final class KnownCells implements Cells {
+        private final Cells world;
+        private final Map<Long, Integer> known = new ConcurrentHashMap<>();
+
+        KnownCells(Cells world) {
+            this.world = world;
+        }
+
+        @Override
+        public int climate(int x, int z) {
+            if (known.size() > 1 << 16) known.clear();
+            return known.computeIfAbsent(Laid.key(x, z), k -> world.climate(x, z));
+        }
+    }
+
     /** One old map over one world. */
     static final class Laid {
         /** Width of the squares it is read and kept in. */
         static final int TILE = 32;
-        private static final int KEPT = 4096;
+        /** Tiles kept, of 4 KB: 16 MB for the map that counts, 4 MB (4 km a side) for each further one. */
+        static final int KEPT = 4096, KEPT_FURTHER = 1024;
+        private final int kept;
         private final String version;
         private final Layers layers;
         private final int cell;
         private final Cells cells;
         final Map<Integer, Drawn> biomes = new HashMap<>();
         private final Map<Long, int[]> tiles = new ConcurrentHashMap<>();
-        private final Map<Long, Integer> climates = new ConcurrentHashMap<>();
         private volatile boolean failed;
         private final List<ClimateList> swamps;
         private final BiomeAreas swampAreas;
 
         Laid(Source source, long seed, Cells modern) {
+            this(source, seed, modern, KEPT);
+        }
+
+        Laid(Source source, long seed, Cells modern, int kept) {
             version = source.version();
             cell = source.cell();
-            cells = (x, z) -> {
-                if (climates.size() > 1 << 16) climates.clear();
-                return climates.computeIfAbsent(key(x, z), k -> modern.climate(x, z));
-            };
+            cells = modern instanceof KnownCells ? modern : new KnownCells(modern);
+            this.kept = kept;
             for (Drawn d : source.biomes()) biomes.putIfAbsent(d.id, d);
             layers = source.open(seed, cells);
             swampAreas = new BiomeAreas(BiomeAreas.mix(seed ^ 0x5357414D50L));
@@ -216,9 +235,13 @@ public final class OldBiomeMap {
                 LOG.error("The {} biome map failed at {} {}: its mods' biomes do not generate in new land", version, tx * TILE * 4, tz * TILE * 4, e);
                 return null;
             }
-            if (tiles.size() >= KEPT) tiles.clear();
+            if (tiles.size() >= kept) tiles.clear();
             tiles.put(key(tx, tz), tile);
             return tile;
+        }
+
+        int tiles() {
+            return tiles.size();
         }
 
         private static long key(int x, int z) {
@@ -280,14 +303,15 @@ public final class OldBiomeMap {
             this.shares = shares;
             areas = new BiomeAreas(seed);
             wide = new BiomeAreas(BiomeAreas.mix(seed), 4 * BiomeAreas.SIZE);
+            List<Cells> climates = new ArrayList<>();
+            for (Source s : sources) {
+                int cell = s.cell();
+                climates.add(new KnownCells((x, z) -> OldBiomeMap.climate(sampler.sample(x * cell + cell / 2, 16, z * cell + cell / 2).temperature())));
+            }
             for (int i = 0; i < frequency * (1 + shares.most()); i++) {
                 List<Laid> maps = new ArrayList<>();
-                for (Source s : sources) {
-                    int cell = s.cell();
-                    maps.add(new Laid(s, i == 0 ? seed : BiomeAreas.mix(seed + i), (x, z) -> {
-                        Climate.TargetPoint c = sampler.sample(x * cell + cell / 2, 16, z * cell + cell / 2);
-                        return OldBiomeMap.climate(c.temperature());
-                    }));
+                for (int s = 0; s < sources.size(); s++) {
+                    maps.add(new Laid(sources.get(s), i == 0 ? seed : BiomeAreas.mix(seed + i), climates.get(s), i == 0 ? Laid.KEPT : Laid.KEPT_FURTHER));
                 }
                 rounds.add(maps);
             }
