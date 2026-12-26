@@ -1621,7 +1621,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 for (int z = (int) Math.floor(box.minZ); z < Math.ceil(box.maxZ); z++) {
                     p.set(x, y, z);
                     IBlockState s = StatesBridge1122.toLegacy(mcc$state(p));
-                    if (s != null && s.getMaterial() == material) return true;
+                    if (s == null) continue;
+                    // Forge: the block may answer for itself (a carved block holds water in a part of its space), yes or no for the whole box
+                    Boolean own = s.getBlock().isAABBInsideMaterial(this, new BlockPos(x, y, z), bb, material);
+                    if (own != null) return own;
+                    if (s.getMaterial() == material) return true;
                 }
             }
         }
