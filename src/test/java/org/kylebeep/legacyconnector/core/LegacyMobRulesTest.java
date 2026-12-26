@@ -58,6 +58,14 @@ class LegacyMobRulesTest {
         }
     }
 
+    /** The mod's own speeds of turning the head reach the game's look control, also from the game's idle look. */
+    @Test
+    void theModsHeadSpeedsAreAsked() throws Exception {
+        String host = Files.readString(Path.of("src/main/java/org/kylebeep/legacyconnector/v1_12_2/entity/MobHost1122.java"));
+        assertTrue(host.contains("public int getHeadRotSpeed()") && host.contains("return l.getHorizontalFaceSpeed();"));
+        assertTrue(host.contains("public int getMaxHeadXRot()") && host.contains("return l.getVerticalFaceSpeed();"));
+    }
+
     @Test
     void aWalkingMobTurnsThirtyDegreesATickUpTo189() throws Exception {
         assertEquals(30.0F, LegacyMobRules.walkingTurn(90.0F));

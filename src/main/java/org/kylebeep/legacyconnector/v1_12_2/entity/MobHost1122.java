@@ -773,6 +773,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return super.getMaxHeadXRot();
     }
 
+    /** 1.12 {@code getHorizontalFaceSpeed}: how fast the mob turns its head sideways when it looks around idly. */
+    @Override
+    public int getHeadRotSpeed() {
+        if (legacy instanceof EntityLiving l && Hosts1122.answers(legacy.getClass(), "getHorizontalFaceSpeed")) return l.getHorizontalFaceSpeed();
+        return super.getHeadRotSpeed();
+    }
+
     private boolean inTeam;
 
     /** 1.12 {@code getTeam}: a tamed animal is of its owner's team. */
