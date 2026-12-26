@@ -41,6 +41,9 @@ final class Forge1201Events {
         Looting.register();
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.EntityTickSwitch1201::onTick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onEntityTick);
+        // riders, players too, are ticked without that event
+        org.kylebeep.legacyconnector.core.PassengerTicks.add(rider -> rider instanceof LivingEntity living
+                && NeoForge.EVENT_BUS.post(new LivingEvent$LivingTickEvent(living)).isCanceled());
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Events::onShieldBlock);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, PlayerItemEvents1201::onPickup);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, PlayerItemEvents1201::onPickedUp);

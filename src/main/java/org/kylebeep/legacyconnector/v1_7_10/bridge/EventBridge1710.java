@@ -786,6 +786,9 @@ public final class EventBridge1710 {
         // (noClip = isSpectator()...), so a handler's noClip or motion held for that tick's move: players get the event from
         // Player.tick's super.tick() call (PlayerLivingUpdateMixin), every other living entity before its tick.
         org.kylebeep.legacyconnector.core.PlayerLivingUpdate.add(EventBridge1710::livingUpdate);
+        // a rider that is not a player is ticked without the event
+        org.kylebeep.legacyconnector.core.PassengerTicks.add(e -> e instanceof LivingEntity l
+                && !(e instanceof net.minecraft.world.entity.player.Player) && livingUpdate(l));
         gameBus.addListener((EntityTickEvent.Pre e) -> {
             if (!(e.getEntity() instanceof LivingEntity l) || l instanceof net.minecraft.world.entity.player.Player) return;
             if (livingUpdate(l)) e.setCanceled(true);
