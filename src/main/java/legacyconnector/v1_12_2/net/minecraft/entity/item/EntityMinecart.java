@@ -216,7 +216,7 @@ public abstract class EntityMinecart extends Entity implements legacyconnector.v
     }
 
     private boolean mcc$canUseRail = true;
-    private float mcc$maxSpeedOnRail = 1.2F;
+    private float mcc$maxSpeedOnRail = getMaxCartSpeedOnRail(); // as Forge: a cart starts with its own cap
     private float mcc$maxSpeedAirLateral = 0.4F;
     private float mcc$maxSpeedAirVertical = -1.0F;
     private double mcc$dragAir = 0.95D;

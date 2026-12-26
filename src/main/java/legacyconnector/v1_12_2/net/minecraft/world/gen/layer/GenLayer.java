@@ -19,7 +19,20 @@ public abstract class GenLayer {
      * generation threads (parallel chunk generation, biome lookups) must not mix their sequences. Mods reach it only through
      * {@link #initChunkSeed}, {@link #nextInt} and {@link #nextLong}.
      */
-    private final ThreadLocal<long[]> mcc$chunkSeed = ThreadLocal.withInitial(() -> new long[1]);
+    private final ThreadLocal<ChunkSeed> mcc$chunkSeed = ThreadLocal.withInitial(ChunkSeed::new);
+    /** The one of the thread that asked last: mostly the same thread again, and looking a thread local up was half the time of reading a map. */
+    private ChunkSeed mcc$lastSeed;
+
+    private static final class ChunkSeed {
+        final Thread thread = Thread.currentThread();
+        long value;
+    }
+
+    private ChunkSeed mcc$chunkSeed() {
+        ChunkSeed last = mcc$lastSeed; // another thread may set it at any time: read once
+        if (last != null && last.thread == Thread.currentThread()) return last;
+        return mcc$lastSeed = mcc$chunkSeed.get();
+    }
     protected long baseSeed;
 
     public GenLayer(long seed) {
@@ -110,6 +123,13 @@ public abstract class GenLayer {
         return event.getNewSize();
     }
 
+    /** The kinds of the layers from this one up, to tell whether a map is still made the same way. */
+    public java.util.List<Class<?>> mcc$layers() {
+        java.util.List<Class<?>> out = new java.util.ArrayList<>();
+        for (GenLayer layer = this; layer != null && out.size() < 1000; layer = layer.parent) out.add(layer.getClass());
+        return out;
+    }
+
     public void initWorldGenSeed(long seed) {
         this.worldGenSeed = seed;
         if (parent != null) parent.initWorldGenSeed(seed);
@@ -120,7 +140,7 @@ public abstract class GenLayer {
     }
 
     public void initChunkSeed(long x, long z) {
-        long[] seed = mcc$chunkSeed.get();
+        ChunkSeed seed = mcc$chunkSeed();
         long chunkSeed = worldGenSeed;
         chunkSeed *= chunkSeed * MUL + ADD;
         chunkSeed += x;
@@ -130,30 +150,30 @@ public abstract class GenLayer {
         chunkSeed += x;
         chunkSeed *= chunkSeed * MUL + ADD;
         chunkSeed += z;
-        seed[0] = chunkSeed;
+        seed.value = chunkSeed;
     }
 
     protected int nextInt(int bound) {
         if (bound <= 0) return 0; // an empty weighted list (a mod whose biomes failed to register) must not fail every chunk with / by zero
-        long[] seed = mcc$chunkSeed.get();
-        long chunkSeed = seed[0];
+        ChunkSeed seed = mcc$chunkSeed();
+        long chunkSeed = seed.value;
         int i = (int) ((chunkSeed >> 24) % bound);
         if (i < 0) i += bound;
         chunkSeed *= chunkSeed * MUL + ADD;
         chunkSeed += worldGenSeed;
-        seed[0] = chunkSeed;
+        seed.value = chunkSeed;
         return i;
     }
 
     /** Forge: {@link #nextInt} for a long bound (weighted picks over a large total weight). */
     protected long nextLong(long bound) {
-        long[] seed = mcc$chunkSeed.get();
-        long chunkSeed = seed[0];
+        ChunkSeed seed = mcc$chunkSeed();
+        long chunkSeed = seed.value;
         long l = (chunkSeed >> 24) % bound;
         if (l < 0) l += bound;
         chunkSeed *= chunkSeed * MUL + ADD;
         chunkSeed += worldGenSeed;
-        seed[0] = chunkSeed;
+        seed.value = chunkSeed;
         return l;
     }
 
