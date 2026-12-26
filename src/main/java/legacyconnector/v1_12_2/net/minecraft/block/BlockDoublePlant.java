@@ -261,7 +261,8 @@ public class BlockDoublePlant extends BlockBush implements IGrowable, legacyconn
     /** Whichever half is broken, the lower one drops; nothing in creative, and what shears took is not dropped again. */
     @Override
     public void onBlockHarvested(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
-        if (mcc$vanilla == null) {
+        // of the game's plant only the upper half: a mod's tool breaks it, and the lower one would drop in creative; the upper one goes by itself
+        if (mcc$vanilla == null || mcc$ofTheGame() && state.getValue(HALF) == EnumBlockHalf.UPPER) {
             if (state.getValue(HALF) != EnumBlockHalf.UPPER) {
                 if (world.getBlockState(pos.up()).getBlock() == this) world.setBlockState(pos.up(), legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR.getDefaultState(), 2);
             } else if (world.getBlockState(pos.down()).getBlock() == this) {

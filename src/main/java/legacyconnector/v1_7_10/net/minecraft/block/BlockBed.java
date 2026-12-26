@@ -170,12 +170,18 @@ public class BlockBed extends BlockDirectional {
     /** In creative mode the head takes the foot with it, which would drop the item otherwise. */
     @Override
     public void onBlockHarvested(World world, int x, int y, int z, int meta, EntityPlayer player) {
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onBlockHarvested")) return; // a mod's block running in a vanilla one: the game removes the other half itself
+        if (player == null || !legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities)) return;
+        int facing = getDirection(meta);
         if (mcc$vanilla != null) {
-            super.onBlockHarvested(world, x, y, z, meta, player);
+            // a mod's tool breaks the game's bed: today the head holds the item, and it drops when the foot goes before it
+            if (isBlockHeadOfBed(meta)) return;
+            x += bedDirections[facing][0];
+            z += bedDirections[facing][1];
+            if (world.getBlock(x, y, z) == this) world.setBlockToAir(x, y, z);
             return;
         }
-        if (!legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities) || !isBlockHeadOfBed(meta)) return;
-        int facing = getDirection(meta);
+        if (!isBlockHeadOfBed(meta)) return;
         x -= bedDirections[facing][0];
         z -= bedDirections[facing][1];
         if (world.getBlock(x, y, z) == this) world.setBlockToAir(x, y, z);
