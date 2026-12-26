@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.item;
 
+import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.advancements.CriteriaTriggers;
 import legacyconnector.v1_12_2.net.minecraft.block.BlockSkull;
 import legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs;
@@ -44,7 +45,7 @@ public class ItemSkull extends Item {
         if (!player.canPlayerEdit(pos, facing, itemstack) || !Blocks.SKULL.canPlaceBlockAt(worldIn, pos)) return EnumActionResult.FAIL;
         if (worldIn.isRemote) return EnumActionResult.SUCCESS;
         worldIn.setBlockState(pos, Blocks.SKULL.getDefaultState().withProperty(BlockSkull.FACING, facing), 11);
-        int turn = facing == EnumFacing.UP ? MathHelper.floor((double) (player.mcc$get$rotationYaw() * 16.0F / 360.0F) + 0.5D) & 15 : 0;
+        int turn = facing == EnumFacing.UP ? MathHelper.floor((double) (Entity.mcc$get$rotationYaw(player) * 16.0F / 360.0F) + 0.5D) & 15 : 0;
         if (worldIn.getTileEntity(pos) instanceof TileEntitySkull skull) {
             if (itemstack.getMetadata() == 3) {
                 com.mojang.authlib.GameProfile owner = null;

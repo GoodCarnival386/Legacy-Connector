@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.item;
 
+import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityEgg;
@@ -21,11 +22,11 @@ public class ItemEgg extends Item {
     @Override
     public ActionResult<ItemStack> onItemRightClick(World worldIn, EntityPlayer playerIn, EnumHand handIn) {
         ItemStack itemstack = playerIn.getHeldItem(handIn);
-        if (!playerIn.mcc$get$capabilities().mcc$get$isCreativeMode()) itemstack.shrink(1);
-        worldIn.playSound(null, playerIn.mcc$get$posX(), playerIn.mcc$get$posY(), playerIn.mcc$get$posZ(), SoundEvents.ENTITY_EGG_THROW, SoundCategory.PLAYERS, 0.5F, 0.4F / (itemRand.nextFloat() * 0.4F + 0.8F));
+        if (!playerIn.isCreative()) itemstack.shrink(1);
+        worldIn.playSound(null, Entity.mcc$get$posX(playerIn), Entity.mcc$get$posY(playerIn), Entity.mcc$get$posZ(playerIn), SoundEvents.ENTITY_EGG_THROW, SoundCategory.PLAYERS, 0.5F, 0.4F / (itemRand.nextFloat() * 0.4F + 0.8F));
         if (!worldIn.isRemote) {
             EntityEgg thrown = new EntityEgg(worldIn, playerIn);
-            thrown.shoot(playerIn, playerIn.mcc$get$rotationPitch(), playerIn.mcc$get$rotationYaw(), 0.0F, 1.5F, 1.0F);
+            thrown.shoot(playerIn, Entity.mcc$get$rotationPitch(playerIn), Entity.mcc$get$rotationYaw(playerIn), 0.0F, 1.5F, 1.0F);
             worldIn.spawnEntity(thrown);
         }
         playerIn.addStat(StatList.getObjectUseStats(this));

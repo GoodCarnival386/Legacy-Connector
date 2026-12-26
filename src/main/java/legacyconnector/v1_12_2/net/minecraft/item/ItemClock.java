@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.item;
 
+import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
@@ -16,7 +17,7 @@ public class ItemClock extends Item {
             @Override
             public float apply(ItemStack stack, World worldIn, EntityLivingBase entityIn) {
                 legacyconnector.v1_12_2.net.minecraft.entity.Entity holder = entityIn != null ? entityIn : stack.getItemFrame();
-                if (worldIn == null && holder != null) worldIn = holder.mcc$get$world();
+                if (worldIn == null && holder != null) worldIn = Entity.mcc$get$world(holder);
                 if (worldIn == null) return 0.0F;
                 double time = World.mcc$get$provider(worldIn).isSurfaceWorld() ? (double) worldIn.getCelestialAngle(1.0F) : Math.random();
                 return (float) wobble(worldIn, time);

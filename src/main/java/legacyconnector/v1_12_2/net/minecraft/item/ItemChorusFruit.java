@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.item;
 
+import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.init.SoundEvents;
@@ -17,11 +18,11 @@ public class ItemChorusFruit extends ItemFood {
     public ItemStack onItemUseFinish(ItemStack stack, World worldIn, EntityLivingBase entityLiving) {
         ItemStack left = super.onItemUseFinish(stack, worldIn, entityLiving);
         if (worldIn.isRemote) return left;
-        double x = entityLiving.mcc$get$posX(), y = entityLiving.mcc$get$posY(), z = entityLiving.mcc$get$posZ();
+        double x = Entity.mcc$get$posX(entityLiving), y = Entity.mcc$get$posY(entityLiving), z = Entity.mcc$get$posZ(entityLiving);
         for (int i = 0; i < 16; ++i) {
-            double toX = entityLiving.mcc$get$posX() + (entityLiving.getRNG().nextDouble() - 0.5D) * 16.0D;
-            double toY = MathHelper.clamp(entityLiving.mcc$get$posY() + (double) (entityLiving.getRNG().nextInt(16) - 8), 0.0D, (double) (worldIn.getActualHeight() - 1));
-            double toZ = entityLiving.mcc$get$posZ() + (entityLiving.getRNG().nextDouble() - 0.5D) * 16.0D;
+            double toX = Entity.mcc$get$posX(entityLiving) + (entityLiving.getRNG().nextDouble() - 0.5D) * 16.0D;
+            double toY = MathHelper.clamp(Entity.mcc$get$posY(entityLiving) + (double) (entityLiving.getRNG().nextInt(16) - 8), 0.0D, (double) (worldIn.getActualHeight() - 1));
+            double toZ = Entity.mcc$get$posZ(entityLiving) + (entityLiving.getRNG().nextDouble() - 0.5D) * 16.0D;
             if (entityLiving.isRiding()) entityLiving.dismountRidingEntity();
             if (entityLiving.attemptTeleport(toX, toY, toZ)) {
                 worldIn.playSound(null, x, y, z, SoundEvents.ITEM_CHORUS_FRUIT_TELEPORT, SoundCategory.PLAYERS, 1.0F, 1.0F);

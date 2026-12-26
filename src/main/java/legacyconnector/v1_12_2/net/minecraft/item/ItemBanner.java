@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.item;
 
+import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.advancements.CriteriaTriggers;
 import legacyconnector.v1_12_2.net.minecraft.block.BlockStandingSign;
 import legacyconnector.v1_12_2.net.minecraft.block.BlockWallSign;
@@ -43,7 +44,7 @@ public class ItemBanner extends ItemBlock {
         if (worldIn.isRemote) return EnumActionResult.SUCCESS;
         if (replaceable) pos = pos.down();
         if (facing == EnumFacing.UP) {
-            int turn = MathHelper.floor((double) ((player.mcc$get$rotationYaw() + 180.0F) * 16.0F / 360.0F) + 0.5D) & 15;
+            int turn = MathHelper.floor((double) ((Entity.mcc$get$rotationYaw(player) + 180.0F) * 16.0F / 360.0F) + 0.5D) & 15;
             worldIn.setBlockState(pos, Blocks.STANDING_BANNER.getDefaultState().withProperty(BlockStandingSign.ROTATION, turn), 3);
         } else {
             worldIn.setBlockState(pos, Blocks.WALL_BANNER.getDefaultState().withProperty(BlockWallSign.FACING, facing), 3);
