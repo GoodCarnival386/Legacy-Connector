@@ -64,4 +64,19 @@ class TriggerAndScores1165Test {
         scores.get(0).setScore(9);
         assertEquals(9, board.getOrCreatePlayerScore(ScoreHolder.forNameOnly("bob"), kills).get(), "a live score");
     }
+
+    /** The old Score.setScore wrote the scores the game keeps itself too, only add refused them. */
+    @Test
+    void aScoreTheGameKeepsCanBeSet() {
+        Scoreboard board = new Scoreboard();
+        Objective health = board.addObjective("hp", ObjectiveCriteria.HEALTH, Component.literal("HP"), ObjectiveCriteria.RenderType.HEARTS, false, null);
+        LegacyScore score = MiddleCompat.playerScore(board, "alice", health);
+        score.setScore(7);
+        assertEquals(7, score.getScore());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, score::increment);
+        assertEquals(health, score.getObjective());
+        assertEquals(board, score.getScoreboard());
+        score.reset();
+        assertEquals(0, score.getScore());
+    }
 }
