@@ -17,7 +17,7 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
  * book (the inventory, a crafting table), otherwise the book stays closed. Position fields and the tab buttons follow the modern panel.
  */
 public class GuiRecipeBook extends Gui implements IRecipeUpdateListener {
-    protected static final ResourceLocation RECIPE_BOOK = new ResourceLocation("textures/gui/recipe_book.png");
+    protected static final ResourceLocation RECIPE_BOOK = new ResourceLocation("textures/gui/legacy_recipe_book.png");
     protected Minecraft mc;
     private int xOffset;
     private int width;

@@ -660,3 +660,4 @@ net/minecraft/world/entity/animal/CatVariant	ALL_BLACK	Lnet/minecraft/world/enti
 net/minecraft/network/syncher/EntityDataSerializers	CAT_VARIANT	Lnet/minecraft/network/syncher/EntityDataSerializer;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/PlainVariantSerializers1201.catVariant
 net/minecraft/network/syncher/EntityDataSerializers	FROG_VARIANT	Lnet/minecraft/network/syncher/EntityDataSerializer;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/PlainVariantSerializers1201.frogVariant
 net/minecraft/advancements/critereon/EntityEquipmentPredicate	ANY	Lnet/minecraft/advancements/critereon/EntityEquipmentPredicate;	-	none	RemovedCalls1201.anyEquipment
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	RECIPE_BOOK_LOCATION	Lnet/minecraft/resources/ResourceLocation;	-	-	StateSheet1201.whole

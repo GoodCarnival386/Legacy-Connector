@@ -81,6 +81,9 @@ public final class ForgeIds1201 {
             event.register(NeoForgeRegistries.Keys.INGREDIENT_TYPES, STRICT_NBT, () -> STRICT_TYPE);
             event.register(NeoForgeRegistries.Keys.INGREDIENT_TYPES, PARTIAL_NBT, () -> PARTIAL_TYPE);
             for (var e : INGREDIENTS.entrySet()) alias(NeoForgeRegistries.INGREDIENT_TYPES, ResourceLocation.parse(e.getKey()), e.getValue());
+        } else if (event.getRegistryKey().equals(NeoForgeRegistries.Keys.CONDITION_CODECS)) {
+            event.register(NeoForgeRegistries.Keys.CONDITION_CODECS, ResourceLocation.parse(org.kylebeep.legacyconnector.v1_20_1.migrate.ConditionsInOrder1201.ID),
+                    () -> org.kylebeep.legacyconnector.v1_20_1.migrate.ConditionsInOrder1201.CODEC);
         } else if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.ATTRIBUTE)) {
             aliasAttributes();
         } else if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.LOOT_FUNCTION_TYPE)) {

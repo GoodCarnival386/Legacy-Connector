@@ -138,8 +138,13 @@ public final class MiddleCompat {
     /** {@code super.verifyTagAfterLoad(tag)}: the game's body was empty. */
     public static void superVerifyTagAfterLoad(Item item, CompoundTag tag) {}
 
-    /** {@code Item.getDefaultTooltipHideFlags(ItemStack)}: no flags (tooltip visibility lives in the components). */
+    /** {@code Item.getDefaultTooltipHideFlags(ItemStack)}: the item's own, else none. */
     public static int getDefaultTooltipHideFlags(Item item, ItemStack stack) {
+        return TooltipHideFlags1201.getDefaultTooltipHideFlags(item, stack);
+    }
+
+    /** {@code super.getDefaultTooltipHideFlags(stack)} that reaches the game's class. */
+    public static int superGetDefaultTooltipHideFlags(Item item, ItemStack stack) {
         return 0;
     }
 

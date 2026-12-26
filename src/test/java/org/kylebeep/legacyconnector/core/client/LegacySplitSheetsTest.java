@@ -53,6 +53,10 @@ class LegacySplitSheetsTest {
         assertEquals("recipe_book/button", at("gui/recipe_button", 19, 17));
         assertEquals("", at("gui/recipe_button", 0, 18));
         assertEquals("recipe_book/button_highlighted", at("gui/recipe_button", 0, 19));
+        // StateSwitchingButton.initTextureValues(152, 41, 28, 18): pressed to the right, under the mouse below; the tab at (153, 2, 35, 0)
+        assertEquals("recipe_book/filter_enabled_highlighted", at("gui/legacy_recipe_book", 180, 59));
+        assertEquals("recipe_book/tab_selected", at("gui/legacy_recipe_book", 188, 2));
+        assertEquals("gui/recipe_book", at("gui/legacy_recipe_book", 1, 1));
         // Checkbox: u 20 when focused, v 20 when selected, on a 64 pixel sheet
         assertEquals("widget/checkbox_highlighted", at("gui/checkbox", 20, 0));
         assertEquals("widget/checkbox_selected", at("gui/checkbox", 0, 20));

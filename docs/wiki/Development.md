@@ -701,6 +701,7 @@ server: [port]                        optional: a dedicated server with the same
 steps: smartmoving1710                the steps of another scenario run here, with this file's jars and world (one check list for two jar sets); logged as "steps from <name>"; a missing or circular reference fails
 connect                               joins it (connect host:port joins another server); the step waits until the player is in the server's world
 cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, button 0|1|2 [n] (a real mouse click, input events included), forcekey/forcebutton n on|off, ...)
+open <folder>                             opens that world of saves/ (one the scenario wrote), answering yes to the layer's question; waits until the player is in it
 reload                                    saves, closes and opens the singleplayer world again (what quit and rejoin does to chunks, entities and block entities); the step waits until the player is back
 expect LegacyScreen :: mc.screen == null ? "none" : mc.screen.getClass().getName()
 shot tc4-book                         screenshot
@@ -749,6 +750,12 @@ block digging slower; KubeJS, Rhino and Architectury found through `SEARCH_EXTRA
 `/create util chunk unload` keeps a chunk from loading until `/create util chunk clear`). Scenario JavaScript that reads block entities or calls legacy block code
 runs it on the server thread (`server.submit`): `Level.getBlockEntity` answers null on any other thread. The player spawns in
 the air at y=150: scenarios that need ground fill a stone floor at y=148 and `tp @s 0.5 150 0.5` first.
+
+**Original worlds.** With `original: <spec>` the runner first lets the original game's server make a world (`original_world.py`, spec
+`tools/dev/verify/original/<spec>.json`: Minecraft and Forge version, level type, seed, console commands, positions of the tile entities whose saved
+NBT goes to `expected.json`; `<modid:name>` in a 1.7.10 command is the number that world gave the name, `<x+n>` and `<z+n>` count from the spawn
+chunk's corner; `sample` surveys the columns of the chunks around the spawn into `expected.json`) with the scenario's jars, as
+`saves/original-<spec>`, which the steps `open`. Needs `JAVA8_HOME` (or `JAVA_HOME_8_X64`) and `MINECRAFT_EULA=true`.
 
 **Multiplayer.** With `server:` the runner starts a dedicated server before the client: folder `run-verify-client/<scenario>-server`, the scenario's jars in
 `mods/<version>/`, offline mode, the scenario's world type (flat layers for `minecraft:flat`), survival, ops.json for the dev client's offline name
@@ -1319,8 +1326,15 @@ chain holds every later stage: put a row in the newest stage whose source still 
 `mc-bridges.tsv` row that keeps an override called; `--jars <dir> --mappings <loader.jar>` shows which of them the jars' classes override.
 `check_forward_tables.py` prints the ones not yet in the reviewed list `tools/compat/renamed-overrides.txt` (`--update`), without failing.
 
-`python3 tools/compat/dead_overrides.py <version> <jar dir>` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load and are
-never called. A loader pass written in Java may still handle one, and a mixin class shows up as a false finding.
+`python3 tools/compat/dead_overrides.py <version> <jar or dir> ...` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load
+and are never called. **Run it on a new source version's jars first.** Offline, no Gradle run; it reads the name tables a build left in `loader/build` (`--build <checkout>` points at
+one, for a worktree). Forge and Fabric jars may be mixed; Fabric jars need `--intermediary <file>` (the jar of `net/fabricmc/intermediary/<version>` from maven.fabricmc.net, or its
+tiny file). Without options only methods under an old id (`func_`, `m_`, `method_`) are listed: those override the game's method for certain. `--named [MODS]` adds public methods
+under a plain name that at least MODS mods declare (default 3), which is where Forge's extension methods show (`getShareTag`, `onInventoryTick`); most others there are mod APIs.
+Columns: mods, classes, method, old id or `named`, the game classes below, one example.
+
+A listed method may be handled already: by a loader pass (`BlockEntity1165Pass`), a mixin or event that finds it by signature (`ShareTags1201`), or the Forge facade. Read
+before adding a row. Tested by `tools/compat/test_dead_overrides.py`.
 
 `python3 tools/compat/abstract_gaps.py --jars <dir with 1.14.4.jar ...> --host <neoforge-...-merged.jar> --mods 1.14.4=<jar dir>` lists the other side: abstract methods of 1.21.1 that a class of an older mod lacks
 (an `AbstractMethodError` when the game calls them). Loader passes written in Java (`codec()`, recipe serializers) are not known to it. For both tools a `mc-members.tsv` row does not carry an override; `mc-overrides.tsv` does.
