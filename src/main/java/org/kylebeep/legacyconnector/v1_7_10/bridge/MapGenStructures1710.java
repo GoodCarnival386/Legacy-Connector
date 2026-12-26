@@ -59,6 +59,13 @@ public final class MapGenStructures1710 {
     private static final Map<MapGenStructure, Source> BY_GENERATOR = new IdentityHashMap<>();
     private static boolean providing;
     private static boolean asked;
+    private static org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid villages;
+
+    /** How far apart the mods set the overworld's villages, or null; asks them when nobody has yet. */
+    public static synchronized org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid villageGrid() {
+        sources();
+        return villages;
+    }
 
     private MapGenStructures1710() {}
 
@@ -105,6 +112,10 @@ public final class MapGenStructures1710 {
         try {
             var own = original.get();
             Object now = legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen.getModdedMapGen(own, type);
+            if (now instanceof legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenVillage village && village.mcc$gamesPlacement()) {
+                villages = village.mcc$grid(); // the game's own rule with a mod's numbers: the modern villages take them
+                return;
+            }
             if (now == own || !(now instanceof MapGenStructure g) || g.getClass().getName().startsWith("legacyconnector.")) return;
             if (ownPlacement(g.getClass())) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Structures").info("{} generates in place of the old game's {} its own way: not hosted",
