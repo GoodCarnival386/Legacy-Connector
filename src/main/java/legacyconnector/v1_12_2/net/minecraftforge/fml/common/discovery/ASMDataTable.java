@@ -61,7 +61,9 @@ public class ASMDataTable {
                 // file system without java.io.File paths
             }
             ModCandidate candidate = new ModCandidate(file);
-            for (var c : scanData.getClasses()) candidate.mcc$addClass(c.clazz().getInternalName());
+            for (var c : scanData.getClasses()) {
+                if (discovered(c.clazz().getInternalName())) candidate.mcc$addClass(c.clazz().getInternalName());
+            }
             for (String pkg : candidate.getContainedPackages()) byPackage.computeIfAbsent(pkg, k -> new LinkedHashSet<>()).add(candidate);
             // NeoForge's scan lists the annotations nested in a repeatable container ({@code @A({@code @B(1)}, {@code @B(2)})}) as entries of their own; FML's did not
             java.util.Set<String> nested = new java.util.HashSet<>();
@@ -73,6 +75,7 @@ public class ASMDataTable {
                 }
             }
             for (var a : scanData.getAnnotations()) {
+                if (!discovered(a.clazz().getInternalName())) continue;
                 if (!nested.isEmpty() && nested.contains(a.clazz().getClassName() + "|" + a.memberName() + "|" + a.annotationData())) continue;
                 String annotation = a.annotationType().getClassName();
                 String className = a.clazz().getClassName();
@@ -129,7 +132,7 @@ public class ASMDataTable {
                 while (entries.hasMoreElements()) {
                     var entry = entries.nextElement();
                     String n = entry.getName();
-                    if (!n.endsWith(".class") || n.startsWith("META-INF/")) continue;
+                    if (!n.endsWith(".class") || n.startsWith("META-INF/") || !discovered(n.substring(0, n.length() - ".class".length()))) continue;
                     candidate.mcc$addClass(n.substring(0, n.length() - ".class".length()));
                     try (java.io.InputStream in = jar.getInputStream(entry)) {
                         var parser = new legacyconnector.v1_12_2.net.minecraftforge.fml.common.discovery.asm.ASMModParser(in);
@@ -150,6 +153,17 @@ public class ASMDataTable {
                 // not a readable jar: skip it
             }
         }
+    }
+
+    /**
+     * FML's class file pattern ({@code ITypeDiscoverer.classFile}): a Scala object's module class {@code Foo$.class} never matched it, so
+     * FML's table had no annotations of module classes, only of their companion's static forwarders. Mods relied on that: LambdaLib2 refuses a
+     * {@code @StateEventCallback} method that is not static, and AcademyCraft's Scala objects only have static ones on the companion.
+     */
+    private static final java.util.regex.Pattern CLASS_FILE = java.util.regex.Pattern.compile("[^\\s\\$]+(\\$[^\\s]+)?\\.class$");
+
+    static boolean discovered(String internalName) {
+        return internalName == null || CLASS_FILE.matcher(internalName + ".class").matches();
     }
 
     /** NeoForge's scan data holds its own enum holders; legacy code casts them to FML's. */
