@@ -311,6 +311,10 @@ of the current phase (the emulation's own fixed-function programs, see "Fixed-fu
 level render). The adaptations below apply only while a shader pack is in use and can be switched off with `render.irisCompat`
 (see [Configuration](Configuration.md)); Iris is optional and only reached by reflection (`compat/IrisState`). Legacy exponential fog of the GL_EXP2 kind reaches a pack as OptiFine's `fogMode`/`fogDensity` (`IrisExpFogMixin`, a `@Pseudo` mixin that does nothing without Iris); GL_EXP has no Iris equation and stays the linear look-alike.
 
+**Air blocks with a model.** A legacy block that copies air's properties (force fields, light panels) is air to the game and still has a block
+model. The vanilla section renderer draws it; Sodium leaves every air state out, so for hosted mods' blocks the meshing task is told to keep it
+(`SodiumMeshingDrawnAirMixin`, scenarios `fizzler1165-gaps` and `fizzler1165-sodium`).
+
 **Alpha test and fog per draw (`compat/IrisFixedState`).** A legacy render state's own alpha test and fog (1.16.5 render types' alpha and fog
 shards; the 1.7.10 path's `glAlphaFunc` and the fog legacy code set for its world geometry) reach the pack program that draws it through the
 uniforms OptiFine packs read: after the program's `apply()` the layer reads back what the program uploaded, writes the legacy values over it and
