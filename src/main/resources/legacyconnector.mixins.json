@@ -773,6 +773,7 @@
     "TabButtonLegacySheetMixin",
     "MinecraftReloadFailureMixin",
     "MinecraftServerStartCrashMixin",
+    "SheetsIds1201Mixin",
     "SimpleTextureFileFilterMixin",
     "AbstractTextureLegacyFilterMixin",
     "ChatComponentEarly1201Mixin",
