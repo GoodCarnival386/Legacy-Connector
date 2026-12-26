@@ -30,7 +30,7 @@ public final class RainOrSnow {
                 if (manager != null && manager.mcc$hasOwnTemperature()) return at(manager.getTemperatureAtHeight(biome.getTemperature(pos), height));
             }
             if (later) {
-                var provider = legacyconnector.v1_12_2.net.minecraft.world.World.mcc$wrap(level).getBiomeProvider();
+                var provider = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level).getBiomeProvider();
                 if (provider != null && provider.mcc$hasOwnTemperature()) return at(provider.getTemperatureAtHeight(biome.getTemperature(pos), height));
             }
         } catch (RuntimeException | LinkageError e) {
