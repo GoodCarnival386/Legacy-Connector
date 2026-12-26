@@ -27,6 +27,7 @@ useat 0 149 2
 wait 30
 js (function(){var s=mc.getSingleplayerServer();var r=[];s.executeBlocking(function(){var p=s.getPlayerList().getPlayers().get(0);r.push('server vehicle '+p.getVehicle());});var it=mc.level.entitiesForRendering().iterator();while(it.hasNext()){var e=it.next();if(e!=mc.player&&e.distanceTo(mc.player)<4)r.push('client '+e.getType()+' passengers '+e.getPassengers().size());}return r.join('; ');})()
 expect ^sitting true$ :: 'sitting '+(mc.player.getVehicle()!=null)
+js (function(){var s=mc.getSingleplayerServer();var r=[];s.executeBlocking(function(){var p=s.getPlayerList().getPlayers().get(0);var v=p.getVehicle();if(v!=null){r.push('server chair '+v.getId()+' riders '+v.getPassengers()+' age '+v.tickCount);var c=mc.level.getEntity(v.getId());r.push('client by id '+c);if(c!=null){mc.executeBlocking(function(){r.push('ride by hand '+mc.player.startRiding(c,true)+' '+mc.player.getVehicle());mc.player.stopRiding();});}}});return r.join('; ');})()
 sneak 20
 wait 20
 cmd /tp @s 0.5 149 0.5 0 20

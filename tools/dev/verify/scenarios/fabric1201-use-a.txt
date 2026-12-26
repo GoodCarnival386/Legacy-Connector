@@ -59,8 +59,11 @@ button 1
 wait 20
 cmd /item replace entity @s hotbar.0 with minecraft:air
 wait 10
+js (function(){var K=Java.type('net.minecraft.client.KeyMapping');mc.executeBlocking(function(){K.set(mc.options.keyShift.getKey(),true);});return 'sneaking';})()
+wait 10
 button 1
 wait 30
+js (function(){mc.executeBlocking(function(){Java.type('net.minecraft.client.KeyMapping').releaseAll();});return 'released';})()
 expect (?i)maid :: mc.screen == null ? 'none' : ''+mc.screen.getClass().getName()
 shot fabric1201-use-a-maid-screen
 close
