@@ -316,8 +316,9 @@ public final class LegacyConnector {
         modBus.addListener(org.kylebeep.legacyconnector.core.worldgen.BiomePlacement::onCommonSetup);
         modBus.addListener(org.kylebeep.legacyconnector.v1_19_2.migrate.DataRegistries1192::onNewRegistry);
         modBus.addListener(org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts::onAttributeCreation);
-        modBus.addListener(org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge::onModifyDefaultComponents);
-        modBus.addListener(org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122::onModifyDefaultComponents);
+        // before other listeners (pack scripts setting stack sizes): these two bring the defaults up to what the legacy items say
+        modBus.addListener(net.neoforged.bus.api.EventPriority.HIGH, org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge::onModifyDefaultComponents);
+        modBus.addListener(net.neoforged.bus.api.EventPriority.HIGH, org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122::onModifyDefaultComponents);
         modBus.addListener(org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122::onAttributeCreation);
         modBus.addListener(org.kylebeep.legacyconnector.v1_15_2.migrate.Attributes1152::onAttributeCreation);
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylebeep.legacyconnector.v1_15_2.migrate.OwnAttributes1152::onRegister);
