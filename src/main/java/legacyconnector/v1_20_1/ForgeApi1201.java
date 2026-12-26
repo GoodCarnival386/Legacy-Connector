@@ -1858,19 +1858,19 @@ public final class ForgeApi1201 {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object readRegistryIdUnsafe(net.minecraft.network.FriendlyByteBuf buf, IForgeRegistry registry) {
-        return registry.mcc$registry().byId(buf.readVarInt());
+        int id = buf.readVarInt();
+        return registry instanceof legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry r ? r.mcc$byWireId(id) : registry.mcc$registry().byId(id);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void writeRegistryIdUnsafe(net.minecraft.network.FriendlyByteBuf buf, IForgeRegistry registry, Object value) {
-        buf.writeVarInt(registry.mcc$registry().getId(value));
+        buf.writeVarInt(registry instanceof legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry r ? r.mcc$wireId(value) : registry.mcc$registry().getId(value));
     }
 
     /** {@code writeRegistryIdUnsafe(registry, key)}: the numeric id of the entry with that name (Forge's overload taking the entry's key). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void writeRegistryIdUnsafeKey(net.minecraft.network.FriendlyByteBuf buf, IForgeRegistry registry, net.minecraft.resources.ResourceLocation key) {
-        net.minecraft.core.Registry r = registry.mcc$registry();
-        buf.writeVarInt(r.getId(r.get(key)));
+        writeRegistryIdUnsafe(buf, registry, registry.getValue(key));
     }
 
     /** The "safe" forms carry the registry's name before the id, so the receiver can find the registry itself ({@link #readRegistryIdAny}). */
@@ -1889,7 +1889,7 @@ public final class ForgeApi1201 {
     public static Object readRegistryIdAny(Object buf) {
         net.minecraft.network.FriendlyByteBuf b = (net.minecraft.network.FriendlyByteBuf) buf;
         net.minecraft.resources.ResourceLocation name = b.readResourceLocation();
-        net.minecraft.core.Registry registry = (net.minecraft.core.Registry) net.minecraft.core.registries.BuiltInRegistries.REGISTRY.get(name);
+        net.minecraft.core.Registry registry = org.kylebeep.legacyconnector.v1_20_1.migrate.RegistryNumbers1201.named(name);
         if (registry == null) throw new io.netty.handler.codec.DecoderException("Unknown registry " + name);
         return registry.byId(b.readVarInt());
     }

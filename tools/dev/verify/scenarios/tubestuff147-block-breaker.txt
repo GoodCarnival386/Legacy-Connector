@@ -3,6 +3,8 @@
 # Then its Retrievulator's ore name (plankWood) is the tag of the planks.
 mods: 1.4.7 immibis-core-52.3.7
 mods: 1.4.7 tubestuff-52.3.2
+mods: 1.4.7 RedPowerCore-2.0pr6
+mods: 1.4.7 RedPowerMechanical-2.0pr6
 cmd /gamerule doMobSpawning false
 cmd /fill -4 149 -4 8 149 4 minecraft:stone
 cmd /fill -4 150 -4 8 154 4 minecraft:air
@@ -22,4 +24,19 @@ expect ^TOOLS 4$ :: (function(){var out='not run';server.executeBlocking(functio
 cmd /tp @s 1.5 150 -3.5 0 20
 wait 20
 shot tubestuff-breaker-tools
+# The tool of a mod with its own item sheet (RedPower's Sapphire Axe, /eloraam/world/worlditems1.png, tile 82, blade up right as vanilla's axes). In the first shot the
+# breaker faces east (left in the picture), in the second west (right): the axe head is on the faced side, and only the log on that side is mined.
+cmd /fill -4 150 0 6 150 0 minecraft:air
+expect ^AXES 82 /eloraam/world/worlditems1.png$ :: (function(){var out='not run';server.executeBlocking(function(){try{var W=Java.type('legacyconnector.v1_7_10.net.minecraft.world.World').mcc$wrap(server.overworld()),L=Java.type('java.lang.Thread').currentThread().getContextClassLoader(),C=Java.type('java.lang.Class'),S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack'),D=C.forName('immibis.core.api.util.Dir',true,L);var b=C.forName('immibis.tubestuff.TubeStuff',true,L).getField('block').get(null),a=C.forName('com.eloraam.redpower.RedPowerWorld',true,L).getField('itemAxeSapphire').get(null);[['PX',4],['NX',-2]].forEach(function(f){W.setBlock(f[1],150,0,b,6,3);var t=W.getTileEntity(f[1],150,0);t.getClass().getField('facing').setByte(t,D.getField(f[0]).getInt(null));t.setInventorySlotContents(0,new S(a,1,0));});var R=Java.type('org.kylebeep.legacyconnector.v1_6_4.bridge.Redirects147');out='AXES '+R.stackIconIndex(new S(a,1,0))+' '+a.getTextureFile();}catch(e){out='error '+e;}});return out;})()
+wait 20
+expect ^CLIENT 5 4$ :: (function(){try{var V=Java.type('org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge'),B=Java.type('net.minecraft.core.BlockPos'),d=[];[4,-2].forEach(function(x){var t=V.viewOf(mc.level.getBlockEntity(new B(x,150,0)));d.push(t.getClass().getField('facing').getByte(t));});return 'CLIENT '+d.join(' ');}catch(e){return 'error '+e;}})()
+cmd /tp @s 4.5 150 -1.3 0 30
+wait 20
+shot tubestuff-breaker-sapphire-east
+cmd /tp @s -1.5 150 -1.3 0 30
+wait 20
+shot tubestuff-breaker-sapphire-west
+cmd /setblock -3 150 0 minecraft:oak_log
+cmd /setblock -1 150 0 minecraft:oak_log
+expect within 15 ^WEST minecraft:air EAST minecraft:oak_log$ :: (function(){var out='not run';server.executeBlocking(function(){try{var l=server.overworld(),B=Java.type('net.minecraft.core.BlockPos'),R=Java.type('net.minecraft.core.registries.BuiltInRegistries'),n=function(x){return R.BLOCK.getKey(l.getBlockState(new B(x,150,0)).getBlock());};out='WEST '+n(-3)+' EAST '+n(-1);}catch(e){out='error '+e;}});return out;})()
 logabsent TileBlockBreaker.*(Exception|Error)

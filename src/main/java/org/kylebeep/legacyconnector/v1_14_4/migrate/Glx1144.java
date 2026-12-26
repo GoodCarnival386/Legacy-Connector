@@ -7,6 +7,14 @@ package org.kylebeep.legacyconnector.v1_14_4.migrate;
 public final class Glx1144 {
     private Glx1144() {}
 
+    /**
+     * {@code GLX.glClientActiveTexture}: until 1.14 unit 1 was the lightmap and there was no overlay unit. 1.15 put the overlay on unit 1 and the
+     * lightmap on unit 2, which is how the client arrays name them.
+     */
+    public static void clientActiveTexture(int unit) {
+        org.kylebeep.legacyconnector.v1_16_5.client.ClientArrays1165.glClientActiveTexture(unit == 33985 ? 33986 : unit == 33986 ? 33985 : unit);
+    }
+
     public static int GL_TEXTURE0() {
         return 33984;
     }

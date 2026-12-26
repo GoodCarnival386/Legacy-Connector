@@ -1508,11 +1508,11 @@ public final class MiscCompat {
     }
 
     public static <T> void writeId(FriendlyByteBuf buf, net.minecraft.core.IdMap<T> map, T value) {
-        buf.writeVarInt(map.getId(value));
+        RegistryNumbers1201.write(buf, map, value);
     }
 
     public static <T> T readById(FriendlyByteBuf buf, net.minecraft.core.IdMap<T> map) {
-        return map.byId(buf.readVarInt());
+        return RegistryNumbers1201.read(buf, map);
     }
 
     public static java.util.function.Predicate<ItemStack> asPredicate(Ingredient ingredient) {

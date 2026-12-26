@@ -204,6 +204,23 @@ public final class Round17Compat {
         return out;
     }
 
+    /**
+     * {@code BeaconBlockEntity.BEACON_EFFECTS = tiers} (a mod adding its effect to a tier). The set of effects a beacon accepts follows the tiers: 1.21.1 keeps
+     * holders there, so the effect a mod adds to that set itself would never match.
+     */
+    public static void setBeaconEffects(MobEffect[][] tiers) {
+        List<List<Holder<MobEffect>>> out = new java.util.ArrayList<>();
+        java.util.Set<Holder<MobEffect>> valid = new java.util.LinkedHashSet<>(net.minecraft.world.level.block.entity.BeaconBlockEntity.VALID_EFFECTS);
+        for (MobEffect[] tier : tiers) {
+            List<Holder<MobEffect>> holders = new java.util.ArrayList<>();
+            for (MobEffect effect : tier) if (effect != null) holders.add(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect));
+            valid.addAll(holders);
+            out.add(List.copyOf(holders));
+        }
+        net.minecraft.world.level.block.entity.BeaconBlockEntity.BEACON_EFFECTS = List.copyOf(out);
+        net.minecraft.world.level.block.entity.BeaconBlockEntity.VALID_EFFECTS = java.util.Collections.unmodifiableSet(valid);
+    }
+
     /** Whether an SNBT value is a compound (the shape the predicate readers expect). */
     static boolean isCompound(Tag tag) {
         return tag instanceof CompoundTag;

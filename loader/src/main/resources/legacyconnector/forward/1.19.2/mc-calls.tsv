@@ -2290,3 +2290,6 @@ net/minecraft/world/item/ItemStack	getEquipSound	()Lnet/minecraft/sounds/SoundEv
 net/minecraft/world/item/Item	getEquipSound	()Lnet/minecraft/sounds/SoundEvent;	org/kylebeep/legacyconnector/v1_19_2/migrate/RemovedCalls1192	getEquipSound	-
 # a cube named its faces since 1.20: all six, as every cube had
 net/minecraft/client/model/geom/builders/CubeDefinition	<init>	(Ljava/lang/String;FFFFFFFFLnet/minecraft/client/model/geom/builders/CubeDeformation;ZFF)V	=args	0,1,2,3,4,5,6,7,8,9,10,11,12,org/kylebeep/legacyconnector/v1_20_1/migrate/MiscCompat.allFaces@	(Ljava/lang/String;FFFFFFFFLnet/minecraft/client/model/geom/builders/CubeDeformation;ZFFLjava/util/Set;)V
+# fields of 1.19.2 read through a mixin accessor: the pack folder (a File, 1.21.1 a Path), the generator's placements by structure (1.19.3 moved them to the level's structure state)
+net/minecraft/server/packs/repository/FolderRepositorySource	$get$folder	()Ljava/io/File;	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	packFolder	(Lnet/minecraft/server/packs/repository/FolderRepositorySource;)Ljava/io/File;
+net/minecraft/world/level/chunk/ChunkGenerator	$get$placementsForStructure	()Ljava/util/Map;	org/kylebeep/legacyconnector/v1_19_2/migrate/LinkGaps1192	placementsByStructure	(Lnet/minecraft/world/level/chunk/ChunkGenerator;)Ljava/util/Map;

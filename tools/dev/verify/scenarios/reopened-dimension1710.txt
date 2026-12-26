@@ -1,0 +1,39 @@
+# #744: a level of a 1.7.10 mod's dimension is left, unloaded (DimensionManager.unloadWorld) and entered again. Its generator let the closed level go
+# (core/worldgen/LevelBoundGenerator): the new level gets land as before, its generator is bound to it, and its chunks are its own.
+# judge: -first, -again: floating islands under the player without missing chunks, the second picture as full as the first.
+#   SEARCH_EXTRA=<test jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh reopened-dimension1710
+mods: 1.7.10 aether-1.7.10
+world: minecraft:flat
+failures: all
+wait 40
+cmd /gamemode creative @s
+cmd /difficulty peaceful
+js tDM=Java.type('legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager');tKey=Java.type('org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions').levelKey(4721);tOn=function(f){var o='not run';server.executeBlocking(function(){try{o=String(f());}catch(e){o='error '+e;}});log.info('REOPEN '+o);return o;}; 'ready'
+js tField=function(o,n){var c=o.getClass();while(c!=null){try{var f=c.getDeclaredField(n);f.setAccessible(true);return f.get(o);}catch(e){c=c.getSuperclass();}}throw 'no field '+n+' in '+o.getClass();}; 'ready'
+# the level a generator is bound to
+js tBound=function(g){if(/Switch/.test(g.getClass().getSimpleName()))g=tField(g,'legacy');return (function(){var b=tField(g,'binding'),m=b.getClass().getDeclaredMethod('own');m.setAccessible(true);return m.invoke(b);})();}; 'ready'
+# columns with land in 5 x 5 chunks, all made now; every chunk has to say it is of this level
+js tLand=function(l,cx,cz){var T=Java.type('net.minecraft.world.level.levelgen.Heightmap.Types').MOTION_BLOCKING,n=0,own=0;for(var x=cx-2;x<=cx+2;x++)for(var z=cz-2;z<=cz+2;z++){var c=l.getChunk(x,z);if(c.getLevel()==l)own++;for(var i=0;i<16;i++)for(var j=0;j<16;j++)if(c.getHeight(T,i,j)>l.getMinBuildHeight())n++;}return 'land '+(n>=600)+' own '+own+' ('+n+' columns)';}; 'ready'
+expect ^MADE legacyconnector:dim_4721$ :: tOn(function(){var ids=tDM.getStaticDimensionIDs(),d=null;for(var i=0;i<ids.length;i++)if(Math.abs(ids[i])>1&&d==null)d=ids[i];tDM.registerDimension(4721,tDM.getProviderType(d));tDM.initDimension(4721);return 'MADE '+server.getLevel(tKey).dimension().location();})
+expect ^FIRST land true own 25 :: tOn(function(){tFirst=server.getLevel(tKey);tGen=tFirst.getChunkSource().getGenerator();return 'FIRST '+tLand(tFirst,20,20);})
+expect ^BOUND true$ :: tOn(function(){return 'BOUND '+(tBound(tGen)==tFirst);})
+expect ^FLYING$ :: tOn(function(){var p=server.getPlayerList().getPlayers().get(0);p.getAbilities().flying=true;p.onUpdateAbilities();p.teleportTo(tFirst,328.5,190.0,328.5,-45.0,40.0);return 'FLYING';})
+wait 300
+shot reopened-dimension1710-first
+cmd /execute in minecraft:overworld run tp @s 0.5 150 0.5
+wait 60
+expect ^ASKED$ :: tOn(function(){tDM.unloadWorld(4721);return 'ASKED';})
+expect within 60 ^CLOSED true$ :: tOn(function(){return 'CLOSED '+!server.forgeGetWorldMap().containsKey(tKey);})
+expect ^LET GO true$ :: tOn(function(){return 'LET GO '+(tBound(tGen)==null);})
+# entered again, first where it was seen, then far off in land nobody made yet
+expect ^AGAIN new level true bound true$ :: tOn(function(){tDM.initDimension(4721);tAgain=server.getLevel(tKey);tAgain.getChunk(21,21);return 'AGAIN new level '+(tAgain!=tFirst)+' bound '+(tBound(tAgain.getChunkSource().getGenerator())==tAgain);})
+expect ^NEW LAND land true own 25 :: tOn(function(){return 'NEW LAND '+tLand(tAgain,120,120);})
+expect ^OLD LAND land true own 25 :: tOn(function(){return 'OLD LAND '+tLand(tAgain,20,20);})
+expect ^FLYING$ :: tOn(function(){var p=server.getPlayerList().getPlayers().get(0);p.teleportTo(tAgain,1928.5,190.0,1928.5,-45.0,40.0);p.getAbilities().flying=true;p.onUpdateAbilities();return 'FLYING';})
+wait 300
+expect ^INSIDE true$ :: tOn(function(){return 'INSIDE '+(server.getPlayerList().getPlayers().get(0).serverLevel()==tAgain);})
+shot reopened-dimension1710-again
+expect ^STILL LET GO true$ :: tOn(function(){return 'STILL LET GO '+(tBound(tGen)==null);})
+cmd /execute in minecraft:overworld run tp @s 0.5 150 0.5
+wait 40
+logabsent Caught an exception while saving all chunks|could not be saved|Could not load dimension|Exception generating new chunk

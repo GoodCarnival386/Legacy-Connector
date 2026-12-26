@@ -3,8 +3,8 @@ package legacyconnector.v1_7_10.net.minecraft.client.renderer.culling;
 import legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB;
 
 /**
- * The camera frustum. The modern renderer culls by itself, so everything counts as visible here: legacy renderers that test their
- * boxes still draw (the modern renderer decides what reaches the screen).
+ * The camera frustum: world boxes against the frustum the game draws the level with. The position set is not used: 1.7.10 subtracted it because its
+ * planes were relative to the viewer, the modern frustum knows where its camera is.
  */
 public class Frustrum implements ICamera {
     private double x;
@@ -20,10 +20,14 @@ public class Frustrum implements ICamera {
 
     @Override
     public boolean isBoundingBoxInFrustum(AxisAlignedBB box) {
-        return true;
+        return isBoxInFrustum(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
     }
 
     public boolean isBoxInFrustum(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
-        return true;
+        double size = maxX - minX + (maxY - minY) + (maxZ - minZ);
+        if (Double.isInfinite(size) || Double.isNaN(size)) return true; // TileEntity.INFINITE_EXTENT_AABB
+        var renderer = net.minecraft.client.Minecraft.getInstance() == null ? null : net.minecraft.client.Minecraft.getInstance().levelRenderer;
+        var frustum = renderer == null ? null : renderer.getFrustum();
+        return frustum == null || frustum.isVisible(new net.minecraft.world.phys.AABB(minX, minY, minZ, maxX, maxY, maxZ));
     }
 }

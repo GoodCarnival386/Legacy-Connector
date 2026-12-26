@@ -1,17 +1,23 @@
 package org.kylebeep.legacyconnector.core;
 
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import org.slf4j.LoggerFactory;
 
 /**
- * A world the original game with Forge wrote (1.12.2 and older): its {@code level.dat} holds FML's table of the mods' blocks and items. The layer
- * cannot convert such a world: the game's upgrade knows none of the mods' numbers, so their blocks become air, and items 1.7.10 saved by
- * number vanish (1.12.2 saved names, which can come over without their variant). Nothing
- * said so before the world was rewritten; now {@link WorldQuestion} asks first. Read only while {@code level.dat} is read.
+ * A world the original game with Forge wrote (1.12.2 and older): its {@code level.dat} holds FML's table of the mods' blocks and items. Opening it
+ * rewrites it, so {@link WorldQuestion} asks first and says what {@code core.original} converts. Read only while {@code level.dat} is read.
  */
 public final class OriginalWorld {
     /** The data version of 1.12.2, the newest game that wrote FML's table. */
@@ -19,10 +25,36 @@ public final class OriginalWorld {
 
     private OriginalWorld() {}
 
-    public static void onLevelRead(CompoundTag root) {
+    /** The {@code data/*.dat} files the games up to 1.12.2 and Forge wrote themselves. */
+    private static final Pattern VANILLA_DATA = Pattern.compile(
+            "(map_\\d+|idcounts|scoreboard|villages(_nether|_end)?|mineshaft|village|stronghold|temple|monument|fortress|mansion|endcity)\\.dat");
+    private static final Pattern DIMENSION = Pattern.compile("DIM-?\\d+");
+
+    /**
+     * What a conversion leaves out, of what this world holds; each a key of the question's text.
+     */
+    enum Lost {
+        DIMENSIONS("dimensions", "The dimensions that mods added (%s)."),
+        BIOMES("biomes", "The biomes that mods added: their places become other biomes."),
+        TICKS("ticks", "Block updates of mods that were still waiting, such as flowing liquids or growing plants. Some may stay still until a block next to them changes."),
+        PLAYERS("players", "What mods saved about players, such as learned research, extra inventories or energy. Items in the normal inventory come over."),
+        WORLD_DATA("data", "What mods saved for the whole world, such as networks, teams or quests (%s).");
+
+        final String key, text;
+
+        Lost(String key, String text) {
+            this.key = key;
+            this.text = text;
+        }
+    }
+
+    /** {@code detail}: the names of the folders or files found, or empty. */
+    record Loss(Lost kind, String detail) {}
+
+    public static void onLevelRead(CompoundTag root, Path world) {
         try {
             Map<String, Integer> mods = contentByMod(root);
-            if (!mods.isEmpty()) WorldQuestion.original(mods);
+            if (!mods.isEmpty()) WorldQuestion.original(mods, losses(root, world));
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/MissingMappings").error("Reading what the original game saved in level.dat failed", e);
         }
@@ -47,6 +79,56 @@ public final class OriginalWorld {
         ListTag old = fml.getList("ModItemData", Tag.TAG_COMPOUND);
         for (int i = 0; i < old.size(); i++) count(out, old.getCompound(i).getString("ModId"));
         return out;
+    }
+
+    /** Looks only at {@code level.dat} and at file names: no chunk or player file is read. */
+    static List<Loss> losses(CompoundTag root, Path world) {
+        List<Loss> out = new ArrayList<>();
+        List<String> dimensions = new ArrayList<>(), data = new ArrayList<>();
+        for (Path dir : list(world)) {
+            String name = dir.getFileName().toString();
+            // the Nether and the End are the game's
+            if (!DIMENSION.matcher(name).matches() || name.equals("DIM-1") || name.equals("DIM1")) continue;
+            if (!list(dir.resolve("region")).isEmpty()) dimensions.add(name);
+        }
+        for (Path file : list(world.resolve("data"))) {
+            String name = file.getFileName().toString();
+            if (name.endsWith(".dat") && !VANILLA_DATA.matcher(name.toLowerCase(Locale.ROOT)).matches()) data.add(name.substring(0, name.length() - 4));
+        }
+        if (!dimensions.isEmpty()) out.add(new Loss(Lost.DIMENSIONS, some(dimensions)));
+        if (mayHaveBiomes(root)) out.add(new Loss(Lost.BIOMES, ""));
+        out.add(new Loss(Lost.TICKS, ""));
+        if (root.getCompound("Data").contains("Player", Tag.TAG_COMPOUND) || !list(world.resolve("playerdata")).isEmpty()
+                || !list(world.resolve("players")).isEmpty()) {
+            out.add(new Loss(Lost.PLAYERS, ""));
+        }
+        if (!data.isEmpty()) out.add(new Loss(Lost.WORLD_DATA, some(data)));
+        return out;
+    }
+
+    /** 1.8 and later list the biomes; an older world does not say whether a mod added any. */
+    private static boolean mayHaveBiomes(CompoundTag root) {
+        CompoundTag registries = root.getCompound("FML").getCompound("Registries");
+        if (!registries.contains("minecraft:biomes", Tag.TAG_COMPOUND)) return true;
+        ListTag ids = registries.getCompound("minecraft:biomes").getList("ids", Tag.TAG_COMPOUND);
+        for (int i = 0; i < ids.size(); i++) if (!ids.getCompound(i).getString("K").startsWith("minecraft:")) return true;
+        return false;
+    }
+
+    private static List<Path> list(Path dir) {
+        List<Path> out = new ArrayList<>();
+        if (!Files.isDirectory(dir)) return out;
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(dir)) {
+            files.forEach(out::add);
+        } catch (IOException e) {
+            LoggerFactory.getLogger("LegacyConnector/MissingMappings").warn("{} cannot be listed", dir, e);
+        }
+        out.sort(null);
+        return out;
+    }
+
+    private static String some(List<String> names) {
+        return names.size() <= 8 ? String.join(", ", names) : String.join(", ", names.subList(0, 8)) + ", ...";
     }
 
     private static void name(Map<String, Integer> out, String key) {
