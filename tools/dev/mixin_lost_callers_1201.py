@@ -6,7 +6,8 @@ refmaps of Forge mods, and compares which classes name each method in the consta
 
 usage: mixin_lost_callers_1201.py --old <1.20.1 client in SRG names> [--old <Forge's patched classes>] --new <NeoForge 1.21.1 merged jar>
                                   --names <srg-mojang.tsv> [--min N] [--tsv out.tsv] <mod jar or folder> ...
-A line is a lead, not a defect: the caller may have gone for good, or the layer may already ask the method again (E rows, put-backs).
+A line is a lead, not a defect: the caller may have gone for good, or the layer may already ask the method again (E rows, put-backs). With the plain
+client as --old, methods Forge's patches had already bypassed in 1.20.1 show up too. "row" marks what an "uncalled" row of mixin-targets.tsv moves.
 """
 import argparse
 import collections
@@ -129,6 +130,9 @@ def main():
     ap.add_argument("--tsv")
     ap.add_argument("jars", nargs="+")
     a = ap.parse_args()
+    table = pathlib.Path(__file__).resolve().parents[2] / "loader/src/main/resources/legacyconnector/forward/1.20.1/mixin-targets.tsv"
+    moved = {(c[1], c[2] + c[3]) for c in (x.rstrip("\r\n").split("\t") for x in open(table, encoding="utf-8"))
+             if c[0] == "M" and len(c) > 7 and "uncalled" in c[7].split(",")}
     moj = {}
     for line in open(a.names, encoding="utf-8"):
         for f in line.rstrip("\n").split("\t"):
@@ -160,8 +164,8 @@ def main():
         if lost:
             rows.append((len(who), owner, name + desc, len(was), len(now), sorted(lost), sorted(who)))
     rows.sort(key=lambda r: (-r[0], r[1], r[2]))
-    lines = ["mods\ttarget\tcallers 1.20.1\tcallers 1.21.1\tcallers lost\tmods hooking it"]
-    lines += ["%d\t%s.%s\t%d\t%d\t%s\t%s" % (n, o, m, w, k, " ".join(x.rsplit("/", 1)[-1] for x in lost), " ".join(who))
+    lines = ["mods\ttarget\tcallers 1.20.1\tcallers 1.21.1\tcallers lost\trow\tmods hooking it"]
+    lines += ["%d\t%s.%s\t%d\t%d\t%s\t%s\t%s" % (n, o, m, w, k, " ".join(x.rsplit("/", 1)[-1] for x in lost), "row" if (o, m) in moved else "", " ".join(who))
               for n, o, m, w, k, lost, who in rows]
     if a.tsv:
         pathlib.Path(a.tsv).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")

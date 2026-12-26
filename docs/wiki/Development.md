@@ -1237,6 +1237,13 @@ $env:LEGACYCONNECTOR_TMP = 'H:\legacyconnector-temp'      # PowerShell, or: expo
   use, is listed apart and as a `@NOCALL` line (Mixin finds no point there; calls the layer's own mixins add to that method also show up). The report ends with `@JAR`/`@MISS` lines that `tools/compat/mixin_check_summary.py`
   turns into the table on the estimate pages. Tests: `Mixin1201TriageTest`, `python -I tools/compat/test_mixin_check_summary.py`. For untranslated 1.20.1 jars use
   `mixinSurvey1201` (runs the target proof itself).
+- **Which dropped hooks matter (`tools/dev/mixin_census_1201.py`)**: ranks what `mixinSurvey1201` reports over a corpus of untranslated Forge jars, by the number of mods that lose
+  a hook in the same method, per lane: [Mixin-Dropped-Hooks](Mixin-Dropped-Hooks.md) and `docs/data/mixin-drops.tsv`. Run it on folders of jars
+  (`mixin_census_1201.py 1.19.2=<folder> 1.20.1=<folder>`), or with `--from-report` on reports that exist. Close a target with a row of `forward/1.20.1/mixin-targets.tsv` and a
+  loader test, then run it again.
+- **Hooks that apply and never run (`tools/dev/mixin_lost_callers_1201.py`)**: 1.21.1 kept some methods and stopped calling them (`LivingEntity.eat(level, stack)`,
+  `Enchantment.canEnchant`); the proof calls a hook there exact. This compares which classes call each hooked method in the 1.20.1 and the 1.21.1 jar, in plain Python
+  (`docs/data/mixin-lost-callers.tsv`). A row with the flag `uncalled` moves such hooks to the method the game calls.
 
 ## Migrating item IDs in scripts and quest books
 

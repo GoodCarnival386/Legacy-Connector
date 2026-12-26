@@ -38,6 +38,13 @@ class CensusTest(unittest.TestCase):
         rows = [k for k, _ in census.rank({"1.20.1": census.parse(REPORT)[2]})]
         self.assertEqual([("class", "net/minecraft/C")], [k for k in rows if k[0] == "class"])
 
+    def test_engine_mods_the_layer_never_loads_are_left_out(self):
+        skip = census.engine_mods()
+        self.assertTrue({"embeddium", "rubidium", "optifine"} <= skip, sorted(skip)[:20])
+        jars, _, drops = census.parse(REPORT.replace("beta.jar", "rubidium-mc1.20.1-0.7.1a.jar"), skip)
+        self.assertEqual({"alpha-1.20.1-2.0.jar"}, jars)
+        self.assertEqual({"alpha-1.20.1-2.0.jar"}, {d[0] for d in drops})
+
 
 if __name__ == "__main__":
     unittest.main()
