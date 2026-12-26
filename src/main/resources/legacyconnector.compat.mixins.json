@@ -51,6 +51,7 @@
     "AurorasIrisStateMixin",
     "KubeJSKeybindLegacyMappingMixin",
     "PalladiumCoreRendererRegistryProbeMixin",
+    "SodiumMeshingDrawnAirMixin",
     "SodiumMeshingHeldFluidMixin",
     "SodiumMeshingLegacyBlockEntityMixin",
     "SodiumSliceHeldFluidMixin",
