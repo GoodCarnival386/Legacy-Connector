@@ -523,6 +523,11 @@ public final class Registries1122 {
             vanillaIds = ids;
         }
 
+        /** Whether 1.12.2 itself had this path (potions and enchantments). */
+        public boolean mcc$gameHas(String path) {
+            return vanillaIds.containsKey(path);
+        }
+
         /**
          * Numeric ids are registration order (after the vanilla numbers, where those are fixed); the numbering is rebuilt after the registry
          * grows, so lookups stay O(1).
@@ -938,7 +943,10 @@ public final class Registries1122 {
          * vanilla-name rule above), except a recipe (GameRecipes1122 writes it in the game's place), and the same object again is a no-op.
          */
         private boolean overrides(V first, V value, ResourceLocation name) {
-            if (first == value || "minecraft".equals(name.getNamespace()) && this != RECIPES) return false;
+            if (first == value) return false;
+            // (an entity under a name 1.12.2 itself did not have is a mod's, GameNamed1122)
+            boolean gameNamed = "minecraft".equals(name.getNamespace());
+            if (gameNamed && this != RECIPES && !(this == ENTITIES && !isVanillaEntity(name.getPath()))) return false;
             // a vanilla stand-in or a modern item's view: nothing of a mod's to rebind
             if (first instanceof Vanilla1122.VanillaBlock || first instanceof Item i && i.mcc$vanillaModern != null) return false;
             if (!allowOverrides) return false;

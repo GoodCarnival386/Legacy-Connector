@@ -263,8 +263,8 @@ public final class LegacyConfig {
             # loader at startup; needs experimental.forge1201).
             versions.minecraft1132 = true
             # Fabric mods of Minecraft 1.20.1 (mods/fabric-1.20.1/; Fabric 1.20.1 jars in mods/ are moved there): translated for 1.21.1 and handed to Sinytra
-            # Connector. Needs Sinytra Connector and Forgified Fabric API in mods/. Experimental, few mods tried in a game (read by the loader at startup).
-            versions.fabric1201 = false
+            # Connector. On by default; needs Sinytra Connector and Forgified Fabric API in mods/. Experimental (read by the loader at startup).
+            versions.fabric1201 = true
             # Fabric mods of Minecraft 1.19.2, 1.19.1 and 1.19 (mods/fabric-1.19.2/), the same way. First tables only, not tried in a game yet (read by
             # the loader at startup).
             versions.fabric1192 = false

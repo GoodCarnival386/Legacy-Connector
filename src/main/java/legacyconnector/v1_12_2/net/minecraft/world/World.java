@@ -2590,6 +2590,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         Level live = mcc$liveLevel();
         if (live == null) return null;
         var e = live.getEntity(id);
+        // a server of the old game found the parts of an entity by their numbers as well
+        if (e == null && id < 0 && live instanceof net.minecraft.server.level.ServerLevel server) e = server.getEntityOrPart(id);
         return e == null ? null : EntityBridge1122.wrap(e);
     }
 

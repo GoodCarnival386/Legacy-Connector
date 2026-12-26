@@ -9,6 +9,7 @@ import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
+import org.kylebeep.legacyconnector.v1_20_1.client.ScreenCloses1201;
 
 /**
  * Adds the listeners of 1.13.2 to 1.20.1 mods to a bus. A listener of Forge's background event ({@code GuiScreenEvent.BackgroundDrawnEvent},
@@ -16,6 +17,7 @@ import net.neoforged.bus.api.SubscribeEvent;
  * an event of the class it knows. Nothing here loads a client class unless such a listener comes.
  */
 public final class ScreenBackgrounds1201 {
+    private static final String OPENING = "net.neoforged.neoforge.client.event.ScreenEvent$Opening";
     private static final String EVENT = "net.neoforged.neoforge.client.event.ScreenEvent$BackgroundRendered";
     /** What was added beside a registered object, for its {@code unregister} (identity). */
     private static final Map<Object, List<Object>> ADDED = new IdentityHashMap<>();
@@ -38,6 +40,15 @@ public final class ScreenBackgrounds1201 {
         if (ModBusOrder1201.add(bus, priority, receiveCanceled, type, listener)) return;
         bus.addListener(priority, receiveCanceled, (Class) type, (Consumer) listener);
         also(priority, type, listener, owner);
+        if (closes(type, (owner == null ? listener : owner) instanceof Class<?> c ? c : (owner == null ? listener : owner).getClass()))
+            ScreenCloses1201.add(priority, receiveCanceled, (Consumer) listener, owner == null ? listener : owner);
+    }
+
+    /** An old mod's listener of the screen opening event, which was told of closing screens too. */
+    private static boolean closes(Class<?> type, Class<?> mod) {
+        var dist = net.neoforged.fml.loading.FMLEnvironment.dist;
+        return type.getName().equals(OPENING) && (dist == null || dist.isClient())
+                && ScreenCloses1201.told(org.kylebeep.legacyconnector.util.LegacyCallers.sourceVersion(mod));
     }
 
     /** After {@code bus.register(target)}, which reads the handlers itself. */
@@ -47,8 +58,21 @@ public final class ScreenBackgrounds1201 {
             var sub = m.getAnnotation(SubscribeEvent.class);
             if (sub == null || m.getParameterCount() != 1 || java.lang.reflect.Modifier.isStatic(m.getModifiers()) != isClass) continue;
             if (Event.class.isAssignableFrom(m.getParameterTypes()[0])) EventCensus1201.subscribed(bus, m.getParameterTypes()[0].asSubclass(Event.class), target);
-            if (!m.getParameterTypes()[0].getName().equals(EVENT)) continue;
+            boolean closes = closes(m.getParameterTypes()[0], isClass ? (Class<?>) target : target.getClass());
+            if (!closes && !m.getParameterTypes()[0].getName().equals(EVENT)) continue;
             m.setAccessible(true);
+            if (closes) {
+                ScreenCloses1201.add(sub.priority(), sub.receiveCanceled(), event -> {
+                    try {
+                        m.invoke(isClass ? null : target, event);
+                    } catch (java.lang.reflect.InvocationTargetException e) {
+                        throw e.getCause() instanceof RuntimeException r ? r : new RuntimeException(e.getCause());
+                    } catch (IllegalAccessException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }, target);
+                continue;
+            }
             also(sub.priority(), m.getParameterTypes()[0], event -> {
                 try {
                     m.invoke(isClass ? null : target, event);
@@ -62,6 +86,8 @@ public final class ScreenBackgrounds1201 {
     }
 
     public static void unregistered(Object target) {
+        var dist = net.neoforged.fml.loading.FMLEnvironment.dist;
+        if (dist != null && dist.isClient()) ScreenCloses1201.remove(target);
         List<Object> added;
         synchronized (ADDED) {
             added = ADDED.remove(target);

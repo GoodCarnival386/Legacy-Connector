@@ -172,12 +172,6 @@ A generator that holds its mod's lock and waits for another mod's, whose holder 
 lock (`LegacyModLocks`). When a world stops at some percentage all the same, `latest.log` says where after a minute (`LegacyConnector/GenerationStall`, `core/worldgen/GenerationStallLog`):
 the stacks of the server thread and of every generating thread, with the locks they wait for and who holds them. An error a chunk step throws, which the game loses, ends in a crash report.
 
-A generator that asks the real level for a chunk nobody has loaded waits for ever when that chunk waits for the generator's own: the server makes the first chunks of a world and stands
-still (NovaCraft, #770). A wait of a generating thread for a chunk of the real level therefore ends after 20 seconds (2 seconds once one was in vain) with an error that names the chunk
-(`core/worldgen/GenerationChunkWait`, `mixin/ServerChunkCacheReadyOffThreadMixin`; logger `LegacyConnector/GenerationWait`): the feature that asked is left out and the world goes on.
-It holds for the generators of every hosted version, Beta included (`core/ServerWork` marks the thread), and never for the server thread or a modern mod's own generator. A line of that
-logger is a defect to report: the read should have gone through the generation region.
-
 The server thread never waits on generation: legacy chunk reads there (`getChunkFromChunkCoords`, `provideChunk`, `blockExists`,
 `activeChunkSet`, biome lookups) answer from loaded chunks or the empty chunk, never from a chunk a worker is still generating, and a chunk nobody has loaded reads
 as not loaded without waiting. Only one explicit action loads and waits, as 1.7.10 did (`World.mcc$mayLoadChunks`: a player's packet,

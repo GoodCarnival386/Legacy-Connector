@@ -19,7 +19,7 @@ public final class StoredEnchantments1122 {
     private static final String ENCH = "ench";
     private StoredEnchantments1122() {}
 
-    static ResourceLocation modernId(Enchantment enchantment) {
+    private static ResourceLocation modernId(Enchantment enchantment) {
         if (enchantment == null || enchantment.getRegistryName() == null) return null;
         var name = enchantment.getRegistryName();
         if ("minecraft".equals(name.getNamespace()) && "sweeping".equals(name.getPath()))
@@ -27,7 +27,7 @@ public final class StoredEnchantments1122 {
         return Enchantments1122.modernId(name);
     }
 
-    static Enchantment legacy(ResourceLocation id) {
+    private static Enchantment legacy(ResourceLocation id) {
         if (id == null) return null;
         // Namespaces may be normalized during migration, so resolve by the same mapping used on the forward path.
         Enchantment.getEnchantmentByID(0);

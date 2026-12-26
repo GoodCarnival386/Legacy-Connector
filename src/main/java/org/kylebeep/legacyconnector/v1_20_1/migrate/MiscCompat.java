@@ -273,6 +273,22 @@ public final class MiscCompat {
         return props.attributes(net.minecraft.world.item.DiggerItem.createAttributes(tier, damage, speed));
     }
 
+    /**
+     * The builder behind {@code super(row, column, type, title, icon, items)} of a creative tab class of its own (1.20.1): 1.21.1 builds a tab from a builder only,
+     * and its {@code type} is the builder's for subclasses.
+     */
+    public static net.minecraft.world.item.CreativeModeTab.Builder tabBuilder(net.minecraft.world.item.CreativeModeTab.Row row, int column,
+            net.minecraft.world.item.CreativeModeTab.Type type, net.minecraft.network.chat.Component title,
+            java.util.function.Supplier<net.minecraft.world.item.ItemStack> icon, net.minecraft.world.item.CreativeModeTab.DisplayItemsGenerator items) {
+        class Typed extends net.minecraft.world.item.CreativeModeTab.Builder {
+            Typed() {
+                super(row, column);
+                type(type);
+            }
+        }
+        return new Typed().title(title).icon(icon).displayItems(items);
+    }
+
     private static com.google.gson.Gson lootModifierGson;
 
     /** {@code LootModifierManager.GSON_INSTANCE} (Forge 1.20.1): the Gson that reads loot pool entries, functions and conditions; codec adapters now. */
@@ -655,6 +671,7 @@ public final class MiscCompat {
      * component ingredients ({@link #legacyNbtIngredient}), also inside an array.
      */
     public static Ingredient parseIngredient(JsonElement json, com.mojang.serialization.Codec<Ingredient> codec) {
+        json = oneArray(json);
         Ingredient nbt = legacyNbtIngredient(json);
         if (nbt != null) return nbt;
         if (json != null && json.isJsonArray()) {
@@ -667,6 +684,23 @@ public final class MiscCompat {
             }
         }
         return codec.parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), singleItemsAsList(json)).getOrThrow(com.google.gson.JsonParseException::new);
+    }
+
+    /**
+     * Forge read every element of an ingredient array as an ingredient again, so an array may hold arrays (Tinkers' Construct: a tag, a tag and a list of two
+     * items); 1.21.1's codec takes objects only. The parts are alternatives at every depth: one array of them all means the same.
+     */
+    static JsonElement oneArray(JsonElement json) {
+        if (json == null || !json.isJsonArray()) return json;
+        boolean nested = false;
+        for (JsonElement e : json.getAsJsonArray()) nested |= e.isJsonArray();
+        if (!nested) return json;
+        var out = new com.google.gson.JsonArray();
+        for (JsonElement e : json.getAsJsonArray()) {
+            if (e.isJsonArray()) out.addAll(oneArray(e).getAsJsonArray());
+            else out.add(e);
+        }
+        return out;
     }
 
     /** True for strict, false for partial NBT matching, null when the JSON is no Forge NBT ingredient. */

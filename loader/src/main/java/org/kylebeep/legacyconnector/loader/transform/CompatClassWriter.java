@@ -108,10 +108,8 @@ public class CompatClassWriter extends ClassWriter {
         visit(Opcodes.V1_8, 0, "legacyconnector/Placeholder", null, "java/lang/Object", null);
     }
 
-    /** Coremods add their methods here too before the class itself is read into the writer (EnderCore's elytra method of the player). */
     public CompatClassWriter(ClassReader reader, int flags) {
         super(reader, flags);
-        visit(Opcodes.V1_8, 0, "legacyconnector/Placeholder", null, "java/lang/Object", null);
     }
 
     @Override

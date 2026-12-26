@@ -38,14 +38,14 @@ v1_7_10.net.minecraft.world.World	REGION_VIEW	keyed	each thread keeps its last r
 v1_7_10.net.minecraft.world.World	GENERATION	ok	ThreadLocal scratch set and cleared around one generation call
 v1_12_2.bridge.WorldBridge1122	*	keyed	IDS: dimension key to id (stable per key); views released through LevelReleases
 vb1_7_3.net.minecraft.world.World	CLIENT_MIRROR	ok	function installed by the client; no level held
-vb1_7_3.client.DimensionClientB173	*	left	compared by identity with the current level and reset on a change; keeps the old ClientLevel until the next client tick (memory only)
-vb1_7_3.client.PlayerInventoryClientB173	previousPlayer	left	identity compare, released with the old player's view on change; keeps the old player until the next tick (memory only)
-vb1_7_3.client.PlayerPresentationClientB173	*	left	identity compare with the current connection and level; memory only
-vb1_7_3.client.ModTicksClientB173	*	left	identity compare with the current level; memory only
+vb1_7_3.client.DimensionClientB173	*	fixed	client portal presentation state is scoped to the current player and level and cleared on logout
+vb1_7_3.client.PlayerInventoryClientB173	previousPlayer	fixed	client inventory lifetime releases the old player view on player, level and connection changes and on logout
+vb1_7_3.client.PlayerPresentationClientB173	*	fixed	client presentation mirrors and pending frames are scoped to a connection and level and released on change or logout
+vb1_7_3.client.ModTicksClientB173	*	fixed	client frame and remote session views are scoped to the current level and connection; cleared on logout without resetting the network session sequence
 vb1_7_3.WorldStorageB173	client	ok	client-installed function, evaluated per call
 v1_12_2.entity.LiveStacks1122	SERVER	keyed	entries flushed and forgotten after every legacy call and tick (flushAll)
 v1_12_2.net.minecraft.client.renderer.entity.RenderHorse	*	ok	texture names
-v1_12_2.net.minecraftforge.fml.client.config.GuiUtils	cachedTooltipStack	left	one client stack until the next tooltip; memory only
+v1_12_2.net.minecraftforge.fml.client.config.GuiUtils	cachedTooltipStack	fixed	client tooltip stack cleared after each paired tooltip and on client logout even if a mod does not close its tooltip
 v1_12_2.net.minecraftforge.fml.common.registry.GameRegistry	*	ok	world generators registered by mods at load
 v1_7_10.cpw.mods.fml.common.registry.GameRegistry	*	ok	world generators registered by mods at load
 v1_12_2.net.minecraft.world.biome.Biome	MCC_IDS	ok	ids of the mods' shim biomes
@@ -134,9 +134,9 @@ v1_12_2.dimension.DimensionTime1122	LEGACY	ok	dimension key to a flag
 v1_7_10.dimension.DimensionTime1710	LEGACY	ok	dimension key to a flag
 compat.twilightforest.TwilightForestNative1122	DIMENSION	ok	a resource key constant
 core.LevelViews	RESOLVERS	ok	resolver functions registered at load
-v1_12_2.bridge.DimensionPhysics1122	cachedLevel	left	identity compare with the level asked next (per tick); keeps one old level until then (memory only)
-v1_12_2.client.CoremodSitesRender1122	announcedEntity	left	identity compare with the next drawn entity; one reference (memory only)
-v1_7_10.bridge.CoremodSitesClient	providerLevel	left	identity compare with the current client level, reset on change (memory only)
+v1_12_2.bridge.DimensionPhysics1122	cachedLevel	keyed	one last level and tick; LevelReleases invokes forget on unload when perf.releaseUnloadedLevels is enabled (default)
+v1_12_2.client.CoremodSitesRender1122	announcedEntity	ok	RenderManager uses this only as a synchronous recursion guard and restores the previous value in finally, including nested draws
+v1_7_10.bridge.CoremodSitesClient	providerLevel	fixed	client light-pass cache; WorldStateReset clears the level, the wrapped provider and the tick on logout
 v1_7_10.client.HeldItemHolder	current	ok	set and restored around one draw
 v1_7_10.entity.SelfTestClock	*	ok	self test only
 client.renderoracle.OracleScenarios	*	ok	render oracle test tool only
@@ -308,10 +308,21 @@ v1_7_10.codechicken.lib.world.WorldExtensionManager	WORLDS	keyed	per World, remo
 v1_12_2.bridge.TwinOres1122	REMOVED	fixed	2026-12-25: the last mined variants held their level until 256 more were mined; cleared when the server stops
 v1_7_10.bridge.TwinOreItems1710	BROKEN	fixed	2026-12-25: the last mined variants held their level until 256 more were mined; cleared when the server stops
 v1_12_2.net.minecraft.world.World	GENERATOR_BIOMES	ok	the level is held weakly; legacy biomes by cell
-v1_12_2.bridge.MapGenStructures1122	BY_GENERATOR	left	structure generators of mods, made while they load; a generator remembers its last legacy world, which holds its level weakly
-v1_7_10.bridge.MapGenStructures1710	BY_GENERATOR	left	structure generators of mods, made while they load; a generator remembers its last legacy world
+v1_12_2.bridge.MapGenStructures1122	TRACKED	fixed	loading-time registrations survive for stable structure keys; WorldStateReset drops each registered generator's world, saved structure data and starts at server stop
+v1_12_2.bridge.MapGenStructures1122	BY_GENERATOR	fixed	same loading-time generators as TRACKED; keys and source objects survive, their shim-owned world and structure state is dropped at server stop
+v1_7_10.bridge.MapGenStructures1710	TRACKED	fixed	loading-time registrations survive for stable structure keys; WorldStateReset drops each registered generator's world, structure data and starts at server stop
+v1_7_10.bridge.MapGenStructures1710	BY_GENERATOR	fixed	same loading-time generators as TRACKED; keys and source objects survive, their shim-owned world and structure state is dropped at server stop
 core.client.DescriptionRemesh	WAITING	keyed	emptied by the next client ticks: a tile whose level is not the client's level any more is dropped
-core.worldgen.LegacyBiomeColors	known	left	the biome registries of the last server and client world, replaced by the next one's
+core.worldgen.LegacyBiomeColors	known	fixed	biome identity index owns dynamic registry references; WorldStateReset drops both registries and the identity map at server stop and client logout without dropping listeners
+v1_12_2.net.minecraft.entity.ai.attributes.IAttribute	HOLDERS	ok	process-wide legacy-name cache of fixed attributes from BuiltInRegistries.ATTRIBUTE only; no level or datapack registry
+core.EmptyHandClicks	LISTENERS	ok	process-wide bootstrap listeners; the 1.7.10 bridge registers a non-capturing callback and only accesses the player passed in for that call
+fabric.v1_16_5.LegacyOverworldBiomes	EDGES_OF	ok	Fabric biome registration rules for the mod set; stores ResourceKeys and weights, never actual biomes or registries
+fabric.v1_16_5.LegacyOverworldBiomes	HILLS_OF	ok	Fabric biome registration rules for the mod set; stores ResourceKeys and weights, never actual biomes or registries
+fabric.v1_16_5.LegacyOverworldBiomes	RIVER_OF	ok	Fabric biome registration rules for the mod set; stores ResourceKeys only, never actual biomes or registries
+fabric.v1_16_5.LegacyOverworldBiomes	SHORES_OF	ok	Fabric biome registration rules for the mod set; stores ResourceKeys and weights, never actual biomes or registries
+fabric.v1_16_5.LegacyOverworldBiomes	VARIANTS_OF	ok	Fabric biome registration rules for the mod set; Variant records store ResourceKeys, chances and flags, not actual biomes or registries
+v1_20_1.migrate.Round17Compat	beaconView	ok	process-wide view of the legacy effect array published as vanilla BEACON_EFFECTS; holders come from BuiltInRegistries.MOB_EFFECT, never a world registry; replaced when the array is replaced
+v1_16_5.client.Sky1165	ONLY_IN	keyed	weak handler keys and weak level values; a sky handler is checked against its registered live level without keeping that level alive
 v1_17_1.world.structure.StructureFeatures1171	VIEWS	ok	one view per structure type of the built-in registry; the server is asked for at each call
 core.EntityLegacyData	keepers	ok	callbacks registered once
 vb1_7_3.SpawnSchedulerB173	OBSERVERS	ok	callbacks of the self tests, which remove themselves
@@ -409,3 +420,4 @@ v1_7_10.bridge.GeneratedEntities1710	WAITING	keyed	cleared when the server has s
 vb1_7_3.PlayerPresentationNetworkB173	COMMITTED	keyed	cleared when the server has stopped
 core.worldgen.GeneratorBiomeCache	last	keyed	its level is held weakly
 v1_7_10.bridge.RecipeBridge	REPLACEMENTS	fixed	kept the recipe manager of the closed server until the next one asked; cleared on stop
+core.PassengerTicks	HOOKS	ok	the platforms' callbacks, registered once at setup; they hold no entity or level

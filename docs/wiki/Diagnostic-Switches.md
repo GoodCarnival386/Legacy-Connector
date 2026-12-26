@@ -173,7 +173,7 @@ How they behave:
 | `legacyconnector.fabric1165` | string | `unset` | loader | true or false: translation of Fabric 1.16.5 mods for Sinytra Connector on or off (on unless said otherwise), wins over the config key. |
 | `legacyconnector.fabric1182` | string | `unset` | loader | true or false: translation of Fabric 1.18.2 mods for Sinytra Connector on or off, wins over the config key. |
 | `legacyconnector.fabric1192` | string | `unset` | loader | true or false: translation of Fabric 1.19.2 mods for Sinytra Connector on or off, wins over the config key. |
-| `legacyconnector.fabric1201` | string | `unset` | loader | true or false: translation of Fabric 1.20.1 mods for Sinytra Connector on or off, wins over the config key. |
+| `legacyconnector.fabric1201` | string | `unset` | loader | true or false: translation of Fabric 1.20.1 mods for Sinytra Connector on or off (on unless said otherwise), wins over the config key. |
 | `legacyconnector.forge1201` | string | `unset` | loader | true or false: 1.20.1 hosting on or off, wins over the config key. |
 | `legacyconnector.forge1201.softlink` | string | `true` | loader | false: references to missing 1.21.1 symbols fail at link time instead of becoming stand-ins (wins over the config key). |
 | `legacyconnector.inPlaceGuard` | toggle | `true` | runtime | false turns off the guard that keeps legacy in-place generators (huts, towers, dungeons) out of modern structures. |

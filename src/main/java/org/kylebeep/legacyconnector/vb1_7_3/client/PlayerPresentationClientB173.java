@@ -19,6 +19,24 @@ public final class PlayerPresentationClientB173 {
     private static int ownerHello;
     private static int tick;
     private static boolean installed;
+
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            if (owner != null) PlayerViewB173.release(owner.player());
+            clearLifetime(null, null, null);
+        });
+    }
+
+    private static void clearLifetime(Object nextConnection, Object nextLevel, Player nextPlayer) {
+        PENDING.clear();
+        PlayerPresentationStateB173.releaseMirrors(SEEN, seen -> PlayerViewB173.release(seen.player()));
+        connection = nextConnection;
+        level = nextLevel;
+        tick = 0;
+        owner = null;
+        ownerHello = 0;
+        ownerPlayer = nextPlayer;
+    }
     private PlayerPresentationClientB173(){}
     public static synchronized void install(){
         if(installed)return;installed=true;
@@ -61,7 +79,7 @@ public final class PlayerPresentationClientB173 {
     private static void lifetime(){
         var mc=Minecraft.getInstance();var current=mc.getConnection();
         if(owner!=null&&(owner.player()!=mc.player||connection!=current))PlayerViewB173.release(owner.player());
-        if(connection!=current||level!=mc.level){PENDING.clear();PlayerPresentationStateB173.releaseMirrors(SEEN,seen->PlayerViewB173.release(seen.player()));connection=current;level=mc.level;tick=0;owner=null;ownerHello=0;ownerPlayer=mc.player;}
+        if(connection!=current||level!=mc.level)clearLifetime(current,mc.level,mc.player);
         if(ownerPlayer!=mc.player){ownerPlayer=mc.player;owner=null;ownerHello=0;}
     }
     private static void applyOwner(CompoundTag tag,PlayerPresentationStateB173.Identity identity){

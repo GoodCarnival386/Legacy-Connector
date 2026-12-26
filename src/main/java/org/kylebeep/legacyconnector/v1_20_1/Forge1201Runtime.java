@@ -39,6 +39,19 @@ public final class Forge1201Runtime {
     private Forge1201Runtime() {
     }
 
+    private static void keepCommands() {
+        var kept = new org.kylebeep.legacyconnector.core.KeptCommands<net.minecraft.commands.CommandSourceStack>();
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.server.ServerStartingEvent e) ->
+                kept.starting(e.getServer().getCommands().getDispatcher()));
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.RegisterCommandsEvent e) -> {
+            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server == null) return;
+            int moved = kept.rebuilt(server.getCommands().getDispatcher(), e.getDispatcher());
+            if (moved > 0) LOG.info("{} command(s) added since the server started stay after the reload", moved);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> kept.stopped());
+    }
+
     /** True once the Forge 1.20.1 facades are installed (a translated 1.20.1 mod of either loader is present): the layer's own hooks of 1.20.1 events ask it. */
     public static boolean active() {
         return active;
@@ -186,6 +199,8 @@ public final class Forge1201Runtime {
         // enchantments legacy code looked up while mods loaded: the ids this world lacks are reported as losses
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) ->
                 org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.reportUnresolved());
+        // 1.15.2 and older: the commands mods added when the server started stay after a /reload (KeptCommands)
+        if (modIds.stream().anyMatch(id -> org.kylebeep.legacyconnector.core.LegacyKnockback.byChance(sourceVersion(id)))) keepCommands();
         // a Forge 36 tool whose harvest level depends on the stack: its own getHarvestLevel decides
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_16_5.migrate.Harvest1165::onHarvestCheck);
         // Forge 1.19.2/1.20.1 code that rewrote every item's enchantment level answers (IForgeItem defaults): NeoForge's level event runs it

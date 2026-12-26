@@ -819,6 +819,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
 
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction callback) {
+        if (org.kylebeep.legacyconnector.core.host.PartRiding.place(this, passenger)) return;
         // always by the old rule: three quarters up the mount, where the modern seat is on its top
         if (living() != null) legacy.updatePassenger(EntityBridge1122.wrap(passenger));
         else super.positionRider(passenger, callback);

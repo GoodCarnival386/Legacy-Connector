@@ -7,6 +7,7 @@ mods: 1.7.10 TConstruct-1.7.10-1.8.8
 mods: 1.7.10 Mantle-1.7.10-0.3.2b
 mods: 1.7.10 EnderStorage-1.7.10-1.4.7.37
 mods: 1.7.10 CodeChickenCore-1.7.10-1.0.7.48
+mods: 1.7.10 ForgeMultipart-1.7.10-1.2.0.345
 world: minecraft:flat
 failures: all
 cmd /gamerule doMobSpawning false

@@ -722,6 +722,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction callback) {
+        if (org.kylebeep.legacyconnector.core.host.PartRiding.place(this, passenger)) return;
         // always by the old rule: three quarters up the mount, where the modern seat is on its top; the old field knows the first rider only
         if (living() != null && passenger == getFirstPassenger()) legacy.updateRiderPosition();
         else super.positionRider(passenger, callback);

@@ -49,6 +49,12 @@ An entity's display name is the mod's translation of its legacy key (`entity.<na
 readable (`NameMappings.readableName`, both versions): a lower-case prefix glued in front of a CamelCase name and a leading `Entity` are dropped,
 CamelCase and `_`/`-` are split, each word is capitalised (`projectilechevsky_ProxyThorn` -> Proxy Thorn, `EntityFireBat` -> Fire Bat).
 
+## Names without the mod's id
+
+A 1.12.2 mod that registers `new ResourceLocation("EntityB_Bullet")` names its entity `minecraft:entityb_bullet`. A name 1.12.2 itself did not have is the mod's: the
+entity becomes `<mod id>:entityb_bullet`, and the old name stays an alias for spawners, `/summon` and original worlds (`GameNamed1122`; potions the same way). A name
+1.12.2 did have (`minecraft:zombie`) stays the game's mob. When two mods use the same name, both entities exist and the name leads to the later one; the log says so.
+
 ## Hooks only a mod's own override answers
 
 The game asks some questions whose old name no longer exists. A host asks the legacy method instead, but only when the mod's class (or a library class under it)

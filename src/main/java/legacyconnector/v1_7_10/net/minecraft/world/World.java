@@ -3005,6 +3005,8 @@ public class World implements IBlockAccess {
         Level level = mcc$liveLevel();
         if (level == null) return null;
         var e = level.getEntity(id);
+        // a server of the old game found the parts of an entity by their numbers as well
+        if (e == null && id < 0 && level instanceof net.minecraft.server.level.ServerLevel server) e = server.getEntityOrPart(id);
         return e == null ? null : EntityBridge.wrap(e);
     }
 

@@ -1781,11 +1781,16 @@ public final class DataConverter1201 {
             }
         }
         for (String k : new String[] {"ingredient", "ingredients", "template", "base", "addition"}) {
-            if (o.has(k)) o.add(k, ingredient(o.get(k), c));
+            if (!o.has(k)) continue;
+            JsonElement read = ingredient(o.get(k), c);
+            // "ingredients" is the list of a shapeless recipe: each of its elements is one ingredient
+            if (k.equals("ingredients") && read.isJsonArray()) read.getAsJsonArray().asList().replaceAll(DataConverter1201::oneArray);
+            else read = oneArray(read);
+            o.add(k, read);
         }
         if (o.has("key") && o.get("key").isJsonObject()) {
             JsonObject key = o.getAsJsonObject("key");
-            for (String k : new ArrayList<>(key.keySet())) key.add(k, ingredient(key.get(k), c));
+            for (String k : new ArrayList<>(key.keySet())) key.add(k, oneArray(ingredient(key.get(k), c)));
         }
     }
 
@@ -2004,6 +2009,20 @@ public final class DataConverter1201 {
         }
         parts.add(text.substring(start));
         return parts;
+    }
+
+    /** Forge read the elements of an ingredient array as ingredients again, arrays too; 1.21.1 takes objects only. All of them are alternatives: one array. */
+    static JsonElement oneArray(JsonElement e) {
+        if (!e.isJsonArray()) return e;
+        boolean nested = false;
+        for (JsonElement x : e.getAsJsonArray()) nested |= x.isJsonArray();
+        if (!nested) return e;
+        JsonArray out = new JsonArray();
+        for (JsonElement x : e.getAsJsonArray()) {
+            if (x.isJsonArray()) out.addAll(oneArray(x).getAsJsonArray());
+            else out.add(x);
+        }
+        return out;
     }
 
     static JsonElement ingredient(JsonElement e, Ctx c) {

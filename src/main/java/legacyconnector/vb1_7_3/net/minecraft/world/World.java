@@ -143,13 +143,9 @@ public class World implements BlockView {
         private final net.minecraft.server.level.WorldGenRegion previous;
         private final TerrainReader previousTerrain;
         private boolean closed;
-        /** A generator on this thread: a wait for the real level ends after a while (core {@code GenerationChunkWait}). */
-        private final boolean works;
         private GenerationScope(net.minecraft.world.level.LevelAccessor access,TerrainReader terrain) {
             previous=GENERATION.get();
             previousTerrain=TERRAIN.get();
-            works=access instanceof net.minecraft.server.level.WorldGenRegion;
-            if(works)org.kylebeep.legacyconnector.core.ServerWork.enter();
             if(access instanceof net.minecraft.server.level.WorldGenRegion region)GENERATION.set(region);
             else GENERATION.remove();
             if(access instanceof net.minecraft.server.level.WorldGenRegion&&terrain!=null)TERRAIN.set(terrain);
@@ -164,7 +160,6 @@ public class World implements BlockView {
             }finally{
                 if(previous==null)GENERATION.remove();else GENERATION.set(previous);
                 if(previousTerrain==null)TERRAIN.remove();else TERRAIN.set(previousTerrain);
-                if(works)org.kylebeep.legacyconnector.core.ServerWork.exit();
             }
         }
     }

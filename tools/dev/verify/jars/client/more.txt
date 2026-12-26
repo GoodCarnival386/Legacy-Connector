@@ -36,9 +36,7 @@ novacraft1710-pack-world
 recurrent1710-broken-buildings
 recurrent1710-buildings
 inventorypets1710-pets
-novacraft1710-world
 item-without-world-1710
-falling-below-zero-1710
 buildcraft1710-tank-fluid
 original-marks-forge1710
 original-marks-forge1122

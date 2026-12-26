@@ -154,61 +154,6 @@ public final class LegacyCoreModTransformers {
         return transformers.isEmpty();
     }
 
-    private ShimLoader shimClasses;
-
-    /**
-     * Minecraft's classes under their obfuscated names, as class files for the coremods while they are shown these classes (null: no more). They were files of the
-     * class path, and a library that follows the superclasses of the class it is shown reads them ({@code squeek.asmhelper}: BiomeTweaker failed on every one of
-     * Minecraft's classes that has a superclass of Minecraft's).
-     */
-    void obfuscatedClasses(CoremodHookScan.OldClasses classes) {
-        if (shimClasses != null) shimClasses.obfuscated = classes == null ? Map.of() : classes.classes();
-        if (gameUrls != null) gameUrls.game = classes == null ? null : classes.jar();
-        if (fmlRemapper == null) return;
-        try {
-            fmlRemapper.getField("mcc$srg").set(null, classes == null ? null : classes.srg());
-        } catch (ReflectiveOperationException e) {
-            LOG.debug("Legacy Connector: the coremod remapper has no SRG names: {}", e.toString());
-        }
-    }
-
-    private ApiLoader gameUrls;
-
-    /**
-     * The loader of the coremod API's classes, in LaunchWrapper's place of the JVM's own class loader. That one had the Minecraft jar on its class path, and
-     * coremods build a class loader of their own from its URLs to compare Minecraft's obfuscated types in their frames (Random Things): while Minecraft's
-     * classes are shown it names the old client jar too. It never loads from it itself.
-     */
-    private static final class ApiLoader extends URLClassLoader {
-        private volatile Path game;
-
-        ApiLoader(URL api, ClassLoader parent) {
-            super("legacyconnector-coremod-api", new URL[] {api}, parent);
-        }
-
-        @Override
-        public URL[] getURLs() {
-            URL[] own = super.getURLs();
-            Path jar = game;
-            if (jar == null) return own;
-            try {
-                URL[] all = java.util.Arrays.copyOf(own, own.length + 1);
-                all[own.length] = jar.toUri().toURL();
-                return all;
-            } catch (java.net.MalformedURLException e) {
-                return own;
-            }
-        }
-    }
-
-    /** The stand-in for FML's remapper: also asked for the names behind the obfuscated ones while the classes are shown. */
-    private Class<?> fmlRemapper;
-
-    /** The class names of the transformers, in their order. */
-    public List<String> names() {
-        return transformers.stream().map(Transformer::name).toList();
-    }
-
     /**
      * Launcher-provided libraries that legacy coremods may use. Scala 2.10 and 2.11 are not binary compatible;
      * only expose the family corresponding to this isolated loader's Forge API.
@@ -301,7 +246,7 @@ public final class LegacyCoreModTransformers {
             System.setProperty("java.awt.headless", "true");
             if (side != null) LoaderFlags.SIDE.set(side);
             ClassLoader parent = LegacyCoreModTransformers.class.getClassLoader();
-            ApiLoader apiLoader = new ApiLoader(apiJar.toUri().toURL(), parent);
+            URLClassLoader apiLoader = new URLClassLoader("legacyconnector-coremod-api", new URL[] {apiJar.toUri().toURL()}, parent);
             Path runtimeClasses = runtimeJar != null ? runtimeJar
                     : LoaderFlags.RUNTIME_CLASSES.get() != null ? Path.of(LoaderFlags.RUNTIME_CLASSES.get()) : null;
             ClassLoader fml = runtimeClasses == null ? apiLoader : new ShimLoader(runtimeClasses, apiLoader, api);
@@ -530,35 +475,6 @@ public final class LegacyCoreModTransformers {
                     owners.put(tr.name(), l.jar());
                 }
             }
-            // FML registered the class a plugin names in getAccessTransformerClass as one more class transformer, right behind its deobfuscation. Mostly it is a rules
-            // file for FML's AccessTransformer (nothing to do: the shim is public), but some coremods bring all their patches this way (Astral Sorcery).
-            int behindDeobf = 0;
-            while (behindDeobf < out.size() && !out.get(behindDeobf).afterDeobf()) behindDeobf++;
-            for (Plugin p : plugins) {
-                LegacyJar jar = p.jar();
-                Transformer late = timed(jar.coreModClass.trim(), jar, lcl, () -> {
-                    String name;
-                    try {
-                        name = (String) pluginType.getMethod("getAccessTransformerClass").invoke(p.instance());
-                    } catch (NoSuchMethodException olderForge) {
-                        return null;
-                    }
-                    if (name == null || name.isBlank()) return null;
-                    String transformerName = name.trim().replace('/', '.');
-                    try {
-                        Class<?> cls = Class.forName(transformerName, true, lcl);
-                        if (!transformerType.isAssignableFrom(cls) || cls.getMethod("transform", String.class, String.class, byte[].class).getDeclaringClass().getName()
-                                .startsWith(fmlPkg + ".common.asm.transformers.")) return null;
-                        return new Transformer(transformerName, cls.getDeclaredConstructor().newInstance(), true, jar.version.id(), jar.path, srgSources.get(jar), mcpSources.get(jar), false);
-                    } catch (Throwable e) {
-                        LOG.warn("Legacy Connector: access transformer class {} of {} could not be created and is skipped: {}", transformerName, jar.fileName(), rootChain(e));
-                        return null;
-                    }
-                });
-                if (late == null || out.stream().anyMatch(o -> o.name().equals(late.name()))) continue;
-                out.add(behindDeobf++, late);
-                owners.put(late.name(), jar.fileName());
-            }
             // Transformers a mod registers itself ({@code Launch.classLoader.registerTransformer(X.class.getName())} in a static initialiser, which FML 1.5
             // ran while loading the mod's classes: Immibis Core's trait injection). The initialiser itself touches the game (it cannot run here), so
             // its constant parts are replayed: the registered transformer classes, and the constant pairs it puts into static maps.
@@ -601,9 +517,6 @@ public final class LegacyCoreModTransformers {
             LegacyCoreModTransformers result = new LegacyCoreModTransformers(out, exclusions, transform);
             result.mixinRequests = List.copyOf(requests);
             result.frames = frames;
-            result.gameUrls = apiLoader;
-            result.fmlRemapper = apiLoader.loadClass(remapperClass(api));
-            result.shimClasses = fml instanceof ShimLoader shim ? shim : null;
             if (api == LegacyVersion.V1_12_2) {
                 @SuppressWarnings("unchecked")
                 UnaryOperator<byte[]> definer = (UnaryOperator<byte[]>) lclClass.getField("mcc$definer").get(null);
@@ -619,16 +532,13 @@ public final class LegacyCoreModTransformers {
         }
     }
 
-    private static String remapperClass(LegacyVersion api) {
-        return (api == LegacyVersion.V1_12_2 ? "net.minecraftforge.fml" : "cpw.mods.fml") + ".common.asm.transformers.deobf.FMLDeobfuscatingRemapper";
-    }
-
     /** FML's remapper unmaps SRG class names to the obfuscated ones; the stand-in does so for the version's notch table (see {@code FMLDeobfuscatingRemapper.mcc$unmapper}). */
     private static void installUnmapper(ClassLoader apiLoader, LegacyVersion api, String mc, Set<String> handedOut) {
         try {
             var notch = org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(mc);
             if (notch.isEmpty()) return;
-            apiLoader.loadClass(remapperClass(api)).getField("mcc$unmapper").set(null, (UnaryOperator<String>) name -> {
+            String cls = (api == LegacyVersion.V1_12_2 ? "net.minecraftforge.fml" : "cpw.mods.fml") + ".common.asm.transformers.deobf.FMLDeobfuscatingRemapper";
+            apiLoader.loadClass(cls).getField("mcc$unmapper").set(null, (UnaryOperator<String>) name -> {
                 String obf = notch.notchClass(name);
                 if (obf != null) handedOut.add(obf);
                 return obf;
@@ -1162,18 +1072,8 @@ public final class LegacyCoreModTransformers {
      *         members of {@code mc}'s class; one told that it runs in a development environment finds none of its targets there and only adds members, and
      *         that change was kept instead of the one under its own names, issue 704)
      */
-    public void applyToVanilla(String name, String transformedName, byte[] bytes, boolean afterDeobf, String mc, boolean notchBytes, VanillaResult out) {
-        applyToVanilla(name, transformedName, bytes, afterDeobf, mc, notchBytes, java.util.Set.of(), out);
-    }
-
-    /**
-     * The same without the transformers named in {@code done}: the game showed a class once, and a transformer that patched it under one name finds nothing
-     * under the next. Fisk's Superheroes logged "Patching Class ... FAILED!" twice for each of the 46 classes it had just patched.
-     */
-    public synchronized void applyToVanilla(String name, String transformedName, byte[] bytes, boolean afterDeobf, String mc, boolean notchBytes, java.util.Set<String> done,
-            VanillaResult out) {
+    public synchronized void applyToVanilla(String name, String transformedName, byte[] bytes, boolean afterDeobf, String mc, boolean notchBytes, VanillaResult out) {
         for (Transformer t : transformers) {
-            if (done.contains(t.name)) continue;
             if (t.afterDeobf != afterDeobf || !t.mc.equals(mc) || notchBytes && (t.srgSource != null || t.mcpSource != null)) continue;
             if (t.from132 && (!notchBytes || view132() == null)) continue; // FML 1.3.2 had one name per class, the obfuscated one
             try {
@@ -1398,7 +1298,6 @@ public final class LegacyCoreModTransformers {
         }
 
         private final Map<String, byte[]> classFiles = new java.util.concurrent.ConcurrentHashMap<>();
-        private volatile Map<String, byte[]> obfuscated = Map.of();
 
         /**
          * A legacy Minecraft, FML or Forge class as a class file. Under LaunchWrapper these were files of the class path, and coremod libraries read them
@@ -1410,8 +1309,6 @@ public final class LegacyCoreModTransformers {
             String path = name.startsWith("/") ? name.substring(1) : name;
             if (path.endsWith(".class")) {
                 String internal = path.substring(0, path.length() - 6);
-                byte[] old = obfuscated.get(internal);
-                if (old != null) return bytesUrl(path, old);
                 if (hierarchy.relocatesRoot(internal) && !internal.startsWith("net/minecraft/launchwrapper/")) {
                     byte[] bytes = classFiles.computeIfAbsent(internal, k -> {
                         try {
@@ -1867,7 +1764,6 @@ public final class LegacyCoreModTransformers {
         bytes = LegacyAsmVisitorApi.upgrade(bytes);
         bytes = guavaCalls(bytes);
         bytes = coremodPassRedirects(bytes);
-        bytes = CompatType.apply(bytes);
         bytes = AsmNodeCompat.apply(bytes);
         bytes = AsmVisitorCompat.apply(bytes);
         Map<String, String> renames = new HashMap<>();

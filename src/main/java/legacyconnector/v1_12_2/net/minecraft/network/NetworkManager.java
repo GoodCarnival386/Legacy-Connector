@@ -135,6 +135,7 @@ public class NetworkManager {
     }
 
     public io.netty.channel.Channel channel() {
+        org.kylebeep.legacyconnector.core.network.FmlPipeline.ensure(connection.channel()); // a mod asks for it to add its own handler
         return connection.channel();
     }
 

@@ -60,6 +60,7 @@ public class WorldClient extends World {
         var modern = entity.mcc$entity();
         var old = level.getEntity(id);
         if (old != null && old != modern) level.removeEntity(id, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        entity.setEntityId(id); // the mod's override, as the old game called it
         modern.setId(id);
         level.addEntity(modern);
     }
