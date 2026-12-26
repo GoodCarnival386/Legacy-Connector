@@ -1257,9 +1257,11 @@ levels and anything caching a result computed from them are world-dependent. Do 
 **Scanner.** `python tools/dev/static_state_audit.py [--summary]` reads the sources (no build needed, 6 s) and writes
 `tools/dev/agent-tasks/static-state-audit.tsv` (class, field, type, category, lifecycle, cleared-where) for every static whose type or name suggests
 per-world state (level, server, registry/holder, block entity, entity, player, storage, scoreboard, recipe, scheduler, item stack, dimension map,
-cache). `lifecycle` is `weak` (weak keys/values), `cleared` (some code clears or reassigns it: check it is a lifecycle point), `none` (never cleared) or
+cache). `lifecycle` is `weak` (weak keys/values), `cleared` (some code clears or reassigns it: check it is a lifecycle point), `consumed` (a collection
+whose entries hold a world, level, entity or block entity and which only loses single entries: what never comes for its entry stays), `none` (never cleared) or
 `reviewed-<verdict>` from `tools/dev/agent-tasks/static-state-reviewed.tsv` (hand verdicts: ok, keyed, fixed, left, with the reason). After adding a
-static of these kinds, rerun it: a new `none` row is a decision to take (make it world-independent, key it, or add a reset) and a line in the reviewed file.
+static of these kinds, rerun it: a new `none` or `consumed` row is a decision to take (make it world-independent, key it, or add a reset) and a line in the reviewed file.
+The type of a field includes what the records and nested classes of the same file it names hold (`Map<UUID, Pending>` with `record Pending(World world, ...)`).
 Limits: it sees `static` fields only (not the instance fields of singletons held in a static), matches clears by name, and cannot tell a clear at
 the right moment from one in a method nobody calls on a stop.
 
