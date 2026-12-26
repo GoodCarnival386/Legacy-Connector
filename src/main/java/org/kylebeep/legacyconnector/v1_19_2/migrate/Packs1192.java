@@ -165,7 +165,7 @@ public final class Packs1192 {
             net.minecraft.server.packs.repository.PackCompatibility compatibility, Pack.Position position, boolean fixedPosition, PackSource source,
             boolean hidden) {
         return new Pack(
-                new net.minecraft.server.packs.PackLocationInfo(id, title, source, java.util.Optional.empty()),
+                new net.minecraft.server.packs.PackLocationInfo(org.kylebeep.legacyconnector.v1_20_1.migrate.DataContainment1201.ownPack(id), title, source, java.util.Optional.empty()),
                 new Pack.ResourcesSupplier() {
                     @Override
                     public PackResources openPrimary(net.minecraft.server.packs.PackLocationInfo location) {

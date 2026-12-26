@@ -160,4 +160,25 @@ class InheritedOverride1201Test implements Opcodes {
             for (MethodNode m : added.methods) override |= m.name.equals("getMobsAt") && m.desc.equals(newDesc);
         assertTrue(override, "an override of getMobsAt" + newDesc + " in " + st.addedClasses + " " + st.repair.notes);
     }
+
+    @Test
+    void headHookOfAnOldOverrideWithANarrowerParameterCastsAsItsBridgeDid() {
+        // 1.20.1 MobRenderer.render(Mob, ..) drew the leash; 1.21.1's MobRenderer inherits LivingEntityRenderer.render(LivingEntity, ..)
+        String living = "net/minecraft/client/renderer/entity/LivingEntityRenderer";
+        String rest = "FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I";
+        ClassNode n = mixin("m/MobMixin", "net/minecraft/client/renderer/entity/MobRenderer");
+        inject(handler(n, "(Lnet/minecraft/world/entity/Mob;" + rest + CI + ")V"), "render(Lnet/minecraft/world/entity/Mob;" + rest + ")V", "HEAD", null);
+        Mixin1201.Stats st = run(n);
+        assertTrue(st.dropped.isEmpty(), st.dropped + " " + st.repair.notes);
+        String now = "(Lnet/minecraft/world/entity/LivingEntity;" + rest;
+        assertEquals(1, st.addedNodes.size(), st.repair.notes.toString());
+        ClassNode added = st.addedNodes.get(0);
+        assertEquals(living, added.superName);
+        assertEquals("render" + now + ")V", added.methods.get(0).name + added.methods.get(0).desc);
+        MethodNode wrapper = n.methods.stream().filter(m -> m.desc.equals(now + CI + ")V")).findFirst().orElseThrow();
+        boolean cast = false;
+        for (AbstractInsnNode in : wrapper.instructions)
+            cast |= in.getOpcode() == CHECKCAST && ((org.objectweb.asm.tree.TypeInsnNode) in).desc.equals("net/minecraft/world/entity/Mob");
+        assertTrue(cast, "the handler gets its Mob");
+    }
 }
