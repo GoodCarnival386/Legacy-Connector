@@ -230,16 +230,18 @@ public final class EntityBridge1122 {
 
     /** The closest legacy base class of a modern entity without a vanilla legacy class. */
     private static Entity baseView(net.minecraft.world.entity.Entity modern) {
+        // the game's enemies are IMob whatever they extend (a phantom flies, a hoglin is an animal): mods find what to fight by that interface
+        boolean enemy = modern instanceof net.minecraft.world.entity.monster.Enemy;
         if (modern instanceof net.minecraft.world.entity.TamableAnimal a) return new TameableView(a);
-        if (modern instanceof net.minecraft.world.entity.animal.Animal a) return new AnimalView(a);
+        if (modern instanceof net.minecraft.world.entity.animal.Animal a) return enemy ? new HostileAnimalView(a) : new AnimalView(a);
         if (modern instanceof net.minecraft.world.entity.AgeableMob a) return new AgeableView(a);
-        if (modern instanceof net.minecraft.world.entity.monster.Enemy && modern instanceof net.minecraft.world.entity.PathfinderMob m) return new MonsterView(m);
+        if (enemy && modern instanceof net.minecraft.world.entity.PathfinderMob m) return new MonsterView(m);
         if (modern instanceof net.minecraft.world.entity.animal.WaterAnimal w) return new WaterMobView(w);
         if (modern instanceof net.minecraft.world.entity.animal.AbstractGolem g) return new GolemView(g);
         if (modern instanceof net.minecraft.world.entity.PathfinderMob m) return new CreatureView(m);
         if (modern instanceof net.minecraft.world.entity.ambient.AmbientCreature a) return new AmbientView(a);
-        if (modern instanceof net.minecraft.world.entity.FlyingMob f) return new FlyingView(f);
-        if (modern instanceof net.minecraft.world.entity.Mob m) return new LivingView(m);
+        if (modern instanceof net.minecraft.world.entity.FlyingMob f) return enemy ? new HostileFlyingView(f) : new FlyingView(f);
+        if (modern instanceof net.minecraft.world.entity.Mob m) return enemy ? new HostileLivingView(m) : new LivingView(m);
         if (modern instanceof LivingEntity l) return new LivingBaseView(l);
         if (modern instanceof net.minecraft.world.entity.projectile.AbstractArrow a) return new ArrowView(a);
         if (modern instanceof net.minecraft.world.entity.projectile.ThrowableProjectile t) return new ThrowableView(t);
@@ -434,7 +436,28 @@ public final class EntityBridge1122 {
         }
     }
 
-    public static final class LivingView extends legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving {
+    /** An enemy of no other kind (modern mods' slimes and bosses). */
+    public static final class HostileLivingView extends LivingView implements legacyconnector.v1_12_2.net.minecraft.entity.monster.IMob {
+        HostileLivingView(net.minecraft.world.entity.Mob modern) {
+            super(modern);
+        }
+    }
+
+    /** An animal that is an enemy too (the hoglin). */
+    public static final class HostileAnimalView extends AnimalView implements legacyconnector.v1_12_2.net.minecraft.entity.monster.IMob {
+        HostileAnimalView(net.minecraft.world.entity.animal.Animal modern) {
+            super(modern);
+        }
+    }
+
+    /** A flying enemy (the phantom). */
+    public static final class HostileFlyingView extends FlyingView implements legacyconnector.v1_12_2.net.minecraft.entity.monster.IMob {
+        HostileFlyingView(net.minecraft.world.entity.FlyingMob modern) {
+            super(modern);
+        }
+    }
+
+    public static class LivingView extends legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving {
         LivingView(net.minecraft.world.entity.Mob modern) {
             super(modern);
         }
@@ -457,7 +480,7 @@ public final class EntityBridge1122 {
         }
     }
 
-    public static final class AnimalView extends legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityAnimal {
+    public static class AnimalView extends legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityAnimal {
         AnimalView(net.minecraft.world.entity.animal.Animal modern) {
             super(modern);
         }
@@ -503,7 +526,7 @@ public final class EntityBridge1122 {
         }
     }
 
-    public static final class FlyingView extends legacyconnector.v1_12_2.net.minecraft.entity.EntityFlying {
+    public static class FlyingView extends legacyconnector.v1_12_2.net.minecraft.entity.EntityFlying {
         FlyingView(net.minecraft.world.entity.FlyingMob modern) {
             super(modern);
         }

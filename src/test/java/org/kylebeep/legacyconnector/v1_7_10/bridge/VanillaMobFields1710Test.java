@@ -1,7 +1,10 @@
 package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
 import legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon;
@@ -48,5 +51,28 @@ class VanillaMobFields1710Test {
         parts[2].setPos(3.0, 70.0, 5.0);
         assertEquals(70.0, legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posY(old.dragonPartBody));
         assertSame(old, old.dragonPartBody.entityDragonObj);
+    }
+
+    @Test
+    void mobs1710HadNoClassOfGetTheirKind() throws ReflectiveOperationException {
+        var enemy = legacyconnector.v1_7_10.net.minecraft.entity.monster.IMob.class;
+        var phantom = VanillaMobViews.create(made(EntityType.PHANTOM));
+        assertInstanceOf(legacyconnector.v1_7_10.net.minecraft.entity.EntityFlying.class, phantom);
+        assertInstanceOf(enemy, phantom);
+        var hoglin = VanillaMobViews.create(made(EntityType.HOGLIN));
+        assertInstanceOf(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityAnimal.class, hoglin);
+        assertInstanceOf(enemy, hoglin);
+        assertInstanceOf(enemy, VanillaMobViews.create(made(EntityType.SHULKER)));
+        var cod = VanillaMobViews.create(made(EntityType.COD));
+        assertInstanceOf(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityWaterMob.class, cod);
+        assertFalse(enemy.isInstance(cod));
+        assertInstanceOf(legacyconnector.v1_7_10.net.minecraft.entity.EntityAgeable.class, VanillaMobViews.create(made(EntityType.WANDERING_TRADER)));
+        var parrot = made(EntityType.PARROT);
+        parrot.setTame(true, false);
+        var tamed = assertInstanceOf(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityTameable.class, VanillaMobViews.create(parrot));
+        assertTrue(tamed.isTamed());
+        var goat = VanillaMobViews.create(made(EntityType.GOAT));
+        assertInstanceOf(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityAnimal.class, goat);
+        assertFalse(enemy.isInstance(goat));
     }
 }
