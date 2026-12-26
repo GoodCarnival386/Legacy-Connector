@@ -21,7 +21,7 @@ import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemHolder;
  * Forge 1.7.10's {@code ItemShears.onBlockStartBreak}: a block that is {@link IShearable} gives what it says when shears break it. The block was asked
  * while it still stood (leaves and grass read their kind from the world, which is air once the drops are made), and its ordinary drops came as well.
  */
-final class Shears1710 {
+public final class Shears1710 {
     private record Sheared(Level level, BlockPos pos, BlockState state, List<net.minecraft.world.item.ItemStack> drops) {}
 
     /** What the block being broken on this thread gives; the game makes its drops within the same break. */
