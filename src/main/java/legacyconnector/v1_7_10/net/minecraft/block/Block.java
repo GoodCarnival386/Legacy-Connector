@@ -455,6 +455,11 @@ public class Block {
         return this.blockHardness;
     }
 
+    /** What setResistance left (three times its argument). */
+    public final float mcc$resistance() {
+        return this.blockResistance;
+    }
+
     public float getExplosionResistance(Entity entity) {
         return this.blockResistance / 5.0F;
     }
@@ -1292,6 +1297,8 @@ public class Block {
 
     /** Forge: how the block is removed when a player breaks it (return false to keep it). */
     public boolean removedByPlayer(World world, EntityPlayer player, int x, int y, int z) {
+        // a swapped vanilla block's super call
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.awaitsSuper(this, "removedByPlayer")) return org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superAnswer(this, "removedByPlayer");
         return world.setBlockToAir(x, y, z);
     }
 

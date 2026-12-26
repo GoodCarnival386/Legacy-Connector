@@ -402,4 +402,28 @@ public final class HostForwards1122 {
             return Boolean.TRUE;
         }) != null;
     }
+
+    /** {@code doesEntityNotTriggerPressurePlate}: the entity sets off no pressure plate or tripwire. */
+    public static Boolean ignoresTriggers(Entity legacy) {
+        return declares(legacy, "doesEntityNotTriggerPressurePlate")
+                ? (Boolean) guarded(legacy, "doesEntityNotTriggerPressurePlate", legacy::doesEntityNotTriggerPressurePlate) : null;
+    }
+
+    /** {@code isInvisibleToPlayer}: whether the mob is drawn at all for the player who looks. */
+    public static Boolean invisibleTo(Entity legacy, net.minecraft.world.entity.player.Player viewer) {
+        if (!declares(legacy, "isInvisibleToPlayer", legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.class)) return null;
+        var player = viewer == null ? null : (legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer) EntityBridge1122.wrap(viewer);
+        return (Boolean) guarded(legacy, "isInvisibleToPlayer", () -> legacy.isInvisibleToPlayer(player));
+    }
+
+    /** {@code knockBack} for a hit by an entity: true when the mod's method ran in place of the push (bosses that stand their ground); its super call pushes as the game does. */
+    public static boolean knockBack(Entity legacy, net.minecraft.world.entity.Entity attacker, float strength, double x, double z) {
+        if (attacker == null || !(legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living)
+                || !declares(legacy, "knockBack", Entity.class, float.class, double.class, double.class)) return false;
+        var by = EntityBridge1122.wrap(attacker);
+        return by != null && guarded(legacy, "knockBack", () -> {
+            living.knockBack(by, strength, x, z);
+            return Boolean.TRUE;
+        }) != null;
+    }
 }

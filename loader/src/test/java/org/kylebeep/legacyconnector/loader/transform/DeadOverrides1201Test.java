@@ -24,6 +24,10 @@ class DeadOverrides1201Test implements Opcodes {
     private static final String BLOCK = "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;";
 
     private static void bridged(String owner, String name, String desc, String newName, String newDesc) {
+        bridged(Mc1201Tables.get(), owner, name, desc, newName, newDesc);
+    }
+
+    private static void bridged(Mc1201Tables tables, String owner, String name, String desc, String newName, String newDesc) {
         ClassNode node = new ClassNode();
         node.version = V17;
         node.access = ACC_PUBLIC;
@@ -39,7 +43,7 @@ class DeadOverrides1201Test implements Opcodes {
         node.methods.add(old);
         Mc1201Hierarchy h = new Mc1201Hierarchy();
         h.add(node);
-        Mc1201Migration.apply(node, h);
+        Mc1201Migration.apply(node, h, tables);
         MethodNode bridge = node.methods.stream().filter(m -> m.name.equals(newName) && m.desc.equals(newDesc)).findFirst().orElse(null);
         assertNotNull(bridge, newName + newDesc + " must be bridged");
         MethodInsnNode called = null;
@@ -68,8 +72,17 @@ class DeadOverrides1201Test implements Opcodes {
     }
 
     @Test
-    void forgesInventoryTickOfAPlayersSlot() {
-        bridged("net/minecraft/world/item/Item", "onInventoryTick", "(" + STACK + LEVEL + "Lnet/minecraft/world/entity/player/Player;II)V", "inventoryTick",
-                "(" + STACK + LEVEL + "Lnet/minecraft/world/entity/Entity;IZ)V");
+    void aBrainsOwnAddActivity() {
+        String desc = "(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;Ljava/util/Set;)V";
+        bridged("net/minecraft/world/entity/ai/Brain", "addActivity", desc, "addActivityWithConditions", desc);
+    }
+
+    @Test
+    void aFakePlayersSendWithNettysListener() {
+        String packet = "(Lnet/minecraft/network/protocol/Packet;";
+        for (String owner : new String[] {"net/minecraft/server/network/ServerGamePacketListenerImpl", "net/minecraft/network/Connection"}) {
+            bridged(Mc1201Tables.forSource("1.18.2"), owner, "send", packet + "Lio/netty/util/concurrent/GenericFutureListener;)V", "send",
+                    packet + "Lnet/minecraft/network/PacketSendListener;)V");
+        }
     }
 }

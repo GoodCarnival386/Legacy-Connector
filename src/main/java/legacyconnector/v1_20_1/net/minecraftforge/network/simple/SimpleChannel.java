@@ -21,6 +21,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import org.kylebeep.legacyconnector.core.network.PacketFailures;
 
 /**
  * Forge 1.20.1's {@code SimpleChannel} over NeoForge 1.21.1's payload system. A channel is one payload type (its id from the channel's name: {@link ChannelIds}); a message is
@@ -173,12 +174,17 @@ public class SimpleChannel {
             known = true;
             NetworkEvent.Context context = new NetworkEvent.Context(ctx, loginIndex);
             h.checkDirection(context);
-            Object message = h.decode(new FriendlyByteBuf(buf.duplicate()));
+            Object message = c.read(h, new FriendlyByteBuf(buf.duplicate()));
             BiConsumer<Object, Integer> setter = c.loginIndexSetters.get(h);
             if (setter != null) setter.accept(message, loginIndex);
             String direction = ctx.flow().isServerbound() ? "serverbound" : "clientbound";
             c.logFlightTrace("login-payload-received", message, direction);
-            h.handle(message, context);
+            try {
+                h.handle(message, context);
+            } catch (RuntimeException | Error e) {
+                c.failed(PacketFailures.Step.HANDLE, h, e);
+                throw e;
+            }
         }
         if (!known && UNKNOWN_LOGIN.first(name + " " + index)) org.slf4j.LoggerFactory.getLogger("LegacyConnector").warn("Login message with unknown index {} on channel {} dropped", index, name);
     }
@@ -247,7 +253,7 @@ public class SimpleChannel {
                 } else {
                     buf.writeByte(handler.index);
                     if (sent != null) buf.writeBytes(sent);
-                    else handler.encode(message, buf);
+                    else write(handler, message, buf);
                 }
                 byte[] out = new byte[buf.readableBytes()];
                 buf.readBytes(out);
@@ -307,7 +313,7 @@ public class SimpleChannel {
         }
         buf.writeByte(payload.handler.index);
         if (payload.sent != null) buf.writeBytes(payload.sent);
-        else payload.handler.encode(payload.message, buf);
+        else write(payload.handler, payload.message, buf);
     }
 
     Payload decode(FriendlyByteBuf buf) {
@@ -319,7 +325,7 @@ public class SimpleChannel {
             return new Payload(index, bytes);
         }
         IndexedMessageCodec.MessageHandler<?> h = byIndex.get(index);
-        if (h == null) throw new IllegalStateException("Unknown message index " + index + " on channel " + name);
+        if (h == null) throw unknown(index);
         // a message with a direction stays bytes until the direction it came in is known (handle): Forge checked it before the mod's decoder ran
         if (h.direction != null) {
             byte[] bytes = new byte[buf.readableBytes()];
@@ -336,6 +342,7 @@ public class SimpleChannel {
         try {
             payload = new Payload(h, h.decode(view));
         } catch (RuntimeException | Error e) {
+            failed(PacketFailures.Step.READ, h, e);
             PacketBufferLifetime.release(view, held);
             throw e;
         }
@@ -360,6 +367,9 @@ public class SimpleChannel {
         logFlightTrace("payload-received", payload.message, direction);
         try {
             payload.handler.handle(payload.message, context);
+        } catch (RuntimeException | Error e) {
+            failed(PacketFailures.Step.HANDLE, payload.handler, e);
+            throw e;
         } finally {
             PacketBufferLifetime.release(payload.heldBuffer, payload.heldBuffer != null);
         }
@@ -375,9 +385,9 @@ public class SimpleChannel {
             known = true;
             h.checkDirection(new NetworkEvent.Context(ctx));
             FriendlyByteBuf buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(payload.raw));
-            c.handle(c.new Payload(h, h.decode(buf)), ctx);
+            c.handle(c.new Payload(h, c.read(h, buf)), ctx);
         }
-        if (!known) throw new IllegalStateException("Unknown message index " + payload.rawIndex + " on channel " + name);
+        if (!known) throw unknown(payload.rawIndex);
     }
 
     private void logFlightTrace(String stage, Object message, String direction) {
@@ -430,7 +440,7 @@ public class SimpleChannel {
         // encoded once, now, as Forge's send did (see Payload.sent)
         FriendlyByteBuf buf = new FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         try {
-            h.encode(msg, buf);
+            write(h, msg, buf);
             byte[] bytes = new byte[buf.readableBytes()];
             buf.readBytes(bytes);
             return new Payload(h, msg, bytes);
@@ -443,7 +453,7 @@ public class SimpleChannel {
     Payload received(Payload sent) {
         var bytes = io.netty.buffer.Unpooled.wrappedBuffer(sent.sent);
         FriendlyByteBuf buf = sent.registries == null ? new FriendlyByteBuf(bytes) : new net.minecraft.network.RegistryFriendlyByteBuf(bytes, sent.registries);
-        Object message = sent.handler.decode(buf);
+        Object message = read(sent.handler, buf);
         PacketBufferLifetime.reportLeftover(buf, String.valueOf(name), message);
         return new Payload(sent.handler, message);
     }
@@ -452,8 +462,38 @@ public class SimpleChannel {
     public <MSG> int encodeMessage(MSG message, FriendlyByteBuf buf) {
         IndexedMessageCodec.MessageHandler<?> h = byClass.get(message.getClass());
         if (h == null) throw new IllegalArgumentException("Message " + message.getClass().getName() + " is not registered on channel " + name);
-        h.encode(message, buf);
+        write(h, message, buf);
         return h.index;
+    }
+
+    private Object read(IndexedMessageCodec.MessageHandler<?> h, FriendlyByteBuf buf) {
+        try {
+            return h.decode(buf);
+        } catch (RuntimeException | Error e) {
+            failed(PacketFailures.Step.READ, h, e);
+            throw e;
+        }
+    }
+
+    private void write(IndexedMessageCodec.MessageHandler<?> h, Object message, FriendlyByteBuf buf) {
+        try {
+            h.encode(message, buf);
+        } catch (RuntimeException | Error e) {
+            failed(PacketFailures.Step.WRITE, h, e);
+            throw e;
+        }
+    }
+
+    /** One line, a runtime problem and a count: an exception here ends in the game's log without the mod, or as a disconnect without a reason. */
+    private void failed(PacketFailures.Step step, IndexedMessageCodec.MessageHandler<?> h, Throwable t) {
+        String mod = org.kylebeep.legacyconnector.core.degraded.DegradedOwners.ofMod(h.type);
+        PacketFailures.failed(step, mod != null ? mod : ChannelIds.mod(name), h.type, name.toString(), t);
+    }
+
+    private IllegalStateException unknown(int index) {
+        IllegalStateException e = new IllegalStateException("Unknown message index " + index + " on channel " + name);
+        PacketFailures.failed(PacketFailures.Step.READ, ChannelIds.mod(name), null, name.toString(), e);
+        return e;
     }
 
     public void sendToServer(Object message) {

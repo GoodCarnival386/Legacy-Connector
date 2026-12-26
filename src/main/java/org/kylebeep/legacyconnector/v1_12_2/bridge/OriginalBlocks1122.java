@@ -1,0 +1,51 @@
+package org.kylebeep.legacyconnector.v1_12_2.bridge;
+
+import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
+import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import org.kylebeep.legacyconnector.core.original.OriginalLane;
+import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity;
+import org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122;
+
+/** The 1.12.2 mods' content of a world the original game wrote: the metadata means what the block's own {@code getStateFromMeta} says. */
+public final class OriginalBlocks1122 implements OriginalLane {
+    @Override
+    public BlockState block(String name, int meta) {
+        var block = Registries1122.BLOCKS.getValue(new ResourceLocation(name)); // air for an unknown name
+        return block == null ? null : StatesBridge1122.toModern(block.getStateFromMeta(meta));
+    }
+
+    @Override
+    public CompoundTag item(String name, CompoundTag stack, HolderLookup.Provider registries) {
+        ItemStack read = new ItemStack(new NBTTagCompound(stack.copy()));
+        if (read.isEmpty()) return null;
+        var modern = Stacks1122.toModern(read);
+        return modern.isEmpty() ? null : (CompoundTag) modern.save(registries);
+    }
+
+    @Override
+    public CompoundTag blockEntity(BlockState state, BlockPos pos, CompoundTag tileEntity) {
+        if (!(state.getBlock() instanceof EntityBlock host) || !(host.newBlockEntity(pos, state) instanceof Legacy1122BlockEntity entity)) return null;
+        CompoundTag out = new CompoundTag();
+        out.putString("id", BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(entity.getType()).toString());
+        out.putInt("x", pos.getX());
+        out.putInt("y", pos.getY());
+        out.putInt("z", pos.getZ());
+        out.put("legacy", tileEntity);
+        return out;
+    }
+
+    @Override
+    public CompoundTag entity(CompoundTag entity) {
+        var type = Hosts1122.hostedType(entity.getString("id"));
+        if (type == null) return null;
+        entity.putString("id", type.toString());
+        return entity;
+    }
+}

@@ -89,6 +89,7 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
             // after "reload": the world is open again and the player is in it
             if (mc.level != null && mc.player != null && ++reloadTicks > 60) {
                 reloading = false;
+                System.clearProperty("fml.queryResult");
                 finish("reloaded");
             }
             return;
@@ -390,6 +391,18 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
                 reloading = true;
                 reloadTicks = 0;
                 mc.createWorldOpenFlows().openWorld(id, () -> mc.setScreen(null));
+            }
+            case "open" -> {
+                // leaves the world and opens another one in saves/ (a world the scenario wrote), saying yes to the layer's question about it; finishes once
+                // the player is in it
+                if (mc.level != null) {
+                    mc.level.disconnect();
+                    mc.disconnect(new net.minecraft.client.gui.screens.GenericMessageScreen(net.minecraft.network.chat.Component.literal("open")));
+                }
+                reloading = true;
+                reloadTicks = 0;
+                System.setProperty("fml.queryResult", "confirm");
+                mc.createWorldOpenFlows().openWorld(arg, () -> mc.setScreen(null));
             }
             case "connect" -> {
                 // leaves the singleplayer world and joins a server (a dedicated test server the scenario harness started: header `server:`);

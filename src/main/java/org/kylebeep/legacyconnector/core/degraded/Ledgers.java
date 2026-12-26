@@ -161,7 +161,8 @@ public final class Ledgers {
         }
     }
 
-    private static String ownerOfThrowable(Throwable t) {
+    /** The mod whose code is highest on the stack, by its package, or {@code (layer)}. */
+    public static String ownerOfThrowable(Throwable t) {
         String best = null;
         for (StackTraceElement f : t.getStackTrace()) {
             String cn = f.getClassName();

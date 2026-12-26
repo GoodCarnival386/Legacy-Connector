@@ -1,0 +1,134 @@
+# Worlds saved by the original game
+
+A world written by 1.7.10 to 1.12.2 Forge opens with its mods' blocks, items, block entities (chests, machines) and entities in place when the same
+mods are installed. Code: `core/original`.
+
+## What a player can rely on
+
+For worlds of **1.7.10** and **1.12.2** Forge, checked against worlds saved by the original server. Worlds of 1.8.9 to 1.11.2 and 1.7.2 go the same
+way and have not been tried.
+
+**Comes over**, for the mods installed here:
+
+- blocks with their metadata, also with numbers above 255;
+- chests, machines and other block entities with their data;
+- items in containers, frames, dropped items and on mobs, and in each player's inventory, armour and ender chest (every player's own file, also of
+  players who were offline, and the single player in `level.dat`);
+- the mods' creatures and other entities;
+- the Nether and the End.
+
+The numbers are read from the world itself, so it does not matter that a server used other ID settings than this computer.
+
+**Does not come over:**
+
+- dimensions that mods added (their folders stay on disk, unused);
+- biomes that mods added: their places become other biomes;
+- block updates that were still waiting;
+- what mods saved about players (research, extra equipment slots and what is in them, energy);
+- what mods saved for the whole world (networks, teams, quests); not checked mod by mod, some may be read;
+- a mod's plant in one of the game's flower pots;
+- items that a mod keeps in its own data and that belong to a mod that is not installed.
+
+Maps and the game's own saved data are upgraded by the game; this has not been checked here. Land that nobody has visited is made by today's game
+with the world's seed and the mods' generators, so its edges need not fit the old land.
+
+**Cannot be opened at all:** worlds saved with an ID extender (NotEnoughIDs, JustEnoughIDs), which is what numbers above 4095 take: converted, their
+land would be empty, so they stay closed and untouched. Worlds of 1.6.4 and older open without their mods' content.
+
+**The original world** is not left as it was: before anything is written the whole world folder is saved as a zip file beside it (about as much free
+disk space as the world takes; if that fails, the world stays closed), and then the world itself is converted. Conversion happens chunk by chunk as
+they are loaded, so a large world takes no longer to open than the backup does. To keep playing it in the old game, use the zip file or a copy.
+
+**A mod that is missing at the first opening:** the question names it. Its blocks and entities are set aside and come back when the mod is
+installed later (blocks only where nothing has been built since); its items stay where they are as placeholders ("Item of a missing mod") and turn
+into the mod's items then.
+
+## Which worlds
+
+- A `level.dat` with FML's table and no `DataVersion`, or one up to 1343 (1.12.2). `core/OriginalWorld` puts such a world to the player before
+  anything is written ([Configuration](Configuration.md), "Worlds with missing mods"), and a backup is made on a yes. Other worlds pay one null check.
+- **1.6.4 and older cannot be converted**: their `level.dat` lists item numbers by mod without the blocks' or items' names.
+- A world already opened by an earlier version of the layer has lost FML's table and been rewritten; only its backup can still be converted.
+
+## Id tables
+
+1.7.10 keeps `FML.ItemData` (name behind `\u0001` for a block, `\u0002` for an item, and its number), 1.8.9 to 1.12.2
+`FML.Registries."minecraft:blocks"` and `"minecraft:items"` (Forge's `FMLContainer`). The game drops `FML` with its first write of `level.dat`, so the
+table is written back under `legacyconnector_original` and stays for as long as the world does: a chunk may be read for the first time years later.
+
+A 1.7.10 mod's own data names blocks and items by number (an inventory in a block entity, a list of ids). The layer keeps old numbers per world anyway
+(`core/numbers`), so an original world starts with the numbers of its table, and such data reads as it was written.
+
+## Chunks
+
+The game's upgrade knows no mod number: above 255 it gives air, and a lower one (1.7.10 mods often have them) is read as the vanilla block that got
+the number after 1.7.10. So `ChunkStorage.upgradeChunkTag` is wrapped. Out of a copy of the old chunk come the mod blocks, the block entities at their
+places and the mods' entities (a stack of riders with one of them in it is taken apart); the mods' stacks in the rest (the game's chests, dropped items, frames, what mobs carry) are wrapped in a stand-in the
+upgrade carries along. The game upgrades what is left, then:
+
+- the hosted block states (name and metadata, through the version's `OriginalLane`) go into the upgraded sections;
+- each block entity goes to the host block entity of its block, the old NBT unchanged inside it, so the mod's own `readFromNBT` reads it;
+- each mod entity goes to the host of its old name (`Mekanism.Robit`; `modid:name` from 1.11), the old NBT unchanged with the UUID in its new form, so
+  the mod's own `readEntityFromNBT` reads it;
+- the stand-ins become hosted stacks, read by the version's shim as the old game read them. What a mod's stack holds in its own tag is left as it is.
+
+Two things the game's own upgrade would lose are repaired before it runs (`OriginalRepairs`): the plant in a 1.7.10 flower pot (saved as a number where
+the upgrade reads a name), and the text of a 1.8 to 1.12.2 sign that has a line saved as `null`.
+
+There is no rewrite pass: a chunk is converted when it is read and reaches the disk when the game saves it. A dedicated server's or the client's
+"Optimize world" cannot convert such a world and fails on it.
+
+## Players
+
+`playerdata` and `level.dat`'s player: mod stacks are wrapped when the file is read, before the game's upgrade, and hosted when the player is loaded
+(inventory, armour, ender chest).
+
+## What the question names
+
+Before the player agrees, the question lists the mods that are not installed and what a conversion leaves out, as far as `level.dat` and file names
+tell (`core/OriginalWorld.losses`; no chunk is read): mod dimensions (`DIM<n>` folders with regions), mod biomes (1.8 and later list the biomes; an
+older world does not, so it is always named there), waiting block updates of mods (always named), what mods saved on players (when the world has a
+player), and mods' world data (`data/*.dat` files that are not the game's).
+
+## What has nothing here
+
+Written, as it was, to `legacyconnector/original-kept/<namespace>/<dimension>/c.<x>.<z>.nbt` in the world folder: blocks of mods that are not installed
+(position, name, metadata), block entities and entities that could not be converted (their whole old NBT), stacks without an item, and the whole chunk
+when its conversion failed.
+
+**Installing the missing mod later** gives a chunk back its kept blocks, with their block entities, where the place is still air, and its kept
+entities (`core/original/OriginalKept`). That happens as the chunk is read; once it has loaded it is saved and the entries move to `restored` in the
+kept file, so they come back once. A block whose place has been built on stays in the file.
+
+**Items** stay in the world: a stack with no item here is a `legacyconnector:original_item` holding the whole old stack (`MissingModItem`), wherever
+it is moved. It becomes the mod's item when the player, entity or chunk that holds it is loaded with the mod installed.
+
+For a world as if the mod had been there from the start, restore the backup, install the mod and open the world again.
+
+An ID extender's sections (`Blocks16`, or a `Palette` beside `Blocks`) are found by looking into a few chunks before the question
+(`OriginalWorld.unreadable`), and the world is refused.
+
+## Checked against the original game
+
+The client scenarios `original-server-forge1710` and `-forge1122` let the real Forge server make the world (`tools/dev/verify/original_world.py`:
+official installer, pinned mod jars, commands typed into its console; specs in `tools/dev/verify/original/`), then open it here and compare the hosted
+block entities' own NBT with what the original server saved. A server saves no player, so the scenario writes that into `level.dat` itself.
+
+`original-terrain-forge1710` and `-forge1122` do the same with normal terrain: 784 columns around the spawn are compared (height, top block, biome,
+sky light, heightmap), the game's blocks that keep their state in metadata or a tile entity are checked (stairs, door, bed, rail, wire, sign, skull,
+flower pot, torch, banner, water, lava), and chunks are generated beyond the saved world's edge. No village or other structure is looked for.
+
+They need Java 8 and `MINECRAFT_EULA=true`; nothing they make is committed. `original-world-1710` (a world written by the scenario itself) has
+passed in a game, as have `original-server-forge1710` and `-forge1122`. The terrain scenarios are not counted here.
+
+## Not converted
+
+| Content | What it would take | How hard |
+|---|---|---|
+| Scheduled ticks of mod blocks | `TileTicks` entries, same id table. | Easy to medium |
+| Biomes of mods | Chunk biome bytes, by the numbers the mods register now (same configs as then, else wrong). | Medium |
+| ID extenders | Read `Blocks16`/`Data16` (1.7.10) and the palettes (1.12.2), checked against worlds they saved. | Medium |
+| Mod dimensions | `DIM<n>` folders to `dimensions/<namespace>/<path>`. FML saved no names for dimension numbers: only the numbers installed mods register now can be matched. Needs a folder move, so only after the question. | Medium to hard |
+| `WorldSavedData` in `data/` | Same files; check that each name loads. | Unknown |
+| Extended properties (1.7.10), capabilities (1.12.2) of players | Keep the old tags and hand them to the mod on first load. | Hard |
+| Mods renaming blocks between the world's version and the installed one | Forge's missing-mappings event with the world's table. | Medium |

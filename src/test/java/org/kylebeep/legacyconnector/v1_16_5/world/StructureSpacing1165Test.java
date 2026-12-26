@@ -111,4 +111,15 @@ class StructureSpacing1165Test {
     private static ResourceKey<StructureSet> key(String path) {
         return ResourceKey.create(Registries.STRUCTURE_SET, ResourceLocation.withDefaultNamespace(path));
     }
+
+    @Test
+    void aLegacyModsVillageDistanceIsTheOverworldsSpacing() {
+        var closer = org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid.of(18, 6);
+        assertEquals(json("{\"spacing\":18,\"separation\":6}"), StructureSpacing1165.withLegacyVillages(Map.of(), closer).get("minecraft:villages"));
+        assertTrue(StructureSpacing1165.withLegacyVillages(Map.of(), null).isEmpty());
+        assertNull(org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid.of(32, 8), "the old game's own numbers change nothing");
+        assertEquals(3, org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid.of(4, 9).separation());
+        var file = Map.of("minecraft:villages", json("{\"spacing\":10,\"separation\":5}"));
+        assertSame(file, StructureSpacing1165.withLegacyVillages(file, closer));
+    }
 }

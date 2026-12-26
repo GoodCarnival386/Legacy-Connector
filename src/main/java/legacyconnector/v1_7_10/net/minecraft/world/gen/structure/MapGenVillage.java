@@ -39,6 +39,18 @@ public class MapGenVillage extends MapGenStructure {
     private int field_82665_g = 32;
     private int field_82666_h = 8;
 
+    /** Whether villages stand where the game's own rule puts them (no subclass with another one). */
+    public final boolean mcc$gamesPlacement() {
+        for (Class<?> c = getClass(); c != MapGenVillage.class; c = c.getSuperclass()) {
+            for (var m : org.kylebeep.legacyconnector.util.Declared.methods(c)) if (m.getName().equals("canSpawnStructureAtCoords") || m.getName().equals("getStructureStart")) return false;
+        }
+        return true;
+    }
+
+    public final org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid mcc$grid() {
+        return org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid.of(this.field_82665_g, this.field_82666_h);
+    }
+
     @Override
     public String getStructureName() {
         return "Village";

@@ -266,6 +266,7 @@ public final class CheckJar {
             fit.notes().forEach(x -> System.out.println("cross-version: " + x));
         }
         transformer.presentMods(jars.stream().flatMap(j -> j.mods.stream()).map(m -> m.legacyId).toList());
+        transformer.installedMods(jars.stream().flatMap(j -> j.mods.stream()).toList());
         transformer.accessTransformers(org.kylebeep.legacyconnector.loader.transform.LegacyAccessTransformers.of(jars));
         // -Pcoremods=true: the set's coremod class transformers run over every class of every jar, as in the game (a coremod that adds a field or an interface to
         // another mod's class: the jar that uses the member links only with it)

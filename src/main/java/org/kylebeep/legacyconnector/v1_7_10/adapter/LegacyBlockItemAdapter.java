@@ -117,6 +117,18 @@ public class LegacyBlockItemAdapter extends BlockItem implements LegacyItemHolde
     }
 
     @Override
+    public boolean isEnchantable(ItemStack stack) {
+        Boolean own = ItemCallbacks.enchantable(binding, stack);
+        return own != null ? own : super.isEnchantable(stack);
+    }
+
+    @Override
+    public void onCraftedBy(ItemStack stack, Level level, Player player) {
+        super.onCraftedBy(stack, level, player);
+        ItemCallbacks.created(binding.legacy(), stack, level, player);
+    }
+
+    @Override
     public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
         return ItemCallbacks.mineBlock(binding.legacy(), stack, level, state, pos, miner);
     }

@@ -740,8 +740,19 @@ public final class RecipeCompat {
         return e;
     }
 
+    private static final String NO_RECIPE = "The recipe serializer returned no recipe";
+
+    /** Whether a recipe failed to decode only because its translated serializer answered null, 1.20.1's "no recipe here". */
+    public static boolean answeredNoRecipe(com.mojang.serialization.DataResult<?> decoded) {
+        return decoded.error().map(e -> e.message().equals(NO_RECIPE)).orElse(false);
+    }
+
     /** NeoForge's condition types ({@code neoforge:mod_loaded}, {@code neoforge:not} ...) under Forge's names, nested ones too. */
     private static com.google.gson.JsonElement legacyConditions(com.google.gson.JsonElement e) {
+        if (e instanceof com.google.gson.JsonArray one && one.size() == 1 && one.get(0) instanceof com.google.gson.JsonObject o
+                && o.get("type") instanceof com.google.gson.JsonPrimitive type && type.getAsString().equals(ConditionsInOrder1201.ID)) {
+            return legacyConditions(o.get("conditions")); // the list as the mod wrote it
+        }
         if (e instanceof com.google.gson.JsonArray a) {
             for (int i = 0; i < a.size(); i++) a.set(i, legacyConditions(a.get(i)));
         } else if (e instanceof com.google.gson.JsonObject o) {
@@ -789,7 +800,7 @@ public final class RecipeCompat {
                         made = (Recipe) invoke(m, serializer, idForSerializer(), legacyJson);
                     }
                     // 1.20.1 skipped a recipe the serializer returned null for (a condition that does not hold); 1.21.1 would keep a holder of null and crash
-                    return made == null ? com.mojang.serialization.DataResult.error(() -> "The recipe serializer returned no recipe") : com.mojang.serialization.DataResult.success(made);
+                    return made == null ? com.mojang.serialization.DataResult.error(() -> NO_RECIPE) : com.mojang.serialization.DataResult.success(made);
                 } catch (RuntimeException e) {
                     StackTraceElement top = e.getStackTrace().length > 0 ? e.getStackTrace()[0] : null;
                     return com.mojang.serialization.DataResult.error(() -> e.getMessage() != null ? e.getMessage() : e + (top == null ? "" : " at " + top));

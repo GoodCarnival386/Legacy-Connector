@@ -26,7 +26,7 @@ public final class DimensionTime1710 {
     private static final ThreadLocal<Boolean> ACTIVE = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private static final Map<ResourceKey<Level>, Boolean> LEGACY = new ConcurrentHashMap<>();
 
-    /** Per provider class: overrides calculateCelestialAngle, getMoonPhase, resetRainAndThunder, setAllowedSpawnTypes, canDoLightning, canDoRainSnowIce, getSunBrightnessFactor. */
+    /** Per provider class: overrides calculateCelestialAngle, getMoonPhase, resetRainAndThunder, setAllowedSpawnTypes, canDoLightning, canDoRainSnowIce, getSunBrightnessFactor, canBlockFreeze, canSnowAt. */
     private static final ClassValue<boolean[]> OVERRIDES = new ClassValue<>() {
         @Override
         protected boolean[] computeValue(Class<?> type) {
@@ -34,7 +34,8 @@ public final class DimensionTime1710 {
                     declares(type, "resetRainAndThunder"), declares(type, "setAllowedSpawnTypes", boolean.class, boolean.class),
                     declares(type, "canDoLightning", legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk.class),
                     declares(type, "canDoRainSnowIce", legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk.class),
-                    declares(type, "getSunBrightnessFactor", float.class)};
+                    declares(type, "getSunBrightnessFactor", float.class),
+                    declares(type, "canBlockFreeze", int.class, int.class, int.class, boolean.class), declares(type, "canSnowAt", int.class, int.class, int.class, boolean.class)};
         }
     };
 
@@ -152,6 +153,24 @@ public final class DimensionTime1710 {
         } catch (RuntimeException | LinkageError e) {
             failed(provider, "setAllowedSpawnTypes", e);
         }
+    }
+
+    /** Whether ice or snow forms at a place: the provider's {@code canBlockFreeze} / {@code canSnowAt} when it overrides them, else null (the biome decides). */
+    public static Boolean forms(Level level, net.minecraft.core.BlockPos pos, boolean ice) {
+        if (!legacyDimension(level)) return null;
+        WorldProvider provider = null;
+        try {
+            provider = provider(level, World.mcc$wrap(level));
+            return formsAt(provider, pos, ice);
+        } catch (RuntimeException | LinkageError e) {
+            failed(provider, ice ? "canBlockFreeze" : "canSnowAt", e);
+            return null;
+        }
+    }
+
+    static Boolean formsAt(WorldProvider provider, net.minecraft.core.BlockPos pos, boolean ice) {
+        if (provider == null || !OVERRIDES.get(provider.getClass())[ice ? 7 : 8]) return null;
+        return ice ? provider.canBlockFreeze(pos.getX(), pos.getY(), pos.getZ(), true) : provider.canSnowAt(pos.getX(), pos.getY(), pos.getZ(), true);
     }
 
     /** Whether lightning may strike in a chunk ({@code canDoLightning}). */

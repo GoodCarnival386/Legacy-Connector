@@ -21,6 +21,7 @@ override-never-called	*IClassTransformer.transform*	coremod class transformers a
 override-never-called	*IConfigureNEI.getName*	NeiBridge only calls loadConfig; name and version are display strings of NEI's own plugin list
 override-never-called	*IConfigureNEI.getVersion*	NeiBridge only calls loadConfig; name and version are display strings of NEI's own plugin list
 override-never-called	*TileEntity.onDataPacket(Llegacyconnector/v1_6_4/*	1.6.4's description packet handler is found by reflection (Tiles164.find) and called by Tiles164.deliver
+override-never-called	vb1_7_3:net/minecraft/world/dimension/Dimension.isValidSpawnPoint*	Beta asked only the first dimension of a new world where its spawn is; a mod's own dimension was never asked
 override-never-called	*IChunkProvider.unloadQueuedChunks*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
 override-never-called	*IChunkProvider.canSave*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used
 override-never-called	*IChunkProvider.saveChunks*	chunk loading, saving and unloading belong to the host's chunk system; only provideChunk/populate of a legacy provider are used

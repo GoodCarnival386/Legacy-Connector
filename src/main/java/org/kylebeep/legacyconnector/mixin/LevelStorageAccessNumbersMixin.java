@@ -20,6 +20,7 @@ public abstract class LevelStorageAccessNumbersMixin {
     @Inject(method = "saveLevelData", at = @At("HEAD"))
     private void legacyconnector$numbers(CompoundTag tag, CallbackInfo ci) {
         SavedNumbers.onLevelWrite(tag, levelDirectory.dataFile());
+        org.kylebeep.legacyconnector.core.original.OriginalIds.onLevelWrite(tag, levelDirectory.dataFile());
         org.kylebeep.legacyconnector.core.WorldNotes.onLevelWrite(tag, levelDirectory.path(),
                 net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer() != null);
     }

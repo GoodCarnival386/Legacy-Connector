@@ -32,6 +32,7 @@ public final class EvenSprites {
     static List<SpriteContents> fitting(List<SpriteContents> contents, int mipLevel, Predicate<ResourceLocation> wanted) {
         if (mipLevel <= 0) return contents;
         int step = 1 << mipLevel;
+        long start = System.nanoTime();
         List<SpriteContents> out = null;
         int grown = 0;
         for (int i = 0; i < contents.size(); i++) {
@@ -50,7 +51,8 @@ public final class EvenSprites {
                 LOG.warn("The sprite {} ({}x{}) keeps its size: {}", sprite.name(), w, h, e.toString());
             }
         }
-        if (grown > 0) LOG.info("{} textures of old mods with a size that is no multiple of {} are stitched larger, so the atlas keeps its {} mip levels", grown, step, mipLevel);
+        if (grown > 0) LOG.info("{} textures of old mods with a size that is no multiple of {} are stitched larger, so the atlas keeps its {} mip levels, in {} ms", grown, step,
+                mipLevel, (System.nanoTime() - start) / 1_000_000L);
         return out == null ? contents : out;
     }
 

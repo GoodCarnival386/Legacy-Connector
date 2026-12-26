@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import org.kylebeep.legacyconnector.core.flags.Flags;
+import org.kylebeep.legacyconnector.core.network.PacketFailures;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.util.Map;
@@ -100,7 +101,12 @@ public final class NetworkBridge {
             for (Class<?> c = message.getClass().getSuperclass(); d == null && c != null && c != Object.class; c = c.getSuperclass()) d = discriminators.get(c);
             if (d == null) throw new IllegalArgumentException("Message " + message.getClass().getName() + " is not registered on channel " + name);
             ByteBuf buf = org.kylebeep.legacyconnector.core.network.LegacyBuffers.buffer();
-            message.toBytes(buf);
+            try {
+                message.toBytes(buf);
+            } catch (RuntimeException | Error e) {
+                PacketFailures.failed(PacketFailures.Step.WRITE, null, message.getClass(), name, e);
+                throw e;
+            }
             byte[] data = new byte[buf.readableBytes()];
             buf.readBytes(data);
             return new LegacyPayload(VERSION, name, d, data);
@@ -130,8 +136,8 @@ public final class NetworkBridge {
                 message.fromBytes(org.kylebeep.legacyconnector.core.network.LegacyBuffers.message(payload.discriminator(), payload.data()));
                 handler.onMessage(message, new MessageContext(Side.CLIENT, null));
             } catch (Exception | LinkageError | AssertionError e) {
-                org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);
-                LOG.error("Legacy description message {} on channel {} failed", type.getName(), name, e);
+                if (PacketFailures.failed(PacketFailures.Step.HANDLE, null, type, name, e))
+                    LOG.error("Legacy description message {} on channel {} failed", type.getName(), name, e);
             }
         }
 
@@ -166,8 +172,8 @@ public final class NetworkBridge {
                 IMessage reply = reply0[0];
                 if (reply != null) context.reply(encode(reply));
             } catch (Exception | LinkageError | AssertionError e) {
-                org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);
-                LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);
+                if (PacketFailures.failed(PacketFailures.Step.HANDLE, null, type, name, e))
+                    LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);
             }
         }
 
@@ -203,8 +209,8 @@ public final class NetworkBridge {
                 message.fromBytes(org.kylebeep.legacyconnector.core.network.LegacyBuffers.message(payload.discriminator(), payload.data()));
                 handler.onMessage(message, new MessageContext(Side.SERVER, EntityPlayerMP.mcc$get$playerNetServerHandler((EntityPlayerMP) EntityBridge.wrap(player))));
             } catch (Exception | LinkageError | AssertionError e) {
-                org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("legacy network message handler", type, e);
-                LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);
+                if (PacketFailures.failed(PacketFailures.Step.HANDLE, null, type, name, e))
+                    LOG.error("Legacy message {} on channel {} failed", type.getName(), name, e);
             }
         }
 

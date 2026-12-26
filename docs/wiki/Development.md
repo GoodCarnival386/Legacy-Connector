@@ -369,6 +369,10 @@ ranked by the mod jars that call them. A finding is a question, not a defect: th
 `python tools/compat/forward_gaps.py 1.7.10|1.12.2 <jar dir> --names <mappings>/<version> --index <folder with shim-index.txt and shim-liveness.txt>` ranks by jars what mods of these
 versions use or override that the shim lacks, leaves empty or never calls. Leads, not verdicts: a method a mod overrides for itself is listed too.
 
+`python tools/compat/hook_callers.py 1.7.10 <jar dir> --names ... --index ... --runtime <runtime.jar or classes folder>` lists, per shim method that mods override, how many jars
+do and which classes of the layer call it (those of the shim marked with a dash). It is for the hooks the list above misses because one place calls them: a method only
+shim classes call never runs where the modern game took the old class's place. Compare with where the old game called it.
+
 `python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
 count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects.
 It is also the first step of the `check` job on GitHub (a pull request fails on a finding, a push only gets a warning):
@@ -697,6 +701,7 @@ server: [port]                        optional: a dedicated server with the same
 steps: smartmoving1710                the steps of another scenario run here, with this file's jars and world (one check list for two jar sets); logged as "steps from <name>"; a missing or circular reference fails
 connect                               joins it (connect host:port joins another server); the step waits until the player is in the server's world
 cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, button 0|1|2 [n] (a real mouse click, input events included), forcekey/forcebutton n on|off, ...)
+open <folder>                             opens that world of saves/ (one the scenario wrote), answering yes to the layer's question; waits until the player is in it
 reload                                    saves, closes and opens the singleplayer world again (what quit and rejoin does to chunks, entities and block entities); the step waits until the player is back
 expect LegacyScreen :: mc.screen == null ? "none" : mc.screen.getClass().getName()
 shot tc4-book                         screenshot
@@ -745,6 +750,12 @@ block digging slower; KubeJS, Rhino and Architectury found through `SEARCH_EXTRA
 `/create util chunk unload` keeps a chunk from loading until `/create util chunk clear`). Scenario JavaScript that reads block entities or calls legacy block code
 runs it on the server thread (`server.submit`): `Level.getBlockEntity` answers null on any other thread. The player spawns in
 the air at y=150: scenarios that need ground fill a stone floor at y=148 and `tp @s 0.5 150 0.5` first.
+
+**Original worlds.** With `original: <spec>` the runner first lets the original game's server make a world (`original_world.py`, spec
+`tools/dev/verify/original/<spec>.json`: Minecraft and Forge version, level type, seed, console commands, positions of the tile entities whose saved
+NBT goes to `expected.json`; `<modid:name>` in a 1.7.10 command is the number that world gave the name, `<x+n>` and `<z+n>` count from the spawn
+chunk's corner; `sample` surveys the columns of the chunks around the spawn into `expected.json`) with the scenario's jars, as
+`saves/original-<spec>`, which the steps `open`. Needs `JAVA8_HOME` (or `JAVA_HOME_8_X64`) and `MINECRAFT_EULA=true`.
 
 **Multiplayer.** With `server:` the runner starts a dedicated server before the client: folder `run-verify-client/<scenario>-server`, the scenario's jars in
 `mods/<version>/`, offline mode, the scenario's world type (flat layers for `minecraft:flat`), survival, ops.json for the dev client's offline name

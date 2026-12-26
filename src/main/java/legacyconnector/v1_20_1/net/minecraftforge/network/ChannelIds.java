@@ -52,6 +52,11 @@ public final class ChannelIds {
         }
     }
 
+    /** The mod that made the channel, or null when it is not known. */
+    public static String mod(ResourceLocation name) {
+        return MODS.get(name);
+    }
+
     /** Whether NeoForge refused the channel: a payload of it cannot be sent. */
     public static boolean refused(ResourceLocation name) {
         return REFUSED.contains(name);

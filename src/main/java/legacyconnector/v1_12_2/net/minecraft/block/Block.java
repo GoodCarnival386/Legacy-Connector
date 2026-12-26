@@ -952,6 +952,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** The block's drops through the modern block (which asks the mod's getDrops when it overrides it). */
     protected java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> mcc$drops(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, int fortune) {
         if (mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block b) return b.legacyDrops(world, pos, state, fortune);
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.ownDrops(this)) return getDrops(world, pos, state, fortune);
         return mcc$defaultDrops(state, fortune);
     }
 
@@ -1067,7 +1068,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         boolean removed = false;
         try {
             onBlockHarvested(world, pos, state, player);
-            removed = world.setBlockState(pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR.getDefaultState(), world.isRemote ? 11 : 3);
+            // a swapped vanilla block's super call: the game takes its block away
+            removed = org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.awaitsSuper(this, "removedByPlayer")
+                    ? org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superAnswer(this, "removedByPlayer")
+                    : world.setBlockState(pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR.getDefaultState(), world.isRemote ? 11 : 3);
             return removed;
         } finally {
             if (remembered && !removed) world.mcc$takeRemovedBlock(pos, this, player);

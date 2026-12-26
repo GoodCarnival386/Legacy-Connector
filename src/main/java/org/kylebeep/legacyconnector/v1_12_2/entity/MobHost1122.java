@@ -393,7 +393,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
 
     @Override
     public boolean mcc$superHurt(DamageSource source, float amount) {
-        return super.hurt(source, amount);
+        DamageSource before = hitBy;
+        hitBy = source;
+        try {
+            return super.hurt(source, amount);
+        } finally {
+            hitBy = before;
+        }
     }
 
     @Override
@@ -924,6 +930,12 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public float mcc$superArmorAbsorb(DamageSource source, float amount) {
         return super.getDamageAfterArmorAbsorb(source, amount);
+    }
+
+    /** 1.12.2 {@code getCollisionBorderSize}: how far beyond its box the crosshair still finds the entity (a fireball: one block). */
+    @Override
+    public float getPickRadius() {
+        return legacy != null && Hosts1122.answers(legacy.getClass(), "getCollisionBorderSize") ? legacy.getCollisionBorderSize() : super.getPickRadius();
     }
 
     /** A legacy getTotalArmorValue override (a fixed armour value instead of the ARMOR attribute) is the armour the damage formula and the HUD read. */
@@ -1992,5 +2004,27 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     public boolean shouldRenderAtSqrDistance(double distance) {
         if (legacy != null && Hosts1122.overrides(legacy.getClass(), "isInRangeToRenderDist", double.class)) return legacy.isInRangeToRenderDist(distance);
         return super.shouldRenderAtSqrDistance(distance);
+    }
+
+    @Override
+    public boolean isIgnoringBlockTriggers() {
+        Boolean own = HostForwards1122.ignoresTriggers(legacy);
+        return own != null ? own : super.isIgnoringBlockTriggers();
+    }
+
+    @Override
+    public boolean isInvisibleTo(net.minecraft.world.entity.player.Player viewer) {
+        Boolean own = HostForwards1122.invisibleTo(legacy, viewer);
+        return own != null ? own : super.isInvisibleTo(viewer);
+    }
+
+    /** The hit being taken: its push asks the mob's {@code knockBack}, other pushes (a sprinting player's extra one) never did. */
+    @javax.annotation.Nullable
+    private DamageSource hitBy;
+
+    @Override
+    public void knockback(double strength, double x, double z) {
+        if (hitBy != null && HostForwards1122.knockBack(legacy, hitBy.getEntity(), (float) strength, x, z)) return;
+        super.knockback(strength, x, z);
     }
 }

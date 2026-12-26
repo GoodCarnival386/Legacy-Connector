@@ -8,7 +8,8 @@ import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
  * ({@link LegacyItemAdapter#rebind}, {@link LegacyBlockItemAdapter#rebind}) when a mod puts another item object in the legacy item's place (a registry
  * swap, an {@code Item.itemsList} store): the modern item, its id and every stack stay, and from then on run the replacement.
  */
-public record LegacyItemBinding(Item legacy, boolean customName, boolean customRarity, boolean customBookEnchant, boolean customRecordUse) {
+public record LegacyItemBinding(Item legacy, boolean customName, boolean customRarity, boolean customBookEnchant, boolean customRecordUse,
+        boolean customTool) {
     public static LegacyItemBinding of(Item legacy) {
         return new LegacyItemBinding(legacy,
                 LegacyBlockAdapter.overrides(legacy, "getItemStackDisplayName", ItemStack.class)
@@ -19,6 +20,7 @@ public record LegacyItemBinding(Item legacy, boolean customName, boolean customR
                         && LegacyBlockAdapter.overrides(legacy, "onItemUse", ItemStack.class,
                                 legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class,
                                 legacyconnector.v1_7_10.net.minecraft.world.World.class, int.class, int.class, int.class, int.class,
-                                float.class, float.class, float.class));
+                                float.class, float.class, float.class),
+                LegacyBlockAdapter.overrides(legacy, "isItemTool", ItemStack.class));
     }
 }

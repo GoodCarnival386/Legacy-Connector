@@ -29,7 +29,7 @@ public final class WorldQuestionScreen extends Screen {
 
     public static void ask(WorldQuestion question, LevelStorageSource.LevelStorageAccess world, Runnable open, Runnable close) {
         Minecraft minecraft = Minecraft.getInstance();
-        boolean backup = WorldQuestion.backs();
+        boolean backup = question.backs();
         Runnable confirmed = () -> {
             if (question.next() != null) ask(question.next(), world, open, close);
             else if (!backup || backup(world)) open.run();
