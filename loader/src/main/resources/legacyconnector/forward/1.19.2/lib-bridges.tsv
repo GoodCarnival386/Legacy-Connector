@@ -1,0 +1,5 @@
+# 1.19.2 -> 1.20.1, library bridges: overridden library methods whose signature changed (format of forward/1.20.1/mc-bridges.tsv).
+# Patchouli 1.19.2-77 to 1.20.1-85: page processors get the level, custom components draw with the graphics object
+vazkii/patchouli/api/IComponentProcessor	setup	(Lvazkii/patchouli/api/IVariableProvider;)V	setup	(Lnet/minecraft/world/level/Level;Lvazkii/patchouli/api/IVariableProvider;)V	1	-	-
+vazkii/patchouli/api/IComponentProcessor	process	(Ljava/lang/String;)Lvazkii/patchouli/api/IVariable;	process	(Lnet/minecraft/world/level/Level;Ljava/lang/String;)Lvazkii/patchouli/api/IVariable;	1	-	-
+vazkii/patchouli/api/ICustomComponent	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lvazkii/patchouli/api/IComponentRenderContext;FII)V	render	(Lnet/minecraft/client/gui/GuiGraphics;Lvazkii/patchouli/api/IComponentRenderContext;FII)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Gui1192.pose@0,1,2,3,4	-	-
