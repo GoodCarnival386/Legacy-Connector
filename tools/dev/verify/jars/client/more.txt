@@ -19,3 +19,11 @@ securitycraft1122-feed-far
 faintcrops705
 tinkers1710-after-addon
 xaero1710-net
+gaia1710-crafted-fan
+titans1710-nowhere-and-turret
+securitycraft1710-keypad-and-beacon
+storagedrawers1710-in-and-out
+opencomputers1710-boots
+naturescompass1710-finds-forest
+enderstorage1710-shared
+bloodmagic1710-first-orb

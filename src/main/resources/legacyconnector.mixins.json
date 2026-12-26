@@ -342,7 +342,7 @@
     "ReloadListenerContainMixin",
     "ReloadOrderMixin",
     "ReloadListenerGuardMixin",
-    "FireCatchHook1122Mixin", "BaseFireBlockBurns1152Mixin",
+    "FireCatchHook1122Mixin", "BaseFireBlockBurns1152Mixin", "BurningBlocks1152Mixin", "ResultMovedLegacyMixin",
     "TreeGrowerLegacyMixin",
     "BetaAnimalAiStepMixin",
     "BetaSpawnSchedulingMixin",
