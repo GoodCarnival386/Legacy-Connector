@@ -19,10 +19,12 @@ cmd /give @s travelersbackpack:travelers_backpack
 cmd /give @s minecraft:diamond 5
 slot 0
 look 0 60
-sneak 30
+expect ^held :: R.hold('key.sneak', true)
 wait 6
 useat 0 148 3
-wait 30
+wait 5
+expect ^held :: R.hold('key.sneak', false)
+wait 10
 expect TileEntityTravelersBackpack$ :: R.block(0, 149, 3)
 look 0 25
 wait 10

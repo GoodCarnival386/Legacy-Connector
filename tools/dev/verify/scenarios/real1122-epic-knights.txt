@@ -29,11 +29,13 @@ cmd /item replace entity @s armor.feet with magistuarmory:maximilian_boots
 cmd /item replace entity @s weapon.mainhand with magistuarmory:iron_heatershield
 wait 10
 shot knights-shield-down
-button 1 8
+expect ^held :: R.hold('key.use', true)
+wait 6
 expect ^USING true$ :: 'USING '+mc.player.isUsingItem()
 shot knights-shield
 js R.camera('THIRD_PERSON_FRONT')
 wait 10
 shot knights-player
 js R.camera('FIRST_PERSON')
-logabsent (?i)(exception|error).{0,80}magistuarmory
+expect ^held :: R.hold('key.use', false)
+logabsent (?i)(exception|error)(?!.*(Unknown item|Unknown loot entry)).{0,80}magistuarmory

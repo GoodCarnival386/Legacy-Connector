@@ -20,19 +20,21 @@ cmd /gamemode survival @s
 slot 0
 look 0 38
 wait 10
-holdkey carry.desc 40
-wait 6
+expect ^held :: R.hold('key.carry.desc', true)
+wait 8
 expect ^KEY true true$ :: 'KEY '+R.client(function(){return KEY(mc.player);})+' '+R.onServer(function(p){return KEY(p);})
 button 1 3
-wait 45
-expect ^minecraft:air :: R.block(0, 149, 2)
+wait 10
+expect ^held :: R.hold('key.carry.desc', false)
+wait 10
+expect ^minecraft:air|^Block.minecraft:air :: R.block(0, 149, 2)
 expect ^carryon: :: R.id(mc.player.getMainHandItem())
 shot carryon-chest
 js R.camera('THIRD_PERSON_FRONT')
 wait 10
 shot carryon-third
 js R.camera('FIRST_PERSON')
-cmd /tp @s 4.5 149 0.5 0 50
+cmd /tp @s 4.5 149 0.5 0 40
 wait 10
 button 1 3
 wait 10
@@ -43,10 +45,12 @@ cmd /tp @s -4.5 149 0.5 0 30
 cmd /summon minecraft:pig -4.5 149 2.2 {NoAI:1b,Tags:["lift"]}
 wait 20
 expect pig :: String(mc.hitResult.getEntity ? mc.hitResult.getEntity().getType() : mc.hitResult)
-holdkey carry.desc 40
-wait 6
+expect ^held :: R.hold('key.carry.desc', true)
+wait 8
 button 1 3
-wait 45
+wait 10
+expect ^held :: R.hold('key.carry.desc', false)
+wait 10
 expect ^PIGS 0$ :: R.onServer(function(p){var n=0,it=p.serverLevel().getAllEntities().iterator();while(it.hasNext())if(it.next().getTags().contains('lift'))n++;return 'PIGS '+n;})
 shot carryon-pig
 button 1 3

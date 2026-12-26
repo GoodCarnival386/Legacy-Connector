@@ -29,6 +29,20 @@ var R = (function () {
         if (mc.screen === s) s.mouseReleased(x, y, button || 0);
         return "pressed " + x + " " + y;
     }
+    /** Presses (true) or lets go (false) the key of a binding found by part of its name; unlike the verbs sneak, holdkey and button it stays down over the next steps. */
+    function hold(name, down) {
+        return client(function () {
+            var Keys = Java.type("net.minecraft.client.KeyMapping"), all = mc.options.keyMappings;
+            for (var i = 0; i < all.length; i++) {
+                var k = all[i], key = k.getKey();
+                if (String(k.getName()).indexOf(name) < 0) continue;
+                if (String(key.getType()) === "KEYSYM") mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), key.getValue(), 0, down ? 1 : 0, 0);
+                else { if (down) Keys.click(key); k.setDown(down); }
+                return "held " + k.getName() + " " + down;
+            }
+            return "no key " + name;
+        });
+    }
     function id(st) { return String(BIR.ITEM.getKey(st.getItem())); }
     function slots() { return mc.player.containerMenu.slots; }
     /** The number of the first slot the test holds for (slot, index), or -1. */
@@ -61,5 +75,5 @@ var R = (function () {
         });
     }
     function camera(name) { mc.options.setCameraType(Java.type("net.minecraft.client.CameraType")[name]); return name; }
-    return { client: client, onServer: onServer, field: field, type: type, gui: gui, open: open, press: press, id: id, slots: slots, slot: slot, pressSlot: pressSlot, block: block, tile: tile, colours: colours, camera: camera, BP: BP };
+    return { hold: hold, client: client, onServer: onServer, field: field, type: type, gui: gui, open: open, press: press, id: id, slots: slots, slot: slot, pressSlot: pressSlot, block: block, tile: tile, colours: colours, camera: camera, BP: BP };
 })();
