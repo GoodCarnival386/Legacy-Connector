@@ -430,6 +430,20 @@ class Mixin1201MovedTargetsTest implements Opcodes {
                 && selector(m).startsWith(start));
     }
 
+    /** 1.21.1 keeps LivingEntity.eat(level, stack) but eats through eat(level, stack, food): hooks of the old one go there, whatever their shape. */
+    @Test
+    void hooksOfEatingGoToTheMethodTheGameCalls() {
+        String level = "Lnet/minecraft/world/level/Level;", stack = "Lnet/minecraft/world/item/ItemStack;", living = "Lnet/minecraft/world/entity/LivingEntity;";
+        String old = "eat(" + level + stack + ")" + stack, now = "eat(" + level + stack + "Lnet/minecraft/world/food/FoodProperties;)" + stack;
+        ClassNode n = mixin("m/EatMixin", "net/minecraft/world/entity/LivingEntity");
+        handler(n, 0, "eaten", "(" + level + stack + CIR + ")V", INJECT, old);
+        handler(n, 0, "swapped", "(" + stack + ")" + stack, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", old, "argsOnly", true);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, () -> "" + st.repair.notes);
+        assertTrue(hooks(n, INJECT, now), () -> "" + st.repair.notes);
+        assertTrue(hooks(n, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", now), () -> "" + st.repair.notes);
+    }
+
     /** Points the (only) @At of an @Inject handler at a call. */
     @SuppressWarnings("unchecked")
     private static AnnotationNode at(MethodNode handler, String call) {

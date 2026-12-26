@@ -1336,6 +1336,8 @@ M	net/minecraft/client/resources/model/ModelBakery	uploadTextures	(Lnet/minecraf
 # 1.19 to 1.20.1 WorldOpenFlows.loadLevel(lastScreen, levelId) is openWorld(levelId, onFail), called while that screen is still open
 R	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	loadLevel	openWorld
 M	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	loadLevel	(Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/String;)V	(Ljava/lang/String;Ljava/lang/Runnable;)V	MixinTargetClientCompat.openScreen@,0
+# LivingEntity.eat(level, stack) is final since 1.21 and only asks eat(level, stack, food), which the game calls itself: a hook of the old one never ran
+M	net/minecraft/world/entity/LivingEntity	eat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/food/FoodProperties;)Lnet/minecraft/world/item/ItemStack;	0,1		uncalled
 # 1.20.1 LivingEntity.addEatEffect(stack, level, entity) (the effects of what it eats); 1.21.1 passes only the food values
 M	net/minecraft/world/entity/LivingEntity	addEatEffect	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)V	(Lnet/minecraft/world/food/FoodProperties;)V	MixinTargetCompat.eatenStack@this,MixinTargetCompat.levelOf@this,MixinTargetCompat.living@this
 # 1.19.2 mobs and their projectiles exploded with a BlockInteraction chosen from the mob griefing rule; since 1.19.3 with the kind of explosion
