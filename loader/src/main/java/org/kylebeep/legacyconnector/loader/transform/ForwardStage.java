@@ -5,10 +5,13 @@ import java.io.IOException;
 import org.kylebeep.legacyconnector.loader.LoaderFlags;
 import java.io.InputStream;
 import java.io.SequenceInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * One stage of the modern-version chain (docs/wiki/Legacy-1.16-1.19-Plan.md): a pure data description of "a jar of {@link #source} becomes a jar of
@@ -104,9 +107,35 @@ public record ForwardStage(String source, String target, String dir, String help
         InputStream own = ForwardStage.class.getClassLoader().getResourceAsStream(resource(file));
         if (shared == null) return own;
         InputStream base = ForwardStage.class.getClassLoader().getResourceAsStream("legacyconnector/forward/" + shared + "/" + file);
+        if (base != null) base = without(base, excludes());
         if (base == null || own == null) return base != null ? base : own;
         // the shared rows first, this stage's own after them: where both have a row for one key, its own wins
         return new SequenceInputStream(new SequenceInputStream(base, new ByteArrayInputStream(new byte[] {'\n'})), own);
+    }
+
+    /** The classes whose rows of the shared tables do not apply to this stage's jars ({@code shared-excludes.txt}): they changed shape before its release. */
+    private Set<String> excludes() {
+        try (InputStream in = ForwardStage.class.getClassLoader().getResourceAsStream(resource("shared-excludes.txt"))) {
+            if (in == null) return Set.of();
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().map(String::strip).filter(l -> !l.isEmpty() && !l.startsWith("#"))
+                    .collect(Collectors.toSet());
+        } catch (IOException e) {
+            throw new IllegalStateException("Corrupt table " + resource("shared-excludes.txt"), e);
+        }
+    }
+
+    /** {@code table} without the rows whose first column is one of {@code classes}. */
+    private InputStream without(InputStream table, Set<String> classes) {
+        if (classes.isEmpty()) return table;
+        try (table) {
+            String kept = new String(table.readAllBytes(), StandardCharsets.UTF_8).lines().filter(l -> {
+                int tab = l.indexOf('\t');
+                return !classes.contains(tab < 0 ? l.strip() : l.substring(0, tab));
+            }).collect(Collectors.joining("\n"));
+            return new ByteArrayInputStream(kept.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new IllegalStateException("Corrupt table of stage " + source, e);
+        }
     }
 
     /** Whether a chain reads stage C's tables, and so needs what stage C does in code besides its rows. */

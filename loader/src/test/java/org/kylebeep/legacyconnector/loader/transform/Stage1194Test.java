@@ -22,4 +22,11 @@ class Stage1194Test {
         assertTrue(Mc1201Tables.forSource("1.19.4").calls.containsKey(key));
         assertTrue(Mc1201Tables.forSource("1.19.3").calls.containsKey(key));
     }
+
+    @Test
+    void theCreativeTabStandInOfStageCIsLeftOut() throws Exception {
+        assertTrue(new String(ForwardStage.C_1192.read("mc-classes.tsv"), "UTF-8").contains("\nnet/minecraft/world/item/CreativeModeTab\t"));
+        String later = new String(ForwardStage.E_1194.read("mc-classes.tsv"), "UTF-8");
+        assertTrue(!later.contains("\nnet/minecraft/world/item/CreativeModeTab\t") && later.contains("net/minecraft/world/level/material/Material\t"));
+    }
 }
