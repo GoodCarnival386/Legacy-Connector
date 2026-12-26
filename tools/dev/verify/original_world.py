@@ -149,7 +149,21 @@ class Server:
             self.log.append(line)
             if re.search(pattern, line):
                 return line
-        raise SystemExit("original_world: the server did not say %r; its last lines:\n%s" % (pattern, "\n".join(self.log[-60:])))
+        raise SystemExit("original_world: the server did not say %r (its output is above)" % pattern)
+
+    def drain(self):
+        while not self.lines.empty():
+            line = self.lines.get()
+            if line is not None:
+                self.log.append(line)
+
+    def show(self):
+        """What the server said: its first exception, which names the cause, and its last lines."""
+        self.drain()
+        first = next((i for i, line in enumerate(self.log) if re.search(r"Exception|Error:|Caused by", line)), None)
+        if first is not None and first < len(self.log) - 150:
+            print("original_world: the server's first exception:\n%s\n[...]" % "\n".join(self.log[max(0, first - 5):first + 40]))
+        print("original_world: the server's last lines:\n%s" % "\n".join(self.log[-150:]), flush=True)
 
     def send(self, command):
         self.process.stdin.write((command + "\n").encode("utf-8"))
@@ -265,6 +279,27 @@ def fill(command, ids, base):
     return re.sub(r"<(\w+:\w+)>", number, command)
 
 
+def start(folder, jar, before):
+    """A started server; `before` is the one whose output it goes on with."""
+    server = Server(java8(), os.path.basename(jar), folder)
+    if before is not None:
+        server.log = before.log
+    try:
+        server.wait(r"Done \(", 600)
+    except BaseException:
+        server.show()
+        if server.process.poll() is None:
+            server.process.kill()
+        raise
+    return server
+
+
+def stop(server):
+    server.send("stop")
+    server.process.wait(180)
+    server.drain()
+
+
 def build(spec, destination, jars):
     if os.environ.get("MINECRAFT_EULA") != "true":
         raise SystemExit("original_world: the original server needs MINECRAFT_EULA=true (https://aka.ms/MinecraftEULA)")
@@ -282,9 +317,15 @@ def build(spec, destination, jars):
         f.write("level-type=%s\nlevel-seed=%s\nserver-port=%d\nserver-ip=127.0.0.1\nonline-mode=false\ngamemode=1\nspawn-protection=0\n"
                 "view-distance=4\nenable-command-block=true\n" % (plan["level-type"], plan["seed"], PORT))
     world = os.path.join(folder, "world")
-    server = Server(java8(), os.path.basename(jar), folder)
+    server = start(folder, jar, None)
     try:
-        server.wait(r"Done \(", 600)
+        if "spawn" in plan:
+            # spawn chunks are what stays loaded without a player, and a new world's spawn can be anywhere: set it, and start again
+            server.send("setworldspawn %d %d %d" % tuple(plan["spawn"]))
+            time.sleep(2)
+            server.save()
+            stop(server)
+            server = start(folder, jar, server)
         server.save()
         ids = item_ids(world) if plan["mc"].startswith("1.7") else {}
         data = level_dat(world)["Data"]
@@ -294,21 +335,25 @@ def build(spec, destination, jars):
             time.sleep(1)
         time.sleep(10)
         server.save()
-        server.send("stop")
-        server.process.wait(180)
+        stop(server)
+    except BaseException:
+        server.show()
+        raise
     finally:
         if server.process.poll() is None:
             server.process.kill()
-    while not server.lines.empty():
-        line = server.lines.get()
-        if line is not None:
-            server.log.append(line)
+    server.drain()
     said = [line for line in server.log if re.search(r"Block placed|placed|summoned|Unable|Cannot|Invalid|Usage|[Ee]rror|Exception", line)]
     print("original_world: the original server said:\n%s" % "\n".join(said[-60:]))
     positions = [tuple(p) for p in plan.get("tiles", [])]
-    tiles = saved_at(world, positions)
+    try:
+        tiles = saved_at(world, positions)
+    except SystemExit:
+        server.show()
+        raise
     missing = [p for p in positions if "%d,%d,%d" % p not in tiles]
     if missing:
+        server.show()
         raise SystemExit("original_world: the original server saved no tile entity at %s" % missing)
     extra = survey(world, base, plan["sample"]) if "sample" in plan else {}
     extra["blocks"] = [[base[0] + x, y, base[1] + z, name, states] for x, y, z, name, states in plan.get("blocks", [])]

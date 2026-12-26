@@ -27,11 +27,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ci_suite  # noqa: E402
 import client  # noqa: E402
+import original_world  # noqa: E402
 import suite_jars  # noqa: E402
 
 ROOT = ci_suite.ROOT
 SCENARIOS = os.path.join(HERE, "scenarios")
 OUT = os.path.join(ROOT, "build", "ci-client")
+ORIGINALS = os.path.join(ROOT, "build", "original-worlds")
 GROUPS = ("default", "more", "new")
 LIVE_SERVER = "net.minecraft.client.Minecraft.instance.singleplayerServer"
 HEAP_TIMEOUT = 600
@@ -187,7 +189,27 @@ def publish_shots(name, folder, dest):
     return count
 
 
+def make_originals(names):
+    """The worlds of the original game these scenarios open, made before anything else is built: a server that does not start fails in minutes."""
+    for name in names:
+        spec = load(name).original
+        if not spec:
+            continue
+        jars = suite_jars.download(manifest(name), os.path.join(ROOT, "test-mods-ci", "original-" + name))
+        try:
+            original_world.build(spec, os.path.join(ORIGINALS, spec), [path for _, path in jars])
+        except (Exception, SystemExit) as e:
+            os.makedirs(OUT, exist_ok=True)
+            with open(os.path.join(OUT, "log.txt"), "a", encoding="utf-8") as f:
+                f.write("%s: the original world was not made: %s\n" % (name, e))
+            print("::error::%s: %s" % (name, str(e).splitlines()[0]), flush=True)
+            return 1
+    return 0
+
+
 def main(argv):
+    if argv[1:2] == ["--original"]:
+        return make_originals(argv[2:])
     if argv[1:] == ["--matrix"]:
         try:
             names, left = chosen(os.environ.get("SCENARIOS", ""))
@@ -252,6 +274,8 @@ def name_tables(doc):
 def run(names, scs):
     jars = os.path.join(ROOT, "test-mods-ci", "client-" + names[0])  # gitignored
     settings = dict(NOPERF="1", JAR_ROOT=ROOT, SEARCH_EXTRA=jars, ALSOFT_DRIVERS="null", PYTHONUNBUFFERED="1", VERIFY_HEAP_DUMP="1")
+    if os.path.isdir(ORIGINALS):
+        settings["ORIGINAL_WORLDS"] = ORIGINALS
     for key in ("VERIFY_EXTRA", "VERIFY_KEEP_SAVES", "VERIFY_CLIENT_DIR", "VERIFY_CLIENT_GRADLE", "VERIFY_NO_GROUP", "LAUNCH_FILE"):
         os.environ.pop(key, None)
     settings.update(name_tables(manifest(names[0])))

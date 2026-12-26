@@ -957,7 +957,12 @@ def run_scenarios(scs, out_root, without=()):
     prepare(jars, game_dir, first.scripts, data)
     if first.original:
         try:
-            original_world.build(first.original, os.path.join(game_dir, "saves", "original-" + first.original), [j for _, j in jars])
+            saves = os.path.join(game_dir, "saves", "original-" + first.original)
+            made = os.environ.get("ORIGINAL_WORLDS")  # made by an earlier step (ci_client.py --original)
+            if made and os.path.isdir(os.path.join(made, first.original)):
+                shutil.copytree(os.path.join(made, first.original), saves)
+            else:
+                original_world.build(first.original, saves, [j for _, j in jars])
         except (Exception, SystemExit) as e:  # whatever goes wrong there is this scenario's failure
             return [("FAIL", "the original world was not made: %s" % e)]
     server = None

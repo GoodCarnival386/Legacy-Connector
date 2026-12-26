@@ -3,6 +3,11 @@
  "forge": "1.7.10-10.13.4.1614-1.7.10",
  "level-type": "FLAT",
  "seed": 1234,
+ "spawn": [
+  8,
+  4,
+  8
+ ],
  "commands": [
   "setblock 1 4 1 Mekanism:OreBlock 1",
   "setblock 13 4 1 Mekanism:BasicBlock 0",
