@@ -12,8 +12,7 @@ import org.junit.jupiter.api.Test;
 class BookPages1201Test {
     @BeforeAll
     static void bootstrap() {
-        net.minecraft.SharedConstants.tryDetectVersion();
-        net.minecraft.server.Bootstrap.bootStrap();
+        org.kylebeep.legacyconnector.GameForTests.boot();
     }
 
     @Test
