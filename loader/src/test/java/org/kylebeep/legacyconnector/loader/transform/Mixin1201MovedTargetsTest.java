@@ -507,6 +507,18 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         assertTrue(hooks(n, "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", "loadProjectile"), () -> "" + st.repair.notes);
     }
 
+    /** 1.16.5's click in a container answered a stack: a hook at its head or end follows it, with the old answer in its callback. */
+    @Test
+    void hooksOfAContainerClickFollowTheVoidMethod() {
+        String click = "(IIILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;", owner = "net/minecraft/client/multiplayer/MultiPlayerGameMode";
+        ClassNode n = mixin("m/ClickMixin", owner);
+        handler(n, 0, "click", click + CIR + ")V", INJECT, "L" + owner + ";handleInventoryMouseClick" + click + ")Lnet/minecraft/world/item/ItemStack;", "cancellable", true);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, () -> "" + st.repair.notes);
+        assertTrue(n.methods.stream().anyMatch(m -> m.visibleAnnotations != null && !m.visibleAnnotations.isEmpty() && selector(m).endsWith("handleInventoryMouseClick" + click + ")V")),
+                () -> "" + st.repair.notes);
+    }
+
     /** Mixin drops the whitespace of a selector and of a call's name before reading them ("eat (L...;)V"): so do the tables and the refmap. */
     @Test
     void spacesInASelectorAreNotPartOfTheName() {

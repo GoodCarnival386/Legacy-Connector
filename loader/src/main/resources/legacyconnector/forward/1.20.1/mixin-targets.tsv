@@ -1340,6 +1340,8 @@ R	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	loadLevel	openW
 M	net/minecraft/client/gui/screens/worldselection/WorldOpenFlows	loadLevel	(Lnet/minecraft/client/gui/screens/Screen;Ljava/lang/String;)V	(Ljava/lang/String;Ljava/lang/Runnable;)V	MixinTargetClientCompat.openScreen@,0
 # 1.20.1 CrossbowItem.loadProjectile(shooter, crossbow, ammo, further, creative) (1.21.1 draws like a bow does, useAmmo): put back by CrossbowLoadLegacy1201Mixin, asked when hooked
 E	net/minecraft/world/item/CrossbowItem	loadProjectile	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;ZZ)Z	static	private
+# up to 1.16.5 a click in a container answered the stack it moved, since 1.17 nothing
+M	net/minecraft/client/multiplayer/MultiPlayerGameMode	handleInventoryMouseClick	(IIILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;	(IIILnet/minecraft/world/inventory/ClickType;Lnet/minecraft/world/entity/player/Player;)V	0,1,2,3,4	Lnet/minecraft/world/item/ItemStack;
 # LivingEntity.eat(level, stack) is final since 1.21 and only asks eat(level, stack, food), which the game calls itself: a hook of the old one never ran
 M	net/minecraft/world/entity/LivingEntity	eat	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/food/FoodProperties;)Lnet/minecraft/world/item/ItemStack;	0,1		uncalled
 # 1.20.1 LivingEntity.addEatEffect(stack, level, entity) (the effects of what it eats); 1.21.1 passes only the food values
