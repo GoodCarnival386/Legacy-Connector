@@ -492,6 +492,21 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         }
     }
 
+    /** The crossbow's loadProjectile is put back with its split of the ammunition: hooks of either stay as they are. */
+    @Test
+    void hooksOfTheCrossbowsLoadingFindThePutBackMethod() {
+        String stack = "Lnet/minecraft/world/item/ItemStack;", shooter = "Lnet/minecraft/world/entity/LivingEntity;", operation = "Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;";
+        ClassNode n = mixin("m/CrossbowMixin", "net/minecraft/world/item/CrossbowItem");
+        handler(n, ACC_STATIC, "load", "(" + shooter + stack + stack + "ZZ" + CIR + ")V", INJECT, "loadProjectile");
+        MethodNode split = handler(n, ACC_STATIC, "split", "(" + stack + "I" + operation + shooter + stack + stack + "ZZ)" + stack,
+                "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", "loadProjectile");
+        at(split, stack + "split(I)" + stack);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped + st.repair.atDropped, () -> "" + st.repair.notes);
+        assertTrue(hooks(n, INJECT, "loadProjectile"), () -> "" + st.repair.notes);
+        assertTrue(hooks(n, "Lcom/llamalad7/mixinextras/injector/wrapoperation/WrapOperation;", "loadProjectile"), () -> "" + st.repair.notes);
+    }
+
     /** Mixin drops the whitespace of a selector and of a call's name before reading them ("eat (L...;)V"): so do the tables and the refmap. */
     @Test
     void spacesInASelectorAreNotPartOfTheName() {

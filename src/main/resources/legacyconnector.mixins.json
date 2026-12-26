@@ -283,6 +283,7 @@
     "CopyNameOwnHasNameLegacy1201Mixin",
     "EntityPortalWaitMixin",
     "FoodDataEatLegacy1201Mixin",
+    "CrossbowLoadLegacy1201Mixin",
     "PlayerEatLegacy1201Mixin",
     "ChunkStatusGenerateLegacy1201Mixin",
     "ChunkStatusTasksLegacy1201Mixin",
