@@ -71,6 +71,51 @@ class FabricSurveyTest {
     }
 
     @Test
+    void aLibraryTwoModsBringInTwoVersionsAnswersEachWithItsOwn(@TempDir Path dir) throws Exception {
+        Path game = write(dir.resolve("game/game.jar"), FabricTranslator.zip(Map.of("net/minecraft/server/Bootstrap.class", cls("net/minecraft/server/Bootstrap", "bootStrap"))));
+        Path connector = write(dir.resolve("mods/connector.jar"), FabricTranslator.zip(Map.of(
+                "META-INF/MANIFEST.MF", text("Manifest-Version: 1.0\r\nAutomatic-Module-Name: org.sinytra.connector\r\nFabric-Loader-Version: 0.18.4\r\n\r\n"),
+                "net/fabricmc/loader/api/Loader.class", cls("net/fabricmc/loader/api/Loader", "get"))));
+        List<Path> jars = new ArrayList<>();
+        for (String version : new String[] {"older", "newer"}) {
+            // the library calls a method only its own version has, and calls the game so that it is translated
+            byte[] library = mod("lib", "~1.20", "", Map.of("lib/L.class", cls("lib/L", version),
+                    "lib/U.class", caller("lib/U", "lib/L." + version, "net/minecraft/server/Bootstrap.bootStrap")));
+            Map<String, byte[]> files = new LinkedHashMap<>();
+            files.put(version + "/A.class", caller(version + "/A", "lib/L." + version, "net/minecraft/server/Bootstrap.bootStrap"));
+            files.put(INNER, library);
+            jars.add(write(dir.resolve("set/" + version + ".jar"), mod("mod" + version, "~1.20", "", files)));
+        }
+        FabricNameTable names = new FabricNameTable();
+        names.read(new BufferedReader(new StringReader("c\tnet/minecraft/class_1297\tnet/minecraft/world/entity/Entity\n")));
+        FabricSurvey survey = new FabricSurvey(FabricSource.MC_1_20_1, List.of(connector), Files.createDirectories(dir.resolve("work"))).table(names);
+        Path report = dir.resolve("report.txt");
+        GapFabric.report(survey, jars, game.toString(), GameCode.NONE, ShimIndex.empty(), Files.createDirectories(dir.resolve("out")), report, "test\n");
+        assertEquals(List.of(), Files.readAllLines(dir.resolve("report.txt.detail.tsv")).stream()
+                .filter(l -> l.contains("lib/L") && !l.startsWith("#")).toList());
+    }
+
+    @Test
+    void theGamesLibraryAnswersWhateverAModShipsUnderItsName(@TempDir Path dir) throws Exception {
+        Path game = write(dir.resolve("game/game.jar"), FabricTranslator.zip(Map.of("net/minecraft/server/Bootstrap.class", cls("net/minecraft/server/Bootstrap", "bootStrap"),
+                "com/google/gson/JsonParser.class", cls("com/google/gson/JsonParser", "parseString"))));
+        Path connector = write(dir.resolve("mods/connector.jar"), FabricTranslator.zip(Map.of(
+                "META-INF/MANIFEST.MF", text("Manifest-Version: 1.0\r\nAutomatic-Module-Name: org.sinytra.connector\r\nFabric-Loader-Version: 0.18.4\r\n\r\n"),
+                "net/fabricmc/loader/api/Loader.class", cls("net/fabricmc/loader/api/Loader", "get"))));
+        List<Path> jars = List.of(
+                write(dir.resolve("set/shades.jar"), mod("shades", "~1.20", "", Map.of("com/google/gson/JsonParser.class", cls("com/google/gson/JsonParser", "parse")))),
+                write(dir.resolve("set/uses.jar"), mod("uses", "~1.20", "", Map.of("u/U.class",
+                        caller("u/U", "com/google/gson/JsonParser.parseString", "net/minecraft/server/Bootstrap.bootStrap")))));
+        FabricNameTable names = new FabricNameTable();
+        names.read(new BufferedReader(new StringReader("c\tnet/minecraft/class_1297\tnet/minecraft/world/entity/Entity\n")));
+        FabricSurvey survey = new FabricSurvey(FabricSource.MC_1_20_1, List.of(connector), Files.createDirectories(dir.resolve("work"))).table(names);
+        Path report = dir.resolve("report.txt");
+        GapFabric.report(survey, jars, game.toString(), GameCode.NONE, ShimIndex.empty(), Files.createDirectories(dir.resolve("out")), report, "test\n");
+        assertEquals(List.of(), Files.readAllLines(dir.resolve("report.txt.detail.tsv")).stream()
+                .filter(l -> l.contains("parseString") && !l.startsWith("#")).toList());
+    }
+
+    @Test
     void everyJarHasAnAnswerAndOnlyWhatNobodyProvidesIsMissing(@TempDir Path dir) throws Exception {
         Path game = write(dir.resolve("game/game.jar"), FabricTranslator.zip(Map.of("net/minecraft/server/Bootstrap.class", cls("net/minecraft/server/Bootstrap", "bootStrap"))));
         Path connector = write(dir.resolve("mods/connector.jar"), FabricTranslator.zip(Map.of(
