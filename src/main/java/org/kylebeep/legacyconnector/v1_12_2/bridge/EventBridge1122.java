@@ -59,6 +59,12 @@ public final class EventBridge1122 {
         return post(event);
     }
 
+    /** The player the game is crafting for right now, or null. */
+    public static EntityPlayer craftingPlayer() {
+        var p = net.neoforged.neoforge.common.CommonHooks.getCraftingPlayer();
+        return p == null ? null : player(p);
+    }
+
     static EntityPlayer player(net.minecraft.world.entity.player.Player p) {
         return EntityBridge1122.wrap(p) instanceof EntityPlayer player ? player : null;
     }
