@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.compat.jade;
 
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
+import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
@@ -10,10 +12,11 @@ import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.EntityAccessor;
 import snownee.jade.api.IServerDataProvider;
 
 /**
- * Waila's synced tile data for 1.7.10 mods: the legacy NBT providers (machine progress, owner, ...) run on the server. A class of its own, registered by
+ * Waila's synced tile and entity data for 1.7.10 mods: the legacy NBT providers (machine progress, owner, ...) run on the server. A class of its own, registered by
  * {@link LegacyConnectorJadeCommonPlugin}: it names no client class, so a dedicated server can load it.
  */
 final class LegacyWailaData1710 implements IServerDataProvider<BlockAccessor> {
@@ -31,8 +34,7 @@ final class LegacyWailaData1710 implements IServerDataProvider<BlockAccessor> {
             NBTTagCompound tag = new NBTTagCompound();
             te.writeToNBT(tag);
             World world = World.mcc$wrap(accessor.getLevel());
-            legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP player =
-                    EntityBridge.wrap(accessor.getPlayer()) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP p ? p : null;
+            EntityPlayerMP player = EntityBridge.wrap(accessor.getPlayer()) instanceof EntityPlayerMP p ? p : null;
             var pos = accessor.getPosition();
             for (var r : WailaBridge.INSTANCE.nbt) {
                 if (!matches(r, block, te)) continue;
@@ -57,6 +59,44 @@ final class LegacyWailaData1710 implements IServerDataProvider<BlockAccessor> {
     @Override
     public ResourceLocation getUid() {
         return BLOCK_DATA;
+    }
+
+    /** The same for entities ({@code registerNBTProvider(IWailaEntityProvider, Class)}). */
+    static final class Entities implements IServerDataProvider<EntityAccessor> {
+        private static final ResourceLocation ENTITY_DATA = ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_waila_entity_data");
+
+        @Override
+        public void appendServerData(net.minecraft.nbt.CompoundTag data, EntityAccessor accessor) {
+            Entity entity = EntityBridge.wrap(accessor.getEntity());
+            if (entity == null) return;
+            try {
+                NBTTagCompound tag = new NBTTagCompound();
+                entity.writeToNBT(tag);
+                World world = World.mcc$wrap(accessor.getLevel());
+                EntityPlayerMP player = EntityBridge.wrap(accessor.getPlayer()) instanceof EntityPlayerMP p ? p : null;
+                for (var r : WailaBridge.INSTANCE.entityNbt) {
+                    if (!r.target().isInstance(entity)) continue;
+                    NBTTagCompound out = r.provider().getNBTData(player, entity, tag, world);
+                    if (out != null) tag = out;
+                }
+                data.put(DATA_KEY, tag.mcc$modern());
+            } catch (RuntimeException | LinkageError e) {
+                // a broken legacy provider sends nothing
+            }
+        }
+
+        @Override
+        public boolean shouldRequestData(EntityAccessor accessor) {
+            if (WailaBridge.INSTANCE.entityNbt.isEmpty()) return false;
+            Entity entity = EntityBridge.wrap(accessor.getEntity());
+            for (var r : WailaBridge.INSTANCE.entityNbt) if (r.target().isInstance(entity)) return true;
+            return false;
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return ENTITY_DATA;
+        }
     }
 
     static boolean matches(WailaBridge.Registration<?> r, Object block, Object te) {
