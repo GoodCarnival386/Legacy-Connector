@@ -17,6 +17,12 @@ public class GuiBrewingStand extends GuiContainer {
         this.tileBrewingStand = stand;
     }
 
+    /** For a stand-in of the game's own window ({@code ModernViews1710}). After the public one: a mixin that names only {@code <init>} means the first. */
+    protected GuiBrewingStand(ContainerBrewingStand view, TileEntityBrewingStand stand) {
+        super(view);
+        this.tileBrewingStand = stand;
+    }
+
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         String name = tileBrewingStand.hasCustomInventoryName() ? tileBrewingStand.getInventoryName() : I18n.format(tileBrewingStand.getInventoryName());

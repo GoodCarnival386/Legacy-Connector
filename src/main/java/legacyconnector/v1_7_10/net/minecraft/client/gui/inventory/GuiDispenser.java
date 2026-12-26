@@ -17,6 +17,12 @@ public class GuiDispenser extends GuiContainer {
         this.tileDispenser = dispenser;
     }
 
+    /** For a stand-in of the game's own window ({@code ModernViews1710}). After the public one: a mixin that names only {@code <init>} means the first. */
+    protected GuiDispenser(ContainerDispenser view, TileEntityDispenser dispenser) {
+        super(view);
+        this.tileDispenser = dispenser;
+    }
+
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
         String name = tileDispenser.hasCustomInventoryName() ? tileDispenser.getInventoryName() : I18n.format(tileDispenser.getInventoryName());

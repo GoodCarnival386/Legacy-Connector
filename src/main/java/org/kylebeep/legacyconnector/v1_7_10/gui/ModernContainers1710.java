@@ -76,6 +76,13 @@ public final class ModernContainers1710 {
         return (Container) view;
     }
 
+    /** The tile entity of a furnace, brewing stand or dispenser view (the client's own one there), or null. */
+    public static legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity tileOf(Container view) {
+        if (view instanceof Furnace f) return f.shownTile();
+        if (view instanceof Brewing b) return b.shownTile();
+        return view instanceof Dispenser d ? d.shownTile() : null;
+    }
+
     /** The per-tick call of a server player's open menu: 1.7.10's {@code openContainer.detectAndSendChanges()}, when a mod listens on its view. */
     public static void tick(AbstractContainerMenu menu) {
         if (menu != null && MenuViews.get(menu, MenuViews.V1_7_10) instanceof ModernMenuView1710 view) view.mcc$tickCrafters();
@@ -393,6 +400,10 @@ public final class ModernContainers1710 {
             mcc$sync();
         }
 
+        TileEntityFurnace shownTile() {
+            return mcc$tile();
+        }
+
         @Override
         public AbstractContainerMenu mcc$modern() {
             return modern;
@@ -462,6 +473,10 @@ public final class ModernContainers1710 {
             mcc$sync();
         }
 
+        TileEntityBrewingStand shownTile() {
+            return mcc$tile();
+        }
+
         @Override
         public AbstractContainerMenu mcc$modern() {
             return modern;
@@ -523,6 +538,10 @@ public final class ModernContainers1710 {
             this.mcc$menu = modern;
             this.own = tile != null ? tile : MenuParts1710.inventory(modern, modern.slots.get(0).container);
             mcc$sync();
+        }
+
+        TileEntityDispenser shownTile() {
+            return mcc$tile();
         }
 
         @Override

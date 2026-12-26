@@ -53,7 +53,13 @@ public final class ModernScreens1122 {
                 EditSignView view = EditSignView.of(screen);
                 if (view != null) return view;
             }
-            if (screen instanceof AbstractContainerScreen<?> acs) return new ContainerView(acs);
+            if (screen instanceof AbstractContainerScreen<?> acs) {
+                // barrels, smokers and other mods' chests too: mods ask for the class of the window
+                var container = ModernContainer1122.of(acs.getMenu());
+                if (container instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerChest chest && player() != null) return new ChestView(acs, chest);
+                if (container instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerFurnace furnace && player() != null) return new FurnaceView(acs, furnace);
+                return new ContainerView(acs);
+            }
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").debug("No typed legacy view of {}: {}", screen.getClass().getName(), e.toString());
         }
@@ -626,6 +632,60 @@ public final class ModernScreens1122 {
             var box = box();
             if (box == null) super.setText(value);
             else box.setValue(value == null ? "" : value);
+        }
+    }
+
+    public static final class ChestView extends legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiChest implements ScreenEvents1122.Modern {
+        private final Link link;
+
+        ChestView(AbstractContainerScreen<?> modern, legacyconnector.v1_12_2.net.minecraft.inventory.ContainerChest container) {
+            super(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$inventory(player()), container.getLowerChestInventory());
+            this.link = new Link(modern);
+            init(this, modern);
+            mcc$attach(link);
+            link.sync(this);
+        }
+
+        @Override
+        public Screen mcc$modern() {
+            return link.get();
+        }
+
+        @Override
+        public void mcc$sync() {
+            link.sync(this);
+        }
+
+        @Override
+        public boolean doesGuiPauseGame() {
+            return false;
+        }
+    }
+
+    public static final class FurnaceView extends legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiFurnace implements ScreenEvents1122.Modern {
+        private final Link link;
+
+        FurnaceView(AbstractContainerScreen<?> modern, legacyconnector.v1_12_2.net.minecraft.inventory.ContainerFurnace container) {
+            super(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$inventory(player()), container.getSlot(0).inventory);
+            this.link = new Link(modern);
+            init(this, modern);
+            mcc$attach(link);
+            link.sync(this);
+        }
+
+        @Override
+        public Screen mcc$modern() {
+            return link.get();
+        }
+
+        @Override
+        public void mcc$sync() {
+            link.sync(this);
+        }
+
+        @Override
+        public boolean doesGuiPauseGame() {
+            return false;
         }
     }
 
