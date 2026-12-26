@@ -55,6 +55,9 @@
 - **Creatures of old mods swim, float, drown and are pushed back as in their own version** (Beta 1.7.3 to 1.12.2), measured beside the original 1.7.10 and 1.12.2 servers.
 - **BuildCraft tanks (1.7.10) keep their fluid in single player:** looking at one emptied it. Other 1.7.10 mods that draw from the server's block are helped too.
 - **1.12.2 creatures, potions and enchantments that a mod registered without its own name exist** (GVC for example).
+- **Blocks no longer disappear when you walk away:** a 1.7.10 mod's block that looks at its neighbor while its part of the world is being saved could be lost with everything in it (seen with the display stands of Fisk's Superheroes).
+- **Seats and other parts of a mod's vehicle can be right-clicked and ridden** (1.7.10 and 1.12.2).
+- **The light in dimensions of 1.7.10 and 1.12.2 mods follows the mod's own sun and brightness.**
 - **Fabric 1.20.1 mods are translated without a setting:** the support is on by default now, also in existing installations (needs Sinytra Connector and Forgified Fabric API; `versions.fabric1201=false` turns it off). Fabric mods that carry a placeholder for Forge players are recognised.
 - **Mods add their items to the game's chests again** (1.14.4 to 1.20.1), and commands of 1.13.2 to 1.15.2 mods survive `/reload`.
 - **Mobs of old mods act as they did** (1.7.10 and 1.12.2, by maxgamer134): their AI reaches as far and acts as often as in the original game, and splash potions, wither skulls and mods' own potion effects work.
