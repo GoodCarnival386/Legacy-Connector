@@ -3,8 +3,9 @@
 # biomes and its noise settings answer the namespaced surface rules. Also the two trim materials and the loot modifier that 1.21.1 left out.
 # The set is the reporter's: Aether: Lost Content 1.20.1 (needs Structure Gel) adds moa types to the Aether's registry, a dungeon to its world and a boss that a
 # Deep Aether mixin hooks.
-# TerraBlender itself is on the development client's class path (its NeoForge 1.21.1 build).
-# Run: SEARCH_EXTRA=<folder with the four jars> tools/dev/verify-client.sh deepaether1201-aether
+# TerraBlender's NeoForge 1.21.1 build is in the mods folder, as a player has it: the loader does not look for it on the development class path.
+# Run: SEARCH_EXTRA=<folder with the five jars> tools/dev/verify-client.sh deepaether1201-aether
+mods: . TerraBlender-neoforge-1.21.1-4.1.0.8
 mods: 1.20.1 aether-1.20.1-1.5.2-neoforge
 mods: 1.20.1 deep_aether-1.20.1-1.1.7
 mods: 1.20.1 lost_aether_content-1.20.1-1.2.3
