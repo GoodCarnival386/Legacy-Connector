@@ -19,6 +19,11 @@ public final class Screens1143 {
         return Minecraft.getInstance().options;
     }
 
+    /** The screen that is open while a mod makes the next one: 1.14's edit-server screen knew only whom to answer, not where it came from. */
+    public static Screen openScreen() {
+        return Minecraft.getInstance().screen;
+    }
+
     /** {@code ControlsScreen.parentScreen}: a field of the common options screen since 1.15. */
     public static Screen lastScreen(OptionsSubScreen screen) {
         return ObfuscationReflectionHelper.getPrivateValue(OptionsSubScreen.class, screen, "lastScreen");
