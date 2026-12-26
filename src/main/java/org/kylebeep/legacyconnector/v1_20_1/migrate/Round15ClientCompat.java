@@ -305,13 +305,6 @@ public final class Round15ClientCompat {
 
     // ---- batch 2: widgets, layouts, shaders --------------------------------------------------------------------------------------
 
-    /** {@code StateSwitchingButton.initTextureValues(x, y, xDiff, yDiff, texture)}: sheet regions became sprites; the vanilla recipe-book filter sprites stand in. */
-    public static void initTextureValues(net.minecraft.client.gui.components.StateSwitchingButton button, int xTex, int yTex, int xDiff, int yDiff, ResourceLocation texture) {
-        button.initTextureValues(new net.minecraft.client.gui.components.WidgetSprites(
-                ResourceLocation.withDefaultNamespace("recipe_book/filter_enabled"), ResourceLocation.withDefaultNamespace("recipe_book/filter_disabled"),
-                ResourceLocation.withDefaultNamespace("recipe_book/filter_enabled_highlighted"), ResourceLocation.withDefaultNamespace("recipe_book/filter_disabled_highlighted")));
-    }
-
     /** {@code MultiLineEditBox.tick()} is gone (the cursor blink is computed when it renders). */
     public static void editBoxTick(net.minecraft.client.gui.components.MultiLineEditBox box) {}
 

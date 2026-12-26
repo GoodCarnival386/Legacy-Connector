@@ -33,7 +33,13 @@ public final class FabricClientNetworking {
         if (!context.flow().isClientbound() || !(context.listener() instanceof ClientPacketListener listener)) return false;
         ClientChannelHandler handler = RECEIVERS.get(CONNECTION, payload.id());
         if (handler == null) return false;
-        handler.receive(Minecraft.getInstance(), listener, FabricNetworking.read(payload, listener.registryAccess()), ClientPlayNetworking.getSender());
+        try {
+            handler.receive(Minecraft.getInstance(), listener, FabricNetworking.read(payload, listener.registryAccess()), ClientPlayNetworking.getSender());
+        } catch (RuntimeException | Error e) {
+            org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.HANDLE, null,
+                    handler instanceof TypedReceiver<?> typed ? typed.handler().getClass() : handler.getClass(), payload.id().toString(), e);
+            throw e;
+        }
         return true;
     }
 

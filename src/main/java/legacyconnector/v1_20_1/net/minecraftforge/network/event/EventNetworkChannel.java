@@ -135,7 +135,12 @@ public class EventNetworkChannel {
             return;
         }
         // Forge names the event after the SENDER: ClientCustomPayloadEvent = sent by the client (arrives at the server), ServerCustomPayloadEvent = sent by the server
-        bus.post(ctx.flow().isServerbound() ? new NetworkEvent.ClientCustomPayloadEvent(buf, context) : new NetworkEvent.ServerCustomPayloadEvent(buf, context));
+        try {
+            bus.post(ctx.flow().isServerbound() ? new NetworkEvent.ClientCustomPayloadEvent(buf, context) : new NetworkEvent.ServerCustomPayloadEvent(buf, context));
+        } catch (RuntimeException | Error e) {
+            org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.HANDLE, ChannelIds.mod(name), null, name.toString(), e);
+            throw e;
+        }
     }
 
     /** A payload {@link LoginExchange} carried to this channel with its index. */

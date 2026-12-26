@@ -63,6 +63,7 @@ public final class Degraded {
         LEGACY_CALL("legacy call failed (fallback used)"),
         SOFT_LINK("member missing in 1.21.1 answered by a stand-in (default / no-op / thrown)"),
         ID_CONFLICT("numeric id taken by another legacy mod (moved to a free id)"),
+        PACKET_FAILED("mod packet that could not be written, read or handled"),
         OTHER("other"),
         // ledger 1: swallowed failures (the site logs a throttled line itself; the ledger adds count, first stack and mod)
         SWALLOWED("exception swallowed by the layer (count, first stack)", Ledger.SWALLOWED, 0),
@@ -280,6 +281,11 @@ public final class Degraded {
      */
     public static void thrown(Category category, String owner, String key, Throwable t) {
         record(category, owner, key, t == null ? () -> "" : t::toString, true, 1, t);
+    }
+
+    /** As {@link #thrown(Category, String, String, Throwable)} with a message of its own. */
+    public static void thrown(Category category, String owner, String key, String message, Throwable t) {
+        record(category, owner, key, () -> message, true, 1, t);
     }
 
     /** Sets an entry's count to exactly {@code n} (derived facts that are recomputed at each write), or removes it when {@code n} is 0. */

@@ -358,6 +358,11 @@ public final class Platform1710 implements LegacyPlatform {
     }
 
     @Override
+    public org.kylebeep.legacyconnector.core.original.OriginalLane originalWorld() {
+        return new org.kylebeep.legacyconnector.v1_7_10.bridge.OriginalBlocks1710();
+    }
+
+    @Override
     public java.util.List<? extends org.kylebeep.legacyconnector.core.numbers.SavedNumbers.Lane> savedNumbers() {
         java.util.List<org.kylebeep.legacyconnector.core.numbers.SavedNumbers.Lane> out = new java.util.ArrayList<>();
         out.add(new org.kylebeep.legacyconnector.v1_7_10.bridge.Numbers1710(event -> dispatchAll(mod -> event)));

@@ -19,6 +19,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import org.kylebeep.legacyconnector.core.network.PacketFailures;
 
 /**
  * One NeoForge payload type that carries every packet of the networking APIs of 1.20.1 libraries whose 1.21.1 build moved to payload types (Balm's
@@ -116,7 +117,10 @@ public final class LegacyLibChannel {
     private static Payload encoded(Reg r, Object message) {
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), MigrateContext.registries());
         try {
-            r.encoder.accept(message, buf);
+            step(PacketFailures.Step.WRITE, r, () -> {
+                r.encoder.accept(message, buf);
+                return null;
+            });
             byte[] bytes = new byte[buf.readableBytes()];
             buf.readBytes(bytes);
             return new Payload(r.id, message, bytes);
@@ -128,7 +132,18 @@ public final class LegacyLibChannel {
     /** What the receiver gets: a packet object of its own, also where a memory connection hands over the sender's payload without writing it. */
     static Object received(Payload p, net.minecraft.core.RegistryAccess registries) {
         if (p.sent == null) return p.message;
-        return BY_ID.get(p.id).decoder.apply(new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(p.sent), registries));
+        Reg r = BY_ID.get(p.id);
+        return step(PacketFailures.Step.READ, r, () -> r.decoder.apply(new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(p.sent), registries)));
+    }
+
+    /** The mod's own code for a packet; its failure is reported with the mod and the packet's class before it goes on. */
+    private static Object step(PacketFailures.Step step, Reg r, java.util.function.Supplier<Object> work) {
+        try {
+            return work.get();
+        } catch (RuntimeException | Error e) {
+            PacketFailures.failed(step, null, r.type, r.id.toString(), e);
+            throw e;
+        }
     }
 
     // ---- sending --------------------------------------------------------------------------------------------------------
@@ -180,7 +195,7 @@ public final class LegacyLibChannel {
         if (r == null) throw new IllegalStateException("Unknown legacy library packet " + id);
         // the 1.20.1 libraries handed the decoder the payload's own buffer: bytes it left unread were dropped with it, where 1.21.1 rejects the packet
         RegistryFriendlyByteBuf view = new RegistryFriendlyByteBuf(buf.readSlice(buf.readableBytes()), buf.registryAccess());
-        return new Payload(id, r.decoder.apply(view), null);
+        return new Payload(id, step(PacketFailures.Step.READ, r, () -> r.decoder.apply(view)), null);
     }
 
     private static void handle(Payload p, IPayloadContext ctx) {
@@ -194,6 +209,9 @@ public final class LegacyLibChannel {
             } else if (r.onClient != null) {
                 r.onClient.accept(ctx.player(), message);
             }
+        } catch (RuntimeException | Error e) {
+            PacketFailures.failed(PacketFailures.Step.HANDLE, null, r.type, r.id.toString(), e);
+            throw e;
         } finally {
             REPLY.remove();
         }

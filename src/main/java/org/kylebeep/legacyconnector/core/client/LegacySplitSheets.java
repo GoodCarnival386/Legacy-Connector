@@ -96,6 +96,7 @@ public final class LegacySplitSheets {
             all.add(villager("zombie_villager", "zombie_" + old, now));
         });
         all.add(new Sheet("gui/recipe_button", 256, 256).button("recipe_book/button", 0, 0, 0, 19, 20, 18));
+        all.add(recipeBook());
         all.add(new Sheet("gui/checkbox", 64, 64).button("widget/checkbox", 0, 0, 20, 0, 20, 20)
                 .button("widget/checkbox_selected", 0, 20, 20, 20, 20, 20));
         all.add(bars());
@@ -133,6 +134,24 @@ public final class LegacySplitSheets {
         Map<String, Sheet> out = new LinkedHashMap<>();
         for (Sheet sheet : all) out.put(sheet.path(), sheet);
         return Collections.unmodifiableMap(out);
+    }
+
+    /**
+     * The recipe book: 1.21.1 kept the file with the book alone, so the whole sheet has a name of its own ({@code StateSheet1201} gives it to mods).
+     * Buttons have their pressed form to the right and the highlighted one below.
+     */
+    private static Sheet recipeBook() {
+        return new Sheet("gui/legacy_recipe_book", 256, 256).part("gui/recipe_book", 256, 256, 0, 0, 256, 256, 0, 0, 256, 256)
+                .add("recipe_book/tab", 153, 2, 35, 27).add("recipe_book/tab_selected", 188, 2, 35, 27)
+                .button("recipe_book/filter_disabled", 152, 41, 152, 59, 26, 16).button("recipe_book/filter_enabled", 180, 41, 180, 59, 26, 16)
+                .button("recipe_book/furnace_filter_disabled", 152, 182, 152, 200, 26, 16)
+                .button("recipe_book/furnace_filter_enabled", 180, 182, 180, 200, 26, 16)
+                .button("recipe_book/crafting_overlay", 152, 78, 152, 104, 24, 24).button("recipe_book/crafting_overlay_disabled", 178, 78, 178, 104, 24, 24)
+                .button("recipe_book/furnace_overlay", 152, 130, 152, 156, 24, 24).button("recipe_book/furnace_overlay_disabled", 178, 130, 178, 156, 24, 24)
+                .button("recipe_book/page_forward", 1, 208, 1, 226, 12, 17).button("recipe_book/page_backward", 14, 208, 14, 226, 12, 17)
+                .add("recipe_book/slot_craftable", 29, 206, 25, 25).add("recipe_book/slot_uncraftable", 54, 206, 25, 25)
+                .add("recipe_book/slot_many_craftable", 29, 231, 25, 25).add("recipe_book/slot_many_uncraftable", 54, 231, 25, 25)
+                .add("recipe_book/overlay_recipe", 82, 208, 32, 32);
     }
 
     /** The leave and the two move arrows the server list and the resource pack list share. */
