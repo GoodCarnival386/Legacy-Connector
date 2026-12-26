@@ -22,6 +22,12 @@ public class RenderSkeleton extends RenderBiped {
         field_82425_h = new ModelSkeleton(0.5F);
     }
 
+    /** The thin arm holds a tool a little further in. */
+    @Override
+    protected void func_82422_c() {
+        RenderContext.translate(0.09375F, 0.1875F, 0.0F);
+    }
+
     /** 1.7.10's typed overloads, the ones a mod's skeleton renderer overrides. */
     protected void preRenderCallback(EntitySkeleton skeleton, float partialTicks) {
         if (skeleton.getSkeletonType() == 1) RenderContext.scale(1.2F, 1.2F, 1.2F);
