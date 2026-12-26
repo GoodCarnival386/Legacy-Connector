@@ -1961,9 +1961,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return source.getCombinedLight(pos, state.getLightValue(source, pos));
     }
 
-    /** Where the model is drawn off-centre (flowers, tall grass are offset at random); no offset by default. */
+    /** Where the model is drawn off-centre (flowers, tall grass are offset at random); no offset by default. The host is drawn where this answers. */
     public legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d getOffset(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
             legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess worldIn, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (mcc$modern instanceof net.minecraft.world.level.block.Block b && !(b instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)) {
+            // a block of the game or of a modern mod: where it is drawn
+            var at = b.defaultBlockState().getOffset(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, pos.mcc$modern());
+            return new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(at.x, at.y, at.z);
+        }
         var type = getOffsetType();
         if (type == EnumOffsetType.NONE) return legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.ZERO;
         long r = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.getCoordinateRandom(pos.getX(), 0, pos.getZ());
