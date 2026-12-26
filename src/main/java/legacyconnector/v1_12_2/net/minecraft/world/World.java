@@ -1337,6 +1337,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     public boolean destroyBlock(BlockPos pos, boolean dropBlock) {
         var p = modern(pos);
         if (outsideRegion(p) || mcc$aboveOrBelow(pos)) return false;
+        if (dropBlock && acc() instanceof net.minecraft.server.level.ServerLevel sl
+                && sl.getBlockState(p).getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase) {
+            org.kylebeep.legacyconnector.core.BreakExperience.noneFor(sl, p);
+        }
         return acc().destroyBlock(p, dropBlock);
     }
 

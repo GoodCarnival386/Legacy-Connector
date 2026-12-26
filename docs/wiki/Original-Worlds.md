@@ -148,6 +148,15 @@ block entities' own NBT with what the original server saved. A server saves no p
 sky light, heightmap), the game's blocks that keep their state in metadata or a tile entity are checked (stairs, door, bed, rail, wire, sign, skull,
 flower pot, torch, banner, water, lava), and chunks are generated beyond the saved world's edge. No village or other structure is looked for.
 
+### Biome maps
+
+`original-biomes-forge1710`, `-forge1122`, `-forge189` and `-forge1102` compare the biome layers (`GenLayer`) with what the original server without mods puts into its region files
+(`tools/dev/verify/original_biomes.py`): 15 places a version, three seeds, two of them also with large biomes, each 400 by 400 columns. The numbers are
+printed to the job's log as well. `OriginalBiomesTest` holds every 25th block of these maps, so a change of a layer that moves a biome fails without a
+game. In the game the scenarios compare every third column: all are equal for 1.7.10, 1.8.9 and 1.12.2, and for 1.10.2 all but one mutated birch forest,
+which that version's server numbers 156 instead of 155. These layers draw the mods' old biome map and the mod dimensions built on them; the overworld's
+terrain is the modern game's.
+
 They need Java 8 and `MINECRAFT_EULA=true`; nothing they make is committed. `original-world-1710` (a world written by the scenario itself) has
 passed in a game, as have `original-server-forge1710` and `-forge1122`. The terrain scenarios are not counted here.
 

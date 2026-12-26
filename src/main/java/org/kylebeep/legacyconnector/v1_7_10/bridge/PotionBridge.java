@@ -86,7 +86,7 @@ public final class PotionBridge {
         synchronized (PENDING) {
             ids = new java.util.ArrayList<>(PENDING.keySet());
         }
-        for (int id : ids) ensure(id);
+        org.kylebeep.legacyconnector.core.LoadSteps.each(ids, "the potion with the number", id -> null, PotionBridge::ensure);
     }
 
     private static void ensure(int potionId) {

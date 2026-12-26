@@ -92,3 +92,5 @@
 - **Items show what the server knows about them** (1.13.2 to 1.20.1), such as the arrows in a quiver.
 - **Swimming mobs of 1.12.2 mods dive again** instead of being thrown back to the surface.
 - **Data packs inside a mod are converted too** (1.13.2 to 1.20.1): Ancient Aether creates its worlds instead of crashing.
+- **The biome layout of 1.7.10 to 1.12.2 is that of the original game** for mods that build on it. In existing worlds with mods that add their own overworld biomes, or with dimensions that use the old layout, newly explored land can have a visible seam next to land made earlier. Land that already exists does not change, and worlds without such mods are not affected.
+- **One broken mod for 1.12.2 or older no longer stops the others:** the part that fails is left out, and the log names the mod where it can.

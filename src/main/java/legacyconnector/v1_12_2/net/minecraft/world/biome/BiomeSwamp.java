@@ -10,6 +10,22 @@ public class BiomeSwamp extends Biome {
 
     public BiomeSwamp(BiomeProperties properties) {
         super(properties);
+        decorator.treesPerChunk = 2;
+        decorator.flowersPerChunk = 1;
+        decorator.deadBushPerChunk = 1;
+        decorator.mushroomsPerChunk = 8;
+        decorator.reedsPerChunk = 10;
+        decorator.clayPerChunk = 1;
+        decorator.waterlilyPerChunk = 4;
+        decorator.sandPatchesPerChunk = 0;
+        decorator.gravelPatchesPerChunk = 0;
+        decorator.grassPerChunk = 5;
+        spawnableMonsterList.add(new SpawnListEntry(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntitySlime.class, 1, 1, 1));
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenAbstractTree getRandomTreeFeature(java.util.Random rand) {
+        return SWAMP_FEATURE;
     }
 
     @Override

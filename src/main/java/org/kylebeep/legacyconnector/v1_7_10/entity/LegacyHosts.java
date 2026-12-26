@@ -196,13 +196,13 @@ public final class LegacyHosts {
             pending = new java.util.LinkedHashMap<>(MAPPED);
             MAPPED.clear();
         }
-        for (var e : pending.entrySet()) {
-            Class<?> cls = e.getKey();
-            if (info(cls) != null || java.lang.reflect.Modifier.isAbstract(cls.getModifiers())) continue;
-            if (register(cls, e.getValue()[0], e.getValue()[1], 80, 3, true) != null) {
+        org.kylebeep.legacyconnector.core.LoadSteps.each(pending.keySet(), "the entity", cls -> cls, cls -> {
+            if (info(cls) != null || java.lang.reflect.Modifier.isAbstract(cls.getModifiers())) return;
+            String[] names = pending.get(cls);
+            if (register(cls, names[0], names[1], 80, 3, true) != null) {
                 legacyconnector.v1_7_10.net.minecraft.entity.EntityList.mcc$registered(cls);
             }
-        }
+        });
     }
 
     /** Classes registered by {@code registerGlobalEntityID} only, with the default tracker values a later {@code registerModEntity} replaces. */

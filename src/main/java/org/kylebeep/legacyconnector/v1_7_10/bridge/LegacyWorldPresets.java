@@ -22,7 +22,13 @@ public final class LegacyWorldPresets {
     /** World types registered by legacy mods. */
     public static List<WorldType> modTypes() {
         List<WorldType> out = new ArrayList<>();
-        for (WorldType t : WorldType.worldTypes) if (t != null && t.mcc$owner != null && t.getCanBeCreated()) out.add(t);
+        for (WorldType t : WorldType.worldTypes) {
+            try {
+                if (t != null && t.mcc$owner != null && t.getCanBeCreated()) out.add(t);
+            } catch (RuntimeException | LinkageError e) {
+                // a type that cannot say whether it is offered is not
+            }
+        }
         return out;
     }
 
@@ -43,32 +49,34 @@ public final class LegacyWorldPresets {
 
     private static List<LegacyWorldPresetPack.Preset> presets() {
         List<LegacyWorldPresetPack.Preset> out = new ArrayList<>();
-        for (WorldType t : modTypes()) {
-            JsonObject generator = new JsonObject();
-            if (hasOwnGenerator(t)) {
-                // The mod's terrain: the legacy chunk generator of the type's world provider (the machinery of mod dimensions, dimension 0 = the
-                // overworld), biomes from the type's own chunk manager.
-                JsonObject source = new JsonObject();
-                source.addProperty("type", "legacyconnector:legacy");
-                source.addProperty("dimension", 0);
-                com.google.gson.JsonArray biomes = new com.google.gson.JsonArray();
-                org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyBiomeSource.allBiomeIds().forEach(biomes::add);
-                source.add("biomes", biomes);
-                generator.addProperty("type", "legacyconnector:legacy");
-                generator.addProperty("dimension", 0);
-                generator.addProperty("world_type", t.getWorldTypeName());
-                generator.add("biome_source", source);
-            } else {
-                // The world type's own biome source: the vanilla multi-noise parameters with its legacy biome layers choosing land biomes.
-                JsonObject source = new JsonObject();
-                source.addProperty("type", "legacyconnector:legacy_layers");
-                source.addProperty("preset", "minecraft:overworld");
-                source.addProperty("world_type", t.getWorldTypeName());
-                generator.add("biome_source", source);
-            }
-            out.add(new LegacyWorldPresetPack.Preset(t.mcc$presetId(), t.getWorldTypeName(), t.mcc$owner, t.getTranslateName(), generator));
-        }
+        org.kylebeep.legacyconnector.core.LoadSteps.each(modTypes(), "the world type", t -> t.mcc$owner, t -> out.add(preset(t)));
         return out;
+    }
+
+    private static LegacyWorldPresetPack.Preset preset(WorldType t) {
+        JsonObject generator = new JsonObject();
+        if (hasOwnGenerator(t)) {
+            // The mod's terrain: the legacy chunk generator of the type's world provider (the machinery of mod dimensions, dimension 0 = the
+            // overworld), biomes from the type's own chunk manager.
+            JsonObject source = new JsonObject();
+            source.addProperty("type", "legacyconnector:legacy");
+            source.addProperty("dimension", 0);
+            com.google.gson.JsonArray biomes = new com.google.gson.JsonArray();
+            org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyBiomeSource.allBiomeIds().forEach(biomes::add);
+            source.add("biomes", biomes);
+            generator.addProperty("type", "legacyconnector:legacy");
+            generator.addProperty("dimension", 0);
+            generator.addProperty("world_type", t.getWorldTypeName());
+            generator.add("biome_source", source);
+        } else {
+            // The world type's own biome source: the vanilla multi-noise parameters with its legacy biome layers choosing land biomes.
+            JsonObject source = new JsonObject();
+            source.addProperty("type", "legacyconnector:legacy_layers");
+            source.addProperty("preset", "minecraft:overworld");
+            source.addProperty("world_type", t.getWorldTypeName());
+            generator.add("biome_source", source);
+        }
+        return new LegacyWorldPresetPack.Preset(t.mcc$presetId(), t.getWorldTypeName(), t.mcc$owner, t.getTranslateName(), generator);
     }
 
     public static void contributeData(Map<String, Supplier<byte[]>> out) {
