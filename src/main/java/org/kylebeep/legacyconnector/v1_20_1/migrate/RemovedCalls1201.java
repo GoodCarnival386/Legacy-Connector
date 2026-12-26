@@ -105,6 +105,13 @@ public final class RemovedCalls1201 {
         return null;
     }
 
+    /** {@code HoverEvent.Action.getByName(String)}: the action whose serialized name it is, or null. */
+    public static net.minecraft.network.chat.HoverEvent.Action<?> hoverActionByName(String name) {
+        for (var a : java.util.List.of(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, net.minecraft.network.chat.HoverEvent.Action.SHOW_ITEM,
+                net.minecraft.network.chat.HoverEvent.Action.SHOW_ENTITY)) if (a.getSerializedName().equals(name)) return a;
+        return null;
+    }
+
     /** {@code ComponentUtils.getDisplayName(GameProfile)}: the name, else the id, else "Unknown" (the 1.20.1 order). */
     public static Component profileDisplayName(com.mojang.authlib.GameProfile profile) {
         if (profile.getName() != null) return Component.literal(profile.getName());

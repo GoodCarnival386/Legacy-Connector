@@ -892,3 +892,5 @@ net/minecraft/client/multiplayer/resolver/ServerAddressResolver	LOGGER	Lorg/apac
 net/minecraft/data/worldgen/Features$States	AIR	Lnet/minecraft/world/level/block/state/BlockState;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201.air
 net/minecraft/data/worldgen/Features$States	CALCITE	Lnet/minecraft/world/level/block/state/BlockState;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201.calcite
 net/minecraft/data/worldgen/Features$States	SMOOTH_BASALT	Lnet/minecraft/world/level/block/state/BlockState;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201.smoothBasalt
+# vanilla's own block placer registry (1.18 dropped placers): the layer's
+net/minecraft/core/Registry	BLOCK_PLACER_TYPES	Lnet/minecraft/core/Registry;	-	none	org/kylebeep/legacyconnector/v1_17_1/world/BlockPlacerType1171.vanillaRegistry

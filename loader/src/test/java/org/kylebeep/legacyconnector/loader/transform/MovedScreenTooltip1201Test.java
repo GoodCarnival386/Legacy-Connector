@@ -63,17 +63,18 @@ class MovedScreenTooltip1201Test {
     }
 
     @Test
-    void aShadowOnlyTheFieldInitializersSetIsRemovedWithTheWrites() {
+    void aShadowOnlyTheFieldInitializersSetBecomesTheMixinsOwnField() {
         MethodNode init = ctor("java/lang/Object", "tooltipFont", "Lnet/minecraft/client/gui/Font;");
-        FieldNode f = new FieldNode(Opcodes.ACC_PRIVATE, "tooltipFont", "Lnet/minecraft/client/gui/Font;", null, null);
-        assertTrue(Mixin1201.dropConstructorOnlyShadow(f, Set.of(init), MIXIN));
-        for (AbstractInsnNode in : init.instructions) assertFalse(in instanceof FieldInsnNode, "no write is left");
-        // the value and the receiver are popped: the constructor's stack still balances
-        long pops = java.util.stream.StreamSupport.stream(init.instructions.spliterator(), false).filter(i -> i.getOpcode() == Opcodes.POP).count();
-        assertEquals(2, pops);
-        // a read anywhere keeps the field (and the mixin's own checks then decide)
+        FieldNode f = new FieldNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL, "tooltipFont", "Lnet/minecraft/client/gui/Font;", null, null);
+        f.visibleAnnotations = new java.util.ArrayList<>(java.util.List.of(new org.objectweb.asm.tree.AnnotationNode(SHADOW)));
+        assertTrue(Mixin1201.keepConstructorOnlyShadow(f, Set.of(init), MIXIN));
+        assertEquals(Opcodes.ACC_PRIVATE, f.access);
+        assertEquals(java.util.List.of("Lorg/spongepowered/asm/mixin/Unique;"), f.visibleAnnotations.stream().map(a -> a.desc).toList());
+        // Mixin refuses a POP among the initializers: the constructor stays as it was
+        for (AbstractInsnNode in : init.instructions) assertFalse(in.getOpcode() == Opcodes.POP);
+        // a read anywhere keeps the shadow (and the mixin's own checks then decide)
         MethodNode init2 = ctor("java/lang/Object", "tooltipFont", "Lnet/minecraft/client/gui/Font;");
-        assertFalse(Mixin1201.dropConstructorOnlyShadow(f, Set.of(init2, reader("use", "tooltipFont", "Lnet/minecraft/client/gui/Font;", Opcodes.ACC_PRIVATE)), MIXIN));
+        assertFalse(Mixin1201.keepConstructorOnlyShadow(f, Set.of(init2, reader("use", "tooltipFont", "Lnet/minecraft/client/gui/Font;", Opcodes.ACC_PRIVATE)), MIXIN));
     }
 
     @Test

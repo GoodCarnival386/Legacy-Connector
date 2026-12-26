@@ -365,8 +365,15 @@ public final class Gap1201 {
 
     // ---- checking -------------------------------------------------------------------------------------------------------------
 
+    /**
+     * The game's libraries and Java itself: the game loads its own copy whatever a jar of the set ships under that name (a shaded old Gson in one mod
+     * made every other mod's JsonParser.parseString look missing; one class written as java/lang/Object took Object's methods from 72 mods).
+     */
+    private static final List<String> GAME_FIRST = List.of("com/google/gson/", "org/slf4j/");
+
     private Cls find(String name, Map<String, Cls> own) {
-        Cls c = own.get(name);
+        Cls c = name.startsWith("java/") ? jdk(name) : GAME_FIRST.stream().anyMatch(name::startsWith) ? target.get(name) : null;
+        if (c == null) c = own.get(name);
         if (c == null) c = target.get(name);
         return c != null ? c : jdk(name);
     }
@@ -1064,10 +1071,10 @@ public final class Gap1201 {
             }
         }
         // jars inside a jar at any depth, given apart: they are the jar's own code, so their versions of a class are the jar's too
+        nestedMode = 0;   // these are read whole: in mode 2 only what is nested inside them would be
         for (var e : nested.entrySet()) {
             for (Path inner : e.getValue()) for (var c : indexSet(inner, own).entrySet()) versions.computeIfAbsent(e.getKey(), k -> new HashMap<>()).putIfAbsent(c.getKey(), c.getValue());
         }
-        nestedMode = 0;
         indexingSet = false;
         for (Path p : providers) indexProviderLibraries(p, own, target.keySet());
         // the mods' own members must be renamed like the references to them (descriptors with moved classes, SRG names of overrides)

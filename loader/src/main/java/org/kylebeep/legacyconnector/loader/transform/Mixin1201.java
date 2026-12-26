@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -3435,6 +3436,11 @@ final class Mixin1201 {
                 notes.add("Mixin " + node.name + ": shadow field " + shadowName + " (" + was + ") reads 1.21.1's " + r[0] + "." + r[3]);
                 continue;
             }
+            Set<MethodNode> u = users.getOrDefault(f.name + ":" + f.desc, Set.of());
+            if (keepConstructorOnlyShadow(f, u, node.name)) {
+                notes.add("Mixin " + node.name + ": shadow field " + f.name + " (" + target + " no longer has it as declared) was only set by the mixin's field initializers; it is the mixin's own field now, which the game does not read");
+                continue;
+            }
             if (rerouteShadowedField(node, f, target, t)) {
                 goneFields.add(f);
                 notes.add("Mixin " + node.name + ": shadow field " + f.name + " (retyped in 1.21.1) goes through the migration helpers");
@@ -3442,12 +3448,6 @@ final class Mixin1201 {
             }
             if (shadowOfReplacedClass(node, f, target, h)) {
                 notes.add("Mixin " + node.name + ": shadow field " + shadowName + " (" + was + ") is read as 1.21.1's " + Type.getType(f.desc).getClassName());
-                continue;
-            }
-            Set<MethodNode> u = users.getOrDefault(f.name + ":" + f.desc, Set.of());
-            if (dropConstructorOnlyShadow(f, u, node.name)) {
-                goneFields.add(f);
-                notes.add("Mixin " + node.name + ": shadow field " + f.name + " (" + target + " no longer has it) was only set by the mixin's field initializers; it and those writes are removed");
                 continue;
             }
             // the field has a stand-in helper (AreaEffectCloud.effects): reads go to it, the shadow goes
@@ -4053,23 +4053,24 @@ final class Mixin1201 {
     }
 
     /**
-     * A missing {@code @Shadow} field that only the mixin's constructors write (a field initializer, {@code tooltipFont = null}), never read: the writes go
-     * (the value is popped; it is computed as before) and the field with them. False when anything else touches it.
+     * A missing {@code @Shadow} field that only the mixin's constructors write (a field initializer, {@code tooltipFont = null}), never read: it becomes a
+     * field of the mixin's own, which nothing reads. The writes stay as they are: Mixin reads the constructor's initializers and refuses the whole mixin
+     * when it finds a POP among them ("Could not parse initialiser"). False when anything else touches it.
      */
-    static boolean dropConstructorOnlyShadow(FieldNode f, Set<MethodNode> users, String owner) {
+    static boolean keepConstructorOnlyShadow(FieldNode f, Set<MethodNode> users, String owner) {
         if (users.isEmpty()) return false;
         for (MethodNode m : users) if (!m.name.equals("<init>")) return false;
-        List<org.objectweb.asm.tree.FieldInsnNode> writes = new ArrayList<>();
         for (MethodNode m : users) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
-            if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !fi.owner.equals(owner) || !fi.name.equals(f.name) || !fi.desc.equals(f.desc)) continue;
-            if (fi.getOpcode() != org.objectweb.asm.Opcodes.PUTFIELD) return false;
-            writes.add(fi);
+            if (in instanceof org.objectweb.asm.tree.FieldInsnNode fi && fi.owner.equals(owner) && fi.name.equals(f.name) && fi.desc.equals(f.desc)
+                    && fi.getOpcode() != org.objectweb.asm.Opcodes.PUTFIELD) return false;
         }
-        for (MethodNode m : users) for (org.objectweb.asm.tree.FieldInsnNode fi : writes) {
-            if (!m.instructions.contains(fi)) continue;
-            m.instructions.insertBefore(fi, new org.objectweb.asm.tree.InsnNode(Type.getType(f.desc).getSize() == 2 ? org.objectweb.asm.Opcodes.POP2 : org.objectweb.asm.Opcodes.POP));
-            m.instructions.set(fi, new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+        for (List<AnnotationNode> l : Arrays.asList(f.visibleAnnotations, f.invisibleAnnotations)) {
+            if (l != null) l.removeIf(a -> a.desc.equals(SHADOW) || a.desc.startsWith("Lorg/spongepowered/asm/mixin/") || a.desc.startsWith("Lcom/llamalad7/"));
         }
+        if (f.visibleAnnotations == null) f.visibleAnnotations = new ArrayList<>();
+        f.visibleAnnotations.add(new AnnotationNode("Lorg/spongepowered/asm/mixin/Unique;"));
+        f.access = f.access & ~(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_PROTECTED | org.objectweb.asm.Opcodes.ACC_FINAL)
+                | org.objectweb.asm.Opcodes.ACC_PRIVATE;
         return true;
     }
 

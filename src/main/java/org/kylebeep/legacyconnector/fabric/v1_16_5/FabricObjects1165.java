@@ -43,6 +43,12 @@ public final class FabricObjects1165 {
         return settings;
     }
 
+    /** {@code breakByHand(false)}: only the right tool gets a drop, which 1.21.1 says with the block's own requirement. */
+    public static FabricBlockSettings breakByHand(FabricBlockSettings settings, boolean byHand) {
+        if (!byHand) settings.requiresCorrectToolForDrops();
+        return settings;
+    }
+
     // ---- BlockEntityClientSerializable: what Fabric's mixins did (the receiver as Object: mc-defaults.tsv)
 
     public static Packet<?> updatePacket(Object self) {

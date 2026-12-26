@@ -31,6 +31,11 @@ public class BlockPlacerType1171<P extends BlockPlacer1171> {
         return new legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper(REGISTRY);
     }
 
+    /** {@code Registry.BLOCK_PLACER_TYPES}. */
+    public static Registry<BlockPlacerType1171<?>> vanillaRegistry() {
+        return REGISTRY;
+    }
+
     /** The registered name of {@code type}, or null. */
     static ResourceLocation key(BlockPlacerType1171<?> type) {
         return type == null ? null : REGISTRY.getKey(type);

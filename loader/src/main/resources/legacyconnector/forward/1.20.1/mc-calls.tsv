@@ -3177,3 +3177,7 @@ net/minecraft/world/level/biome/Biome	getAmbientLoop	()Ljava/util/Optional;	Ambi
 net/minecraft/world/level/biome/BiomeSpecialEffects	$get$ambientLoopSoundEvent	()Ljava/util/Optional;	AmbientLoop1201	of	-
 net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	$get$ambientLoopSoundEvent	()Ljava/util/Optional;	AmbientLoop1201	of	-
 net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	$set$ambientLoopSoundEvent	(Ljava/util/Optional;)V	AmbientLoop1201	set	-
+# the handshake says what the client wants as ClientIntent
+net/minecraft/network/protocol/handshake/ClientIntentionPacket	getIntention	()Lnet/minecraft/network/ConnectionProtocol;	FacadeCompat	clientIntentionProtocol
+net/minecraft/network/chat/HoverEvent$Action	getByName	(Ljava/lang/String;)Lnet/minecraft/network/chat/HoverEvent$Action;	RemovedCalls1201	hoverActionByName
+net/minecraft/advancements/AdvancementHolder	getRequirements	()[[Ljava/lang/String;	AdvancementCompat	getRequirements
