@@ -27,7 +27,7 @@ public class MouseHelper {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return;
         try {
             if (Client.updateFromMouse(this)) {
-                mcc$markConsumed(org.kylebeep.legacyconnector.v1_7_10.client.ClientEvents1710.currentFrame());
+                mcc$polled();
             }
         } catch (RuntimeException | LinkageError e) {
             deltaX = 0;
@@ -61,6 +61,11 @@ public class MouseHelper {
         mcc$lastX = Double.NaN;
         mcc$lastY = Double.NaN;
         mcc$lastConsumedFrame = -1L;
+    }
+
+    /** A mod took this frame's motion (1.12.2's class asks too): the game had none left to turn the player with. */
+    public static void mcc$polled() {
+        mcc$markConsumed(org.kylebeep.legacyconnector.v1_7_10.client.ClientEvents1710.currentFrame());
     }
 
     static void mcc$markConsumed(long frame) {

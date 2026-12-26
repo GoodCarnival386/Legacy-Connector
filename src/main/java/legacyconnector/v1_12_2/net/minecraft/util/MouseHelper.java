@@ -2,7 +2,8 @@ package legacyconnector.v1_12_2.net.minecraft.util;
 
 /**
  * 1.12.2's mouse grabber: grabs and releases the cursor through the game's mouse handler; {@link #mouseXYChange} measures the cursor
- * movement since the last call (1.12's deltas: x to the right, y upwards).
+ * movement since the last call (1.12's deltas: x to the right, y upwards). As in the original the motion is taken with it: the camera does not
+ * turn in a frame in which a mod asked.
  */
 public class MouseHelper {
     public int deltaX;
@@ -24,17 +25,20 @@ public class MouseHelper {
             deltaY = 0;
             return;
         }
-        double x = ClientAccess.x();
-        double y = ClientAccess.y();
+        mcc$moved(ClientAccess.x(), ClientAccess.y());
+        legacyconnector.v1_7_10.net.minecraft.util.MouseHelper.mcc$polled();
+    }
+
+    /** Whole pixels since the last call; the rest is kept for the next. */
+    void mcc$moved(double x, double y) {
         if (Double.isNaN(mcc$lastX)) {
-            deltaX = 0;
-            deltaY = 0;
-        } else {
-            deltaX = (int) Math.round(x - mcc$lastX);
-            deltaY = (int) Math.round(mcc$lastY - y);
+            mcc$lastX = x;
+            mcc$lastY = y;
         }
-        mcc$lastX = x;
-        mcc$lastY = y;
+        deltaX = (int) (x - mcc$lastX);
+        deltaY = (int) (mcc$lastY - y);
+        mcc$lastX += deltaX;
+        mcc$lastY -= deltaY;
     }
 
     private static boolean client() {

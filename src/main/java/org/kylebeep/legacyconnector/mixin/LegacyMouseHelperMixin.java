@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 /**
  * Suppresses vanilla {@code LocalPlayer.turn(double, double)} when a legacy mod is actively consuming raw mouse
- * deltas via {@link legacyconnector.v1_7_10.net.minecraft.util.MouseHelper#mouseXYChange()}. Running at the
+ * deltas via {@link legacyconnector.v1_7_10.net.minecraft.util.MouseHelper#mouseXYChange()} (or 1.12.2's). Running at the
  * {@code LocalPlayer.turn} call site lets {@link MouseHandler#turnPlayer} still drain {@code accumulatedDX/DY}
  * so the camera does not snap when the mod stops polling.
  */
