@@ -163,7 +163,12 @@ A dedicated server waits at this point. Answer in its console with `/fml confirm
 Names a mod renamed itself, or that Legacy Connector names differently than an earlier version of it did, are carried over without a question. Mods of 1.16.5 and later
 that were taken out are not asked about, as in their versions; what is missing is in the log. One of them that is still installed and did not load (or was
 left out after breaking a launch) is asked about like the older ones, its blocks, items, entities and the other kinds listed below, before the world is
-written without them. Block entities are on no version's list: their data goes with their block. Worlds saved before this was added say nothing about 1.13.2 to 1.15.2 mods until they are saved again.
+written without them. Block entities are on no version's list: their data goes with their block; entities of 1.7.10 and older mods are not listed
+either, those versions of Forge saved no names for them.
+
+**Worlds saved by the original game** (Forge 1.12.2 or older) cannot be converted: the game's upgrade knows nothing of the mods' numbers, so their
+blocks become air, items saved by number (1.7.10 and older) vanish (1.12.2 saved item names: those can come over, without their variant), their own dimensions are not read, and much of what they saved in players and the world is left behind.
+Before such a world is touched, the same question is asked, with the mods it holds content of and the backup on a yes. Worlds saved before this was added say nothing about 1.13.2 to 1.15.2 mods until they are saved again.
 
 For 1.13.2 to 1.15.2 mods the same holds, with the kinds their Forge saved: blocks, items, entities, effects, biomes, sounds, potions, enchantments, villager
 professions and the registries mods make themselves; from 1.14.4 on also fluids, paintings, statistics types, points of interest and memory types.

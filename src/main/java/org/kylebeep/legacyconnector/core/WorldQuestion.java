@@ -62,6 +62,8 @@ public final class WorldQuestion {
     private final Set<Gone> gone = new LinkedHashSet<>(), refused = new LinkedHashSet<>(), registries = new LinkedHashSet<>();
     /** Namespaces of installed mods of this world's question that did not load, where the mod lists cannot tell ({@code MissingMappings1201}). */
     private final Set<String> didNotLoad = new java.util.HashSet<>();
+    /** Set for a world the original game wrote: mod id to the number of its blocks and items ({@link OriginalWorld}). */
+    private Map<String, Integer> original;
     /** What is asked after a yes to this one, or null. */
     private WorldQuestion next;
 
@@ -90,6 +92,11 @@ public final class WorldQuestion {
         pending.didNotLoad.add(namespace);
     }
 
+    /** The world was written by the original game, whose mod content cannot be carried over. */
+    static synchronized void original(Map<String, Integer> mods) {
+        pending.original = mods;
+    }
+
     /** For the in-place versions, whose registries are named. */
     public static void add(String kind, String name) {
         gone(kind, name);
@@ -99,6 +106,7 @@ public final class WorldQuestion {
     public static synchronized WorldQuestion take() {
         WorldQuestion q = pending;
         pending = new WorldQuestion();
+        if (q.original != null) return q; // nothing else read from such a world means anything
         boolean entries = !q.gone.isEmpty() || !q.refused.isEmpty();
         if (q.registries.isEmpty() || q.isRefusal()) return entries ? q : null; // a refused world stays closed whatever the answer to another question
         WorldQuestion first = new WorldQuestion();
@@ -132,11 +140,19 @@ public final class WorldQuestion {
     }
 
     public Component title() {
+        if (original != null) return text("original.title", "World from the original game");
         return isRefusal() ? text("refused.title", "This world cannot be opened") : text("title", "Missing content");
     }
 
     public Component message(boolean backup) {
         var out = Component.empty();
+        if (original != null) {
+            out.append(text("original", "This world was saved by the original Minecraft (1.12.2 or older) with Forge. Legacy Connector cannot convert such a world: the blocks and dimensions of its mods are lost from it, most of their items, and much of what they saved."));
+            if (backup) out.append("\n").append(text("backup", "A backup of the world is made first."));
+            out.append("\n").append(text("original.mods", "Mods with content in this world:"));
+            original.forEach((mod, count) -> out.append("\n- " + mod + " (" + count + ")"));
+            return out;
+        }
         if (isRefusal()) {
             out.append(text("refused", "%s of this world's blocks, items and other entries are gone, and their mods refuse to open it without them. You will not be able to open it until they are present again.",
                     refused.size()));
