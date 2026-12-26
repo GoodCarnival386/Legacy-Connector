@@ -367,9 +367,10 @@ public class World implements BlockView {
     }
 
     @Override
+    /** Beta's brightness of a light level: the dimension's table, not a straight line (level 8 of 15 is 0.26, what mobs compare with 0.5 needs 12). */
     public float method_1782(int x, int y, int z) {
-        if(missingTerrain(x,z)!=null)return getLightLevel(x,y,z)/15.0F;
-        requireRegionChunk(x>>4,z>>4);return mcc$level == null ? 1.0F : mcc$access().getMaxLocalRawBrightness(pos(x, y, z)) / 15.0F;
+        if(missingTerrain(x,z)!=null)return dimension.lightLevelToLuminance[Math.clamp(getLightLevel(x,y,z),0,15)];
+        requireRegionChunk(x>>4,z>>4);return mcc$level == null ? 1.0F : dimension.lightLevelToLuminance[Math.clamp(getLightLevel(x,y,z),0,15)];
     }
 
     @Override

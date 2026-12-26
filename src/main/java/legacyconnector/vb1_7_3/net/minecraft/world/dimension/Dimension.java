@@ -6,7 +6,7 @@ public class Dimension {
     public boolean evaporatesWater;
     public boolean hasNoSky;
     public boolean hasCeiling,isNether;
-    public float[] lightLevelToLuminance=new float[16];
+    public float[] lightLevelToLuminance=overworldTable(); // a world without a level never calls setWorld
     protected float[] backgroundColor=new float[4];
     public int id;
 
@@ -14,8 +14,11 @@ public class Dimension {
         this.world=world;initBiomeSource();initBrightnessTable();
     }
     protected void initBiomeSource(){biomeSource=new legacyconnector.vb1_7_3.net.minecraft.world.biome.source.BiomeSource(world);}
-    protected void initBrightnessTable(){
-        for(int i=0;i<16;i++){float darkness=1-i/15F;lightLevelToLuminance[i]=(1-darkness)/(darkness*3+1)*.95F+.05F;}
+    protected void initBrightnessTable(){lightLevelToLuminance=overworldTable();}
+    private static float[] overworldTable(){
+        float[] table=new float[16];
+        for(int i=0;i<16;i++){float darkness=1-i/15F;table[i]=(1-darkness)/(darkness*3+1)*.95F+.05F;}
+        return table;
     }
     public legacyconnector.vb1_7_3.net.minecraft.world.chunk.ChunkSource createChunkGenerator(){return null;}
     public boolean isValidSpawnPoint(int x,int z){return world!=null&&world.getTopY(x,z)>0;}
