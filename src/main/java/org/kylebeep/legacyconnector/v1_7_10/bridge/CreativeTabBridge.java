@@ -216,6 +216,15 @@ public final class CreativeTabBridge {
         return out;
     }
 
+    /**
+     * Whether an item with no tab, no listing method and no crafting recipe is listed anyway. NEI listed every registered item with a name, and some are
+     * made in no way the game's recipe list shows (Thaumic Bees 1.4.7's frames come from infusion, #721). A block's item stays hidden after 1.2.5: those
+     * are the technical blocks (multiblock parts, lit machines, hives the world places).
+     */
+    static boolean listedWithoutListing(Class<?> item, boolean pre13) {
+        return pre13 || !legacyconnector.v1_7_10.net.minecraft.item.ItemBlock.class.isAssignableFrom(item);
+    }
+
     private static void registerUnlistedTabs() {
         java.util.Map<String, List<Item>> groups = new java.util.LinkedHashMap<>();
         java.util.Map<Item, List<ItemStack>> crafted = craftedStacks(legacyconnector.v1_7_10.net.minecraft.item.crafting.CraftingManager.getInstance().getRecipeList());
@@ -239,7 +248,7 @@ public final class CreativeTabBridge {
                     // those older mods had every item listed, also one that is only crafted in other kinds
                     if (made != null && pre13 && made.stream().noneMatch(m -> m.getItemDamage() == 0)) made.add(0, new ItemStack(item, 1, 0));
                     if (made != null) CRAFTED.put(item, made);
-                    else if (!pre13) continue;
+                    else if (!listedWithoutListing(item.getClass(), pre13)) continue;
                 }
                 groups.computeIfAbsent(ns, k -> new ArrayList<>()).add(item);
             } catch (RuntimeException | LinkageError e) {
