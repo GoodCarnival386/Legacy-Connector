@@ -1134,8 +1134,9 @@ def fatal_fall(sc):
 
 
 def goes_on(sc, st):
-    """Whether the steps after this failed one still run: only with `failures: all`, and only after a check (a verb that failed leaves no known state)."""
-    return sc.all_failures and st.kind in ("expect", "serverexpect", "logabsent", "serverlogabsent")
+    """Whether the steps after this failed one still run: only with `failures: all`, and only after a check (a verb that failed leaves no known state;
+    a survey's findings are its answer, and the game goes on)."""
+    return sc.all_failures and (st.kind in ("expect", "serverexpect", "logabsent", "serverlogabsent") or st.line.startswith("survey "))
 
 
 HEAP_DUMP = "held.hprof"

@@ -165,6 +165,10 @@ final class RemoteControlSurvey {
                     LOG.error("[survey] {} could not be created", id, failed[0]);
                     findings.add(id + "(SPAWN-FAILED " + failed[0].getClass().getSimpleName() + ")");
                     next();
+                } else if (!blocks && entity == null) {
+                    LOG.warn("[survey] {} could not be created: the type made nothing", id);
+                    findings.add(id + "(NOT-CREATED)");
+                    next();
                 } else if (!blocks && !(entity instanceof LivingEntity)) {
                     next(); // projectiles and the like
                 } else {
@@ -211,6 +215,8 @@ final class RemoteControlSurvey {
                 String status = "OK";
                 if (renderer != null && TranslatedRenderGuard.failed(renderer.getClass())) status = "THREW";
                 else if (!blocks && entity.isRemoved()) status = "GONE";
+                // barely there (a mob that fades in the dark, a faint particle cloud): named in the log, not a finding
+                else if (changed < CHANGED && changed(empty, shot, 6) >= CHANGED) status = "FAINT";
                 else if (changed < CHANGED) status = "INVISIBLE";
                 thumbs.add(label(thumb[0], id, status));
                 record(id, status, changed);
@@ -236,7 +242,7 @@ final class RemoteControlSurvey {
     private void record(ResourceLocation id, String status, int changed) {
         String error = errors.isEmpty() ? "" : " error: " + errors.get(0);
         LOG.info("[survey] {} {} changed={} renderer={}{}", id, status, changed, renderer == null ? "none" : renderer.getClass().getName(), error);
-        if (!status.equals("OK")) findings.add(id + "(" + status + ")");
+        if (!status.equals("OK") && !status.equals("FAINT")) findings.add(id + "(" + status + ")");
         else if (!errors.isEmpty()) findings.add(id + "(ERRORS)");
     }
 
@@ -381,11 +387,16 @@ final class RemoteControlSurvey {
     }
 
     private static int changed(int[] a, int[] b) {
+        return changed(a, b, 40);
+    }
+
+    /** The pixels whose colour differs by more than {@code least} (summed over the channels). */
+    private static int changed(int[] a, int[] b, int least) {
         if (a.length != b.length) return a.length;
         int n = 0;
         for (int i = 0; i < a.length; i++) {
             int p = a[i], q = b[i];
-            if (p != q && Math.abs((p & 255) - (q & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p >> 16 & 255) - (q >> 16 & 255)) > 40) n++;
+            if (p != q && Math.abs((p & 255) - (q & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p >> 16 & 255) - (q >> 16 & 255)) > least) n++;
         }
         return n;
     }
