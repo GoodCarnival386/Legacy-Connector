@@ -102,5 +102,3 @@ srpmixins1122-loading
 mips147-odd-sprites
 swapped-blocks1122
 novacraft1710-world
-inventorypets1710-pets
-recurrent1710-buildings
