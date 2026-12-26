@@ -123,7 +123,7 @@ final class ConnectorMixins {
                 }
                 boolean noLocal = !ownPoint && a.desc.equals(VARIABLE) && localGone(a, Type.getArgumentTypes(m.desc), targets, game);
                 boolean stops = noLocal || fit == Fit.MOVED && (adapterStops(a, targets, game) || sugar(m, a)) || constantGone(a, targets, game)
-                        || !ownPoint && constantOfGoneMethod(a, targets, game);
+                        || !ownPoint && constantOfGoneMethod(a, targets, game) || fit == Fit.MOVED && adapterMixesUp(m, a);
                 // the adapter follows the call into a static method of NeoForge's class (a lambda), where Mixin takes no instance handler: the whole mixin
                 // fails, and MixinExtras then leaves every handler with captured locals in that class half made (a VerifyError)
                 if (fit == Fit.MOVED && !stops && (m.access & Opcodes.ACC_STATIC) == 0 && onlyStaticPlaces(a, targets, game)) {
@@ -165,6 +165,7 @@ final class ConnectorMixins {
         for (MethodNode m : node.methods) {
             if (m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> FabricNames.mixinAnnotation(a.desc)) && nameParameters(node, m)) removed[0]++;
         }
+        removed[0] += dotAnonymousTargets(node);
         if (removed[0] == 0) return data;
         return written(node, data, notes);
     }
@@ -423,6 +424,44 @@ final class ConnectorMixins {
 
     private static boolean has(MethodNode m, String desc) {
         return m.visibleAnnotations != null && m.visibleAnnotations.stream().anyMatch(a -> a.desc.equals(desc));
+    }
+
+    /**
+     * NeoForge asks the block ({@code BlockState.canHarvestBlock}) where {@code destroyBlock} asked the player ({@code Player.hasCorrectToolForDrops}).
+     * Connector's adapter rewrites a wrap of that call to the block's, but a body that reads the player gets the block state in its place: the game's
+     * class then does not verify ({@code ServerPlayerGameMode}, porting_lib's harvest check), and every block a player breaks ends the game.
+     */
+    private static boolean adapterMixesUp(MethodNode handler, AnnotationNode a) {
+        if (!a.desc.endsWith("/WrapOperation;") && !a.desc.endsWith("/Redirect;")) return false;
+        boolean call = list(value(a, "at")).stream().anyMatch(o -> o instanceof AnnotationNode at
+                && String.valueOf(value(at, "target")).contains(";hasCorrectToolForDrops("));
+        if (!call || list(value(a, "method")).stream().noneMatch(s -> String.valueOf(s).contains("destroyBlock"))) return false;
+        int player = (handler.access & Opcodes.ACC_STATIC) == 0 ? 1 : 0;
+        for (AbstractInsnNode in : handler.instructions) if (in instanceof VarInsnNode v && v.var == player) return true;
+        return false;
+    }
+
+    private static final Pattern ANONYMOUS_GAME_CLASS = Pattern.compile("^(net|com)/(minecraft|mojang)/.+\\$\\d+$");
+
+    /**
+     * Writes a target that is an anonymous class of the game with dots ({@code a.b.Menu$4}), which Mixin reads the same. Sinytra Connector's adapter
+     * (DynamicAnonClassIndexPatch) moves such a mixin to the first OTHER anonymous class of the method that makes it: porting_lib's grindstone output
+     * slot hook went from {@code GrindstoneMenu$4} to the input slot {@code $2}, its shadow is not there, and the mod did not start. The adapter looks
+     * the dotted name up among class files, finds none and leaves the target as it is.
+     */
+    private static int dotAnonymousTargets(ClassNode node) {
+        int changed = 0;
+        for (List<AnnotationNode> as : java.util.Arrays.asList(node.visibleAnnotations, node.invisibleAnnotations)) {
+            if (as == null) continue;
+            for (AnnotationNode a : as) {
+                if (!a.desc.equals(MIXIN) || !list(value(a, "value")).isEmpty()) continue;
+                List<?> targets = list(value(a, "targets"));
+                if (targets.size() != 1 || !(targets.get(0) instanceof String s) || !ANONYMOUS_GAME_CLASS.matcher(s).matches()) continue;
+                set(a, "targets", new ArrayList<>(List.of(s.replace('/', '.'))));
+                changed++;
+            }
+        }
+        return changed;
     }
 
     private static List<String> targets(ClassNode node) {
