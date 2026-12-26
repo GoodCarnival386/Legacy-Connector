@@ -76,8 +76,30 @@ public final class CodeNames {
         return text.equals(key) || name.equals(text(own)) ? own : key;
     }
 
+    /** The name of an ore's deepslate form. An ore the mod still hides from the player as plain stone (ChromatiCraft) is hidden as deepslate. */
+    public static Component deepslate(Component ore) {
+        return ore.getString().equals(net.minecraft.world.level.block.Blocks.STONE.getName().getString())
+                ? net.minecraft.world.level.block.Blocks.DEEPSLATE.getName() : Component.translatable("block.legacyconnector.deepslate_ore", ore);
+    }
+
+    /**
+     * The general name of an item, the same for everybody: asked for as a server would, since on the client a mod may answer for the player of the moment
+     * (ChromatiCraft names an ore "Stone" until the player has discovered it, and before a world is joined for nobody). Whoever keeps the text of a key
+     * would keep that. When a server gets no name, the client's is taken.
+     */
     private static Built name(Named named, ItemStack stack) {
         if (ASKING.get() != null) return null;
+        ServerWork.enter();
+        try {
+            Built general = ask(named, stack);
+            if (general != null) return general;
+        } finally {
+            ServerWork.exit();
+        }
+        return ask(named, stack);
+    }
+
+    private static Built ask(Named named, ItemStack stack) {
         Map<String, String> asked = new HashMap<>();
         ASKING.set(asked);
         try {

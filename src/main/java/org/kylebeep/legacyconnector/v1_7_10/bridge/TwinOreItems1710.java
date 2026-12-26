@@ -102,6 +102,11 @@ public final class TwinOreItems1710 {
                 // the registry name and the ore names tell
             }
             if (OreHost.of(texts, null) != null) continue;
+            if (OreHost.inOtherRock(texts)) {
+                base.sitsInOwnRock(item.getMetadata(meta) & 15);
+                BlockBridge.aliasRenamed(BuiltInRegistries.ITEM, twinId, id); // an earlier build's deepslate item reads as the ore itself
+                continue;
+            }
             int blockMeta = item.getMetadata(meta) & 15;
             var twin = new TwinOreItem1710(base, base.deepVariant(), item, meta, org.kylebeep.legacyconnector.core.host.HostProperties.item());
             // the twin's subtype block of this metadata, set before registering: that is when the block learns its item

@@ -218,6 +218,18 @@ public final class TwinOres1122 {
         return out;
     }
 
+    /** Whether the names of the subtype say a rock of the mod's own: such an ore has no deepslate form ({@link OreHost#inOtherRock}). */
+    private static boolean inOtherRock(Item item, int meta, Set<String> oreNames) {
+        List<String> texts = new ArrayList<>(oreNames);
+        try {
+            texts.add(item.getUnlocalizedName(new ItemStack(item, 1, meta)));
+        } catch (RuntimeException | LinkageError e) {
+            // the ore names alone
+        }
+        texts.removeIf(java.util.Objects::isNull);
+        return OreHost.inOtherRock(texts);
+    }
+
     /**
      * The ground one ore subtype sits in when that is not stone ({@link OreHost#of}): one block often holds ores of several grounds
      * (sand, gravel, stone, netherrack and end stone), so the question is asked per metadata.
@@ -250,7 +262,7 @@ public final class TwinOres1122 {
             Set<Integer> stone = new LinkedHashSet<>();
             for (int meta : candidates) {
                 Set<String> names = namesOf(ores, meta);
-                if (ground(legacy, item, meta, names) != null) continue;
+                if (ground(legacy, item, meta, names) != null || inOtherRock(item, meta, names)) continue;
                 stone.add(meta);
                 oreNames.addAll(names);
             }

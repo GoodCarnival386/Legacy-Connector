@@ -98,4 +98,25 @@ class CodeNamesTest {
         assertNull(CodeNames.text("item.minecraft.stick"));
         assertEquals("x", CodeNames.translated("k", "x")); // outside a name nothing is kept
     }
+
+    /** As ChromatiCraft's ores: on the client the name depends on what the player has found, and a list that keeps the text of the key kept "Stone". */
+    @Test
+    void aNameThatDependsOnThePlayerIsTheOneAServerGives() {
+        var item = new NamedItem("ore", () -> ServerWork.active() ? "Firaxite" : "Stone");
+        assertEquals("item.codenames.ore", key(item));
+        assertEquals("Firaxite", CodeNames.text("item.codenames.ore"));
+        var client = new NamedItem("client", () -> {
+            if (ServerWork.active()) throw new IllegalStateException("no such class on a server");
+            return "Shown Here";
+        });
+        key(client);
+        assertEquals("Shown Here", CodeNames.text("item.codenames.client"));
+        org.junit.jupiter.api.Assertions.assertFalse(ServerWork.active());
+    }
+
+    @Test
+    void aHiddenOreIsHiddenAsDeepslate() {
+        assertEquals(net.minecraft.world.level.block.Blocks.DEEPSLATE.getName(), CodeNames.deepslate(Component.literal(net.minecraft.world.level.block.Blocks.STONE.getName().getString())));
+        assertEquals(Component.translatable("block.legacyconnector.deepslate_ore", Component.literal("Tin Ore")), CodeNames.deepslate(Component.literal("Tin Ore")));
+    }
 }

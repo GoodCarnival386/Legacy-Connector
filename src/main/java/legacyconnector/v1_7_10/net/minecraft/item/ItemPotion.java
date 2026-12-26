@@ -38,7 +38,8 @@ public class ItemPotion extends legacyconnector.v1_7_10.net.minecraft.item.Item 
     /** Pass 0 is the liquid (the potion's colour), pass 1 the bottle (untinted). Modern potions are tinted by their contents. */
     public int getColorFromItemStack(ItemStack stack, int pass) {
         if (pass > 0) return 16777215;
-        var contents = stack == null ? null : ItemStack.mcc$toModern(stack).get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+        // (a mod's own potion says its colour by its damage, whatever a modern component would)
+        var contents = stack == null || mcc$vanilla == null ? null : ItemStack.mcc$toModern(stack).get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
         if (contents != null) return contents.getColor() & 0xFFFFFF;
         return getColorFromDamage(stack == null ? 0 : stack.getItemDamage());
     }

@@ -212,13 +212,26 @@ public final class Client1710 {
     /** Legacy items tinted per render pass (spawn eggs, dyed items): layer N of the item model is pass N. */
     private static final java.util.Set<String> TINT_FAILED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /**
+     * A mod item of a vanilla class that colours its icon itself (a potion's liquid, a firework charge, an egg): it need not override
+     * {@code getColorFromItemStack} to be tinted (ChromatiCraft's crystal potions only answer {@code getColorFromDamage}, which the potion asks).
+     */
+    static boolean coloursItself(Item item) {
+        return item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemPotion
+                || item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemFireworkCharge
+                || item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemMonsterPlacer
+                || item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemColored
+                || item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemLeaves
+                || item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemLilyPad;
+    }
+
     private static void onRegisterItemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
         for (Item item : ItemBridge.modItems()) {
             try {
                 boolean tintedBlock = item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBlock ib && ib.mcc$block() != null
                         && org.kylebeep.legacyconnector.v1_7_10.Assets1710.tinted(ib.mcc$block());
                 boolean colouredArmour = item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor armour && armour.mcc$coloured();
-                if (!tintedBlock && !colouredArmour && !org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(item, "getColorFromItemStack",
+                if (!tintedBlock && !colouredArmour && !coloursItself(item) && !org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.overrides(item, "getColorFromItemStack",
                         legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class)) continue;
             } catch (RuntimeException | LinkageError e) {
                 continue;

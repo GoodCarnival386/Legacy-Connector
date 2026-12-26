@@ -59,4 +59,13 @@ class FaceCornerOrderTest {
         slanted[1] = Float.floatToRawIntBits(0.25F);
         assertSame(slanted, IsbrhQuads.inModernOrder(slanted, Direction.UP));
     }
+
+    /** Two layers in one plane that start at different corners are cut along different diagonals and flicker: every face is put in order, lit smoothly or not. */
+    @Test
+    void theLayersOfOneFaceAreCutAlongOneDiagonal() {
+        for (Direction dir : Direction.values()) {
+            int[] base = IsbrhQuads.inModernOrder(from(modern(dir, 0, 1), 1, 1), dir), overlay = IsbrhQuads.inModernOrder(from(modern(dir, 0, 1), 2, 1), dir);
+            assertArrayEquals(base, overlay, dir.toString());
+        }
+    }
 }

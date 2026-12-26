@@ -114,7 +114,9 @@ final class IsbrhQuads {
             // Ambient occlusion only on a standard block's faces, which 1.7.10 lit smoothly (Capture.smooth); faces a renderer drew itself
             // were lit flat (warded glass walls showed every block as a shaded square under AO)
             boolean ao = capture.smooth(q);
-            if (ao) data = inModernOrder(data, dir);
+            // every face, not only the smoothly lit one: the corner a face starts at also says along which diagonal it is cut into triangles, and two
+            // layers in one plane cut differently differ in depth by a rounding and flicker (the glowing part of ChromatiCraft's lighted logs)
+            data = inModernOrder(data, dir);
             if (!coloured) out.add(new BakedQuad(data, -1, dir, quadSprite, true, ao));
             else out.add(new BakedQuad(data, -1, dir, quadSprite, unshade != 1.0F, uniform && ao));
         }

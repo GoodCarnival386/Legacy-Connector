@@ -378,8 +378,12 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
 
     private static final Direction[] DIRECTIONS = Direction.values();
 
-    /** Whether some quad lies in the plane of the block's face {@code d} (positions are relative to the block). */
-    private static boolean covers(List<BakedQuad> quads, Direction d) {
+    /**
+     * Whether the block's face {@code d} is drawn (positions are relative to the block): some quad lies in its plane, or the quads near it together
+     * leave no gap in it, as a side drawn as a rough surface does (ChromatiCraft's geode ores: 64 slanted pieces, none of them in the plane; the
+     * flat standard face laid over them hid all but their tips).
+     */
+    static boolean covers(List<BakedQuad> quads, Direction d) {
         int axis = d.getAxis().ordinal();
         float plane = d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.0F : 0.0F;
         for (BakedQuad quad : quads) {
@@ -389,7 +393,58 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
             for (int i = 0; i < 4 && onPlane; i++) onPlane = Math.abs(Float.intBitsToFloat(v[i * stride + axis]) - plane) < 1.0F / 32.0F;
             if (onPlane) return true;
         }
+        return coveredTogether(quads, d);
+    }
+
+    /** Points along each edge at which a rough side is looked at, and how deep below the face it may lie there. */
+    private static final int SAMPLES = 16;
+    private static final float ROUGH_DEPTH = 0.5F;
+
+    /** Whether every sample point of the face has a quad less than {@link #ROUGH_DEPTH} below it, looking straight at the face. */
+    private static boolean coveredTogether(List<BakedQuad> quads, Direction d) {
+        int axis = d.getAxis().ordinal(), across = (axis + 1) % 3, up = (axis + 2) % 3;
+        float plane = d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.0F : 0.0F;
+        boolean[] seen = new boolean[SAMPLES * SAMPLES];
+        int left = seen.length;
+        float[] x = new float[4], y = new float[4], depth = new float[4];
+        for (BakedQuad quad : quads) {
+            int[] v = quad.getVertices();
+            int stride = v.length / 4;
+            float nearest = Float.POSITIVE_INFINITY;
+            for (int i = 0; i < 4; i++) {
+                x[i] = Float.intBitsToFloat(v[i * stride + across]) * SAMPLES - 0.5F;
+                y[i] = Float.intBitsToFloat(v[i * stride + up]) * SAMPLES - 0.5F;
+                depth[i] = Math.abs(Float.intBitsToFloat(v[i * stride + axis]) - plane);
+                nearest = Math.min(nearest, depth[i]);
+            }
+            if (nearest >= ROUGH_DEPTH) continue;
+            left -= mark(seen, x, y, depth, 0, 1, 2) + mark(seen, x, y, depth, 0, 2, 3);
+            if (left == 0) return true;
+        }
         return false;
+    }
+
+    /** Marks the sample points inside one triangle (either way round) that lie near enough to the face; answers how many were new. */
+    private static int mark(boolean[] seen, float[] x, float[] y, float[] depth, int a, int b, int c) {
+        float area = (x[b] - x[a]) * (y[c] - y[a]) - (x[c] - x[a]) * (y[b] - y[a]);
+        if (Math.abs(area) < 1.0E-4F) return 0; // seen edge on
+        int x0 = Math.max(0, (int) Math.ceil(Math.min(x[a], Math.min(x[b], x[c])) - 1.0E-3F));
+        int x1 = Math.min(SAMPLES - 1, (int) Math.floor(Math.max(x[a], Math.max(x[b], x[c])) + 1.0E-3F));
+        int y0 = Math.max(0, (int) Math.ceil(Math.min(y[a], Math.min(y[b], y[c])) - 1.0E-3F));
+        int y1 = Math.min(SAMPLES - 1, (int) Math.floor(Math.max(y[a], Math.max(y[b], y[c])) + 1.0E-3F));
+        int added = 0;
+        for (int py = y0; py <= y1; py++) {
+            for (int px = x0; px <= x1; px++) {
+                if (seen[py * SAMPLES + px]) continue;
+                float wb = ((px - x[a]) * (y[c] - y[a]) - (x[c] - x[a]) * (py - y[a])) / area;
+                float wc = ((x[b] - x[a]) * (py - y[a]) - (px - x[a]) * (y[b] - y[a])) / area;
+                if (wb < -1.0E-3F || wc < -1.0E-3F || wb + wc > 1.001F) continue;
+                if (depth[a] + wb * (depth[b] - depth[a]) + wc * (depth[c] - depth[a]) >= ROUGH_DEPTH) continue;
+                seen[py * SAMPLES + px] = true;
+                added++;
+            }
+        }
+        return added;
     }
 
     /** Draws the faces in {@code mask} (bit = legacy side) as RenderBlocks' standard cube faces with the block's world icons. */

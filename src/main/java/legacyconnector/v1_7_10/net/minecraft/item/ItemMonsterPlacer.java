@@ -65,6 +65,14 @@ public class ItemMonsterPlacer extends Item {
         return mcc$vanilla == null;
     }
 
+    /** The colours the id's egg was registered with: pass 0 the shell, the others the spots; white for an id without an egg. */
+    @Override
+    public int getColorFromItemStack(ItemStack stack, int pass) {
+        if (mcc$vanilla != null) return super.getColorFromItemStack(stack, pass);
+        return EntityList.entityEggs.get(stack.getItemDamage()) instanceof EntityList.EntityEggInfo egg
+                ? pass == 0 ? egg.primaryColor : egg.secondaryColor : 16777215;
+    }
+
     private legacyconnector.v1_7_10.net.minecraft.util.IIcon mcc$spots;
 
     /** The shell is the item's own icon, the spots {@code <name>_overlay} (1.5.2: vanilla's spots). */

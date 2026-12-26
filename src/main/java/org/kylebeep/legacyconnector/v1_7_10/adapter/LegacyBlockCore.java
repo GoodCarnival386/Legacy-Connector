@@ -786,6 +786,17 @@ public final class LegacyBlockCore {
         }
     }
 
+    /** The metadata values whose ore sits in a rock of the mod's own (limestone, marble...): bit per value; they never become the deepslate twin. */
+    private int ownRock;
+
+    void sitsInOwnRock(int meta) {
+        ownRock |= 1 << (meta & 15);
+    }
+
+    boolean inOwnRock(int meta) {
+        return (ownRock & 1 << (meta & 15)) != 0;
+    }
+
     public LegacyBlockAdapter deepVariant() {
         return deepVariant;
     }

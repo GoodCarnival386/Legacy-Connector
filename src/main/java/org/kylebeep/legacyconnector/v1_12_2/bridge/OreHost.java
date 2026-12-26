@@ -61,6 +61,19 @@ public final class OreHost {
         return ground;
     }
 
+    /** Rocks of mods: an ore block with one subtype per rock names them so ({@code oreuranium.limestone.reddish}). */
+    private static final Set<String> OTHER_ROCKS = Set.of("limestone", "marble", "basalt", "granite", "diorite", "andesite", "slate", "schist", "gneiss",
+            "rhyolite", "gabbro", "dolomite", "komatiite", "migmatite", "eclogite", "soapstone", "blueschist", "greenschist", "greywacke", "chert",
+            "siltstone", "quartzite");
+
+    /** Whether the names say the ore sits in a rock of its own that is neither stone nor deepslate: it has no form in either. */
+    public static boolean inOtherRock(Collection<String> texts) {
+        for (String text : texts) {
+            for (String w : text.replaceAll("(?<=[a-z])(?=[A-Z])", " ").toLowerCase(Locale.ROOT).split("[^a-z]+")) if (OTHER_ROCKS.contains(w)) return true;
+        }
+        return false;
+    }
+
     /**
      * @param texts ore dictionary names and display name
      * @param tool the harvest tool the block declares for this subtype, or null

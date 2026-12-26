@@ -1364,6 +1364,7 @@ public class World implements IBlockAccess {
         int meta = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.metaOf(state);
         // an ore sharing its block with machines: only the values without a tile entity are rock
         if (a instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyEntityHost && ((Block) a.legacy()).hasTileEntity(meta)) return state;
+        if (a.familyBase().inOwnRock(meta)) return state; // an ore drawn in limestone or marble stays in it at any depth (Artifice)
         if (belowZero) return twin.stateForMeta(meta);
         BlockState current = level.getBlockState(p);
         boolean deep = mcc$isDeepslateOrDeepOre(current)
