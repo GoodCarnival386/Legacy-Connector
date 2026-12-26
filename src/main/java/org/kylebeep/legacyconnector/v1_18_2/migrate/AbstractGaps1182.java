@@ -26,6 +26,29 @@ public final class AbstractGaps1182 {
         return new net.minecraft.world.level.block.MultifaceSpreader((net.minecraft.world.level.block.MultifaceBlock) block);
     }
 
+    /** {@code new MultifaceBlock(properties)}: 1.17 and 1.18 had a block of its own there; the class is abstract since 1.19. */
+    public static net.minecraft.world.level.block.MultifaceBlock multifaceBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        return new PlainMultifaceBlock(properties);
+    }
+
+    private static final class PlainMultifaceBlock extends net.minecraft.world.level.block.MultifaceBlock {
+        private final net.minecraft.world.level.block.MultifaceSpreader spreader = new net.minecraft.world.level.block.MultifaceSpreader(this);
+
+        private PlainMultifaceBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected com.mojang.serialization.MapCodec<PlainMultifaceBlock> codec() {
+            return simpleCodec(PlainMultifaceBlock::new);
+        }
+
+        @Override
+        public net.minecraft.world.level.block.MultifaceSpreader getSpreader() {
+            return spreader;
+        }
+    }
+
     public static net.minecraft.world.item.Item cartDrop(Object cart) {
         return net.minecraft.world.item.Items.MINECART;
     }
