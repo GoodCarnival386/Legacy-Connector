@@ -61,22 +61,66 @@ class OriginalWorldTest {
         assertTrue(OriginalWorld.contentByMod(world(null, null)).isEmpty(), "a vanilla world");
     }
 
+    private static WorldQuestion asked(CompoundTag root) {
+        WorldQuestion.begin();
+        OriginalWorld.onLevelRead(root, java.nio.file.Path.of("no-such-world"));
+        org.kylebeep.legacyconnector.core.original.OriginalIds.onLevelRead(root, java.nio.file.Path.of("level.dat"));
+        return WorldQuestion.take();
+    }
+
     @Test
-    void theQuestionSaysWhatIsLost() {
+    void theQuestionSaysWhatIsConvertedAndWhatIsLost() {
         CompoundTag fml = new CompoundTag();
         fml.put("ItemData", names("\u0001somemod:ore"));
-        WorldQuestion.begin();
-        OriginalWorld.onLevelRead(world(fml, null));
-        WorldQuestion q = WorldQuestion.take();
+        WorldQuestion q = asked(world(fml, null));
         assertNotNull(q);
         String text = q.message(true).getString();
-        assertTrue(text.contains("cannot convert"), text);
-        assertTrue(text.contains("somemod (1)"), text);
+        assertTrue(text.contains("converts") && text.contains("- somemod"), text);
         assertTrue(text.contains("backup"), text);
         assertNull(q.next());
+
+        CompoundTag old = new CompoundTag(), one = new CompoundTag();
+        ListTag byMod = new ListTag();
+        one.putString("ModId", "somemod");
+        byMod.add(one);
+        old.put("ModItemData", byMod);
+        text = asked(world(old, null)).message(true).getString();
+        assertTrue(text.contains("cannot be carried over") && text.contains("- somemod"), text);
+
+        assertNull(asked(world(null, null)));
+    }
+
+    @Test
+    void theLossesAreNamedOnlyWhereTheWorldHasThem(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        CompoundTag fml = new CompoundTag();
+        fml.put("ItemData", names("\u0001somemod:ore"));
+        CompoundTag root = world(fml, null);
+        assertEquals(java.util.List.of(OriginalWorld.Lost.BIOMES, OriginalWorld.Lost.TICKS), kinds(root, dir), "an old table names no biomes");
+
+        for (String folder : new String[] {"DIM-1/region", "DIM7/region", "DIM9", "data", "playerdata"}) java.nio.file.Files.createDirectories(dir.resolve(folder));
+        for (String file : new String[] {"DIM-1/region/r.0.0.mca", "DIM7/region/r.0.0.mca", "data/map_3.dat", "data/villages_end.dat", "data/SomeNetworks.dat", "playerdata/a.dat"}) {
+            java.nio.file.Files.createFile(dir.resolve(file));
+        }
+        var lost = OriginalWorld.losses(root, dir);
+        assertEquals(java.util.List.of(OriginalWorld.Lost.values()), lost.stream().map(OriginalWorld.Loss::kind).toList());
+        assertEquals("DIM7", lost.get(0).detail());
+        assertEquals("SomeNetworks", lost.get(lost.size() - 1).detail());
+
+        CompoundTag registries = new CompoundTag(), biomes = new CompoundTag();
+        biomes.put("ids", names("minecraft:plains"));
+        registries.put("minecraft:biomes", biomes);
+        fml.put("Registries", registries);
+        assertTrue(!kinds(world(fml, null), dir).contains(OriginalWorld.Lost.BIOMES));
+
         WorldQuestion.begin();
-        OriginalWorld.onLevelRead(world(null, null));
-        assertNull(WorldQuestion.take());
+        OriginalWorld.onLevelRead(root, dir);
+        org.kylebeep.legacyconnector.core.original.OriginalIds.onLevelRead(root, java.nio.file.Path.of("level.dat"));
+        String text = WorldQuestion.take().message(true).getString();
+        assertTrue(text.contains("Not converted") && text.contains("DIM7") && text.contains("SomeNetworks"), text);
+    }
+
+    private static java.util.List<OriginalWorld.Lost> kinds(CompoundTag root, java.nio.file.Path dir) {
+        return OriginalWorld.losses(root, dir).stream().map(OriginalWorld.Loss::kind).toList();
     }
 
     /** Why the question is needed: what the game's own upgrade does with a mod's item that 1.7.10 saved by number. */
