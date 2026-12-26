@@ -243,8 +243,17 @@ public class EntityList {
         return n.isEmpty() ? null : new ResourceLocation("minecraft", n.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT));
     }
 
+    /** A view of an entity the old game had no class for goes by its type: such views share a class, which names none of them. */
     public static ResourceLocation getKey(Entity entity) {
-        return getKey(entity.getClass());
+        ResourceLocation viewed = mcc$viewedKey(entity);
+        return viewed != null ? viewed : getKey(entity.getClass());
+    }
+
+    private static ResourceLocation mcc$viewedKey(Entity entity) {
+        var modern = entity.mcc$entity;
+        return modern == null || modern instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122
+                || entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer ? null
+                : org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.legacyEntityKey(modern.getType());
     }
 
     /** The name of the entity's registry entry ("Zombie", a mod's own), not its id; null for a player and what is not registered. */
