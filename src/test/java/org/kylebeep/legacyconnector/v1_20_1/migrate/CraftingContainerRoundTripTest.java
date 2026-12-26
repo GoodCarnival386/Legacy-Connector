@@ -43,6 +43,49 @@ class CraftingContainerRoundTripTest {
         assertSame(inv, BridgeHelpers.container(input));
     }
 
+    /** Tinkers' stations (1.16.5) look for a recipe with a container that has no slots; 1.21.1 finds nothing for an empty input without asking a recipe. */
+    @Test
+    void aContainerWithoutSlotsStillAsksItsRecipes() {
+        var inv = new net.minecraft.world.SimpleContainer(0);
+        RecipeType<net.minecraft.world.item.crafting.Recipe<BridgeHelpers.ContainerInput>> building = new RecipeType<>() {};
+        var recipe = new net.minecraft.world.item.crafting.Recipe<BridgeHelpers.ContainerInput>() {
+            @Override
+            public boolean matches(BridgeHelpers.ContainerInput input, net.minecraft.world.level.Level level) {
+                return BridgeHelpers.container(input) == inv;
+            }
+
+            @Override
+            public ItemStack assemble(BridgeHelpers.ContainerInput input, net.minecraft.core.HolderLookup.Provider registries) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean canCraftInDimensions(int width, int height) {
+                return true;
+            }
+
+            @Override
+            public ItemStack getResultItem(net.minecraft.core.HolderLookup.Provider registries) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public net.minecraft.world.item.crafting.RecipeSerializer<?> getSerializer() {
+                return null;
+            }
+
+            @Override
+            public RecipeType<?> getType() {
+                return building;
+            }
+        };
+        var manager = new net.minecraft.world.item.crafting.RecipeManager(net.minecraft.core.RegistryAccess.EMPTY);
+        var holder = new net.minecraft.world.item.crafting.RecipeHolder<>(net.minecraft.resources.ResourceLocation.parse("x:tool"), recipe);
+        manager.replaceRecipes(java.util.List.of(holder));
+        var input = (BridgeHelpers.ContainerInput) BridgeHelpers.input(building, inv);
+        assertSame(holder, manager.getRecipeFor(building, input, null).orElse(null));
+    }
+
     @Test
     void vanillaCraftingStillGetsACraftingInputAndTheContainerComesBack() {
         MachineInventory inv = new MachineInventory(new ItemStack(Items.DIRT));

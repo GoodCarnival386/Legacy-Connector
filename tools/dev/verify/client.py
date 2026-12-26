@@ -112,6 +112,7 @@ class Scenario:
     def __init__(self, name, mods, world, steps, scripts=(), data=(), server=None, steps_from=(), props=(), all_failures=False, heap=()):
         self.name, self.mods, self.world, self.steps, self.scripts, self.data = name, mods, world, steps, list(scripts), list(data)
         self.server = server  # port of the dedicated server the scenario joins, or None
+        self.kubejs = None  # folder under scenarios/kubejs that is the game's kubejs folder, as a player copies a pack's
         self.original = None  # spec of a world the original game's server makes first, as saves/original-<spec> (original_world.py)
         self.server_only = []  # jar fragments of `mods:` that only that original server gets: the client opens the world without them
         self.props = list(props)  # "legacyconnector.<name>=<value>"
@@ -171,7 +172,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
     mods, world, steps, scripts, data, server, props = [], "minecraft:flat", [], [], [], None, []
     seen = list(seen) if seen else [name]
     steps_from, all_failures, heap = [], False, []
-    original = None
+    original = kubejs = None
     server_only = []
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
@@ -209,6 +210,10 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
             original = line[9:].strip()
             if not re.match(r"[a-z0-9]+$", original) or not os.path.isfile(os.path.join(HERE, "original", original + ".json")):
                 raise ScenarioError("%s:%d: original needs the name of a spec under tools/dev/verify/original" % (name, no))
+        elif low.startswith("kubejs:"):
+            kubejs = line[7:].strip()
+            if not re.match(r"[a-z0-9-]+$", kubejs) or not os.path.isdir(os.path.join(HERE, "scenarios", "kubejs", kubejs)):
+                raise ScenarioError("%s:%d: kubejs needs the name of a folder under tools/dev/verify/scenarios/kubejs" % (name, no))
         elif low.startswith("steps:"):
             taken, names = included_steps(name, line[6:].strip(), no, scenario_dir, seen)
             steps.extend(taken)
@@ -263,6 +268,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
                 st.text = "connect 127.0.0.1:%d" % server  # not localhost: it may resolve to ::1 where the server is not bound
     scenario = Scenario(name, mods, world, steps, scripts, data, server, steps_from, props, all_failures, heap)
     scenario.original = original
+    scenario.kubejs = kubejs
     scenario.server_only = server_only
     return scenario
 
@@ -655,14 +661,14 @@ def perf_jars(perf, mods_dir):
     return kept
 
 
-def prepare(jars, game_dir, scripts=(), data=()):
+def prepare(jars, game_dir, scripts=(), data=(), kubejs=None):
     # VERIFY_KEEP_SAVES=1: keep the saves of an earlier run (a scenario that reopens a world an earlier build or setting saved)
     keep = ("saves",) if os.environ.get("VERIFY_KEEP_SAVES") else ()
     # VERIFY_KEEP_CACHE=1: keep the translations of an earlier run, as a player's second start has them (every scenario translates anew otherwise)
     if os.environ.get("VERIFY_KEEP_CACHE"):
         keep += (os.path.join(".legacyconnector", "cache"),)
     for sub in tuple(x for x in ("mods", "saves", "logs", "control", "crash-reports", "legacy-scripts", os.path.join(".legacyconnector", "cache"),
-                os.path.join(".legacyconnector", "kubejs"), os.path.join("kubejs", "server_scripts")) if x not in keep):
+                os.path.join(".legacyconnector", "kubejs"), "kubejs") if x not in keep):
         shutil.rmtree(os.path.join(game_dir, sub), ignore_errors=True)
     os.makedirs(os.path.join(game_dir, "mods"), exist_ok=True)
     perf = PERFMODS
@@ -677,6 +683,8 @@ def prepare(jars, game_dir, scripts=(), data=()):
         d = os.path.join(game_dir, "legacy-scripts", ver)
         os.makedirs(d, exist_ok=True)
         shutil.copy2(os.path.join(HERE, "scenarios", name), d)
+    if kubejs:  # before the game starts: startup scripts run while the mods load
+        shutil.copytree(os.path.join(HERE, "scenarios", "kubejs", kubejs), os.path.join(game_dir, "kubejs"))
     for archive in data:
         print("data: %d file(s) from %s" % (extract_data(archive, game_dir), os.path.basename(archive)))
 
@@ -868,7 +876,7 @@ def solo_reason(sc):
     """Why the scenario cannot share a client with others (see SOLO_STEPS), or None."""
     if sc.server is not None:
         return "server"
-    if sc.scripts or sc.data:
+    if sc.scripts or sc.data or sc.kubejs:
         return "scripts or data"
     if sc.props:
         return "prop"
@@ -961,7 +969,7 @@ def run_scenarios(scs, out_root, without=()):
         shutil.rmtree(d, ignore_errors=True)
         os.makedirs(d, exist_ok=True)
     shots = shots_of[first.name]
-    prepare([j for j in jars if not any(os.path.basename(j[1]).startswith(f) for f in first.server_only)], game_dir, first.scripts, data)
+    prepare([j for j in jars if not any(os.path.basename(j[1]).startswith(f) for f in first.server_only)], game_dir, first.scripts, data, first.kubejs)
     if first.original:
         try:
             original_world.write_config(first.original, game_dir)

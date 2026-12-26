@@ -126,7 +126,20 @@ public class RenderingRegistry {
     public static void addTextureOverride(String path, String overlayPath, int index) {
     }
 
-    public static int addNewArmourRendererPrefix(String prefix) {
-        return 5 + prefix.hashCode() % 1000;
+    /** The five tiers' prefixes are 0 to 4; the ones mods add follow. */
+    private static final java.util.List<String> ARMOUR = new java.util.ArrayList<>(java.util.List.of("leather", "chainmail", "iron", "diamond", "gold"));
+
+    public static synchronized int addNewArmourRendererPrefix(String prefix) {
+        int index = ARMOUR.indexOf(prefix);
+        if (index < 0) {
+            index = ARMOUR.size();
+            ARMOUR.add(prefix);
+        }
+        return index;
+    }
+
+    /** The armour texture prefix of an {@code ItemArmor.renderIndex}; iron for an index nobody registered. */
+    public static synchronized String mcc$armourPrefix(int index) {
+        return index >= 0 && index < ARMOUR.size() ? ARMOUR.get(index) : "iron";
     }
 }

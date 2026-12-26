@@ -186,7 +186,8 @@ modern feature:
   them. So the features above are only noted when the game places them; they run, in the same order, in the features step that decorates the last of the four chunks
   (the chunk and those in +x, +z and both). No chunk gets its light before that, so none is seen without them. What waits is saved with the chunk
   (`legacyconnector:late_population`). Such a run writes into the chunks the running step holds; a block for the one or two columns of chunks on the far side
-  waits for its chunk, like one past the region. The deep passes, `/place`, previews other mods draw (Distant Horizons) and dimensions a legacy mod generates
+  waits for its chunk, like one past the region; if that chunk was finished before this one had its features (land of an existing world), the block is dropped, as it was in the
+  chunk's own step. The deep passes, `/place`, previews other mods draw (Distant Horizons) and dimensions a legacy mod generates
   itself are not affected. Switch: `worldgen.latePopulation`.
 - **Structure files of 1.12.2 mods** (`assets/<mod>/structures/**.nbt`) also lie where the game looks for them today, `data/<mod>/structure/`, with their
   subfolders, so `/place template`, the structure block and tools that list a pack's structures find them. The game reads them with the mod's blocks in

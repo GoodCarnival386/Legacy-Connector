@@ -468,7 +468,8 @@ public final class TargetRemap {
          * at the old point, the crossbow's projectile): column 10 then gives, per local the old handler captured, where its value comes from, in the
          * argmap tokens of {@code M} rows over the new method's parameters ({@code N}, {@code Class.method@N}, {@code Class.method@N+M},
          * {@code Class.method@}), and column 9 may hold tests ({@code Class.method@N}, joined by {@code &}) that must all hold for the handler to run (the
-         * old point was on one branch only: the arrow, not the firework rocket).
+         * old point was on one branch only: the arrow, not the firework rocket). {@code @params} in column 9 says the same of column 10 for a point inside
+         * the new method: its variables there are others, but its parameters give every local the old handler captured.
          */
         static Scoped parse(String[] f) {
             String ordinal = f.length > 8 && !f[8].isBlank() ? f[8].trim() : null;
@@ -478,7 +479,8 @@ public final class TargetRemap {
                         f.length > 11 && !f[11].isBlank() && !f[11].trim().equals("-") ? Integer.valueOf(f[11].trim()) : null, null, from,
                         f.length > 9 && !f[9].isBlank() ? f[9].trim() : null);
             }
-            String locals = f.length > 10 && !f[9].isBlank() ? f[9].trim() : null;
+            boolean params = f.length > 10 && "@params".equals(f[9].trim());
+            String locals = f.length > 10 && !params && !f[9].isBlank() ? f[9].trim() : null;
             int[] map = null;
             if (locals != null) {
                 String[] parts = f[10].trim().split(",");
@@ -487,7 +489,8 @@ public final class TargetRemap {
             }
             Integer oldOrdinal = f.length > 11 && !f[11].isBlank() && !f[11].trim().equals("-") ? Integer.valueOf(f[11].trim()) : null;
             String shift = f.length > 12 && !f[12].isBlank() ? f[12].trim() : null;
-            return new Scoped(f[1].trim(), f[2].trim(), f[3].trim(), f[4].trim(), f[5].trim(), f[6].trim(), f[7].trim(), ordinal, locals, map, oldOrdinal, shift, null, null);
+            return new Scoped(f[1].trim(), f[2].trim(), f[3].trim(), f[4].trim(), f[5].trim(), f[6].trim(), f[7].trim(), ordinal, locals, map, oldOrdinal, shift,
+                    params ? List.of(f[10].trim().split(",")) : null, null);
         }
     }
 
@@ -1580,10 +1583,10 @@ public final class TargetRemap {
         Scoped cap = CAPTURES.get(annotation);
         Type[] captures = locals;
         int[] pick = null;
-        // an S row moved the point to the head of the new method: the wrapper captures nothing and makes each old local from the new parameters
+        // an S row moved the point to where the new parameters say it all (the head of the method, mostly): the wrapper captures nothing and makes each old local from the new parameters
         List<String> fromParams = cap != null && cap.fromParams() != null && !cap.fromParams().isEmpty() ? cap.fromParams() : null;
         if (fromParams != null) {
-            if (fromParams.size() != locals.length) return false;
+            if (fromParams.size() < locals.length) return false; // (a handler may have captured the first of them only, or none)
             captures = new Type[0];
         } else if (cap != null && locals.length > 0) {
             Type[] news = Type.getArgumentTypes(cap.newLocals());

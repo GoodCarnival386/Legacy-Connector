@@ -1,1 +1,2 @@
 org.kylebeep.legacyconnector.compat.kubejs.LegacyZenPlugin
+org.kylebeep.legacyconnector.compat.kubejs.old.OldScriptsPlugin

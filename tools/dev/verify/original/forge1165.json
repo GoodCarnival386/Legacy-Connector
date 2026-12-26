@@ -22,6 +22,12 @@
   "setblock 14 100 6 minecraft:stone",
   "summon minecraft:item_frame 14 100 5 {Facing:2b,Item:{id:\"minecraft:diamond\",Count:1b,tag:{lc_mark:7}}}",
   "setblock 1 100 6 minecraft:stone",
-  "summon minecraft:item_frame 1 100 5 {Facing:2b,Item:{id:\"tconstruct:pickaxe\",Count:1b,tag:{lc_mark:8}}}"
+  "summon minecraft:item_frame 1 100 5 {Facing:2b,Item:{id:\"tconstruct:pickaxe\",Count:1b,tag:{lc_mark:8}}}",
+  "fill 2 99 4 12 99 14 minecraft:grass_block",
+  "setblock 3 100 3 minecraft:beehive{Bees:[{EntityData:{id:\"alexsmobs:fly\"},TicksInHive:1,MinOccupationTicks:1000000}]}",
+  "setblock 9 100 3 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:beehive\",Count:1b,tag:{BlockEntityTag:{Bees:[{EntityData:{id:\"alexsmobs:fly\"},TicksInHive:1,MinOccupationTicks:1000000}]}}}]}",
+  "setblock 12 100 1 tconstruct:tinkers_chest{Items:[{Slot:0b,id:\"minecraft:diamond_sword\",Count:1b,tag:{lc_mark:12,display:{Name:'{\"text\":\"Kept\"}'},Enchantments:[{id:\"minecraft:sharpness\",lvl:3s}]}}]}",
+  "setblock 14 100 1 alexsmobs:capsid{Items:[{Slot:0b,id:\"minecraft:diamond_sword\",Count:1b,tag:{lc_mark:12,display:{Name:'{\"text\":\"Kept\"}'},Enchantments:[{id:\"minecraft:sharpness\",lvl:3s}]}}]}",
+  "setblock 6 100 10 minecraft:spawner{SpawnData:{id:\"alexsmobs:grizzly_bear\"},Delay:20s,MinSpawnDelay:20,MaxSpawnDelay:40,SpawnCount:4,MaxNearbyEntities:6,RequiredPlayerRange:32s,SpawnRange:3}"
  ]
 }
