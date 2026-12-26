@@ -24,7 +24,7 @@ public class ItemKnowledgeBook extends Item {
     public ActionResult<ItemStack> onItemRightClick(World worldIn, EntityPlayer playerIn, EnumHand handIn) {
         ItemStack itemstack = playerIn.getHeldItem(handIn);
         NBTTagCompound tag = itemstack.getTagCompound();
-        if (!playerIn.capabilities.isCreativeMode) playerIn.setHeldItem(handIn, ItemStack.EMPTY);
+        if (!playerIn.mcc$get$capabilities().mcc$get$isCreativeMode()) playerIn.setHeldItem(handIn, ItemStack.EMPTY);
         if (tag == null || !tag.hasKey("Recipes", 9)) {
             LOGGER.error("Tag not valid: " + tag);
             return new ActionResult<>(EnumActionResult.FAIL, itemstack);

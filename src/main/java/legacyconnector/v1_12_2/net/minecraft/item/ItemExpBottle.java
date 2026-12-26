@@ -25,11 +25,11 @@ public class ItemExpBottle extends Item {
     @Override
     public ActionResult<ItemStack> onItemRightClick(World worldIn, EntityPlayer playerIn, EnumHand handIn) {
         ItemStack itemstack = playerIn.getHeldItem(handIn);
-        if (!playerIn.capabilities.isCreativeMode) itemstack.shrink(1);
-        worldIn.playSound(null, playerIn.posX, playerIn.posY, playerIn.posZ, SoundEvents.ENTITY_EXPERIENCE_BOTTLE_THROW, SoundCategory.NEUTRAL, 0.5F, 0.4F / (itemRand.nextFloat() * 0.4F + 0.8F));
+        if (!playerIn.mcc$get$capabilities().mcc$get$isCreativeMode()) itemstack.shrink(1);
+        worldIn.playSound(null, playerIn.mcc$get$posX(), playerIn.mcc$get$posY(), playerIn.mcc$get$posZ(), SoundEvents.ENTITY_EXPERIENCE_BOTTLE_THROW, SoundCategory.NEUTRAL, 0.5F, 0.4F / (itemRand.nextFloat() * 0.4F + 0.8F));
         if (!worldIn.isRemote) {
             EntityExpBottle thrown = new EntityExpBottle(worldIn, playerIn);
-            thrown.shoot(playerIn, playerIn.rotationPitch, playerIn.rotationYaw, -20.0F, 0.7F, 1.0F);
+            thrown.shoot(playerIn, playerIn.mcc$get$rotationPitch(), playerIn.mcc$get$rotationYaw(), -20.0F, 0.7F, 1.0F);
             worldIn.spawnEntity(thrown);
         }
         playerIn.addStat(StatList.getObjectUseStats(this));

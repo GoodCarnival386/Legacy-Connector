@@ -16,7 +16,7 @@ public class ItemClock extends Item {
             @Override
             public float apply(ItemStack stack, World worldIn, EntityLivingBase entityIn) {
                 legacyconnector.v1_12_2.net.minecraft.entity.Entity holder = entityIn != null ? entityIn : stack.getItemFrame();
-                if (worldIn == null && holder != null) worldIn = holder.world;
+                if (worldIn == null && holder != null) worldIn = holder.mcc$get$world();
                 if (worldIn == null) return 0.0F;
                 double time = World.mcc$get$provider(worldIn).isSurfaceWorld() ? (double) worldIn.getCelestialAngle(1.0F) : Math.random();
                 return (float) wobble(worldIn, time);

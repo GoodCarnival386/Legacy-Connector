@@ -29,7 +29,7 @@ public class ItemFireball extends Item {
             worldIn.playSound(null, pos, SoundEvents.ITEM_FIRECHARGE_USE, SoundCategory.BLOCKS, 1.0F, (itemRand.nextFloat() - itemRand.nextFloat()) * 0.2F + 1.0F);
             worldIn.setBlockState(pos, Blocks.FIRE.getDefaultState());
         }
-        if (!player.capabilities.isCreativeMode) itemstack.shrink(1);
+        if (!player.mcc$get$capabilities().mcc$get$isCreativeMode()) itemstack.shrink(1);
         return EnumActionResult.SUCCESS;
     }
 }

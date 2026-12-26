@@ -64,14 +64,14 @@ public class ItemEnderEye extends Item {
         BlockPos stronghold = worldIn.isRemote || !(worldIn instanceof WorldServer server) ? null
                 : server.getChunkProvider().getNearestStructurePos(worldIn, "Stronghold", new BlockPos(playerIn), false);
         if (stronghold == null) return new ActionResult<>(EnumActionResult.SUCCESS, itemstack);
-        EntityEnderEye eye = new EntityEnderEye(worldIn, playerIn.posX, playerIn.posY + (double) (playerIn.height / 2.0F), playerIn.posZ);
+        EntityEnderEye eye = new EntityEnderEye(worldIn, playerIn.mcc$get$posX(), playerIn.mcc$get$posY() + (double) (playerIn.mcc$get$height() / 2.0F), playerIn.mcc$get$posZ());
         eye.moveTowards(stronghold);
         worldIn.spawnEntity(eye);
         if (playerIn instanceof EntityPlayerMP mp) CriteriaTriggers.USED_ENDER_EYE.trigger(mp, stronghold);
-        worldIn.playSound(null, playerIn.posX, playerIn.posY, playerIn.posZ, SoundEvents.ENTITY_ENDEREYE_LAUNCH, SoundCategory.NEUTRAL, 0.5F,
+        worldIn.playSound(null, playerIn.mcc$get$posX(), playerIn.mcc$get$posY(), playerIn.mcc$get$posZ(), SoundEvents.ENTITY_ENDEREYE_LAUNCH, SoundCategory.NEUTRAL, 0.5F,
                 0.4F / (itemRand.nextFloat() * 0.4F + 0.8F));
         worldIn.playEvent(null, 1003, new BlockPos(playerIn), 0);
-        if (!playerIn.capabilities.isCreativeMode) itemstack.shrink(1);
+        if (!playerIn.mcc$get$capabilities().mcc$get$isCreativeMode()) itemstack.shrink(1);
         playerIn.addStat(StatList.getObjectUseStats(this));
         return new ActionResult<>(EnumActionResult.SUCCESS, itemstack);
     }
