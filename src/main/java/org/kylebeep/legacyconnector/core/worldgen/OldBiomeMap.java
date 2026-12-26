@@ -44,7 +44,7 @@ public final class OldBiomeMap {
     /** The land climates of the old layers, by the numbers they use. */
     public static final int HOT = 1, WARM = 2, COOL = 3, ICY = 4;
 
-    /** How much relief the old version gave a biome. {@code LOW}: flat as well, and below the sea's level (a swamp). */
+    /** How much relief the old version gave a biome. {@code LOW}: flat as well, and below the sea's level (a swamp); the old layers asked for no low land for it. */
     public enum Relief { LOW, FLAT, ROLLING, HIGH }
 
     /**
@@ -250,7 +250,7 @@ public final class OldBiomeMap {
             case STAYS -> false;
             case RIVER -> d.biome.equals(d.river);
             case SHORE -> d.biome.equals(d.shore);
-            case SLOPE, LAND, SWAMP -> (d.relief != Relief.FLAT || flat(climate)) && (d.relief != Relief.LOW || low(climate)) && (kind != Kind.SLOPE || d.relief == Relief.HIGH);
+            case SLOPE, LAND, SWAMP -> (d.relief != Relief.FLAT || flat(climate)) && (kind != Kind.SLOPE || d.relief == Relief.HIGH);
         };
     }
 
@@ -314,22 +314,6 @@ public final class OldBiomeMap {
     private static boolean flat(Climate.TargetPoint c) {
         return c.erosion() >= BiomePlacement.FLAT_EROSION_MIN && c.continentalness() >= BiomePlacement.FLAT_CONTINENTALNESS_MIN;
     }
-
-    /**
-     * Low ground for a swamp: flat land also near the coast, where the modern swamps are too (OverworldBiomeBuilder: near inland to far inland), and short of
-     * the far inland the next erosion band as well. Its ground is as low (median height 66 to 68 on both) and rises 4 to 6 blocks over 32 instead of 3 to 4; far
-     * inland it has hills. With the flat land alone old swamps had less than half of their share.
-     */
-    private static boolean low(Climate.TargetPoint c) {
-        return c.continentalness() >= NEAR_INLAND
-                && c.erosion() >= (c.continentalness() < FAR_INLAND ? ROLLING_EROSION_MIN : BiomePlacement.FLAT_EROSION_MIN);
-    }
-
-    /** Where 1.21's far inland begins, 0.3, and the erosion band below the flat one, -0.2225. */
-    private static final long FAR_INLAND = 3000, ROLLING_EROSION_MIN = -2225;
-
-    /** Where 1.21's near inland begins, -0.11. */
-    private static final long NEAR_INLAND = -1100;
 
     private record World(MultiNoiseBiomeSource source, Overlay maps, Map<ResourceKey<Biome>, Holder<Biome>> holders,
             Map<Holder<Biome>, Kind> kinds) {}

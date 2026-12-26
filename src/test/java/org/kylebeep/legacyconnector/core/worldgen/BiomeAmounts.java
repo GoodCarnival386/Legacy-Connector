@@ -31,6 +31,11 @@ public final class BiomeAmounts {
 
         /** A name for a mod's biome, null for one of the game's own. */
         String name(int id);
+
+        /** The mods' biomes that lie between another one and the sea. */
+        default Map<Integer, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>> shores() {
+            return Map.of();
+        }
     }
 
     private static final Set<String> SLOPES = Set.of("snowy_slopes", "meadow", "grove", "cherry_grove");
@@ -70,6 +75,11 @@ public final class BiomeAmounts {
         }
         Map<net.minecraft.resources.ResourceKey<?>, Byte> keys = new java.util.HashMap<>();
         for (var d : source.biomes()) keys.put(d.biome(), numbers.get(d.id()));
+        side.shores().forEach((id, key) -> {
+            numbers.put(id, (byte) (names.size() + 2));
+            keys.put(key, numbers.get(id));
+            names.add(side.name(id));
+        });
         // 0 the sea, 1 land of the game's own, 2 and up the mods' biomes; laid: what the map says before the modern terrain is asked
         net.minecraft.world.level.biome.BiomeSource game = sim.source;
         byte[] old = new byte[n * n], ours = new byte[n * n], laid = new byte[n * n];
@@ -153,7 +163,7 @@ public final class BiomeAmounts {
             var line = new StringBuilder("AMOUNT fate " + names.get(b - 2) + ":");
             String[] what = {"placed", "river", "shore", "peak or cave", "other climate", "slope", "not flat enough"};
             for (int w = 0; w < 7; w++) line.append(String.format(java.util.Locale.ROOT, " %s %.1f %%,", what[w], 100.0 * fate.get(b * 8 + w) / Math.max(1, all)));
-            System.out.println(line);
+            if (all > 0) System.out.println(line);
         }
         System.exit(0);
     }

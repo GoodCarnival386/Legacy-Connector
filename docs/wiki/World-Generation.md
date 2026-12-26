@@ -68,7 +68,7 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
     TerraBlender's regions and other world mods.
   - Oceans, shores, peaks and caves stay as the modern terrain has them, and so do rivers, unless a coremod gives a river through that biome, or the
     shore between it and the sea, a biome of its own (rainbow streams, the shore of the luminous cliffs). Where a coremod lets no
-    river through a biome (the luminous cliffs), the biome lies over the modern river too. A biome without relief needs flat ground (#339), a swamp too, but also near the coast and on low land that rises a little; steep slopes only get mountainous biomes, and a biome does not stand
+    river through a biome (the luminous cliffs), the biome lies over the modern river too. A biome without relief needs flat ground (#339), a swamp lies wherever the old map puts it, also on higher ground (no layer of 1.7.10 or 1.12.2 asks for a biome's height); steep slopes only get mountainous biomes, and a biome does not stand
     where the place's own temperature is two steps from the cell's.
   - **What the modern land takes away is made up for** (`OldBiomeShares`). Modern rivers, shores, slopes and unfit ground cost a mod's biome a tenth to a half of
     its old share. When the server starts, the layer measures in the world itself how much of the land suits each biome, and compares it with the share the old

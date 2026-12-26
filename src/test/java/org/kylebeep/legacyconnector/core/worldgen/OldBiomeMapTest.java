@@ -89,13 +89,12 @@ class OldBiomeMapTest {
     void theGroundFitsTheBiome() {
         assertEquals(CITY, choose(Kind.LAND, FLAT, 2));
         assertNull(choose(Kind.LAND, SLOPING, 2), "a flat biome is not cut into a hill (#339)");
-        assertEquals(MARSH, choose(Kind.LAND, climate(0, 0, 0.3F), 5));
-        assertNull(choose(Kind.LAND, climate(0, 0, 0.3F), 2), "a city needs dry land, a swamp may be near the coast");
-        assertNull(choose(Kind.LAND, climate(0, -0.15F, 0.3F), 5), "the beach");
-        assertNull(choose(Kind.LAND, SLOPING, 5));
-        assertEquals(MARSH, choose(Kind.LAND, climate(0, 0.2F, -0.1F), 5), "low land that rises a little");
+        assertNull(choose(Kind.LAND, climate(0, 0, 0.3F), 2), "a city needs dry land");
         assertNull(choose(Kind.LAND, climate(0, 0.2F, -0.1F), 2), "not flat enough for a city");
-        assertNull(choose(Kind.LAND, climate(0, 0.5F, -0.1F), 5), "far inland that band has hills");
+        for (var land : List.of(FLAT, SLOPING, climate(0, 0, 0.3F), climate(0, -0.15F, 0.3F), climate(0, 0.5F, -0.1F))) {
+            assertEquals(MARSH, choose(Kind.LAND, land, 5), "the old layers put a swamp anywhere");
+        }
+        assertNull(choose(Kind.SLOPE, SLOPING, 5));
         assertEquals(PEAKS, choose(Kind.SLOPE, SLOPING, 3));
         assertNull(choose(Kind.SLOPE, SLOPING, 1));
     }
