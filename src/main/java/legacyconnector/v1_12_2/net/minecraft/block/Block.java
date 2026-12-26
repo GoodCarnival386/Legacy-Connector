@@ -1029,8 +1029,17 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean canSilkHarvest(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
-        return canSilkHarvest() && !hasTileEntity(state);
+        // a mod's own canSilkHarvest() decides alone, tile entity or not
+        mcc$silkState.set(state);
+        try {
+            return canSilkHarvest();
+        } finally {
+            mcc$silkState.remove();
+        }
     }
+
+    /** The state asked about, for the no-argument {@link #canSilkHarvest()}. */
+    private static final ThreadLocal<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> mcc$silkState = new ThreadLocal<>();
 
     @Deprecated
     protected boolean canSilkHarvest() {
@@ -1038,7 +1047,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             var v = mcc$vanilla.bool(0, "silk");
             if (v != null) return v;
         }
-        return getDefaultState().isFullCube() && !hasTileEntity(getDefaultState());
+        var asked = mcc$silkState.get();
+        return getDefaultState().isFullCube() && !hasTileEntity(asked == null ? getDefaultState() : asked);
     }
 
     public legacyconnector.v1_12_2.net.minecraft.item.ItemStack mcc$silkTouchDrop(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
