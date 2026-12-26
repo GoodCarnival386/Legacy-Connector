@@ -339,12 +339,12 @@ public final class BiomeVariants {
     /** Whether places of {@code source} are asked for a variant: a copy of its climate table does not have them. */
     public static boolean placesIn(net.minecraft.world.level.biome.BiomeSource source) {
         Placement p = placement;
-        if (p != null) for (MultiNoiseBiomeSource s : p.sources) if (s == source) return true;
-        return false;
+        return p != null && contains(p.sources, source);
     }
 
-    private static boolean contains(List<MultiNoiseBiomeSource> sources, MultiNoiseBiomeSource source) {
-        for (MultiNoiseBiomeSource s : sources) if (CopiedBiomeSource.same(s, source)) return true;
+    /** Whether {@code source} is one of {@code sources} or a copy of one: TerraBlender fills the land from a clone. */
+    static boolean contains(List<?> sources, Object source) {
+        for (Object s : sources) if (CopiedBiomeSource.same(s, source)) return true;
         return false;
     }
 

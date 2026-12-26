@@ -24,6 +24,14 @@ class CopiedBiomeSourceTest {
     }
 
     @Test
+    void theVariantsKnowACloneOfTheirSource() throws CloneNotSupportedException {
+        Source world = new Source(), nether = new Source();
+        assertTrue(BiomeVariants.contains(java.util.List.of(nether, world), world.clone()));
+        assertFalse(BiomeVariants.contains(java.util.List.of(world), nether.clone()));
+        assertFalse(BiomeVariants.contains(java.util.List.of(), world));
+    }
+
+    @Test
     void aCloneCountsAsItsSource() throws CloneNotSupportedException {
         Source world = new Source(), copy = world.clone();
         assertNotSame(world, copy);
