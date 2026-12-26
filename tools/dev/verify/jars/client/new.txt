@@ -105,3 +105,4 @@ armorbar1122-special
 vampirism1122-village-distance
 observed1122-neighbour
 turnedtile1122-template
+mob-data1122

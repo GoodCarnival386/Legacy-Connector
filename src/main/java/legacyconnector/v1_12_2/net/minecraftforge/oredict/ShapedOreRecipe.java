@@ -136,7 +136,7 @@ public class ShapedOreRecipe extends ShapedRecipes {
     static Object mcc$legacyInput(legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient ing) {
         if (ing == null) return null;
         if (ing instanceof OreIngredient ore) return OreDictionary.getOres(ore.mcc$ore());
-        legacyconnector.v1_12_2.net.minecraft.item.ItemStack[] stacks = ing.getMatchingStacks();
+        legacyconnector.v1_12_2.net.minecraft.item.ItemStack[] stacks = ing.mcc$listedStacks();
         if (stacks.length == 0) return null;
         if (stacks.length == 1) return stacks[0];
         legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> list =
