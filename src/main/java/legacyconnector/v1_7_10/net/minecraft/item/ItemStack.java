@@ -137,8 +137,9 @@ public final class ItemStack {
     }
 
     /**
-     * The views wrapped on this thread, as modern/view pairs in a direct-mapped table of {@link #RECENT_SIZE} slots (by identity
-     * hash): the stacks a HUD overlay, tooltip or renderer wraps every frame get the view they got last frame instead of a new one.
+     * For stacks that cannot keep their view (no mixin runs in a unit test): the views wrapped on this thread, as modern/view pairs in a
+     * direct-mapped table of {@link #RECENT_SIZE} slots (by identity hash). A table alone does not keep one object per stack: another stack
+     * of the same slot throws the view out, and a mod that compares the held stack by identity (a bag's container) then saw another one.
      */
     private static final int RECENT_SIZE = 64;
     private static final ThreadLocal<Object[]> RECENT = new org.kylebeep.legacyconnector.core.WorldLocal<>(() -> new Object[RECENT_SIZE * 2], true);
@@ -152,9 +153,12 @@ public final class ItemStack {
      */
     public static ItemStack mcc$wrap(net.minecraft.world.item.ItemStack modern) {
         if (modern == null) return null;
-        Object[] recent = RECENT.get();
-        int at = (System.identityHashCode(modern) & (RECENT_SIZE - 1)) * 2;
-        ItemStack known = recent[at] == modern ? (ItemStack) recent[at + 1] : null;
+        // the view is kept in the modern stack, as long as the stack lives
+        var holder = (Object) modern instanceof org.kylebeep.legacyconnector.core.LegacyViewHolder h ? h : null;
+        Object[] recent = holder == null ? RECENT.get() : null;
+        int at = holder == null ? (System.identityHashCode(modern) & (RECENT_SIZE - 1)) * 2 : 0;
+        ItemStack known = holder != null ? (ItemStack) holder.legacyconnector$view1710()
+                : recent[at] == modern ? (ItemStack) recent[at + 1] : null;
         if (modern.isEmpty()) {
             if (modern == net.minecraft.world.item.ItemStack.EMPTY || modern.getCount() != 0) return null;
             return known;
@@ -165,8 +169,12 @@ public final class ItemStack {
         view.mcc$wrapped = true;
         // a book of an earlier version of the layer may have its text in the tag only: it opens with it
         if (modern.is(net.minecraft.world.item.Items.WRITTEN_BOOK)) ItemTags1710.adopt(modern);
-        recent[at] = modern;
-        recent[at + 1] = view;
+        if (holder != null) {
+            holder.legacyconnector$view1710(view);
+        } else {
+            recent[at] = modern;
+            recent[at + 1] = view;
+        }
         return view;
     }
 
