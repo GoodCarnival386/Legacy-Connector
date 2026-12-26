@@ -243,7 +243,8 @@ three seconds behind, at most once a minute and eight times a game:
 
 - the memory (`core/HeapWatch`): the most the game may use, how much of it is in use, and how many full collections there were since the last report
   and how long they took. In a full collection the whole game stands still. When they took more than 5% of the time (over the last two minutes, or since the last report)
-  the line ends in "The game has too little memory"; that sentence is also logged by itself, without a server that lags, at most every
+  the line ends in "The game has too little memory"; so it does when 90% of the heap stay in use after collections for a minute (ZGC and Shenandoah have no
+  full collections: there they run without end and threads wait for memory). That sentence is also logged by itself, without a server that lags, at most every
   15 minutes. No busy method names this case: the ticks are cheap and the server falls behind all the same. The last line of
   `logs/legacyconnector-degraded.txt` and the summary of a bug report bundle have the same numbers for the whole game.
 
@@ -363,7 +364,7 @@ AbyssalCraft, Atum, The Midnight, LLibrary, Forgelin) and removed without a swit
     scan with the same settings gets the result of the one before (`compat/jdk/ClassScans`), and the entries of a jar are listed once (`ModuleReaders`).
   - What mods' own layers change on the old biome map (2.7-6.8 s where a mod has any) is read on a thread of its own as soon as the mods are loaded, not on the
     render thread when a world is opened (`BiomeMapEdits.Reading`).
-  - Structure files (`structures.files`): structures that stand on none of the throwaway grounds are remembered in the world for the same mod files and settings
+  - Structure files built ahead of time (`structures.previews`, off by default since the job can hold up the server): structures that stand on none of the throwaway grounds are remembered in the world for the same mod files and settings
     (`data/legacyconnector_structures_without_file.txt`) and not built again at every start; some 30 s of one core in the background in this pack.
 - Package merge (`SplitPackageResolver`): a launch whose merged library and stripped jars exist reads no class at all; building them is parallel per jar, and a
   stripped jar is a byte copy of the translated jar with the shared classes deleted in place (no inflating and deflating of the resources). Cold: 9 s -> 1.2 s.

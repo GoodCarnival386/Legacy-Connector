@@ -136,7 +136,9 @@ public final class LegacySprites {
             IResource chosen = chosen(ns, path);
             if (chosen != null) return chosen;
             // Legacy resource names are case sensitive (structures/ntmruinsA.nbt); the generated pack lower-cases.
-            var held = org.kylebeep.legacyconnector.core.pack.ModAssetIndex.first(ns, rawPath, path);
+            // The kept original of a models/*.json that is no model comes first, as in 1.12.2's manager.
+            var held = org.kylebeep.legacyconnector.core.pack.ModAssetIndex.original(ns, path);
+            if (held == null) held = org.kylebeep.legacyconnector.core.pack.ModAssetIndex.first(ns, rawPath, path);
             if (held != null) {
                 byte[] stored = Files.readAllBytes(held.path());
                 if (ns.equals("minecraft") && isGameFile(held.file())) stored = org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(stored);

@@ -52,13 +52,13 @@ public final class LegacyGenerators {
 
     /** Whether a generator gets a shifted pass (config {@code deepLayer.*}). */
     public static boolean shifted(Generator g) {
-        return g.deepRunner() != null && org.kylebeep.legacyconnector.core.LegacyConfig.deepLayerMode(g.modId(), g.generator().getClass().getName())
+        return g.deepRunner() != null && org.kylebeep.legacyconnector.core.LegacyConfig.deepLayerMode(g.modId(), OwnedGenerator.classOf(g.generator()).getName())
                 == org.kylebeep.legacyconnector.core.LegacyConfig.DeepMode.SHIFTED;
     }
 
     /** Whether a generator's ores move down as one piece (one shifted pass) instead of being spread over several heights. */
     public static boolean unspread(Generator g) {
-        return org.kylebeep.legacyconnector.core.LegacyConfig.deepUnspread(g.modId(), g.generator().getClass().getName());
+        return org.kylebeep.legacyconnector.core.LegacyConfig.deepUnspread(g.modId(), OwnedGenerator.classOf(g.generator()).getName());
     }
 
     /** The shifted pass feature of a generator feature id ({@code <ns>:legacy_worldgen_deep/<name>}). */
@@ -156,7 +156,7 @@ public final class LegacyGenerators {
 
     private static ResourceLocation newId(Generator g) {
         String namespace = namespace(g.modId());
-        String base = "legacy_worldgen/" + baseName(g.generator().getClass());
+        String base = "legacy_worldgen/" + (g.generator() instanceof OwnedGenerator owned ? owned.mcc$registryName() : baseName(g.generator().getClass()));
         ResourceLocation id = ResourceLocation.tryBuild(namespace, base);
         if (id == null) id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy_worldgen/generator");
         for (int n = 2; new java.util.HashSet<>(IDS.values()).contains(id); n++) id = id.withPath(base + "_" + n);

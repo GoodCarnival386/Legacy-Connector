@@ -3,8 +3,15 @@ package legacyconnector.v1_12_2.net.minecraft.world.gen.layer;
 import legacyconnector.v1_12_2.net.minecraft.init.Biomes;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
 
-/** Hilly variants inside larger biomes (one in three, plus where the river noise allows). */
+/**
+ * Where the river noise says so, a biome becomes its mutated variant (Sunflower Plains, Flower Forest, Ice Spikes, ...); elsewhere one in three becomes its
+ * hills variant (a mutated hills variant on the noise lines), kept only inside the biome.
+ */
 public class GenLayerHills extends GenLayer {
+    /**
+     * The river noise behind its zooms. The original never gave these zooms the world's seed (only the noise itself has it, through the river map), so
+     * the mutated variants keep their shapes from world to world; seeding them here moves every one of them.
+     */
     private final GenLayer riverLayer;
 
     public GenLayerHills(long seed, GenLayer biomes, GenLayer rivers) {
@@ -13,10 +20,21 @@ public class GenLayerHills extends GenLayer {
         this.riverLayer = rivers;
     }
 
-    /** Asked for on every river line: the list of biomes is not walked each time. */
-    private final java.util.Map<Integer, Integer> mutations = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The mutated variant of each biome id, -1 without one; the biomes are registered long before a world makes its layers. */
+    private volatile int[] mutations;
 
-    // No initWorldGenSeed here, as in the original: the zooms over the river noise that only this layer reads keep the seed 0.
+    private int mutation(int biome) {
+        int[] known = mutations;
+        if (known == null) {
+            known = new int[256];
+            for (int i = 0; i < known.length; i++) {
+                Biome mutated = Biome.getMutationForBiome(Biome.getBiome(i));
+                known[i] = mutated == null ? -1 : id(mutated);
+            }
+            mutations = known;
+        }
+        return biome >= 0 && biome < known.length ? known[biome] : -1;
+    }
 
     private static int hills(int b) {
         if (b == id(Biomes.DESERT)) return id(Biomes.DESERT_HILLS);
@@ -47,41 +65,31 @@ public class GenLayerHills extends GenLayer {
                 int c = in[j + 1 + (i + 1) * pw];
                 int r = river[j + 1 + (i + 1) * pw];
                 boolean noise = (r - 2) % 29 == 0;
-                if (c != 0 && r >= 2 && (r - 2) % 29 == 1 && !mutation(c)) {
-                    out[j + i * w] = mutated(c, c);
+                Biome biome = Biome.getBiome(c);
+                if (c != 0 && r >= 2 && (r - 2) % 29 == 1 && !(biome != null && biome.isMutation())) {
+                    int mutated = mutation(c);
+                    out[j + i * w] = mutated < 0 ? c : mutated;
                 } else if (nextInt(3) != 0 && !noise) {
                     out[j + i * w] = c;
                 } else {
                     int hill = c == id(Biomes.PLAINS) ? (nextInt(3) == 0 ? id(Biomes.FOREST_HILLS) : id(Biomes.FOREST))
                             : c == id(Biomes.DEEP_OCEAN) && nextInt(3) == 0 ? (nextInt(2) == 0 ? id(Biomes.PLAINS) : id(Biomes.FOREST))
                             : hills(c);
-                    if (noise && hill != c) hill = mutated(hill, c);
-                    if (hill == c) {
-                        out[j + i * w] = c;
-                    } else {
-                        int same = 0;
+                    if (noise && hill != c) {
+                        hill = mutation(hill);
+                        if (hill < 0) hill = c;
+                    }
+                    int same = 0;
+                    if (hill != c) {
                         if (biomesEqualOrMesaPlateau(in[j + 1 + i * pw], c)) same++;
                         if (biomesEqualOrMesaPlateau(in[j + 2 + (i + 1) * pw], c)) same++;
                         if (biomesEqualOrMesaPlateau(in[j + (i + 1) * pw], c)) same++;
                         if (biomesEqualOrMesaPlateau(in[j + 1 + (i + 2) * pw], c)) same++;
-                        out[j + i * w] = same >= 3 ? hill : c;
                     }
+                    out[j + i * w] = same >= 3 ? hill : c;
                 }
             }
         }
         return out;
-    }
-
-    private static boolean mutation(int biome) {
-        Biome b = Biome.getBiome(biome);
-        return b != null && b.isMutation();
-    }
-
-    /** The number of the mutated kind of a biome (Sunflower Plains, Ice Spikes, ...), {@code otherwise} without one. */
-    private int mutated(int biome, int otherwise) {
-        return mutations.computeIfAbsent(biome, b -> {
-            Biome kind = Biome.getMutationForBiome(Biome.getBiome(b));
-            return kind == null ? -1 : id(kind);
-        }) instanceof Integer found && found >= 0 ? found : otherwise;
     }
 }

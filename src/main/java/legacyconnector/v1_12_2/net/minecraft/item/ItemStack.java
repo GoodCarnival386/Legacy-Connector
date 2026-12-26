@@ -1388,6 +1388,11 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
         if (b != null && (frame == null || frame.mcc$entity instanceof net.minecraft.world.entity.decoration.ItemFrame)) b.setEntityRepresentation(frame == null ? null : frame.mcc$entity);
     }
 
+    /** Forge: whether the item may edit blocks in adventure mode. */
+    public boolean canEditBlocks() {
+        return getItem().canItemEditBlocks();
+    }
+
     /** Adventure mode: whether the stack's {@code CanDestroy} list names the block. */
     public boolean canDestroy(legacyconnector.v1_12_2.net.minecraft.block.Block blockIn) {
         NBTTagCompound tag = getTagCompound();

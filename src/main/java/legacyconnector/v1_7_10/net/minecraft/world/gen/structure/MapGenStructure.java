@@ -24,6 +24,15 @@ public abstract class MapGenStructure extends MapGenBase {
         return gen.structureMap;
     }
 
+    /** A loading-time generator survives the server, but its world and starts do not. */
+    public static void mcc$releaseWorld(MapGenStructure generator) {
+        synchronized (generator) {
+            generator.worldObj = null;
+            generator.field_143029_e = null;
+            generator.structureMap.clear();
+        }
+    }
+
     {
         org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyStructures.track(this);
     }
@@ -76,7 +85,7 @@ public abstract class MapGenStructure extends MapGenBase {
             var entry = (Map.Entry<?, ?>) o;
             StructureStart start = (StructureStart) entry.getValue();
             if (start != null && start.isSizeableStructure() && start.getBoundingBox().intersectsWith(k, l, k + 15, l + 15)) {
-                start.generateStructure(world, rand, new StructureBoundingBox(k, l, k + 15, l + 15));
+                start.mcc$whole(() -> start.generateStructure(world, rand, new StructureBoundingBox(k, l, k + 15, l + 15))); // a mod's start may build its pieces itself
                 flag = true;
                 // by the chunk it is kept under: starts of mods from before 1.7 do not know theirs
                 if (entry.getKey() instanceof Long key) this.func_143026_a((int) (long) key, (int) (key >> 32), start);
@@ -190,7 +199,12 @@ public abstract class MapGenStructure extends MapGenBase {
         mcc$load(world, saved ? World.mcc$get$perWorldStorage(world) : null);
     }
 
-    final synchronized void mcc$load(World world, legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage storage) {
+    /** A saved piece may ask the world for its biomes, as laying out does: the same monitors in the same order. */
+    final void mcc$load(World world, legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage storage) {
+        org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyGeneration.withGenerator(world, this, () -> mcc$read(world, storage));
+    }
+
+    private void mcc$read(World world, legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage storage) {
         if (field_143029_e != null) return;
         String name = getStructureName();
         MapGenStructureData data = null;

@@ -87,6 +87,22 @@ public final class LegacyStructureClasses {
         return BY_CLASS.get(className);
     }
 
+    /** The structure id of a class: its own, or that of the structure class it is built on (an anonymous variant of one). Null: no structure. */
+    static ResourceLocation idOf(Class<?> type) {
+        Map<String, ResourceLocation> m = BY_CLASS;
+        if (m.isEmpty()) return null;
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            ResourceLocation id = m.get(c.getName());
+            if (id != null) return id;
+        }
+        return null;
+    }
+
+    /** For tests: the structure classes as if found in the mods' jars. */
+    static void known(Map<String, ResourceLocation> byClass) {
+        BY_CLASS = Map.copyOf(byClass);
+    }
+
     /** The structure class the current generator run is building (outermost on the stack), or null. */
     static ResourceLocation attribute() {
         Map<String, ResourceLocation> m = BY_CLASS;

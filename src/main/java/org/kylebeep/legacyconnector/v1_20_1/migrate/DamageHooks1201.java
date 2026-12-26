@@ -48,6 +48,7 @@ public final class DamageHooks1201 {
 
     /** The event the game itself posts at the start of {@code hurt}, players included; false when a listener cancels. Nothing is asked without such a mod. */
     public static boolean attackGoesOn(LivingEntity entity, DamageSource source, float amount) {
+        if (org.kylebeep.legacyconnector.core.AttackChecks.canceled(entity, source, amount)) return false;
         return !Forge1201Runtime.active() || !NeoForge.EVENT_BUS.post(new LivingAttackEvent(entity, source, amount)).isCanceled();
     }
 

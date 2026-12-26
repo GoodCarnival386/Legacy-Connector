@@ -25,6 +25,7 @@ public final class WorldGenWritesB173 {
     public static boolean defer(World world,BlockPos pos,BlockState state,boolean fromWalls){
         if(!outside(world,pos))return false;
         var region=(WorldGenRegion)world.mcc$access();
+        if(org.kylebeep.legacyconnector.core.worldgen.RegionChunks.oldLand(region,pos.getY()))return true;
         org.kylebeep.legacyconnector.core.worldgen.LegacyGeneratorStructures.observeDeferred(region,pos,state);
         var level=region.getLevel();var key=pos.immutable();Runnable write=()->DeferredGenWrites.interceptedBlock(level,key,state,fromWalls);
         if(!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.holdDeferred(region,write))write.run();

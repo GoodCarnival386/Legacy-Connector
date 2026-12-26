@@ -23,6 +23,15 @@ public class TextComponentScore extends TextComponentBase {
         this.value = value;
     }
 
+    /** Takes the score of that name in the objective, or nothing when it has none. A value set before stays. */
+    public void resolve(legacyconnector.v1_12_2.net.minecraft.command.ICommandSender sender) {
+        var server = sender.getServer();
+        if (server == null || !server.isAnvilFileSet() || value != null && !value.isEmpty()) return;
+        var scoreboard = server.getWorld(0).getScoreboard();
+        var of = scoreboard.getObjective(objective);
+        value = scoreboard.entityHasObjective(name, of) ? String.format("%d", scoreboard.getOrCreateScore(name, of).getScorePoints()) : "";
+    }
+
     @Override
     public String getUnformattedComponentText() {
         return value;

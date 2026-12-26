@@ -168,9 +168,10 @@ class Display18Test {
         assertFalse(Assets1122.convertDisplay18(json("{\"parent\":\"mymod:block/base\"}"), true, p -> json("{\"elements\":[]}")));
     }
 
-    @Test void otherSourceVersionsOnlyCopyTheOldKeys() {
-        JsonObject m = json("{\"parent\":\"block/cube_all\",\"display\":{\"thirdperson\":{\"rotation\":[10,-45,170]}}}");
-        assertTrue(Assets1122.convertDisplay18(m, false, p -> null));
-        assertArrayEquals(new double[] {10, -45, 170}, arr(m.getAsJsonObject("display").getAsJsonObject("thirdperson_righthand"), "rotation"), 0.001);
+    @Test void otherSourceVersionsIgnoreTheOldKeys() {
+        // the skateboard of #704, a 1.9.4 item with 1.8's keys left in: 1.9.4 drew it by the parent's transforms
+        JsonObject m = json("{\"parent\":\"builtin/generated\",\"display\":{\"firstperson\":{\"rotation\":[0,-135,25],\"scale\":[1.7,1.7,1.7]}}}");
+        assertFalse(Assets1122.convertDisplay18(m, false, p -> null));
+        assertFalse(m.getAsJsonObject("display").has("firstperson_righthand"));
     }
 }

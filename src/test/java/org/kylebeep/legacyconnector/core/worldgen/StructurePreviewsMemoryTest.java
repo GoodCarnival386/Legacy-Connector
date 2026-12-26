@@ -1,7 +1,9 @@
 package org.kylebeep.legacyconnector.core.worldgen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,5 +37,22 @@ class StructurePreviewsMemoryTest {
         assertNotEquals(first, StructurePreviews.mark(mods, config));
         assertNotEquals(StructurePreviews.mark(mods, config), StructurePreviews.mark(List.of(), config));
         assertEquals(StructurePreviews.mark(mods, config.resolve("none")), StructurePreviews.mark(mods, config.resolve("none")));
+    }
+
+    /** The thread holds the levels of its world: a long rest ends soon after the player left it. */
+    @Test
+    void theRestEndsWithTheServer() throws Exception {
+        long begun = System.nanoTime();
+        assertFalse(StructurePreviews.rest(() -> System.nanoTime() - begun < 200_000_000L, 600_000));
+        assertTrue(System.nanoTime() - begun < 20_000_000_000L);
+        assertTrue(StructurePreviews.rest(() -> true, 5));
+    }
+
+    /** A world deleted in the meantime does not come back as a folder with this list in it. */
+    @Test
+    void aDeletedWorldStaysDeleted(@TempDir Path dir) {
+        Path world = dir.resolve("gone");
+        StructurePreviews.write(world.resolve("data").resolve(StructurePreviews.NONE_FILE), "one", Set.of("mod:tower"));
+        assertFalse(Files.exists(world));
     }
 }

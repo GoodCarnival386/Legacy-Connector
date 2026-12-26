@@ -182,4 +182,10 @@ public class ItemMap extends ItemMapBase {
         server.setMapData(id, data);
         stack.setItemDamage(id.id());
     }
+
+    /** The colour of the map's markings on its icon: the stack's own, else the usual brown. */
+    public static int getColor(ItemStack stack) {
+        var display = stack.getSubCompound("display");
+        return display != null && display.hasKey("MapColor", 99) ? 0xFF000000 | display.getInteger("MapColor") & 0xFFFFFF : -12173266;
+    }
 }

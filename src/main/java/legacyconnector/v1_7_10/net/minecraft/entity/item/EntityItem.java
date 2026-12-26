@@ -35,7 +35,7 @@ public class EntityItem extends Entity {
     private boolean mcc$filled;
 
     public EntityItem(World world, double x, double y, double z, ItemStack stack) {
-        super(world, EntityItem.class, () -> mcc$make(world, x, y, z, ItemStack.mcc$dropped(stack).copy()));
+        super(world, EntityItem.class, () -> mcc$whole(world, x, y, z, ItemStack.mcc$dropped(stack).copy()));
         if (mcc$madeView()) return;
         mcc$place(x, y, z);
         setEntityItemStack(stack);
@@ -43,13 +43,19 @@ public class EntityItem extends Entity {
     }
 
     public EntityItem(World world, double x, double y, double z) {
-        super(world, EntityItem.class, () -> mcc$make(world, x, y, z, net.minecraft.world.item.ItemStack.EMPTY));
+        super(world, EntityItem.class, () -> mcc$whole(world, x, y, z, net.minecraft.world.item.ItemStack.EMPTY));
         if (!mcc$madeView()) mcc$place(x, y, z);
     }
 
     public EntityItem(World world) {
-        super(world, EntityItem.class, () -> mcc$make(world, 0, 0, 0, net.minecraft.world.item.ItemStack.EMPTY));
+        super(world, EntityItem.class, () -> mcc$whole(world, 0, 0, 0, net.minecraft.world.item.ItemStack.EMPTY));
         if (!mcc$madeView()) mcc$shape();
+    }
+
+    /** An entity built whole; null for one that could only be allocated, which has no size and no data: this object holds its state itself then. */
+    private static ItemEntity mcc$whole(World world, double x, double y, double z, net.minecraft.world.item.ItemStack stack) {
+        ItemEntity e = mcc$make(world, x, y, z, stack);
+        return mcc$bare(e) ? null : e;
     }
 
     /** In a constructor (the host does not know this object yet): whether it stands for a modern entity. */
@@ -110,12 +116,24 @@ public class EntityItem extends Entity {
                 }
             }
             e.setPos(x, y, z);
-            e.setItem(stack);
+            mcc$give(e, stack);
             return e;
         }
         // the level as an object only (entity construction; a generator's region view is allowed), and no draw from the level's random,
         // which throws when a generation thread shares it with the server thread
         return org.kylebeep.legacyconnector.core.worldgen.GenerationSafe.itemEntity(world.mcc$levelObject(), x, y, z, stack);
+    }
+
+    /**
+     * Gives the modern entity its stack. The game stores it and then tells the stack whose it is ({@code setEntityRepresentation}); another mod's hook there may
+     * ask the entity for its level, which one a mod built for drawing has not: the stack is in, and the mod that built it goes on.
+     */
+    private static void mcc$give(ItemEntity e, net.minecraft.world.item.ItemStack stack) {
+        try {
+            e.setItem(stack);
+        } catch (RuntimeException | LinkageError t) {
+            if (e.level() != null) throw t;
+        }
     }
 
     /** The client's level on a client, else the server's overworld; null before either exists. */
@@ -227,7 +245,7 @@ public class EntityItem extends Entity {
         mcc$filled = stack != null;
         var item = mcc$item();
         if (mcc$bare(item)) mcc$loose = ItemStack.mcc$toModern(stack);
-        else item.setItem(ItemStack.mcc$toModern(stack));
+        else mcc$give(item, ItemStack.mcc$toModern(stack));
     }
 
     /** Sends slot 10 again, also when the stack only changed in place. */

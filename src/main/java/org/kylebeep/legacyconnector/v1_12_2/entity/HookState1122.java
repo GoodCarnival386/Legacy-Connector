@@ -113,7 +113,7 @@ final class HookState1122 {
     /** Whether the legacy class interpolates the server position itself (boats and carts do). */
     static boolean customLerp(Entity legacy) {
         return Hosts1122.overrides(legacy.getClass(), "setPositionAndRotationDirect", double.class, double.class, double.class, float.class, float.class,
-                int.class, boolean.class);
+                int.class, boolean.class) || legacy.mcc$answers("setPositionAndRotationDirect");
     }
 
     // ------------------------------------------------------------------ hooks of 1.12's Entity that modern movement code reaches

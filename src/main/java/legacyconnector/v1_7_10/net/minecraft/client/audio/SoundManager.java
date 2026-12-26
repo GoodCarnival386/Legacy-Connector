@@ -39,6 +39,18 @@ public class SoundManager {
         return manager.sndHandler == null ? new java.util.HashMap<>() : manager.sndHandler.mcc$playingSounds();
     }
 
+    /** Phantom: 1.7.10's private {@code invPlayingSounds} (sound -> id). Mekanism's machines ask it every tick whether to start their sound again. */
+    @Deprecated
+    private java.util.Map invPlayingSounds;
+
+    public static java.util.Map mcc$get$invPlayingSounds(SoundManager manager) {
+        return manager.sndHandler == null ? new java.util.HashMap<>() : manager.sndHandler.mcc$invPlayingSounds();
+    }
+
+    /** The engine keeps its own list. */
+    public static void mcc$set$invPlayingSounds(SoundManager manager, java.util.Map value) {
+    }
+
     /** Phantom: 1.7.10's private {@code delayedSounds} (sound -> the engine tick it starts at); live, a sound taken out does not start. */
     @Deprecated
     private java.util.Map delayedSounds;

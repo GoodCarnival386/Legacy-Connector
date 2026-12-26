@@ -1595,7 +1595,7 @@ public final class Mc1201Migration {
      * new signature that converts the parameters (a static helper per changed parameter, and one more entry for the result, {@code Class.method} in the migrate package, or {@code -}; Round 9's {@code CauldronInteraction} is a row too) and calls
      * the original implementation. When the method lost or gained parameters, a sixth column says where each OLD parameter comes from, comma separated:
      * {@code N} (new parameter N), {@code N:Class.method} (new parameter N through a helper that returns the old type) or {@code -} (null / zero); the
-     * converter column then holds only the result converter.
+     * converter column then holds only the result converter. A new descriptor written {@code name(desc)} renames the interface's method too.
      */
     /** The bootstrap that builds Java's string concatenation with an item's 1.20.1 text ({@code ObjectNames1201.concat}, which names no game class: mixin config plugins run it). */
     static final org.objectweb.asm.Handle ITEM_CONCAT = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC,
@@ -1628,7 +1628,9 @@ public final class Mc1201Migration {
             d.desc = Type.getMethodDescriptor(Type.getObjectType(row[3].substring("interface:".length())), Type.getArgumentTypes(d.desc));
             return true;
         }
-        Type newSam = Type.getMethodType(row[3]);
+        int shape = row[3].indexOf('(');   // "newName(desc)": the interface's method got another name too
+        String samName = shape > 0 ? row[3].substring(0, shape) : d.name;
+        Type newSam = Type.getMethodType(row[3].substring(shape));
         Type[] oldParams = sam.getArgumentTypes();
         Type[] newParams = newSam.getArgumentTypes();
         String[] conv = row.length > 4 ? row[4].split(",") : new String[0];
@@ -1732,6 +1734,7 @@ public final class Mc1201Migration {
         a.visitInsn(newSam.getReturnType().getOpcode(Opcodes.IRETURN));
         a.visitMaxs(0, 0);
         c.trampolines.add(a);
+        d.name = samName;
         d.bsmArgs[0] = newSam;
         d.bsmArgs[1] = new org.objectweb.asm.Handle(Opcodes.H_INVOKESTATIC, c.current.name, name, adapterDesc, (c.current.access & Opcodes.ACC_INTERFACE) != 0);
         d.bsmArgs[2] = newSam;

@@ -29,3 +29,6 @@ net/fabricmc/fabric/api/biome/v1/BiomeSelectionContext	validForBuiltInStructure	
 net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$EffectsContext	setAmbientSound	(Lnet/minecraft/sounds/SoundEvent;)V	FabricBiomes1192	setAmbientSound
 net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$WeatherContext	setPrecipitation	(Lnet/minecraft/world/level/biome/Biome$Precipitation;)V	FabricBiomes1192	setPrecipitation
 net/fabricmc/fabric/api/biome/v1/BiomeSelectors	builtIn	()Ljava/util/function/Predicate;	FabricBiomes1192	builtIn
+# its material, gone from the settings (FabricBlockSettings keeps what was asked for)
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	getMaterial	()Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	org/kylebeep/legacyconnector/v1_19_2/migrate/Materials1192	propertiesMaterial
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	setMaterial	(Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Materials1192	setPropertiesMaterial

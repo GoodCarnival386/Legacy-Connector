@@ -148,8 +148,8 @@ public final class PlatformB173 implements LegacyPlatform {
     @Override
     public void afterPostInit() {
         if (!started) return;
-        BridgeB173.registerAll();
-        CreativeTabsB173.register();
-        ProjectileTexturesB173.discover();
+        org.kylebeep.legacyconnector.core.LoadSteps.step(VERSION, "the blocks, items and mobs", BridgeB173::registerAll);
+        org.kylebeep.legacyconnector.core.LoadSteps.step(VERSION, "the creative tabs", CreativeTabsB173::register);
+        org.kylebeep.legacyconnector.core.LoadSteps.step(VERSION, "the projectile textures", ProjectileTexturesB173::discover);
     }
 }

@@ -1,5 +1,7 @@
 package org.kylebeep.legacyconnector.core;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,6 +13,7 @@ import java.util.function.Function;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.LevelAccessor;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -67,6 +70,62 @@ class StoppedServerViewsTest {
     @Test
     void aKeptWorldOfOneTwelveTwoLetsItsLevelGo() throws Exception {
         letsGo(level -> new legacyconnector.v1_12_2.net.minecraft.world.World(level) {});
+    }
+
+    private static final List<Function<LevelAccessor, StoppedServerViews.View>> SHIMS = List.of(
+            access -> new legacyconnector.v1_7_10.net.minecraft.world.World(access) {},
+            access -> new legacyconnector.v1_12_2.net.minecraft.world.World(access) {});
+
+    private static WorldGenRegion region(ServerLevel level) throws ReflectiveOperationException {
+        var region = Allocated.of(WorldGenRegion.class);
+        Allocated.set(region, WorldGenRegion.class, "level", level);
+        return region;
+    }
+
+    /** Weakly held objects stay until a full collection with ZGC, so a list of all views kept every region of the last minutes with its chunks. */
+    @Test
+    void theViewOfARegionIsNotInTheList() throws Exception {
+        for (var shim : SHIMS) {
+            ServerLevel level = level(Allocated.of(DedicatedServer.class));
+            WorldGenRegion region = region(level);
+            StoppedServerViews.View view = shim.apply(region);
+            assertFalse(StoppedServerViews.tracked(view));
+            assertTrue(StoppedServerViews.tracked(shim.apply(level)), "the level's own view");
+            assertNotNull(view.mcc$standsOn());
+            assertFalse(StoppedServerViews.tracked(view), "used while its region is there");
+            java.lang.ref.Reference.reachabilityFence(region);
+        }
+    }
+
+    @Test
+    void aKeptViewOfARegionLetsTheLevelGoWithItsServer() throws Exception {
+        for (boolean usedLater : new boolean[] {false, true}) {
+            for (var shim : SHIMS) {
+                var server = Allocated.of(DedicatedServer.class);
+                ServerLevel level = level(server);
+                WorldGenRegion region = region(level);
+                StoppedServerViews.View view = shim.apply(region);
+                var land = new WeakReference<>(region);
+                region = null;
+                assertTrue(collected(land), "the region");
+                if (usedLater) {
+                    assertSame(level, access(view), "the full level answers");
+                    assertTrue(StoppedServerViews.tracked(view));
+                    StoppedServerViews.letGo(Allocated.of(DedicatedServer.class));
+                    assertSame(level, access(view), "another server stopped");
+                }
+                StoppedServerViews.letGo(server);
+                var ref = new WeakReference<>(level);
+                level = null;
+                assertTrue(collected(ref), "the level of the stopped server");
+                assertNull(access(view));
+            }
+        }
+    }
+
+    private static LevelAccessor access(StoppedServerViews.View view) {
+        return view instanceof legacyconnector.v1_12_2.net.minecraft.world.World w ? w.mcc$access()
+                : ((legacyconnector.v1_7_10.net.minecraft.world.World) view).mcc$access();
     }
 
     @Test

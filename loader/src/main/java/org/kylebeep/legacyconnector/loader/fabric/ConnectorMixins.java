@@ -39,7 +39,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <li>An injector whose place 1.21.1 does not have: the method is there, but neither Mojang's nor NeoForge's code of it makes the call, field access or
  * construction the {@code @At} names. It would do nothing in the game either; Connector counts it as a failing mixin and stops the first start with a list
  * (its mixin safeguard).</li>
- * <li>A {@code @ModifyVariable} that names its local by its type alone, where the method has no local of that type any more, and a constant of a method that is
+ * <li>A {@code @ModifyVariable} that names its local by its type (and ordinal), where the method has no local of that type any more, and a constant of a method that is
  * gone which no method of the class holds: Mixin or the adapter ends in an error whatever {@code require} says.</li>
  * <li>A place that only Mojang's code still has: finding what NeoForge's patch made of it is what Connector's adapter is for, so the injector stays. It is
  * marked as not required, because where the adapter finds nothing the mod goes without that one injection instead of the game without its start; the report names
@@ -319,13 +319,13 @@ final class ConnectorMixins {
     }
 
     /**
-     * Whether a {@code @ModifyVariable} that picks its local by the handler's type alone finds none in any method it names. Told by the local variable tables of
+     * Whether a {@code @ModifyVariable} that picks its local by the handler's type (with or without an ordinal among them) finds none in any method it names. Told by the local variable tables of
      * the game's code, so nothing is said where one is missing.
      */
     private static boolean localGone(AnnotationNode injector, Type[] handler, List<String> targets, GameCode game) {
         List<?> methods = list(value(injector, "method"));
         if (!game.known() || handler.length == 0 || methods.isEmpty() || value(injector, "index") != null || value(injector, "name") != null
-                || value(injector, "ordinal") != null || Boolean.TRUE.equals(value(injector, "print"))) return false;
+                || Boolean.TRUE.equals(value(injector, "print"))) return false;
         boolean arguments = Boolean.TRUE.equals(value(injector, "argsOnly")), found = false;
         for (Object selector : methods) {
             Matcher m = METHOD.matcher(String.valueOf(selector));
@@ -342,12 +342,17 @@ final class ConnectorMixins {
                     if (code.localVariables.stream().anyMatch(v -> v.desc.equals(handler[0].getDescriptor()) && !v.name.equals("this"))) return false;
                     // a variable the compiler made (the iterator of a loop) is in no table: of its type nothing is known
                     for (AbstractInsnNode in : code.instructions) {
-                        if (in.getOpcode() == handler[0].getOpcode(Opcodes.ISTORE) && !named((VarInsnNode) in, code)) return false;
+                        if (in.getOpcode() == handler[0].getOpcode(Opcodes.ISTORE) && !named((VarInsnNode) in, code) && !ofAnotherType(in, handler[0])) return false;
                     }
                 }
             }
         }
         return found;
+    }
+
+    /** Whether the value this store keeps is what a call answered, and that is of another type than the handler's (the iterator of a for-each loop). */
+    private static boolean ofAnotherType(AbstractInsnNode store, Type handler) {
+        return store.getPrevious() instanceof MethodInsnNode call && !Type.getReturnType(call.desc).equals(handler);
     }
 
     /** Whether 1.21.1's class has none of the methods the injector names. */

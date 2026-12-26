@@ -27,7 +27,7 @@ public final class OriginalDimensions {
      */
     public static Path folder(ResourceKey<Level> dimension, Path root, Path modern) {
         if (OriginalIds.current() == null || vanilla(dimension) || Files.isDirectory(modern.resolve("region"))) return modern;
-        for (OriginalLane lane : OriginalChunks.lanes.get()) {
+        for (OriginalLane lane : OriginalChunks.lanes()) {
             try {
                 String name = lane.dimensionFolder(dimension);
                 if (name == null) continue;
@@ -46,7 +46,7 @@ public final class OriginalDimensions {
     }
 
     private static String key(int id) {
-        for (OriginalLane lane : OriginalChunks.lanes.get()) {
+        for (OriginalLane lane : OriginalChunks.lanes()) {
             try {
                 String key = lane.dimensionKey(id);
                 if (key != null) return key;

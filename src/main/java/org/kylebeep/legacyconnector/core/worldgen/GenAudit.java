@@ -79,7 +79,7 @@ public final class GenAudit {
     /** Starts counting for a generator run on this thread; pass the result to {@link #end}. Never throws. */
     public static Run begin(String modId, Object generator, String dimension) {
         try {
-            String cls = generator == null ? "?" : generator.getClass().getName();
+            String cls = generator == null ? "?" : OwnedGenerator.classOf(generator).getName();
             String owner = modId != null ? modId : org.kylebeep.legacyconnector.core.degraded.DegradedOwners.ofInstance(generator);
             Run r = new Run(owner, cls, dimension == null ? "?" : dimension, CURRENT.get());
             CURRENT.set(r);
@@ -122,8 +122,8 @@ public final class GenAudit {
         try {
             if (generator == null) return;
             String owner = modId == null ? Degraded.OTHER : modId;
-            if (!REGISTERED.add(owner + "|" + generator.getClass().getName())) return;
-            Ledgers.count(Category.GEN_FEATURE, owner, generator.getClass().getName() + " registered", 1);
+            if (!REGISTERED.add(owner + "|" + OwnedGenerator.classOf(generator).getName())) return;
+            Ledgers.count(Category.GEN_FEATURE, owner, OwnedGenerator.classOf(generator).getName() + " registered", 1);
             if (!hooked) {
                 hooked = true;
                 Degraded.addFlushHook(GenAudit::listNeverRan);

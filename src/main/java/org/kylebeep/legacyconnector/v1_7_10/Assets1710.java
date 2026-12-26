@@ -1306,6 +1306,8 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             for (var t : json.getAsJsonObject("textures").entrySet()) {
                 String ref = t.getValue().getAsString();
                 if (!ref.startsWith("#")) TEXTURE_REFS.computeIfAbsent(ns, k -> java.util.concurrent.ConcurrentHashMap.newKeySet()).add(ref);
+                String empty = org.kylebeep.legacyconnector.core.pack.EmptyTiles.missing(ref, org.kylebeep.legacyconnector.core.pack.ModAssetIndex.paths("legacy147"));
+                if (empty != null) out.putIfAbsent(empty, org.kylebeep.legacyconnector.core.pack.EmptyTiles::picture);
             }
         }
         byte[] bytes = json.toString().getBytes(StandardCharsets.UTF_8);

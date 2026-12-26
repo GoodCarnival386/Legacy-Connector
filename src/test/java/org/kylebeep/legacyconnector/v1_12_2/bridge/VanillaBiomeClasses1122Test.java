@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,13 +11,21 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType;
 import legacyconnector.v1_12_2.net.minecraft.init.Biomes;
+import legacyconnector.v1_12_2.net.minecraft.init.Blocks;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeBeach;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeDecorator;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeDesert;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeForest;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeHills;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeJungle;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeMesa;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeMushroomIsland;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeRiver;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeSavanna;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeStoneBeach;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeTaiga;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -134,10 +144,10 @@ class VanillaBiomeClasses1122Test {
                 super(false, new BiomeProperties("Woods"));
             }
         }
-        var pines = mobs(new Pines(), legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType.CREATURE);
+        var pines = mobs(new Pines(), EnumCreatureType.CREATURE);
         assertTrue(pines.contains("EntityWolf 8 4 4") && pines.contains("EntityRabbit 4 2 3") && pines.contains("EntitySheep 12 4 4"), pines.toString());
-        assertTrue(mobs(new Woods(), legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType.MONSTER).contains("EntityOcelot 2 1 1"));
-        var llamas = mobs(Biomes.EXTREME_HILLS, legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType.CREATURE);
+        assertTrue(mobs(new Woods(), EnumCreatureType.MONSTER).contains("EntityOcelot 2 1 1"));
+        var llamas = mobs(Biomes.EXTREME_HILLS, EnumCreatureType.CREATURE);
         assertEquals(llamas.stream().distinct().toList(), llamas, "no kind twice");
     }
 
@@ -155,5 +165,65 @@ class VanillaBiomeClasses1122Test {
         assertEquals(List.of("WorldGenTaiga1", "WorldGenTaiga2"), spruces.stream().distinct().sorted().toList());
         assertEquals("WorldGenSwamp", Biomes.SWAMPLAND.getRandomTreeFeature(rand).getClass().getSimpleName());
         assertTrue(Biomes.EXTREME_HILLS instanceof BiomeHills);
+    }
+
+    private static List<Biome> constants() throws IllegalAccessException {
+        List<Biome> out = new ArrayList<>();
+        for (var f : Biomes.class.getFields()) if (f.get(null) instanceof Biome b) out.add(b);
+        assertEquals(63, out.size());
+        return out;
+    }
+
+    @Test
+    void namesClimateAndNumbersStay() throws Exception {
+        assertEquals("minecraft:plains", Biomes.PLAINS.getRegistryName().toString());
+        assertEquals("minecraft:extreme_hills", Biomes.EXTREME_HILLS.getRegistryName().toString());
+        assertEquals(1, Biome.getIdForBiome(Biomes.PLAINS));
+        assertEquals(37, Biome.getIdForBiome(Biomes.MESA));
+        for (Biome b : constants()) {
+            assertNotSame(Biome.class, b.getClass(), String.valueOf(b.getRegistryName()));
+            assertNull(b.mcc$climateChange(), "no edit of a mod: " + b.getRegistryName());
+        }
+        assertEquals(2.0F, Biomes.DESERT.getDefaultTemperature());
+    }
+
+    /** The lists come from the modern biome; what the class's constructor adds for a mod's biome would be there twice. */
+    @Test
+    void noMobIsListedTwice() {
+        assertEquals(1, count(Biomes.EXTREME_HILLS, EnumCreatureType.CREATURE, "EntityLlama"));
+        assertEquals(1, count(Biomes.PLAINS, EnumCreatureType.CREATURE, "EntityHorse"));
+        assertEquals(1, count(Biomes.JUNGLE, EnumCreatureType.CREATURE, "EntityParrot"));
+        assertEquals(2, count(Biomes.JUNGLE, EnumCreatureType.CREATURE, "EntityChicken"), "the modern jungle has two entries of its own");
+        assertEquals(1, count(Biomes.TAIGA, EnumCreatureType.CREATURE, "EntityWolf"));
+        assertEquals(1, count(Biomes.HELL, EnumCreatureType.MONSTER, "EntityMagmaCube"));
+    }
+
+    private static long count(Biome biome, EnumCreatureType type, String mob) {
+        return mobs(biome, type).stream().filter(e -> e.startsWith(mob + " ")).count();
+    }
+
+    /** The ground is of the constants in {@code Blocks}, which mods compare with, and every biome answers a tree and a grass. */
+    @Test
+    void groundAndGrowth() throws Exception {
+        assertSame(Blocks.SAND, Biomes.DESERT.topBlock.getBlock());
+        assertSame(Blocks.SAND, new BiomeDesert(new Biome.BiomeProperties("Mine")).topBlock.getBlock());
+        assertSame(Blocks.GRASS, Biomes.PLAINS.topBlock.getBlock());
+        assertSame(Blocks.DIRT, Biomes.PLAINS.fillerBlock.getBlock());
+        for (Biome b : constants()) {
+            for (int seed = 0; seed < 20; seed++) {
+                assertNotNull(b.getRandomTreeFeature(new Random(seed)));
+                assertNotNull(b.getRandomWorldGenForGrass(new Random(seed)));
+            }
+        }
+    }
+
+    /** 1.8's constructors with a number: the class names are 1.12.2's after the renames. */
+    @Test
+    void theOlderConstructors() {
+        assertEquals(3, new BiomeHills(-1, true).decorator.treesPerChunk);
+        assertEquals(2, new BiomeJungle(-1, true).decorator.treesPerChunk);
+        assertEquals(7, new BiomeTaiga(-1, 2).decorator.grassPerChunk);
+        assertEquals(5, new BiomeMesa(-1, false, true).decorator.treesPerChunk);
+        for (Biome b : new Biome[] {new BiomeBeach(-1), new BiomeStoneBeach(-1), new BiomeRiver(-1), new BiomeMushroomIsland(-1)}) assertNotNull(b.decorator);
     }
 }

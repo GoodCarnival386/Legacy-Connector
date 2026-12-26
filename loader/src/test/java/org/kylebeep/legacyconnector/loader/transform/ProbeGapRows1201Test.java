@@ -53,6 +53,33 @@ class ProbeGapRows1201Test {
         assertHelper(call(INVOKEVIRTUAL, "net/minecraft/CrashReport", "saveToFile", "(Ljava/io/File;)Z", 2, IRETURN), "CallGaps1201", "crashSaveToFile");
     }
 
+    /** The Dawn Era (#776) reads a .ttf of its own with stb and puts the provider into an empty font set; its arrows and its spawner copy use the other two. */
+    @Test
+    void aModsOwnTrueTypeFontIsOpenedWithFreeType() {
+        String provider = "com/mojang/blaze3d/font/TrueTypeGlyphProvider", args = "(Ljava/nio/ByteBuffer;Lorg/lwjgl/stb/STBTTFontinfo;FFFFLjava/lang/String;)";
+        ClassNode c = cls();
+        MethodNode m = method(c, "font", args + "Ljava/lang/Object;");
+        m.instructions.add(new TypeInsnNode(NEW, provider));
+        m.instructions.add(new InsnNode(DUP));
+        int[] loads = {ALOAD, ALOAD, FLOAD, FLOAD, FLOAD, FLOAD, ALOAD};
+        for (int i = 0; i < loads.length; i++) m.instructions.add(new VarInsnNode(loads[i], i));
+        m.instructions.add(new MethodInsnNode(INVOKESPECIAL, provider, "<init>", args + "V", false));
+        m.instructions.add(new InsnNode(ARETURN));
+        m.maxStack = 9;
+        m.maxLocals = 7;
+        Mc1201Migration.apply(c, hierarchy(c));
+        verify(c);
+        assertHelper(m, "LegacyFonts1201", "trueTypeProvider");
+        assertNull(find(m, provider, "<init>"));
+        assertHelper(getField("net/minecraft/client/gui/font/FontSet", "providers", "Ljava/util/List;"), "LegacyFonts1201", "providers");
+        assertHelper(call(INVOKESTATIC, "net/neoforged/neoforge/event/EventHooks", "onProjectileImpactResult",
+                "(Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/world/phys/HitResult;)L" + MIGRATE + "LegacyImpactResult;", 2, ARETURN),
+                "ImpactCompat", "impactResult");
+        assertHelper(call(INVOKEINTERFACE, "net/minecraft/world/entity/SpawnPlacementType", "canSpawnAt",
+                "(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/EntityType;)Z", 4, IRETURN),
+                "RoundCompat", "isSpawnPositionOk");
+    }
+
     @Test
     void removedInstanceFieldsAreReadThroughHelpers() {
         assertHelper(getField("net/minecraft/commands/arguments/selector/EntitySelector", "predicate", "Ljava/util/function/Predicate;"),

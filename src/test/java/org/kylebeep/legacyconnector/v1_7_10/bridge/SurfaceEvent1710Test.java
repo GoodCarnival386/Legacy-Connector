@@ -102,6 +102,61 @@ class SurfaceEvent1710Test {
         assertEquals(true, post(terrain(), true));
     }
 
+    public static final class Overworld {
+        int events, caves;
+
+        @SubscribeEvent
+        public void surface(ChunkProviderEvent.ReplaceBiomeBlocks e) {
+            events++;
+            for (int y = 0; y < 256; y++) if (e.blockArray[(16 + 2) * 256 + y] == Blocks.stone) e.blockArray[(16 + 2) * 256 + y] = Blocks.grass;
+        }
+
+        @SubscribeEvent
+        public void caves(legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.InitMapGenEvent e) {
+            if (e.type != legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.InitMapGenEvent.EventType.CAVE) return;
+            e.newGen = new legacyconnector.v1_7_10.net.minecraft.world.gen.MapGenBase() {
+                @Override
+                public void generate(legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider provider, World world, int x, int z,
+                        legacyconnector.v1_7_10.net.minecraft.block.Block[] blocks) {
+                    caves++;
+                    blocks[(16 + 5) * 256 + 10] = Blocks.dirt;
+                }
+            };
+        }
+    }
+
+    /** The game makes the depths below a chunk of an old world with all steps of a new one; what stands there is no terrain to the mods' surface code. */
+    @Test
+    void landOfTheOldGameKeepsItsBlocks() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var region = org.kylebeep.legacyconnector.GenRegionForTests.modernHeights();
+        org.kylebeep.legacyconnector.Allocated.set(region.getLevel(), net.minecraft.world.level.Level.class, "dimension", net.minecraft.world.level.Level.OVERWORLD);
+        org.kylebeep.legacyconnector.Allocated.set(region, net.minecraft.server.level.WorldGenRegion.class, "level", region.getLevel());
+        var retrogen = new net.minecraft.nbt.CompoundTag();
+        retrogen.putString("target_status", "minecraft:spawn");
+        var handler = new Overworld();
+        MinecraftForge.EVENT_BUS.register(handler);
+        MinecraftForge.TERRAIN_GEN_BUS.register(handler);
+        try {
+            for (boolean old : new boolean[] {true, false}) {
+                ProtoChunk before = terrain(), chunk = terrain();
+                if (old) chunk.setBelowZeroRetrogen(net.minecraft.world.level.levelgen.BelowZeroRetrogen.read(retrogen));
+                MapGens1710.surface(region, chunk, () -> TerrainEvents1710.surface(region, chunk));
+                int changed = 0;
+                var pos = new BlockPos.MutableBlockPos();
+                for (int x = 32; x < 48; x++) for (int z = 48; z < 64; z++) for (int y = -64; y < 320; y++) {
+                    if (chunk.getBlockState(pos.set(x, y, z)) != before.getBlockState(pos)) changed++;
+                }
+                assertEquals(old ? 0 : 33, changed, old ? "old land" : "new land"); // 32 of the surface handler, 1 of the cave generator
+                assertEquals(old ? 0 : 1, handler.events);
+                assertEquals(old ? 0 : 1, handler.caves);
+            }
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(handler);
+            MinecraftForge.TERRAIN_GEN_BUS.unregister(handler);
+        }
+    }
+
     public static final class Floor {
         @SubscribeEvent
         public void surface(ChunkProviderEvent.ReplaceBiomeBlocks e) {

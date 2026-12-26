@@ -57,7 +57,7 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.MerchantBridge;
 /**
  * The containers 1.7.10 code finds in {@code player.openContainer} while one of the game's windows is open, and in {@code player.inventoryContainer}: the
  * container class 1.7.10 had for the window ({@code openContainer instanceof ContainerChest}), with the window id, the slots (the modern menu's, in its
- * order: the enchanting table has the lapis as slot 1, the brewing stand the fuel as slot 4, the inventory the offhand last) and the listeners. Clicks,
+ * order: the enchanting table has the lapis as slot 1, the brewing stand the fuel as slot 4) and the listeners. Clicks,
  * shift-clicks and results are the modern menu's. A window 1.7.10 did not have is a plain {@link Container}.
  */
 public final class ModernContainers1710 {
@@ -196,9 +196,10 @@ public final class ModernContainers1710 {
             return modern;
         }
 
+        /** 1.7.10's container ended with the hotbar (45 slots, no offhand): sorting mods take its last 36 slots for the player's. */
         @Override
         public void mcc$sync() {
-            MenuParts1710.addSlots(this, modern, null);
+            MenuParts1710.addSlots(this, modern, null, InventoryMenu.SHIELD_SLOT);
         }
 
         @Override

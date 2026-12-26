@@ -20,19 +20,14 @@ import net.minecraft.util.StaticCache2D;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.ProtoChunk;
-import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkDependencies;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.chunk.status.ChunkStep;
-import net.minecraft.world.ticks.ProtoChunkTicks;
 import org.kylebeep.legacyconnector.core.LegacyConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,9 +39,11 @@ import org.slf4j.LoggerFactory;
  * <p>The ground is a flat piece of land of its own that never belongs to the world, far from where anyone plays: a preview region
  * ({@link RegionChunks#preview}), from which nothing reaches the level. Its top block is that of the mod's biomes first (many a structure stands on
  * nothing else), then the game's own. A structure that stands on none of them gets its file when one is built in the world, as before.
- * One thread works them off, one after the other, some seconds after the server started. Which ones stood on no ground is kept in the world
+ * One thread works them off, one after the other, some time after the server started, while the game has memory and time to spare ({@link #waitForRoom}),
+ * and rests longer than it works. Land no structure touched is used again ({@link PreviewGround}). Which ones stood on no ground is kept in the world
  * ({@link #NONE_FILE}): with the same mods and settings they do so again, and trying them at every start took half a minute of a processor core in a large pack.
- * Switch: {@code structures.files}.
+ * Switch: {@code structures.previews}, off by default: the job builds under the mod's lock, and a server tick that needs the mod waits until a building
+ * is done. Without {@code structures.files} it does nothing.
  */
 public final class StructurePreviews {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Structures");
@@ -57,7 +54,15 @@ public final class StructurePreviews {
     private static final int FAR = 60_000;
     /** In the world's data folder: a mark of the mods and settings it was written with, then the structures that stood on no ground, one per line. */
     static final String NONE_FILE = "legacyconnector_structures_without_file.txt";
-    private static final long WAIT_MS = 10_000, PAUSE_MS = 50;
+    private static final long WAIT_MS = 30_000, PAUSE_MS = 50;
+    /** It rests this many times as long as the last structure took: at most a quarter of a processor core. */
+    private static final int REST = 3;
+    /** Percent of the heap in use after a collection from which nothing is built: the game needs the rest itself. */
+    private static final int FULL = 75;
+    /** A server whose ticks take longer than this has no time to spare; it is waited for this long per structure, for memory without end. */
+    private static final long BUSY_NANOS = 40_000_000L, BUSY_WAIT_MS = 60_000;
+    /** Pieces of land kept for the next structure, the last used ones: a mod's structures are tried on the same few. */
+    private static final int GROUNDS = 16;
 
     private StructurePreviews() {}
 
@@ -66,7 +71,7 @@ public final class StructurePreviews {
 
     /** Called when the server has started. */
     public static void start(MinecraftServer server) {
-        if (!LegacyConfig.structureFiles() || LegacyStructureClasses.placeable().isEmpty()) return;
+        if (!LegacyConfig.structureFiles() || !LegacyConfig.structurePreviews() || LegacyStructureClasses.placeable().isEmpty()) return;
         Thread thread = new Thread(() -> work(server), "Legacy structure files");
         thread.setDaemon(true);
         thread.setPriority(Thread.MIN_PRIORITY);
@@ -80,18 +85,27 @@ public final class StructurePreviews {
         java.nio.file.Path file = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("data").resolve(NONE_FILE);
         String mods = mark(modFiles(), net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         Set<String> before = read(file, mods), tried = new LinkedHashSet<>(before);
+        Map<GroundKey, PreviewGround> land = new java.util.LinkedHashMap<>(16, 0.75F, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<GroundKey, PreviewGround> eldest) {
+                return size() > GROUNDS;
+            }
+        };
+        long worked = 0, allocated = allocated();
         try {
-            Thread.sleep(WAIT_MS);
+            if (!rest(server::isRunning, WAIT_MS)) return;
             for (Map.Entry<ResourceLocation, String> e : LegacyStructureClasses.placeable().entrySet()) {
                 if (!server.isRunning()) return;
                 ResourceLocation id = e.getKey();
                 if (before.contains(id.toString()) || LegacyStructureFiles.present(server, id)) continue;
+                if (!waitForRoom(server)) return;
+                long begun = System.nanoTime();
                 Result result = Result.NOTHING;
                 boolean[] failed = {false};
                 for (ServerLevel level : levels(server, id.getNamespace())) {
                     for (Ground ground : grounds(id.getNamespace())) {
                         if (!server.isRunning()) return;
-                        result = build(level, ground, id, e.getValue(), failed);
+                        result = build(land.computeIfAbsent(new GroundKey(level, ground), StructurePreviews::groundOf), level, id, e.getValue(), failed);
                         if (result != Result.NOTHING) break;
                     }
                     if (result != Result.NOTHING) break;
@@ -100,7 +114,9 @@ public final class StructurePreviews {
                 else if (result == Result.TOO_BIG) big.add(id.toString()); // as big on any other ground
                 else none.add(id.toString());
                 if (result == Result.TOO_BIG || result == Result.NOTHING && !failed[0]) tried.add(id.toString()); // after an error it is tried again
-                Thread.sleep(PAUSE_MS);
+                long took = System.nanoTime() - begun;
+                worked += took;
+                if (!rest(server::isRunning, Math.max(PAUSE_MS, REST * took / 1_000_000))) return;
             }
         } catch (InterruptedException e) {
             return;
@@ -110,9 +126,40 @@ public final class StructurePreviews {
             if (!tried.equals(before)) write(file, mods, tried);
         }
         if (!big.isEmpty()) LOG.info("Structure files: {} too big for a file: {}", big.size(), big);
+        if (worked > 0) LOG.info("Structure files: {} ms of work, {} MB of memory asked for", worked / 1_000_000, allocated() - allocated >> 20);
         if (made > 0 || !none.isEmpty()) {
             LOG.info("Structure files: {} built on throwaway ground; {} stand on none of it and get theirs when one is built in the world: {}", made, none.size(), none);
         }
+    }
+
+    /** Waits that long, or until a second after the server stopped (this thread holds its levels); false when it stopped. */
+    static boolean rest(java.util.function.BooleanSupplier running, long ms) throws InterruptedException {
+        long end = System.nanoTime() + ms * 1_000_000;
+        for (long left; running.getAsBoolean() && (left = (end - System.nanoTime()) / 1_000_000) > 0; ) Thread.sleep(Math.min(left, 1000));
+        return running.getAsBoolean();
+    }
+
+    /**
+     * Returns once the game has room for a structure: memory left after its collections, and a server that keeps up. False when the server stops meanwhile.
+     */
+    private static boolean waitForRoom(MinecraftServer server) throws InterruptedException {
+        boolean told = false;
+        for (long waited = 0; server.isRunning(); waited += 1000) {
+            int left = org.kylebeep.legacyconnector.core.HeapWatch.livePercent();
+            if (left < FULL && (server.getAverageTickTimeNanos() < BUSY_NANOS || waited >= BUSY_WAIT_MS)) return true;
+            if (left >= FULL && !told) {
+                told = true;
+                LOG.info("Structure files: waiting, {}% of the game's memory is in use", left);
+            }
+            Thread.sleep(1000);
+        }
+        return false;
+    }
+
+    /** What this thread allocated so far, in bytes; 0 where Java does not count it. */
+    private static long allocated() {
+        return java.lang.management.ManagementFactory.getThreadMXBean() instanceof com.sun.management.ThreadMXBean threads
+                && threads.isThreadAllocatedMemorySupported() ? threads.getThreadAllocatedBytes(Thread.currentThread().threadId()) : 0;
     }
 
     /** The mod files of this start with their sizes and dates: another set, or another build of one, may build what this one did not. */
@@ -167,6 +214,7 @@ public final class StructurePreviews {
     }
 
     static void write(java.nio.file.Path file, String mods, Set<String> ids) {
+        if (!java.nio.file.Files.isDirectory(file.getParent().getParent())) return; // the world was deleted meanwhile
         List<String> lines = new ArrayList<>();
         lines.add(mods);
         lines.addAll(ids);
@@ -198,10 +246,19 @@ public final class StructurePreviews {
 
     private enum Result { NOTHING, BUILT, TOO_BIG }
 
-    private static Result build(ServerLevel level, Ground ground, ResourceLocation id, String className, boolean[] failed) {
+    private record GroundKey(ServerLevel level, Ground ground) {}
+
+    private static PreviewGround groundOf(GroundKey key) {
+        ServerLevel level = key.level();
         Registry<Biome> biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
-        Holder<Biome> biome = biomes.getHolder(ground.biome()).map(h -> (Holder<Biome>) h).orElseGet(() -> biomes.getHolderOrThrow(Biomes.PLAINS));
-        Land land = Land.of(level, ground.top(), biome, biomes);
+        Holder<Biome> biome = biomes.getHolder(key.ground().biome()).map(h -> (Holder<Biome>) h).orElseGet(() -> biomes.getHolderOrThrow(Biomes.PLAINS));
+        // the mod's ground from y 48 up to the surface, stone under it, air above
+        BlockState air = Blocks.AIR.defaultBlockState(), stone = Blocks.STONE.defaultBlockState(), top = key.ground().top();
+        return new PreviewGround(level, y -> y >= SURFACE ? air : y >= SURFACE - 16 ? top : stone, biome, biomes);
+    }
+
+    private static Result build(PreviewGround ground, ServerLevel level, ResourceLocation id, String className, boolean[] failed) {
+        Land land = new Land(level, ground);
         BlockPos at = land.getCenter().getBlockAt(8, SURFACE, 8);
         Result[] result = {Result.NOTHING};
         try {
@@ -221,55 +278,49 @@ public final class StructurePreviews {
             });
         } catch (RuntimeException | LinkageError e) {
             failed[0] = true;
-            LOG.debug("Preview of {} on {} failed: {}", id, ground.top(), e.toString());
+            LOG.debug("Preview of {} on {} failed: {}", id, ground, e.toString());
+        } finally {
+            land.giveBack();
         }
         return result[0];
     }
 
     /** The throwaway land: chunks of its own over holders without any, which is what makes it a preview. */
     static final class Land extends WorldGenRegion {
-        private final Map<ChunkPos, ProtoChunk> chunks;
+        private static final ChunkPos CENTER = new ChunkPos(FAR, FAR);
+        /** None of them ever has a chunk, so all lands share them. */
+        private static final StaticCache2D<GenerationChunkHolder> HOLDERS = StaticCache2D.create(FAR, FAR, REACH, (x, z) -> new NoChunk(new ChunkPos(x, z)));
+        private static final ChunkStep STEP = step();
+        private final PreviewGround ground;
+        /** The chunks this structure asked for; most ask for a few of them only. */
+        private final Map<ChunkPos, ProtoChunk> chunks = new java.util.concurrent.ConcurrentHashMap<>();
 
-        private Land(ServerLevel level, StaticCache2D<GenerationChunkHolder> cache, ChunkStep step, Map<ChunkPos, ProtoChunk> chunks, ChunkPos center) {
-            super(level, cache, step, chunks.get(center));
-            this.chunks = chunks;
+        private Land(ServerLevel level, PreviewGround ground) {
+            this(level, ground, ground.take(CENTER));
         }
 
-        static Land of(ServerLevel level, BlockState top, Holder<Biome> biome, Registry<Biome> biomes) {
-            ChunkPos center = new ChunkPos(FAR, FAR);
-            Map<ChunkPos, ProtoChunk> chunks = new java.util.HashMap<>();
-            for (int x = -REACH; x <= REACH; x++) {
-                for (int z = -REACH; z <= REACH; z++) {
-                    ChunkPos pos = new ChunkPos(FAR + x, FAR + z);
-                    ProtoChunk chunk = new ProtoChunk(pos, UpgradeData.EMPTY, sections(level, top, biome, biomes), new ProtoChunkTicks<>(), new ProtoChunkTicks<>(),
-                            level, biomes, null);
-                    chunk.setPersistedStatus(ChunkStatus.CARVERS);
-                    chunks.put(pos, chunk);
-                }
-            }
+        private Land(ServerLevel level, PreviewGround ground, ProtoChunk center) {
+            super(level, HOLDERS, STEP, center);
+            this.ground = ground;
+            chunks.put(CENTER, center);
+        }
+
+        private static ChunkStep step() {
             ImmutableList.Builder<ChunkStatus> near = ImmutableList.builder();
             for (int i = 0; i <= REACH; i++) near.add(ChunkStatus.CARVERS);
             ChunkDependencies all = new ChunkDependencies(near.build());
-            ChunkStep step = new ChunkStep(ChunkStatus.FEATURES, all, all, REACH, (context, s, cache, chunk) -> java.util.concurrent.CompletableFuture.completedFuture(chunk));
-            return new Land(level, StaticCache2D.create(FAR, FAR, REACH, (x, z) -> new NoChunk(new ChunkPos(x, z))), step, chunks, center);
+            return new ChunkStep(ChunkStatus.FEATURES, all, all, REACH, (context, s, cache, chunk) -> java.util.concurrent.CompletableFuture.completedFuture(chunk));
         }
 
-        /** The mod's ground from y 48 up to the surface, stone under it, air above. */
-        private static LevelChunkSection[] sections(ServerLevel level, BlockState top, Holder<Biome> biome, Registry<Biome> biomes) {
-            LevelChunkSection[] out = new LevelChunkSection[level.getSectionsCount()];
-            for (int i = 0; i < out.length; i++) {
-                int y = level.getSectionYFromSectionIndex(i) << 4;
-                BlockState fill = y >= SURFACE ? Blocks.AIR.defaultBlockState() : y >= SURFACE - 16 ? top : Blocks.STONE.defaultBlockState();
-                out[i] = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, fill, PalettedContainer.Strategy.SECTION_STATES),
-                        new PalettedContainer<>(biomes.asHolderIdMap(), biome, PalettedContainer.Strategy.SECTION_BIOMES));
-            }
-            return out;
+        /** The structure is done: the land it left alone is there for the next one. */
+        void giveBack() {
+            chunks.values().forEach(ground::giveBack);
         }
 
         @Override
         public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean must) {
-            ChunkAccess chunk = chunks.get(new ChunkPos(x, z));
-            return chunk != null || !must ? chunk : super.getChunk(x, z, status, true);
+            if (Math.abs(x - FAR) <= REACH && Math.abs(z - FAR) <= REACH) return chunks.computeIfAbsent(new ChunkPos(x, z), ground::take);
+            return must ? super.getChunk(x, z, status, true) : null;
         }
 
         @Override

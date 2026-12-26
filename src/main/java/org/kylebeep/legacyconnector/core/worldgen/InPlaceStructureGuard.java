@@ -79,6 +79,8 @@ public final class InPlaceStructureGuard {
         final boolean afterStructures;
         final List<Runnable> deferred = new ArrayList<>();
         final int[] entities = new int[9];
+        /** Where the call's buildings start in those of the populate it is part of ({@link LegacyDimensionStructures}). */
+        final int buildings = LegacyDimensionStructures.mark();
         /** Where the call's writes past the region start in the run's held ones. */
         int heldMark;
         int builds;
@@ -117,7 +119,7 @@ public final class InPlaceStructureGuard {
      */
     public static void generating(Object generator, Runnable call) {
         if (RegionChunks.inPreview() && PICTURE.get() == null) {
-            if (REMEMBERS.get(generator.getClass())) return;
+            if (REMEMBERS.get(OwnedGenerator.classOf(generator))) return;
             Object run = new Object();
             PICTURE.set(run);
             try {
@@ -458,6 +460,7 @@ public final class InPlaceStructureGuard {
             }
         }
         countEntities(j, true);
+        LegacyDimensionStructures.undone(j.region, j.buildings);
         LegacyGeneratorStructures.undone(j.region); // nothing of the call stays: not a locatable structure either
         int n = UNDONE.incrementAndGet();
         if (n <= 10 || n % 200 == 0) {

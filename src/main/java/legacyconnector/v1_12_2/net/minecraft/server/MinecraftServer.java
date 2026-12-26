@@ -178,6 +178,13 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
         return true;
     }
 
+    /** Whether commands report back: the overworld's game rule. */
+    @Override
+    public boolean sendCommandFeedback() {
+        var server = modern();
+        return server != null && server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_SENDCOMMANDFEEDBACK);
+    }
+
     @Override
     public legacyconnector.v1_12_2.net.minecraft.world.World getEntityWorld() {
         var server = modern();

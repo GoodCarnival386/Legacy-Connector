@@ -2393,6 +2393,7 @@ public abstract class Entity implements ICommandSender {
     public void writeToNBT(NBTTagCompound tag) {
         org.kylebeep.legacyconnector.core.OldKeys.forget(tag.mcc$modern());
         org.kylebeep.legacyconnector.core.SavedName.forget(tag.mcc$modern());
+        org.kylebeep.legacyconnector.core.entity.SavedKind.forget(tag.mcc$modern());
         if (mcc$entity == null || mcc$hosted()) { // a host's save already includes the legacy data
             if (mcc$entity == null) {
                 mcc$callWrite(tag);
@@ -2409,6 +2410,7 @@ public abstract class Entity implements ICommandSender {
         for (String key : saved.getAllKeys()) tag.mcc$modern().put(key, saved.get(key));
         mcc$callWrite(tag);
         for (String key : saved.getAllKeys()) if (!MCC$OTHER_MEANING.contains(key)) tag.mcc$modern().put(key, saved.get(key));
+        EntityList.mcc$noteKind(this, tag);
         org.kylebeep.legacyconnector.core.SavedName.old(tag.mcc$modern(), mcc$entity.registryAccess());
         mcc$addOldKeys(tag);
     }
@@ -2658,7 +2660,8 @@ public abstract class Entity implements ICommandSender {
     public void updateRiderPosition() {
         Entity rider = mcc$get$riddenByEntity(this);
         if (rider == null || rider.mcc$entity == null || mcc$entity == null) return;
-        if (org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(getClass(), "getMountedYOffset")) {
+        if (mcc$host() != null && this instanceof EntityLivingBase
+                || org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(getClass(), "getMountedYOffset")) {
             rider.mcc$entity.setPos(mcc$entity.getX(), mcc$get$posY(this) + getMountedYOffset() + rider.getYOffset() - rider.mcc$yShift(), mcc$entity.getZ());
             return;
         }

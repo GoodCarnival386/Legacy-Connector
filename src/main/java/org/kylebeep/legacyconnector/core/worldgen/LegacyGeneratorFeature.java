@@ -35,7 +35,7 @@ public class LegacyGeneratorFeature extends Feature<LegacyGeneratorFeature.Confi
     @Override
     public boolean place(FeaturePlaceContext<Config> ctx) {
         ResourceLocation id = ctx.config().generator();
-        if (LegacyWorldGenFeature.legacyGeneratorsOff()) return false;
+        if (LegacyWorldGenFeature.legacyGeneratorsOff() || RegionChunks.populatedBefore(ctx.level())) return false;
         if (LatePopulation.postpone(ctx.level(), ctx.origin(), id)) return true;
         return generate(ctx.level(), ctx.origin().getX() >> 4, ctx.origin().getZ() >> 4, id);
     }

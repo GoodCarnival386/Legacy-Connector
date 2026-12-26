@@ -67,7 +67,7 @@ public class GenLayerBiome extends GenLayer {
         for (BiomeEntry e : list) total += e.itemWeight;
         if (total <= 0) return id(Biomes.PLAINS);
         // the game's own list in steps of ten: the same numbers as before Forge's lists, so a seed kept its biomes
-        int n = BiomeManager.isTypeListModded(type) ? nextInt(total) : nextInt(total / 10) * 10;
+        int n = BiomeManager.isTypeListModded(type) || total < 10 ? nextInt(total) : nextInt(total / 10) * 10;
         for (BiomeEntry e : list) {
             n -= e.itemWeight;
             if (n < 0) return id(e.biome);

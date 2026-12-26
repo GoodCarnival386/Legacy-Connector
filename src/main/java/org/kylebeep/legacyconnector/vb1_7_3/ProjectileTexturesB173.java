@@ -16,9 +16,10 @@ public final class ProjectileTexturesB173 {
     public static final ResourceLocation FALLBACK=ResourceLocation.withDefaultNamespace("textures/entity/projectiles/arrow.png");
 
     public static void discover() {
-        for(var mod:org.kylebeep.legacyconnector.core.LegacyMods.all())
+        org.kylebeep.legacyconnector.core.LoadSteps.each(org.kylebeep.legacyconnector.core.LegacyMods.all(),"the projectile textures of",mod->mod,mod->{
             if(PlatformB173.VERSION.equals(mod.version) && mod.instance!=null)
                 registrations(mod,mod.mainClassName.replace('.','/'),"AddRenderer",new HashSet<>());
+        });
     }
     private static ClassNode read(LegacyModRecord mod,String name) throws java.io.IOException {
         var path=mod.container.getModInfo().getOwningFile().getFile().findResource((name+".class").split("/"));

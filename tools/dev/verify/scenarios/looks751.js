@@ -185,6 +185,6 @@ var L751 = (function () {
         return null;
     }
     return { onServer: onServer, stacks: stacks, find: find, label: label, fill: fill, use: use, row: row, missing: missing, pixels: pixels, hue: hue,
-        loaded: loaded, part: part, purple: purple, drawn: drawn, pink: pink, strong: strong, keep: keep, changed: changed, mark: mark, reloaded: reloaded,
+        loaded: loaded, part: part, purple: purple, drawn: drawn, picture: picture, pink: pink, strong: strong, keep: keep, changed: changed, mark: mark, reloaded: reloaded,
         field: field, forget: function () { cache = {}; } };
 })();

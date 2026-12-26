@@ -60,7 +60,8 @@ public class LegacyWorldGenFeature extends Feature<NoneFeatureConfiguration> {
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         if (DECORATORS.isEmpty() || legacyGeneratorsOff()) return false;
-        if (LatePopulation.postpone(ctx.level(), ctx.origin(), ID)) return true;
+        // old land has nothing to wait for: its decorators do what is left at once, while the chunk still says that it is old
+        if (!RegionChunks.populatedBefore(ctx.level()) && LatePopulation.postpone(ctx.level(), ctx.origin(), ID)) return true;
         return decorate(ctx.level(), ctx.origin().getX() >> 4, ctx.origin().getZ() >> 4);
     }
 

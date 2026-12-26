@@ -68,4 +68,10 @@ public class CraftingManager {
         }
         return list;
     }
+
+    /** The recipe's raw registry id, for {@link #getRecipeById}. */
+    @Deprecated
+    public static int getIDForRecipe(IRecipe recipe) {
+        return REGISTRY.getIDForObject(recipe);
+    }
 }

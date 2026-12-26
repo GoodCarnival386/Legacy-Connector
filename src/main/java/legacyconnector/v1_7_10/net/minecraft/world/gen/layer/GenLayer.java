@@ -73,6 +73,7 @@ public abstract class GenLayer {
         GenLayer voronoi = new GenLayerVoronoiZoom(10L, mix);
         mix.initWorldGenSeed(seed);
         voronoi.initWorldGenSeed(seed);
+        if (mcc$rivers != null) riverInit.initWorldGenSeed(seed); // the hills' noise, which the original river map seeds
         return new GenLayer[] {mix, voronoi, mix};
     }
 

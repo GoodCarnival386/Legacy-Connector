@@ -14,6 +14,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.kylebeep.legacyconnector.loader.transform.mixin1201.CaptureSurrogates;
 import org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectionRepair;
+import org.kylebeep.legacyconnector.loader.transform.mixin1201.Refmaps;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AnnotationNode;
@@ -344,6 +345,11 @@ final class Mixin1201 {
 
     /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
+        for (MethodNode m : node.methods) {
+            for (List<AnnotationNode> l : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (l != null) for (AnnotationNode a : l) if (org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) st.stringsMoved += Refmaps.specs(a);
+            }
+        }
         movedNamesThroughRefmap(node, st, srg);
         moveWhole(node, st, srg);
         moveWithin(node, st, srg);

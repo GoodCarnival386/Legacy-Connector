@@ -217,6 +217,7 @@ public abstract class Particle1132 extends TextureSheetParticle {
             public BufferBuilder begin(Tesselator tesselator, TextureManager textures) {
                 BufferBuilder builder = type.begin(tesselator, textures);
                 RenderSystem.depthMask(false);
+                org.kylebeep.legacyconnector.client.FaintParticles.begun(); // 1.13's limit, as for those that write depth
                 return builder;
             }
 

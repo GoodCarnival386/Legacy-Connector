@@ -51,7 +51,8 @@ import org.slf4j.LoggerFactory;
  * no structure generator; it is no longer recorded (logged once).
  *
  * <p>Limits: only structures in chunks that have generated are found (locate does not create them in new chunks, see
- * {@link LegacyGeneratorStructure#findGenerationPoint}); one structure per generator (a generator building several kinds is one id);
+ * {@link LegacyGeneratorStructure#findGenerationPoint}); one structure per run (of several kinds built in one run, the first names it);
+ * a mod's own dimension is observed building by building ({@link LegacyDimensionStructures});
  * a call undone by {@link InPlaceStructureGuard} is not recorded; writes a generator defers past its region are not part of the box.
  * Switch: {@code structures.locatable} (when false, the structures stay defined without biomes, so recorded starts still load).
  */
@@ -221,6 +222,8 @@ public final class LegacyGeneratorStructures {
         boolean undone;
         /** What it sets, for the structure's file. */
         LegacyStructureFiles.Run file;
+        /** The middle of the whole structure when this is one chunk's part of it, else that of what was built. */
+        private int[] centre;
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
 
@@ -228,6 +231,18 @@ public final class LegacyGeneratorStructures {
             this.region = region;
             this.structure = structure;
             this.outer = outer;
+        }
+
+        void centre(int x, int z) {
+            centre = new int[] {x, z};
+        }
+
+        int middleX() {
+            return centre != null ? centre[0] : (minX + maxX) >> 1;
+        }
+
+        int middleZ() {
+            return centre != null ? centre[1] : (minZ + maxZ) >> 1;
         }
 
         void record(BlockPos p, BlockState prev, BlockState next) {
@@ -282,6 +297,11 @@ public final class LegacyGeneratorStructures {
         if (o.outer == null) OBSERVATION.remove();
         else OBSERVATION.set(o.outer);
         LegacyStructureFiles.end(o.file);
+        recordRun(o);
+    }
+
+    /** Records what a generator's run built, unless it builds too often to be a structure generator. Never throws. */
+    static void recordRun(Observation o) {
         try {
             Stats s = STATS.computeIfAbsent(o.structure, k -> new Stats());
             int calls = s.calls.incrementAndGet();
@@ -296,6 +316,33 @@ public final class LegacyGeneratorStructures {
         } catch (RuntimeException | LinkageError e) {
             FailureLog.failed(o.structure, e);
         }
+    }
+
+    /** Records a building of a mod dimension, whose class says what it is. Never throws. */
+    static void recordHere(Observation o) {
+        try {
+            if (!o.undone) mark(o);
+        } catch (RuntimeException | LinkageError e) {
+            FailureLog.failed(o.structure, e);
+        }
+    }
+
+    /** The structure a generator's own builds are recorded as, or null: it has none, or was judged no structure generator. */
+    static ResourceLocation recordedAs(ResourceLocation feature) {
+        ResourceLocation id = structureOf(feature);
+        Stats s = id == null ? null : STATS.get(id);
+        return s != null && s.off ? null : id;
+    }
+
+    /** What this thread's writes are counted for now, or null. */
+    static Observation observed() {
+        return OBSERVATION.get();
+    }
+
+    /** Counts this thread's writes for {@code o} from now on; null: for nothing. */
+    static void observe(Observation o) {
+        if (o == null) OBSERVATION.remove();
+        else OBSERVATION.set(o);
     }
 
     /** Pauses the thread's observation (a legacy structure piece placed from inside a generator run is not part of it). */
@@ -384,9 +431,15 @@ public final class LegacyGeneratorStructures {
         ServerLevel level = region.getLevel();
         // the structure class that built it, if it has an id, else the generator's own
         ResourceLocation id = o.sub != null ? o.sub : o.structure;
-        if (ofTheGamesOwn(id)) return; // the game keeps that start itself
-        LegacyStructureFiles.keep(o.file, id, null); // also where no start can be kept: a mod's own dimension has no structure sets
-        if (!LegacyStructureRegistry.generatesIn(level, id)) return; // no such set here (superflat, a mod dimension)
+        boolean here = LegacyStructureRegistry.generatesIn(level, id);
+        if (ofTheGamesOwn(id) && !LegacyStructureRegistry.runsOldGenerator(level)) return; // the game keeps that start itself
+        // the chunks of one legacy start are joined in one file
+        LegacyStructureFiles.keep(o.file, id, o.centre == null ? null : level.dimension().location() + " " + o.centre[0] + " " + o.centre[1]);
+        if (!here) { // no such set here (a mod dimension, superflat): the chunk keeps no start, the index alone answers /locate
+            LegacyStructureIndex.record(level, id, o.middleX(), o.middleZ());
+            log(id, o);
+            return;
+        }
         Structure structure = region.registryAccess().registry(Registries.STRUCTURE).map(r -> r.get(id)).orElse(null);
         if (structure == null) return;
         BoundingBox box = new BoundingBox(o.minX, o.minY, o.minZ, o.maxX, o.maxY, o.maxZ);
@@ -415,6 +468,10 @@ public final class LegacyGeneratorStructures {
         // StructureCheck (what /locate asks) keeps what it read of loaded chunks: refresh this one
         level.onStructureStartsAvailable(chunk);
         LegacyStructureIndex.record(level, id, (o.minX + o.maxX) >> 1, (o.minZ + o.maxZ) >> 1);
+        log(id, o);
+    }
+
+    private static void log(ResourceLocation id, Observation o) {
         int n = MARKS.incrementAndGet();
         if (n <= 5 || n % 500 == 0) {
             LOG.info("Legacy structure {} recorded at {} {} {} ({} blocks; {} recorded so far)", id, (o.minX + o.maxX) >> 1, o.minY,

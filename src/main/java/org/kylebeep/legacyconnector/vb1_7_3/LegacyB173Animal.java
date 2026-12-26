@@ -56,6 +56,9 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     public net.minecraft.world.phys.Vec3 lastPreTravelVelocity(){return preTravelVelocity;}
     public LegacyB173Animal(EntityType<? extends PathfinderMob> type,Level level,LivingEntity original){
         super(type,level);
+        moveControl=new net.minecraft.world.entity.ai.control.MoveControl(this){
+            @Override protected float rotlerp(float from,float to,float most){return super.rotlerp(from,to,org.kylebeep.legacyconnector.core.LegacyMobRules.walkingTurn(most));}
+        };
         try{legacy=original!=null?original:(LivingEntity)Declared.publicConstructor(AnimalsB173.info(type).registration().type(), World.class).newInstance(World.mcc$wrap(level));}
         catch(ReflectiveOperationException e){throw new IllegalStateException("Beta animal constructor failed",e);}
         legacy.mcc$modern=this;legacy.world=World.mcc$wrap(level);
@@ -279,7 +282,7 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     /** Beta's mobs sank in water four times as fast as the game's; in lava both sink alike. */
     @Override public net.minecraft.world.phys.Vec3 getFluidFallingAdjustedMovement(double gravity,boolean falling,net.minecraft.world.phys.Vec3 motion){
         if(legacy==null||!isInWater())return super.getFluidFallingAdjustedMovement(gravity,falling,motion);
-        return new net.minecraft.world.phys.Vec3(motion.x,org.kylebeep.legacyconnector.core.LegacySwim.sunk(motion.y,gravity),motion.z);
+        return new net.minecraft.world.phys.Vec3(motion.x,org.kylebeep.legacyconnector.core.LegacySwim.sunk(this, motion.y,gravity),motion.z);
     }
     /** Beta's LivingEntity rose in a liquid by the same step whatever moves the mob. */
     @Override public void jumpInFluid(net.neoforged.neoforge.fluids.FluidType type){if(legacy==null)super.jumpInFluid(type);else org.kylebeep.legacyconnector.core.LegacySwim.rise(this,type);}
@@ -344,6 +347,8 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
                 EntityFieldsB173.pauseNavigationTimeout(getNavigation(),level().getGameTime());
             }else getNavigation().tick();
             getMoveControl().tick();getLookControl().tick();getJumpControl().tick();
+            // Beta's mobs swam: the last thing their AI did in water or lava was to jump in four of five ticks. The jump control has just cleared the jump.
+            if((legacy.isSubmergedInWater()||legacy.isTouchingLava())&&getRandom().nextFloat()<.8F)jumping=true;
             if(aimingTarget!=null){
                 // Beta follows its existing route while facing the target, rotating movement inputs
                 // into that facing rather than stopping the route or letting controls overwrite aim.
@@ -429,6 +434,11 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     public void baseSetPath(legacyconnector.vb1_7_3.net.minecraft.entity.ai.pathing.Path path){
         handedPath=path;flushView();if(path==null)getNavigation().stop();else if(path.mcc$modern()!=null)getNavigation().moveTo(path.mcc$modern(),Math.max(0,legacy.mcc$movementSpeed()));
     }
+    @Override public float getPathfindingMalus(net.minecraft.world.level.pathfinder.PathType type){float cost=super.getPathfindingMalus(type);return legacy==null?cost:org.kylebeep.legacyconnector.core.LegacyMobRules.pathCost(type,cost,true,false);}
+    /** The game empties the lungs and then hurts, inside its tick: without this the hurt callback writes the old air back and the mob drowns every tick. */
+    @Override public void setAirSupply(int air){super.setAirSupply(air);if(legacy!=null)legacy.air=air;}
+    @Override protected int increaseAirSupply(int air){return legacy==null?super.increaseAirSupply(air):getMaxAirSupply();}
+    @Override public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type){return (legacy==null||type!=net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value())&&super.isPushedByFluid(type);}
     @Override public float getWalkTargetValue(BlockPos pos,LevelReader level){return legacy instanceof MobEntity c?c.mcc$pathFavor(pos.getX(),pos.getY(),pos.getZ()):0;}
     @Override public void thunderHit(net.minecraft.server.level.ServerLevel level,net.minecraft.world.entity.LightningBolt bolt){
         if(legacy==null){super.thunderHit(level,bolt);return;}
@@ -441,7 +451,7 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
     });return result[0];}finally{damageSource=previous;}}
     public boolean baseDamage(legacyconnector.vb1_7_3.net.minecraft.entity.Entity attacker,int amount){if(level().isClientSide)return false;flushView();DamageSource source=damageSource!=null?damageSource:attacker!=null&&attacker.mcc$modern instanceof net.minecraft.world.entity.LivingEntity living?damageSources().mobAttack(living):damageSources().generic();boolean result=super.hurt(source,amount);syncView();return result;}
     @Override public void knockback(double strength,double x,double z){if(legacy==null||level().isClientSide){super.knockback(strength,x,z);return;}syncView();callback(()->legacy.applyKnockback(EntityViewsB173.wrap(damageSource==null?null:damageSource.getEntity()),0,x,z));}
-    public void baseKnockback(legacyconnector.vb1_7_3.net.minecraft.entity.Entity attacker,int amount,double x,double z){flushView();super.knockback(.4,x,z);syncView();}
+    public void baseKnockback(legacyconnector.vb1_7_3.net.minecraft.entity.Entity attacker,int amount,double x,double z){flushView();org.kylebeep.legacyconnector.core.LegacyKnockback.knock(this,.4F,x,z,true);syncView();}
     @Override public boolean causeFallDamage(float distance,float multiplier,DamageSource source){if(legacy==null||level().isClientSide)return super.causeFallDamage(distance,multiplier,source);callback(()->legacy.mcc$onLanding(distance));return false;}
     public void baseOnLanding(float distance){flushView();super.causeFallDamage(distance,1F,damageSources().fall());syncView();}
     public boolean baseCanSpawn(){flushView();var world=World.mcc$wrap(level());world.mcc$requireSpawnCollisionArea(getBoundingBox());var access=world.mcc$access();return access.noCollision(this)&&!access.containsAnyLiquid(getBoundingBox());}

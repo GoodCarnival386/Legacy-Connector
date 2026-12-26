@@ -153,8 +153,8 @@ public class EntityList {
             Entity modern = mcc$createModern(tag, world);
             if (modern != null) return modern;
         }
-        String present = stringToClassMapping.containsKey(id) ? null : mcc$presentId(id);
-        if (present != null) { // the name getEntityString gave a mob the old game did not have (soul vials put it in the tag as the id)
+        String present = stringToClassMapping.containsKey(id) ? org.kylebeep.legacyconnector.core.entity.SavedKind.id(tag.mcc$modern(), id) : mcc$presentId(id);
+        if (present != null) { // the name getEntityString gave a mob the old game did not have (soul vials put it in the tag as the id), or a husk named "Zombie"
             NBTTagCompound named = (NBTTagCompound) tag.copy();
             named.setString("id", present);
             Entity modern = mcc$createModern(named, world);
@@ -163,6 +163,13 @@ public class EntityList {
         Entity e = createEntityByName(id, world);
         if (e != null) e.readFromNBT(tag);
         return e;
+    }
+
+    /** Notes in the tag of a saved mob what it is, where its old name says less (a husk, a stray, another mod's zombie). */
+    static void mcc$noteKind(Entity entity, NBTTagCompound tag) {
+        String name = classToStringMapping.get(entity.getClass());
+        org.kylebeep.legacyconnector.core.entity.SavedKind.note(tag.mcc$modern(), name,
+                name == null ? null : legacyconnector.v1_7_10.net.minecraft.tileentity.MobSpawnerBaseLogic.typeFor(name), entity.mcc$entity.getType());
     }
 
     /** The id of the present entity a name 1.7.10 had no class for stands for, or null. */

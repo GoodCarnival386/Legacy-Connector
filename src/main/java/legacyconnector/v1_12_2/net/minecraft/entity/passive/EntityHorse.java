@@ -208,6 +208,15 @@ public class EntityHorse extends AbstractHorse {
         return paths;
     }
 
+    private static final String[] HORSE_BASE_TEXTURES_ABBR = {"hwh", "hcr", "hch", "hbr", "hbl", "hgr", "hdb"};
+    private static final String[] HORSE_MARKING_TEXTURES_ABBR = {"", "wo_", "wmo", "wdo", "bdo"};
+
+    /** One name for the texture its coat, markings and armour make together. */
+    public String getHorseTexture() {
+        int v = getHorseVariant();
+        return "horse/" + HORSE_BASE_TEXTURES_ABBR[(v & 255) % 7] + HORSE_MARKING_TEXTURES_ABBR[((v & 65280) >> 8) % 5] + getVariantTexturePaths()[2];
+    }
+
     @Override
     public boolean wearsArmor() {
         return true;

@@ -51,7 +51,8 @@ public final class MapGens1710 {
 
     /** Makes a chunk's surface, and what the mods' generators make after it. */
     public static void surface(WorldGenRegion region, ChunkAccess chunk, Runnable modern) {
-        var generators = of(region.getLevel());
+        // land of the old game: they ran there, and would dig through what was built since
+        var generators = chunk.isUpgrading() ? List.<MapGenBase>of() : of(region.getLevel());
         if (generators.isEmpty()) {
             modern.run();
             return;

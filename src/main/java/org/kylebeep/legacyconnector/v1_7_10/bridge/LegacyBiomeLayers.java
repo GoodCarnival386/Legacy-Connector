@@ -50,11 +50,11 @@ public final class LegacyBiomeLayers {
     private final MinecraftServer server;
     private final WorldType type;
     private final long seed;
-    private volatile GenLayer layer;
+    volatile GenLayer layer;
     private final Map<Integer, Holder<Biome>> biomes;
     private final Map<Long, int[]> regions = new ConcurrentHashMap<>();
 
-    private LegacyBiomeLayers(MinecraftServer server, WorldType type, long seed, Map<Integer, Holder<Biome>> biomes) {
+    LegacyBiomeLayers(MinecraftServer server, WorldType type, long seed, Map<Integer, Holder<Biome>> biomes) {
         this.server = server;
         this.type = type;
         this.seed = seed;
@@ -230,7 +230,7 @@ public final class LegacyBiomeLayers {
     }
 
     /** Legacy biome id at a quart position (the legacy 1:4 biome map has the same scale). */
-    private int legacyAt(int x, int z) {
+    int legacyAt(int x, int z) {
         int rx = Math.floorDiv(x, REGION);
         int rz = Math.floorDiv(z, REGION);
         long key = ((long) rx << 32) ^ (rz & 0xFFFFFFFFL);
@@ -238,7 +238,7 @@ public final class LegacyBiomeLayers {
         if (region == null) {
             GenLayer l = layer();
             synchronized (l) { // legacy layers keep per-call state and are not thread-safe
-                region = regions.computeIfAbsent(key, k -> l.getInts(rx * REGION, rz * REGION, REGION, REGION));
+                region = regions.computeIfAbsent(key, k -> l.getInts(rx * REGION, rz * REGION, REGION, REGION).clone()); // it may hand out an array it writes again
             }
             if (regions.size() > 4096) regions.clear();
         }

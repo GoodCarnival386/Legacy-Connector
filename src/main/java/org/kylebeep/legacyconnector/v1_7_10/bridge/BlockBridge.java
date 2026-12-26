@@ -388,7 +388,18 @@ public final class BlockBridge {
         float hardness = state.getBlock().defaultDestroyTime();
         float resistance = state.getBlock().getExplosionResistance();
         block.mcc$setVanillaProperties(hardness, resistance, state.getLightEmission(), state.canOcclude() ? 255 : 0, state.isRandomlyTicking());
-        MODERN_WRAPPERS.putIfAbsent(state.getBlock(), block);
+        if (reads(info, state)) MODERN_WRAPPERS.putIfAbsent(state.getBlock(), block);
+    }
+
+    /**
+     * Whether a block made for {@code info} is what the modern block reads as: 1.7.10's own block of it, or the wrapper named like the modern block. Not a
+     * stand-in that a mod's name answers with. One made before {@code Blocks} (a bridged name whose block is not there yet stands on air) answered for all
+     * air of the game: no 1.7.10 mod saw air any more, and a climb "until the block is air" went through every int while the server stood still. Air
+     * reads as id 0 alone, also where a name leads to no modern block.
+     */
+    private static boolean reads(VanillaInfo info, BlockState state) {
+        if (state.isAir()) return info.legacyId() == 0;
+        return info.modern() == null || info.legacyId() >= 0 || BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals(info.legacyName());
     }
 
     public static Material vanillaMaterial(VanillaInfo info) {

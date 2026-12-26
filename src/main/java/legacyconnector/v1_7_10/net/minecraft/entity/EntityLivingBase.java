@@ -639,7 +639,8 @@ public abstract class EntityLivingBase extends Entity {
     public void knockBack(Entity source, float strength, double dx, double dz) {
         if (mcc$entity == null) return;
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.KNOCKBACK)) {
-            mcc$living().knockback(0.4F, dx, dz);
+            if (mcc$entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyMobHost host) host.mcc$knockBack(0.4F, dx, dz);
+            else mcc$living().knockback(0.4F, dx, dz);
         }
     }
 

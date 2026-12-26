@@ -1,6 +1,8 @@
 package legacyconnector.v1_7_10.net.minecraft.world.gen.layer;
 
-/** One cell of plains in 57 becomes Sunflower Plains. */
+import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase;
+
+/** Sunflower plains: one plains cell in 57 becomes its mutated variant (id + 128). */
 public class GenLayerRareBiome extends GenLayer {
     public GenLayerRareBiome(long seed, GenLayer parent) {
         super(seed);
@@ -11,7 +13,7 @@ public class GenLayerRareBiome extends GenLayer {
     public int[] getInts(int x, int z, int w, int h) {
         int[] in = parent.getInts(x - 1, z - 1, w + 2, h + 2);
         int[] out = IntCache.getIntCache(w * h);
-        int plains = legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.plains.biomeID;
+        int plains = BiomeGenBase.plains.biomeID;
         for (int i = 0; i < h; i++) {
             for (int j = 0; j < w; j++) {
                 initChunkSeed(j + x, i + z);

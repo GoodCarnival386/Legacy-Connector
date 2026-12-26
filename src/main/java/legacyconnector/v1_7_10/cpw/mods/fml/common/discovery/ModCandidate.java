@@ -44,7 +44,9 @@ public class ModCandidate {
         List<ModContainer> out = new ArrayList<>();
         if (modContainer == null) return out;
         for (ModContainer c : Loader.instance().getActiveModList()) {
-            if (modContainer.equals(c.getSource())) out.add(c);
+            // the scan read the translated jar; the container names the one the user installed
+            if (modContainer.equals(c.getSource())
+                    || c instanceof org.kylebeep.legacyconnector.v1_7_10.LegacyModContainer1710 l && modContainer.equals(l.record().sourceFile().toFile())) out.add(c);
         }
         return out;
     }

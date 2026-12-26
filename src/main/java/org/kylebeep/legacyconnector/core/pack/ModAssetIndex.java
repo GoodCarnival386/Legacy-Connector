@@ -148,6 +148,19 @@ public final class ModAssetIndex {
         return i == null ? walk(namespace, path, normalized) : first(i, namespace, path, normalized);
     }
 
+    /**
+     * The file {@code assets/<namespace>/<path>} as its mod wrote it, of the first mod file that kept one: the loader rewrites the models and block states
+     * of a legacy jar for the game and puts the originals under {@code legacyconnector_raw/}. Null for anything else.
+     */
+    public static Held original(String namespace, String path) {
+        if (!path.endsWith(".json") || !path.startsWith("models/") && !path.startsWith("blockstates/") || !plain(namespace) || !plain(path)) return null;
+        for (var info : net.neoforged.fml.ModList.get().getModFiles()) {
+            Path p = info.getFile().findResource("legacyconnector_raw", "assets", namespace, path);
+            if (p != null && Files.isRegularFile(p)) return new Held(p, metaOf(p), info.getFile().getFileName());
+        }
+        return null;
+    }
+
     static Held first(Index i, String namespace, String path, String normalized) {
         String prefix = "assets/" + namespace + "/";
         Entry hit = i.files().get(prefix + path);

@@ -503,7 +503,7 @@ public class SimpleChannel {
     public void sendToServer(Object message) {
         logFlightTrace("sendToServer", message, "client-to-server");
         if (ChannelIds.refused(name)) return;
-        net.neoforged.neoforge.network.PacketDistributor.sendToServer(wrap(message));
+        PacketDistributor.toServer(wrap(message));
     }
 
     public void send(PacketDistributor.PacketTarget target, Object message) {

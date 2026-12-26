@@ -19,7 +19,7 @@ public class GenLayerBiome extends GenLayer {
             biomes[type.ordinal()] = new ArrayList<>(BiomeManager.getBiomes(type));
         }
         if (worldType == WorldType.DEFAULT_1_1) {
-            biomes[BiomeManager.BiomeType.DESERT.ordinal()].clear();
+            // behind the entries of mods, which 1.7.10 kept here (1.12.2 dropped them)
             for (BiomeGenBase b : new BiomeGenBase[] {BiomeGenBase.desert, BiomeGenBase.forest, BiomeGenBase.extremeHills, BiomeGenBase.swampland,
                     BiomeGenBase.plains, BiomeGenBase.taiga}) biomes[BiomeManager.BiomeType.DESERT.ordinal()].add(new BiomeManager.BiomeEntry(b, 10));
         } else {
@@ -65,7 +65,7 @@ public class GenLayerBiome extends GenLayer {
         if (list.isEmpty()) return new BiomeManager.BiomeEntry(BiomeGenBase.plains, 1);
         int total = WeightedRandom.getTotalWeight(list);
         // the game's own list in steps of ten: the same numbers as before Forge's lists, so a seed kept its biomes
-        int pick = BiomeManager.isTypeListModded(type) ? nextInt(Math.max(1, total)) : nextInt(Math.max(1, total / 10)) * 10;
+        int pick = BiomeManager.isTypeListModded(type) || total < 10 ? nextInt(Math.max(1, total)) : nextInt(total / 10) * 10;
         for (BiomeManager.BiomeEntry e : list) {
             pick -= e.itemWeight;
             if (pick < 0) return e;

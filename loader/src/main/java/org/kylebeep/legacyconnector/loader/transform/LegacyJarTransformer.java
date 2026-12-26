@@ -200,8 +200,8 @@ public final class LegacyJarTransformer {
         return this;
     }
 
-    /** {@code others}: original class names of the other jars of the set. */
-    private Contents readPatched(LegacyJar jar, java.util.Set<String> others) throws IOException {
+    /** {@code others}: original class names of the other jars of the set; {@code peers}: their classes (empty while the jars are only scanned). */
+    private Contents readPatched(LegacyJar jar, java.util.Set<String> others, Map<String, ClassInfo> peers) throws IOException {
         Contents c = read(jar);
         // Forge gave obfuscated names their SRG names before any coremod or access transformer saw the class
         c.notes.addAll(ObfuscatedNames.apply(jar, c.classes, others, () -> c.foreignLetters[0] = true));
@@ -224,7 +224,7 @@ public final class LegacyJarTransformer {
             // what coremods added to Minecraft's classes (interfaces and their accessors) becomes mixins on the shim classes, translated with the jar
             CoremodAdditionMixins.addTo(jar, c.classes, shim);
             // direct reads and writes of the fields coremods added to Minecraft's classes (hook classes, rewritten bodies) go to the same per-object state
-            int fieldAccesses = CoremodAddedFields.rewrite(jar, c.classes, shim);
+            int fieldAccesses = CoremodAddedFields.rewrite(jar, c.classes, shim, peers);
             if (fieldAccesses > 0) c.notes.add(fieldAccesses + " access(es) of fields legacy coremods added to Minecraft's classes read and write the per-object coremod state");
         }
         c.notes.addAll(org.kylebeep.legacyconnector.loader.transform.compat.TinkersLoaded1122.apply(jar, c.classes));
@@ -472,6 +472,16 @@ public final class LegacyJarTransformer {
         return out;
     }
 
+    /** A ModLoader API class (or a nested one) in the default package of a 1.4.7 or 1.5.2 jar, which the shim provides. */
+    private boolean shippedModLoaderCopy(LegacyVersion version, String name) {
+        if (name.indexOf('/') >= 0 || version != LegacyVersion.V1_4_7 && version != LegacyVersion.V1_5_2) return false;
+        int inner = name.indexOf('$');
+        String outer = inner < 0 ? name : name.substring(0, inner);
+        if (!org.kylebeep.legacyconnector.loader.Mc125Jars.MODLOADER_API.contains(outer)) return false;
+        String forwarded = org.kylebeep.legacyconnector.loader.mapping.ForwardRenames.map(version, "net/minecraft/src/" + outer);
+        return shim.contains(version.linkPrefix() + forwarded) || version.forward() != null && shim.contains(version.shimPrefix() + forwarded);
+    }
+
     int relocateBundled(LegacyJar jar, Map<String, byte[]> classes, LegacyRemapper remapper) {
         String privateRoot = "legacyconnector_extra/" + (jar.hasMods() ? jar.mods.get(0).modernId() : LegacyModDecl.toModernId(stripJar(jar.fileName()))) + "/";
         boolean bundlesBetaTwl = jar.version == LegacyVersion.VB1_7_3
@@ -500,6 +510,12 @@ public final class LegacyJarTransformer {
                 String synthName = jar.version.synthPrefix()
                         + org.kylebeep.legacyconnector.loader.mapping.ForwardRenames.flat(jar.version, name);
                 remapper.provideSynthClass(name, synthName);
+                continue;
+            }
+            if (shippedModLoaderCopy(jar.version, name)) {
+                // a mod that ships its own copy of ModLoader (1.4.7 to 1.5.2 zips): ours answers for it, and the copy names game classes by letters
+                classes.remove(name);
+                dropped++;
                 continue;
             }
             if (name.indexOf('/') < 0) {
@@ -626,7 +642,7 @@ public final class LegacyJarTransformer {
 
     public List<ClassInfo> scan(LegacyJar jar, java.util.Set<String> ownedClasses) throws IOException {
         if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).scan(jar);
-        Contents c = readPatched(jar, ownedClasses);
+        Contents c = readPatched(jar, ownedClasses, Map.of());
         LegacyRemapper remapper = remapperFor(jar.version, jar.sourceVersion, null);
         if (c.foreignLetters[0]) remapper.foreignLetters();
         notchLocals(c.classes, remapper);
@@ -722,6 +738,13 @@ public final class LegacyJarTransformer {
         return dropped;
     }
 
+    /** The report line of the game classes a jar carries (base class edits), which are left out: {@code letters} are their names in the jar. */
+    static String leftOutNote(java.util.Collection<String> letters, java.util.function.UnaryOperator<String> mcp) {
+        return "Left out " + letters.size() + " modified Minecraft class(es), so what the mod changed in them does not happen: "
+                + letters.stream().map(n -> String.valueOf(mcp.apply(n)).replace('/', '.')).limit(8).collect(java.util.stream.Collectors.joining(", "))
+                + (letters.size() > 8 ? ", ..." : "");
+    }
+
     /** {@code [super, interfaces...]} of the classes of the jar and of the other jars, so a renamed member is found through a mod's own superclass. */
     private static Map<String, String[]> supers(Map<String, byte[]> classes, Map<String, ClassInfo> peers) {
         Map<String, String[]> supers = new java.util.HashMap<>();
@@ -804,7 +827,7 @@ public final class LegacyJarTransformer {
 
         java.util.Set<String> others = new java.util.HashSet<>();
         for (ClassInfo peer : peers.values()) others.add(peer.originalName != null ? peer.originalName : peer.name);
-        Contents contents = readPatched(jar, others);
+        Contents contents = readPatched(jar, others, peers);
         if (contents.foreignLetters[0]) remapper.foreignLetters();
         Map<String, byte[]> classes = contents.classes;
         Map<String, byte[]> other = contents.other;
@@ -822,7 +845,10 @@ public final class LegacyJarTransformer {
         if (platformCopies > 0) result.notes.add("Dropped " + platformCopies + " bundled Mixin class(es) and launcher service file(s) (NeoForge provides Mixin)");
         int movedServices = relocateInvalidServices(other, remapper::redirectResource);
         if (movedServices > 0) result.notes.add("Moved " + movedServices + " service file(s) with comma-separated entries (XmlPull style) out of META-INF/services; the JDK's module scanner rejects them");
+        java.util.Set<String> beforeLocals = new java.util.TreeSet<>(classes.keySet());
         notchLocals(classes, remapper, peers);
+        beforeLocals.removeAll(classes.keySet());
+        if (!beforeLocals.isEmpty()) result.notes.add(leftOutNote(beforeLocals, org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(version.id())::mcpClass));
         result.droppedShimDuplicates = relocateBundled(jar, classes, remapper);
         // another jar's default-package classes (ModLoader mods share a base mod: mod_bspkrsCore) moved into a package of theirs: this jar names them by the old name
         for (ClassInfo peer : peers.values()) {
@@ -888,6 +914,8 @@ public final class LegacyJarTransformer {
         if (version == LegacyVersion.V1_12_2) {
             String event = version.linkPrefix() + "net/minecraftforge/fml/common/eventhandler/Event";
             for (ClassNode node : nodes.values()) ForgeEventConstructors.apply(node, hierarchy, event);
+        } else if (version == LegacyVersion.V1_7_10) {
+            eventClasses1710(nodes.values(), hierarchy);
         }
 
         // Pass 2: call-site fixes and link checking, then serialize.
@@ -1110,6 +1138,8 @@ public final class LegacyJarTransformer {
             BetaMenuConstructors.apply(node,hierarchy,version);
             BetaClassForName.apply(node,version);
             BetaMLPropEarly.apply(node,version);
+            // after every pass that reads a method's code: where one structure's building begins and ends
+            BuildingMarks.apply(node, hierarchy, version);
             dropFramesOfOldClasses(node);
             outClasses.put(node.name + ".class", bytes(node));
             result.classes++;
@@ -1239,6 +1269,22 @@ public final class LegacyJarTransformer {
                 org.kylebeep.legacyconnector.loader.Provenance.json(jar, originalSha, TRANSFORMER_VERSION));
         write(output, outManifest, outClasses, outResources, overlayOriginal(jar, output));
         return result;
+    }
+
+    /**
+     * What FML's transformer gave every event class of 1.7.10 (a public constructor without arguments: mods make an instance to reach its listener list), and
+     * public static handlers: FML's own bus took no static ones, so a mod that finds them itself opened them with its class transformer when the class loaded.
+     */
+    static void eventClasses1710(java.util.Collection<ClassNode> nodes, Hierarchy hierarchy) {
+        String events = LegacyVersion.V1_7_10.linkPrefix() + "cpw/mods/fml/common/eventhandler/";
+        for (ClassNode node : nodes) {
+            ForgeEventConstructors.apply(node, hierarchy, events + "Event");
+            for (var m : node.methods) {
+                if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_PUBLIC) != 0 || m.visibleAnnotations == null
+                        || m.visibleAnnotations.stream().noneMatch(a -> a.desc.equals("L" + events + "SubscribeEvent;"))) continue;
+                m.access = m.access & ~(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_PROTECTED) | org.objectweb.asm.Opcodes.ACC_PUBLIC;
+            }
+        }
     }
 
     /**

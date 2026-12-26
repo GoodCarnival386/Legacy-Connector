@@ -114,9 +114,31 @@ public class BlockSkull extends BlockContainer {
         return legacyconnector.v1_12_2.net.minecraft.init.Items.SKULL;
     }
 
-    /** Whether a wither skull fits there (soul sand T below); the wither itself is spawned by the modern skull. */
+    private static final com.google.common.base.Predicate<legacyconnector.v1_12_2.net.minecraft.block.state.BlockWorldState> IS_WITHER_SKELETON = at -> at.getBlockState() != null
+            && at.getBlockState().getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.SKULL && at.getTileEntity() instanceof TileEntitySkull skull && skull.getSkullType() == 1;
+    private legacyconnector.v1_12_2.net.minecraft.block.state.pattern.BlockPattern witherBasePattern;
+    private legacyconnector.v1_12_2.net.minecraft.block.state.pattern.BlockPattern witherPattern;
+
+    private static legacyconnector.v1_12_2.net.minecraft.block.state.pattern.FactoryBlockPattern mcc$body(legacyconnector.v1_12_2.net.minecraft.block.state.pattern.FactoryBlockPattern pattern) {
+        return pattern.where('#', legacyconnector.v1_12_2.net.minecraft.block.state.BlockWorldState.hasState(legacyconnector.v1_12_2.net.minecraft.block.state.pattern.BlockStateMatcher.forBlock(legacyconnector.v1_12_2.net.minecraft.init.Blocks.SOUL_SAND)))
+                .where('~', legacyconnector.v1_12_2.net.minecraft.block.state.BlockWorldState.hasState(legacyconnector.v1_12_2.net.minecraft.block.state.pattern.BlockMaterialMatcher.forMaterial(Material.AIR)));
+    }
+
+    /** The soul sand of a wither, with nothing where the heads go. */
+    protected legacyconnector.v1_12_2.net.minecraft.block.state.pattern.BlockPattern getWitherBasePattern() {
+        if (witherBasePattern == null) witherBasePattern = mcc$body(legacyconnector.v1_12_2.net.minecraft.block.state.pattern.FactoryBlockPattern.start().aisle("   ", "###", "~#~")).build();
+        return witherBasePattern;
+    }
+
+    protected legacyconnector.v1_12_2.net.minecraft.block.state.pattern.BlockPattern getWitherPattern() {
+        if (witherPattern == null) witherPattern = mcc$body(legacyconnector.v1_12_2.net.minecraft.block.state.pattern.FactoryBlockPattern.start().aisle("^^^", "###", "~#~")).where('^', IS_WITHER_SKELETON).build();
+        return witherPattern;
+    }
+
+    /** Whether a wither skull put there would finish a wither (a dispenser puts it there then, else onto a head). */
     public boolean canDispenserPlace(World worldIn, BlockPos pos, ItemStack stack) {
-        return stack.mcc$rawDamage() == 1 && pos.getY() >= 2 && worldIn.getDifficulty() != legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty.PEACEFUL;
+        return stack.mcc$rawDamage() == 1 && pos.getY() >= 2 && worldIn.getDifficulty() != legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty.PEACEFUL
+                && !worldIn.isRemote && getWitherBasePattern().match(worldIn, pos) != null;
     }
 
     /** The wither appears when its pattern is complete (the modern wither skull does it in game). */

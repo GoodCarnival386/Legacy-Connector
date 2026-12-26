@@ -378,4 +378,21 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public boolean hasChunk(int x, int z) {
         return true;
     }
+
+    /** Nothing keeps the light out. */
+    @Override
+    public boolean canSeeSky(BlockPos pos) {
+        return true;
+    }
+
+    /** Nobody listens. */
+    @Override
+    public void gameEvent(net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> event, net.minecraft.world.phys.Vec3 at,
+            net.minecraft.world.level.gameevent.GameEvent.Context context) {}
+
+    @Override
+    public net.minecraft.world.entity.Entity getEntity(int id) {
+        if (entities != null) for (var entity : entities) if (entity.getId() == id) return entity;
+        return null;
+    }
 }

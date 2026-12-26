@@ -145,6 +145,25 @@ class Breaks1122Test {
         assertEquals(0, drops.getDroppedExperience());
     }
 
+    /** World.destroyBlock dropped the items alone, of every block: the caller has the experience from the break event. */
+    @Test
+    void aBlockLegacyCodeDestroysGivesNone() throws Exception {
+        var paid = new ArrayList<Integer>();
+        var level = (net.minecraft.world.level.LevelAccessor) java.lang.reflect.Proxy.newProxyInstance(Breaks1122Test.class.getClassLoader(),
+                new Class<?>[] {net.minecraft.world.level.LevelAccessor.class}, (p, m, a) -> {
+                    if (!m.getName().equals("destroyBlock")) throw new AssertionError(m);
+                    var drops = Allocated.of(BlockDropsEvent.class);
+                    drops.setDroppedExperience(5);
+                    if ((Boolean) a[1]) BreakExperience.onDrops(drops);
+                    paid.add(drops.getDroppedExperience());
+                    return true;
+                });
+        assertTrue(BreakExperience.destroyWithout(level, AT, true));
+        assertEquals(List.of(0), paid);
+        assertTrue(BreakExperience.destroyWithout(level, AT, false));
+        assertEquals(List.of(0, 5), paid, "nothing drops, nothing is asked");
+    }
+
     private static final class Rich extends net.minecraft.world.level.block.Block {
         final List<Integer> popped = new ArrayList<>();
 
@@ -161,6 +180,8 @@ class Breaks1122Test {
     private static List<Integer> after(boolean goes, boolean drops) throws Exception {
         var rich = new Rich();
         var level = BlocksLevel.of(Map.of(AT, rich.defaultBlockState())).withServer();
+        // two handlers, or one that sets it twice: the last value counts, and is given once
+        BreakExperience.set(level, AT, 7, AServerPlayer.of(level, GameType.SURVIVAL));
         BreakExperience.set(level, AT, 20, AServerPlayer.of(level, GameType.SURVIVAL));
         if (drops) BreakExperience.take(level, AT);
         var gone = BlocksLevel.class.getDeclaredField("blocks");

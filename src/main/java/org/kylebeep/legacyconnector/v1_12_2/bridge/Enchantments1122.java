@@ -13,6 +13,7 @@ import legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import org.kylebeep.legacyconnector.core.EnchantmentIds;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,13 +31,66 @@ public final class Enchantments1122 {
 
     private Enchantments1122() {}
 
-    /** The modern id of a legacy enchantment's registry name (vanilla ones keep theirs). */
+    private static volatile EnchantmentIds.Ids ids = EnchantmentIds.Ids.NONE;
+    private static volatile int named;
+    private static boolean naming;
+
+    /**
+     * The modern id of a legacy enchantment's registry name. The mod chose that name as an id, so it stays; only where it is a translation key
+     * ({@code setRegistryName(modid, getName())}: {@code enchantment.as.nightvision}) the enchantment is named by {@link EnchantmentIds}.
+     */
     public static ResourceLocation modernId(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
-        if (name == null) return null;
-        return ResourceLocation.tryBuild(Ids.modernModId(name.getNamespace()), Ids.normalizePath(name.getPath()));
+        ResourceLocation former = formerId(name);
+        if (former == null || "minecraft".equals(former.getNamespace())) return former;
+        ResourceLocation id = ids.now().get(former);
+        if (id == null && Registries1122.ENCHANTMENTS.containsKey(name) && named != Registries1122.ENCHANTMENTS.getValues().size()) id = name(false).now().get(former);
+        return id == null ? former : id;
+    }
+
+    /** The id an enchantment has now, asked with that one or with one it had. */
+    static ResourceLocation current(ResourceLocation id) {
+        return ids.current(id);
+    }
+
+    /** The ids of every mod enchantment there is now, with those they had. */
+    public static EnchantmentIds.Ids ids() {
+        return name(true);
+    }
+
+    /** The id earlier builds gave: the registry name as it is. */
+    private static ResourceLocation formerId(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
+        return name == null ? null : ResourceLocation.tryBuild(Ids.modernModId(name.getNamespace()), Ids.normalizePath(name.getPath()));
+    }
+
+    private static synchronized EnchantmentIds.Ids name(boolean anew) {
+        var all = Registries1122.ENCHANTMENTS.getValues();
+        if (naming || !anew && named == all.size()) return ids;
+        naming = true;
+        try {
+            Map<ResourceLocation, EnchantmentIds.Unnamed> unnamed = new TreeMap<>();
+            for (Enchantment e : all) {
+                var name = e == null ? null : e.getRegistryName();
+                ResourceLocation former = formerId(name);
+                if (former == null || "minecraft".equals(former.getNamespace()) || unnamed.containsKey(former)) continue;
+                String key = null;
+                Map<String, String> english = Map.of();
+                if (name.getPath().indexOf('.') >= 0) {
+                    key = safe(e::getName, name.getPath());
+                    if (key.endsWith(".null")) key = name.getPath(); // it was given no name
+                    english = EnchantmentIds.english(org.kylebeep.legacyconnector.core.LegacyMods.byLegacyId(name.getNamespace(), "1.12.2"));
+                }
+                unnamed.put(former, new EnchantmentIds.Unnamed(former, name.getNamespace(), key, e.getClass().getSimpleName(), english));
+            }
+            ids = EnchantmentIds.assign(unnamed.values());
+            named = all.size();
+            return ids;
+        } finally {
+            naming = false;
+        }
     }
 
     public static void contribute(Map<String, Supplier<byte[]>> out) {
+        name(true);
         Map<String, Set<String>> tags = new TreeMap<>();
         int n = 0;
         for (Enchantment enchantment : Registries1122.ENCHANTMENTS.getValues()) {

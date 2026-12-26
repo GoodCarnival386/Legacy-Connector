@@ -227,6 +227,7 @@ public final class TerrainEvents1710 {
      * 1.7.10's did. Returns whether a handler denied the surface.
      */
     public static boolean surface(net.minecraft.server.level.WorldGenRegion region, net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        if (chunk.isUpgrading()) return false; // land of the old game: its surface was made there, and what is built on it is no terrain
         var dimension = region.getLevel().dimension();
         boolean overworld = dimension == net.minecraft.world.level.Level.OVERWORLD;
         if (!overworld && dimension != net.minecraft.world.level.Level.NETHER && dimension != net.minecraft.world.level.Level.END

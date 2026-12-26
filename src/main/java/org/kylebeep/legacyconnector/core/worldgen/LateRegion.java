@@ -44,7 +44,7 @@ final class LateRegion extends WorldGenRegion {
     public boolean setBlock(BlockPos pos, BlockState state, int flags, int limit) {
         int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
         if (getCenter().getChessboardDistance(cx, cz) > 1 || holds(cx, cz)) return super.setBlock(pos, state, flags, limit);
-        if (isOutsideBuildHeight(pos)) return false;
+        if (isOutsideBuildHeight(pos) || RegionChunks.oldLand(this, pos.getY())) return false;
         DeferredGenWrites.block(getLevel(), pos.immutable(), state);
         return true;
     }

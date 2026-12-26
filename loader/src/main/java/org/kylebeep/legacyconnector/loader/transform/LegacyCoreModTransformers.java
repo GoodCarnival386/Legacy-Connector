@@ -1068,12 +1068,13 @@ public final class LegacyCoreModTransformers {
      *
      * @param afterDeobf which transformers: those sorted after FML's deobfuscation, or those before it
      * @param mc the Minecraft version the class is from: only the transformers of that version's jars see it
-     * @param notchBytes the class is in obfuscated names: a source version's coremod that names its targets by SRG id does not see it (its own version's
-     *         obfuscated names would match other members of {@code mc}'s class)
+     * @param notchBytes the class is in obfuscated names: a source version's coremod does not see it (its own version's obfuscated names would match other
+     *         members of {@code mc}'s class; one told that it runs in a development environment finds none of its targets there and only adds members, and
+     *         that change was kept instead of the one under its own names, issue 704)
      */
     public synchronized void applyToVanilla(String name, String transformedName, byte[] bytes, boolean afterDeobf, String mc, boolean notchBytes, VanillaResult out) {
         for (Transformer t : transformers) {
-            if (t.afterDeobf != afterDeobf || !t.mc.equals(mc) || notchBytes && t.srgSource != null) continue;
+            if (t.afterDeobf != afterDeobf || !t.mc.equals(mc) || notchBytes && (t.srgSource != null || t.mcpSource != null)) continue;
             if (t.from132 && (!notchBytes || view132() == null)) continue; // FML 1.3.2 had one name per class, the obfuscated one
             try {
                 if (t.from132) {
@@ -1321,8 +1322,31 @@ public final class LegacyCoreModTransformers {
                 }
             }
             java.net.URL found = super.getResource(name);
+            if (found == null && !path.endsWith(".class")) found = data(path);
             // a library the host adds to the game layer later (MixinExtras): on LaunchWrapper's single class path it was already there
             return found != null ? found : HostLibraries.classFile(path);
+        }
+
+        /**
+         * A data file of the runtime, which its classes read here as they do in the game (the shim's Configuration asks a table for each switch: without it
+         * every plugin that read its config when it was made failed, and its transformers were not applied).
+         */
+        private java.net.URL data(String path) {
+            try {
+                if (path.isEmpty() || path.endsWith("/")) return null;
+                if (dir == null) {
+                    if (jar.getEntry(path) == null) return null;
+                    byte[] bytes = read(path);
+                    return bytes == null ? null : bytesUrl(path, bytes);
+                }
+                // development: build/classes/java/<set> has its data files in build/resources/main
+                Path build = dir.toAbsolutePath().normalize();
+                for (int up = 0; up < 3 && build != null; up++) build = build.getParent();
+                Path file = build == null ? null : build.resolve("resources/main").resolve(path);
+                return file != null && Files.isRegularFile(file) ? bytesUrl(path, Files.readAllBytes(file)) : null;
+            } catch (java.io.IOException | RuntimeException e) {
+                return null;
+            }
         }
 
         private static java.net.URL bytesUrl(String path, byte[] bytes) {

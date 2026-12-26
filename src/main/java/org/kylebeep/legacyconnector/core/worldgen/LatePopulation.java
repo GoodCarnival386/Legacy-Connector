@@ -87,8 +87,6 @@ public final class LatePopulation {
     }
 
     private static final ThreadLocal<Step> STEP = new ThreadLocal<>();
-    /** Chunks whose features this run of the game placed: their status says so only some time after. */
-    private static final Set<ChunkAccess> DECORATED = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
     private static final Map<Object, Object> LOCKS = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** Counters for diagnostics: chunks whose generators ran in their own step, and those another chunk's step ran. */
@@ -145,7 +143,7 @@ public final class LatePopulation {
         List<Turn> out = new ArrayList<>();
         synchronized (LOCKS.computeIfAbsent(region.getLevel(), k -> new Object())) {
             if (own != null) chunk.setData(type, own);
-            DECORATED.add(chunk);
+            ChunkMarks.setDecorated(chunk);
             for (ChunkPos p : due(at.x, at.z, (x, z) -> decorated(chunkAt(region, chunk, x, z)))) {
                 ChunkAccess c = chunkAt(region, chunk, p.x, p.z);
                 if (!c.hasData(type)) continue;
@@ -179,7 +177,7 @@ public final class LatePopulation {
 
     /** Whether the features of a chunk are placed: in this run of the game, or by its saved status. */
     static boolean decorated(ChunkAccess chunk) {
-        return chunk != null && (DECORATED.contains(chunk) || chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES));
+        return chunk != null && (ChunkMarks.decorated(chunk) || chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES));
     }
 
     private static ChunkAccess chunkAt(WorldGenRegion region, ChunkAccess own, int x, int z) {

@@ -44,6 +44,21 @@ public class StructureStart {
 
     /** Builds the pieces inside {@code box} (one chunk at a time); pieces that refuse to generate are dropped. */
     public void generateStructure(World worldIn, Random rand, StructureBoundingBox structurebb) {
+        mcc$whole(() -> mcc$pieces(worldIn, rand, structurebb));
+    }
+
+    /** Runs a build of pieces of this start: together they are one structure for {@code /locate}, not one each. */
+    final void mcc$whole(Runnable build) {
+        StructureBoundingBox b = boundingBox;
+        if (b != null) org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.enterStart(this, components, (b.minX + b.maxX) >> 1, (b.minZ + b.maxZ) >> 1);
+        try {
+            build.run();
+        } finally {
+            if (b != null) org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.exit(this);
+        }
+    }
+
+    private void mcc$pieces(World worldIn, Random rand, StructureBoundingBox structurebb) {
         Iterator<StructureComponent> it = components.iterator();
         while (it.hasNext()) {
             StructureComponent c = it.next();

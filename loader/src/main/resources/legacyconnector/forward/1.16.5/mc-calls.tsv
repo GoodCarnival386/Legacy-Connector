@@ -561,6 +561,7 @@ net/minecraft/client/resources/model/BakedModel	getLayerModels	(Lnet/minecraft/w
 # rendering leftovers: vertex formats and buffers a mod draws itself, the 1.16 BufferBuilder members 1.21.1 has not (Vertex1165)
 com/mojang/blaze3d/vertex/VertexFormat	<init>	(Lcom/google/common/collect/ImmutableList;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Vertex1165	newVertexFormat
 com/mojang/blaze3d/vertex/VertexFormat	setupBufferState	(J)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Vertex1165	setupBufferState	-
+com/mojang/blaze3d/vertex/VertexFormat	clearBufferState	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/Vertex1165	clearBufferState	-
 com/mojang/blaze3d/vertex/VertexBuffer	bind	()V	org/kylebeep/legacyconnector/v1_16_5/migrate/Vertex1165	bind	-
 com/mojang/blaze3d/vertex/VertexBuffer	draw	(Lorg/joml/Matrix4f;I)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Vertex1165	draw	-
 # a mod's raw texture binds: also the shader texture slot of the active unit (1.16 draws sampled what each GL unit had bound)
@@ -3194,3 +3195,40 @@ org/joml/Matrix4f	orthographic	(FFFF)Lorg/joml/Matrix4f;	org/kylebeep/legacyconn
 net/minecraft/client/renderer/RenderType	translucentNoCrumbling	()Lnet/minecraft/client/renderer/RenderType;	org/kylebeep/legacyconnector/v1_20_1/migrate/RemovedCoreShadersClient1201	translucentNoCrumbling1165	()Lnet/minecraft/client/renderer/RenderType;
 # the builder takes any texture state shard (1.21.1: the empty shard is the base of the textured one)
 net/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder	setTextureState	(Lnet/minecraft/client/renderer/RenderStateShard$TextureStateShard;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;	=	setTextureState	(Lnet/minecraft/client/renderer/RenderStateShard$EmptyTextureStateShard;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;
+# a mod's direct attribute calls stay off the game's vertex arrays (ModVertexArray1165); GL20's are recorded already (JavaCompatRedirects)
+org/lwjgl/opengl/GL30	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
+org/lwjgl/opengl/GL30	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
+org/lwjgl/opengl/GL30	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-
+org/lwjgl/opengl/GL30C	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
+org/lwjgl/opengl/GL30C	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
+org/lwjgl/opengl/GL30C	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-
+org/lwjgl/opengl/GL31	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
+org/lwjgl/opengl/GL31	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
+org/lwjgl/opengl/GL31	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-
+org/lwjgl/opengl/GL32	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
+org/lwjgl/opengl/GL32	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
+org/lwjgl/opengl/GL32	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-
+org/lwjgl/opengl/GL33	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
+org/lwjgl/opengl/GL33	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
+org/lwjgl/opengl/GL33	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-
+org/lwjgl/opengl/GL40	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
+org/lwjgl/opengl/GL40	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
+org/lwjgl/opengl/GL40	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-
+org/lwjgl/opengl/GL41	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
+org/lwjgl/opengl/GL41	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
+org/lwjgl/opengl/GL41	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-
+org/lwjgl/opengl/GL42	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
+org/lwjgl/opengl/GL42	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
+org/lwjgl/opengl/GL42	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-
+org/lwjgl/opengl/GL43	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
+org/lwjgl/opengl/GL43	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
+org/lwjgl/opengl/GL43	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-
+org/lwjgl/opengl/GL44	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
+org/lwjgl/opengl/GL44	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
+org/lwjgl/opengl/GL44	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-
+org/lwjgl/opengl/GL45	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
+org/lwjgl/opengl/GL45	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
+org/lwjgl/opengl/GL45	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-
+org/lwjgl/opengl/GL46	glEnableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glEnableVertexAttribArray	-
+org/lwjgl/opengl/GL46	glDisableVertexAttribArray	(I)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glDisableVertexAttribArray	-
+org/lwjgl/opengl/GL46	glVertexAttribPointer	(IIIZIJ)V	org/kylebeep/legacyconnector/v1_16_5/client/ModVertexArray1165	glVertexAttribPointer	-

@@ -92,7 +92,7 @@ public final class OriginalStacks {
     static CompoundTag host(CompoundTag original, OriginalIds ids, HolderLookup.Provider registries) {
         String name = modName(original, ids);
         if (name == null) return null;
-        for (OriginalLane lane : OriginalChunks.lanes.get()) {
+        for (OriginalLane lane : OriginalChunks.lanes()) {
             try {
                 CompoundTag hosted = lane.item(name, original, registries);
                 if (hosted != null) return hosted;

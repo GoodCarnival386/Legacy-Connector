@@ -171,6 +171,92 @@ class OriginalChunksTest {
         return Blocks.AIR.defaultBlockState();
     }
 
+    /**
+     * The other version's platform finds any name among the modern registries and answers with its default state, which lost every variant:
+     * only the platform of the world's version is asked, wherever it stands in the list.
+     */
+    @Test
+    void onlyThePlatformOfTheWorldsVersionIsAsked() {
+        table();
+        OriginalLane other = lane(true, Blocks.BEDROCK.defaultBlockState());
+        OriginalLane own = lane(false, Blocks.DIRT.defaultBlockState());
+        OriginalChunks.lanes = () -> List.of(other, own);
+        CompoundTag out = OriginalChunks.upgrade(chunk(), GAME, world.resolve("kept"), registries());
+        assertEquals(Blocks.DIRT.defaultBlockState(), at(out, 1, 1, 2));
+        assertEquals(List.of(own), OriginalChunks.lanes());
+    }
+
+    @Test
+    void theWorldsVersionSaysWhichPlatformItIs() {
+        // 1.7.10: one list of names
+        assertEquals(false, read("", "", true).on1122());
+        // 1.8: the same list, written by Forge 11
+        assertEquals(true, read("Forge", "11.14.4.1563", true).on1122());
+        // 1.8.9 to 1.12.2: a list per registry
+        assertEquals(true, read("Forge", "14.23.5.2860", false).on1122());
+        // a world whose kept table an affected build wrote says so once it was one of the 1.12.2 platform's
+        OriginalIds now = read("Forge", "14.23.5.2860", false);
+        assertEquals(false, now.lostVariants());
+        CompoundTag root = new CompoundTag();
+        root.put("Data", new CompoundTag());
+        OriginalIds.onLevelWrite(root, world.resolve("level.dat"));
+        assertEquals(false, OriginalIds.read(root).lostVariants());
+        root.getCompound(OriginalIds.KEY).remove("converter");
+        root.getCompound(OriginalIds.KEY).remove("on1122");
+        assertEquals(true, OriginalIds.read(root).lostVariants());
+        root.getCompound(OriginalIds.KEY).putBoolean("numbered", true);
+        assertEquals(false, OriginalIds.read(root).lostVariants());
+    }
+
+    private OriginalIds read(String mod, String version, boolean numbered) {
+        CompoundTag fml = new CompoundTag(), one = new CompoundTag(), root = new CompoundTag();
+        ListTag ids = new ListTag(), mods = new ListTag();
+        one.putString("K", numbered ? "\u0001somemod:low" : "somemod:low");
+        one.putInt("V", 200);
+        ids.add(one);
+        if (numbered) {
+            fml.put("ItemData", ids);
+        } else {
+            CompoundTag blocks = new CompoundTag(), registry = new CompoundTag();
+            registry.put("ids", ids);
+            blocks.put("minecraft:blocks", registry);
+            fml.put("Registries", blocks);
+        }
+        CompoundTag forge = new CompoundTag();
+        forge.putString("ModId", mod);
+        forge.putString("ModVersion", version);
+        mods.add(forge);
+        fml.put("ModList", mods);
+        root.put("Data", new CompoundTag());
+        root.put("FML", fml);
+        OriginalIds.onLevelRead(root, world.resolve("level.dat"));
+        return OriginalIds.current();
+    }
+
+    private static OriginalLane lane(boolean on1122, BlockState all) {
+        return new OriginalLane() {
+            @Override
+            public boolean reads(boolean world1122) {
+                return world1122 == on1122;
+            }
+
+            @Override
+            public BlockState block(String name, int meta) {
+                return all;
+            }
+
+            @Override
+            public CompoundTag item(String name, CompoundTag stack, HolderLookup.Provider registries) {
+                return null;
+            }
+
+            @Override
+            public CompoundTag blockEntity(BlockState state, BlockPos pos, CompoundTag tile) {
+                return null;
+            }
+        };
+    }
+
     /** The same chunk as each ID extender saves it, with one block of a number only it can hold. */
     @Test
     void theSectionsOfIdExtendersAreRead() {

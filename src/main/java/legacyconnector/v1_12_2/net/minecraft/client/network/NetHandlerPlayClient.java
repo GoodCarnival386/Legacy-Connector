@@ -56,9 +56,8 @@ public class NetHandlerPlayClient implements legacyconnector.v1_12_2.net.minecra
         }
         var modernPacket = packet.mcc$modern();
         if (modernPacket != null && connection != null) {
-            // sent from an item's onBlockStartBreak: after the client's own digging packet, as 1.12 ordered them
-            if (org.kylebeep.legacyconnector.v1_12_2.bridge.StartBreak1122.hold(modernPacket)) return;
-            connection.send(modernPacket);
+            // sent while a click runs: after the client's own packet, as 1.12 ordered them
+            if (!org.kylebeep.legacyconnector.core.AfterClick.later(() -> connection.send(modernPacket))) connection.send(modernPacket);
         } else if (modernPacket == null && UNSENDABLE.add(packet.getClass().getName())) {
             LOG.warn("A legacy {} has no modern counterpart and is not sent", packet.getClass().getName());
         }

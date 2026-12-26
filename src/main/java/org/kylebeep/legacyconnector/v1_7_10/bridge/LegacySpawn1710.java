@@ -20,6 +20,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.kylebeep.legacyconnector.core.worldgen.LegacySearches;
+import org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyGeneration;
 import org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,10 +62,7 @@ public final class LegacySpawn1710 {
                     : LegacyWorldPresets.modTypes().contains(type) ? type.getChunkManager(world) : world.getWorldChunkManager();
             if (manager == null) return false;
             List<?> spawnBiomes = manager.getBiomesToSpawnIn();
-            int[] xz = Search.choose(level.getSeed(), (x, z, range, random) -> {
-                ChunkPosition p = manager.findBiomePosition(x, z, range, spawnBiomes, random);
-                return p == null ? null : new int[] {p.chunkPosX, p.chunkPosZ};
-            }, provider::canCoordinateBeSpawn, new Ground(level));
+            int[] xz = Search.choose(level.getSeed(), pick(manager, spawnBiomes), provider::canCoordinateBeSpawn, new Ground(level));
             int y = height(level, xz[0], xz[1], type.getMinimumSpawnHeight(world));
             BlockPos spawn = new BlockPos(xz[0], y, xz[1]);
             data.setSpawn(spawn, 0.0F);
@@ -75,6 +73,23 @@ public final class LegacySpawn1710 {
             LOG.warn("World type {}: its spawn search failed; the modern spawn search is used: {}", type.getWorldTypeName(), e.toString());
             return false;
         }
+    }
+
+    /** The manager's pick under the locks of the biome source, in its order; the walk after it loads chunks and holds none. A view of the world needs none. */
+    static Search.BiomePosition pick(WorldChunkManager manager, List<?> spawnBiomes) {
+        return (x, z, range, random) -> {
+            ChunkPosition p;
+            if (manager instanceof WorldChunkManager.WorldView) {
+                p = manager.findBiomePosition(x, z, range, spawnBiomes, random);
+            } else {
+                synchronized (LegacyGeneration.monitor(manager)) {
+                    synchronized (manager) {
+                        p = manager.findBiomePosition(x, z, range, spawnBiomes, random);
+                    }
+                }
+            }
+            return p == null ? null : new int[] {p.chunkPosX, p.chunkPosZ};
+        };
     }
 
     /**

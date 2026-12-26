@@ -41,56 +41,58 @@ public final class CreativeTabBridge1122 {
         synchronized (CreativeTabs.mcc$TABS) {
             tabs = new ArrayList<>(CreativeTabs.mcc$TABS);
         }
-        for (CreativeTabs tab : tabs) {
-            if (tab.getTabIndex() < VANILLA_TABS) continue;
-            String label = label(tab);
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy12_" + Ids.normalizePath(label).replace('/', '_').replace('.', '_'));
-            synchronized (CreativeTabBridge1122.class) {
-                TAB_IDS.put(tab, id);
-            }
-            if (BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(id)) continue;
-            // title, search bar and panel are client matters: a mod's methods for them are not called on a dedicated server
-            boolean client = net.neoforged.fml.loading.FMLEnvironment.dist.isClient();
-            Component name = Component.translatableWithFallback("itemGroup." + label, label);
-            CreativeModeTab.Builder builder = CreativeModeTab.builder()
-                    .title(client ? new org.kylebeep.legacyconnector.core.LiveTitle(name, () -> title(tab, label)) : name)
-                    .icon(() -> icon(tab))
-                    .displayItems((params, output) -> {
-                        var listing = new ArrayList<net.minecraft.world.item.ItemStack>();
-                        for (var s : contents(tab, listing)) output.accept(s);
-                        org.kylebeep.legacyconnector.core.CreativeGaps.listed(id, listing);
-                    })
-                    .withTabsBefore(CreativeModeTabs.SPAWN_EGGS);
-            try {
-                if (client && tab.hasSearchBar()) builder.withSearchBar();
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not check whether tab {} has a search bar", label, e);
-            }
-            if (client) org.kylebeep.legacyconnector.core.CreativeTabLook.apply(builder, label, new org.kylebeep.legacyconnector.core.CreativeTabLook.Look() {
-                @Override
-                public String background() {
-                    var image = tab.getBackgroundImage();
-                    return image == null ? null : image.toString();
-                }
+        org.kylebeep.legacyconnector.core.LoadSteps.each(tabs, "the creative tab", tab -> tab, CreativeTabBridge1122::registerTab);
+    }
 
-                @Override
-                public boolean title() {
-                    return tab.drawInForegroundOfTab();
-                }
-
-                @Override
-                public boolean scrollBar() {
-                    return tab.hasScrollbar();
-                }
-
-                @Override
-                public int titleColor() {
-                    return tab.getLabelColor();
-                }
-            });
-            CreativeModeTab modern = builder.build();
-            LegacyRegistrar.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, modern);
+    private static void registerTab(CreativeTabs tab) {
+        if (tab.getTabIndex() < VANILLA_TABS) return;
+        String label = label(tab);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "legacy12_" + Ids.normalizePath(label).replace('/', '_').replace('.', '_'));
+        synchronized (CreativeTabBridge1122.class) {
+            TAB_IDS.put(tab, id);
         }
+        if (BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(id)) return;
+        // title, search bar and panel are client matters: a mod's methods for them are not called on a dedicated server
+        boolean client = net.neoforged.fml.loading.FMLEnvironment.dist.isClient();
+        Component name = Component.translatableWithFallback("itemGroup." + label, label);
+        CreativeModeTab.Builder builder = CreativeModeTab.builder()
+                .title(client ? new org.kylebeep.legacyconnector.core.LiveTitle(name, () -> title(tab, label)) : name)
+                .icon(() -> icon(tab))
+                .displayItems((params, output) -> {
+                    var listing = new ArrayList<net.minecraft.world.item.ItemStack>();
+                    for (var s : contents(tab, listing)) output.accept(s);
+                    org.kylebeep.legacyconnector.core.CreativeGaps.listed(id, listing);
+                })
+                .withTabsBefore(CreativeModeTabs.SPAWN_EGGS);
+        try {
+            if (client && tab.hasSearchBar()) builder.withSearchBar();
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not check whether tab {} has a search bar", label, e);
+        }
+        if (client) org.kylebeep.legacyconnector.core.CreativeTabLook.apply(builder, label, new org.kylebeep.legacyconnector.core.CreativeTabLook.Look() {
+            @Override
+            public String background() {
+                var image = tab.getBackgroundImage();
+                return image == null ? null : image.toString();
+            }
+
+            @Override
+            public boolean title() {
+                return tab.drawInForegroundOfTab();
+            }
+
+            @Override
+            public boolean scrollBar() {
+                return tab.hasScrollbar();
+            }
+
+            @Override
+            public int titleColor() {
+                return tab.getLabelColor();
+            }
+        });
+        CreativeModeTab modern = builder.build();
+        LegacyRegistrar.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, modern);
     }
 
     /**

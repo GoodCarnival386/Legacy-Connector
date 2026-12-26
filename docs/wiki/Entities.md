@@ -49,6 +49,11 @@ An entity's display name is the mod's translation of its legacy key (`entity.<na
 readable (`NameMappings.readableName`, both versions): a lower-case prefix glued in front of a CamelCase name and a leading `Entity` are dropped,
 CamelCase and `_`/`-` are split, each word is capitalised (`projectilechevsky_ProxyThorn` -> Proxy Thorn, `EntityFireBat` -> Fire Bat).
 
+Lists of entity types (viewers, inspectors, `/summon` style pickers) ask for the type's description id (`entity.<namespace>.<path>`) instead, which shows the same text with one
+exception: when a mod gives one text to three or more of its types that are not living ("Magic" for every spell projectile, meant for death messages), those types show
+the readable name of their id ("Thunderbolt") there. This is decided per language (`LegacyLang.entityLabel`, both versions). The mod's own key, death messages and the entity's own
+name keep the mod's text, living mobs always do, and a resource pack that gives the description id another text wins.
+
 ## Hooks only a mod's own override answers
 
 The game asks some questions whose old name no longer exists. A host asks the legacy method instead, but only when the mod's class (or a library class under it)
@@ -82,6 +87,17 @@ left out, so nothing counts twice, also not for a mod's subclass of a vanilla en
 
 The 1.7.10 and 1.12.2 families go through their own `EnchantmentHelper`, so mods' mixins on it take part. Each equipment piece is asked once per hit; the old
 versions asked the main hand a second time when a player attacked. Entities a sweep only grazes get no after-hit call, as before 1.21.
+
+Swords of 1.8.9 to 1.12.2 mods sweep: the game asks an item for NeoForge's `SWORD_SWEEP`, and the layer answers it with 1.12.2's own test, an `ItemSword`
+in the main hand (a declared "sword" tool class is not enough, as there). Box (1, 0.25, 1), damage and sound are the current game's. Swords of 1.7.10 and older mods
+sweep with `items.modernCombat` (their game had no sweep), and with it off 1.8.9 mods' swords do not sweep either (`OldCombat189`).
+
+### Mobs an old mod knows by an older name
+
+To a 1.7.10 mod a husk is a "Zombie", a stray a "Skeleton" and a cat an "Ozelot", also another mod's subclass of such a mob: `EntityList.getEntityString`
+answers the name of the kind, which mods look things up by (Thaumcraft's scans, head drops). When a mod saves the mob into a tag (soul vials, safari nets) its
+present id is noted beside it (`SavedKind`, key `LegacyConnectorKind`), and `EntityList.createEntityFromNBT` makes that mob again as long as the tag still
+has the same name. A mod that keeps only the name and makes the mob with `createEntityByName` gets the plain one.
 
 ### Levels a mod adds to a vanilla enchantment
 

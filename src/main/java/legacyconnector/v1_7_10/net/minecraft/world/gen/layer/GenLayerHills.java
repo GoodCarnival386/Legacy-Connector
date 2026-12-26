@@ -4,6 +4,10 @@ import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase;
 
 /** Hilly variants inside larger biomes (one in three, plus where the river noise allows). */
 public class GenLayerHills extends GenLayer {
+    /**
+     * The river noise behind its zooms. The original never gave these zooms the world's seed (only the noise itself has it, through the river map), so
+     * the mutated variants keep their shapes from world to world; seeding them here moves every one of them.
+     */
     private final GenLayer rivers;
 
     public GenLayerHills(long seed, GenLayer biomes, GenLayer rivers) {
@@ -11,8 +15,6 @@ public class GenLayerHills extends GenLayer {
         this.parent = biomes;
         this.rivers = rivers;
     }
-
-    // No initWorldGenSeed here, as in the original: the zooms over the river noise that only this layer reads keep the seed 0.
 
     private static int hills(int b) {
         if (b == BiomeGenBase.desert.biomeID) return BiomeGenBase.desertHills.biomeID;

@@ -1761,6 +1761,7 @@ net/minecraft/network/protocol/game/ClientboundExplodePacket	write	(Lnet/minecra
 net/minecraft/network/protocol/game/ClientboundExplodePacket	<init>	(Lnet/minecraft/network/FriendlyByteBuf;)V	=args	ExplosionCompat.registryBuf@0	(Lnet/minecraft/network/RegistryFriendlyByteBuf;)V
 # ProjectileImpactEvent.ImpactResult (an enum of Forge 1.20.1) is the migrate class LegacyImpactResult (mc-classes.tsv); handlers set it per event, a copy of the arrow tick reads it back
 net/neoforged/neoforge/event/EventHooks	onProjectileImpactResultNullable	(Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/world/phys/HitResult;)Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	impactResultNullable	-
+net/neoforged/neoforge/event/EventHooks	onProjectileImpactResult	(Lnet/minecraft/world/entity/projectile/Projectile;Lnet/minecraft/world/phys/HitResult;)Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	impactResult	-
 net/neoforged/neoforge/event/entity/ProjectileImpactEvent	setImpactResult	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyImpactResult;)V	ImpactCompat	setImpactResult	-
 net/neoforged/neoforge/event/entity/ProjectileImpactEvent	getImpactResult	()Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyImpactResult;	ImpactCompat	getImpactResult	-
 net/minecraft/client/gui/screens/advancements/AdvancementWidget	$get$advancement	()Lnet/minecraft/advancements/AdvancementHolder;	RoundCompat	widgetAdvancement	-
@@ -2629,6 +2630,11 @@ net/minecraft/client/gui/screens/inventory/BookEditScreen	updateLocalCopy	(Z)V	R
 # FontSet.reload(providers) (1.21.1: filtered providers and the font options); ServerPlayer.fudgeSpawnLocation (1.21.1: adjustSpawnLocation)
 net/minecraft/client/gui/font/FontSet	reload	(Ljava/util/List;)V	=args	CallGapsClient1201.unfilteredGlyphProviders@0,CallGapsClient1201.currentFontOptions@	(Ljava/util/List;Ljava/util/Set;)V
 net/minecraft/server/level/ServerPlayer	fudgeSpawnLocation	(Lnet/minecraft/server/level/ServerLevel;)V	CallGaps1201	fudgeSpawnLocation	-
+# A mod's own TrueType font (#776): the provider's constructor took stb's font info (FreeType's face since 1.20.5), and FontSet.providers was a list mods filled
+com/mojang/blaze3d/font/TrueTypeGlyphProvider	<init>	(Ljava/nio/ByteBuffer;Lorg/lwjgl/stb/STBTTFontinfo;FFFFLjava/lang/String;)V	LegacyFonts1201	trueTypeProvider	-
+net/minecraft/client/gui/font/FontSet	$get$providers	()Ljava/util/List;	LegacyFonts1201	providers	-
+# SpawnPlacements.Type.canSpawnAt (Forge): the placement type's own test now
+net/minecraft/world/entity/SpawnPlacementType	canSpawnAt	(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/EntityType;)Z	RoundCompat	isSpawnPositionOk	-
 # GameRenderer.getPositionTexLightmapColorShader (1.20.1's position_tex_lightmap_color program, removed in 1.20.5): the layer's copy, with 1.20.1's blending
 net/minecraft/client/renderer/GameRenderer	getPositionTexLightmapColorShader	()Lnet/minecraft/client/renderer/ShaderInstance;	PositionTexLightmapColorClient1201	get	-
 # new FoodProperties(nutrition, saturationModifier, isMeat, canAlwaysEat, fastFood, effects) (1.20.1's constructor; a record since 1.20.5): the

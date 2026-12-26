@@ -19,6 +19,9 @@
   "setblock <x+7> 151 <z+2> glass",
   "setblock <x+7> 152 <z+1> glass",
   "summon BiomesOPlenty.Wasp <x+7> 150 <z+1> {PersistenceRequired:1}",
-  "summon Item <x+9> 150 <z+1> {Item:{id:<ActuallyAdditions:itemDust>,Count:4,Damage:0}}"
+  "summon Item <x+9> 150 <z+1> {Age:-32768,Item:{id:<ActuallyAdditions:itemDust>,Count:4,Damage:0}}",
+  "setblock <x+11> 150 <z+1> minecraft:chest 0 replace {Items:[{Slot:0,id:<ActuallyAdditions:itemDust>,Count:2,Damage:1},{Slot:1,id:<ActuallyAdditions:itemDust>,Count:3,Damage:2},{Slot:3,id:35,Count:5,Damage:14},{Slot:4,id:351,Count:6,Damage:4}]}",
+  "setblock <x+12> 150 <z+2> stone",
+  "summon ItemFrame <x+12> 150 <z+1> {Direction:2b,TileX:<x+12>,TileY:150,TileZ:<z+2>,Item:{id:<ActuallyAdditions:itemDust>,Count:1,Damage:3}}"
  ]
 }

@@ -411,6 +411,11 @@ public final class CoremodSitesClient {
             providerLevel = null;
             provider = null;
         });
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            providerLevel = null;
+            provider = null;
+            lightRanAt = -1L;
+        });
     }
 
     /** {@link #CLIENT_CHUNK_UPDATES}: runs {@code pass} (the 1.21 light pass) through the hooks. */

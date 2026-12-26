@@ -121,7 +121,7 @@ public final class FmlChannelBridge1122 {
     private static void receive(LegacyPayload payload, IPayloadContext context) {
         boolean server = context.player() instanceof ServerPlayer;
         Runnable deliver = () -> deliver(payload.channel(), payload.data(), server ? Side.SERVER : Side.CLIENT,
-                server ? new NetHandlerPlayServer((EntityPlayerMP) EntityBridge1122.wrap(context.player())) : MessageContext.clientHandler(),
+                server ? EntityPlayerMP.mcc$get$connection((EntityPlayerMP) EntityBridge1122.wrap(context.player())) : MessageContext.clientHandler(),
                 legacyconnector.v1_12_2.net.minecraft.network.NetworkManager.mcc$of(context.connection()));
         // a player's packet: what its handler reads is loaded, as in 1.12
         context.enqueueWork(server ? () -> org.kylebeep.legacyconnector.core.worldgen.LegacySearches.request(context.player(), deliver) : deliver);

@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.mixin;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -31,6 +32,17 @@ public abstract class ScreenMenuBackground1201Mixin {
     /** The background asked for now is an old mod's screen's own ({@code renderMenuBackground} is also called for a part of a screen, by lists and tabs). */
     @Unique
     private boolean legacyconnector$oldBackground;
+
+    /**
+     * Up to Forge 1.20.1 the HUD left blending on (each layer began with {@code setupOverlayRenderState(true, false)}, the last ones draw nothing most of
+     * the time), and an old screen that draws translucent shapes itself relies on it. 1.21.1's HUD ends with blending off: such shapes came out solid.
+     */
+    @Inject(method = "renderWithTooltip", at = @At("HEAD"))
+    private void legacyconnector$blendingAsTheOldHudLeftIt(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+        if (minecraft == null || minecraft.level == null || !LegacyScreenBackground1201.old(getClass())) return;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
 
     @WrapWithCondition(method = "renderBackground", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/screens/Screen;renderPanorama(Lnet/minecraft/client/gui/GuiGraphics;F)V"))

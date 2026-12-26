@@ -516,7 +516,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     /**
      * 1.8 models name their camera transforms {@code thirdperson} and {@code firstperson} (one hand); 1.9 split them into
      * {@code ..._righthand}/{@code ..._lefthand} and the game now reads only those, so a 1.8 block's item drew with no transform
-     * (an upright, oversized or mis-turned block in the inventory, hand and on the ground). The old keys are copied to both hands.
+     * (an upright, oversized or mis-turned block in the inventory, hand and on the ground).
      * The same pass keeps the faces' texture coordinates on their own texture ({@link ModelUv1122}).
      */
     private static void displayKeys18(Map<String, Supplier<byte[]>> out) {
@@ -561,6 +561,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     && ns.equals(Ids.namespace(r.legacyId.toLowerCase(java.util.Locale.ROOT)))) return true;
         }
         return false;
+    }
+
+    /**
+     * A model a mod hands to the game's reader as text of its own, not through a resource ({@link #ownModelRead} converts those): 1.8's hand keys count when
+     * the mod was {@code writtenFor} 1.8, and are left where they are for 1.9 to 1.12.2, whose reader did not know them.
+     */
+    public static void ownText(JsonObject json, java.util.function.Supplier<String> writtenFor) {
+        if (!json.has("display") || !json.get("display").isJsonObject()) return;
+        JsonObject display = json.getAsJsonObject("display");
+        boolean old = false;
+        for (String k : new String[] {"thirdperson", "firstperson"}) old |= display.has(k) && !display.has(k + "_righthand");
+        if (old && writtenFor.get().startsWith("1.8")) convertDisplay18(json, true, parent -> readJson(modelFile(parent, "minecraft")));
     }
 
     /** A 1.8 model file with its camera transforms in 1.9+ form; the same bytes when there are none or the file cannot be read. */
@@ -610,25 +622,15 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static final double[][] FIRST_BASE = rot('y', 45);
 
     /**
-     * A 1.8 model's camera transforms in 1.9+ form, see above. For a jar of another source version (1.9-1.12, whose game ignored the 1.8 keys)
-     * {@code thirdperson}/{@code firstperson} are only copied to both hands, as before. {@code parents} gives the JSON of a parent model or null;
+     * A 1.8 model's camera transforms in 1.9+ form, see above. A jar of another source version (1.9-1.12) is left alone: its game did not know
+     * {@code thirdperson}/{@code firstperson} and drew the item by the parent model's transforms, so numbers left over from 1.8 (a first-person
+     * scale of 1.7) must not come into effect. {@code parents} gives the JSON of a parent model or null;
      * it decides whether the model is flat (its chain ends in builtin/generated). The left hand is the right one: the game mirrors it.
      * Returns whether the model changed.
      */
     static boolean convertDisplay18(JsonObject json, boolean source189, java.util.function.Function<String, JsonObject> parents) {
         JsonObject display = json.has("display") && json.get("display").isJsonObject() ? json.getAsJsonObject("display") : null;
-        if (!source189) {
-            boolean changed = false;
-            if (display == null) return false;
-            for (String k : new String[] {"thirdperson", "firstperson"}) {
-                if (!display.has(k) || !display.get(k).isJsonObject() || display.has(k + "_righthand")) continue;
-                JsonObject right = display.getAsJsonObject(k).deepCopy();
-                display.add(k + "_righthand", right);
-                if (!display.has(k + "_lefthand")) display.add(k + "_lefthand", right.deepCopy());
-                changed = true;
-            }
-            return changed;
-        }
+        if (!source189) return false;
         Kind18 kind = flat18(json, parents) ? Kind18.FLAT : builtin18(json, parents) ? Kind18.ENTITY : Kind18.BLOCK;
         // 1.8 took a transform no model of the chain has as the identity, which the newer game draws at another size and turn: the first model of the
         // chain (1.8 allowed elements or a parent, not both) gets those written out, the models under it inherit them

@@ -235,6 +235,15 @@ public final class LegacyStructureRegistry {
         return generator.getClass().getName().startsWith("org.kylebeep.legacyconnector.");
     }
 
+    /** Whether a level is made by our own chunk generators (a mod's dimension): a structure there is one the mod's code builds, never one the game starts. */
+    static boolean runsOldGenerator(ServerLevel level) {
+        try {
+            return legacyGenerator(level.getChunkSource().getGenerator());
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     /** The server level a chunk generator belongs to, or null (another mod's detached generator, a legacy mod dimension). */
     static ServerLevel levelOf(ChunkGenerator generator) {
         if (generator == null || legacyGenerator(generator)) return null;

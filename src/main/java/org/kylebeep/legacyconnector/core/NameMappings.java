@@ -38,7 +38,9 @@ public final class NameMappings {
         /** Blocks and items share one list: a legacy block and its item block have one name. */
         BLOCK_ITEM("block-item", "blocks.names", false),
         /** Status effects of legacy potions ({@code <mod>:legacy_potion_<id>}). */
-        EFFECT("effect", "effects.names", true);
+        EFFECT("effect", "effects.names", true),
+        /** Enchantments of the versions before 1.13, by the id path the layer gave them before ({@link EnchantmentIds}). */
+        ENCHANTMENT("enchantment", "enchantments.names", false);
 
         public final String file;
         public final String configKey;
@@ -124,7 +126,7 @@ public final class NameMappings {
     public static void writeResolved(java.nio.file.Path file) {
         StringBuilder sb = new StringBuilder();
         sb.append("# Legacy Connector: the names legacy content resolved to on the last start (docs/wiki/Name-Mappings.md). Written on every\n")
-                .append("# server start; edits here are overwritten. To rename, set dimensions.names / biomes.names / blocks.names / effects.names in\n")
+                .append("# server start; edits here are overwritten. To rename, set dimensions.names / biomes.names / blocks.names / effects.names / enchantments.names in\n")
                 .append("# config/legacyconnector.properties (modid:legacy:name). source: config (your entry), list (shipped), name (the content's own name: English name or name key),\n")
                 .append("# derived (none: the id the layer always gave it).\n");
         for (Kind kind : Kind.values()) {
@@ -336,9 +338,9 @@ public final class NameMappings {
     /** kind|base|sub -> id: a subtype's id, asked for in several places, is the same every time. */
     private static final Map<String, ResourceLocation> SUBTYPES = new HashMap<>();
 
-    /** Own names are on for blocks and items unless the kind's config value turns names off ({@code none}). */
-    private static boolean ownNamesOn(Kind kind) {
-        if (kind != Kind.BLOCK_ITEM) return false;
+    /** Own names are on for blocks, items and enchantments unless the kind's config value turns names off ({@code none}). */
+    static boolean ownNamesOn(Kind kind) {
+        if (kind != Kind.BLOCK_ITEM && kind != Kind.ENCHANTMENT) return false;
         synchronized (ACTIVE) {
             return OWN_ON.computeIfAbsent(kind, k -> !namesOff(LegacyConfig.names(k.configKey)));
         }

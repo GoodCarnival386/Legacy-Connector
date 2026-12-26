@@ -53,6 +53,7 @@ public final class Forge1201Runtime {
         // what hosted Fabric mods registered through Architectury before the containers existed goes on their buses now, before the registry events
         if (!FABRIC.isEmpty()) org.kylebeep.legacyconnector.compat.architectury.EarlyArchitectury.bind(modBus);
         SelfTest1201.register();
+        org.kylebeep.legacyconnector.v1_20_1.migrate.MissingEggs1201.install(modBus);
         // NeoForge's milk fluid exists only when a mod enables it: a legacy mod whose data or code names it (MilkFluid1201)
         org.kylebeep.legacyconnector.v1_20_1.migrate.MilkFluid1201.enableIfNamed();
         // packets of 1.20.1 Architectury mods to clients whose ids the server never declared

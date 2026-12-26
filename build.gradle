@@ -577,6 +577,16 @@ def generateShimIndex = tasks.register('generateShimIndex', JavaExec) {
     outputs.file shimIndexFile
     outputs.file layout.buildDirectory.file('generated/shimIndex/legacyconnector/shim-liveness.txt')
     maxHeapSize = '2g'
+    // the game and library classes above the shim classes go into the index too; too many paths for a command line
+    def parentClasspath = sourceSets.main.compileClasspath
+    def parentClasspathFile = layout.buildDirectory.file('tmp/generateShimIndex/classpath.txt')
+    inputs.files(parentClasspath).withNormalizer(ClasspathNormalizer)
+    systemProperty 'shimIndex.classpath', parentClasspathFile.get().asFile.absolutePath
+    doFirst {
+        def file = parentClasspathFile.get().asFile
+        file.parentFile.mkdirs()
+        file.setText(parentClasspath.files.collect { it.absolutePath }.join('\n'), 'UTF-8')
+    }
     argumentProviders.add({ [shimIndexFile.get().asFile.absolutePath] + classDirs.files.collect { it.absolutePath } } as CommandLineArgumentProvider)
 }
 // Members of the hand-written shim may be added, never silently removed or changed (a mod that linked against one would turn into an

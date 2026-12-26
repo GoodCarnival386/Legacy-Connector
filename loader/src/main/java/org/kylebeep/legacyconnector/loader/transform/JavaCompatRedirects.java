@@ -366,6 +366,15 @@ public final class JavaCompatRedirects {
         staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glDeleteVertexArrays", "(I)V", gl, "glDeleteVertexArraysARB");
         staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glDeleteVertexArrays", "(Ljava/nio/IntBuffer;)V", gl, "glDeleteVertexArraysARB");
         staticToStatic("org/lwjgl/opengl/ARBVertexArrayObject", "glIsVertexArray", "(I)Z", gl, "glIsVertexArrayARB");
+        // GL30's own names, which 1.12.2 has no shim class for: a real array bound by the mod held none of the attributes above (they are
+        // recorded), and the game, which does not bind its array again for the same buffer, drew on the mod's afterwards (1.7.10's GL30 is the shim's)
+        String gl30 = "org/lwjgl/opengl/GL30";
+        staticToStatic(gl30, "glGenVertexArrays", "()I", gl, "glGenVertexArraysARB");
+        staticToStatic(gl30, "glGenVertexArrays", "(Ljava/nio/IntBuffer;)V", gl, "glGenVertexArraysARB");
+        staticToStatic(gl30, "glBindVertexArray", "(I)V", gl, "glBindVertexArrayARB");
+        staticToStatic(gl30, "glDeleteVertexArrays", "(I)V", gl, "glDeleteVertexArraysARB");
+        staticToStatic(gl30, "glDeleteVertexArrays", "(Ljava/nio/IntBuffer;)V", gl, "glDeleteVertexArraysARB");
+        staticToStatic(gl30, "glIsVertexArray", "(I)Z", gl, "glIsVertexArrayARB");
         // Apple's extension of the same functions: LWJGL 3 has no class for it
         String apple = "org/lwjgl/opengl/APPLEVertexArrayObject";
         staticToStatic(apple, "glBindVertexArrayAPPLE", "(I)V", gl, "glBindVertexArrayARB");

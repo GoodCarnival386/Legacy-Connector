@@ -271,6 +271,8 @@ public final class RenderContext {
         final LegacyGlState gl = new LegacyGlState();
         /** What may stay batched over a change of the depth mask. */
         final HeldBatch held = new HeldBatch();
+        /** The buffer picked last for raw geometry takes texture coordinates though GL_TEXTURE_2D is off (see {@link #packItem}). */
+        boolean whiteTextured;
         /** The type picked last carries its masks, and batches of it can be one ({@link HeldBatch}). */
         boolean carriesMasks;
         /** glBlendColor: all zero, as GL starts. */
@@ -1679,7 +1681,7 @@ public final class RenderContext {
 
     public static float lineWidth() {
         float width = st().lineWidth;
-        return width <= 0.0F ? 1.0F : width;
+        return width <= 0.0F ? LineStrip.LEFT_BY_THE_GAME : width;
     }
 
     public static void setLineWidth(float width) {
@@ -1953,6 +1955,7 @@ public final class RenderContext {
 
     private static VertexConsumer geometryBuffer(State s) {
         s.carriesMasks = false;
+        s.whiteTextured = false;
         boolean gui = gui(s) != null;
         if (depthOnlyMask(s)) return buffers(s).getBuffer(texturedDepthMask(s)
                 ? stated(s, LegacyRenderTypes.guiDepthMask(s.texture), LegacyFixedFunction.Kind.LIT) : stated(s, RenderType.debugQuads()));
@@ -2028,6 +2031,11 @@ public final class RenderContext {
         if (kind == KIND_SKY) {
             return buffers.getBuffer(s.texture2d ? packStated(s, LegacyRenderTypes.skyTextured(texture, s.blend)) : stated(s, LegacyRenderTypes.skyUntextured()));
         }
+        if (s.additive && s.blend && packItem(s) && !IrisState.blockEntityPhase()) {
+            s.whiteTextured = !s.texture2d;
+            return itemGlow(s, buffers, statedState(s, LegacyRenderTypes.itemGlow(s.texture2d ? texture : WHITE_TEXTURE, s.additiveAlpha,
+                    !s.additiveAlpha || s.depthTest), true));
+        }
         if (s.texture2d && s.additive && s.blend) {
             boolean alphaWeighted = s.blend && s.additiveAlpha;
             // as the normal choice: GL_SRC_ALPHA, GL_ONE keeps the legacy depth test, GL_ONE, GL_ONE (the eyes type) always tests
@@ -2035,6 +2043,31 @@ public final class RenderContext {
         }
         if (kind == KIND_PARTICLES && s.texture2d && s.depthTest) return buffers.getBuffer(packStated(s, LegacyRenderTypes.particle(texture, s.blend)));
         return null;
+    }
+
+    /**
+     * What is drawn belongs to an item in the world (held, dropped, framed) and a shader pack draws it. Its light and its unlit parts then keep the look
+     * they have without a pack: additive light goes to the pack's program for glowing eyes, untextured parts drawn without GL lighting to its program for
+     * plain colours, model boxes and raw geometry alike. The beacon beam program, which other light uses, is made for a beam: Complementary's cuts light
+     * fainter than 0.2 alpha into a dither pattern (a lightsaber's glow was a few red dots), and the hand and entity programs shade both as a lit
+     * surface (its white blade was beige, with white patches where raw quads lay at the same depth). 1.7.10's shader mods sent all of an item to the
+     * hand or entity program and lost the glow; that is not followed on purpose.
+     */
+    private static boolean packItem(State s) {
+        Frame f = s.frames.peek();
+        return (f == null || f.kind == KIND_WORLD) && drawingItem() && gui(s) == null && IrisState.overridingShaders();
+    }
+
+    /** Light of an item in the world: with a mod's own program (its uniforms hold now) at once, otherwise after the pack's deferred passes. */
+    private static VertexConsumer itemGlow(State s, MultiBufferSource buffers, RenderType type) {
+        RenderType own = programmed(s, type);
+        if (own != type) return buffers.getBuffer(own);
+        return LateItemGlow.buffer(buffers, LegacyFixedFunction.packAlpha(type, s.alphaTest, s.alphaFunc, s.alphaRef));
+    }
+
+    /** Between {@link #beginItem} and {@link #endItem}. */
+    static boolean drawingItem() {
+        return !st().itemBrightness.isEmpty();
     }
 
     // Depth function, depth writes and colour writes. Batched legacy geometry draws through modern render types, which set
@@ -2386,7 +2419,11 @@ public final class RenderContext {
     /** Whether the current geometry buffer takes the full entity vertex format (uv, overlay, light, normal). */
     public static boolean geometryHasEntityFormat() {
         State s = st();
-        return s.texture2d && (!depthOnlyMask(s) || texturedDepthMask(s));
+        return entityFormat(s);
+    }
+
+    private static boolean entityFormat(State s) {
+        return s.texture2d ? !depthOnlyMask(s) || texturedDepthMask(s) : s.whiteTextured;
     }
 
     /** Quads handed to quad() on this thread so far (diagnostics: did a legacy renderer draw anything). */
@@ -2513,7 +2550,7 @@ public final class RenderContext {
             if (s.inDraw) s.drawBuffer = buffer;
         }
         PoseStack.Pose last = p.last();
-        boolean entity = s.texture2d && (!depthOnlyMask(s) || texturedDepthMask(s));
+        boolean entity = entityFormat(s);
         int overlay = overlay(s, s.frames.peek());
         emitCorner(s, buffer, last, entity, overlay, v0, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v1, nx, ny, nz);
@@ -2591,8 +2628,8 @@ public final class RenderContext {
             }
         }
         var vc = buffer.addVertex(last, (float) x[0], (float) x[1], (float) x[2]).setColor(argb);
-        if (s.texture2d && (!depthOnlyMask(s) || texturedDepthMask(s))) vc.setUv((float) x[3], (float) x[4]);
         if (entity) {
+            vc.setUv((float) x[3], (float) x[4]);
             vc.setOverlay(overlay);
             vc.setLight(s.lightmap ? (int) x[6] : LightTexture.FULL_BRIGHT); // lightmap unit off: its brightness was not applied
             // GL lighting off in the world: no directional shading (the lit entity shader dimmed Thaumcraft's aspect icons above a node,
@@ -2954,12 +2991,19 @@ public final class RenderContext {
             return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.armorTranslucent(texture), cullable), LegacyFixedFunction.Kind.LIT));
         }
         if (s.armorLayering) return buffers.getBuffer(fixed(s, RenderType.armorCutoutNoCull(texture), LegacyFixedFunction.Kind.ARMOR));
+        // untextured and unlit under a shader pack: the program raw geometry of that state takes, or one white blade is lit in some places only
+        if (!s.texture2d && !s.lighting && !(s.blend && s.additive) && s.depthTest && packItem(s)) {
+            return buffers.getBuffer(stated(s, s.blend ? LegacyRenderTypes.untextured() : LegacyRenderTypes.untexturedSolid(), LegacyFixedFunction.Kind.COLOR));
+        }
         // blended models keep their blending, as raw geometry does: Thaumcraft's infusion matrix draws its glowing runes as
         // a second additive cube over the stone one, which drew opaque
         if (s.blend && (!s.texture2d || gui(s) == null)) {
             if (s.additive && IrisState.overridingShaders()) {
                 if (IrisState.compatShadowPass()) return DISCARD;
-                RenderType glow = statedState(s, LegacyRenderTypes.glow(texture, s.additiveAlpha, !s.additiveAlpha || s.depthTest), false), own = programmed(s, glow);
+                boolean depthTest = !s.additiveAlpha || s.depthTest;
+                if (packItem(s) && !IrisState.blockEntityPhase())
+                    return itemGlow(s, buffers, statedState(s, LegacyRenderTypes.itemGlow(texture, s.additiveAlpha, depthTest), false));
+                RenderType glow = statedState(s, LegacyRenderTypes.glow(texture, s.additiveAlpha, depthTest), false), own = programmed(s, glow);
                 return buffers.getBuffer(own != glow ? own : LegacyFixedFunction.packAlpha(glow, s.alphaTest, s.alphaFunc, s.alphaRef));
             }
             if (s.additiveAlpha) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveAlpha(texture, s.depthTest), cullable), LegacyFixedFunction.Kind.EYES));

@@ -33,6 +33,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 CACHE = os.path.join(ROOT, "test-mods-ci", "original-server")  # gitignored
 FORGE = "https://maven.minecraftforge.net/net/minecraftforge/forge/%s/forge-%s-installer.jar"
 VERSIONS = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+# Forge 1.7.2 does not start on Java 8 without Forge's own fix for it
+JAVA_FIXER = "https://maven.minecraftforge.net/net/minecraftforge/lex/legacyjavafixer/1.0/legacyjavafixer-1.0.jar"
 PORT = int(os.environ.get("VERIFY_ORIGINAL_PORT", "25791"))
 
 
@@ -316,7 +318,7 @@ def census(world, base, radius, folder=None):
     mods, regions = names(world), os.path.join(world, folder) if folder else world  # a mod's dimension has its own region folder
     present = set(saved_chunks(regions))
     order = sorted(set(mods.values()))
-    chunks, tiles, entities, with_entities, biomes = [], {}, collections.Counter(), [], []
+    chunks, tiles, entities, with_entities, biomes, loose, loose_chunks = [], {}, collections.Counter(), [], [], [], []
     for z in range(cz - radius, cz + radius + 1):
         for x in range(cx - radius, cx + radius + 1):
             if (x, z) not in present:
@@ -338,11 +340,15 @@ def census(world, base, radius, folder=None):
                 tiles["%d,%d,%d" % (tile["x"], tile["y"], tile["z"])] = [tile.get("id", ""), stacks(tile)]
             for entity in level.get("Entities", []):
                 name = entity.get("id", "")
+                if "Item" in entity and name in ("Item", "ItemFrame", "minecraft:item", "minecraft:item_frame"):
+                    loose.append([name, entity["Pos"], stacks(entity["Item"])[0]])
+                    if [x, z] not in loose_chunks:
+                        loose_chunks.append([x, z])
                 if "." in name or ":" in name and not name.startswith("minecraft:"):
                     entities[name] += 1
                     if [x, z] not in with_entities:
                         with_entities.append([x, z])
-    return {"chunks": chunks, "names": order, "tiles": tiles, "entities": entities, "with_entities": with_entities, "biomes": biomes}
+    return {"chunks": chunks, "names": order, "tiles": tiles, "entities": entities, "with_entities": with_entities, "biomes": biomes, "loose": loose, "loose_chunks": loose_chunks}
 
 
 def fill(command, ids, base):
@@ -353,7 +359,7 @@ def fill(command, ids, base):
         return str(ids[match.group(1)])
 
     command = re.sub(r"<([xz])\+(\d+)>", lambda m: str(base[m.group(1) == "z"] + int(m.group(2))), command)
-    return re.sub(r"<(\w+:\w+)>", number, command)
+    return re.sub(r"<([\w|]+:\w+)>", number, command)
 
 
 def start(folder, jar, before):
@@ -399,22 +405,115 @@ def join(server, mc, plan, ids, base):
     time.sleep(5)
 
 
-def build(spec, destination, jars):
-    if os.environ.get("MINECRAFT_EULA") != "true":
-        raise SystemExit("original_world: the original server needs MINECRAFT_EULA=true (https://aka.ms/MinecraftEULA)")
-    with open(os.path.join(SPECS, spec + ".json"), encoding="utf-8") as f:
-        plan = json.load(f)
-    folder, jar = install(plan["mc"], plan["forge"])
+MOB = {"y": r"Pos:\[(?:0:)?[^,]+,(?:1:)?(-?[\d.E-]+)d?", "vy": r"Motion:\[(?:0:)?[^,]+,(?:1:)?(-?[\d.E-]+)d?", "air": r"\bAir:(-?\d+)", "health": r"\bHealth:([\d.]+)",
+       "fire": r"\bFire:(-?\d+)", "ground": r"\bOnGround:(\d)"}
+
+
+def seen_by_command(server, tag):
+    """1.9 and later: what /entitydata says of the tagged mob, with the world's time (typed together, both are answered in one tick)."""
+    server.send("time query gametime\nentitydata @e[tag=%s] {}" % tag)
+    time_line = server.wait(r"Time is \d+", 20)
+    line = server.wait(r"data tag did not change|cannot be found|not found|found nothing|Entity .* does not", 20)
+    if "did not change" not in line:
+        return None
+    # riders and the mod's own data come after or inside; the mob's own values are the ones outside of nested tags
+    flat, depth = [], 0
+    for c in line[line.index("{") + 1:]:
+        depth += c == "{"
+        if not depth:
+            flat.append(c)
+        depth -= c == "}"
+    text = "".join(flat)
+    found = {key: re.search(pattern, text) for key, pattern in MOB.items()}
+    return dict({key: float(m.group(1)) for key, m in found.items() if m}, t=int(re.search(r"Time is (\d+)", time_line).group(1)))
+
+
+def entities_near(world, base):
+    """The saved entities of the chunk at the base and the ones around it: a mob walks out of its chunk while it is watched."""
+    out = []
+    for cx in range((base[0] >> 4) - 1, (base[0] >> 4) + 2):
+        for cz in range((base[1] >> 4) - 1, (base[1] >> 4) + 2):
+            try:
+                out += chunk(world, cx, cz).get("Entities", [])
+            except (SystemExit, FileNotFoundError):  # not saved: nothing is in it
+                pass
+    return out
+
+
+def seen_by_saving(server, world, base, tag):
+    """Older versions have no such command: what a save writes of the mob whose custom name is the tag."""
+    server.save()
+    now = level_dat(world)["Data"]["Time"]
+    for entity in entities_near(world, base):
+        while entity is not None:  # a rider is saved with its mount inside
+            if entity.get("CustomName") == tag:
+                return {"y": entity["Pos"][1], "vy": entity["Motion"][1], "air": entity.get("Air"), "health": entity.get("HealF", entity.get("Health")),
+                        "fire": entity.get("Fire"), "ground": entity.get("OnGround"), "t": now}
+            entity = entity.get("Riding")
+    return None
+
+
+def watch(server, world, plan, ids, base):
+    """Mobs of the mods in the original game: for each watch its commands, then what its mob is like, again and again for some seconds."""
+    out = {}
+    player = original_player.Player(plan["mc"], PORT, "Watcher")  # a world without a player stops its entities after 300 ticks
+    try:
+        if not player.joined.wait(120) or player.failed:
+            raise SystemExit("original_world: the player did not get into the original server: %s" % player.failed)
+        time.sleep(3)
+        for w in plan["watch"]:
+            for command in w.get("commands", []):
+                server.send(fill(command, ids, base))
+                time.sleep(0.02)
+            end = time.time() + w["seconds"]
+            samples = []
+            while time.time() < end:
+                seen = seen_by_saving(server, world, base, w["mob"]) if plan["mc"].startswith("1.7") else seen_by_command(server, w["mob"])
+                if seen:
+                    samples.append(seen)
+                time.sleep(w.get("every", 0.05))
+            out[w["name"]] = samples
+            print("original_world: watched %s: %d samples, first %s last %s" % (w["name"], len(samples), samples[:3], samples[-3:]))
+            if not samples:
+                near = ""
+                if plan["mc"].startswith("1.7"):
+                    near = "; saved there: " + ", ".join("%s %s at %s%s" % (e.get("id"), e.get("CustomName"), [round(p, 1) for p in e["Pos"]], " riding" if "Riding" in e else "")
+                                                         for e in entities_near(world, base))
+                raise SystemExit("original_world: nothing was seen of the mob %s (%s)%s" % (w["mob"], w["name"], near))
+        if player.failed:
+            raise SystemExit("original_world: the player was put out of the original server: %s" % player.failed)
+    finally:
+        player.leave()
+    return out
+
+
+def fresh(folder, jars, level_type, seed):
+    """An installed server without a world, with these mods."""
     for name in ("mods", "config", "world", "logs"):
         shutil.rmtree(os.path.join(folder, name), ignore_errors=True)
     os.makedirs(os.path.join(folder, "mods"))
     for mod in jars:
         shutil.copy2(mod, os.path.join(folder, "mods"))
+    if os.path.basename(folder).startswith("1.7.2-"):
+        shutil.copy2(download(JAVA_FIXER, os.path.join(CACHE, "legacyjavafixer-1.0.jar"), fetch(JAVA_FIXER + ".sha1").decode().strip()),
+                     os.path.join(folder, "mods"))
     with open(os.path.join(folder, "eula.txt"), "w") as f:
         f.write("eula=true\n")
     with open(os.path.join(folder, "server.properties"), "w") as f:
         f.write("level-type=%s\nlevel-seed=%s\nserver-port=%d\nserver-ip=127.0.0.1\nonline-mode=false\ngamemode=1\nspawn-protection=0\n"
-                "view-distance=4\nenable-command-block=true\nnetwork-compression-threshold=-1\n" % (plan["level-type"], plan["seed"], PORT))
+                "view-distance=4\nenable-command-block=true\nnetwork-compression-threshold=-1\n" % (level_type, seed, PORT))
+
+
+def build(spec, destination, jars):
+    if os.environ.get("MINECRAFT_EULA") != "true":
+        raise SystemExit("original_world: the original server needs MINECRAFT_EULA=true (https://aka.ms/MinecraftEULA)")
+    with open(os.path.join(SPECS, spec + ".json"), encoding="utf-8") as f:
+        plan = json.load(f)
+    if "maps" in plan:
+        import original_biomes  # it uses this module
+        return original_biomes.build(plan, destination)
+    folder, jar = install(plan["mc"], plan["forge"])
+    fresh(folder, jars, plan["level-type"], plan["seed"])
     world = os.path.join(folder, "world")
     server = start(folder, jar, None)
     try:
@@ -436,6 +535,7 @@ def build(spec, destination, jars):
             server.send(fill(command, ids, base))
             time.sleep(1)
         time.sleep(10)
+        watched = watch(server, world, plan, ids, base) if "watch" in plan else None
         if "player" in plan:
             join(server, plan["mc"], plan["player"], ids, base)
         server.save()
@@ -467,11 +567,14 @@ def build(spec, destination, jars):
               % (len(counted["chunks"]), sum(len(c[2]) for c in counted["chunks"]), len(counted["names"]), len(counted["tiles"]),
                  dict(counted["entities"])))
         print("original_world: %d cells of mods' biomes" % len(counted["biomes"]))
+    if watched is not None:
+        extra["watched"] = watched
     extra["blocks"] = [[base[0] + x, y, base[1] + z, name, states] for x, y, z, name, states in plan.get("blocks", [])]
     shutil.rmtree(destination, ignore_errors=True)
     shutil.copytree(world, destination, ignore=shutil.ignore_patterns("session.lock"))
     # the chunks as the original server wrote them, for the scenario that compares them with what is made of them
-    for x, z in [] if "dimension" in plan else extra.get("census", {}).get("with_entities", []):
+    counted_chunks = {tuple(c) for key in ("with_entities", "loose_chunks") for c in extra.get("census", {}).get(key, [])}
+    for x, z in [] if "dimension" in plan else sorted(counted_chunks):
         with gzip.open(os.path.join(destination, "original-chunk-%d.%d.nbt" % (x, z)), "wb") as f:
             f.write(chunk_bytes(world, x, z))
     if "player" in plan:
@@ -488,6 +591,46 @@ def build(spec, destination, jars):
     with open(os.path.join(destination, "expected.json"), "w", encoding="utf-8") as f:
         json.dump(dict(extra, tiles=tiles, ids={str(v): k for k, v in ids.items()}), f)
     print("original_world: %s written, the original server's tile entities: %s" % (destination, json.dumps(tiles)[:3000]))
+    if "control" in plan:
+        control(folder, jar, server, plan, world, base, extra["census"])
+
+
+def control(folder, jar, before, plan, world, base, counted):
+    """The original game keeps playing the world it saved, a player standing in it: what of the mod blocks it removes by itself in that time."""
+    properties = os.path.join(folder, "server.properties")
+    with open(properties) as f:
+        text = f.read()
+    with open(properties, "w") as f:
+        f.write(text.replace("view-distance=4\n", "view-distance=10\n"))
+    server = start(folder, jar, before)
+    try:
+        player = original_player.Player(plan["mc"], PORT, "Watcher")
+        try:
+            if not player.joined.wait(120) or player.failed:
+                raise SystemExit("original_world: control: the player did not get in: %s" % player.failed)
+            time.sleep(plan["control"])
+            server.save()
+        finally:
+            player.leave()
+        stop(server)
+    except BaseException:
+        server.show()
+        raise
+    finally:
+        if server.process.poll() is None:
+            server.process.kill()
+    later = {(x, z): set(placed) for x, z, placed, _ in census(world, base, plan["census"])["chunks"]}
+    gone, total = collections.Counter(), collections.Counter()
+    for x, z, placed, _ in counted["chunks"]:
+        if (x, z) not in later:
+            continue
+        for code in placed:
+            name = counted["names"][code % 1024]
+            total[name] += 1
+            if code not in later[(x, z)]:
+                gone[name] += 1
+    print("original_world: control: after %d more seconds the original server has removed %d of %d mod blocks: %s"
+          % (plan["control"], sum(gone.values()), sum(total.values()), {n: "%d/%d" % (c, total[n]) for n, c in gone.most_common()}))
 
 
 if __name__ == "__main__":

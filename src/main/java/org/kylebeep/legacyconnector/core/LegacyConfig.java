@@ -69,6 +69,10 @@ public final class LegacyConfig {
             # old_mod_structures: data/<mod>/structure/<name>.nbt, for structure viewers, structure blocks and /place template.
             structures.files = true
 
+            # true: a background job also builds each of these structures once on throwaway ground, so that it has its file before anyone comes near one.
+            # Large buildings make the server wait for that job (long pauses) and take much memory. false: a structure gets its file when it is built.
+            structures.previews = false
+
             # A legacy mod that denies a kind of terrain feature for a chunk (Forge's PopulateChunkEvent.Populate: dungeons, lava lakes, ice;
             # DecorateBiomeEvent.Decorate: trees, flowers, grass, springs, sand and clay disks, ...) stops the game's features of that kind there;
             # such mods mostly make their own instead. false: the game's are made as well.
@@ -106,6 +110,11 @@ public final class LegacyConfig {
             # then the older mod's), one log line names each case, and an item that no grid makes any more is crafted from the item its grid
             # makes now. false: the order is the game's, which is chance, and the other item cannot be crafted.
             recipes.sameGrid = true
+
+            # Recipes of an old mod's NEI page that differ only by one item (the same upgrade for every armor or tool, or from any of several materials) share one page of JEI or
+            # EMI, whose item and result change together; looking one item up shows that item's recipe. Only the pages change, not the recipes.
+            # false: a page for each.
+            recipes.groupPages = true
 
             # The same thing from different mods counts as one, as packs did with the ore dictionary: a legacy mod's plant, flower, sapling,
             # leaves, log, planks, food or seed and another mod's (or vanilla's) with the same English name share a tag
@@ -176,6 +185,9 @@ public final class LegacyConfig {
             blocks.names = default
             # Status effects of legacy potions (<mod>:legacy_potion_<id> without a name): modid:potionId:name entries.
             effects.names = default
+            # Enchantments of mods for 1.12.2 and older: modid:formerPath:name entries. Without one an enchantment is named after its English name in
+            # the mod's jar, else after its translation key; "none" keeps the ids earlier versions gave. The other ids stay aliases.
+            enchantments.names = default
 
             # Modern terrain for legacy mod dimensions: the terrain is built from the game's modern noise, driven by each legacy biome's
             # heights and surface blocks, with heights blended smoothly across biome borders and chunks generated in parallel. The
@@ -847,6 +859,11 @@ public final class LegacyConfig {
         return bool("structures.files", true);
     }
 
+    /** {@code structures.previews}: structures get their files ahead of time, built by a background job (StructurePreviews). It can hold up the server. */
+    public static boolean structurePreviews() {
+        return org.kylebeep.legacyconnector.core.flags.Flags.STRUCTURE_PREVIEWS.on() || bool("structures.previews", false);
+    }
+
     /**
      * {@code villagers.jobSites}: job site blocks for the professions of 1.7.10 mods, {@code <profession id>=<block id>,...} (for example
      * {@code 243=minecraft:lectern}). 1.7.10 professions declare no block, so without an entry a modded villager has no job site (it keeps
@@ -995,6 +1012,11 @@ public final class LegacyConfig {
     /** {@code perf.sweepRemovedPlayers}: views of players removed for good (died and respawned, logged out) are swept. */
     public static boolean perfSweepRemovedPlayers() {
         return bool("perf.sweepRemovedPlayers", true);
+    }
+
+    /** {@code recipes.groupPages}: recipes of an old mod that differ only by one item share a page of the recipe viewer (RecipeGroups). */
+    public static boolean groupRecipePages() {
+        return bool("recipes.groupPages", true);
     }
 
     /** {@code perf.sweepDeadViews}: views of closed connections and 1.12.2 views of removed block entities are swept. */

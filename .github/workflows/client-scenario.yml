@@ -134,7 +134,7 @@ jobs:
 
       - name: Upload result, report and trimmed log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: client-${{ matrix.first }}
           path: |
@@ -147,7 +147,7 @@ jobs:
 
       - name: Upload the screenshots
         if: always() && inputs.screenshots
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: client-shots-${{ matrix.first }}
           path: build/ci-client/shots/*.png

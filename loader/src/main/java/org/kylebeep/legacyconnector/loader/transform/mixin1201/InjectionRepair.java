@@ -2723,9 +2723,14 @@ public final class InjectionRepair {
         TargetRemap.Entry re = TargetRemap.method(owner, name, o, idx.allSupers(owner));
         if (re == null || re.newName() == null || hasLocalsCapture(a) && !re.keepsLocals()) return null;
         HostIndex.Lookup at = idx.methods(owner, re.newName());
-        if (at == null || !at.declared().contains(re.newDesc()) || !isPrefix(captured, Arrays.asList(Type.getArgumentTypes(o)))
+        if (at == null) return null;
+        // the new method is only inherited: an injection at its edges gets the override that calls it, as in inheritedByRow
+        String from = !at.declared().contains(re.newDesc()) && at.chain().contains(re.newDesc()) && atEdges(a) && !hasLocalsCapture(a)
+                ? idx.overridableFrom(owner, re.newName(), re.newDesc()) : null;
+        if (!at.declared().contains(re.newDesc()) && from == null || !isPrefix(captured, Arrays.asList(Type.getArgumentTypes(o)))
                 || !(re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID : callbackFits(voidCb, re.newDesc()))
                 || captured.size() > re.argMap().size()) return null;
+        if (from != null) INHERITED_OVERRIDES.put(a, owner + "." + re.newName() + re.newDesc() + "\t" + from);
         return Outcome.remap(prefix + re.newName() + re.newDesc(), re);
     }
 
@@ -2826,7 +2831,13 @@ public final class InjectionRepair {
             called.remove(uncalled);
             // an injector without a callback, into the same method with parameters appended: its handler (sugar included, a value it shares with another
             // hook of the mixin) fits as it is. Any number of them, the row names the overload
-            String now = TargetRemap.method(owner, name, uncalled, idx.allSupers(owner)).newDesc();
+            TargetRemap.Entry row = TargetRemap.method(owner, name, uncalled, idx.allSupers(owner));
+            String now = row.newDesc();
+            if (row.newName() != null) {
+                // the work is another method's: one of the same shape takes a hook at its head or returns as it is, the rest is judged as for a removed method
+                if (now.equals(uncalled) && atEdges(a)) return Outcome.repair((ownerPart == null ? "" : ownerPart) + row.newName() + now, List.of());
+                return oneInner(idx, injector, handler, owner, ownerPart, name, uncalled, hint, new HostIndex.Lookup(List.of(), List.of(), true), a);
+            }
             List<ParamAlignment.Insert> ins = INJECT.equals(injector) || WRAP_METHOD.equals(injector) ? null : appended(uncalled, now);
             if (ins != null && !(MODIFY_VARIABLE.equals(injector) && (has(a, "index") || mirrorsType(handler, ins))) && HandlerResigner.localsSurvive(handler, ins))
                 return Outcome.repair((ownerPart == null ? "" : ownerPart) + name + now, List.of());
@@ -2837,7 +2848,7 @@ public final class InjectionRepair {
         if (lk.gone()) {
             // a method 1.21.1 no longer has whose work another one does (a row with name=): the injection follows it there
             Outcome moved = INJECT.equals(injector) ? renamedByRow(idx, handler, owner, prefix, name, desc != null ? desc : hint, a)
-                    : desc != null ? movedByTable(idx, injector, handler, a, owner, prefix, name, desc, lk) : null;
+                    : movedByTable(idx, injector, handler, a, owner, prefix, name, desc, lk);
             if (moved != null) return moved;
             return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");
         }
@@ -3178,7 +3189,9 @@ public final class InjectionRepair {
      */
     private static Outcome movedByTable(HostIndex idx, String injector, MethodNode handler, AnnotationNode a, String owner, String prefix, String name, String desc,
             HostIndex.Lookup lk) {
-        TargetRemap.Entry re = TargetRemap.method(owner, name, desc, idx.allSupers(owner));
+        // a selector that names no parameters means the one method of the name that has a row
+        if (desc == null) desc = TargetRemap.uniqueOldDescriptor(owner, name, List.of(), idx.allSupers(owner));
+        TargetRemap.Entry re = desc == null ? null : TargetRemap.method(owner, name, desc, idx.allSupers(owner));
         if (re == null) return null;
         // a row with name= moves the injector to that method (1.20.1 StructureBlockEntity.loadStructure(level, unlimited, template) is placeStructure)
         HostIndex.Lookup at0 = re.newName() != null ? idx.methods(owner, re.newName()) : lk;
@@ -3248,17 +3261,23 @@ public final class InjectionRepair {
 
     /**
      * Whether every parameter of the handler from {@code first} on is a {@code @Local(argsOnly = true)} without index, name or ordinal whose type one old and
-     * one new parameter have, and the row passes that old parameter on as that new one: the annotation picks the same value in the new method.
+     * one new parameter have, and the row passes that old parameter on as that new one: the annotation picks the same value in the new method. A
+     * {@code @Share} parameter fits any method.
      */
     private static boolean argumentsByType(MethodNode handler, int first, Type[] ha, Type[] old, Type[] now, List<String> argMap) {
         for (int p = first; p < ha.length; p++) {
-            boolean named = false;
+            boolean named = false, shared = false;
             for (List<AnnotationNode>[] all : Arrays.asList(handler.invisibleParameterAnnotations, handler.visibleParameterAnnotations)) {
                 if (all == null) continue;
                 if (all.length != ha.length) return false;
                 if (all[p] == null) continue;
-                for (AnnotationNode a : all[p]) named |= SUGAR_LOCAL.equals(a.desc) && a.values != null && a.values.equals(List.of("argsOnly", Boolean.TRUE));
+                for (AnnotationNode a : all[p]) {
+                    named |= SUGAR_LOCAL.equals(a.desc) && a.values != null && a.values.equals(List.of("argsOnly", Boolean.TRUE));
+                    shared |= "Lcom/llamalad7/mixinextras/sugar/Share;".equals(a.desc);
+                }
             }
+            // a value the mixin's hooks share among themselves is none of the method's
+            if (shared) continue;
             int from = onlyIndex(old, ha[p]), to = onlyIndex(now, ha[p]);
             if (!named || from < 0 || to < 0 || from >= argMap.size() || !argMap.get(from).trim().equals(String.valueOf(to))) return false;
         }

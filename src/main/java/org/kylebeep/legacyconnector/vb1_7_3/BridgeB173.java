@@ -34,14 +34,19 @@ public final class BridgeB173 {
 
     private BridgeB173() {}
 
+    private static void step(String what, org.kylebeep.legacyconnector.core.LoadSteps.Step step) {
+        org.kylebeep.legacyconnector.core.LoadSteps.step(PlatformB173.VERSION, what, step);
+    }
+
+    /** Each step on its own: an error one mod causes in one of them must not cost the other mods the steps after it. */
     public static synchronized void registerAll() {
-        ItemEventsB173.install();
-        PacketsB173.install();
-        ModLoaderMpB173.install();
-        TimerB173.install();
-        ModStaticsB173.install();
-        ArmorMaterialsB173.install();
-        SpecialArmorB173.install();
+        step("the item events", ItemEventsB173::install);
+        step("the packets", PacketsB173::install);
+        step("ModLoaderMP", ModLoaderMpB173::install);
+        step("the timer", TimerB173::install);
+        step("the mods' static fields", ModStaticsB173::install);
+        step("the armor materials", ArmorMaterialsB173::install);
+        step("the special armor", SpecialArmorB173::install);
         int replaced = 0;
         for (Block block : ContentB173.blocks()) {
             if (!holdsItsId(block) || !(block.mcc$owner instanceof LegacyModRecord mod)) continue;
@@ -49,8 +54,10 @@ public final class BridgeB173 {
             if (VanillaB173.isVanillaId(block.id) && VanillaB173.modernBlock(block.id) != null) {
                 // a mod's replacement of a vanilla block (same id): the vanilla block it replaced stays the modern one and runs the replacement's hooks
                 block.mcc$modern = VanillaB173.modernBlock(block.id);
-                String numbers = VanillaSwapB173.replaced(block.mcc$modern, block);
-                if (!numbers.isEmpty()) LOG.info("b1.7.3: {} replaces vanilla block {} with its{}", block.getClass().getName(), block.id, numbers);
+                org.kylebeep.legacyconnector.core.LoadSteps.each(java.util.List.of(block), "the replacement of a vanilla block,", b -> mod, b -> {
+                    String numbers = VanillaSwapB173.replaced(b.mcc$modern, b);
+                    if (!numbers.isEmpty()) LOG.info("b1.7.3: {} replaces vanilla block {} with its{}", b.getClass().getName(), b.id, numbers);
+                });
                 replaced++;
                 continue;
             }
@@ -78,14 +85,16 @@ public final class BridgeB173 {
             }
         }
         if (Flags.ENTITY_SELF_TEST.on()) ItemUseSelfTestB173.register();
-        TileEntitiesB173.registerType();
-        SpawnRulesB173.prepareCustomBiomes();
-        MobsB173.registerAll();
-        RenderersB173.discover();
-        AnimalsB173.registerAll();
-        flammability();
-        legacyconnector.vb1_7_3.net.minecraft.stat.Stats.initialize();
-        StatisticsB173.install();
+        step("the block entity type", TileEntitiesB173::registerType);
+        step("the biomes", SpawnRulesB173::prepareCustomBiomes);
+        step("the farm animals", MobsB173::registerAll);
+        step("the mobs' renderers", RenderersB173::discover);
+        step("the mobs", AnimalsB173::registerAll);
+        step("the burning blocks", BridgeB173::flammability);
+        step("the statistics", () -> {
+            legacyconnector.vb1_7_3.net.minecraft.stat.Stats.initialize();
+            StatisticsB173.install();
+        });
         StringBuilder sb = new StringBuilder();
         PER_MOD.forEach((mod, n) -> sb.append(' ').append(mod).append('=').append(n[0]).append(" blocks/").append(n[1]).append(" items"));
         LOG.info("b1.7.3 content registered:{}{}", sb.length() == 0 ? " none" : sb,

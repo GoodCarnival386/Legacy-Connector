@@ -66,6 +66,11 @@ public class BlockTorch extends Block {
         return !isExceptBlockForAttachWithPiston(block) && state.getBlockFaceShape(world, support, facing) == BlockFaceShape.SOLID;
     }
 
+    /** Whether the block this torch is attached to by its state is there (the self test asks why a torch is gone). */
+    public static boolean mcc$held(World world, BlockPos pos, IBlockState state) {
+        return canPlaceOn(world, pos, state.getValue(FACING));
+    }
+
     @Override
     public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing face) {
         return BlockFaceShape.UNDEFINED;

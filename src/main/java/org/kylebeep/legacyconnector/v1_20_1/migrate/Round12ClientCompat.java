@@ -48,8 +48,8 @@ public final class Round12ClientCompat {
 
     /**
      * {@code AbstractWidget.WIDGETS_LOCATION} (1.20.1: {@code textures/gui/widgets.png}; 1.21.1 draws widgets from GUI sprites and has no such file). The location
-     * answered is a texture the layer composes once from the 1.21.1 sprites at the places the old file had them (hotbar at 0,0 and its selection at 0,22; the
-     * disabled, normal and highlighted button rows of 200x20 at y 46, 66 and 86), so a mod that blits its own button backgrounds from it still sees buttons.
+     * answered is a texture the layer composes once from the 1.21.1 sprites at the places the old file had them (hotbar, buttons, language and lock buttons:
+     * {@code LegacyWidgets.compose}), so a mod that blits its own button backgrounds from it still sees buttons.
      * Regions of the old file with no sprite counterpart stay transparent.
      */
     public static synchronized ResourceLocation widgetsLocation() {
@@ -59,11 +59,7 @@ public final class Round12ClientCompat {
                 try {
                     Minecraft mc = Minecraft.getInstance();
                     NativeImage image = new NativeImage(256, 256, true);
-                    paste(mc, image, "widget/button_disabled", 0, 46);
-                    paste(mc, image, "widget/button", 0, 66);
-                    paste(mc, image, "widget/button_highlighted", 0, 86);
-                    paste(mc, image, "hud/hotbar", 0, 0);
-                    paste(mc, image, "hud/hotbar_selection", 0, 22);
+                    org.kylebeep.legacyconnector.v1_7_10.client.LegacyWidgets.compose(image);
                     mc.getTextureManager().register(WIDGETS, new DynamicTexture(image));
                 } catch (Exception | LinkageError e) {
                     LOGGER.warn("could not compose the legacy widgets texture: {}", e.toString());

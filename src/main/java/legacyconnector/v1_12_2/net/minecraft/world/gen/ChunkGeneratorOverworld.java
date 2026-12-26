@@ -31,7 +31,7 @@ import legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event;
  * 1.12.2's overworld terrain generator, as vanilla computed it: 5x33x5 density noise from the biome heights (customized settings
  * honoured) interpolated to 4x8x4 cells, biome surfaces, caves and ravines; population with lakes, dungeons, biome decoration,
  * creatures, ice and snow. Mod dimensions that build "an overworld" instantiate or subclass it and get its mineshafts, strongholds, temples, monuments
- * and mansions; in the overworld the modern game generates the structures are the modern game's. Villages it does not lay out (a mod's generator may).
+ * and mansions; in the overworld the modern game generates the structures are the modern game's. Villages are laid out and built as 1.12.2 did.
  */
 public class ChunkGeneratorOverworld implements IChunkGenerator {
     protected static final IBlockState STONE = state("stone");

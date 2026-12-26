@@ -42,4 +42,10 @@ public final class ImpactCompat {
         if (event.isCanceled()) return null;
         return result != null ? result : LegacyImpactResult.DEFAULT;
     }
+
+    /** Posts the impact event ({@code ForgeEventFactory.onProjectileImpactResult}): a cancelled one answers SKIP_ENTITY, as Forge's did. */
+    public static LegacyImpactResult impactResult(Projectile projectile, HitResult hit) {
+        LegacyImpactResult result = impactResultNullable(projectile, hit);
+        return result != null ? result : LegacyImpactResult.SKIP_ENTITY;
+    }
 }

@@ -79,6 +79,11 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
                     }
                 } else super.tick();
             }
+
+            @Override
+            protected float rotlerp(float from, float to, float most) {
+                return super.rotlerp(from, to, upTo189() ? org.kylebeep.legacyconnector.core.LegacyMobRules.walkingTurn(most) : most);
+            }
         };
         lookControl = new net.minecraft.world.entity.ai.control.LookControl(this) {
             @Override
@@ -579,11 +584,27 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
 
     private boolean inJump;
 
+    /** What the places on its way cost the mob: the shore nothing, and the water nothing to a mob of 1.8.x. */
+    @Override
+    public float getPathfindingMalus(net.minecraft.world.level.pathfinder.PathType type) {
+        float cost = super.getPathfindingMalus(type);
+        if (living() == null) return cost;
+        boolean freeWater = type == net.minecraft.world.level.pathfinder.PathType.WATER && upTo189();
+        return org.kylebeep.legacyconnector.core.LegacyMobRules.pathCost(type, cost, freeWater, false);
+    }
+
+    /** Airborne speed: the legacy entity's {@code jumpMovementFactor}, 0.02 unless the mod sets it (leapers, hoverers, ridden mounts). */
+    @Override
+    protected float getFlyingSpeed() {
+        EntityLivingBase l = living();
+        return l != null ? l.mcc$airSpeed() : super.getFlyingSpeed();
+    }
+
     /** Mobs sank in water four times as fast ({@link org.kylebeep.legacyconnector.core.LegacySwim#sunk}); in lava both games sink alike. */
     @Override
     public net.minecraft.world.phys.Vec3 getFluidFallingAdjustedMovement(double gravity, boolean falling, net.minecraft.world.phys.Vec3 motion) {
         if (living() == null || !isInWater()) return super.getFluidFallingAdjustedMovement(gravity, falling, motion);
-        return new net.minecraft.world.phys.Vec3(motion.x, org.kylebeep.legacyconnector.core.LegacySwim.sunk(motion.y, gravity), motion.z);
+        return new net.minecraft.world.phys.Vec3(motion.x, org.kylebeep.legacyconnector.core.LegacySwim.sunk(this, motion.y, gravity), motion.z);
     }
 
     /** 1.12.2's {@code handleJumpWater} and {@code handleJumpLava}: how the mob rises in a liquid. */
@@ -800,6 +821,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return super.getMaxHeadXRot();
     }
 
+    /** 1.12 {@code getHorizontalFaceSpeed}: how fast the mob turns its head sideways when it looks around idly. */
+    @Override
+    public int getHeadRotSpeed() {
+        if (legacy instanceof EntityLiving l && Hosts1122.answers(legacy.getClass(), "getHorizontalFaceSpeed")) return l.getHorizontalFaceSpeed();
+        return super.getHeadRotSpeed();
+    }
+
     private boolean inTeam;
 
     /** 1.12 {@code getTeam}: a tamed animal is of its owner's team. */
@@ -839,7 +867,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
 
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction callback) {
-        if (legacy != null && HookState1122.customRider(legacy)) legacy.updatePassenger(EntityBridge1122.wrap(passenger));
+        // always by the old rule: three quarters up the mount, where the modern seat is on its top
+        if (living() != null) legacy.updatePassenger(EntityBridge1122.wrap(passenger));
         else super.positionRider(passenger, callback);
     }
 
@@ -951,13 +980,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             var wrapped = EntityBridge1122.wrap(other);
             if (wrapped != null) legacy.applyEntityCollision(wrapped);
         } else {
-            super.push(other);
+            mcc$superPush(other);
         }
     }
 
     @Override
     public void mcc$superPush(net.minecraft.world.entity.Entity other) {
-        super.push(other);
+        org.kylebeep.legacyconnector.core.LegacyMobRules.push(this, other, legacy == null ? 0.0F : legacy.entityCollisionReduction, () -> super.push(other));
     }
 
     @Override
@@ -980,12 +1009,15 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         if (l != null && Hosts1122.overrides(legacy.getClass(), "applyArmorCalculations", DAMAGE_PARAMS)) {
             return l.mcc$applyArmorCalculations(legacySource(source), amount);
         }
-        return super.getDamageAfterArmorAbsorb(source, amount);
+        return mcc$superArmorAbsorb(source, amount);
     }
 
+    /** The game's own armour: 1.8 had 1.7.10's, 1.9 brought the modern one. */
     @Override
     public float mcc$superArmorAbsorb(DamageSource source, float amount) {
-        return super.getDamageAfterArmorAbsorb(source, amount);
+        if (living() == null || !upTo189()) return super.getDamageAfterArmorAbsorb(source, amount);
+        return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR) ? amount
+                : org.kylebeep.legacyconnector.core.LegacyMobRules.afterArmour(amount, getArmorValue());
     }
 
     /** 1.12.2 {@code getCollisionBorderSize}: how far beyond its box the crosshair still finds the entity (a fireball: one block). */
@@ -1092,6 +1124,12 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public void mcc$superHeal(float amount) {
         super.heal(amount);
+    }
+
+    /** {@code setAir(300)}: out of the water a mob had all its breath again at once. */
+    @Override
+    protected int increaseAirSupply(int air) {
+        return living() == null ? super.increaseAirSupply(air) : getMaxAirSupply();
     }
 
     @Override
@@ -1243,7 +1281,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     protected float tickHeadTurn(float yaw, float movement) {
         EntityLivingBase l = living();
-        if (l != null && (Hosts1122.overrides(l.getClass(), "updateDistance", float.class, float.class) || Hosts1122.overrides(l.getClass(), "createBodyHelper")))
+        if (l != null && (Hosts1122.overrides(l.getClass(), "updateDistance", float.class, float.class) || Hosts1122.overrides(l.getClass(), "createBodyHelper")
+                || l.mcc$answers("createBodyHelper")))
             return l.mcc$turnBody(yaw, movement);
         return super.tickHeadTurn(yaw, movement);
     }
@@ -1516,6 +1555,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public boolean isPickable() {
         return legacy == null ? super.isPickable() : legacy.canBeCollidedWith();
+    }
+
+    /** A mob is solid to others when its class gives a box for that ({@code getCollisionBoundingBox}: a shulker, a mod's living platform). */
+    @Override
+    public boolean canBeCollidedWith() {
+        if (legacy == null || !Hosts1122.answers(legacy.getClass(), "getCollisionBoundingBox")) return super.canBeCollidedWith();
+        return legacy.getCollisionBoundingBox() != null;
     }
 
     @Override
@@ -1814,6 +1860,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return again != null ? again : super.repositionEntityAfterLoad();
     }
 
+    /** Forge's {@code shouldRiderSit}: a vehicle one stands on says false, and the renderers ask the vehicle. */
+    @Override
+    public boolean shouldRiderSit() {
+        Boolean sits = HostForwards1122.riderSits(legacy);
+        return sits != null ? sits : super.shouldRiderSit();
+    }
+
     @Override
     public boolean canRiderInteract() {
         Boolean interact = HostForwards1122.riderInteract(legacy);
@@ -2039,8 +2092,10 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return water || isInFluidType();
     }
 
+    /** The flow of lava carried nobody in the old games. */
     @Override
     public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type) {
+        if (living() != null && type == net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value()) return false;
         return (!waterAnswered || type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) && super.isPushedByFluid(type);
     }
 
@@ -2082,6 +2137,19 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public void knockback(double strength, double x, double z) {
         if (hitBy != null && HostForwards1122.knockBack(legacy, hitBy.getEntity(), (float) strength, x, z)) return;
-        super.knockback(strength, x, z);
+        if (living() == null) super.knockback(strength, x, z);
+        else if (hitBy != null || !upTo189()) mcc$knockBack(strength, x, z);
+        else org.kylebeep.legacyconnector.core.LegacyKnockback.shove(this, strength, x, z);
+    }
+
+    /** The game's own {@code knockBack}: what a blow, a mod's call or a mod class's {@code super.knockBack} does. 1.8 knew one strength. */
+    public void mcc$knockBack(double strength, double x, double z) {
+        boolean old = upTo189();
+        org.kylebeep.legacyconnector.core.LegacyKnockback.knock(this, old ? 0.4F : strength, x, z, old);
+    }
+
+    /** Whether the mob's mod is written for 1.8.x, whose rules for mobs are 1.7.10's in places. */
+    private boolean upTo189() {
+        return legacy != null && org.kylebeep.legacyconnector.util.LegacyCallers.sourceVersion(legacy.getClass()).startsWith("1.8");
     }
 }

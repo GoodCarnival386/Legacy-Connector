@@ -73,18 +73,32 @@ class CoremodConstructorTailsTest {
         ClassNode mixin = new ClassNode();
         mixin.name = "mcc_coremod/jx/EntityPlayerSPAdditions";
         CoremodConstructorTails.apply(mixin, OWNER, tails.get(0), 0, code -> { });
-        MethodNode body = mixin.methods.stream().filter(m -> m.name.equals("mcc$ctorTail$0")).findFirst().orElseThrow();
+        MethodNode body = mixin.methods.stream().filter(m -> m.name.equals("mcc$ctorTail$net_minecraft_client_entity_EntityPlayerSP$0")).findFirst().orElseThrow();
         assertEquals(DESC, body.desc);
-        MethodNode handler = mixin.methods.stream().filter(m -> m.name.equals("mcc$ctorTail$0$inject")).findFirst().orElseThrow();
+        MethodNode handler = mixin.methods.stream().filter(m -> m.name.equals("mcc$ctorTail$net_minecraft_client_entity_EntityPlayerSP$0$inject")).findFirst().orElseThrow();
         assertEquals("Lorg/spongepowered/asm/mixin/injection/Inject;", handler.visibleAnnotations.get(0).desc);
         assertTrue(handler.visibleAnnotations.get(0).values.toString().contains("<init>"));
         boolean takes = false, calls = false;
         for (var i : handler.instructions) {
             if (i instanceof MethodInsnNode m && m.name.equals(CoremodConstructorTails.TAKE) && m.owner.equals(OWNER)
                     && m.desc.equals("(Ljava/lang/String;)[Ljava/lang/Object;") && m.getPrevious() instanceof org.objectweb.asm.tree.LdcInsnNode ldc && DESC.equals(ldc.cst)) takes = true;
-            if (i instanceof MethodInsnNode m && m.name.equals("mcc$ctorTail$0") && m.owner.equals(mixin.name)) calls = true;
+            if (i instanceof MethodInsnNode m && m.name.equals("mcc$ctorTail$net_minecraft_client_entity_EntityPlayerSP$0") && m.owner.equals(mixin.name)) calls = true;
         }
         assertTrue(takes && calls, "the handler takes the legacy arguments from the shim object and runs the tail");
+    }
+
+    /** Nether API changes the constructors of Biome and BiomeHell: with one name for both, BiomeHell's code hid Biome's and Biome's maps stayed null. */
+    @Test
+    void aClassAndItsSubclassKeepTheirOwnCode() {
+        var tail = CoremodConstructorTails.find(player(false, false), player(true, false), new ArrayList<>()).get(0);
+        Set<String> names = new TreeSet<>();
+        for (String target : new String[] {"net/minecraft/world/biome/Biome", "net/minecraft/world/biome/BiomeHell"}) {
+            ClassNode mixin = new ClassNode();
+            mixin.name = "mcc_coremod/jx/" + target.substring(target.lastIndexOf('/') + 1);
+            CoremodConstructorTails.apply(mixin, target, tail, 0, code -> { });
+            for (MethodNode m : mixin.methods) assertTrue(names.add(m.name + m.desc), m.name);
+        }
+        assertEquals(4, names.size());
     }
 
     @Test
@@ -275,7 +289,7 @@ class CoremodConstructorTailsTest {
         ClassNode mixin = new ClassNode();
         mixin.name = "mcc_coremod/jx/DamageSourceAdditions";
         CoremodConstructorTails.apply(mixin, name, tails.get(1), 0, code -> { });
-        MethodNode handler = mixin.methods.stream().filter(m -> m.name.equals("mcc$ctorTail$0$inject")).findFirst().orElseThrow();
+        MethodNode handler = mixin.methods.stream().filter(m -> m.name.equals("mcc$ctorTail$" + name.replace('/', '_') + "$0$inject")).findFirst().orElseThrow();
         assertEquals("(Ljava/lang/String;JLnet/minecraft/util/DamageSource;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V", handler.desc);
         assertTrue(handler.visibleAnnotations.get(0).values.toString().contains(linked));
         List<Integer> loads = new ArrayList<>();
@@ -285,7 +299,7 @@ class CoremodConstructorTailsTest {
             if (i instanceof MethodInsnNode m) calls.add(m.name + m.desc);
         }
         assertEquals(List.of(0, 1, 2, 4), loads, "a long takes two slots");
-        assertEquals(List.of("mcc$ctorTail$0" + two), calls, "nothing is asked of the shim object");
+        assertEquals(List.of("mcc$ctorTail$" + name.replace('/', '_') + "$0" + two), calls, "nothing is asked of the shim object");
     }
 
     @Test

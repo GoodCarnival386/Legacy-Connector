@@ -376,7 +376,10 @@ public final class LegacyConnector {
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_7_10.client.Client1710.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_12_2.client.Client1122.register(modBus);
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.vb1_7_3.client.ClientB173.register(modBus);
-        if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.client.FaintCutout.register(modBus);
+        if (FMLEnvironment.dist.isClient()) {
+            org.kylebeep.legacyconnector.client.FaintCutout.register(modBus);
+            org.kylebeep.legacyconnector.client.FaintParticles.register(modBus);
+        }
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.client.LegacyConnectorClient.register(container);
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.pack.ModernizedTextures.register();
         // the old GUI icon sheet (textures/gui/icons.png, split into sprites in 1.20.2) that legacy mods still bind
@@ -534,6 +537,11 @@ public final class LegacyConnector {
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
                 boolean curios = net.neoforged.fml.ModList.get().isLoaded("curios");
+                var original = org.kylebeep.legacyconnector.core.original.OriginalIds.current();
+                if (original != null && original.lostVariants()) {
+                    p.sendSystemMessage(net.minecraft.network.chat.Component.translatableWithFallback("legacyconnector.original.lost_variants",
+                            org.kylebeep.legacyconnector.core.original.OriginalIds.LOST_VARIANTS).withStyle(net.minecraft.ChatFormatting.GOLD));
+                }
                 org.kylebeep.legacyconnector.core.original.OriginalSlots.onLogin(p,
                         (slot, stack) -> curios && org.kylebeep.legacyconnector.compat.curios.CuriosBaubles.wear(p, slot, stack));
             }

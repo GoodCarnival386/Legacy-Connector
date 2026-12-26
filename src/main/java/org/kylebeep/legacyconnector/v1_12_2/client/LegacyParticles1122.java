@@ -83,6 +83,8 @@ public final class LegacyParticles1122 {
             double[][] v = QUAD;
             for (Particle p : list) {
                 try {
+                    // 1.12's renderParticles drew layers 0 to 2 at GL_GREATER 0.003921569F, renderLitParticles layer 3 at 0.1F
+                    RenderContext.setAlphaFunc(516, p.getFXLayer() == 3 ? 0.1F : org.kylebeep.legacyconnector.client.FaintParticles.LIMIT);
                     if (custom(p.getClass())) {
                         if (cullMods && p.mcc$outside(frustum, true)) continue;
                         ParticleManager.CustomRenderer r = ParticleManager.mcc$customRenderer;

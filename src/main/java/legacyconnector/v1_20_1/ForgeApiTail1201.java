@@ -334,16 +334,20 @@ public final class ForgeApiTail1201 {
         return () -> net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
     }
 
-    // ---- block break experience: no longer part of the event (it is a drop now); the value is kept per event so a handler reads back what it set
+    // ---- block break experience: no longer part of the event (it is a drop now). Forge's event started with what the block gives this player and
+    // what a handler left was dropped; the value is kept per event and a set one replaces the drop's
 
     private static final java.util.Map<Object, Integer> EXP = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     public static int breakGetExpToDrop(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) {
-        return EXP.getOrDefault(e, 0);
+        if (e.isCanceled()) return 0;
+        return EXP.computeIfAbsent(e, key -> e.getLevel() instanceof net.minecraft.world.level.Level level
+                ? org.kylebeep.legacyconnector.core.BreakExperience.of(e.getPlayer(), level, e.getPos(), e.getState()) : 0);
     }
 
     public static void breakSetExpToDrop(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e, int exp) {
         EXP.put(e, exp);
+        if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) org.kylebeep.legacyconnector.core.BreakExperience.changed(level, e.getPos(), exp, e.getPlayer());
     }
 
     /**

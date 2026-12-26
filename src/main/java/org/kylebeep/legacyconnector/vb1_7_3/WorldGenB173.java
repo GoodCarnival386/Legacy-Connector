@@ -87,6 +87,7 @@ public final class WorldGenB173 {
 
     /** Only registrations too late for their own placed feature use the existing catch-all. */
     private static void decorate(WorldGenLevel level,int chunkX,int chunkZ,long seed){
+        if(org.kylebeep.legacyconnector.core.worldgen.RegionChunks.populatedBefore(level))return; // the old game did this
         for(var entry:entries())if(!LegacyGenerators.covered(level,entry.mod))generate(level,chunkX,chunkZ,entry);
     }
 

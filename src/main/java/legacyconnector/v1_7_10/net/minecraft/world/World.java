@@ -115,7 +115,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     private final org.kylebeep.legacyconnector.core.worldgen.RegionRef mcc$level;
 
     protected World(LevelAccessor level) {
-        this.mcc$level = level == null ? null : new org.kylebeep.legacyconnector.core.worldgen.RegionRef(level);
+        this.mcc$level = level == null ? null : new org.kylebeep.legacyconnector.core.worldgen.RegionRef(level, this);
         this.isRemote = level != null && level.isClientSide();
         org.kylebeep.legacyconnector.core.StoppedServerViews.track(this, level);
     }
@@ -244,7 +244,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         LevelAccessor own = mcc$level.get();
         LevelAccessor region = REGIONS.get() == 0 ? null : REGION.get();
         if (region != null && region != own && own instanceof Level full && mcc$fullLevel(region) == full) return region;
-        if (own instanceof net.minecraft.server.level.WorldGenRegion gen && mcc$regionOver(gen)) return gen.getLevel();
+        if (own instanceof net.minecraft.server.level.WorldGenRegion gen && mcc$regionOver(gen)) {
+            mcc$level.outlived();
+            return gen.getLevel();
+        }
         return own;
     }
 
@@ -1305,6 +1308,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /** @param meta the metadata of a metadata write (state null); -2 for a torch written with a direction or as standing, which keeps it */
     private void deferOutsideRegion(BlockPos p, BlockState state, int meta) {
         if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion r) || inDeepPass() && p.getY() >= deepCross()) return;
+        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.oldLand(r, p.getY())) return; // refused inside the region too
         // The shifted pass keeps ore writes only ({@link #mcc$splitDrops}), but past the region the block it would replace is unknown, so that
         // filter cannot run: a structure generator's second (shifted) run queued its air, stairs, chest and tile entity again after the normal
         // run's, and the repeat replaced the filled chests by empty ones (Advanced Lightsabers' Sith tomb). Only plain full blocks that are
@@ -1932,7 +1936,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (outsideRegion(pos(x, y, z)) || mcc$pastTheEdge(lvl(), x, y, z)) return false;
         mcc$replacesWaiting(lvl(), pos(x, y, z));
         TileEntityBridge.beforeBlockChange(this, pos(x, y, z));
-        return lvl().destroyBlock(pos(x, y, z), drop);
+        return org.kylebeep.legacyconnector.core.BreakExperience.destroyWithout(lvl(), pos(x, y, z), drop);
     }
 
     @Override
@@ -2350,7 +2354,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (drawOnly) mcc$tell(l -> l.markBlockForRenderUpdate(x, y, z));
         else mcc$tell(l -> l.markBlockForUpdate(x, y, z));
         BlockState s = level.getBlockState(p);
-        level.sendBlockUpdated(p, s, s, 3);
+        org.kylebeep.legacyconnector.core.BlockChangeTells.told(() -> level.sendBlockUpdated(p, s, s, 3));
         // an unchanged state brings no light check to the client, where 1.7.10 re-checked the light of every updated block
         if (!level.isClientSide() && s.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter adapter
                 && adapter.dynamicLight()) org.kylebeep.legacyconnector.core.network.LightRecheck.check(level, p);
@@ -3411,13 +3415,20 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return level != null && level.isDay();
     }
 
-    /** Registers a listener for world changes: it hears what legacy code does through this world, and the entities that come and go. */
+    /** Registers a listener for world changes: it hears of every changed block, what legacy code does through this world, and the entities that come and go. */
     public void addWorldAccess(IWorldAccess access) {
         if (access == null) return;
         mcc$anyListener = true;
         if (isRemote) org.kylebeep.legacyconnector.v1_12_2.client.LightSets1122.listening = true;
+        org.kylebeep.legacyconnector.core.BlockChangeTells.listen(MCC_BLOCK_CHANGES);
         worldAccesses.add(access);
     }
+
+    /** 1.7.10's {@code markAndNotifyBlock} and {@code setBlockMetadataWithNotify}: a change with flag 2 marks the block for every listener. */
+    private static final org.kylebeep.legacyconnector.core.BlockChangeTells.Teller MCC_BLOCK_CHANGES = (level, pos, before, after, flags) -> {
+        World world = mcc$wrap(level);
+        if (world != null) world.mcc$tell(l -> l.markBlockForUpdate(pos.getX(), pos.getY(), pos.getZ()));
+    };
 
     /** Whether any world was ever given a listener (the entity events are not looked at before that). */
     public static volatile boolean mcc$anyListener;

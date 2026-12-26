@@ -112,10 +112,15 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     protected static final legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorPerlin GRASS_COLOR_NOISE =
             new legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorPerlin(new java.util.Random(2345L), 1);
 
+    /** The block of {@code Blocks} by its 1.12 name: mods compare a biome's blocks with the constants ({@code Vanilla1122.blockByName} makes a new object). */
+    static legacyconnector.v1_12_2.net.minecraft.block.Block mcc$block(String name) {
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS.find(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", name));
+    }
+
     /** A vanilla block's default state by its 1.12 name (air when it cannot be made yet). */
     private static IBlockState mcc$state(String name) {
         try {
-            var block = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.blockByName(name);
+            var block = mcc$block(name);
             if (block != null) return block.getDefaultState();
         } catch (RuntimeException | LinkageError e) {
             // below

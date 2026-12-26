@@ -216,6 +216,7 @@ public final class WorldGenBridge1122 {
         } catch (RuntimeException | LinkageError e) {
             org.kylebeep.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "1.12.2 chunk load events", null, "chunk " + chunkX + "," + chunkZ, e);
         }
+        if (!modDimension && org.kylebeep.legacyconnector.core.worldgen.RegionChunks.populatedBefore(level)) return; // the old game did all this
         legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$beginPopulating(chunkX, chunkZ);
         try {
             // 1.12 populated the chunk (with its terrain events) before GameRegistry ran the mods' generators
@@ -230,7 +231,12 @@ public final class WorldGenBridge1122 {
             if (modDimension && CoremodSitesGame1122b.generatorsStoodIn(chunkX, chunkZ, world, GeneratorProviders1122.forWorld(world, DUMMY), provider)) return;
             for (IWorldGenerator g : gens) {
                 fmlRandom.setSeed(chunkSeed);
-                runOne(world, chunkX, chunkZ, g, fmlRandom, provider);
+                var buildings = modDimension ? org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.begin(level, g) : null; // for /locate
+                try {
+                    runOne(world, chunkX, chunkZ, g, fmlRandom, provider);
+                } finally {
+                    org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.end(buildings);
+                }
             }
         } finally {
             legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$endPopulating();

@@ -113,7 +113,7 @@ public final class HandlerOverrides164 {
     public static void track(Object serverPlayer, NetHandlerPlayServer handler) {
         if (!(serverPlayer instanceof ServerPlayer sp)) return;
         if (handler != null && handler.getClass() != NetHandlerPlayServer.class
-                && !OVERRIDDEN.get(handler.getClass()).isEmpty()) {
+                && (!OVERRIDDEN.get(handler.getClass()).isEmpty() || org.kylebeep.legacyconnector.v1_7_10.bridge.HandlerOverrides1710.overridesAny(handler.getClass()))) {
             TRACKED.put(sp, handler);
             any = true;
         } else if (any) {
@@ -129,7 +129,9 @@ public final class HandlerOverrides164 {
     /** The host's movement handler: true when a legacy override took the packet (the host's handling ran inside its super call, or not at all). */
     public static boolean move(ServerPlayer player, ServerGamePacketListenerImpl listener, ServerboundMovePlayerPacket packet) {
         NetHandlerPlayServer handler = handlerFor(player);
-        if (handler == null || !overrides(handler.getClass(), Method.FLYING)) return false;
+        if (handler == null) return false;
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.HandlerOverrides1710.take(player, handler, packet, () -> listener.handleMovePlayer(packet))) return true;
+        if (!overrides(handler.getClass(), Method.FLYING)) return false;
         double x = packet.getX(player.getX()), y = packet.getY(player.getY()), z = packet.getZ(player.getZ());
         float yaw = packet.getYRot(player.getYRot()), pitch = packet.getXRot(player.getXRot());
         boolean ground = packet.isOnGround();
@@ -145,7 +147,9 @@ public final class HandlerOverrides164 {
     /** The host's use-item handler (1.6.4 place packet, direction 255). */
     public static boolean use(ServerPlayer player, ServerGamePacketListenerImpl listener, ServerboundUseItemPacket packet) {
         NetHandlerPlayServer handler = handlerFor(player);
-        if (handler == null || !overrides(handler.getClass(), Method.PLACE)) return false;
+        if (handler == null) return false;
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.HandlerOverrides1710.take(player, handler, packet, () -> listener.handleUseItem(packet))) return true;
+        if (!overrides(handler.getClass(), Method.PLACE)) return false;
         Packet15Place legacy = new Packet15Place(-1, -1, -1, 255, handler.playerEntity == null ? null : handler.playerEntity.getCurrentEquippedItem(), 0, 0, 0);
         dispatch(legacy, () -> listener.handleUseItem(packet), () -> handler.handlePlace(legacy));
         return true;
@@ -154,7 +158,9 @@ public final class HandlerOverrides164 {
     /** The host's use-item-on-block handler (1.6.4 place packet with the block's side and the hit offsets). */
     public static boolean useOn(ServerPlayer player, ServerGamePacketListenerImpl listener, ServerboundUseItemOnPacket packet) {
         NetHandlerPlayServer handler = handlerFor(player);
-        if (handler == null || !overrides(handler.getClass(), Method.PLACE)) return false;
+        if (handler == null) return false;
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.HandlerOverrides1710.take(player, handler, packet, () -> listener.handleUseItemOn(packet))) return true;
+        if (!overrides(handler.getClass(), Method.PLACE)) return false;
         var hit = packet.getHitResult();
         var pos = hit.getBlockPos();
         var at = hit.getLocation();
@@ -172,6 +178,7 @@ public final class HandlerOverrides164 {
     public static boolean packet(ServerPlayer player, Object modern, Runnable host) {
         NetHandlerPlayServer handler = handlerFor(player);
         if (handler == null) return false;
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.HandlerOverrides1710.take(player, handler, modern, host)) return true;
         Method method = methodOf(modern);
         if (method == null || !overrides(handler.getClass(), method)) return false;
         Object legacy = legacyOf(player, modern);
@@ -225,24 +232,8 @@ public final class HandlerOverrides164 {
         if (modern instanceof net.minecraft.network.protocol.game.ServerboundInteractPacket p) {
             var target = p.getTarget(player.serverLevel());
             if (target == null) return null;
-            int[] click = {-1};
-            p.dispatch(new net.minecraft.network.protocol.game.ServerboundInteractPacket.Handler() {
-                @Override
-                public void onInteraction(net.minecraft.world.InteractionHand hand) {
-                    if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) click[0] = 0;
-                }
-
-                @Override
-                public void onInteraction(net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.Vec3 at) {
-                    // the client sends this one before the plain interaction; 1.6.4 had only the plain one
-                }
-
-                @Override
-                public void onAttack() {
-                    click[0] = 1;
-                }
-            });
-            return click[0] < 0 ? null : new Packet7UseEntity(player.getId(), target.getId(), click[0]);
+            int click = click(p);
+            return click < 0 ? null : new Packet7UseEntity(player.getId(), target.getId(), click);
         }
         if (modern instanceof net.minecraft.network.protocol.game.ServerboundClientCommandPacket p) {
             return p.getAction() == net.minecraft.network.protocol.game.ServerboundClientCommandPacket.Action.PERFORM_RESPAWN ? new Packet205ClientCommand(1) : null;
@@ -267,8 +258,30 @@ public final class HandlerOverrides164 {
         return null;
     }
 
+    /** What a click on an entity was: 0 a use with the main hand, 1 an attack, -1 what the old games had no packet for. */
+    public static int click(net.minecraft.network.protocol.game.ServerboundInteractPacket p) {
+        int[] click = {-1};
+        p.dispatch(new net.minecraft.network.protocol.game.ServerboundInteractPacket.Handler() {
+            @Override
+            public void onInteraction(net.minecraft.world.InteractionHand hand) {
+                if (hand == net.minecraft.world.InteractionHand.MAIN_HAND) click[0] = 0;
+            }
+
+            @Override
+            public void onInteraction(net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.Vec3 at) {
+                // the client sends this one before the plain interaction; the old games had only the plain one
+            }
+
+            @Override
+            public void onAttack() {
+                click[0] = 1;
+            }
+        });
+        return click[0];
+    }
+
     /** 1.6.4's digging status of a modern player action, -1 for none (swapping with the off hand). */
-    static int digStatus(net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action action) {
+    public static int digStatus(net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action action) {
         return switch (action) {
             case START_DESTROY_BLOCK -> 0;
             case ABORT_DESTROY_BLOCK -> 1;
@@ -281,7 +294,7 @@ public final class HandlerOverrides164 {
     }
 
     /** 1.6.4's entity action state of a modern player command, -1 for none (stopping a riding jump, starting to glide). */
-    static int actionState(net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action action) {
+    public static int actionState(net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action action) {
         return switch (action) {
             case PRESS_SHIFT_KEY -> 1;
             case RELEASE_SHIFT_KEY -> 2;
@@ -311,15 +324,25 @@ public final class HandlerOverrides164 {
         }
     }
 
-    /** The shim's packet methods ({@code handleFlying}, {@code handlePlace}, ...: an override's super call): the host's handling of the packet being dispatched. */
-    public static void superCall(Object packet) {
+    /**
+     * The shim's packet methods ({@code handleFlying}, {@code handlePlace}, ...: an override's super call): the host's handling of the packet being
+     * dispatched. False when it is a packet of the mod's own, which the host never received.
+     */
+    public static boolean superCall(Object packet) {
         Pending p = PENDING.get();
-        if (p == null || p.packet != packet || p.ran) return; // called with a packet of the mod's own: the host never received it
+        if (p == null || p.packet != packet) return false;
+        if (p.ran) return true;
         p.ran = true;
+        asHost(p.host);
+        return true;
+    }
+
+    /** Runs the host's handling of a packet without asking the player's legacy handler again. */
+    public static void asHost(Runnable host) {
         Boolean before = REENTRY.get();
         REENTRY.set(Boolean.TRUE);
         try {
-            p.host.run();
+            host.run();
         } finally {
             REENTRY.set(before);
         }
@@ -335,8 +358,8 @@ public final class HandlerOverrides164 {
         return overrides(type, Method.FLYING);
     }
 
-    /** Package-private for tests: the override runs with the host's handling pending for its super call. */
-    static void dispatch(Object legacy, Runnable host, Runnable override) {
+    /** The override runs with the host's handling pending for its super call. */
+    public static void dispatch(Object legacy, Runnable host, Runnable override) {
         Pending before = PENDING.get();
         Pending now = new Pending(legacy, host);
         PENDING.set(now);

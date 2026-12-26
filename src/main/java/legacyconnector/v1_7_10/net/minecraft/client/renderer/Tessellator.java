@@ -53,6 +53,14 @@ public class Tessellator {
      */
     public int color = 0xFFFFFFFF;
     public int brightness;
+    /**
+     * The rest of 1.7.10's draw state, kept as it kept it: {@code startDrawing} clears it, each setter marks what it sets, a finished draw has no vertices. Mods read
+     * it by reflection, an access transformer or in a subclass (Schematica Plus copies a draw with it, Factorization draws the quads as lines by
+     * changing the mode before the draw ends).
+     */
+    public int vertexCount, drawMode, normal;
+    public boolean hasColor, hasTexture, hasBrightness, hasNormals, isColorDisabled;
+    public double textureU, textureV;
     private final LegacyVertices vertices = new LegacyVertices();
 
     /**
@@ -159,6 +167,8 @@ public class Tessellator {
         if (!isDrawing) throw new IllegalStateException("Not tesselating!");
         mcc$applyRaw();
         isDrawing = false;
+        vertexCount = 0;
+        vertices.mode(drawMode);
         if (DisplayLists.recording()) {
             // compiling a display list: the draw is kept and replayed by glCallList (also run now when compiling and executing)
             var draw = vertices.take();
@@ -180,6 +190,8 @@ public class Tessellator {
         if (!isDrawing) throw new IllegalStateException("Not tesselating!");
         mcc$applyRaw();
         isDrawing = false;
+        vertexCount = 0;
+        vertices.mode(drawMode);
         return vertices.take();
     }
 
@@ -194,6 +206,8 @@ public class Tessellator {
             Tessellator self = this;
             self.mcc$applyRaw();
             isDrawing = false;
+            vertexCount = 0;
+            self.vertices.mode(drawMode);
             var draw = self.vertices.take();
             int n = draw.vertices().size();
             if (draw.mode() != LegacyVertices.GL_QUADS || n % 4 != 0) plain = false;
@@ -240,8 +254,10 @@ public class Tessellator {
             target.mcc$reset();
             return;
         }
-        if (!isDrawing) return;
+        // (a mod may have ended the draw itself: isDrawing = false, then reset())
+        if (!isDrawing && vertexCount == 0) return;
         isDrawing = false;
+        vertexCount = 0;
         rawView = null;
         vertices.cancel();
     }
@@ -268,18 +284,27 @@ public class Tessellator {
         }
         if (isDrawing) throw new IllegalStateException("Already tesselating!");
         isDrawing = true;
+        vertexCount = 0;
+        drawMode = mode;
+        hasNormals = hasColor = hasTexture = hasBrightness = isColorDisabled = false;
         vertices.begin(mode);
     }
 
     public void setTextureUV(double u, double v) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.setTextureUV", this, u, v);
-        v().uv(u, v);
+        Tessellator t = mcc$target();
+        t.hasTexture = true;
+        t.textureU = u;
+        t.textureV = v;
+        t.vertices.uv(u, v);
     }
 
     public void setBrightness(int brightness) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.setBrightness", this, brightness);
-        mcc$target().brightness = brightness;
-        v().light(brightness);
+        Tessellator t = mcc$target();
+        t.hasBrightness = true;
+        t.brightness = brightness;
+        t.vertices.light(brightness);
     }
 
     public void setColorOpaque_F(float r, float g, float b) {
@@ -290,7 +315,7 @@ public class Tessellator {
     public void setColorRGBA_F(float r, float g, float b, float a) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.setColorRGBA_F", this, r, g, b, a);
         v().color(r, g, b, a);
-        note(to255(r), to255(g), to255(b), to255(a));
+        own(to255(r), to255(g), to255(b), to255(a));
     }
 
     public void setColorOpaque(int r, int g, int b) {
@@ -306,7 +331,15 @@ public class Tessellator {
         b = Math.max(0, Math.min(255, b));
         a = Math.max(0, Math.min(255, a));
         v().color(r, g, b, a);
-        note(r, g, b, a);
+        own(r, g, b, a);
+    }
+
+    /** A colour the mod set, which counts for nothing once it disabled the colour of the draw. */
+    private void own(int r, int g, int b, int a) {
+        Tessellator t = mcc$target();
+        if (t.isColorDisabled) return;
+        t.hasColor = true;
+        t.note(r, g, b, a);
     }
 
     private static int to255(float f) {
@@ -353,12 +386,17 @@ public class Tessellator {
 
     public void disableColor() {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.disableColor", this);
-        v().disableColor();
+        Tessellator t = mcc$target();
+        t.isColorDisabled = true;
+        t.vertices.disableColor();
     }
 
     public void setNormal(float x, float y, float z) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.setNormal", this, x, y, z);
-        v().normal(x, y, z);
+        Tessellator t = mcc$target();
+        t.hasNormals = true;
+        t.normal = (byte) (int) (x * 127.0F) & 255 | ((byte) (int) (y * 127.0F) & 255) << 8 | ((byte) (int) (z * 127.0F) & 255) << 16;
+        t.vertices.normal(x, y, z);
     }
 
     public void setTranslation(double x, double y, double z) {
@@ -379,7 +417,9 @@ public class Tessellator {
 
     public void addVertex(double x, double y, double z) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.addVertex", this, x, y, z);
-        v().vertex(x, y, z);
+        Tessellator t = mcc$target();
+        if (t.vertices.isDrawing()) t.vertexCount++;
+        t.vertices.vertex(x, y, z);
     }
 
     /** Forge: set while the chunk renderer draws world geometry (mods check it to tell world from item rendering). */
@@ -450,7 +490,13 @@ public class Tessellator {
 
     /** Replaces the vertices of the current draw with a saved state (one of {@link #getVertexState}, or built from raw data). */
     public void setVertexState(legacyconnector.v1_7_10.net.minecraft.client.shader.TesselatorVertexState state) {
-        java.util.List<double[]> list = v().mcc$vertices();
+        Tessellator t = mcc$target();
+        t.vertexCount = state.getVertexCount();
+        t.hasTexture = state.getHasTexture();
+        t.hasBrightness = state.getHasBrightness();
+        t.hasColor = state.getHasColor();
+        t.hasNormals = state.getHasNormals();
+        java.util.List<double[]> list = t.vertices.mcc$vertices();
         list.clear();
         if (state.mcc$vertices != null) {
             // copies: the state can be set again, and the draw's arrays are reused once it ends

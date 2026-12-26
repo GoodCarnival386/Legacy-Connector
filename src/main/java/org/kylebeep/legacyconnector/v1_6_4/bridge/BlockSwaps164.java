@@ -60,9 +60,11 @@ public final class BlockSwaps164 {
         synchronized (BlockSwaps164.class) {
             pending = new ArrayList<>(PENDING.entrySet());
         }
-        int n = 0;
-        for (var e : pending) if (adopt(e.getKey(), e.getValue())) n++;
-        return n;
+        int[] n = {0};
+        org.kylebeep.legacyconnector.core.LoadSteps.each(pending, "the replacement of a block,", Map.Entry::getKey, e -> {
+            if (adopt(e.getKey(), e.getValue())) n[0]++;
+        });
+        return n[0];
     }
 
     private static boolean adopt(Block replacement, Block original) {

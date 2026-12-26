@@ -166,6 +166,16 @@ public final class LegacySounds1122 {
         return out;
     }
 
+    /** The source name of one sound of {@link #playing()}, null when it does not play. */
+    public static String source(Object sound) {
+        SoundInstance value;
+        synchronized (PLAYING) {
+            var ref = PLAYING.get(sound);
+            value = ref == null ? null : ref.get();
+        }
+        return value != null && Minecraft.getInstance().getSoundManager().isActive(value) ? sourceName(value) : null;
+    }
+
     /** Every legacy sound the engine was given and that is still held, with its modern instance. */
     private static Map<ISound, SoundInstance> given() {
         Map<ISound, SoundInstance> out = new java.util.LinkedHashMap<>();

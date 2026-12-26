@@ -5,12 +5,10 @@ mods are installed. Code: `core/original`.
 
 ## What a player can rely on
 
-For worlds of **1.7.10** and **1.12.2** Forge, checked against worlds saved by the original server. Worlds of 1.8.9 to 1.11.2 and 1.7.2 go the same
-way and have not been tried.
+For worlds of **1.7.10** and **1.12.2** Forge, checked against worlds saved by the original server. Worlds of 1.7.2 and of 1.8.9, 1.9.4,
+1.10.2 and 1.11.2 go the same way; they were checked with small worlds only (a few mod blocks, chests and their items).
 
-**Do not convert 1.12.2 worlds yet** (nor worlds of 1.8.9 to 1.11.2): mods' blocks and items that have several variants, such as colors or ore types,
-come over as the first variant. The fix is being made.
-If you already converted such a world, keep the zip file with the original, so that you can convert it again. Worlds of 1.7.10 do not have this problem.
+**Converted a 1.8.9 to 1.12.2 world with an earlier nightly?** Those builds turned mods' blocks and items with variants (colors, ore types, facing) into the first variant. The game says so when you open such a world. Unpack the zip made before the conversion and open that copy with the current build; what you built or changed since is not in it.
 
 **Comes over**, for the mods installed here:
 
@@ -52,6 +50,8 @@ they are loaded, so a large world takes no longer to open than the backup does. 
 **A mod that is missing at the first opening:** the question names it. Its blocks and entities are set aside and come back when the mod is
 installed later (blocks only where nothing has been built since); its items stay where they are as placeholders ("Item of a missing mod") and turn
 into the mod's items then.
+
+**Not yet: worlds of 1.13 to 1.20.4 with mods.** In a chunk that holds a creature of a mod, upgrading loses data for good: up to 1.16.5 all creatures, item frames and dropped items of that chunk, from 1.17 on the extra data (names, enchantments) of items in frames, on armor stands and on the ground. Blocks and chests are not affected. A fix is being made; until then, please open only a copy of such a world.
 
 ## Which worlds
 
@@ -149,6 +149,15 @@ block entities' own NBT with what the original server saved. A server saves no p
 `original-terrain-forge1710` and `-forge1122` do the same with normal terrain: 784 columns around the spawn are compared (height, top block, biome,
 sky light, heightmap), the game's blocks that keep their state in metadata or a tile entity are checked (stairs, door, bed, rail, wire, sign, skull,
 flower pot, torch, banner, water, lava), and chunks are generated beyond the saved world's edge. No village or other structure is looked for.
+
+### Biome maps
+
+`original-biomes-forge1710`, `-forge1122`, `-forge189` and `-forge1102` compare the biome layers (`GenLayer`) with what the original server without mods puts into its region files
+(`tools/dev/verify/original_biomes.py`): 15 places a version, three seeds, two of them also with large biomes, each 400 by 400 columns. The numbers are
+printed to the job's log as well. `OriginalBiomesTest` holds every 25th block of these maps, so a change of a layer that moves a biome fails without a
+game. In the game the scenarios compare every third column: all are equal for 1.7.10, 1.8.9 and 1.12.2, and for 1.10.2 all but one mutated birch forest,
+which that version's server numbers 156 instead of 155. These layers draw the mods' old biome map and the mod dimensions built on them; the overworld's
+terrain is the modern game's.
 
 They need Java 8 and `MINECRAFT_EULA=true`; nothing they make is committed. `original-world-1710` (a world written by the scenario itself) has
 passed in a game, as have `original-server-forge1710` and `-forge1122`. The terrain scenarios are not counted here.

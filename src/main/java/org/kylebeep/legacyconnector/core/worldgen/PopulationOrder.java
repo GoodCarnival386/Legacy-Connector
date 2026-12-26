@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -86,8 +85,6 @@ public final class PopulationOrder {
     }
 
     private static final Map<Object, ReentrantLock> LOCKS = Collections.synchronizedMap(new WeakHashMap<>());
-    /** Chunks populated in this run: a chunk's status says so only some time after. */
-    private static final Set<ChunkAccess> POPULATED = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     /** Counters for diagnostics: chunks populated ahead of their step, and earlier chunks passed over because the land was not there yet. */
     public static final AtomicLong AHEAD_COUNT = new AtomicLong(), PASSED_OVER = new AtomicLong();
@@ -112,11 +109,11 @@ public final class PopulationOrder {
                     WorldGenRegion own = regionAround(region, earlier);
                     Heightmap.primeHeightmaps(earlier, ChunkStatus.FULL.heightmapsAfter()); // as the features step does for its own chunk
                     earlier.setData(AHEAD, Boolean.TRUE);
-                    POPULATED.add(earlier);
+                    ChunkMarks.setPopulated(earlier);
                     AHEAD_COUNT.incrementAndGet();
                     body.run(own, earlier);
                 }
-                POPULATED.add(chunk);
+                ChunkMarks.setPopulated(chunk);
                 body.run(region, chunk);
                 return true;
             } finally {
@@ -126,7 +123,7 @@ public final class PopulationOrder {
     }
 
     private static boolean done(ChunkAccess chunk) {
-        return POPULATED.contains(chunk) || chunk.hasData(AHEAD);
+        return ChunkMarks.populated(chunk) || chunk.hasData(AHEAD);
     }
 
     private static List<ChunkAccess> earlier(Game game, WorldGenRegion region, ChunkPos at) {

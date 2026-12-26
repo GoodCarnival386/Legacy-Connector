@@ -62,7 +62,7 @@ public final class OriginalPlayers {
             persistent.put(Player.PERSISTED_NBT_TAG, kept);
         }
         saved.remove("ForgeData");
-        for (OriginalLane lane : OriginalChunks.lanes.get()) {
+        for (OriginalLane lane : OriginalChunks.lanes()) {
             String key = lane.playerDataKey();
             if (key != null) persistent.put(key, saved.copy());
         }

@@ -266,7 +266,7 @@ public final class ItemBridge1122 {
         try {
             var all = new java.util.ArrayList<>(PENDING_BLOCK_ITEMS.values());
             PENDING_BLOCK_ITEMS.clear();
-            for (var l : all) for (Item i : l) registerNow(i);
+            for (var l : all) org.kylebeep.legacyconnector.core.LoadSteps.each(l, "the item", i -> i, ItemBridge1122::registerNow);
         } finally {
             flushingPending = false;
         }
@@ -399,33 +399,38 @@ public final class ItemBridge1122 {
 
 
     private static void completeSubtypes0() {
-        int added = 0;
-        for (Item item : new ArrayList<>(MOD_ITEMS)) {
-            if (!hasSubtypes(item) && !SUBTYPE_FAILURES.contains(item) && !DEFERRED_ENUMERATION.contains(item)) continue;
-            Map<Integer, net.minecraft.world.item.Item> variants = VARIANTS.get(item);
-            if (variants == null || item.getRegistryName() == null) continue;
-            ResourceLocation base = BlockBridge1122.modernId(item.getRegistryName());
-            var listed = metas(item);
-            for (int meta : listed) {
-                if (variants.containsKey(meta)) continue;
-                net.minecraft.world.item.Item modern;
-                ResourceLocation id;
-                if (item instanceof ItemBlock) {
-                    var first = variants.values().iterator().next();
-                    if (!(first instanceof Legacy1122BlockItem firstItem)) continue;
-                    ResourceLocation firstId = BuiltInRegistries.ITEM.getKey(first);
-                    modern = new Legacy1122BlockItem(item, meta, firstItem.getBlock(), properties(item));
-                    id = subtypeId(item, firstId, meta);
-                } else {
-                    modern = new Legacy1122Item(item, meta, properties(item));
-                    id = meta == 0 ? base : subtypeId(item, base, meta);
-                }
-                variants.put(meta, registerVariant(id, modern));
-                added++;
-            }
-        }
+        int before = subtypesAdded;
+        org.kylebeep.legacyconnector.core.LoadSteps.each(MOD_ITEMS, "the late subtypes of", item -> item, ItemBridge1122::completeSubtypes);
         DEFERRED_ENUMERATION.clear();
+        int added = subtypesAdded - before;
         if (added > 0) LOG.info("{} item subtype(s) that depend on mod registries registered after them", added);
+    }
+
+    private static int subtypesAdded;
+
+    private static void completeSubtypes(Item item) {
+        if (!hasSubtypes(item) && !SUBTYPE_FAILURES.contains(item) && !DEFERRED_ENUMERATION.contains(item)) return;
+        Map<Integer, net.minecraft.world.item.Item> variants = VARIANTS.get(item);
+        if (variants == null || item.getRegistryName() == null) return;
+        ResourceLocation base = BlockBridge1122.modernId(item.getRegistryName());
+        var listed = metas(item);
+        for (int meta : listed) {
+            if (variants.containsKey(meta)) continue;
+            net.minecraft.world.item.Item modern;
+            ResourceLocation id;
+            if (item instanceof ItemBlock) {
+                var first = variants.values().iterator().next();
+                if (!(first instanceof Legacy1122BlockItem firstItem)) continue;
+                ResourceLocation firstId = BuiltInRegistries.ITEM.getKey(first);
+                modern = new Legacy1122BlockItem(item, meta, firstItem.getBlock(), properties(item));
+                id = subtypeId(item, firstId, meta);
+            } else {
+                modern = new Legacy1122Item(item, meta, properties(item));
+                id = meta == 0 ? base : subtypeId(item, base, meta);
+            }
+            variants.put(meta, registerVariant(id, modern));
+            subtypesAdded++;
+        }
     }
 
     /** Call mod code defensively; retry on the post-init subtype pass when its dependencies may be ready. */

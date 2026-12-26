@@ -1,10 +1,10 @@
 package org.kylebeep.legacyconnector.v1_14_4.client;
 
+import org.kylebeep.legacyconnector.compat.jdk.GlCompat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import java.nio.ByteBuffer;
 import org.kylebeep.legacyconnector.v1_16_5.client.ClientArrays1165;
-import org.lwjgl.opengl.GL20;
 
 /**
  * Forge 28's {@code usage.preDraw(format, element, stride, buffer)} and {@code postDraw}: they pointed GL's vertex arrays at one element of a finished
@@ -41,8 +41,9 @@ public final class VertexArrays1144 {
                 ClientArrays1165.glClientActiveTexture(GL_TEXTURE0);
             }
             case GENERIC -> {
-                GL20.glEnableVertexAttribArray(e.index());
-                GL20.glVertexAttribPointer(e.index(), count, type, false, stride, buffer);
+                // recorded as a mod's own GL20 calls are: switched on in the bound array they stayed in one of the game's
+                GlCompat.glEnableVertexAttribArray(e.index());
+                GlCompat.glVertexAttribPointerBuffer(e.index(), count, type, false, stride, buffer);
             }
         }
     }
@@ -58,7 +59,7 @@ public final class VertexArrays1144 {
                 ClientArrays1165.glDisableClientState(ClientArrays1165.GL_TEXTURE_COORD_ARRAY);
                 ClientArrays1165.glClientActiveTexture(GL_TEXTURE0);
             }
-            case GENERIC -> GL20.glDisableVertexAttribArray(e.index());
+            case GENERIC -> GlCompat.glDisableVertexAttribArray(e.index());
         }
     }
 }

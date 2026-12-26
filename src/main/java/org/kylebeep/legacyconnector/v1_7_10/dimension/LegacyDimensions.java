@@ -367,7 +367,10 @@ public final class LegacyDimensions {
                 ambient = p.mcc$ambientLight();
                 respawn = p.canRespawnHere() ? 1.0F : 0.0F;
             } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
-                // keep the overworld-like defaults
+                // the overworld-like defaults stay, and the dimension (a save may hold its chunks); newProvider asks again when the world opens
+                Throwable cause = ex instanceof java.lang.reflect.InvocationTargetException && ex.getCause() != null ? ex.getCause() : ex;
+                LOG.warn("{}: its world provider {} of dimension {} cannot be made while the game loads ({}): the dimension gets the overworld's sky and light",
+                        org.kylebeep.legacyconnector.core.degraded.Ledgers.ownerOf(e.getValue(), cause), e.getValue().getName(), e.getKey(), cause.toString(), cause);
             }
             PROVIDER_PROPS.put(e.getKey(), new float[] {sky, ambient, respawn});
         }
@@ -378,33 +381,35 @@ public final class LegacyDimensions {
         RuntimeDimensions.contribute(out);
         ReplacedEnd.contribute(out);
         warmProviders();
-        for (var e : DimensionManager.mcc$modDimensions().entrySet()) {
-            int id = e.getKey();
-            float[] props = PROVIDER_PROPS.get(id);
-            boolean sky = props[0] > 0.5F;
-            float ambient = props[1];
-            JsonObject type = dimensionType(sky, ambient, props[2] > 0.5F);
-            byte[] typeBytes = type.toString().getBytes(StandardCharsets.UTF_8);
-            ResourceLocation key = id(id);
-            out.put("data/" + key.getNamespace() + "/dimension_type/" + key.getPath() + ".json", () -> typeBytes);
+        org.kylebeep.legacyconnector.core.LoadSteps.each(DimensionManager.mcc$modDimensions().entrySet(), "the dimension", Map.Entry::getValue, e -> contribute(e, out));
+    }
 
-            JsonObject biomeSource = new JsonObject();
-            biomeSource.addProperty("type", NAMESPACE + ":legacy");
-            biomeSource.addProperty("dimension", id);
-            JsonArray biomes = new JsonArray();
-            LegacyBiomeSource.allBiomeIds().forEach(biomes::add);
-            biomeSource.add("biomes", biomes);
-            JsonObject generator = new JsonObject();
-            generator.addProperty("type", NAMESPACE + ":legacy");
-            generator.addProperty("dimension", id);
-            generator.add("biome_source", biomeSource);
-            JsonObject stem = new JsonObject();
-            stem.addProperty("type", key.toString());
-            stem.add("generator", generator);
-            byte[] stemBytes = stem.toString().getBytes(StandardCharsets.UTF_8);
-            out.put("data/" + key.getNamespace() + "/dimension/" + key.getPath() + ".json", () -> stemBytes);
-            int legacy = DimensionIds.DIMENSIONS.legacyOf(id);
-            LOG.info("Mod dimension {} ({}) is available as {}", legacy, e.getValue().getName(), key);
-        }
+    private static void contribute(Map.Entry<Integer, Class<?>> e, Map<String, Supplier<byte[]>> out) {
+        int id = e.getKey();
+        float[] props = PROVIDER_PROPS.get(id);
+        boolean sky = props[0] > 0.5F;
+        float ambient = props[1];
+        JsonObject type = dimensionType(sky, ambient, props[2] > 0.5F);
+        byte[] typeBytes = type.toString().getBytes(StandardCharsets.UTF_8);
+        ResourceLocation key = id(id);
+        out.put("data/" + key.getNamespace() + "/dimension_type/" + key.getPath() + ".json", () -> typeBytes);
+
+        JsonObject biomeSource = new JsonObject();
+        biomeSource.addProperty("type", NAMESPACE + ":legacy");
+        biomeSource.addProperty("dimension", id);
+        JsonArray biomes = new JsonArray();
+        LegacyBiomeSource.allBiomeIds().forEach(biomes::add);
+        biomeSource.add("biomes", biomes);
+        JsonObject generator = new JsonObject();
+        generator.addProperty("type", NAMESPACE + ":legacy");
+        generator.addProperty("dimension", id);
+        generator.add("biome_source", biomeSource);
+        JsonObject stem = new JsonObject();
+        stem.addProperty("type", key.toString());
+        stem.add("generator", generator);
+        byte[] stemBytes = stem.toString().getBytes(StandardCharsets.UTF_8);
+        out.put("data/" + key.getNamespace() + "/dimension/" + key.getPath() + ".json", () -> stemBytes);
+        int legacy = DimensionIds.DIMENSIONS.legacyOf(id);
+        LOG.info("Mod dimension {} ({}) is available as {}", legacy, e.getValue().getName(), key);
     }
 }

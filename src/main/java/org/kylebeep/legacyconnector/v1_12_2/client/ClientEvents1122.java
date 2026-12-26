@@ -139,8 +139,6 @@ public final class ClientEvents1122 {
         bus.addListener(ClientEvents1122::onSoundSource);
         bus.addListener(ClientEvents1122::onStreamingSource);
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> tickMusic());
-        // packets an item's onBlockStartBreak sent outside a prediction still go out
-        bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> org.kylebeep.legacyconnector.v1_12_2.bridge.StartBreak1122.flush());
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> postPushOut());
         bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> ClientGui1122.tickManual());
         bus.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Opening e) -> ClientGui1122.leaveAssigned(e.getNewScreen()));

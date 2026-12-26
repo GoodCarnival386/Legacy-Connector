@@ -289,6 +289,19 @@ public final class ModernAccess1122 {
         setInt(nibble ? HOOK_NIBBLE : HOOK_LIFE, h, v);
     }
 
+    private static final Field HOOK_LUCK = find(net.minecraft.world.entity.projectile.FishingHook.class, "luck");
+    private static final Field HOOK_LURE = find(net.minecraft.world.entity.projectile.FishingHook.class, "lureSpeed");
+
+    /** FishingHook.luck. */
+    public static void setHookLuck(net.minecraft.world.entity.projectile.FishingHook h, int luck) {
+        setInt(HOOK_LUCK, h, luck);
+    }
+
+    /** FishingHook.lureSpeed, the ticks it takes off the wait for a fish. */
+    public static void setHookLure(net.minecraft.world.entity.projectile.FishingHook h, int ticks) {
+        setInt(HOOK_LURE, h, ticks);
+    }
+
     /** FishingHook.pullEntity: pulls the entity towards the hook's owner. */
     public static void pullEntity(net.minecraft.world.entity.projectile.FishingHook h, net.minecraft.world.entity.Entity target) {
         try {

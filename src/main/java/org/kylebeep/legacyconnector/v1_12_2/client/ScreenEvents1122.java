@@ -45,6 +45,7 @@ public final class ScreenEvents1122 {
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onTickAfterScreens);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onInitPre);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onInit);
+        NeoForge.EVENT_BUS.addListener(ScreenEvents1122::followButtons);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onEffectPanel);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onRenderPre);
         NeoForge.EVENT_BUS.addListener(ScreenEvents1122::onRenderPost);
@@ -380,7 +381,12 @@ public final class ScreenEvents1122 {
         if (adopted != null) addAdoptedButtons(e, screen, adopted);
         applyWorldTypeSelection(screen);
         // a listener of Pre or Post does not count as one of the base class
-        if (!wants(GuiScreenEvent.InitGuiEvent.Pre.class) && !wants(GuiScreenEvent.InitGuiEvent.Post.class)) return;
+        if (!wants(GuiScreenEvent.InitGuiEvent.Pre.class) && !wants(GuiScreenEvent.InitGuiEvent.Post.class)) {
+            // setWorldAndResolution emptied the list before initGui: what a tick handler added is placed anew for this size
+            GuiScreen view = adopted != null ? null : org.kylebeep.legacyconnector.core.client.LegacyScreenView.existing(screen, GuiScreen.class);
+            if (view != null) view.mcc$buttons().clear();
+            return;
+        }
         List<ButtonWidget> widgets = new ArrayList<>();
         Placed placed = placeButtons(screen);
         for (GuiButton b : placed.added()) {
@@ -398,6 +404,26 @@ public final class ScreenEvents1122 {
         if (!(screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen)) return;
         GuiScreen view = org.kylebeep.legacyconnector.core.client.LegacyScreenView.existing(screen, GuiScreen.class);
         if (view instanceof ModernScreens1122.CreateWorldView create) create.mcc$applySelection();
+    }
+
+    /** Before a frame of a game screen: the buttons a mod put in the list, or took out of it, since the init events (see {@code LegacyWidgets.follow}). */
+    private static void followButtons(ScreenEvent.Render.Pre e) {
+        Screen screen = e.getScreen();
+        if (legacyHost(screen)) return;
+        GuiScreen view = org.kylebeep.legacyconnector.core.client.LegacyScreenView.existing(screen, GuiScreen.class);
+        if (!(view instanceof Modern)) return;
+        synchronized (ADOPTED) {
+            if (ADOPTED.containsKey(screen)) return; // its buttons are pressed through it (addAdoptedButtons)
+        }
+        org.kylebeep.legacyconnector.client.LegacyWidgets.follow(screen, view, view.mcc$buttons(), o -> {
+            if (!(o instanceof GuiButton b)) return null;
+            if (mirroredScreen.get() == screen) {
+                for (Mirror m : shownMirrors) {
+                    if (m.button == b) return null;
+                }
+            }
+            return new ButtonWidget(view, b);
+        });
     }
 
     private record Placed(GuiScreen view, List<GuiButton> added) {}
@@ -674,6 +700,16 @@ public final class ScreenEvents1122 {
         @Override
         public boolean mcc$shown() {
             return visible && button != null && button.visible;
+        }
+
+        @Override
+        public Object mcc$button() {
+            return button;
+        }
+
+        @Override
+        public Object mcc$view() {
+            return view;
         }
 
         ButtonWidget(GuiScreen view, GuiButton button) {

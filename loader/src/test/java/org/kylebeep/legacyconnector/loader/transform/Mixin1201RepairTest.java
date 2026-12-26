@@ -1023,10 +1023,10 @@ class Mixin1201RepairTest implements Opcodes {
 
     @Test
     void zeroCaptureHandlerDoesNotFollowAChangedReturnType() {
-        // FrogAi.getTemptations() returned an Ingredient in 1.20.1 and returns a Predicate in 1.21.1: the handler would set a value of the wrong type
-        ClassNode n = mixin("m/FrogMixin", "net/minecraft/world/entity/animal/frog/FrogAi");
-        MethodNode h = handler(n, "onTempt", "(" + CIR + ")V");
-        injector(h, INJECT, "getTemptations()Lnet/minecraft/world/item/crafting/Ingredient;", "RETURN", null);
+        // EntityType.getDefaultLootTable() returned a ResourceLocation in 1.20.1 and returns a ResourceKey in 1.21.1 (no row): the handler would set a value of the wrong type
+        ClassNode n = mixin("m/LootMixin", "net/minecraft/world/entity/EntityType");
+        MethodNode h = handler(n, "onLootTable", "(" + CIR + ")V");
+        injector(h, INJECT, "getDefaultLootTable()Lnet/minecraft/resources/ResourceLocation;", "RETURN", null);
         Mixin1201.Stats st = run(n);
         assertEquals(1, st.repair.dropped);
         assertFalse(n.methods.contains(h));

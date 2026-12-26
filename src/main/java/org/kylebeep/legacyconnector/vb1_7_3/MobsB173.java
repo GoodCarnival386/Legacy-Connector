@@ -93,20 +93,20 @@ public final class MobsB173 {
         return null;
     }
     public static void registerAll(){
-        for(var registration:ContentB173.entities()){
+        org.kylebeep.legacyconnector.core.LoadSteps.each(ContentB173.entities(),"the mob",registration->registration.type(),registration->{
             Class<?> legacy=registration.type();
-            if(!LivingEntity.class.isAssignableFrom(legacy)||BY_CLASS.containsKey(legacy))continue;
-            if(registration.mod()==null||LegacyLifecycle.isFailed(registration.mod().modernId))continue;
-            if(!cowFamily(legacy))continue; // every other family is admitted (or reported) by AnimalsB173
+            if(!LivingEntity.class.isAssignableFrom(legacy)||BY_CLASS.containsKey(legacy))return;
+            if(registration.mod()==null||LegacyLifecycle.isFailed(registration.mod().modernId))return;
+            if(!cowFamily(legacy))return; // every other family is admitted (or reported) by AnimalsB173
             String reason=unsupportedBehaviour(legacy);
             // not a refusal: AnimalsB173 hosts a cow-family class with behaviour the native cow cannot take (nativeCow is false then),
             // and reports its own refusals; a WARN here read as "not hosted" for a mob that is hosted (a farm cow that overrides setPosition)
-            if(reason!=null){LOG.debug("Beta cow-family mob {} goes to the animal host: {}",legacy.getName(),reason);continue;}
-            try{Declared.publicConstructor(legacy, World.class);}catch(NoSuchMethodException e){reject(legacy,"missing public World constructor");continue;}
+            if(reason!=null){LOG.debug("Beta cow-family mob {} goes to the animal host: {}",legacy.getName(),reason);return;}
+            try{Declared.publicConstructor(legacy, World.class);}catch(NoSuchMethodException e){reject(legacy,"missing public World constructor");return;}
             String path=registration.name().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]+","_");
             if(path.isEmpty())path="entity_"+registration.id();
             ResourceLocation id=ResourceLocation.fromNamespaceAndPath(registration.mod().modernId,path);
-            if(BuiltInRegistries.ENTITY_TYPE.containsKey(id)){reject(legacy,"duplicate entity registry key "+id);continue;}
+            if(BuiltInRegistries.ENTITY_TYPE.containsKey(id)){reject(legacy,"duplicate entity registry key "+id);return;}
             EntityType<LegacyB173Cow> type=EntityType.Builder.<LegacyB173Cow>of((t,l)->{
                 try{return new LegacyB173Cow(t,l,null);}catch(RuntimeException|LinkageError e){LOG.error("Cannot construct Beta mob {}",legacy.getName(),e);return null;}
             },SpawnRulesB173.categoryFor(legacy,MobCategory.CREATURE)).sized(.9F,1.4F).clientTrackingRange(10).build(id.toString());
@@ -114,7 +114,7 @@ public final class MobsB173 {
             Info info=new Info(registration,type,override(legacy,"interact",legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity.class),override(legacy,"getRandomSound"));
             BY_CLASS.put(legacy,info);BY_TYPE.put(type,info);
             LOG.info("Hosted Beta mob {} as {} (native cow AI/model fallback; original interaction/save and legacy spawn callbacks)",legacy.getName(),id);
-        }
+        });
     }
     private static void reject(Class<?> type,String reason){if(REPORTED.add(type.getName()+":"+reason))LOG.warn("Beta mob {} not hosted: {}",type.getName(),reason);}
     public static List<Info> all(){return List.copyOf(BY_CLASS.values());}

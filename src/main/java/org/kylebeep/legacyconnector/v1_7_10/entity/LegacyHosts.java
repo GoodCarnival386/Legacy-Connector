@@ -159,11 +159,11 @@ public final class LegacyHosts {
                 .setShouldReceiveVelocityUpdates(velocityUpdates);
         EntityType<?> type = builder.build(id.toString());
         Info info = new Info(cls, id, type, kind, "entity." + legacyName + ".name", name);
-        // the modern type's description id (entity.mymod.foobar: vanilla code, other mods' lists) shows the mod's own name for it. Built from the id: the
-        // type caches its description id on first use and is not registered yet
+        // the modern type's description id (entity.mymod.foobar: vanilla code, other mods' lists) shows the mod's own name for it, unless it is one name for
+        // many. Built from the id: the type caches its description id on first use and is not registered yet
         String key = net.minecraft.Util.makeDescriptionId("entity", id), plain = "entity." + name + ".name";
-        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(key, () -> java.util.List.of(info.translationKey(), plain));
-        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.fallbackText(key, org.kylebeep.legacyconnector.core.NameMappings.readableName(name));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.entityType(key, modId, kind.living(), () -> java.util.List.of(info.translationKey(), plain),
+                org.kylebeep.legacyconnector.core.NameMappings.readableName(name));
         // Indexed before the registry callbacks so the type's factory can already resolve its class.
         BY_CLASS.put(cls, info);
         BY_TYPE.put(type, info);
@@ -196,13 +196,13 @@ public final class LegacyHosts {
             pending = new java.util.LinkedHashMap<>(MAPPED);
             MAPPED.clear();
         }
-        for (var e : pending.entrySet()) {
-            Class<?> cls = e.getKey();
-            if (info(cls) != null || java.lang.reflect.Modifier.isAbstract(cls.getModifiers())) continue;
-            if (register(cls, e.getValue()[0], e.getValue()[1], 80, 3, true) != null) {
+        org.kylebeep.legacyconnector.core.LoadSteps.each(pending.keySet(), "the entity", cls -> cls, cls -> {
+            if (info(cls) != null || java.lang.reflect.Modifier.isAbstract(cls.getModifiers())) return;
+            String[] names = pending.get(cls);
+            if (register(cls, names[0], names[1], 80, 3, true) != null) {
                 legacyconnector.v1_7_10.net.minecraft.entity.EntityList.mcc$registered(cls);
             }
-        }
+        });
     }
 
     /** Classes registered by {@code registerGlobalEntityID} only, with the default tracker values a later {@code registerModEntity} replaces. */

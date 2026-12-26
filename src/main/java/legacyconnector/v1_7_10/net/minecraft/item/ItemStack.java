@@ -787,7 +787,7 @@ public final class ItemStack {
     }
 
     public ItemStack setStackDisplayName(String name) {
-        mcc$stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        mcc$stack.set(DataComponents.CUSTOM_NAME, org.kylebeep.legacyconnector.core.LegacyText.text(name));
         return this;
     }
 

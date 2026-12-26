@@ -13,8 +13,8 @@ public class GenLayerBiomeEdge extends GenLayerNeighbors {
         return biomesEqualOrMesaPlateau(n, c) && biomesEqualOrMesaPlateau(e, c) && biomesEqualOrMesaPlateau(w, c) && biomesEqualOrMesaPlateau(s, c);
     }
 
-    /** A mountain edge appears only where the climates do not go together, not at every border. */
-    private static boolean canBiomesBeNeighbors(int a, int b) {
+    /** Whether the two may touch: the same kind, or temperatures not two steps apart. The extreme hills are temperate, so their edge biome hardly ever comes. */
+    private static boolean canBeNeighbors(int a, int b) {
         if (biomesEqualOrMesaPlateau(a, b)) return true;
         Biome ba = Biome.getBiome(a);
         Biome bb = Biome.getBiome(b);
@@ -24,16 +24,15 @@ public class GenLayerBiomeEdge extends GenLayerNeighbors {
         return ta == tb || ta == Biome.TempCategory.MEDIUM || tb == Biome.TempCategory.MEDIUM;
     }
 
-    private static boolean any(int biome, int n, int e, int w, int s) {
-        return n == biome || e == biome || w == biome || s == biome;
+    private static boolean any(int wanted, int n, int e, int w, int s) {
+        return n == wanted || e == wanted || w == wanted || s == wanted;
     }
 
     @Override
     int transform(int c, int n, int e, int w, int s, int nw, int ne, int sw, int se) {
         int hills = id(Biomes.EXTREME_HILLS);
         if (biomesEqualOrMesaPlateau(c, hills)) {
-            return canBiomesBeNeighbors(n, hills) && canBiomesBeNeighbors(e, hills) && canBiomesBeNeighbors(w, hills) && canBiomesBeNeighbors(s, hills) ? c
-                    : id(Biomes.EXTREME_HILLS_EDGE);
+            return canBeNeighbors(n, hills) && canBeNeighbors(e, hills) && canBeNeighbors(w, hills) && canBeNeighbors(s, hills) ? c : id(Biomes.EXTREME_HILLS_EDGE);
         }
         if (c == id(Biomes.MESA_ROCK) || c == id(Biomes.MESA_CLEAR_ROCK)) return allSame(c, n, e, w, s) ? c : id(Biomes.MESA);
         if (c == id(Biomes.REDWOOD_TAIGA)) return allSame(c, n, e, w, s) ? c : id(Biomes.TAIGA);
@@ -41,7 +40,7 @@ public class GenLayerBiomeEdge extends GenLayerNeighbors {
         if (c == id(Biomes.DESERT)) return any(ice, n, e, w, s) ? id(Biomes.EXTREME_HILLS_WITH_TREES) : c;
         if (c == id(Biomes.SWAMPLAND)) {
             if (any(id(Biomes.DESERT), n, e, w, s) || any(id(Biomes.COLD_TAIGA), n, e, w, s) || any(ice, n, e, w, s)) return id(Biomes.PLAINS);
-            if (any(id(Biomes.JUNGLE), n, e, w, s)) return id(Biomes.JUNGLE_EDGE);
+            return any(id(Biomes.JUNGLE), n, e, w, s) ? id(Biomes.JUNGLE_EDGE) : c;
         }
         return c;
     }

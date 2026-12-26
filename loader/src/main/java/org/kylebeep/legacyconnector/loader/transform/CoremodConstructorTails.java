@@ -301,12 +301,14 @@ final class CoremodConstructorTails {
     }
 
     /**
-     * Adds the tail's code as {@code mcc$ctorTail$<n>(constructor parameters)} and a TAIL injection that calls it: into the shim's constructor with those
+     * Adds the tail's code as {@code mcc$ctorTail$<class>$<n>(constructor parameters)} and a TAIL injection that calls it: into the shim's constructor with those
      * parameters, or into every constructor of the target with the legacy arguments taken from the shim class. {@code target}: the Minecraft class (legacy name), {@code fields}: rewrites reads and
      * writes of fields the transformer added.
      */
     static void apply(ClassNode mixin, String target, Tail tail, int n, java.util.function.Consumer<InsnList> fields) {
-        String body = TAIL_PREFIX + n;
+        // the class in the name: with the same one in a class and its subclass (Nether API changes Biome and BiomeHell), the superclass's constructor
+        // ran the subclass's code and never its own
+        String body = TAIL_PREFIX + target.replace('/', '_') + "$" + n;
         MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, body, tail.desc(), null, null);
         InsnList code = new InsnList();
         for (AbstractInsnNode i : tail.code()) code.add(i.clone(java.util.Map.of()));

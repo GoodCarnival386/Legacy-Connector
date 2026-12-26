@@ -1297,8 +1297,12 @@ public abstract class EntityPlayer extends EntityLivingBase {
     @Deprecated
     public legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFishHook fishEntity;
 
-    /** The player's fishing bobber (the modern one), or null. */
+    /** The hook a mod's own class made for this player; the game's is {@code Player.fishing}. */
+    private legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFishHook mcc$fishEntity;
+
+    /** The player's fishing bobber (a mod's own or the modern one), or null. */
     public static legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFishHook mcc$get$fishEntity(EntityPlayer p) {
+        if (p.mcc$fishEntity != null) return p.mcc$fishEntity;
         Player m = p.mcc$player();
         return m == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(m.fishing)
                 instanceof legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFishHook h ? h : null;
@@ -1306,7 +1310,9 @@ public abstract class EntityPlayer extends EntityLivingBase {
 
     public static void mcc$set$fishEntity(EntityPlayer p, legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFishHook v) {
         Player m = p.mcc$player();
-        if (m != null) m.fishing = v != null && v.mcc$entity instanceof net.minecraft.world.entity.projectile.FishingHook h ? h : null;
+        var game = v != null && v.mcc$entity instanceof net.minecraft.world.entity.projectile.FishingHook h ? h : null;
+        p.mcc$fishEntity = game == null ? v : null;
+        if (m != null) m.fishing = game;
     }
 
     /** Which chat messages a player sees (the client's chat option). */

@@ -23,8 +23,29 @@ class OwnModelRead18Test {
     @Test
     void theHandTransformHasTodaysScale() {
         byte[] raw = MODEL.getBytes(StandardCharsets.UTF_8);
-        assertEquals(1.7F, firstPersonScale(raw), 1e-4F);
         assertEquals(0.68F, firstPersonScale(Assets1122.display18(raw, parent -> null)), 1e-4F);
+    }
+
+    /** A model given as text of the mod's own: 1.8 knew these keys, the games from 1.9 on did not (a 1.9.4 item with 1.8's 1.7 left in, issue 704). */
+    @Test
+    void textOfItsOwnIsReadAsItsVersionReadIt() {
+        assertEquals(1.0F, firstPersonScale(MODEL.getBytes(StandardCharsets.UTF_8)), 1e-4F, "no 1.8 mod asks");
+        for (String version : new String[] {"1.8", "1.8.9"}) assertEquals(0.68F, ownText(version), 1e-4F, version);
+        for (String version : new String[] {"", "1.9.4", "1.10.2", "1.11.2", "1.12.2"}) assertEquals(1.0F, ownText(version), 1e-4F, version);
+    }
+
+    @Test
+    void aConvertedFileIsNotConvertedAgain() {
+        byte[] converted = Assets1122.display18(MODEL.getBytes(StandardCharsets.UTF_8), parent -> null);
+        var json = com.google.gson.JsonParser.parseString(new String(converted, StandardCharsets.UTF_8)).getAsJsonObject();
+        Assets1122.ownText(json, () -> "1.8.9");
+        assertEquals(0.68F, firstPersonScale(json.toString().getBytes(StandardCharsets.UTF_8)), 1e-4F);
+    }
+
+    private static float ownText(String version) {
+        var json = com.google.gson.JsonParser.parseString(MODEL).getAsJsonObject();
+        Assets1122.ownText(json, () -> version);
+        return firstPersonScale(json.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     @Test

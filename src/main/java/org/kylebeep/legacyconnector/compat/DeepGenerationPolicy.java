@@ -5,7 +5,7 @@ public final class DeepGenerationPolicy {
     private DeepGenerationPolicy() {}
 
     public static boolean permitsShiftedPass(Object generator) {
-        return !org.kylebeep.legacyconnector.core.worldgen.OneTimeFlags.has(generator.getClass())
+        return !org.kylebeep.legacyconnector.core.worldgen.OneTimeFlags.has(org.kylebeep.legacyconnector.core.worldgen.OwnedGenerator.classOf(generator))
                 && org.kylebeep.legacyconnector.compat.mods.thaumcraft.DeepAuraFinalizer.permitsShiftedPass(generator)
                 && org.kylebeep.legacyconnector.compat.mods.dimdoors.DeepGatewayGeneration.permitsShiftedPass(generator)
                 && org.kylebeep.legacyconnector.compat.mods.reccomplex.DeepPopulationSanity.permitsShiftedPass(generator);

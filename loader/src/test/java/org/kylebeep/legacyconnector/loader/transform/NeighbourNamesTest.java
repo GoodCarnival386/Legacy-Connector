@@ -141,6 +141,63 @@ class NeighbourNamesTest {
         assertEquals(List.of("lq.j_", "mod/Mine.t", "px.j_", "lq.func_1_gone", "net/minecraft/src/Gone.a"), refs);
     }
 
+    /** A made-up 1.6.2 over 1.6.4's real names: {@code qq} is World (1.6.4 {@code abw}). */
+    @Test
+    void aJarOfAnotherReleaseOf16IsTakenOnlyWhenItLosesNothing(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws IOException {
+        NeighbourNames n = NeighbourNames.parse("test", "1.6.4", new BufferedReader(new StringReader(String.join("\n",
+                "C\tqq\tabw", "F\tqq\tx\td", "M\tqq\ty\t()Lzz;\tu"))));
+        assertTrue(score(n, dir.resolve("old.jar"), "qq", "x", 20).better(), "names only the neighbour has");
+        assertFalse(score(n, dir.resolve("new.jar"), "abw", "d", 20).better(), "a 1.6.4 jar: nothing gained");
+    }
+
+    /** The score of a generated jar that reads {@code owner.name} {@code times} times under distinct descriptors. */
+    private static NeighbourNames.Score score(NeighbourNames n, java.nio.file.Path jar, String owner, String name, int times) throws IOException {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "mod/Mine", null, "java/lang/Object", null);
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "read", "()V", null, null);
+        m.visitCode();
+        for (int i = 0; i < times; i++) {
+            m.visitInsn(Opcodes.ACONST_NULL);
+            m.visitFieldInsn(Opcodes.GETFIELD, owner, name, "Lmod/T" + i + ";");
+            m.visitInsn(Opcodes.POP);
+        }
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        cw.visitEnd();
+        try (var out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(jar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("mod/Mine.class"));
+            out.write(cw.toByteArray());
+        }
+        Map<String, String[]> supers = new HashMap<>();
+        try (var zip = new java.util.zip.ZipFile(jar.toFile())) {
+            return n.score(NeighbourNames.references(zip, supers), supers);
+        }
+    }
+
+    /** The jar's {@code zi} extends what the game's dropped item does ({@code ze}): a replacement of it, whose own field is the game's. */
+    @Test
+    void aReplacedGameClassDeclaresGameMembers() throws IOException {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "zi", null, "ze", null);
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "read", "(Lzi;)V", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, "zi", "d", "F");
+        m.visitInsn(Opcodes.POP);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        cw.visitEnd();
+        Map<String, byte[]> jar = new HashMap<>(Map.of("zi", cw.toByteArray()));
+        table().rename(jar, "1.4.7");
+        ClassNode node = new ClassNode();
+        new ClassReader(jar.get("zi")).accept(node, 0);
+        List<String> refs = new ArrayList<>();
+        for (var i : node.methods.get(0).instructions) if (i instanceof FieldInsnNode f) refs.add(f.name);
+        assertEquals(List.of("c"), refs);
+    }
+
     /** A mod class in the default package that has the letters of a game class is the mod's. */
     @Test
     void theJarsOwnClassKeepsItsName() throws IOException {

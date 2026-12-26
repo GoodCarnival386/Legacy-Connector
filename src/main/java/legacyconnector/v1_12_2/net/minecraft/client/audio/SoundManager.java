@@ -57,13 +57,14 @@ public class SoundManager {
     /** The paulscode sound system as mods reach it by reflection (named sources). */
     public final SoundSystemStarterThread sndSystem = new SoundSystemStarterThread();
 
-    /** Phantom: the legacy sounds playing now, by sound (a snapshot of what the game's engine still plays). */
+    /** Phantom: the legacy sounds playing now, by sound (live: mods keep the map). */
     @Deprecated
     public java.util.Map<ISound, String> invPlayingSounds;
 
     public static java.util.Map<ISound, String> mcc$get$invPlayingSounds(SoundManager m) {
         if (!net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return new java.util.HashMap<>();
-        return org.kylebeep.legacyconnector.v1_12_2.client.LegacySounds1122.playing();
+        return new org.kylebeep.legacyconnector.core.client.LiveMap<>(org.kylebeep.legacyconnector.v1_12_2.client.LegacySounds1122::playing,
+                org.kylebeep.legacyconnector.v1_12_2.client.LegacySounds1122::source);
     }
 
     /** This and the setters below do nothing: the modern sound engine has these lists itself, and a mod cannot put others in their place. */

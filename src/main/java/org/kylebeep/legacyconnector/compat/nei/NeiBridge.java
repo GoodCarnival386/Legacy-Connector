@@ -267,10 +267,15 @@ public final class NeiBridge {
 
     /**
      * One recipe: its slots, plus the handler instance that loaded it and its index there, so the JEI category can run the
-     * handler's own drawing ({@code drawBackground(index)}, {@code drawForeground(index)}) for it as NEI did.
+     * handler's own drawing ({@code drawBackground(index)}, {@code drawForeground(index)}) for it as NEI did. {@code variants}: the recipes
+     * of a page that stands for several ({@link RecipeGroups}), null for a recipe of its own.
      */
     public record Recipe(List<Slot> inputs, List<Slot> outputs, List<Slot> others, TemplateRecipeHandler handler,
-                         int index, ResourceLocation id) {
+                         int index, ResourceLocation id, RecipeGroups.Variants variants) {
+        public Recipe(List<Slot> inputs, List<Slot> outputs, List<Slot> others, TemplateRecipeHandler handler, int index, ResourceLocation id) {
+            this(inputs, outputs, others, handler, index, id, null);
+        }
+
         private Recipe(List<Slot> inputs, List<Slot> outputs, List<Slot> others, TemplateRecipeHandler handler, int index) {
             this(inputs, outputs, others, handler, index, null);
         }
@@ -1587,10 +1592,10 @@ public final class NeiBridge {
     }
 
     /**
-     * Vertical step per page position of a handler that lays its recipes out for NEI's page (see {@link #pageShift}), 0 for most. Keyed by the
-     * handler object: lookups reuse it.
+     * Vertical step per page position of a handler that lays its recipes out for NEI's page (see {@link #pageShift}), 0 for most. By
+     * {@link #keyName}: a recipe keeps the instance of the handler that loaded it, not the one that was measured.
      */
-    private static final java.util.Map<TemplateRecipeHandler, Integer> PAGE_STEP = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, Integer> PAGE_STEP = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * NEI drew several recipes of a handler on one page, each at its page position, and some handlers pack them closer than NEI spaced them:
@@ -1623,7 +1628,7 @@ public final class NeiBridge {
         for (int k = 2; k < perPage; k++) {
             if (!tops.get(k).isEmpty() && median(tops.get(k)) - base != k * step) return;
         }
-        PAGE_STEP.put(handler, step);
+        PAGE_STEP.put(keyName(handler), step);
         LOG.info("NEI handler {} offsets its recipes by {} px per page position; each recipe is boxed back", handler.getClass().getName(), step);
     }
 
@@ -1760,7 +1765,7 @@ public final class NeiBridge {
 
     public static int pageShift(Recipe recipe) {
         TemplateRecipeHandler h = recipe.handler();
-        Integer step = h == null ? null : PAGE_STEP.get(h);
+        Integer step = h == null || PAGE_STEP.isEmpty() ? null : PAGE_STEP.get(keyName(h));
         if (step == null || recipe.index() < 0) return 0;
         try {
             return recipe.index() % h.recipiesPerPage() * step;

@@ -126,6 +126,7 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
         }
 
         private boolean build(int x, int y, int z) {
+            if (context.chunk.isUpgrading()) return false; // land of an older game keeps its surface; a builder writes past the game's guard for it
             Surface surface = surface();
             if (surface == null) return false;
             SurfaceBuilder1165 builder = surface.builder;

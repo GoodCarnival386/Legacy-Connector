@@ -784,6 +784,7 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
             // they came after everything built here since and cut into it
             org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.applyDuringGeneration(level, cx, cz);
             if (generator != null) {
+                var buildings = org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.begin(level, null); // for /locate
                 try {
                     long t0 = System.nanoTime();
                     org.kylebeep.legacyconnector.core.LegacyModLocks.population(generator, legacyLevel, cx, cz, () -> populate(generator, cx, cz));
@@ -792,6 +793,8 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
                     }
                 } catch (RuntimeException | LinkageError e) {
                     org.kylebeep.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "population of 1.12.2 dimension " + dimension, generator, "chunk " + chunk.getPos(), e);
+                } finally {
+                    org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.end(buildings);
                 }
             }
             // GameRegistry.generateWorld ran the mods' IWorldGenerators right after the provider's populate, in every dimension

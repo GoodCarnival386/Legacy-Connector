@@ -1,6 +1,6 @@
 # Class renames of libraries (not Fabric API) between their Fabric 1.20.1 and 1.21.1 builds; same format as mc-classes.tsv.
 # Cardinal Components 6 moved the package dev.onyxstudios.cca to org.ladysnake.cca. Only the public API that still exists has a row: PlayerCopyCallback,
-# PlayerComponent, the item components (item stacks have data components now) and the sided block helpers are gone and stay reported.
+# the item components (item stacks have data components now) and the sided block helpers are gone and stay reported.
 dev/onyxstudios/cca/api/v3/block/BlockComponentFactoryRegistry	org/ladysnake/cca/api/v3/block/BlockComponentFactoryRegistry	hand
 dev/onyxstudios/cca/api/v3/block/BlockComponentFactoryRegistry$Registration	org/ladysnake/cca/api/v3/block/BlockComponentFactoryRegistry$Registration	hand
 dev/onyxstudios/cca/api/v3/block/BlockComponentInitializer	org/ladysnake/cca/api/v3/block/BlockComponentInitializer	hand
@@ -57,3 +57,10 @@ dev/onyxstudios/cca/api/v3/util/NbtSerializable	org/ladysnake/cca/api/v3/util/Nb
 dev/onyxstudios/cca/api/v3/world/WorldComponentFactoryRegistry	org/ladysnake/cca/api/v3/world/WorldComponentFactoryRegistry	hand
 dev/onyxstudios/cca/api/v3/world/WorldComponentInitializer	org/ladysnake/cca/api/v3/world/WorldComponentInitializer	hand
 dev/onyxstudios/cca/api/v3/world/WorldSyncCallback	org/ladysnake/cca/api/v3/world/WorldSyncCallback	hand
+# Cardinal Components 2 (1.16.5): the old nerdhub package, the factory of entity components and the old place of the synced interface
+nerdhub/cardinal/components/api/component/Component	org/ladysnake/cca/api/v3/component/Component	hand
+nerdhub/cardinal/components/api/util/RespawnCopyStrategy	org/ladysnake/cca/api/v3/entity/RespawnCopyStrategy	hand
+dev/onyxstudios/cca/api/v3/entity/EntityComponentFactory	org/ladysnake/cca/api/v3/component/ComponentFactory	hand
+dev/onyxstudios/cca/api/v3/component/AutoSyncedComponent	org/ladysnake/cca/api/v3/component/sync/AutoSyncedComponent	hand
+# a player component with its own respawn copy is a respawnable component
+dev/onyxstudios/cca/api/v3/entity/PlayerComponent	org/ladysnake/cca/api/v3/entity/RespawnableComponent	hand

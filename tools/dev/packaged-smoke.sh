@@ -49,6 +49,10 @@ bash ./gradlew "${tasks[@]}" "-Pmod_version=$version" --console=plain > "$report
 jar=${SMOKE_JAR:-build/dist/legacyconnector-$version.jar}
 fixture=testmods/build/libs/LegacyTest-1.0-1.7.10.jar
 [[ -f $jar ]] || fail "$jar was not built"
+# the name tables of the releases next to 1.4.7, 1.5.2 and 1.6.4: a build that lost one reads those jars with the wrong letters
+for v in 1.4.5 1.5.1 1.6.1 1.6.2; do
+  unzip -l "$jar" "legacyconnector/mappings/$v/neighbour.tsv" > /dev/null || fail "$jar has no Minecraft $v name table"
+done
 [[ -f $fixture ]] || fail "$fixture was not built"
 terrablender=$(find build/optional-mods -name 'TerraBlender-*.jar' -print -quit)
 [[ -n $terrablender ]] || fail 'the build provided no TerraBlender jar'

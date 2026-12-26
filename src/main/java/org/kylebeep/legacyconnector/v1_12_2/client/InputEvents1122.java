@@ -50,7 +50,7 @@ final class InputEvents1122 {
         InputEvent1122.keyDispatching = true;
         InputEvent1122.eventKey = key;
         InputEvent1122.eventKeyState = e.getAction() != org.lwjgl.glfw.GLFW.GLFW_RELEASE;
-        InputEvent1122.eventCharacter = '\0';
+        InputEvent1122.eventCharacter = org.kylebeep.legacyconnector.core.input.KeyCharacters.of(e.getKey(), e.getScanCode(), e.getAction(), e.getModifiers());
         try {
             ScreenEvents1122.post(new InputEvent.KeyInputEvent());
         } finally {

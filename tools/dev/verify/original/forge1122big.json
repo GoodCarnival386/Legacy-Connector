@@ -4,6 +4,7 @@
  "level-type": "BIOMESOP",
  "seed": 8812,
  "census": 8,
+ "control": 90,
  "commands": [
   "setblock <x+1> 150 <z+1> minecraft:chest 0 replace {Items:[{Slot:0b,id:\"mekanism:ingot\",Count:17b,Damage:0s},{Slot:1b,id:\"minecraft:stone\",Count:7b,Damage:0s},{Slot:2b,id:\"ic2:ingot\",Count:3b,Damage:0s},{Slot:3b,id:\"biomesoplenty:gem\",Count:2b,Damage:0s}]}",
   "setblock <x+3> 150 <z+1> minecraft:chest 0 replace {Items:[{Slot:0b,id:\"buildcraftcore:gear_stone\",Count:5b,Damage:0s},{Slot:20b,id:\"minecraft:diamond\",Count:9b,Damage:0s}]}",
@@ -18,6 +19,11 @@
   "setblock <x+7> 151 <z+0> glass",
   "setblock <x+7> 151 <z+2> glass",
   "setblock <x+7> 152 <z+1> glass",
-  "summon mekanism:balloon <x+7> 150 <z+1>"
+  "summon mekanism:balloon <x+7> 150 <z+1>",
+  "setblock <x+11> 150 <z+1> minecraft:chest 0 replace {Items:[{Slot:0b,id:\"mekanism:ingot\",Count:2b,Damage:1s},{Slot:1b,id:\"ic2:ingot\",Count:3b,Damage:2s},{Slot:2b,id:\"biomesoplenty:gem\",Count:4b,Damage:3s},{Slot:3b,id:\"minecraft:wool\",Count:5b,Damage:14s},{Slot:4b,id:\"minecraft:dye\",Count:6b,Damage:4s}]}",
+  "setblock <x+12> 150 <z+2> stone",
+  "summon item_frame <x+12> 150 <z+1> {Facing:2b,TileX:<x+12>,TileY:150,TileZ:<z+1>,Item:{id:\"mekanism:ingot\",Count:1b,Damage:1s}}",
+  "setblock <x+13> 149 <z+1> stone",
+  "summon item <x+13> 150 <z+1> {Age:-32768,Item:{id:\"ic2:ingot\",Count:7b,Damage:2s}}"
  ]
 }

@@ -211,6 +211,7 @@ public class WorldCarver1165 extends WorldCarver<CarverConfiguration> {
     @Override
     public boolean carve(CarvingContext context, CarverConfiguration config, ChunkAccess chunk, Function<BlockPos, Holder<Biome>> biomes,
             RandomSource random, Aquifer aquifer, ChunkPos source, CarvingMask mask) {
+        if (chunk.isUpgrading()) return false; // land of an older game: only its new depths are made, and these carvers dig from 0 up
         BitSet bits = new BitSet(65536);
         ChunkPos target = chunk.getPos();
         boolean carved = carveStep(chunk, pos -> biomes.apply(pos).value(), Random1182.random(random), SEA_LEVEL, source.x, source.z, target.x, target.z,

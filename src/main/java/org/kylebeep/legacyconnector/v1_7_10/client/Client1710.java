@@ -87,6 +87,7 @@ public final class Client1710 {
                 if (there != null) org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity.mcc$followServer(mc.level, there, mc.player.blockPosition());
             });
         }
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> IsbrhBlockModel.drawFailedAgain());
         WorldScreenshotTest.register();
         ScreenEvents1710.register();
         org.kylebeep.legacyconnector.core.client.TooltipOnTop.register();

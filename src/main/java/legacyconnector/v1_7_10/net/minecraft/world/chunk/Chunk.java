@@ -20,7 +20,11 @@ public class Chunk {
     public final int xPosition;
     public final int zPosition;
     public World worldObj;
-    public boolean isChunkLoaded = true;
+    /** Phantom: redirected to {@link #mcc$get$isChunkLoaded}/{@link #mcc$set$isChunkLoaded} (a kept view must notice that its chunk is gone). */
+    @Deprecated
+    public boolean isChunkLoaded;
+    /** What {@code isChunkLoaded} was set to on a chunk that stands for none of the world: false until something loads it, as in the original. */
+    private boolean mcc$loaded;
     public boolean isTerrainPopulated = true;
     public boolean isLightPopulated = true;
     /** Phantom: redirected to {@link #mcc$get$isModified}/{@link #mcc$set$isModified} (setting it saves edited biomes). */
@@ -130,6 +134,16 @@ public class Chunk {
             if (i < shown.length && shown[i] == read[i]) shown[i] = now[i];
             read[i] = now[i];
         }
+    }
+
+    public static boolean mcc$get$isChunkLoaded(Chunk c) {
+        if (c.modern == null) return c.mcc$loaded;
+        return org.kylebeep.legacyconnector.core.LoadedChunks.loaded(c.worldObj != null && c.worldObj.mcc$levelObject() instanceof net.minecraft.world.level.Level level ? level : null, c.modern);
+    }
+
+    /** The game keeps the flag of a chunk of the world itself. */
+    public static void mcc$set$isChunkLoaded(Chunk c, boolean loaded) {
+        c.mcc$loaded = loaded;
     }
 
     public static boolean mcc$get$isModified(Chunk c) {
@@ -795,9 +809,11 @@ public class Chunk {
     }
 
     public void onChunkLoad() {
+        mcc$loaded = true;
     }
 
     public void onChunkUnload() {
+        mcc$loaded = false;
     }
 
     public boolean isEmpty() {

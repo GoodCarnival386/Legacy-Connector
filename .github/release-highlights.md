@@ -1,8 +1,8 @@
 <!-- The biggest changes since the last stable release, as bullets. Both the nightly and the Release workflow print this file at the top of the release notes, -->
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
 
-- 1.7.10 and 1.12.2 biomes stand on the ground of their own version: AbyssalCraft's swamp lies about half under water and its mountains are high again. Switch: `worldgen.oldBiomeGround`. New chunks only; next to land made before this there can be steps.
-- **Worlds of the original 1.7.10 and 1.12.2 Forge can be opened with their mods:** land, the mods' blocks and creatures, chests, machines, inventories and what mods saved on players (and, from 1.7.10, Baubles) come over, after a backup. Worlds made with an ID extender (NotEnoughIDs, EndlessIDs, JustEnoughIDs, RoughlyEnoughIDs) open too. The mods' dimensions and biomes come over too (copy their configs so they keep their numbers). **Please do not convert 1.12.2 worlds yet:** blocks and items with variants come over as the first variant; a fix is being made.
+- **Worlds of the original 1.7.10 and 1.12.2 Forge can be opened with their mods:** land, the mods' blocks and creatures, chests, machines, inventories and what mods saved on players (and, from 1.7.10, Baubles) come over, after a backup. Worlds made with an ID extender (NotEnoughIDs, EndlessIDs, JustEnoughIDs, RoughlyEnoughIDs) open too. The mods' dimensions and biomes come over too (copy their configs so they keep their numbers).
+- **1.7.10 and 1.12.2 biomes stand on the ground of their own version:** AbyssalCraft's swamp lies about half under water and its mountains are high again. Switch: `worldgen.oldBiomeGround`. New chunks only; next to land made before this there can be steps.
 - **Worlds with Recurrent Complex (1.7.10) no longer stop while they are created,** and when a mod's world generation does get stuck, the log says where.
 - **Hero packs of Fisk's Superheroes (1.7.10) keep their textures** when a world starts.
 - **Creatures and lit TNT that carry a mod's block no longer throw you out of the world** (1.13.2 to 1.19.2, XPlosives for example), and a world that could not be opened because of one can be opened again.
@@ -29,7 +29,6 @@
 - **Portal Gun for 1.4.7 loads**, with its crosshair, its sounds, and the right pictures on cubes and held blocks.
 - **SignPicture (1.12.2) places its picture signs**, and mods with a sign renderer of their own draw the game's signs.
 - **Everything craftable from mods for 1.6.4 and older is in the creative tab**, also what the mod itself never listed there.
-- **Player poses of mods using Render Player API** (1.8.9 to 1.11.2), such as the Skateboarding Mod, show on the player.
 - **Fabric 1.20.1 mods built on Architectury start:** they no longer stop the game while it loads, and their registries, screen events and mod list work.
 - **1.12.2 mods hear of more that happens in the game:** drawn tooltips (food values, for example), nether portals, arrow and fireball hits, beds and doors being placed.
 - **More 1.16.5 to 1.20.1 functions work** that were missing before, used by Vampirism, The Bumblezone, Minecraft Transit Railway, Ice and Fire, Goety and others.
@@ -52,6 +51,9 @@
 - **1.7.10 and 1.12.2 mods know the game's newer blocks** as ladders, beacon bases and enchanting boosters, and 1.7.10 mods also as wood and leaf supports; young monsters of 1.7.10 mods drop loot when their mod says so.
 - **Recipe pictures in the slots of old machines show again,** such as the Automatic Crafting Table MkII's (1.7.10 and older).
 - **Many small answers now match the original game,** compared with its own code (1.7.10 and 1.12.2): shears that cut an area keep all drops, machines get experience from newer ores, items are counted correctly, and kills count for scoreboards.
+- **Mods built for Minecraft 1.6.1, 1.6.2 and 1.5.1 are read by their own names:** they were taken for 1.6.4 or 1.5.2 mods and stopped with an error.
+- **Tinkers' Construct tables (1.16.5) work:** the crafting station, part builder and tinker station can be placed, opened and keep what lies on them.
+- **Creatures of old mods swim, float, drown and are pushed back as in their own version** (Beta 1.7.3 to 1.12.2), measured beside the original 1.7.10 and 1.12.2 servers.
 - **Mobs of old mods act as they did** (1.7.10 and 1.12.2, by maxgamer134): their AI reaches as far and acts as often as in the original game, and splash potions, wither skulls and mods' own potion effects work.
 - **Biomes of 1.7.10 and 1.12.2 mods get their own ground,** also biomes that only a mod's own map layers place, and Witchery's town walls follow hills and cross cave mouths (by maxgamer134).
 - **Machine slots of 1.13.2 to 1.20.1 mods take full stacks again** instead of one item per click (by maxgamer134).
@@ -93,3 +95,6 @@
 - **Items show what the server knows about them** (1.13.2 to 1.20.1), such as the arrows in a quiver.
 - **Swimming mobs of 1.12.2 mods dive again** instead of being thrown back to the surface.
 - **Data packs inside a mod are converted too** (1.13.2 to 1.20.1): Ancient Aether creates its worlds instead of crashing.
+- **The biome layout of 1.7.10 to 1.12.2 is that of the original game** for mods that build on it. In existing worlds with mods that add their own overworld biomes, or with dimensions that use the old layout, newly explored land can have a visible seam next to land made earlier. Land that already exists does not change, and worlds without such mods are not affected.
+- **One broken mod for 1.12.2 or older no longer stops the others:** the part that fails is left out, and the log names the mod where it can.
+- **One page instead of dozens for the same upgrade (1.7.10 and older mods):** recipes that differ only by the upgraded item, such as ChromatiCraft's double jump for every pair of boots, share one page in EMI and JEI. Every recipe can still be crafted, and looking up one item shows its own recipe.

@@ -4,7 +4,6 @@ import io.netty.buffer.ByteBuf;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP;
-import legacyconnector.v1_12_2.net.minecraft.network.NetHandlerPlayServer;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
@@ -130,7 +129,7 @@ public final class NetworkBridge1122 {
                 IMessage message = ctor.newInstance();
                 message.fromBytes(org.kylebeep.legacyconnector.core.network.LegacyBuffers.message(payload.discriminator(), payload.data()));
                 MessageContext ctx = toServer
-                        ? new MessageContext(Side.SERVER, new NetHandlerPlayServer((EntityPlayerMP) EntityBridge1122.wrap(context.player())))
+                        ? new MessageContext(Side.SERVER, EntityPlayerMP.mcc$get$connection((EntityPlayerMP) EntityBridge1122.wrap(context.player())))
                         : new MessageContext(Side.CLIENT, null);
                 var answering = handler;
                 // 1.12 loaded the chunks the handler of a player's packet read (a waypoint teleport looks for the ground far away)

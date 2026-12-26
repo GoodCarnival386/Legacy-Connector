@@ -267,6 +267,7 @@ public final class TerrainEvents1122 {
      * denied the surface. A mod dimension's own generator posts its event itself. Nothing is built when no handler listens.
      */
     public static boolean surface(net.minecraft.server.level.WorldGenRegion region, net.minecraft.world.level.chunk.ChunkAccess chunk) {
+        if (chunk.isUpgrading()) return false; // land of the old game: its surface was made there, and what is built on it is no terrain
         var dimension = region.getLevel().dimension();
         if (dimension != net.minecraft.world.level.Level.OVERWORLD && dimension != net.minecraft.world.level.Level.NETHER
                 && dimension != net.minecraft.world.level.Level.END

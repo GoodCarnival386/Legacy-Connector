@@ -78,6 +78,30 @@ class SurfaceEvent1122Test {
         }
     }
 
+    /** The game makes the depths below a chunk of an old world with all steps of a new one; what stands there is no terrain to the mods' surface code. */
+    @Test
+    void landOfTheOldGameKeepsItsBlocks() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var region = org.kylebeep.legacyconnector.GenRegionForTests.modernHeights();
+        org.kylebeep.legacyconnector.Allocated.set(region.getLevel(), net.minecraft.world.level.Level.class, "dimension", net.minecraft.world.level.Level.OVERWORLD);
+        org.kylebeep.legacyconnector.Allocated.set(region, net.minecraft.server.level.WorldGenRegion.class, "level", region.getLevel());
+        var retrogen = new net.minecraft.nbt.CompoundTag();
+        retrogen.putString("target_status", "minecraft:spawn");
+        var handler = new Handler(true);
+        MinecraftForge.EVENT_BUS.register(handler);
+        try {
+            for (boolean old : new boolean[] {true, false}) {
+                ProtoChunk chunk = terrain();
+                if (old) chunk.setBelowZeroRetrogen(net.minecraft.world.level.levelgen.BelowZeroRetrogen.read(retrogen));
+                assertEquals(!old, TerrainEvents1122.surface(region, chunk));
+                assertSame(old ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.GOLD_BLOCK,
+                        chunk.getBlockState(new BlockPos(33, 10, 50)).getBlock());
+            }
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(handler);
+        }
+    }
+
     @Test
     void onlyTheHandlersChangesAreWrittenBack() {
         ProtoChunk before = terrain(), chunk = terrain();

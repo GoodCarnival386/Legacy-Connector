@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.core.worldgen;
 
 import net.minecraft.server.level.GenerationChunkHolder;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /**
@@ -41,6 +42,33 @@ public final class RegionChunks {
      */
     public static boolean writable(WorldGenRegion region, int cx, int cz) {
         return region.getCenter().getChessboardDistance(cx, cz) <= 1 && (!(region instanceof LateRegion late) || late.holds(cx, cz));
+    }
+
+    /**
+     * Whether the old game populated the region's centre already. The game generates a chunk of an old world again for what lies below its old floor
+     * ({@code BelowZeroRetrogen}), up to the step the old game had reached, and refuses blocks above that floor meanwhile. So a chunk that is still being
+     * upgraded in its features step had its mods' generators run in the old game: run again they would build over what stands there, fill chests a second
+     * time and leave entities. Asked in the chunk's own step: later the mark can be gone ({@code target_status} features).
+     */
+    public static boolean populatedBefore(net.minecraft.world.level.LevelReader level) {
+        ChunkAccess centre = centre(level);
+        return centre != null && centre.isUpgrading();
+    }
+
+    /** Whether the block lies in old land the region must not change: its centre is being upgraded, which gives it ground below the old floor only. */
+    public static boolean oldLand(WorldGenRegion region, int y) {
+        ChunkAccess centre = centre(region);
+        return centre != null && centre.isUpgrading() && centre.getHeightAccessorForGeneration().isOutsideBuildHeight(y);
+    }
+
+    private static ChunkAccess centre(net.minecraft.world.level.LevelReader level) {
+        if (!(level instanceof WorldGenRegion region)) return null;
+        try {
+            var at = region.getCenter();
+            return region.getChunk(at.x, at.z, ChunkStatus.EMPTY, false);
+        } catch (RuntimeException e) {
+            return null; // a preview of another mod without the chunk
+        }
     }
 
     /**

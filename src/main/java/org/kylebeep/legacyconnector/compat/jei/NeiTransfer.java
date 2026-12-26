@@ -39,9 +39,14 @@ final class NeiTransfer {
     /** A legacy recipe page: the handler that shows the recipe and its index there. */
     record Page(IRecipeHandler handler, int index) {}
 
-    static void register(IRecipeTransferRegistration registration, List<RecipeType<NeiBridge.Recipe>> types) {
+    /** {@code shown}: the recipe a page shows at the moment (a page may stand for several). */
+    static void register(IRecipeTransferRegistration registration, List<RecipeType<NeiBridge.Recipe>> types,
+                         java.util.function.BiFunction<NeiBridge.Recipe, IRecipeSlotsView, NeiBridge.Recipe> shown) {
         IRecipeTransferHandlerHelper helper = registration.getTransferHelper();
-        for (RecipeType<NeiBridge.Recipe> type : types) add(registration, helper, type, (gui, recipe, slots) -> new Page(recipe.handler(), recipe.index()));
+        for (RecipeType<NeiBridge.Recipe> type : types) add(registration, helper, type, (gui, page, slots) -> {
+            NeiBridge.Recipe recipe = shown.apply(page, slots);
+            return new Page(recipe.handler(), recipe.index());
+        });
         add(registration, helper, mezz.jei.api.constants.RecipeTypes.CRAFTING, NeiTransfer::crafting);
     }
 

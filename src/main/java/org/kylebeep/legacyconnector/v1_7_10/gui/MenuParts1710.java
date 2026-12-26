@@ -127,9 +127,14 @@ final class MenuParts1710 {
 
     /** Adds the views of slots the menu has and the container does not; {@code own} is the inventory of the slots that are not the player's. */
     static void addSlots(Container view, AbstractContainerMenu menu, IInventory own) {
+        addSlots(view, menu, own, menu.slots.size());
+    }
+
+    /** The same for the menu's first {@code end} slots only. */
+    static void addSlots(Container view, AbstractContainerMenu menu, IInventory own, int end) {
         IInventory grid = view instanceof ContainerWorkbench w ? w.craftMatrix : view instanceof ContainerPlayer p ? p.craftMatrix : null;
         dropReplaced(view, menu);
-        for (int i = view.inventorySlots.size(); i < menu.slots.size(); i++) {
+        for (int i = view.inventorySlots.size(); i < Math.min(end, menu.slots.size()); i++) {
             Slot slot = menu.slots.get(i);
             if (grid != null && slot instanceof ResultSlot) {
                 view.mcc$addSlot(new ResultView(player(menu), grid, new ViewSlot(slot, slotInventory(slot.container), slot.getContainerSlot())));
