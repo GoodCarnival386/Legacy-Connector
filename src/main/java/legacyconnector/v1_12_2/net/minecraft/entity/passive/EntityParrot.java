@@ -19,7 +19,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityParrot extends EntityShoulderRiding {
     public EntityParrot(World world) {
         super(world);
-        setSize(0.5F, 0.9F);
+        mcc$kindSize(0.5F, 0.9F);
         moveHelper = new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityFlyHelper(this);
     }
 

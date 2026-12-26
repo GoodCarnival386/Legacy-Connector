@@ -1,8 +1,10 @@
 package legacyconnector.v1_12_2.net.minecraft.world.biome;
 
-/** The beaches: sand over sand, no animals and nothing growing. */
+import legacyconnector.v1_12_2.net.minecraft.init.Blocks;
+
+/** The beaches: sand over sand, no trees or animals. */
 public class BiomeBeach extends Biome {
-    /** 1.8's {@code BiomeGenBeach(int id)}. */
+    /** 1.8's {@code BiomeGenBeach(int id)}: unnamed until the mod's setters name it. */
     public BiomeBeach(int id) {
         this(new BiomeProperties("Unnamed"));
         mcc$claim(id);
@@ -10,11 +12,12 @@ public class BiomeBeach extends Biome {
 
     public BiomeBeach(BiomeProperties properties) {
         super(properties);
-        spawnableCreatureList.clear();
-        mcc$ground("sand", 0, "sand", 0);
-        decorator.treesPerChunk = -999;
-        decorator.deadBushPerChunk = 0;
-        decorator.reedsPerChunk = 0;
-        decorator.cactiPerChunk = 0;
+        this.spawnableCreatureList.clear();
+        this.topBlock = Blocks.SAND.getDefaultState();
+        this.fillerBlock = Blocks.SAND.getDefaultState();
+        this.decorator.treesPerChunk = -999;
+        this.decorator.deadBushPerChunk = 0;
+        this.decorator.reedsPerChunk = 0;
+        this.decorator.cactiPerChunk = 0;
     }
 }

@@ -292,36 +292,9 @@ public class LaunchClassLoader extends URLClassLoader {
                 }
             }
         }
-        Class<?> c = defineClass(name, bytes, 0, bytes.length, mcc$source(name, bytes));
+        Class<?> c = defineClass(name, bytes, 0, bytes.length);
         mcc$cache().put(name, c);
         return c;
-    }
-
-    /**
-     * Where a class came from, as LaunchWrapper told it: the URL of the class file ({@code jar:file:/mods/mod.jar!/pkg/Name.class}), and for a class kept from
-     * the transformers, as FML kept every coremod plugin, the jar's own ({@code file:/mods/mod.jar}). Plugins find their jar by it ({@code new File(location
-     * .toURI())}, Replay Mod) and failed on a null location. Null for a class no jar of the set has.
-     */
-    private java.security.CodeSource mcc$source(String name, byte[] bytes) {
-        URL url = findResource(name.replace('.', '/') + ".class");
-        if (url == null) return null;
-        if (transformerExceptions.stream().anyMatch(name::startsWith) || mcc$isPlugin(bytes)) {
-            try {
-                if (url.openConnection() instanceof java.net.JarURLConnection jar) url = jar.getJarFileURL();
-            } catch (IOException e) {
-                // the class file's URL then
-            }
-        }
-        return new java.security.CodeSource(url, (java.security.cert.Certificate[]) null);
-    }
-
-    private static boolean mcc$isPlugin(byte[] bytes) {
-        try {
-            for (String i : new org.objectweb.asm.ClassReader(bytes).getInterfaces()) if (i.endsWith("/relauncher/IFMLLoadingPlugin")) return true;
-        } catch (RuntimeException e) {
-            // defineClass will say what is wrong with it
-        }
-        return false;
     }
 
     /** A class literal in getASMTransformerClass is defined before its name is returned. Only

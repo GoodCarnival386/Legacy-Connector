@@ -20,7 +20,7 @@ public class EntitySilverfish extends EntityMob {
 
     public EntitySilverfish(World world) {
         super(world);
-        setSize(0.3F, 0.7F);
+        mcc$kindSize(0.3F, 0.7F);
     }
 
     @Override
@@ -39,6 +39,11 @@ public class EntitySilverfish extends EntityMob {
     @Override
     protected Entity findPlayerToAttack() {
         return mcc$world() == null ? null : mcc$world().getClosestVulnerablePlayerToEntity(this, 8.0D);
+    }
+
+    @Override
+    protected void playStepSound(int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.block.Block block) {
+        playSound("mob.silverfish.step", 0.15F, 1.0F);
     }
 
     @Override

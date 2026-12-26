@@ -140,7 +140,7 @@ public final class StatesBridge1122 {
     }
 
     /** The legacy state of a modern vanilla state by its 1.12 id and metadata, or null when 1.12 had no such block. */
-    private static IBlockState vanillaToLegacy(BlockState state) {
+    static IBlockState vanillaToLegacy(BlockState state) {
         Object known = TO_LEGACY.get(state);
         if (known != null) return known == NONE ? null : (IBlockState) known;
         int changes = LEGACY_CHANGES.get();
@@ -317,13 +317,14 @@ public final class StatesBridge1122 {
             return SubtypeBlocks1122.canonical(b.stateForMeta(meta));
         }
         if (legacy.mcc$modern instanceof net.minecraft.world.level.block.Block vanilla) {
-            if (state.getPropertyKeys().isEmpty()) return vanilla.defaultBlockState();
             BlockState known = TO_MODERN.get(state);
             if (known != null) return known;
             BlockState out = vanilla.defaultBlockState();
             try {
                 var name = legacy.getRegistryName();
                 int id = name == null || !"minecraft".equals(name.getNamespace()) ? -1 : VanillaFlattening.blockId(name.getPath());
+                // a block without properties can still be one state of today's block (the lit redstone ore)
+                if (id < 0 && state.getPropertyKeys().isEmpty()) return out;
                 if (id >= 0) {
                     BlockState flat = VanillaFlattening.state(id, legacy.getMetaFromState(state) & 15);
                     if (flat != null && !flat.isAir()) out = flat;

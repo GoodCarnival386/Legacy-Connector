@@ -86,7 +86,30 @@ public class BiomeGenBase {
 
     static {
         mcc$addVanillaMutations();
+        for (BiomeGenBase b : biomeList) if (b != null) b.mcc$noteSpawns();
         mcc$vanillaInit = false;
+    }
+
+    /** A biome of the game: its spawn lists before any mod touched them (monster, creature, water, ambient), else null. */
+    private List<List<SpawnListEntry>> mcc$firstSpawns;
+
+    private void mcc$noteSpawns() {
+        List<List<SpawnListEntry>> lists = new ArrayList<>();
+        for (List<SpawnListEntry> list : List.of(spawnableMonsterList, spawnableCreatureList, spawnableWaterCreatureList, spawnableCaveCreatureList)) {
+            List<SpawnListEntry> copy = new ArrayList<>(); // of the entries too: mods write into them
+            for (SpawnListEntry e : list) copy.add(new SpawnListEntry(e.entityClass, e.itemWeight, e.minGroupCount, e.maxGroupCount));
+            lists.add(copy);
+        }
+        mcc$firstSpawns = lists;
+    }
+
+    /** {@link #getSpawnableList} of a biome of the game as it was before any mod touched it; null for a mod's biome and for a type a mod added. */
+    public List<SpawnListEntry> mcc$firstSpawnableList(legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType type) {
+        if (mcc$firstSpawns == null) return null;
+        if (type == legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.monster) return mcc$firstSpawns.get(0);
+        if (type == legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.creature) return mcc$firstSpawns.get(1);
+        if (type == legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.waterCreature) return mcc$firstSpawns.get(2);
+        return type == legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType.ambient ? mcc$firstSpawns.get(3) : null;
     }
 
     /** The climate of each vanilla biome as the game made it, to tell what a mod changed later (see {@link #mcc$climateChanges}). */
@@ -120,34 +143,30 @@ public class BiomeGenBase {
      * built on one of them takes it over as in 1.7.10. Each generates as the 1.21 biome its id maps to.
      */
     private static void mcc$addVanillaMutations() {
-        mcc$mutation(plains, "Sunflower Plains");
-        mcc$mutation(desert, null);
-        mcc$mutation(forest, "Flower Forest");
-        mcc$mutation(taiga, null);
-        mcc$mutation(swampland, null);
-        mcc$mutation(icePlains, "Ice Plains Spikes");
-        mcc$mutation(jungle, null);
-        mcc$mutation(jungleEdge, null);
-        mcc$mutation(coldTaiga, null);
-        mcc$mutation(savanna, null);
-        mcc$mutation(savannaPlateau, null);
-        mcc$mutation(mesa, "Mesa (Bryce)");
-        mcc$mutation(mesaPlateau_F, null);
-        mcc$mutation(mesaPlateau, null);
-        mcc$mutation(birchForest, null);
-        mcc$mutation(birchForestHills, null);
-        mcc$mutation(roofedForest, null);
-        mcc$mutation(megaTaiga, "Mega Spruce Taiga");
-        mcc$mutation(extremeHills, null);
-        mcc$mutation(extremeHillsPlus, null);
-        mcc$mutation(megaTaigaHills, "Redwood Taiga Hills M");
-    }
-
-    private static void mcc$mutation(BiomeGenBase base, String name) {
-        int id = base.biomeID + 128;
-        if (id >= biomeList.length || biomeList[id] != null) return;
-        BiomeGenMutated m = new BiomeGenMutated(id, base);
-        if (name != null) m.biomeName = name;
+        plains.createMutation();
+        desert.createMutation();
+        forest.createMutation();
+        taiga.createMutation();
+        swampland.createMutation();
+        icePlains.createMutation();
+        jungle.createMutation();
+        jungleEdge.createMutation();
+        coldTaiga.createMutation();
+        savanna.createMutation();
+        savannaPlateau.createMutation();
+        mesa.createMutation();
+        mesaPlateau_F.createMutation();
+        mesaPlateau.createMutation();
+        birchForest.createMutation();
+        birchForestHills.createMutation();
+        roofedForest.createMutation();
+        megaTaiga.createMutation();
+        extremeHills.createMutation();
+        extremeHillsPlus.createMutation();
+        // the mega taiga hills share the mega taiga's
+        biomeList[megaTaigaHills.biomeID + 128] = biomeList[megaTaiga.biomeID + 128];
+        for (BiomeGenBase b : biomeList) if (b != null && b.biomeID < 128) explorationBiomesList.add(b);
+        explorationBiomesList.removeAll(List.of(hell, sky, frozenOcean, extremeHillsEdge));
     }
 
     /** The vanilla biome statics as they were created, to restore one that a mod left null (see {@link #mcc$restoreVanillaStatics}). */
@@ -336,6 +355,10 @@ public class BiomeGenBase {
         spawnableMonsterList.add(new SpawnListEntry(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityCreeper.class, 100, 4, 4));
         spawnableMonsterList.add(new SpawnListEntry(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySlime.class, 100, 4, 4));
         spawnableMonsterList.add(new SpawnListEntry(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityEnderman.class, 10, 1, 4));
+        // read in 1.7.10; a mod for 1.6.4 or older keeps the list it had here
+        if (!legacyconnector.v1_6_4.net.minecraft.util.Ids.idEraClass(getClass())) {
+            spawnableMonsterList.add(new SpawnListEntry(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityWitch.class, 5, 1, 1));
+        }
         spawnableCreatureList.add(new SpawnListEntry(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntitySheep.class, 12, 4, 4));
         spawnableCreatureList.add(new SpawnListEntry(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityPig.class, 10, 4, 4));
         spawnableCreatureList.add(new SpawnListEntry(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityChicken.class, 10, 4, 4));
@@ -406,8 +429,9 @@ public class BiomeGenBase {
         return this;
     }
 
+    /** Makes this biome's mutated variant, at its id + 128. */
     public BiomeGenBase createMutation() {
-        return null;
+        return new BiomeGenMutated(this.biomeID + 128, this);
     }
 
     public boolean getEnableSnow() {
@@ -517,9 +541,16 @@ public class BiomeGenBase {
     }
 
     public final void genBiomeTerrain(World world, Random rand, Block[] blocks, byte[] meta, int x, int z, double noise) {
-        Block top = this.topBlock;
-        byte topMeta = (byte) (this.topBlockMetadata & 255);
-        Block filler = this.fillerBlock;
+        mcc$terrain(world, rand, blocks, meta, x, z, noise, this.topBlock, this.topBlockMetadata, this.fillerBlock);
+    }
+
+    /**
+     * {@link #genBiomeTerrain} with the ground given: the biomes that choose it per column wrote it into their fields first, which other threads read here.
+     */
+    final void mcc$terrain(World world, Random rand, Block[] blocks, byte[] meta, int x, int z, double noise, Block topBlock, int topBlockMetadata, Block fillerBlock) {
+        Block top = topBlock;
+        byte topMeta = (byte) (topBlockMetadata & 255);
+        Block filler = fillerBlock;
         int depth = -1;
         int layer = (int) (noise / 3.0D + 3.0D + rand.nextDouble() * 0.25D);
         int cx = x & 15;
@@ -541,9 +572,9 @@ public class BiomeGenBase {
                         topMeta = 0;
                         filler = Blocks.stone;
                     } else if (y >= 59 && y <= 64) {
-                        top = this.topBlock;
-                        topMeta = (byte) (this.topBlockMetadata & 255);
-                        filler = this.fillerBlock;
+                        top = topBlock;
+                        topMeta = (byte) (topBlockMetadata & 255);
+                        filler = fillerBlock;
                     }
                     if (y < 63 && (top == null || top == Blocks.air)) {
                         top = getFloatTemperature(x, y, z) < 0.15F ? Blocks.ice : Blocks.water;
@@ -575,6 +606,26 @@ public class BiomeGenBase {
     public void decorate(World world, Random rand, int chunkX, int chunkZ) {
         if (theBiomeDecorator.biome == null) theBiomeDecorator.biome = this;
         theBiomeDecorator.decorate(world, rand, chunkX, chunkZ);
+    }
+
+    /** Whether everything a biome class adds beside its decorator is made here; elsewhere the modern biome makes the plants, wells, melons and vines. */
+    static boolean mcc$own(World world) {
+        return BiomeDecorator.mcc$own(world);
+    }
+
+    /** The same for what the modern biome a mod's biome is made from may lack (dark oaks, emeralds, boulders): also made for a mod's biome in the overworld. */
+    final boolean mcc$byClass(World world) {
+        return mcc$owner != null || mcc$own(world);
+    }
+
+    /** Tries double plants of the type ({@code WorldGenDoublePlant}) in the chunk. A generator of its own: the shared one keeps the type in a field. */
+    static void mcc$doublePlants(World world, Random rand, int chunkX, int chunkZ, int type, int tries) {
+        var plants = new legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenDoublePlant();
+        plants.func_150548_a(type);
+        for (int i = 0; i < tries; i++) {
+            int x = chunkX + rand.nextInt(16) + 8, z = chunkZ + rand.nextInt(16) + 8;
+            plants.generate(world, rand, x, rand.nextInt(world.getHeightValue(x, z) + 32), z);
+        }
     }
 
     protected static final legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenDoublePlant genTallFlowers =

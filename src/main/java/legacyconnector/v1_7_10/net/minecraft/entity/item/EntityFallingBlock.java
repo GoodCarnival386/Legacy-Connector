@@ -55,7 +55,7 @@ public class EntityFallingBlock extends Entity {
         this.blockObj = block;
         this.mcc$local_metadata = meta;
         mcc$set$preventEntitySpawning(this, true);
-        setSize(0.98F, 0.98F);
+        mcc$kindSize(0.98F, 0.98F);
         yOffset = mcc$get$height(this) / 2.0F;
         setPosition(x, y, z);
         setVelocity(0.0D, 0.0D, 0.0D);
@@ -210,7 +210,7 @@ public class EntityFallingBlock extends Entity {
             } else if (mcc$local_shouldDropItem && !field_145808_f) {
                 entityDropItem(new ItemStack(block, 1, block.damageDropped(mcc$local_metadata)), 0.0F);
             }
-        } else if (mcc$local_fallTime > 100 && (y < world.mcc$buildBottom() + 1 || y > world.mcc$buildTop()) || mcc$local_fallTime > 600) {
+        } else if (mcc$local_fallTime > 100 && (y < 1 || y > 256) || mcc$local_fallTime > 600) {
             if (mcc$local_shouldDropItem) entityDropItem(new ItemStack(block, 1, block.damageDropped(mcc$local_metadata)), 0.0F);
             setDead();
         }

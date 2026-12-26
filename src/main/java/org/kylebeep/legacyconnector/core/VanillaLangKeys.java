@@ -36,7 +36,10 @@ public final class VanillaLangKeys {
     }
 
     public static String text(net.minecraft.locale.Language lang, String key) {
-        return text(key, lang::has, k -> lang.getOrDefault(k, k));
+        String old = text(key, lang::has, k -> lang.getOrDefault(k, k));
+        if (old != null) return old;
+        String mob = org.kylebeep.legacyconnector.core.entity.MobNames.modernKey(key);
+        return mob != null && lang.has(mob) ? lang.getOrDefault(mob, mob) : null;
     }
 
     /** The old vanilla language file ({@code key=text} lines, sorted) in the words of {@code lang}: for mods that read {@code /lang/en_US.lang} themselves. */

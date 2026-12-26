@@ -25,10 +25,14 @@ import org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilderConfiguration1
  * SurfaceBuilder1165#apply}, with 1.16's surface noise read from 1.21's, the column's height and the chunk's 1.16 random); the surface system reads
  * the chunk as it goes, so the blocks the builder laid stay, and every block it asks for in that column is answered with what the builder left.
  * With {@code builder} the builder registered under that id lays it with the given blocks; without, the biome's own builder from its code
- * ({@link BiomeTerrain1165#surface}). Answers null (the next rule decides) when there is no builder or it failed.
+ * ({@link BiomeTerrain1165#surface}). Answers null (the next rule decides) when there is no builder or it failed. A carver that dug through
+ * grass asks for the block to put on the dirt below: that is the config's top block, as 1.16's carvers read it, and no builder runs.
+ * <p>{@code overworld} is for 1.16 biomes in 1.21.1's own overworld, whose noise already holds caves and which is deepslate below: 1.16 carved its caves
+ * after the surface, so the builder sees the column without them (it would lay gravel on every cave floor), and the stone it leaves becomes
+ * deepslate where vanilla's does.
  */
 public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockState> top, Optional<BlockState> under, Optional<BlockState> underwater,
-        BlockState defaultBlock, BlockState defaultFluid, int seaLevel, boolean simplexSurfaceNoise) implements SurfaceRules.RuleSource {
+        BlockState defaultBlock, BlockState defaultFluid, int seaLevel, boolean simplexSurfaceNoise, boolean overworld) implements SurfaceRules.RuleSource {
     public static final MapCodec<LegacySurfaceRule1165> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             com.mojang.serialization.Codec.STRING.optionalFieldOf("builder").forGetter(LegacySurfaceRule1165::builder),
             BlockState.CODEC.optionalFieldOf("top").forGetter(LegacySurfaceRule1165::top),
@@ -37,14 +41,20 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
             BlockState.CODEC.fieldOf("default_block").forGetter(LegacySurfaceRule1165::defaultBlock),
             BlockState.CODEC.fieldOf("default_fluid").forGetter(LegacySurfaceRule1165::defaultFluid),
             com.mojang.serialization.Codec.INT.fieldOf("sea_level").forGetter(LegacySurfaceRule1165::seaLevel),
-            com.mojang.serialization.Codec.BOOL.optionalFieldOf("simplex_surface_noise", true).forGetter(LegacySurfaceRule1165::simplexSurfaceNoise))
+            com.mojang.serialization.Codec.BOOL.optionalFieldOf("simplex_surface_noise", true).forGetter(LegacySurfaceRule1165::simplexSurfaceNoise),
+            com.mojang.serialization.Codec.BOOL.optionalFieldOf("overworld", false).forGetter(LegacySurfaceRule1165::overworld))
             .apply(i, LegacySurfaceRule1165::new));
 
     /** The rule with 1.16's default surface noise (simplex, as the overworld's settings had it). */
     public LegacySurfaceRule1165(Optional<String> builder, Optional<BlockState> top, Optional<BlockState> under, Optional<BlockState> underwater,
             BlockState defaultBlock, BlockState defaultFluid, int seaLevel) {
-        this(builder, top, under, underwater, defaultBlock, defaultFluid, seaLevel, true);
+        this(builder, top, under, underwater, defaultBlock, defaultFluid, seaLevel, true, false);
     }
+
+    private static final SurfaceRules.RuleSource DEEPSLATE = SurfaceRules.ifTrue(SurfaceRules.verticalGradient("deepslate",
+            net.minecraft.world.level.levelgen.VerticalAnchor.absolute(0), net.minecraft.world.level.levelgen.VerticalAnchor.absolute(8)),
+            SurfaceRules.state(net.minecraft.world.level.block.Blocks.DEEPSLATE.defaultBlockState()));
+
     static final KeyDispatchDataCodec<LegacySurfaceRule1165> DISPATCH = KeyDispatchDataCodec.of(CODEC);
     private static final Set<Object> FAILED = ConcurrentHashMap.newKeySet();
 
@@ -67,25 +77,39 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
         private long seed;
         private long lastColumn = Long.MIN_VALUE;
         private boolean built;
+        private final SurfaceRules.SurfaceRule deepslate;
+        private Caves caves;
 
         Column(LegacySurfaceRule1165 rule, SurfaceRules.Context context) {
             this.rule = rule;
             this.context = context;
+            this.deepslate = rule.overworld ? DEEPSLATE.apply(context) : null;
         }
 
         @Override
         public BlockState tryApply(int x, int y, int z) {
+            if (context.context instanceof net.minecraft.world.level.levelgen.carver.CarvingContext) {
+                Surface surface = surface();
+                return surface == null ? null : surface.config.getTopMaterial();
+            }
             long column = net.minecraft.world.level.ChunkPos.asLong(x, z);
             if (column != lastColumn) {
                 lastColumn = column;
-                built = build(x, z);
+                built = build(x, y, z);
             }
-            return built ? context.chunk.getBlockState(pos.set(x, y, z)) : null;
+            if (!built) return null;
+            BlockState state = context.chunk.getBlockState(pos.set(x, y, z));
+            if (deepslate != null && state == rule.defaultBlock) {
+                BlockState deep = deepslate.tryApply(x, y, z);
+                if (deep != null) return deep;
+            }
+            return state;
         }
 
-        private boolean build(int x, int z) {
-            if (context.chunk.isUpgrading()) return false; // land of an older game keeps its surface; a builder writes past the game's guard for it
-            Holder<Biome> biome = context.biome.get();
+        private record Surface(SurfaceBuilder1165 builder, SurfaceBuilderConfiguration1165 config) {}
+
+        /** The builder and its blocks for the biome of the block asked for, or null. */
+        private Surface surface() {
             SurfaceBuilder1165 builder;
             SurfaceBuilderConfiguration1165 config;
             if (rule.builder.isPresent()) {
@@ -93,12 +117,21 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
                 config = new SurfaceBuilderConfig1165(rule.top.orElse(rule.defaultBlock), rule.under.orElse(rule.defaultBlock),
                         rule.underwater.orElse(rule.under.orElse(rule.defaultBlock)));
             } else {
-                String id = biome.unwrapKey().map(k -> k.location().toString()).orElse(null);
-                if (!(id != null && BiomeTerrain1165.surface(id) instanceof ConfiguredSurfaceBuilder1165 configured)) return false;
+                String id = context.biome.get().unwrapKey().map(k -> k.location().toString()).orElse(null);
+                if (!(id != null && BiomeTerrain1165.surface(id) instanceof ConfiguredSurfaceBuilder1165 configured)) return null;
                 builder = configured.surfaceBuilder;
                 config = configured.config;
             }
-            if (builder == null || config == null || FAILED.contains(builder)) return false;
+            return builder == null || config == null || FAILED.contains(builder) ? null : new Surface(builder, config);
+        }
+
+        private boolean build(int x, int y, int z) {
+            if (context.chunk.isUpgrading()) return false; // land of an older game keeps its surface; a builder writes past the game's guard for it
+            Surface surface = surface();
+            if (surface == null) return false;
+            SurfaceBuilder1165 builder = surface.builder;
+            SurfaceBuilderConfiguration1165 config = surface.config;
+            Holder<Biome> biome = context.biome.get();
             ChunkAccess chunk = context.chunk;
             if (random == null) {
                 // 1.16 seeded one random per chunk (setBaseChunkSeed) and passed the world seed, which a 1.21 rule cannot read: a seed of this world
@@ -109,8 +142,15 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
                 random = new Random((long) cx * 341873128712L + (long) cz * 132897987541L);
             }
             int height = chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x & 15, z & 15) + 1;
+            // biomes differ by height too: in a column whose surface another biome's rules laid, a 1.16 biome further down lays nothing (its builder
+            // would put a second surface under the first)
+            if (rule.overworld && !bareAbove(chunk, x, y, z, height)) return false;
             // 1.16's own surface noise (simplex or Perlin as the dimension's settings chose), seeded with the world seed
             double noise = SurfaceNoises1165.builderValue(rule.simplexSurfaceNoise, x, z);
+            if (rule.overworld) {
+                if (caves == null) caves = new Caves(chunk.getHeight());
+                caves.fill(chunk, x, z, Math.min(y, context.getMinSurfaceLevel()) - 1, rule.defaultBlock);
+            }
             try {
                 builder.initNoise(seed);
                 builder.apply(random, chunk, biome.value(), x, z, height, noise, rule.defaultBlock, rule.defaultFluid, rule.seaLevel, seed, config);
@@ -121,7 +161,54 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
                             "1.16 surface builder {} failed; its biomes get the default surface pattern from now on", builder, t);
                 }
                 return false;
+            } finally {
+                if (rule.overworld) caves.restore(chunk, x, z);
             }
+        }
+    }
+
+    /** Whether only air and fluids lie above {@code y} in the column, up to {@code height}: the block at {@code y} is the ground's top. */
+    static boolean bareAbove(ChunkAccess chunk, int x, int y, int z, int height) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int above = height; above > y; above--) {
+            BlockState state = chunk.getBlockState(pos.set(x, above, z));
+            if (!state.isAir() && state.getFluidState().isEmpty()) return false;
+        }
+        return true;
+    }
+
+    /**
+     * The caves of one column, taken out while a 1.16 builder runs and put back after it. Written to the chunk's sections directly: the blocks are
+     * the same again before anything else reads them, so no heightmap or light work is due.
+     */
+    static final class Caves {
+        private final int[] heights;
+        private final BlockState[] states;
+        private int count;
+
+        Caves(int height) {
+            heights = new int[height];
+            states = new BlockState[height];
+        }
+
+        void fill(ChunkAccess chunk, int x, int z, int from, BlockState stone) {
+            count = 0;
+            for (int y = Math.min(from, chunk.getMaxBuildHeight() - 1); y >= chunk.getMinBuildHeight(); y--) {
+                var section = chunk.getSection(chunk.getSectionIndex(y));
+                BlockState state = section.getBlockState(x & 15, y & 15, z & 15);
+                if (!state.isAir() && state.getFluidState().isEmpty()) continue;
+                heights[count] = y;
+                states[count++] = state;
+                section.setBlockState(x & 15, y & 15, z & 15, stone, false);
+            }
+        }
+
+        void restore(ChunkAccess chunk, int x, int z) {
+            for (int i = 0; i < count; i++) {
+                int y = heights[i];
+                chunk.getSection(chunk.getSectionIndex(y)).setBlockState(x & 15, y & 15, z & 15, states[i], false);
+            }
+            count = 0;
         }
     }
 

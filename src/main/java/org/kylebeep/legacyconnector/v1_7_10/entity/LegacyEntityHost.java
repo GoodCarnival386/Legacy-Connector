@@ -259,26 +259,13 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
         return legacy == null || legacy.shouldRiderSit();
     }
 
+    /**
+     * 1.7.10 asks {@code canBeCollidedWith} and nothing else: false in Entity itself (iChunUtil's trails are never a target), true for the game's own
+     * fireball, which a mod's mob shoots without ever registering it (The Mists of RioV's Demon Angel) and the player hits back.
+     */
     @Override
     public boolean isPickable() {
-        if (legacy == null) return false;
-        // an entity no mod registered under a name is a visual effect (iChunUtil's trails, spawned straight into the world): never a target
-        // for the crosshair, Jade or projectiles unless its class says otherwise itself
-        if (LegacyHosts.displayName(getType()) == null && !declaresCollision(legacy.getClass())) return false;
-        return legacy.canBeCollidedWith();
-    }
-
-    private static final java.util.Map<Class<?>, Boolean> DECLARES_COLLISION = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /** True when the mod's own class (not the shim's Entity) defines {@code canBeCollidedWith}. */
-    private static boolean declaresCollision(Class<?> c) {
-        return DECLARES_COLLISION.computeIfAbsent(c, k -> {
-            for (Class<?> x = k; x != null && x != Object.class; x = x.getSuperclass()) {
-                if (x.getName().startsWith("legacyconnector.")) return false;
-                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(x, "canBeCollidedWith")) return true;
-            }
-            return false;
-        });
+        return legacy != null && legacy.canBeCollidedWith();
     }
 
     @Override
@@ -361,6 +348,7 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
 
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction callback) {
+        if (org.kylebeep.legacyconnector.core.host.PartRiding.place(this, passenger)) return;
         if (legacy != null && LegacyHookState.customRider(legacy)) legacy.updateRiderPosition();
         else super.positionRider(passenger, callback);
     }
@@ -393,7 +381,7 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
      */
     @Override
     public void lerpMotion(double x, double y, double z) {
-        if (legacy != null && LegacyHosts.overrides(legacy.getClass(), "setVelocity", double.class, double.class, double.class)) legacy.setVelocity(x, y, z);
+        if (legacy != null && (legacy.mcc$answers("setVelocity") || LegacyHosts.overrides(legacy.getClass(), "setVelocity", double.class, double.class, double.class))) legacy.setVelocity(x, y, z);
         else super.lerpMotion(x, y, z);
     }
 

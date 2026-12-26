@@ -79,6 +79,12 @@ public final class MixedViews1122 {
     /** The mixed views alive now (weak), for saving. */
     private static final Map<net.minecraft.world.entity.Entity, Entity> VIEWS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
+    static {
+        // a view holds its entity. Not ViewLiveness.entityGone: an entity that waits for its chunk would lose what the mixins read from its NBT
+        org.kylebeep.legacyconnector.core.ViewSweeper.register("1.12.2 mixed entity", VIEWS, e -> org.kylebeep.legacyconnector.core.LevelReleases.isDead(e.level())
+                || (e instanceof net.minecraft.world.entity.player.Player ? org.kylebeep.legacyconnector.core.ViewLiveness.entityGone(e) : e.isRemoved()));
+    }
+
     private MixedViews1122() {}
 
     private static String mixinOf(java.lang.annotation.Annotation a) {

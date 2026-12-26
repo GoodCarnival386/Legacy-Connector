@@ -6,12 +6,22 @@ import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyInteger;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs;
+import legacyconnector.v1_12_2.net.minecraft.init.Blocks;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
 import legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBigTree;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBirchTree;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenCanopyTree;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenMegaJungle;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenMegaPineTree;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenSavannaTree;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenTaiga2;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenTrees;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator;
 
 /**
  * 1.12.2 saplings: six woods (bits 0-2) and a growth stage (bit 3). In the light they grow a stage, then a tree: the modern tree of
@@ -55,6 +65,10 @@ public class BlockSapling extends BlockBush implements IGrowable {
 
     /** Grows the tree of the sapling's wood with the modern tree grower (the sapling stays when there is no room). */
     public void generateTree(World worldIn, BlockPos pos, IBlockState state, Random rand) {
+        if (worldIn.mcc$liveLevel() == null) {
+            mcc$generateTree(worldIn, pos, state, rand);
+            return;
+        }
         if (!(worldIn.mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level)) return;
         String wood = state.getPropertyKeys().contains(TYPE) ? state.getValue(TYPE).getName() : "oak";
         var sapling = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(wood + "_sapling"));
@@ -66,6 +80,58 @@ public class BlockSapling extends BlockBush implements IGrowable {
         modern.advanceTree(level, mp, placed, level.getRandom());
         // no room for the tree: the legacy sapling comes back
         if (level.getBlockState(mp).getBlock() == modern) level.setBlock(mp, original, 4);
+    }
+
+    /** 1.12.2's own way, for a chunk being generated: there is no level the modern sapling could grow in, the tree generators work in the region. */
+    private void mcc$generateTree(World worldIn, BlockPos pos, IBlockState state, Random rand) {
+        if (!legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.TerrainGen.saplingGrowTree(worldIn, rand, pos)) return;
+        WorldGenerator tree = rand.nextInt(10) == 0 ? new WorldGenBigTree(true) : new WorldGenTrees(true);
+        BlockPlanks.EnumType type = state.getPropertyKeys().contains(TYPE) ? state.getValue(TYPE) : BlockPlanks.EnumType.OAK;
+        int x = 0;
+        int z = 0;
+        boolean four = false;
+        if (type == BlockPlanks.EnumType.SPRUCE || type == BlockPlanks.EnumType.JUNGLE || type == BlockPlanks.EnumType.DARK_OAK) {
+            search:
+            for (x = 0; x >= -1; --x) {
+                for (z = 0; z >= -1; --z) {
+                    if (isTwoByTwoOfType(worldIn, pos, x, z, type)) {
+                        four = true;
+                        break search;
+                    }
+                }
+            }
+            if (!four) {
+                x = 0;
+                z = 0;
+            }
+        }
+        switch (type) {
+            case SPRUCE -> tree = four ? new WorldGenMegaPineTree(false, rand.nextBoolean()) : new WorldGenTaiga2(true);
+            case BIRCH -> tree = new WorldGenBirchTree(true, false);
+            case JUNGLE -> {
+                IBlockState log = Blocks.LOG.getDefaultState().withProperty(BlockOldLog.VARIANT, BlockPlanks.EnumType.JUNGLE);
+                IBlockState leaves = Blocks.LEAVES.getDefaultState().withProperty(BlockOldLeaf.VARIANT, BlockPlanks.EnumType.JUNGLE).withProperty(BlockLeaves.CHECK_DECAY, false);
+                tree = four ? new WorldGenMegaJungle(true, 10, 20, log, leaves) : new WorldGenTrees(true, 4 + rand.nextInt(7), log, leaves, false);
+            }
+            case ACACIA -> tree = new WorldGenSavannaTree(true);
+            case DARK_OAK -> {
+                if (!four) return;
+                tree = new WorldGenCanopyTree(true);
+            }
+            default -> {
+            }
+        }
+        mcc$put(worldIn, pos, x, z, four, Blocks.AIR.getDefaultState());
+        // no room for the tree: the saplings come back
+        if (!tree.generate(worldIn, rand, pos.add(x, 0, z))) mcc$put(worldIn, pos, x, z, four, state);
+    }
+
+    private static void mcc$put(World worldIn, BlockPos pos, int x, int z, boolean four, IBlockState state) {
+        if (!four) {
+            worldIn.setBlockState(pos, state, 4);
+            return;
+        }
+        for (int i = 0; i < 2; ++i) for (int k = 0; k < 2; ++k) worldIn.setBlockState(pos.add(x + k, 0, z + i), state, 4);
     }
 
     /** Whether the four saplings of a 2x2 tree are there with this one at the corner. */

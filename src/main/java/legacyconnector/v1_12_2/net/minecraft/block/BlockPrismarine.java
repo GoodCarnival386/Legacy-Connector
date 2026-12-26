@@ -102,4 +102,10 @@ public class BlockPrismarine extends Block {
             for (EnumType t : values()) META_LOOKUP[t.getMetadata()] = t;
         }
     }
+
+    /** The name of the rough kind. */
+    @Override
+    public String getLocalizedName() {
+        return legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal(getTranslationKey() + "." + EnumType.ROUGH.getTranslationKey() + ".name");
+    }
 }

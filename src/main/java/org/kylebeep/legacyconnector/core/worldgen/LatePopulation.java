@@ -1,0 +1,188 @@
+package org.kylebeep.legacyconnector.core.worldgen;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.GenerationChunkHolder;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * Runs the legacy generators of a chunk once the vegetation of all the land they build on stands.
+ *
+ * <p>Up to 1.12 a chunk was populated over the 16x16 blocks that begin in its middle, when it and the chunks in +x, +z and both existed. The game put its
+ * trees, flowers and grass into that square and the mods' generators, which build in the same square, came after. The game's features now fill the
+ * chunk itself, so at the end of a chunk's own features step three quarters of the square lie in chunks that may still be bare: a generator that
+ * looks for a tree there (a bee hive on a trunk, ivy, a nest) found one in the chunk's own quarter only, and one that builds on open ground got the
+ * trees planted into its building later.
+ *
+ * <p>So the generators of a chunk wait until its features and those of the other three chunks are placed, and run in the features step that places the last of
+ * them. A chunk gets its light only after the features of all chunks beside it, so none is finished before its generators ran. What waits is kept with
+ * the chunk: a world that is saved and closed in between goes on where it was. The deep passes of the ores need no trees and stay where they are, and so
+ * does everything placed outside a features step of the level (a preview another mod draws, {@code /place}) or in a dimension a legacy mod
+ * generates itself. Switch: {@code worldgen.latePopulation}.
+ */
+public final class LatePopulation {
+    private LatePopulation() {}
+
+    /** What waits for a chunk: the features of the legacy generators in their order, and the population events that went out already. */
+    static final class Waiting {
+        static final Codec<Waiting> CODEC = RecordCodecBuilder.create(i -> i.group(
+                ResourceLocation.CODEC.listOf().fieldOf("features").forGetter(w -> w.features),
+                Codec.STRING.listOf().optionalFieldOf("asked", List.of()).forGetter(w -> w.asked().stream().map(Enum::name).toList()))
+                .apply(i, Waiting::new));
+
+        final List<ResourceLocation> features;
+        private final Set<DeniedKinds.Kind> asked = EnumSet.noneOf(DeniedKinds.Kind.class);
+        /** The chunk's answers while it is the game that made them; null after a restart, {@link #asked} tells then. */
+        DeniedKinds.Answers answers;
+
+        Waiting() {
+            this(List.of(), List.of());
+        }
+
+        private Waiting(List<ResourceLocation> features, List<String> asked) {
+            this.features = new ArrayList<>(features);
+            for (String name : asked) {
+                for (DeniedKinds.Kind k : DeniedKinds.Kind.values()) if (k.name().equals(name)) this.asked.add(k);
+            }
+        }
+
+        Set<DeniedKinds.Kind> asked() {
+            return answers == null ? asked : answers.kinds;
+        }
+    }
+
+    private static Supplier<AttachmentType<Waiting>> type;
+
+    static void register(DeferredRegister<AttachmentType<?>> types) {
+        type = types.register("late_population", () -> AttachmentType.builder(() -> new Waiting()).serialize(Waiting.CODEC).build());
+    }
+
+    /** The features step this thread is in. */
+    private static final class Step {
+        final WorldGenLevel level;
+        final ChunkPos chunk;
+        Waiting waiting;
+
+        Step(WorldGenLevel level, ChunkPos chunk) {
+            this.level = level;
+            this.chunk = chunk;
+        }
+    }
+
+    private static final ThreadLocal<Step> STEP = new ThreadLocal<>();
+    private static final Map<Object, Object> LOCKS = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** Counters for diagnostics: chunks whose generators ran in their own step, and those another chunk's step ran. */
+    public static final AtomicLong OWN = new AtomicLong(), LATER = new AtomicLong();
+
+    /** Runs a chunk's features step: {@code decoration}, then the legacy generators of every chunk it was the last to wait for. */
+    public static void step(Object generator, WorldGenLevel level, ChunkAccess chunk, Runnable decoration) {
+        if (type == null || !(level instanceof WorldGenRegion region) || generator instanceof LegacyPopulation || RegionChunks.preview(region)
+                || !org.kylebeep.legacyconnector.core.LegacyConfig.latePopulation()) {
+            decoration.run();
+            return;
+        }
+        Step outer = STEP.get();
+        Step step = new Step(level, chunk.getPos());
+        STEP.set(step);
+        try {
+            decoration.run();
+        } finally {
+            if (outer == null) STEP.remove();
+            else STEP.set(outer);
+        }
+        for (Turn turn : finished(region, chunk, step.waiting)) {
+            boolean own = turn.chunk == chunk;
+            (own ? OWN : LATER).incrementAndGet();
+            WorldGenRegion around = own ? region : new LateRegion(region, turn.chunk);
+            LegacyGeneratorSteps.run(generator, "applyBiomeDecoration", () -> populate(around, turn.chunk.getPos(), turn.waiting));
+        }
+    }
+
+    /** Whether the feature of a legacy generator waits for its chunk's neighbours; it is run by {@link #step} then. */
+    static boolean postpone(WorldGenLevel level, BlockPos origin, ResourceLocation feature) {
+        Step step = STEP.get();
+        if (step == null || step.level != level || step.chunk.x != origin.getX() >> 4 || step.chunk.z != origin.getZ() >> 4) return false;
+        if (step.waiting == null) step.waiting = new Waiting();
+        step.waiting.answers = DeniedKinds.answers(level, step.chunk.x, step.chunk.z);
+        step.waiting.features.add(feature);
+        return true;
+    }
+
+    private static void populate(WorldGenRegion region, ChunkPos at, Waiting waiting) {
+        DeniedKinds.answered(region, at.x, at.z, waiting.answers, waiting.asked(), () -> {
+            for (ResourceLocation feature : waiting.features) {
+                if (feature.equals(LegacyWorldGenFeature.ID)) LegacyWorldGenFeature.decorate(region, at.x, at.z);
+                else LegacyGeneratorFeature.generate(region, at.x, at.z, feature);
+            }
+        });
+    }
+
+    private record Turn(ChunkAccess chunk, Waiting waiting) {}
+
+    /** Notes that the chunk's features are placed, and takes what waited for it. Two chunks can finish at once: only one gets to take. */
+    private static List<Turn> finished(WorldGenRegion region, ChunkAccess chunk, Waiting own) {
+        ChunkPos at = chunk.getPos();
+        List<Turn> out = new ArrayList<>();
+        synchronized (LOCKS.computeIfAbsent(region.getLevel(), k -> new Object())) {
+            if (own != null) chunk.setData(type, own);
+            ChunkMarks.setDecorated(chunk);
+            for (ChunkPos p : due(at.x, at.z, (x, z) -> decorated(chunkAt(region, chunk, x, z)))) {
+                ChunkAccess c = chunkAt(region, chunk, p.x, p.z);
+                if (!c.hasData(type)) continue;
+                out.add(new Turn(c, c.removeData(type)));
+                c.setUnsaved(true);
+            }
+        }
+        return out;
+    }
+
+    /** The answer for one chunk. */
+    @FunctionalInterface
+    interface Test {
+        boolean at(int x, int z);
+    }
+
+    /**
+     * The chunks whose 2x2 chunks (themselves and those in +x, +z and both) are all decorated now that (x, z) is, in the order 1.12 populated them when a chunk
+     * arrived: itself, the one in -x, the one in -z, the one in both.
+     */
+    static List<ChunkPos> due(int x, int z, Test decorated) {
+        List<ChunkPos> out = new ArrayList<>(4);
+        for (int i = 0; i < 4; i++) {
+            int cx = x - (i & 1), cz = z - (i >> 1);
+            boolean all = true;
+            for (int k = 0; k < 4 && all; k++) all = decorated.at(cx + (k & 1), cz + (k >> 1));
+            if (all) out.add(new ChunkPos(cx, cz));
+        }
+        return out;
+    }
+
+    /** Whether the features of a chunk are placed: in this run of the game, or by its saved status. */
+    static boolean decorated(ChunkAccess chunk) {
+        return chunk != null && (ChunkMarks.decorated(chunk) || chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES));
+    }
+
+    private static ChunkAccess chunkAt(WorldGenRegion region, ChunkAccess own, int x, int z) {
+        if (own.getPos().x == x && own.getPos().z == z) return own;
+        GenerationChunkHolder holder = region.cache.get(x, z);
+        return holder == null ? null : holder.getChunkIfPresentUnchecked(ChunkStatus.EMPTY);
+    }
+}

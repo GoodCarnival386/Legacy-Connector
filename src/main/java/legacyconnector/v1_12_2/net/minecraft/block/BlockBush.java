@@ -101,8 +101,16 @@ public class BlockBush extends Block implements IPlantable {
         return BlockRenderLayer.CUTOUT;
     }
 
+    /** The game's own plants by name; every plant of a mod is one of the plains unless it says otherwise. */
     @Override
     public EnumPlantType getPlantType(IBlockAccess world, BlockPos pos) {
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.WHEAT || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.CARROTS
+                || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.POTATOES || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.BEETROOTS
+                || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.MELON_STEM || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.PUMPKIN_STEM) return EnumPlantType.Crop;
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.DEADBUSH) return EnumPlantType.Desert;
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.WATERLILY) return EnumPlantType.Water;
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_MUSHROOM || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.BROWN_MUSHROOM) return EnumPlantType.Cave;
+        if (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.NETHER_WART) return EnumPlantType.Nether;
         return EnumPlantType.Plains;
     }
 

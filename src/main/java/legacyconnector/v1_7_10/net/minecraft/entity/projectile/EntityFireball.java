@@ -34,12 +34,12 @@ public abstract class EntityFireball extends Entity {
 
     public EntityFireball(World world) {
         super(world);
-        setSize(1.0F, 1.0F);
+        mcc$kindSize(1.0F, 1.0F);
     }
 
     public EntityFireball(World world, double x, double y, double z, double ax, double ay, double az) {
         super(world);
-        setSize(1.0F, 1.0F);
+        mcc$kindSize(1.0F, 1.0F);
         setLocationAndAngles(x, y, z, mcc$get$rotationYaw(this), mcc$get$rotationPitch(this));
         setPosition(x, y, z);
         double length = MathHelper.sqrt_double(ax * ax + ay * ay + az * az);
@@ -53,7 +53,7 @@ public abstract class EntityFireball extends Entity {
     public EntityFireball(World world, EntityLivingBase shooter, double ax, double ay, double az) {
         super(world);
         this.shootingEntity = shooter;
-        setSize(1.0F, 1.0F);
+        mcc$kindSize(1.0F, 1.0F);
         setLocationAndAngles(mcc$get$posX(shooter), mcc$get$posY(shooter), mcc$get$posZ(shooter), mcc$get$rotationYaw(shooter), mcc$get$rotationPitch(shooter));
         setPosition(mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this));
         yOffset = 0.0F;
@@ -278,5 +278,10 @@ public abstract class EntityFireball extends Entity {
     @Override
     public int getBrightnessForRender(float partial) {
         return 15728880;
+    }
+
+    @Override
+    public boolean mcc$answers(String method) {
+        return method.equals("isInRangeToRenderDist") || super.mcc$answers(method);
     }
 }

@@ -19,7 +19,7 @@ public class EntitySnowman extends EntityGolem implements legacyconnector.v1_12_
         legacyconnector.v1_12_2.net.minecraftforge.common.IShearable {
     public EntitySnowman(World world) {
         super(world);
-        setSize(0.7F, 1.9F);
+        mcc$kindSize(0.7F, 1.9F);
     }
 
     protected EntitySnowman(net.minecraft.world.entity.LivingEntity modern) {

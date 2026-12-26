@@ -28,7 +28,7 @@ public class EntitySnowman extends EntityGolem implements IRangedAttackMob {
 
     public EntitySnowman(World world) {
         super(world);
-        setSize(0.4F, 1.8F);
+        mcc$kindSize(0.4F, 1.8F);
         mcc$avoidWater();
         tasks.addTask(1, new EntityAIArrowAttack(this, 1.25D, 20, 10.0F));
         tasks.addTask(2, new EntityAIWander(this, 1.0D));

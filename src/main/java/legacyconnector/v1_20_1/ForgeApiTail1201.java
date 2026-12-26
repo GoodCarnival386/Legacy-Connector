@@ -347,7 +347,7 @@ public final class ForgeApiTail1201 {
 
     public static void breakSetExpToDrop(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e, int exp) {
         EXP.put(e, exp);
-        if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) org.kylebeep.legacyconnector.core.BreakExperience.changed(level, e.getPos(), exp);
+        if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) org.kylebeep.legacyconnector.core.BreakExperience.changed(level, e.getPos(), exp, e.getPlayer());
     }
 
     /**

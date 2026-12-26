@@ -198,7 +198,7 @@ public final class PacketCustom implements MCDataInput, MCDataOutput {
     }
 
     public void sendToChunk(World world, int chunkX, int chunkZ) {
-        sendToAllAround(chunkX * 16 + 8, 128, chunkZ * 16 + 8, 160, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$provider(world).dimensionId);
+        sendToChunk(toPacket(), world, chunkX, chunkZ);
     }
 
     public void sendToOps() {
@@ -225,8 +225,12 @@ public final class PacketCustom implements MCDataInput, MCDataOutput {
         channel(((FMLProxyPacket) packet).channel()).sendToAllAround((FMLProxyPacket) packet, new NetworkRegistry.TargetPoint(dim, x, y, z, range));
     }
 
+    /** To every player who has the chunk, wherever they stand: a distance would leave out who is far below or at the edge of the view. */
     public static void sendToChunk(Packet packet, World world, int chunkX, int chunkZ) {
-        sendToAllAround(packet, chunkX * 16 + 8, 128, chunkZ * 16 + 8, 160, legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$provider(world).dimensionId);
+        if (world.mcc$level() instanceof net.minecraft.server.level.ServerLevel level) {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.FmlChannelBridge.sendToChunkWatchers((FMLProxyPacket) packet, level,
+                    new net.minecraft.world.level.ChunkPos(chunkX, chunkZ));
+        }
     }
 
     public static void sendToOps(Packet packet) {

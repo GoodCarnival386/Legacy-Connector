@@ -109,6 +109,8 @@ public final class ItemCallbacks {
                 org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(legacy.getClass()))) {
             org.kylebeep.legacyconnector.core.CapturedUse.complete(ctx.getLevel(), recorded);
         }
+        // true from onItemUseFirst ended the click on 1.7.10's client before its packet was sent: the server heard only what the item itself sent
+        if (first && done && ctx.getLevel().isClientSide) org.kylebeep.legacyconnector.core.AfterClick.unsent();
         return done ? InteractionResult.sidedSuccess(ctx.getLevel().isClientSide) : InteractionResult.PASS;
     }
 

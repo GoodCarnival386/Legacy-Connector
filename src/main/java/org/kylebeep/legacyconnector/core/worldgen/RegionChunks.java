@@ -37,6 +37,14 @@ public final class RegionChunks {
     }
 
     /**
+     * Whether a generation step may write into the chunk: one beside the region's centre, and with a population that runs in another chunk's step
+     * ({@link LatePopulation}) one that step holds. Blocks for any other chunk wait for it, and what is read there comes from {@code GenerationFarReads}.
+     */
+    public static boolean writable(WorldGenRegion region, int cx, int cz) {
+        return region.getCenter().getChessboardDistance(cx, cz) <= 1 && (!(region instanceof LateRegion late) || late.holds(cx, cz));
+    }
+
+    /**
      * Whether the old game populated the region's centre already. The game generates a chunk of an old world again for what lies below its old floor
      * ({@code BelowZeroRetrogen}), up to the step the old game had reached, and refuses blocks above that floor meanwhile. So a chunk that is still being
      * upgraded in its features step had its mods' generators run in the old game: run again they would build over what stands there, fill chests a second

@@ -5,6 +5,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import org.kylebeep.legacyconnector.core.LegacyModLocks;
 import org.kylebeep.legacyconnector.core.ServerWork;
 import org.kylebeep.legacyconnector.core.worldgen.GenerationChunkWait;
 import org.spongepowered.asm.mixin.Final;
@@ -34,6 +35,8 @@ public abstract class ServerChunkCacheReadyOffThreadMixin {
         var cache = (ServerChunkCache) (Object) this;
         var holder = cache.getVisibleChunkIfPresent(ChunkPos.asLong(x, z));
         if (holder != null && holder.getChunkIfPresent(ChunkStatus.FULL) instanceof LevelChunk chunk) cir.setReturnValue(chunk);
-        else if (ServerWork.active()) cir.setReturnValue(GenerationChunkWait.await(cache.getChunkFuture(x, z, status, load), x, z, load));
+        else if (ServerWork.active() || LegacyModLocks.holdsAny()) {
+            cir.setReturnValue(GenerationChunkWait.await(cache.getChunkFuture(x, z, status, load), x, z, load));
+        }
     }
 }

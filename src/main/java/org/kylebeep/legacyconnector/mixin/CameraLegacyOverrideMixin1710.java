@@ -35,7 +35,7 @@ public abstract class CameraLegacyOverrideMixin1710 {
      */
     @Inject(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER), require = 0)
     private void legacyconnector$eyeHeight(BlockGetter level, Entity entity, boolean detached, boolean reverse, float partialTick, CallbackInfo ci) {
-        double raise = LegacyRendererOverrides.cameraRaise(entity);
+        double raise = LegacyRendererOverrides.eyeRaise(entity);
         if (raise == 0.0) return;
         Vec3 p = getPosition();
         setPosition(p.x, p.y + raise, p.z);

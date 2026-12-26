@@ -11,11 +11,14 @@ import java.util.Set;
 
 /**
  * The hook list the loader wrote ({@code coremod-hooks-<mc>.txt}, one line per hook call: key, owner, name, descriptor, combine op, stored field,
- * earlier key), indexed by place key, and which place takes which hook.
+ * earlier key, the coremod's list it depends on), indexed by place key, and which place takes which hook.
  *
  * <p>The seventh column is the key the loader's instruction diff gave before it moved an insertion to the instruction the transformer really put it
  * after. Places written against that earlier key keep their hook through it, unless a place asks for the hook's real key: then the hook runs there
  * only, never at both places.
+ *
+ * <p>The eighth column names a mixin whose handler the hook is, as {@code <config> <mixin>}: one that a coremod lists in code
+ * ({@code IEarlyMixinLoader.getMixins}). It is a hook only while the coremod's answer of this start names it ({@link CoreModPlugins#listsMixin}).
  */
 final class CoremodHookIndex {
     /** Key without the {@code @n} of repeats to the hooks there. */
@@ -24,6 +27,8 @@ final class CoremodHookIndex {
     private final Map<String, List<CoremodSites.Listed>> exact = new HashMap<>();
     private final Map<String, List<CoremodSites.Listed>> earlier = new HashMap<>();
     private final Map<String, List<CoremodSites.Listed>> earlierExact = new HashMap<>();
+    /** The hooks of mixins a coremod lists in code, with {@code <config> <mixin>}. */
+    private final Map<CoremodSites.Listed, String> listing = new IdentityHashMap<>();
     /** Hooks a place took by their own key. */
     private final Set<CoremodSites.Listed> claimed = Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
 
@@ -33,6 +38,7 @@ final class CoremodHookIndex {
         if (p.length < 4) return;
         String site = p[0].replaceFirst("@\\d+$", "");
         CoremodSites.Listed l = new CoremodSites.Listed(site, p[1], p[2], p[3], p.length > 4 ? p[4] : "");
+        if (p.length > 7 && !p[7].isEmpty()) listing.put(l, p[7]);
         listed.computeIfAbsent(site, k -> new ArrayList<>()).add(l);
         exact.computeIfAbsent(p[0], k -> new ArrayList<>()).add(l);
         if (p.length > 6 && !p[6].isEmpty()) {
@@ -61,6 +67,12 @@ final class CoremodHookIndex {
             }
         }
         return new ArrayList<>(once.values());
+    }
+
+    /** Whether the hook's mixin applies: always, but for one the coremod itself decides on ({@code named}: whether its list has {@code <config> <mixin>}). */
+    boolean applies(CoremodSites.Listed l, java.util.function.Predicate<String> named) {
+        String of = listing.get(l);
+        return of == null || named.test(of);
     }
 
     /** Whether a place may call this hook: not when it has it by its earlier key only and another place took it by its real key. */

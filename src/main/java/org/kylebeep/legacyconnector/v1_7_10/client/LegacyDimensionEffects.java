@@ -144,6 +144,38 @@ public final class LegacyDimensionEffects extends DimensionSpecialEffects {
         }
     }
 
+    /**
+     * The brightness of a light level in the light map: from the provider's own table ({@code generateLightBrightnessTable}, which The Betweenlands also fills anew
+     * each tick by the player's height). The dimension type has only the brightness of level 0 of it.
+     */
+    public static float lightBrightness(int light, float current) {
+        WorldProvider p = provider();
+        float[] table = p == null ? null : p.lightBrightnessTable;
+        // a table nobody filled is all dark
+        if (table == null || light < 0 || light >= table.length || !(table[table.length - 1] > 0.0F)) return current;
+        return Float.isFinite(table[light]) ? table[light] : current;
+    }
+
+    /**
+     * How bright the light map takes the sky to be, from a provider that overrides {@code getSunBrightness} (The Betweenlands: nothing while its Rift is
+     * closed). The old versions' {@code EntityRenderer.updateLightmap} asked the world for it, and Forge's world its provider.
+     */
+    public static float sunBrightness(ClientLevel level, float current, float partialTick) {
+        if (IN_HOOK.get() || level != Minecraft.getInstance().level) return current;
+        WorldProvider p = provider();
+        if (p == null || FAILED.contains(p.getClass().getName() + ":sunBrightness") || !overridesCached(p, "getSunBrightness", float.class)) return current;
+        IN_HOOK.set(Boolean.TRUE);
+        try {
+            float sun = p.getSunBrightness(partialTick);
+            return Float.isFinite(sun) ? sun : current;
+        } catch (RuntimeException | LinkageError e) {
+            fail(p, "sunBrightness", e);
+            return current;
+        } finally {
+            IN_HOOK.set(Boolean.FALSE);
+        }
+    }
+
     /** The star brightness a provider overrides {@code getStarBrightness} with (a planet with always-visible stars), from the mixin. */
     public static float starBrightness(ClientLevel level, float current, float partialTick) {
         if (IN_HOOK.get() || level != Minecraft.getInstance().level) return current;
@@ -268,8 +300,8 @@ public final class LegacyDimensionEffects extends DimensionSpecialEffects {
     private static boolean draw(WorldProvider p, String what, IRenderHandler handler, ClientLevel level, float partialTick, Matrix4f modelView,
             int kind) {
         Minecraft mc = Minecraft.getInstance();
-        PoseStack pose = new PoseStack();
-        pose.last().pose().set(handlerMatrix(what, modelView));
+        Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
+        PoseStack pose = handlerPose(handlerMatrix(what, modelView), RenderEvents1710.legacyOrigin(partialTick), camera);
         var buffers = mc.renderBuffers().bufferSource();
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, kind);
         IRenderHandler outer = drawing;
@@ -299,6 +331,17 @@ public final class LegacyDimensionEffects extends DimensionSpecialEffects {
         boolean holds = !isIdentityRotation(game);
         if (DEBUG && !isIdentityRotation(modelView) && DEBUG_SEEN.add(what)) LOG.info("Legacy {} renderer: game modelview {} camera matrix {} (game holds the rotation: {})", what, game, modelView, holds);
         return holds ? new Matrix4f() : modelView;
+    }
+
+    /**
+     * The pose a sky, cloud or weather renderer of a mod starts with. renderWorld of 1.7.10 and renderWorldPass of 1.12.2 set the camera up once and ran them in the same
+     * place as the rest of the world: {@code origin} is the view entity's, not the camera's. {@code start} is the camera's turn, or nothing when the game's own matrix has it.
+     */
+    public static PoseStack handlerPose(Matrix4f start, Vec3 origin, Vec3 camera) {
+        PoseStack pose = new PoseStack();
+        pose.last().pose().set(start);
+        RenderEvents1710.toOrigin(pose, origin, camera);
+        return pose;
     }
 
     private static final boolean DEBUG = org.kylebeep.legacyconnector.core.flags.Flags.SKY_DIAG.on();

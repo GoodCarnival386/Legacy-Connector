@@ -23,13 +23,13 @@ public class EntityEnderEye extends Entity {
 
     public EntityEnderEye(World world) {
         super(world);
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
     }
 
     public EntityEnderEye(World world, double x, double y, double z) {
         super(world);
         despawnTimer = 0;
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
         setPosition(x, y, z);
     }
 
@@ -59,6 +59,19 @@ public class EntityEnderEye extends Entity {
         }
         despawnTimer = 0;
         shatterOrDrop = rand.nextInt(5) > 0;
+    }
+
+    /** Client: the first speed the server tells also turns the eye the way it flies. */
+    @Override
+    public void setVelocity(double x, double y, double z) {
+        super.setVelocity(x, y, z);
+        if (mcc$get$prevRotationPitch(this) != 0.0F || mcc$get$prevRotationYaw(this) != 0.0F) return;
+        float yaw = (float) (Math.atan2(x, z) * 180.0D / 3.1415927410125732D);
+        float pitch = (float) (Math.atan2(y, (float) Math.sqrt(x * x + z * z)) * 180.0D / 3.1415927410125732D);
+        mcc$set$rotationYaw(this, yaw);
+        mcc$set$prevRotationYaw(this, yaw);
+        mcc$set$rotationPitch(this, pitch);
+        mcc$set$prevRotationPitch(this, pitch);
     }
 
     @Override
@@ -160,5 +173,10 @@ public class EntityEnderEye extends Entity {
     @Override
     public boolean canAttackWithItem() {
         return false;
+    }
+
+    @Override
+    public boolean mcc$answers(String method) {
+        return method.equals("isInRangeToRenderDist") || method.equals("setVelocity") || super.mcc$answers(method);
     }
 }

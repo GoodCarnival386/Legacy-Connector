@@ -9,7 +9,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 
 /**
  * 1.12.2 world listener ({@code World.addEventListener}): told about block updates, sounds, particles and entities of a world.
- * The layer calls registered listeners from the legacy world API's own block updates, sounds, events and entity additions.
+ * The layer tells registered listeners of every changed block, and of the legacy world API's own sounds, events and entity additions.
  */
 public interface IWorldEventListener {
     void notifyBlockUpdate(World world, BlockPos pos, IBlockState oldState, IBlockState newState, int flags);

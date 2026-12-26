@@ -40,6 +40,7 @@ public final class Client1122 {
                     // Forge loaded the models (and so ran the custom loaders) before it posted the event: Pre handlers ask the registry for models
                     // that must already be cached (Tinkers' Construct walks the textures its loaders registered)
                     try {
+                        CustomModels1122.forgetLoaded(); // a new load, after the listeners as in 1.12.2 (mods' were registered before the model manager's)
                         CustomModels1122.registerTextures();
                     } catch (RuntimeException | LinkageError e) {
                         RenderErrors1122.report("loading the custom-loader models", e);
@@ -251,10 +252,7 @@ public final class Client1122 {
             // Forge 1.12.2 posted it from the resource reload on the game's thread; handlers make GL objects there (HBM's Nuclear Tech Mod its models')
             org.kylebeep.legacyconnector.client.GameThreadCalls.run("ModelBakeEvent", () -> MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelBakeEvent(
                             legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance(), registry,
-                            new legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader(
-                                    legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getResourceManager(),
-                                    legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap.mcc$blocks(),
-                                    legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance().getBlockModelShapes()))));
+                            legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.VanillaLoader.INSTANCE.getLoader())));
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("posting ModelBakeEvent", e);
         }

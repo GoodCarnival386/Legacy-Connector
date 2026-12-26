@@ -88,4 +88,10 @@ public class BlockEndPortal extends BlockContainer {
         double pz = pos.getZ() + rand.nextFloat();
         worldIn.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.SMOKE_NORMAL, px, py, pz, 0.0D, 0.0D, 0.0D);
     }
+
+    @Override
+    public boolean shouldSideBeRendered(IBlockState state, IBlockAccess world, BlockPos pos,
+            EnumFacing side) {
+        return side == EnumFacing.DOWN && super.shouldSideBeRendered(state, world, pos, side);
+    }
 }

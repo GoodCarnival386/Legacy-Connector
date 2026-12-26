@@ -95,7 +95,9 @@ public class BiomeProvider {
     public Biome getBiome(BlockPos pos, Biome defaultBiome) {
         if (world == null && (biomeIndexLayer != null || overrides("getBiomes", Biome[].class, int.class, int.class, int.class, int.class, boolean.class))) {
             // 1.12: biomeCache.getBiome -> getBiomes(..., false), which a mod's provider overrides (The Midnight samples its own layers there)
-            return biomeCache.getBiome(pos.getX(), pos.getZ(), defaultBiome);
+            synchronized (this) {
+                return biomeCache.getBiome(pos.getX(), pos.getZ(), defaultBiome);
+            }
         }
         if (world == null && overrides("getBiomesForGeneration", Biome[].class, int.class, int.class, int.class, int.class)) {
             Biome[] one = getBiomesForGeneration(new Biome[1], pos.getX() >> 2, pos.getZ() >> 2, 1, 1);
@@ -118,6 +120,14 @@ public class BiomeProvider {
         });
     }
 
+    /**
+     * A layer's ids, one caller at a time: layers may keep their arrays in fields (TerraFirmaCraft's river mix), 1.12 asked them on the server thread only.
+     * The biome source holds the same lock. A copy, since such a layer hands out its own array.
+     */
+    private synchronized int[] mcc$ids(legacyconnector.v1_12_2.net.minecraft.world.gen.layer.GenLayer layer, int x, int z, int width, int length) {
+        return layer.getInts(x, z, width, length).clone();
+    }
+
     /** 1.8: the rainfall (0 to 1) of each block of an area. */
     public float[] getRainfall(float[] listToReuse, int x, int z, int width, int length) {
         if (listToReuse == null || listToReuse.length < width * length) listToReuse = new float[width * length];
@@ -134,7 +144,7 @@ public class BiomeProvider {
         // the 1:4 scale grid generators sample terrain with
         if (biomes == null || biomes.length < width * height) biomes = new Biome[width * height];
         if (world == null && genBiomes != null) {
-            int[] ids = genBiomes.getInts(x, z, width, height);
+            int[] ids = mcc$ids(genBiomes, x, z, width, height);
             for (int i = 0; i < width * height; i++) biomes[i] = Biome.getBiome(ids[i], legacyconnector.v1_12_2.net.minecraft.init.Biomes.DEFAULT);
             return biomes;
         }
@@ -152,10 +162,12 @@ public class BiomeProvider {
         if (listToReuse == null || listToReuse.length < width * length) listToReuse = new Biome[width * length];
         if (world == null && biomeIndexLayer != null) {
             if (cacheFlag && width == 16 && length == 16 && (x & 15) == 0 && (z & 15) == 0) {
-                System.arraycopy(biomeCache.getCachedBiomes(x, z), 0, listToReuse, 0, width * length);
+                synchronized (this) {
+                    System.arraycopy(biomeCache.getCachedBiomes(x, z), 0, listToReuse, 0, width * length);
+                }
                 return listToReuse;
             }
-            int[] ids = biomeIndexLayer.getInts(x, z, width, length);
+            int[] ids = mcc$ids(biomeIndexLayer, x, z, width, length);
             for (int i = 0; i < width * length; i++) listToReuse[i] = Biome.getBiome(ids[i], legacyconnector.v1_12_2.net.minecraft.init.Biomes.DEFAULT);
             return listToReuse;
         }
@@ -165,25 +177,30 @@ public class BiomeProvider {
         return listToReuse;
     }
 
+    /** Whether every biome within {@code radius} blocks, sampled every 4 blocks, is one of {@code allowed}. */
     public boolean areBiomesViable(int x, int z, int radius, List<Biome> allowed) {
-        int step = Math.max(1, radius / 4);
-        for (int i = x - radius; i <= x + radius; i += step) {
-            for (int j = z - radius; j <= z + radius; j += step) {
-                if (!allowed.contains(getBiome(new BlockPos(i, 0, j)))) return false;
-            }
-        }
+        int x0 = x - radius >> 2;
+        int z0 = z - radius >> 2;
+        int width = (x + radius >> 2) - x0 + 1;
+        int length = (z + radius >> 2) - z0 + 1;
+        Biome[] here = getBiomesForGeneration(null, x0, z0, width, length);
+        for (int i = 0; i < width * length; ++i) if (!allowed.contains(here[i])) return false;
         return true;
     }
 
+    /** A random one of the places within {@code range} blocks, sampled every 4 blocks row by row, whose biome is one of {@code biomes}; null when none is. */
     public BlockPos findBiomePosition(int x, int z, int range, List<Biome> biomes, Random random) {
+        int x0 = x - range >> 2;
+        int z0 = z - range >> 2;
+        int width = (x + range >> 2) - x0 + 1;
+        int length = (z + range >> 2) - z0 + 1;
+        Biome[] here = getBiomesForGeneration(null, x0, z0, width, length);
         BlockPos found = null;
         int count = 0;
-        for (int i = x - range; i <= x + range; i += 4) {
-            for (int j = z - range; j <= z + range; j += 4) {
-                if (biomes.contains(getBiome(new BlockPos(i, 0, j))) && (found == null || random.nextInt(count + 1) == 0)) {
-                    found = new BlockPos(i, 0, j);
-                    count++;
-                }
+        for (int i = 0; i < width * length; ++i) {
+            if (biomes.contains(here[i]) && (found == null || random.nextInt(count + 1) == 0)) {
+                found = new BlockPos(x0 + i % width << 2, 0, z0 + i / width << 2);
+                count++;
             }
         }
         return found;

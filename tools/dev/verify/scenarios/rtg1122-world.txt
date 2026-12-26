@@ -23,6 +23,13 @@ wait 60
 js lcUp()
 look 90 35
 wait 240
+# a wall along a chunk border is a fault of ours, a cliff inside a chunk is the mod's: the borders of the ground around the player may not have clearly more steep places than the rest
+js lcSeam=lcOn(function(p,l){var o=p.chunkPosition(),B=0,b=0,I=0,i=0,top=0,at="";for(var cx=-8;cx<=8;cx++)for(var cz=-8;cz<=8;cz++)l.getChunk(o.x+cx,o.z+cz);var X0=(o.x-8)*16,Z0=(o.z-8)*16,N=17*16,H=function(x,z){return l.getHeight(lcH.OCEAN_FLOOR,x,z);};for(var z=Z0+3;z<Z0+N;z+=5){var q=H(X0,z);for(var x=X0+1;x<X0+N;x++){var h=H(x,z),d=Math.abs(h-q);q=h;if((x&15)==0){B++;if(d>5)b++;if(d>top){top=d;at=x+" "+h+" "+z;}}else{I++;if(d>5)i++;}}}for(var x=X0+3;x<X0+N;x+=5){var q=H(x,Z0);for(var z=Z0+1;z<Z0+N;z++){var h=H(x,z),d=Math.abs(h-q);q=h;if((z&15)==0){B++;if(d>5)b++;if(d>top){top=d;at=x+" "+h+" "+z;}}else{I++;if(d>5)i++;}}}return (b/B<=2*i/I+0.005?"no seams":"seams")+": steep at borders "+b+" of "+B+", inside "+i+" of "+I+", highest at a border "+top+" at "+at;}); lcSeam
+expect ^no seams :: lcSeam
+wait 200
 shot rtg1122-far
+look 180 35
+wait 100
+shot rtg1122-side
 expect within 58 ^biomes [2-9]|^biomes [1-9][0-9] :: lcOn(function(p,l){var s={},n=0,src=l.getChunkSource().getGenerator().getBiomeSource(),sm=l.getChunkSource().randomState().sampler();for(var x=-20;x<=20;x++)for(var z=-20;z<=20;z++){var k=String(src.getNoiseBiome(x*32,16,z*32,sm).unwrapKey().get().location());if(!s[k]){s[k]=1;n++;}}return "biomes "+n+" "+Object.keys(s).slice(0,12).join(" ");})
 logabsent (NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|AbstractMethodError|IllegalAccessError|Reported exception thrown)

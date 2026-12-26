@@ -283,4 +283,12 @@ public class BlockDoublePlant extends BlockBush implements IGrowable, legacyconn
         }
         super.onBlockHarvested(world, pos, state, player);
     }
+
+    // 1.8, client only: the class tinted itself, so a mod's subclass needs no colour of its own (from 1.9 on only the game's own blocks had a handler)
+
+    @Override
+    public int colorMultiplier(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int renderPass) {
+        EnumPlantType type = getType(world, pos, world.getBlockState(pos));
+        return type == EnumPlantType.GRASS || type == EnumPlantType.FERN ? legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeColorHelper.getGrassColorAtPos(world, pos) : 0xFFFFFF;
+    }
 }

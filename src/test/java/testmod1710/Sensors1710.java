@@ -1,12 +1,19 @@
 package testmod1710;
 
+import legacyconnector.v1_7_10.net.minecraft.block.BlockBrewingStand;
 import legacyconnector.v1_7_10.net.minecraft.block.BlockDaylightDetector;
+import legacyconnector.v1_7_10.net.minecraft.block.BlockEndPortalFrame;
 import legacyconnector.v1_7_10.net.minecraft.util.IIcon;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 
 /** A mod's sensor built on the game's, as backports of the inverted one are. */
 public final class Sensors1710 {
     private Sensors1710() {}
+
+    /** These add nothing: what they answer is inherited. */
+    public static class Stand extends BlockBrewingStand {}
+
+    public static class Frame extends BlockEndPortalFrame {}
 
     /** Only counts what its tile entity asks. */
     public static class Inverted extends BlockDaylightDetector {

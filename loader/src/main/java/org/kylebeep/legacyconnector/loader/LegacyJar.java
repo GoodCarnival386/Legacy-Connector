@@ -56,6 +56,8 @@ public final class LegacyJar {
     public String mixinConfigs;
     /** Resource names of the mixin configs of the translated jar that NeoForge should register ({@code [[mixins]]}); set by the transformer. */
     public final List<String> mixinConfigResources = new ArrayList<>();
+    /** Handlers of the jar's mixins on Minecraft's own classes, found before its translation ({@code VanillaMixinHooks}). */
+    public List<org.kylebeep.legacyconnector.loader.transform.VanillaMixinHooks.Row> mixinHooks = List.of();
     /** Files another jar of the set gives this one (a mixin-only jar's configs, see {@code MixinOnlyJars}); read as if the jar held them. */
     public final java.util.Map<String, byte[]> adoptedResources = new java.util.TreeMap<>();
     public String accessTransformer;

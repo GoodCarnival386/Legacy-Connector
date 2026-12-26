@@ -31,14 +31,14 @@ public abstract class RenderPlayerEvent extends PlayerEvent {
                 mcc$relative(player, partialRenderTick, 2));
     }
 
-    /** The player's interpolated position relative to the camera along one axis (0 x, 1 y, 2 z). */
+    /** The player's interpolated position relative to the origin of the world drawing along one axis (0 x, 1 y, 2 z). */
     private static double mcc$relative(EntityPlayer player, float partial, int axis) {
         try {
             var modern = player.mcc$entity();
-            var camera = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            var origin = org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.legacyOrigin(partial);
             if (modern == null) return 0.0D;
             var at = modern.getPosition(partial);
-            return axis == 0 ? at.x - camera.x : axis == 1 ? at.y - camera.y : at.z - camera.z;
+            return axis == 0 ? at.x - origin.x : axis == 1 ? at.y - origin.y : at.z - origin.z;
         } catch (RuntimeException | LinkageError e) {
             return 0.0D;
         }

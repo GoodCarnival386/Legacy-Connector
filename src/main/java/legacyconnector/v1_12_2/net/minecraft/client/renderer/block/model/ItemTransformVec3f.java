@@ -2,8 +2,8 @@ package legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model;
 
 import legacyconnector.v1_12_2.org.lwjgl.util.vector.Vector3f;
 
-/** One display transform of a model (rotation in degrees, translation in blocks, scale). */
-public class ItemTransformVec3f {
+/** One display transform of a model (rotation in degrees, translation in blocks, scale). As in Forge also a model state: the whole model in that pose. */
+public class ItemTransformVec3f implements legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState {
     public static final ItemTransformVec3f DEFAULT = new ItemTransformVec3f(new Vector3f(), new Vector3f(), new Vector3f(1.0F, 1.0F, 1.0F));
     public final Vector3f rotation;
     public final Vector3f translation;
@@ -13,6 +13,15 @@ public class ItemTransformVec3f {
         this.rotation = new Vector3f(rotation);
         this.translation = new Vector3f(translation);
         this.scale = new Vector3f(scale);
+    }
+
+    /** Forge's ({@code ForgeHooksClient.applyTransform}): the pose for the whole model, nothing for a part of it. */
+    @Override
+    public java.util.Optional<legacyconnector.v1_12_2.net.minecraftforge.common.model.TRSRTransformation> apply(
+            java.util.Optional<? extends legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelPart> part) {
+        if (part.isPresent()) return java.util.Optional.empty();
+        return java.util.Optional.of(legacyconnector.v1_12_2.net.minecraftforge.common.model.TRSRTransformation.blockCenterToCorner(
+                legacyconnector.v1_12_2.net.minecraftforge.common.model.TRSRTransformation.from(this)));
     }
 
     /** Applies the transform to the GL matrix (render context), mirrored for the left hand as vanilla did. */

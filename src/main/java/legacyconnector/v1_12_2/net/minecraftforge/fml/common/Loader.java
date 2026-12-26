@@ -169,7 +169,7 @@ public class Loader {
     }
 
     public List<ModContainer> getModList() {
-        return new ArrayList<>(getIndexedModList().values());
+        return new ArrayList<>(mcc$mods().values());
     }
 
     public List<ModContainer> getActiveModList() {
@@ -230,7 +230,34 @@ public class Loader {
         }
     }
 
+    /** The list as it was made for one state of the loader; never changed afterwards. */
+    private record Kept(long stamp, LegacyMods.ListState state, Map<String, ModContainer> mods) {}
+
+    private static volatile Kept mcc$kept;
+
+    /**
+     * The mod list, to read only. Once the mods are loaded it is made once and kept until something it is made of changes: mods ask for it every
+     * tick (a mod that fetches its runtime messages, an add-on that looks a container up), and making it splits the loader's lists of ids each time.
+     */
+    static Map<String, ModContainer> mcc$mods() {
+        LoaderState loader = mcc$state;
+        if (loader.ordinal() < LoaderState.AVAILABLE.ordinal()) return mcc$makeModList();
+        long stamp = (long) loader.ordinal() << 32 | MCC$CORE_CONTAINERS.size();
+        LegacyMods.ListState state = LegacyMods.listState();
+        Kept kept = mcc$kept;
+        if (kept == null || kept.stamp() != stamp || !kept.state().equals(state)) mcc$kept = kept = new Kept(stamp, state, mcc$makeModList());
+        return kept.mods();
+    }
+
+    /** A map of the caller's own: what a mod does to it stays with that mod. */
     public Map<String, ModContainer> getIndexedModList() {
+        if (mcc$state.ordinal() < LoaderState.AVAILABLE.ordinal()) return mcc$makeModList();
+        Map<String, ModContainer> out = new IdMap();
+        out.putAll(mcc$mods());
+        return out;
+    }
+
+    private static Map<String, ModContainer> mcc$makeModList() {
         Map<String, ModContainer> out = new IdMap();
         for (LegacyModRecord r : LegacyMods.ordered()) {
             if (r.platformData instanceof LegacyModContainer1122 c) out.put(r.legacyId, c);

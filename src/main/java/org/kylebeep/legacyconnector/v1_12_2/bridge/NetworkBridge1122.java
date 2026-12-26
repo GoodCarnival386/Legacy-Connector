@@ -4,7 +4,6 @@ import io.netty.buffer.ByteBuf;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP;
-import legacyconnector.v1_12_2.net.minecraft.network.NetHandlerPlayServer;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
@@ -48,8 +47,22 @@ public final class NetworkBridge1122 {
         context.enqueueWork(() -> channel.handle(payload, context));
     }
 
+    /**
+     * What a mod wrote into a simple channel's pipeline itself, as the message it is (the first byte is its number): the other end knows the channel by its
+     * messages, not by a pipeline. Null for any other channel, and for one whose class brought its own codec.
+     */
+    static LegacyPayload simple(String name, byte[] data) {
+        Channel channel = CHANNELS.get(name);
+        if (channel == null || channel.ownCodec || data.length == 0) return null;
+        for (int d : channel.types.keySet()) {
+            if ((byte) d == data[0]) return new LegacyPayload(VERSION, name, d, java.util.Arrays.copyOfRange(data, 1, data.length));
+        }
+        return null;
+    }
+
     public static final class Channel {
         private final String name;
+        private volatile boolean ownCodec;
         private final Map<Integer, Class<? extends IMessage>> types = new ConcurrentHashMap<>();
         private final Map<Class<?>, Integer> discriminators = new ConcurrentHashMap<>();
         private final Map<Integer, IMessageHandler<IMessage, IMessage>> serverHandlers = new ConcurrentHashMap<>();
@@ -70,6 +83,16 @@ public final class NetworkBridge1122 {
             discriminators.putIfAbsent(type, discriminator);
             (side == Side.SERVER ? serverHandlers : clientHandlers).put(discriminator, (IMessageHandler<IMessage, IMessage>) handler);
             (side == Side.SERVER ? serverByType : clientByType).put(type, (IMessageHandler<IMessage, IMessage>) handler);
+        }
+
+        /** The wrapper is a class of the mod, which may write its messages another way. */
+        public void ownCodec() {
+            ownCodec = true;
+        }
+
+        /** The message as it travels. */
+        public LegacyPayload payload(IMessage message) {
+            return encode(message);
         }
 
         private LegacyPayload encode(IMessage message) {
@@ -106,7 +129,7 @@ public final class NetworkBridge1122 {
                 IMessage message = ctor.newInstance();
                 message.fromBytes(org.kylebeep.legacyconnector.core.network.LegacyBuffers.message(payload.discriminator(), payload.data()));
                 MessageContext ctx = toServer
-                        ? new MessageContext(Side.SERVER, new NetHandlerPlayServer((EntityPlayerMP) EntityBridge1122.wrap(context.player())))
+                        ? new MessageContext(Side.SERVER, EntityPlayerMP.mcc$get$connection((EntityPlayerMP) EntityBridge1122.wrap(context.player())))
                         : new MessageContext(Side.CLIENT, null);
                 var answering = handler;
                 // 1.12 loaded the chunks the handler of a player's packet read (a waypoint teleport looks for the ground far away)

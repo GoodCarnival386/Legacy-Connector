@@ -7,7 +7,10 @@ import legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
+import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
@@ -116,5 +119,46 @@ public class BlockSnow extends Block {
     @Override
     protected BlockStateContainer createBlockState() {
         return new BlockStateContainer(this, LAYERS);
+    }
+
+    @Override
+    public boolean shouldSideBeRendered(IBlockState state, IBlockAccess world, BlockPos pos,
+            EnumFacing side) {
+        if (side == EnumFacing.UP) return true;
+        var other = world.getBlockState(pos.offset(side));
+        return (other.getBlock() != this || other.getValue(LAYERS) < state.getValue(LAYERS)) && super.shouldSideBeRendered(state, world, pos, side);
+    }
+
+    /** On a solid top, on leaves and on eight layers of itself; not on ice, packed ice and barriers. */
+    @Override
+    public boolean canPlaceBlockAt(World worldIn, BlockPos pos) {
+        if (mcc$vanilla != null) return super.canPlaceBlockAt(worldIn, pos);
+        var below = worldIn.getBlockState(pos.down());
+        var block = below.getBlock();
+        if (block == legacyconnector.v1_12_2.net.minecraft.init.Blocks.ICE || block == legacyconnector.v1_12_2.net.minecraft.init.Blocks.PACKED_ICE
+                || block == legacyconnector.v1_12_2.net.minecraft.init.Blocks.BARRIER) return false;
+        return below.getBlockFaceShape(worldIn, pos.down(), EnumFacing.UP) == BlockFaceShape.SOLID || block.isLeaves(below, worldIn, pos.down())
+                || block == this && below.getValue(LAYERS) == 8;
+    }
+
+    /** Gone, without a drop, when what it lay on is gone. */
+    @Override
+    public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn,
+            BlockPos fromPos) {
+        if (mcc$vanilla != null) super.neighborChanged(state, worldIn, pos, blockIn, fromPos);
+        else if (!canPlaceBlockAt(worldIn, pos)) worldIn.setBlockToAir(pos);
+    }
+
+    @Override
+    public void harvestBlock(World world, EntityPlayer player, BlockPos pos,
+            IBlockState state, TileEntity te, ItemStack stack) {
+        super.harvestBlock(world, player, pos, state, te, stack);
+        if (mcc$vanilla == null) world.setBlockToAir(pos);
+    }
+
+    /** Forge: a snowball for each layer and one more. */
+    @Override
+    public int quantityDropped(IBlockState state, int fortune, Random random) {
+        return mcc$vanilla != null ? super.quantityDropped(state, fortune, random) : state.getValue(LAYERS) + 1;
     }
 }

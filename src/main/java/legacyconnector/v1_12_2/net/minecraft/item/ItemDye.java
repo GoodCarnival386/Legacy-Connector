@@ -18,17 +18,32 @@ public class ItemDye extends Item {
 
     /** Bone meal on a block: grows what can grow there (through the modern bone meal, which reaches legacy growables too). */
     public static boolean applyBonemeal(ItemStack stack, World worldIn, BlockPos target) {
-        if (worldIn != null && worldIn.mcc$access() != null && !(worldIn.mcc$access() instanceof net.minecraft.world.level.Level)) {
-            // chunk generation (a mod's world generator calls bone meal): the generation region, never the real level (it is not safe to touch from here)
-            var state = worldIn.getBlockState(target);
-            if (stack.isEmpty() || !(state.getBlock() instanceof legacyconnector.v1_12_2.net.minecraft.block.IGrowable g)) return false;
-            if (!g.canGrow(worldIn, target, state, false) || !g.canUseBonemeal(worldIn, worldIn.rand, target, state)) return false;
-            g.grow(worldIn, worldIn.rand, target, state);
-            stack.shrink(1);
-            return true;
-        }
+        if (worldIn != null && worldIn.mcc$liveLevel() == null) return mcc$generated(stack, worldIn, target, null, null);
         if (worldIn == null || !(worldIn.mcc$level() instanceof net.minecraft.server.level.ServerLevel level)) return false;
         return grow(stack, level, target, net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level));
+    }
+
+    /**
+     * Bone meal while a chunk is generated (a mod's world generator uses it): the generation region, never the real level (it is not safe to touch
+     * from here). As in 1.12.2 it is used up wherever something can grow, whether it grew this time or not.
+     */
+    private static boolean mcc$generated(ItemStack stack, World world, BlockPos target, EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        if (stack.isEmpty()) return false;
+        var state = world.getBlockState(target);
+        if (player != null) {
+            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.BonemealEvent(player, world, target, state, hand, stack);
+            if (legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) return false;
+            if (event.getResult() == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW) {
+                if (!world.isRemote) stack.shrink(1);
+                return true;
+            }
+        }
+        if (!(state.getBlock() instanceof legacyconnector.v1_12_2.net.minecraft.block.IGrowable g) || !g.canGrow(world, target, state, world.isRemote)) return false;
+        if (!world.isRemote) {
+            if (g.canUseBonemeal(world, world.rand, target, state)) g.grow(world, world.rand, target, state);
+            stack.shrink(1);
+        }
+        return true;
     }
 
     /** Without particles or a sound: 1.12.2's caller sent those (level event 2005). The bone meal event comes from the modern bone meal. */
@@ -42,6 +57,7 @@ public class ItemDye extends Item {
     }
 
     public static boolean applyBonemeal(ItemStack stack, World worldIn, BlockPos target, EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        if (worldIn != null && worldIn.mcc$liveLevel() == null) return mcc$generated(stack, worldIn, target, player, hand);
         var level = worldIn == null ? null : worldIn.mcc$level();
         if (level == null || player == null || worldIn.mcc$liveLevel() == null) return applyBonemeal(stack, worldIn, target);
         return grow(stack, level, target, player.mcc$player());
@@ -50,6 +66,38 @@ public class ItemDye extends Item {
     /** 1.11's form (1.12 added the hand). */
     public static boolean applyBonemeal(ItemStack stack, World worldIn, BlockPos target, EntityPlayer player) {
         return applyBonemeal(stack, worldIn, target, player, null);
+    }
+
+    /** White is bone meal, brown plants cocoa on the side of a jungle log. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY, float hitZ) {
+        ItemStack stack = player.getHeldItem(hand);
+        if (!player.canPlayerEdit(pos.offset(facing), facing, stack)) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
+        EnumDyeColor color = EnumDyeColor.byDyeDamage(stack.getMetadata());
+        if (color == EnumDyeColor.WHITE) {
+            if (applyBonemeal(stack, worldIn, pos, player, hand)) {
+                if (!worldIn.isRemote) worldIn.playEvent(2005, pos, 0);
+                return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
+            }
+        } else if (color == EnumDyeColor.BROWN) {
+            var state = worldIn.getBlockState(pos);
+            if (state.getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.LOG && state.getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockOldLog.VARIANT)
+                    == legacyconnector.v1_12_2.net.minecraft.block.BlockPlanks.EnumType.JUNGLE) {
+                if (facing == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.DOWN || facing == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP) {
+                    return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
+                }
+                BlockPos beside = pos.offset(facing);
+                if (worldIn.isAirBlock(beside)) {
+                    worldIn.setBlockState(beside, legacyconnector.v1_12_2.net.minecraft.init.Blocks.COCOA.getStateForPlacement(worldIn, beside, facing, hitX, hitY, hitZ, 0,
+                            player, hand), 10);
+                    if (!player.isCreative()) stack.shrink(1);
+                    return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
+                }
+            }
+            return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
+        }
+        return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
     }
 
     /** The bone meal particles at a position: 0 means 15, and over a whole block's height where there is only air. */

@@ -1,9 +1,14 @@
 package legacyconnector.v1_12_2.net.minecraft.entity.ai;
 
+import legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape;
+import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
-import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityAnimal;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityTameable;
-import org.kylebeep.legacyconnector.v1_12_2.entity.EntityQueries1122;
+import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
+import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
+import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
+import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /** Follows the owner, teleporting next to it when it gets too far away. */
 public class EntityAIFollowOwner extends EntityAIBase {
@@ -56,21 +61,25 @@ public class EntityAIFollowOwner extends EntityAIBase {
         timeToRecalcPath = 10;
         if (tameable.getNavigator().tryMoveToEntityLiving(owner, followSpeed)) return;
         if (tameable.getLeashed() || tameable.isRiding() || tameable.getDistanceSq(owner) < 144.0D) return;
-        if (tameable.mcc$entity instanceof net.minecraft.world.entity.LivingEntity self && owner.mcc$entity != null) {
-            var target = owner.mcc$entity.blockPosition();
-            var level = self.level();
-            for (int dx = -2; dx <= 2; ++dx) {
-                for (int dz = -2; dz <= 2; ++dz) {
-                    if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
-                    var pos = target.offset(dx, -1, dz);
-                    if (level.getBlockState(pos).isFaceSturdy(level, pos, net.minecraft.core.Direction.UP) && level.isEmptyBlock(pos.above())
-                            && level.isEmptyBlock(pos.above(2))) {
-                        self.moveTo(pos.getX() + 0.5D, pos.getY() + 1, pos.getZ() + 0.5D, self.getYRot(), self.getXRot());
-                        tameable.getNavigator().clearPath();
-                        return;
-                    }
-                }
+        int x = MathHelper.floor(Entity.mcc$get$posX(owner)) - 2;
+        int z = MathHelper.floor(Entity.mcc$get$posZ(owner)) - 2;
+        int y = MathHelper.floor(owner.getEntityBoundingBox().minY);
+        for (int dx = 0; dx <= 4; ++dx) {
+            for (int dz = 0; dz <= 4; ++dz) {
+                if (dx >= 1 && dz >= 1 && dx <= 3 && dz <= 3 || !isTeleportFriendlyBlock(x, z, y, dx, dz)) continue;
+                tameable.setLocationAndAngles(x + dx + 0.5F, y, z + dz + 0.5F, Entity.mcc$get$rotationYaw(tameable), Entity.mcc$get$rotationPitch(tameable));
+                tameable.getNavigator().clearPath();
+                return;
             }
         }
+    }
+
+    /** Whether the pet may appear beside its owner here: ground it can stand on with two blocks of air. Mods' pets have their own ground. */
+    protected boolean isTeleportFriendlyBlock(int x, int z, int y, int xOffset, int zOffset) {
+        World world = Entity.mcc$get$world(tameable);
+        BlockPos ground = new BlockPos(x + xOffset, y - 1, z + zOffset);
+        IBlockState state = world.getBlockState(ground);
+        return state.getBlockFaceShape(world, ground, EnumFacing.DOWN) == BlockFaceShape.SOLID && state.canEntitySpawn(tameable)
+                && world.isAirBlock(ground.up()) && world.isAirBlock(ground.up(2));
     }
 }

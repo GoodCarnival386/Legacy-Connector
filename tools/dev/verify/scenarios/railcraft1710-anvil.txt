@@ -31,7 +31,8 @@ js lcTake(30)
 wait 5
 js lcTake(0)
 wait 10
-click 332 127
+# behind the name, so that the letter comes after it
+click 390 124
 type X
 wait 20
 expect ^named .*X, levels 30$ :: lcOn(function(p){return "named "+lcSlot(p,2).getHoverName().getString()+", levels "+p.experienceLevel;})

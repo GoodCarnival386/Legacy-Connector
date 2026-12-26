@@ -1,7 +1,6 @@
 package org.kylebeep.legacyconnector.mixin;
 
 import net.minecraft.world.level.Level;
-import org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesResults1122;
 import org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122;
 import org.kylebeep.legacyconnector.v1_7_10.dimension.DimensionTime1710;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,7 +19,5 @@ public abstract class LevelSkyDarken1710Mixin {
     private void legacyconnector$providerSun(CallbackInfo callback) {
         Level self = (Level) (Object) this;
         skyDarken = DimensionTime1122.skyDarken(self, DimensionTime1710.skyDarken(self, skyDarken));
-        // coremod hook site (no-op unless listed)
-        if (CoremodSitesResults1122.SUN_FACTOR.listed()) skyDarken = CoremodSitesResults1122.skyDarken(self, skyDarken);
     }
 }

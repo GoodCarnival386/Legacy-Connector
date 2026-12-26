@@ -276,7 +276,7 @@ public final class Mcp1165Names {
 
     /** The refmap value of an annotation string in the form its annotation attribute takes, or null when the refmap does not change it. */
     static String refmapped(String annotation, String key, String s, Map<String, String> refmap) {
-        String v = refmap.get(s);
+        String v = refmap.get(Refmaps.spec(s));
         if (v == null || v.isEmpty() || v.equals(s)) return null;
         boolean accessor = annotation.equals("Lorg/spongepowered/asm/mixin/gen/Accessor;") || annotation.equals("Lorg/spongepowered/asm/mixin/gen/Invoker;");
         if (key.equals("method") || accessor && key.equals("value")) {

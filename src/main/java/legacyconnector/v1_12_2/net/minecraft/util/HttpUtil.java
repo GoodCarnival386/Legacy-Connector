@@ -54,4 +54,42 @@ public class HttpUtil {
             }
         });
     }
+
+    /** The map as an encoded form body. */
+    public static String buildPostString(java.util.Map<String, Object> data) {
+        StringBuilder body = new StringBuilder();
+        for (var entry : data.entrySet()) {
+            if (body.length() > 0) body.append('&');
+            body.append(java.net.URLEncoder.encode(entry.getKey(), java.nio.charset.StandardCharsets.UTF_8));
+            if (entry.getValue() != null) body.append('=').append(java.net.URLEncoder.encode(entry.getValue().toString(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        return body.toString();
+    }
+
+    /** Sends the map as a form; the answer, or an empty text when that failed. */
+    public static String postMap(java.net.URL url, java.util.Map<String, Object> data, boolean skipLoggingErrors, java.net.Proxy proxy) {
+        try {
+            String body = buildPostString(data);
+            var connection = (java.net.HttpURLConnection) url.openConnection(proxy == null ? java.net.Proxy.NO_PROXY : proxy);
+            connection.setRequestMethod("POST");
+            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+            connection.setRequestProperty("Content-Length", "" + body.getBytes().length);
+            connection.setRequestProperty("Content-Language", "en-US");
+            connection.setUseCaches(false);
+            connection.setDoInput(true);
+            connection.setDoOutput(true);
+            try (var out = new java.io.DataOutputStream(connection.getOutputStream())) {
+                out.writeBytes(body);
+            }
+            StringBuilder answer = new StringBuilder();
+            try (var in = new java.io.BufferedReader(new java.io.InputStreamReader(connection.getInputStream()))) {
+                String line;
+                while ((line = in.readLine()) != null) answer.append(line).append('\r');
+            }
+            return answer.toString();
+        } catch (Exception e) {
+            if (!skipLoggingErrors) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Http").error("Could not post to {}", url, e);
+            return "";
+        }
+    }
 }

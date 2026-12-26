@@ -82,23 +82,15 @@ public class BiomeDictionary {
     }
 
     /**
-     * Whether a type set holds {@code type}. The 1.6.4 types the 1.7.10 API dropped are derived from the 1.7.10 ones, so 1.6.4 mods
-     * (which test {@code DESERT}, {@code FROZEN}, {@code WATER}) find the biomes Forge 1.6.4 tagged with them: the vanilla ones are
-     * registered explicitly, other biomes (modern ones mapped in, mods') by what they are.
+     * Whether a type set holds {@code type}: itself, or one of its sub types (Forge 1.7.10's {@code containsType}: a snowy taiga is FROZEN because it is
+     * SNOWY, a mesa DESERT because it is SANDY). 1.5.2 and 1.6.4 had only DESERT, FROZEN and WATER for those; their taiga, FOREST and FROZEN at once, is
+     * the snowy taiga.
      */
     private static boolean has(SortedSet<Type> set, Type type) {
         if (type == null) return false;
         if (set.contains(type)) return true;
-        if (type.ordinal() > Type.FROZEN.ordinal()) { // a mod's type: as Forge's, present when one of its sub types is (it is outside the switch below)
-            for (Type sub : type.subTags) if (set.contains(sub)) return true;
-            return false;
-        }
-        return switch (type) {
-            case WATER -> set.contains(Type.OCEAN) || set.contains(Type.RIVER);
-            case DESERT -> set.contains(Type.SANDY) && (set.contains(Type.HOT) || set.contains(Type.DRY)) && !set.contains(Type.MESA) && !set.contains(Type.BEACH);
-            case FROZEN -> set.contains(Type.SNOWY) && !set.contains(Type.FOREST) && !set.contains(Type.CONIFEROUS) && !set.contains(Type.BEACH);
-            default -> false;
-        };
+        for (Type sub : type.subTags) if (set.contains(sub)) return true;
+        return false;
     }
 
     public static synchronized boolean isBiomeRegistered(BiomeGenBase biome) {

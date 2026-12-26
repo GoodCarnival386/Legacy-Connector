@@ -10,14 +10,22 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 /**
  * 1.12.2 village, mapped onto the modern village structure of points of interest: its center is a meeting point (village bell), its
  * doors are the beds (homes) around it, its villagers and iron golems the ones within its radius. Player reputation and the time villagers last
- * stopped breeding are kept here and saved with the world.
+ * stopped breeding are kept here and saved with the world. As in 1.12.2 a village can also be made of wooden doors alone: the ones around a mod's
+ * villagers and the ones mods add themselves ({@link #addVillageDoorInfo}); its center and radius are those of its doors.
  */
 public class Village {
     @Deprecated
     public World world;
     private World mcc$world;
     private BlockPos center = BlockPos.ORIGIN;
-    private int villageRadius = 32;
+    private int villageRadius;
+    private BlockPos centerHelper = BlockPos.ORIGIN;
+    private int lastAddDoorTimestamp;
+    /** The doors the game's points of interest do not know. */
+    private final List<VillageDoorInfo> villageDoorInfoList = new ArrayList<>();
+    /** Whether the village is a meeting point, whose center stays where it is and whose homes are doors too. */
+    private boolean mcc$bell;
+    private int mcc$golems;
     @Deprecated
     public int numIronGolems;
     private final Map<java.util.UUID, Integer> playerReputation = new HashMap<>();
@@ -34,6 +42,8 @@ public class Village {
     public static Village mcc$at(World world, BlockPos center) {
         Village v = new Village(world);
         v.center = center;
+        v.villageRadius = 32;
+        v.mcc$bell = true;
         return v;
     }
 
@@ -69,22 +79,78 @@ public class Village {
 
     private List<net.minecraft.core.BlockPos> mcc$homes() {
         var level = mcc$level();
-        if (level == null) return List.of();
+        if (level == null || !mcc$bell) return List.of();
         return level.getPoiManager().findAll(h -> h.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.HOME), p -> true, center.mcc$modern(),
                 villageRadius, net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).toList();
     }
 
     /**
      * One village tick: forgets aggressors that are dead or older than 300 ticks, and every 20 ticks what it thinks of the players once no villager
-     * is left. Doors and the golems of a village of doors are the game's own matter (the class comment).
+     * is left. Doors that are gone or that no villager was near for 1200 ticks are forgotten, and a village of more than 20 doors alone gets an iron
+     * golem now and then, one for every ten villagers; around a meeting point the modern villagers call the golems.
      */
     public void tick(int tickCounter) {
         this.tickCounter = tickCounter;
+        if (mcc$world != null) removeDeadAndOutOfRangeDoors();
+        if (!mcc$bell && mcc$level() != null && villageDoorInfoList.size() > 20) {
+            if (tickCounter % 30 == 0) mcc$golems = mcc$count(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityIronGolem.class);
+            if (mcc$world.rand.nextInt(7000) == 0 && mcc$golems < getNumVillagers() / 10) {
+                var at = findRandomSpawnPos(center, 2, 4, 2);
+                if (at != null) {
+                    var golem = new legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityIronGolem(mcc$world);
+                    golem.setPosition(at.x, at.y, at.z);
+                    mcc$world.spawnEntity(golem);
+                    ++mcc$golems;
+                }
+            }
+        }
         mcc$forgetAggressors();
         if (tickCounter % 20 == 0 && !playerReputation.isEmpty() && getNumVillagers() == 0) {
             var level = mcc$level();
             if (level == null || !org.kylebeep.legacyconnector.core.PendingEntities.around(level, center.getX(), center.getZ(), villageRadius)) playerReputation.clear();
         }
+    }
+
+    private void removeDeadAndOutOfRangeDoors() {
+        boolean reset = mcc$world.rand.nextInt(50) == 0;
+        boolean changed = false;
+        for (var it = villageDoorInfoList.iterator(); it.hasNext();) {
+            VillageDoorInfo door = it.next();
+            if (reset) door.resetDoorOpeningRestrictionCounter();
+            if (!mcc$world.isBlockLoaded(door.getDoorBlockPos())) continue;
+            if (VillageCollection.mcc$woodenDoor(mcc$world, door.getDoorBlockPos()) && Math.abs(tickCounter - door.getLastActivityTimestamp()) <= 1200) continue;
+            centerHelper = centerHelper.subtract(door.getDoorBlockPos());
+            changed = true;
+            door.setIsDetachedFromVillageFlag(true);
+            it.remove();
+        }
+        if (changed) updateVillageRadiusAndCenter();
+    }
+
+    public void addVillageDoorInfo(VillageDoorInfo doorInfo) {
+        villageDoorInfoList.add(doorInfo);
+        centerHelper = centerHelper.add(doorInfo.getDoorBlockPos());
+        updateVillageRadiusAndCenter();
+        lastAddDoorTimestamp = doorInfo.getLastActivityTimestamp();
+    }
+
+    /** The center is the average of the doors, the radius reaches the farthest door (at least 32); a meeting point keeps its own. */
+    private void updateVillageRadiusAndCenter() {
+        if (mcc$bell) return;
+        int n = villageDoorInfoList.size();
+        if (n == 0) {
+            center = BlockPos.ORIGIN;
+            villageRadius = 0;
+            return;
+        }
+        center = new BlockPos(centerHelper.getX() / n, centerHelper.getY() / n, centerHelper.getZ() / n);
+        int farthest = 0;
+        for (VillageDoorInfo door : villageDoorInfoList) farthest = Math.max(door.getDistanceToDoorBlockSq(center), farthest);
+        villageRadius = Math.max(32, (int) Math.sqrt(farthest) + 1);
+    }
+
+    boolean mcc$isBell() {
+        return mcc$bell;
     }
 
     private void mcc$forgetAggressors() {
@@ -103,11 +169,11 @@ public class Village {
     }
 
     public int getNumVillageDoors() {
-        return mcc$homes().size();
+        return mcc$homes().size() + villageDoorInfoList.size();
     }
 
     public int getTicksSinceLastDoorAdding() {
-        return 0;
+        return tickCounter - lastAddDoorTimestamp;
     }
 
     public int getNumVillagers() {
@@ -119,7 +185,8 @@ public class Village {
     }
 
     public List<VillageDoorInfo> getVillageDoorInfoList() {
-        List<VillageDoorInfo> out = new ArrayList<>();
+        if (!mcc$bell) return villageDoorInfoList;
+        List<VillageDoorInfo> out = new ArrayList<>(villageDoorInfoList);
         for (var p : mcc$homes()) out.add(new VillageDoorInfo(BlockPos.mcc$of(p), legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.NORTH, tickCounter));
         return out;
     }
@@ -137,8 +204,30 @@ public class Village {
         return best;
     }
 
+    /** The door to go to: the least crowded one within 16 blocks, else the nearest; not one whose way is blocked. */
     public VillageDoorInfo getDoorInfo(BlockPos pos) {
-        return getNearestDoor(pos);
+        VillageDoorInfo best = null;
+        int bestScore = Integer.MAX_VALUE;
+        for (VillageDoorInfo door : getVillageDoorInfoList()) {
+            int distance = door.getDistanceToDoorBlockSq(pos);
+            int score = distance > 256 ? distance * 1000 : door.getDoorOpeningRestrictionCounter();
+            if (score < bestScore && (!villageDoorInfoList.contains(door) || mcc$open(door))) {
+                best = door;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
+    /** Whether one can walk through the door: the two blocks before and behind it are free. */
+    private boolean mcc$open(VillageDoorInfo door) {
+        var inside = door.getInsideDirection();
+        BlockPos at = door.getDoorBlockPos();
+        return mcc$passable(at.offset(inside, 1)) && mcc$passable(at.offset(inside, -1)) && mcc$passable(at.up().offset(inside, 1)) && mcc$passable(at.up().offset(inside, -1));
+    }
+
+    private boolean mcc$passable(BlockPos pos) {
+        return mcc$world.getBlockState(pos).getBlock().isPassable(mcc$world, pos);
     }
 
     public VillageDoorInfo getExistedDoor(BlockPos pos) {
@@ -261,12 +350,15 @@ public class Village {
         noBreedTicks = tickCounter;
     }
 
+    /** The layer's own key: the village is a meeting point. */
+    private static final String MCC_BELL = "LCMeeting";
+
     /** Whether the village holds something the world's points of interest do not know. */
     boolean mcc$hasState() {
-        return noBreedTicks != 0 || !playerReputation.isEmpty();
+        return noBreedTicks != 0 || !playerReputation.isEmpty() || !villageDoorInfoList.isEmpty();
     }
 
-    /** 1.12.2's keys, without the counts and doors, which are taken from the world each time. */
+    /** 1.12.2's keys, without the counts and a meeting point's homes, which are taken from the world each time. */
     public void writeVillageDataToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound compound) {
         compound.setInteger("Radius", villageRadius);
         compound.setInteger("Tick", tickCounter);
@@ -274,6 +366,23 @@ public class Village {
         compound.setInteger("CX", center.getX());
         compound.setInteger("CY", center.getY());
         compound.setInteger("CZ", center.getZ());
+        if (mcc$bell) compound.setBoolean(MCC_BELL, true);
+        compound.setInteger("Stable", lastAddDoorTimestamp);
+        compound.setInteger("ACX", centerHelper.getX());
+        compound.setInteger("ACY", centerHelper.getY());
+        compound.setInteger("ACZ", centerHelper.getZ());
+        var doors = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
+        for (VillageDoorInfo info : villageDoorInfoList) {
+            var door = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            door.setInteger("X", info.getDoorBlockPos().getX());
+            door.setInteger("Y", info.getDoorBlockPos().getY());
+            door.setInteger("Z", info.getDoorBlockPos().getZ());
+            door.setInteger("IDX", info.getInsideOffsetX());
+            door.setInteger("IDZ", info.getInsideOffsetZ());
+            door.setInteger("TS", info.getLastActivityTimestamp());
+            doors.appendTag(door);
+        }
+        compound.setTag("Doors", doors);
         var players = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
         playerReputation.forEach((id, reputation) -> {
             var player = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
@@ -289,6 +398,16 @@ public class Village {
         tickCounter = compound.getInteger("Tick");
         noBreedTicks = compound.getInteger("MTick");
         center = new BlockPos(compound.getInteger("CX"), compound.getInteger("CY"), compound.getInteger("CZ"));
+        lastAddDoorTimestamp = compound.getInteger("Stable");
+        centerHelper = new BlockPos(compound.getInteger("ACX"), compound.getInteger("ACY"), compound.getInteger("ACZ"));
+        // the layer's older saves held meeting points only, without a list of doors
+        mcc$bell = compound.getBoolean(MCC_BELL) || !compound.hasKey("Doors");
+        var doors = compound.getTagList("Doors", 10);
+        for (int i = 0; i < doors.tagCount(); ++i) {
+            var door = doors.getCompoundTagAt(i);
+            villageDoorInfoList.add(new VillageDoorInfo(new BlockPos(door.getInteger("X"), door.getInteger("Y"), door.getInteger("Z")), door.getInteger("IDX"),
+                    door.getInteger("IDZ"), door.getInteger("TS")));
+        }
         var players = compound.getTagList("Players", 10);
         for (int i = 0; i < players.tagCount(); ++i) {
             var player = players.getCompoundTagAt(i);

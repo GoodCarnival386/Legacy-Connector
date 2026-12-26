@@ -186,17 +186,33 @@ public class ReflectionHelper {
         }
     }
 
+    /** The accessors asked for, by class and field name: mods read fields every tick, and looking one up copies the method, or throws for a plain field. */
+    private static final ClassValue<java.util.Map<String, java.util.Optional<Method>>> GETTERS = new ClassValue<>() {
+        @Override
+        protected java.util.Map<String, java.util.Optional<Method>> computeValue(Class<?> type) {
+            return new java.util.concurrent.ConcurrentHashMap<>();
+        }
+    };
+
+    private static java.util.Optional<Method> getter(Field f) {
+        try {
+            return java.util.Optional.of(f.getDeclaringClass().getMethod("mcc$get$" + f.getName(), f.getDeclaringClass()));
+        } catch (NoSuchMethodException e) {
+            return java.util.Optional.empty(); // a plain field
+        }
+    }
+
     /**
      * A field's value; a field the shim only mimics (GuiNewChat.drawnChatLines over the modern chat, SoundHandler.sndManager) is read through
      * its accessor, by name or by number alike.
      */
     private static Object read(Field f, Object instance) throws IllegalAccessException {
         if (ours(f.getDeclaringClass()) && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+            Method get = GETTERS.get(f.getDeclaringClass()).computeIfAbsent(f.getName(), k -> getter(f)).orElse(null);
             try {
-                Method get = f.getDeclaringClass().getMethod("mcc$get$" + f.getName(), f.getDeclaringClass());
-                return get.invoke(null, instance);
-            } catch (NoSuchMethodException | java.lang.reflect.InvocationTargetException e) {
-                // a plain field
+                if (get != null) return get.invoke(null, instance);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                // read as a plain field
             }
         }
         if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(f)) return org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.reflectGet(f, instance); // a field a legacy coremod added to the game class

@@ -21,7 +21,7 @@ public class EntitySpider extends EntityMob {
 
     public EntitySpider(World world) {
         super(world);
-        setSize(1.4F, 0.9F);
+        mcc$kindSize(1.4F, 0.9F);
     }
 
     @Override

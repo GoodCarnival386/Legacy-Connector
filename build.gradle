@@ -8,6 +8,9 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
+// tools/dev/check_older_host.py: the game classes of another NeoForge build (-Pneo_version) go to a build folder of their own and leave build/ alone
+if (project.hasProperty('hostBuildDir')) layout.buildDirectory = file(project.property('hostBuildDir'))
+
 // The main source set's classes are the widened copy of javac's output (task widenShimClasses, defined with compileJava below), set
 // before anything reads them. javac's own output stays unwidened, so compiles are incremental.
 def widenedClasses = layout.buildDirectory.dir('classes/java/widened')
@@ -574,6 +577,16 @@ def generateShimIndex = tasks.register('generateShimIndex', JavaExec) {
     outputs.file shimIndexFile
     outputs.file layout.buildDirectory.file('generated/shimIndex/legacyconnector/shim-liveness.txt')
     maxHeapSize = '2g'
+    // the game and library classes above the shim classes go into the index too; too many paths for a command line
+    def parentClasspath = sourceSets.main.compileClasspath
+    def parentClasspathFile = layout.buildDirectory.file('tmp/generateShimIndex/classpath.txt')
+    inputs.files(parentClasspath).withNormalizer(ClasspathNormalizer)
+    systemProperty 'shimIndex.classpath', parentClasspathFile.get().asFile.absolutePath
+    doFirst {
+        def file = parentClasspathFile.get().asFile
+        file.parentFile.mkdirs()
+        file.setText(parentClasspath.files.collect { it.absolutePath }.join('\n'), 'UTF-8')
+    }
     argumentProviders.add({ [shimIndexFile.get().asFile.absolutePath] + classDirs.files.collect { it.absolutePath } } as CommandLineArgumentProvider)
 }
 // Members of the hand-written shim may be added, never silently removed or changed (a mod that linked against one would turn into an
@@ -1039,6 +1052,28 @@ tasks.register('checkLegacyMod', JavaExec) {
     argumentProviders.add({ [shimIndexFile.get().asFile.absolutePath] + (project.findProperty('legacyJar') ?: '').toString().split(',').findAll { it } } as CommandLineArgumentProvider)
 }
 
+// World generation without a game: vanilla's overworld generator with the terrain code of legacy mods on it (wiki Development, "World generation simulator").
+// ./gradlew worldSim -PsimJars=<folder of translated jars: checkLegacyMod -PkeepDir=<folder>> [-PsimVersion=1.12.2] [-PsimSeed=1] [-PsimChunks=20] [-PsimRadius=110]
+// [-PsimBiome=<part of a biome class name>] [-PsimOut=<folder>]. build/worldsim.args keeps the java arguments: java @build/worldsim.args runs it again without Gradle.
+tasks.register('worldSim', JavaExec) {
+    group = 'verification'
+    description = 'Simulates the land of legacy biomes and surface events on the overworld generator, without a game.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'org.kylebeep.legacyconnector.core.worldgen.WorldSim'
+    maxHeapSize = (project.findProperty('simHeap') ?: '2g').toString()
+    jvmArgs '--add-opens', 'java.base/java.lang.invoke=ALL-UNNAMED'
+    argumentProviders.add({
+        def out = (project.findProperty('simOut') ?: layout.buildDirectory.dir('worldsim').get().asFile.absolutePath).toString()
+        def jars = project.hasProperty('simJars') ? fileTree(project.property('simJars')) { include '**/*.jar' }.files.collect { it.absolutePath }.sort() : []
+        [(project.findProperty('simVersion') ?: '1.7.10').toString(), out, (project.findProperty('simSeed') ?: '1').toString(), (project.findProperty('simChunks') ?: '20').toString(),
+         (project.findProperty('simRadius') ?: '110').toString(), (project.findProperty('simBiome') ?: 'all').toString()] + jars
+    } as CommandLineArgumentProvider)
+    doFirst {
+        def quote = { '"' + it.toString().replace('\\', '/') + '"' }
+        layout.buildDirectory.file('worldsim.args').get().asFile.text = (['-Xmx' + maxHeapSize] + jvmArgs + ['-cp', quote(classpath.asPath), mainClass.get()] + argumentProviders.collectMany { it.asArguments().collect(quote) }).join('\n')
+    }
+}
+
 // Offline translation of Fabric 1.20.1 mods for Sinytra Connector: ./gradlew translateFabric -PfabricJars=a.jar,b.jar -PfabricOut=<folder> (docs/wiki/Fabric-1.20.1.md);
 // jars after mc=1.19.2 (or mc=1.18.2, mc=1.16.5) in the list are of that version: -PfabricJars=mc=1.19.2,c.jar
 tasks.register('translateFabric', JavaExec) {
@@ -1115,6 +1150,24 @@ tasks.register('linkAuditPlatform') {
         f.parentFile.mkdirs()
         f.text = entries.join(System.lineSeparator()) + System.lineSeparator()
         println "LinkAudit platform: ${entries.size()} entries in ${f}"
+    }
+}
+
+// Class path list of an installation of another NeoForge build, without the layer (called by tools/dev/check_older_host.py):
+// ./gradlew -Pneo_version=<version> -PhostBuildDir=<dir> hostPlatform writes <dir>/host-platform.txt
+tasks.register('hostPlatform') {
+    dependsOn tasks.named('createMinecraftArtifacts')
+    def out = layout.buildDirectory.file('host-platform.txt')
+    outputs.file out
+    outputs.upToDateWhen { false }
+    doLast {
+        if (!project.hasProperty('hostBuildDir')) throw new GradleException('hostPlatform needs -PhostBuildDir=<dir>: it would replace the game classes in build/')
+        def entries = new LinkedHashSet<String>()
+        fileTree(dir: layout.buildDirectory.dir('moddev/artifacts'), include: "neoforge-${neo_version}*.jar", exclude: ['*-sources.jar', '*-client-extra-*.jar']).files.sort().each { entries << it.absolutePath }
+        sourceSets.main.runtimeClasspath.files.findAll { it.name.endsWith('.jar') }.sort().each { entries << it.absolutePath }
+        def f = out.get().asFile
+        f.parentFile.mkdirs()
+        f.text = entries.join(System.lineSeparator()) + System.lineSeparator()
     }
 }
 

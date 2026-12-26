@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityPolarBear extends legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityAnimal {
     public EntityPolarBear(World world) {
         super(world);
-        setSize(1.3F, 1.4F);
+        mcc$kindSize(1.3F, 1.4F);
     }
 
     protected EntityPolarBear(net.minecraft.world.entity.LivingEntity modern) {

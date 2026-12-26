@@ -430,7 +430,7 @@
   // Early versions. The note says how far each one is.
   var FABRIC_HOW = " Needs Sinytra Connector and Forgified Fabric API for 1.21.1. Off by default: set ";
   var EARLY_NOTE = {
-    "1.20.1 Fabric": "Old Fabric mods are translated to 1.21.1 and handed to Sinytra Connector, which loads them." + FABRIC_HOW + "versions.fabric1201=true and put jars in mods/fabric-1.20.1/. About 30 mods start in automatic server and client tests; nobody has played with them yet.",
+    "1.20.1 Fabric": "Old Fabric mods are translated to 1.21.1 and handed to Sinytra Connector, which loads them. Needs Sinytra Connector and Forgified Fabric API for 1.21.1. On by default; put jars in mods/fabric-1.20.1/. About 30 mods start in automatic server and client tests; nobody has played with them yet.",
     "1.19.2 Fabric": "Groundwork. Works like Fabric 1.20.1, with one stage in front." + FABRIC_HOW + "versions.fabric1192=true and put jars in mods/fabric-1.19.2/. One server test so far: four of five mods loaded.",
     "1.18.2 Fabric": "Groundwork. Works like Fabric 1.20.1, with two stages in front." + FABRIC_HOW + "versions.fabric1182=true and put jars in mods/fabric-1.18.2/. A first small set of mods loads on a test server; not tried in a game client yet.",
     "1.16.5 Fabric": "Works like Fabric 1.20.1, with more stages in front. Needs Sinytra Connector and Forgified Fabric API for 1.21.1. On by default; put jars in mods/fabric-1.16.5/. A first set of six mods loads on a test server and in a test client; nobody has played with them yet.",

@@ -86,7 +86,8 @@ public class SelfTest {
             world.setBlockToAir(x, y, z);
             check("set air", world.isAirBlock(x, y, z), world.getBlock(x, y, z));
             check("ticks reach legacy handlers", TickHandler.serverTicks >= 0, TickHandler.serverTicks);
-            check("world generator ran", OreGenerator.placed > 0, OreGenerator.placed);
+            boolean flat = world.getWorldInfo().getTerrainType() == net.minecraft.world.WorldType.FLAT;
+            check("world generator ran", OreGenerator.chunks > 0 && (flat || OreGenerator.placed > 0), OreGenerator.placed + " ores in " + OreGenerator.chunks + " chunks");
             ironChest(world);
             check("JDK 8 APIs", LegacyTestMod.jdkChecks().equals("0102AB/patched"), LegacyTestMod.jdkChecks());
         } catch (Throwable t) {

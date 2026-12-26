@@ -78,12 +78,7 @@ public final class LegacyGuiTextures {
      * draws its burn and progress meters from {@code textures/gui/container/furnace.png}) show them. The background region is untouched.
      */
     static void containerSheets(Map<String, Supplier<byte[]>> out) {
-        compose(out, FURNACE, "textures/gui/container/furnace.png",
-                "textures/gui/sprites/container/furnace/lit_progress.png", 176, 0,
-                "textures/gui/sprites/container/furnace/burn_progress.png", 176, 14);
-        compose(out, BREWING, "textures/gui/container/brewing_stand.png",
-                "textures/gui/sprites/container/brewing_stand/brew_progress.png", 176, 0,
-                "textures/gui/sprites/container/brewing_stand/bubbles.png", 185, 0);
+        containerSheets(out, LegacySprites::vanillaTexture);
         try {
             BufferedImage window = read("textures/gui/container/villager.png");
             if (window != null) {
@@ -147,12 +142,53 @@ public final class LegacyGuiTextures {
         return png == null ? null : ImageIO.read(new ByteArrayInputStream(png));
     }
 
-    private static void compose(Map<String, Supplier<byte[]>> out, String target, String base, Object... sprites) {
+    /** @param vanilla the modern game's texture at a path, or null */
+    static void containerSheets(Map<String, Supplier<byte[]>> out, java.util.function.Function<String, byte[]> vanilla) {
+        compose(out, vanilla, FURNACE, "textures/gui/container/furnace.png",
+                "textures/gui/sprites/container/furnace/lit_progress.png", 176, 0,
+                "textures/gui/sprites/container/furnace/burn_progress.png", 176, 14);
+        compose(out, vanilla, BREWING, "textures/gui/container/brewing_stand.png",
+                "textures/gui/sprites/container/brewing_stand/brew_progress.png", 176, 0,
+                "textures/gui/sprites/container/brewing_stand/bubbles.png", 185, 0,
+                "textures/gui/sprites/container/brewing_stand/fuel_length.png", 176, 29); // 1.12
+        // the name field with and without an item, and the crossed out arrow (GuiRepair); the modern sheet has a red placeholder in the field's place
+        compose(out, vanilla, ANVIL, "textures/gui/container/anvil.png",
+                "textures/gui/sprites/container/anvil/text_field.png", 0, 166,
+                "textures/gui/sprites/container/anvil/text_field_disabled.png", 0, 182,
+                "textures/gui/sprites/container/anvil/error.png", 176, 0);
+        // the three rows (GuiEnchantment), and 1.8's level numbers
+        compose(out, vanilla, ENCHANTING, "textures/gui/container/enchanting_table.png",
+                "textures/gui/sprites/container/enchanting_table/enchantment_slot.png", 0, 166,
+                "textures/gui/sprites/container/enchanting_table/enchantment_slot_disabled.png", 0, 185,
+                "textures/gui/sprites/container/enchanting_table/enchantment_slot_highlighted.png", 0, 204,
+                "textures/gui/sprites/container/enchanting_table/level_1.png", 0, 223,
+                "textures/gui/sprites/container/enchanting_table/level_2.png", 16, 223,
+                "textures/gui/sprites/container/enchanting_table/level_3.png", 32, 223,
+                "textures/gui/sprites/container/enchanting_table/level_1_disabled.png", 0, 239,
+                "textures/gui/sprites/container/enchanting_table/level_2_disabled.png", 16, 239,
+                "textures/gui/sprites/container/enchanting_table/level_3_disabled.png", 32, 239);
+        // the chest's slots and those of the horse's gear (GuiScreenHorseInventory)
+        compose(out, vanilla, HORSE, "textures/gui/container/horse.png",
+                "textures/gui/sprites/container/horse/chest_slots.png", 0, 166,
+                "textures/gui/sprites/container/horse/armor_slot.png", 0, 220,
+                "textures/gui/sprites/container/horse/saddle_slot.png", 18, 220,
+                "textures/gui/sprites/container/horse/llama_armor_slot.png", 36, 220);
+        // the buttons and the marks on them (GuiBeacon.Button, ConfirmButton, CancelButton)
+        compose(out, vanilla, BEACON, "textures/gui/container/beacon.png",
+                "textures/gui/sprites/container/beacon/button.png", 0, 219,
+                "textures/gui/sprites/container/beacon/button_selected.png", 22, 219,
+                "textures/gui/sprites/container/beacon/button_disabled.png", 44, 219,
+                "textures/gui/sprites/container/beacon/button_highlighted.png", 66, 219,
+                "textures/gui/sprites/container/beacon/confirm.png", 90, 220,
+                "textures/gui/sprites/container/beacon/cancel.png", 112, 220);
+    }
+
+    private static void compose(Map<String, Supplier<byte[]>> out, java.util.function.Function<String, byte[]> vanilla, String target, String base, Object... sprites) {
         try {
             BufferedImage sheet = new BufferedImage(256, 256, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = sheet.createGraphics();
-            draw(g, base, 0, 0);
-            for (int i = 0; i < sprites.length; i += 3) draw(g, (String) sprites[i], (Integer) sprites[i + 1], (Integer) sprites[i + 2]);
+            draw(g, vanilla.apply(base), 0, 0);
+            for (int i = 0; i < sprites.length; i += 3) draw(g, vanilla.apply((String) sprites[i]), (Integer) sprites[i + 1], (Integer) sprites[i + 2]);
             g.dispose();
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             ImageIO.write(sheet, "png", bytes);
@@ -167,6 +203,10 @@ public final class LegacyGuiTextures {
     /** The one-trade window of 1.7.10 to 1.13.2 ({@code textures/gui/container/villager.png} then). */
     static final String TRADING = "textures/gui/legacy_villager.png";
     static final String BREWING = "textures/gui/legacy_brewing_stand.png";
+    static final String ANVIL = "textures/gui/legacy_anvil.png";
+    static final String ENCHANTING = "textures/gui/legacy_enchanting_table.png";
+    static final String HORSE = "textures/gui/legacy_horse.png";
+    static final String BEACON = "textures/gui/legacy_beacon.png";
 
     /** 1.12's toast sheet, rebuilt from the modern toast sprites (also contributed by the 1.12.2 asset pack). */
     public static void toasts(Map<String, Supplier<byte[]>> out) {
@@ -218,7 +258,10 @@ public final class LegacyGuiTextures {
     }
 
     private static void draw(Graphics2D g, String path, int x, int y) throws IOException {
-        byte[] png = LegacySprites.vanillaTexture(path);
+        draw(g, LegacySprites.vanillaTexture(path), x, y);
+    }
+
+    private static void draw(Graphics2D g, byte[] png, int x, int y) throws IOException {
         if (png == null) return;
         g.drawImage(ImageIO.read(new ByteArrayInputStream(png)), x, y, null);
     }
