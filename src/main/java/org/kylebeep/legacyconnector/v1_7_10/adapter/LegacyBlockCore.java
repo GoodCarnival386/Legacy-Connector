@@ -95,8 +95,22 @@ public final class LegacyBlockCore {
     public net.minecraft.world.level.pathfinder.PathType getBlockPathType(net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.entity.Mob mob) {
         var type = org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyPathing.pathType(legacy, state, level, pos);
+        if (type == null && bound.ownWalkable) type = PlacedAnswers1710.walkable(legacy, level, pos);
         return type != null ? type : host.mcc$super$getBlockPathType(state, level, pos, mob);
     }
+
+    /** A block placed against or into this one takes its place when the block says so for the place. */
+    @HostOverride
+    protected boolean canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context) {
+        Boolean own = bound.ownReplaceable ? PlacedAnswers1710.replaceable(legacy, context.getLevel(), context.getClickedPos()) : null;
+        return own != null ? own : host.mcc$super$canBeReplaced(state, context);
+    }
+
+    /** Whether the block belongs to a beacon's pyramid at this place, or null where the block tag decides (asked by the mixin of the beacon's base scan). */
+    public Boolean mcc$beaconBase(BlockGetter level, BlockPos pos, BlockPos beacon) {
+        return bound.ownBeaconBase ? PlacedAnswers1710.beaconBase(legacy, level, pos, beacon) : null;
+    }
+
     /** The deepslate twin of an ore block (same legacy block, deepslate texture), or null; set by BlockBridge. */
     private LegacyBlockAdapter deepVariant;
     private LegacyBlockAdapter deepBase;
@@ -167,6 +181,8 @@ public final class LegacyBlockCore {
         final boolean customRemoval;
         final boolean sustainsPlants;
         final boolean customExplosion;
+        /** The mod overrides {@code isReplaceable}, {@code isBeaconBase}, {@code getBlocksMovement} (see {@link PlacedAnswers1710}). */
+        final boolean ownReplaceable, ownBeaconBase, ownWalkable;
         /** The mod overrides {@code canConnectRedstone(world, x, y, z, side)}: it decides whether redstone dust connects to it. */
         final boolean redstoneConnect;
         /** The mod overrides {@code shouldCheckWeakPower(world, x, y, z, side)}: it decides whether the block passes on strong power. */
@@ -240,6 +256,10 @@ public final class LegacyBlockCore {
             this.sustainsPlants = overrides(legacy, "canSustainPlant", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
                     int.class, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class,
                     legacyconnector.v1_7_10.net.minecraftforge.common.IPlantable.class);
+            this.ownReplaceable = overrides(legacy, "isReplaceable", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
+            this.ownBeaconBase = overrides(legacy, "isBeaconBase", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class,
+                    int.class, int.class, int.class);
+            this.ownWalkable = overrides(legacy, "getBlocksMovement", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
             this.customExplosion = overrides(legacy, "onBlockExploded", World.class, int.class, int.class, int.class,
                     legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
             this.redstoneConnect = overrides(legacy, "canConnectRedstone", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,

@@ -92,4 +92,43 @@ class ModRules1710Test {
         assertEquals(false, ItemCallbacks.enchantable(LegacyItemBinding.of(new Wand()), stack)); // 64 to a stack
         assertEquals(null, ItemCallbacks.enchantable(LegacyItemBinding.of(new Item().setMaxStackSize(1)), stack));
     }
+
+    /** Replaceable, walked through and part of a pyramid by its height. */
+    private static final class Placed extends Block {
+        Placed(Material material) {
+            super(material);
+        }
+
+        @Override
+        public boolean isReplaceable(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+            return y > 10;
+        }
+
+        @Override
+        public boolean getBlocksMovement(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+            return y > 10;
+        }
+
+        @Override
+        public boolean isBeaconBase(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int bx, int by, int bz) {
+            if (by == 0) throw new IllegalStateException("a mod's failure");
+            return by == y + 1;
+        }
+    }
+
+    @Test
+    void aBlockAnswersForItsPlace() {
+        var level = net.minecraft.world.level.EmptyBlockGetter.INSTANCE;
+        var low = new net.minecraft.core.BlockPos(0, 5, 0);
+        var high = new net.minecraft.core.BlockPos(0, 50, 0);
+        Block block = new Placed(Material.rock);
+        assertEquals(true, PlacedAnswers1710.replaceable(block, level, high));
+        assertEquals(false, PlacedAnswers1710.replaceable(block, level, low));
+        assertEquals(net.minecraft.world.level.pathfinder.PathType.OPEN, PlacedAnswers1710.walkable(block, level, high));
+        assertEquals(net.minecraft.world.level.pathfinder.PathType.BLOCKED, PlacedAnswers1710.walkable(block, level, low));
+        assertEquals(null, PlacedAnswers1710.walkable(new Placed(Material.water), level, low));
+        assertEquals(true, PlacedAnswers1710.beaconBase(block, level, low, low.above()));
+        assertEquals(false, PlacedAnswers1710.beaconBase(block, level, low, high));
+        assertEquals(null, PlacedAnswers1710.beaconBase(block, level, low, low.atY(0)));
+    }
 }

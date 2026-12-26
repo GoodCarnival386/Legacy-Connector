@@ -68,6 +68,8 @@ public interface LegacyBlockHostBase {
 
     net.minecraft.world.level.pathfinder.PathType mcc$super$getBlockPathType(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.entity.Mob mob);
 
+    boolean mcc$super$canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context);
+
     boolean mcc$super$skipRendering(BlockState state, BlockState adjacent, Direction direction);
 
     boolean mcc$super$hidesNeighborFace(BlockGetter level, BlockPos pos, BlockState state, BlockState neighborState, Direction dir);
@@ -201,6 +203,10 @@ public interface LegacyBlockHostBase {
     void mcc$super$setBedOccupied(BlockState state, Level level, BlockPos pos, LivingEntity sleeper, boolean occupied);
 
     java.util.Optional<net.minecraft.server.level.ServerPlayer.RespawnPosAngle> mcc$super$getRespawnPosition(BlockState state, net.minecraft.world.entity.EntityType<?> type, net.minecraft.world.level.LevelReader level, BlockPos pos, float yaw);
+
+    default Boolean mcc$beaconBase(BlockGetter level, BlockPos pos, BlockPos beacon) {
+        return mcc$core().mcc$beaconBase(level, pos, beacon);
+    }
 
     default LegacyBlockAdapter createMember(int[] metas, int key) {
         return mcc$core().createMember(metas, key);
