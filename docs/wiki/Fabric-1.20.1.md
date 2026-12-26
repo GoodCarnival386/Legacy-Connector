@@ -273,6 +273,30 @@ the classes of both sides, and mods are told that they run in a development envi
 `./gradlew translateFabric -PfabricJars=a.jar,b.jar -PfabricOut=<folder>`. Prints the notes per jar and each Minecraft, or with `api=` Fabric API, symbol without a
 counterpart.
 
+### Connector's transformer and Mixin, without the game
+
+`python3 tools/dev/connector_check.py <translated jar or folder>...` runs Connector's own transformer with its adapter over the translator's output
+(`TranslateFabric`, `gapFabric -Pgap.translated.dir`), applies the mixins of what came out to the game's classes and lets the JVM verify them. No game and
+no code of the mods (their mixin plugins are taken out, so a mixin a plugin would switch off can show up). It needs a JDK 21, the jars of
+`createMinecraftArtifacts` and the layer's classes (`--help` for the paths). Stages of a finding: `transform` (Connector stops on the jar), `read`, `apply-verify`
+(a game class does not verify with the mixins in it) end a start or crash in play; `apply-optional` is a hook that does not apply; `verify-mixin` is a mixin
+class looked at by itself, which only matters when it shows as `apply-verify` too.
+
+### What the lane changes in mixins before Connector's adapter reads them
+
+`ConnectorMixins.fit`, run after the translation. The adapter reads shapes, so each change has to leave one it can read:
+
+| Change | Why the adapter takes it |
+| --- | --- |
+| `require = 0` on an injector | only a value of the annotation |
+| an injector's annotation removed (no place in 1.21.1, or the adapter would break it) | the handler is a private method of the mixin, which no patch looks at |
+| `at` retargeted to the call of NeoForge's static hook | the same annotation with another `target` |
+| handler made static | frames, locals and annotations move with the parameters (`InjectionRepair.makeStatic`); the class is read back before it is kept |
+| unread parameters of a handler cut off, frames with them | Mixin takes a handler with fewer arguments; frames follow (`FrameLocals`) |
+| `MethodParameters` added where they are missing | the adapter wants them for handlers |
+| anonymous game class as a target written with dots | same class for Mixin; `DynamicAnonClassIndexPatch` finds no class file and leaves it |
+| client code taken out on a server | methods throw, their injectors go as above |
+
 ## Older versions
 
 1.19.2 has its first tables ([Fabric 1.19.2](Fabric-1.19.2-Estimate.md), `versions.fabric1192`, off by default, one server start), 1.18.2 too

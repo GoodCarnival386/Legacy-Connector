@@ -83,6 +83,13 @@ final class BlockEntity1165Pass {
         return null;
     }
 
+    /** Whether {@code neu} is {@code old} with a position and a state put in at {@code at}. */
+    private static boolean added(Type[] old, Type[] neu, int at) {
+        if (!neu[at].getDescriptor().equals("L" + POS + ";") || !neu[at + 1].getDescriptor().equals("L" + STATE + ";")) return false;
+        for (int i = 0; i < old.length; i++) if (!old[i].equals(neu[i < at ? i : i + 2])) return false;
+        return true;
+    }
+
     /**
      * Spills the old arguments and pushes the new ones: the old ones in order, the position and state where the new descriptor has them. The type the
      * stand-in state must fit is the type argument when the constructor has one, else the class being constructed ({@code BlockEntity1165} finds its type).
@@ -100,13 +107,13 @@ final class BlockEntity1165Pass {
         InsnList il = new InsnList();
         for (int i = old.length - 1; i >= 0; i--) il.add(new VarInsnNode(old[i].getOpcode(Opcodes.ISTORE), slot[i]));
         boolean typed = old.length > 0 && old[0].getInternalName() != null && old[0].getSort() == Type.OBJECT && old[0].getInternalName().equals(BET);
-        int o = 0;
-        for (Type t : neu) {
-            if (t.getSort() == Type.OBJECT && (t.getInternalName().equals(POS) || t.getInternalName().equals(STATE))) {
+        // where the pair was put, not which types: a constructor can take a state of its own (the block a piston moves)
+        int at = typed && added(old, neu, 1) ? 1 : added(old, neu, 0) ? 0 : old.length;
+        for (int i = 0, o = 0; i < neu.length; i++) {
+            if (i == at || i == at + 1) {
                 if (typed) il.add(new VarInsnNode(Opcodes.ALOAD, slot[0]));
                 else il.add(new LdcInsnNode(Type.getObjectType(call.owner)));
-                il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, t.getInternalName().equals(POS) ? "pos" : "state",
-                        "(Ljava/lang/Object;)L" + t.getInternalName() + ";", false));
+                il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPER, i == at ? "pos" : "state", "(Ljava/lang/Object;)" + neu[i].getDescriptor(), false));
             } else {
                 il.add(new VarInsnNode(old[o].getOpcode(Opcodes.ILOAD), slot[o]));
                 o++;
