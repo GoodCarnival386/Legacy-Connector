@@ -136,6 +136,24 @@ public final class World1132 {
 
     // ------------------------------------------------------------------ ray traces (one RayTraceResult class, null for a miss)
 
+    // 1.13 RayTraceResult had public constructors; HitResult is abstract now, each kind has its own class
+
+    public static HitResult entityResult(Entity entity) {
+        return new EntityHitResult(entity);
+    }
+
+    public static HitResult entityResult(Entity entity, Vec3 at) {
+        return new EntityHitResult(entity, at);
+    }
+
+    public static HitResult blockResult(Vec3 at, Direction side, BlockPos pos) {
+        return new BlockHitResult(at, side, pos, false);
+    }
+
+    public static HitResult blockResult(Vec3 at, Direction side) {
+        return new BlockHitResult(at, side, BlockPos.containing(at), false);
+    }
+
     public static HitResult.Type hitType(HitResult hit) {
         return hit.getType();
     }
