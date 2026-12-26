@@ -372,6 +372,46 @@ class OriginalChunksTest {
     }
 
     @Test
+    void aModInstalledLaterGetsItsBlocksBackOnce() throws Exception {
+        table();
+        Path kept = world.resolve("kept"), file = kept.resolve("c.2.-1.nbt");
+        CompoundTag old = chunk();
+        ListTag entities = new ListTag();
+        entities.add(entity("somemod.Walker"));
+        old.getCompound("Level").put("Entities", entities);
+        OriginalChunks.lanes = () -> List.of();
+        CompoundTag saved = OriginalChunks.upgrade(old, GAME, kept, registries());
+        saved.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        saved.putString("Status", "minecraft:full"); // as this version saves it once the chunk has loaded
+        assertTrue(at(saved, 3, 1, 2).isAir() && at(saved, 1, 1, 2).isAir());
+
+        table(); // the next start: a new table object, and the mod is there
+        CompoundTag read = OriginalChunks.upgrade(saved, GAME, kept, registries());
+        assertEquals(LANE.block("somemod:low", 3), at(read, 1, 1, 2));
+        assertEquals("somemod:walker", read.getList("entities", Tag.TAG_COMPOUND).getCompound(0).getString("id"));
+        assertEquals(read, OriginalChunks.upgrade(saved, GAME, kept, registries()), "until the chunk has loaded, every read gets it");
+        assertTrue(OriginalKept.settle(file));
+        CompoundTag after = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
+        assertEquals(1, after.getList("blocks", Tag.TAG_COMPOUND).size(), "gone:block still has no mod");
+        assertEquals(4, after.getList("restored", Tag.TAG_COMPOUND).size(), "three blocks and the entity");
+        assertEquals(saved, OriginalChunks.upgrade(saved, GAME, kept, registries()), "a block broken since is not put back");
+        assertTrue(!OriginalKept.settle(file));
+    }
+
+    @Test
+    void aKeptBlockDoesNotReplaceWhatIsThereNow() {
+        table();
+        Path kept = world.resolve("kept");
+        OriginalChunks.lanes = () -> List.of();
+        CompoundTag saved = OriginalChunks.upgrade(chunk(), GAME, kept, registries());
+        saved.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        saved.putString("Status", "minecraft:full"); // as this version saves it once the chunk has loaded
+        table();
+        CompoundTag built = OriginalChunks.upgrade(saved, GAME, kept, registries()); // as if the player had built there
+        assertEquals(built, OriginalChunks.upgrade(built, GAME, kept, registries()));
+    }
+
+    @Test
     void thePlayersStacksComeOver() {
         table();
         CompoundTag loaded = PLAYER.apply(OriginalPlayers.read(player()));

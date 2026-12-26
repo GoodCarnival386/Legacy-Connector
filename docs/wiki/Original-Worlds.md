@@ -53,17 +53,24 @@ Written, as it was, to `legacyconnector/original-kept/<namespace>/<dimension>/c.
 (position, name, metadata), block entities and entities that could not be converted (their whole old NBT), stacks without an item, and the whole chunk
 when its conversion failed. Sections of ID extenders (NotEnoughIDs, JustEnoughIDs) are not read.
 
-**Nothing reads these files back.** Installing the missing mod later does not bring its content into a chunk the game has saved since (a chunk never
-saved since is converted again from the old data, with the mod). To get everything, restore the backup made before the conversion, install the mod
-and open the world again.
+**Installing the missing mod later** gives a chunk back its kept blocks, with their block entities, where the place is still air, and its kept
+entities (`core/original/OriginalKept`). That happens as the chunk is read; once it has loaded it is saved and the entries move to `restored` in the
+kept file, so they come back once. **Items are not given back** (where in a container they were is not written down), nor is a block whose place has
+been built on. For those, or to have the world as if the mod had been there from the start, restore the backup made before the conversion, install
+the mod and open the world again.
 
 ## Checked against the original game
 
-The client scenarios `original-server-forge1710` and `original-server-forge1122` let the real Forge server make the world (`tools/dev/verify/original_world.py`:
+The client scenarios `original-server-forge1710` and `-forge1122` let the real Forge server make the world (`tools/dev/verify/original_world.py`:
 official installer, pinned mod jars, commands typed into its console; specs in `tools/dev/verify/original/`), then open it here and compare the hosted
-block entities' own NBT with what the original server saved. A server saves no player, so the scenario writes that into `level.dat` itself. They need
-Java 8 and `MINECRAFT_EULA=true`; nothing they make is committed. `original-world-1710` uses a world written by the scenario itself and has passed in
-a game; the two server scenarios have not run yet. Normal (not flat) terrain is not covered by either.
+block entities' own NBT with what the original server saved. A server saves no player, so the scenario writes that into `level.dat` itself.
+
+`original-terrain-forge1710` and `-forge1122` do the same with normal terrain: 784 columns around the spawn are compared (height, top block, biome,
+sky light, heightmap), the game's blocks that keep their state in metadata or a tile entity are checked (stairs, door, bed, rail, wire, sign, skull,
+flower pot, torch, banner, water, lava), and chunks are generated beyond the saved world's edge. No village or other structure is looked for.
+
+They need Java 8 and `MINECRAFT_EULA=true`; nothing they make is committed. `original-world-1710` (a world written by the scenario itself) has
+passed in a game; the scenarios with the original server had not run when this was written.
 
 ## Not converted
 
