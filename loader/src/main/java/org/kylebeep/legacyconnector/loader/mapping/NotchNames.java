@@ -108,7 +108,9 @@ public final class NotchNames {
      * the overrides of a mod's subclass this version's notch names already, and the walk has to get past the class to find them.
      */
     private static final Map<String, String> LAYER_CLASSES = Map.of("net/minecraft/src/EntityDragonBase", "net/minecraft/src/EntityLiving",
-            "EntityRendererProxy", "net/minecraft/client/renderer/EntityRenderer");   // ModLoader's, named without a package by obfuscated jars
+            // ModLoader's, named without a package by obfuscated jars
+            "EntityRendererProxy", "net/minecraft/client/renderer/EntityRenderer",
+            "ModTextureAnimation", "net/minecraft/client/renderer/texturefx/TextureFX", "ModTextureStatic", "net/minecraft/client/renderer/texturefx/TextureFX");
 
     /** The supertypes of a class this table does not list (a Forge class such as ISidedInventory), in notch names where they have one: from the version's API data. */
     private String[] upFromHierarchy(String owner) {

@@ -1010,6 +1010,7 @@ public final class LegacyJarTransformer {
         result.compatRedirects += EnumLookups.apply(nodes);
         int buildHeightChecks = 0;
         int dropsMeta = 0;
+        int slotless = 0;
         int intPools = 0;
         int floorClamps = 0;
         int floorReads = 0;
@@ -1057,6 +1058,7 @@ public final class LegacyJarTransformer {
             buildHeightChecks += PosHeightChecks.apply1122(node, version);
             floorReads += WorldFloorReadRewriter.apply(node, hierarchy, version);
             dropsMeta += DropsMetaParameter.apply(node, version);
+            slotless += SlotlessInventories.apply(node, hierarchy, version);
             org.kylebeep.legacyconnector.loader.transform.compat.BuildCraftChestPairing.apply(node, version);
             if (org.kylebeep.legacyconnector.loader.transform.compat.Ic2MinerDepth.apply(node, version) > 0) result.notes.add("The mining machine digs down to the bottom of the world, not only to y=0");
             org.kylebeep.legacyconnector.loader.transform.compat.AtumKilnRecipeIds.apply(node, version);
@@ -1100,6 +1102,7 @@ public final class LegacyJarTransformer {
         if (forwardCalls > 0) result.notes.add(forwardCalls + " call(s) of " + version.id() + " API now call their " + forwardId(version) + " equivalent");
         if (livingCasts > 0) result.notes.add(livingCasts + " use(s) of members only EntityLiving has (1.5.2 has no EntityLivingBase) now cast to it");
         if (intPools > 0) result.notes.add(intPools + " shared int array pool(s) (copies of IntCache) hand out new arrays, as world generation uses several threads");
+        if (slotless > 0) result.notes.add(slotless + " tile entity class(es) that call themselves an inventory but can hold nothing now have no slots");
         if (dropsMeta > 0) result.notes.add(dropsMeta + " getDrops metadata read(s) of the already removed block use the metadata parameter");
         if (buildHeightChecks > 0) result.notes.add(buildHeightChecks + " hard-coded 0..256 height check(s) on a y coordinate now use the world's build range");
         if (floorReads > 0) result.notes.add(floorReads + " read(s) of 1.7.10's bedrock layer at y=0 now read the world's bottom layer");

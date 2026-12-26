@@ -13,7 +13,11 @@ import legacyconnector.v1_12_2.net.minecraftforge.common.crafting.CraftingHelper
 
 /** A shaped recipe whose ingredients may be ore dictionary names. */
 public class ShapedOreRecipe extends ShapedRecipes {
-    /** The 1.12 field names mods read. */
+    @Deprecated
+    public static final int MAX_CRAFT_GRID_WIDTH = 3;
+    @Deprecated
+    public static final int MAX_CRAFT_GRID_HEIGHT = 3;
+    /** The 1.12 field names mods read; in Forge's order, some read them by number. */
     protected ItemStack output = ItemStack.EMPTY;
     protected NonNullList<Ingredient> input = NonNullList.create();
     protected int width;

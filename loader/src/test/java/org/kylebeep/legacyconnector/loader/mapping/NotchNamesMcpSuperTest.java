@@ -49,4 +49,17 @@ class NotchNamesMcpSuperTest {
             assertNull(notch.apiSupertypes("ItemFood"), "any other name without a package stays unknown");
         }
     }
+
+    /** ComputerCraft 1.5's animated screen: a ModLoader animation that names its own sheet by overriding 1.4.7's {@code TextureFX.bindImage}. */
+    @Test
+    void aSubclassOfModLoadersAnimationFindsTheTextureEffectsMembers() {
+        NotchNames notch = NotchNames.get("1.4.7");
+        for (String base : new String[] {"ModTextureAnimation", "ModTextureStatic"}) {
+            Map<String, String[]> locals = Map.of("mod/ScreenFX", new String[] {base});
+            String bind = notch.method("cpw/mods/fml/client/FMLTextureFX", "a", "(Lbba;)V", null);
+            assertNotNull(bind, "TextureFX.bindImage(RenderEngine)");
+            assertEquals(bind, notch.method("mod/ScreenFX", "a", "(Lbba;)V", locals), base);
+            assertNull(notch.method("mod/ScreenFX", "zz", "(Lbba;)V", locals));
+        }
+    }
 }
