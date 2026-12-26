@@ -395,7 +395,11 @@ public class World implements BlockView {
 
     @Override
     public boolean shouldSuffocate(int x, int y, int z) {
-        return mcc$level != null && state(x, y, z).isRedstoneConductor(mcc$level, pos(x, y, z));
+        if (mcc$level == null) return false;
+        BlockState state = state(x, y, z);
+        // a mod's block by its material and isFullCube, as Beta: a full block of glass is none
+        if (state.getBlock() instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block host) return host.normalCube();
+        return state.isRedstoneConductor(mcc$level, pos(x, y, z));
     }
 
     // -------------------------------------------------------------------------------------------------------- blocks
