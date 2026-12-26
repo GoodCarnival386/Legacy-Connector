@@ -5,6 +5,7 @@ import json
 import socket
 import struct
 import threading
+import time
 import zlib
 
 PROTOCOLS = {"1.7.10": 5, "1.12.2": 340}
@@ -49,6 +50,7 @@ class Connection:
         self.socket = socket.create_connection(("127.0.0.1", port), timeout=120)
         self.buffer = b""
         self.compressed = False
+        self.sending = threading.Lock()
 
     def exactly(self, count):
         while len(self.buffer) < count:
@@ -79,7 +81,8 @@ class Connection:
         data = varint(packet) + payload
         if self.compressed:
             data = varint(0) + data
-        self.socket.sendall(varint(len(data)) + data)
+        with self.sending:
+            self.socket.sendall(varint(len(data)) + data)
 
     def close(self):
         self.socket.close()
@@ -123,6 +126,17 @@ class Player:
             raise ConnectionError("login refused: %r" % data[:300])
         self.thread = threading.Thread(target=self.stay, daemon=True)
         self.thread.start()
+        threading.Thread(target=self.tick, daemon=True).start()
+
+    def tick(self):
+        """A 1.7.10 server only ticks a player (who then picks up what is given) when its client says where it is."""
+        self.joined.wait()
+        try:
+            while not self.leaving and not self.failed:
+                self.connection.send(0x03 if self.old else 0x0C, b"\x01")
+                time.sleep(0.05)
+        except OSError:
+            pass
 
     def plugin(self, channel, payload):
         if self.old:
