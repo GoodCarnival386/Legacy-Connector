@@ -2,6 +2,7 @@
 var LB = (function () {
     var J = Java.type, BP = J("net.minecraft.core.BlockPos"), Blocks = J("net.minecraft.world.level.block.Blocks");
     var KEEP = 2, AREAS = { whole: [313, 313], cut: [-313, 313] }; // the middle chunk of each area; the player's land is the 5x5 chunks around it
+    var stone = /^(stone|granite|diorite|andesite|deepslate|tuff)$/, ore = /^(dirt|gravel|granite|diorite|andesite|tuff|clay|(deepslate_)?[a-z]+_ore|infested_[a-z]+)$/;
     var shelves = [200, 210], folder = null, before = {};
 
     function onServer(f) {
@@ -77,9 +78,11 @@ var LB = (function () {
             ["1710", "1122"].forEach(function (mod) { J("lctest.reach" + mod + ".LcMarks").RUNS.clear(); });
             return "CUT " + (gone > 24 ? "ring gone" : "only " + gone) + ", left " + left;
         },
-        // every block of the player's land against the copy; water and lava may run on their own
+        // Every block of the player's land against the copy; water and lava may run on their own. The game's own ore features (dirt, gravel, granite, coal ... in place of
+        // stone) reach over the edge of a finished chunk: OreFeature writes into chunk sections, which ImposterProtoChunk hands out of the finished chunk. They are
+        // counted apart ("ores"): the two test mods place bookshelves only, and a floor of gold is no stone.
         compare: function (area) { return onServer(function () {
-            var level = server.overworld(), bad = {}, n = 0, ran = 0, compared = 0, again = 0;
+            var level = server.overworld(), bad = {}, n = 0, ores = 0, ran = 0, compared = 0, again = 0;
             each(area, KEEP, function (cx, cz, dx, dz) {
                 var c = level.getChunk(cx, cz), kept = before[area][cx + "," + cz];
                 again += runs("1710", cx, cz) + runs("1122", cx, cz);
@@ -91,6 +94,7 @@ var LB = (function () {
                         compared++;
                         if (a === b || a.getBlock() === b.getBlock()) continue;
                         if (!a.getFluidState().isEmpty() || !b.getFluidState().isEmpty()) { ran++; continue; }
+                        if (stone.test(name(a)) && ore.test(name(b))) { ores++; continue; }
                         n++;
                         var side = (dz == -KEEP ? "N" : dz == KEEP ? "S" : "") + (dx == -KEEP ? "W" : dx == KEEP ? "E" : ""), k = (side || "inside") + " " + name(a) + ">" + name(b);
                         bad[k] = (bad[k] || 0) + 1;
@@ -99,7 +103,7 @@ var LB = (function () {
             });
             var r = area + " changed " + n + " generators again " + again + (compared > 500000 ? " enough" : " few") + " blocks";
             for (var k in bad) r += ", " + k + " " + bad[k];
-            log.info("BORDER " + r + "; compared " + compared + ", fluids " + ran);
+            log.info("BORDER " + r + "; compared " + compared + ", fluids " + ran + ", ores " + ores);
             return r;
         }); },
         // the new land: each generator ran once in every chunk of the rings 3 and 4, and ring 4 has all nine shelves of both, those from the far side too

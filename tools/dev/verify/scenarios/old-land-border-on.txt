@@ -1,7 +1,7 @@
 # Players' land is not built over when the land beside it is made later (#770), worldgen.latePopulation on (the default).
 # A 1.7.10 and a 1.12.2 generator (gen_marks_mod.py) reach one chunk back over the edge of their own chunk, on all sides. Two areas get a gold floor up to the
 # edge of their 5x5 chunks. The world is left; of one area everything but these chunks is deleted from the region files, as map tools do and as a world has whose
-# neighbour chunks were never made. Then the world is opened again and the land on all four sides is made. Every block of the 5x5 chunks is compared.
+# neighbour chunks were never made. Then the world is opened again and the land on all four sides is made. Every block of the 5x5 chunks is compared (the game's own ore veins, which cross into finished land without any mod, are counted apart).
 # judge: old-land-border-on-*: a square gold floor without a hole or a bookshelf in it; bookshelves in the sky around it.
 mods: 1.7.10 lctestreach1710-1.0
 mods: 1.12.2 lctestreach1122-1.0
@@ -50,6 +50,8 @@ expect ^WENT :: LB.go('cut',0,0)
 wait 20
 expect within 240 ^FULL 49$ :: LB.full()
 wait 200
+look 0 90
+wait 10
 shot old-land-border-on-cut
 expect ^cut changed 0 generators again 0 enough blocks$ :: LB.compare('cut')
 expect ^LAND cut runs 1 to 1, 32 chunks with 576 shelves$ :: LB.land('cut')
@@ -72,5 +74,7 @@ expect ^WENT :: LB.go('whole',0,0)
 wait 20
 expect within 240 ^FULL 49$ :: LB.full()
 wait 200
+look 0 90
+wait 10
 shot old-land-border-on-whole
 expect ^whole changed 0 generators again 0 enough blocks$ :: LB.compare('whole')
