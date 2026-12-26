@@ -3215,3 +3215,7 @@ net/minecraft/core/HolderGetter$Provider	getElementOptional	(Lnet/minecraft/worl
 net/minecraft/world/level/storage/loot/ValidationContext	getProblems	()Lcom/google/common/collect/Multimap;	org/kylebeep/legacyconnector/v1_19_2/migrate/Loot1192	problems	-
 net/minecraft/world/entity/ai/behavior/AnimalPanic	<init>	(FLjava/util/function/Predicate;)V	MiscCompat	animalPanic	(FLjava/util/function/Predicate;)Lnet/minecraft/world/entity/ai/behavior/AnimalPanic;
 net/minecraft/world/level/LevelAccessor	noCollision	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Z	MiscCompat	noCollision	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Z
+# a composite loot entry's children, an array in 1.20.1 and a list in 1.21.1, read through a mixin accessor
+net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	$get$children	()[Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;	Round11Compat	compositeChildren	-
+# the beacon's effects written through a static mixin accessor (1.20.1: arrays of effects, 1.21.1: lists of holders)
+net/minecraft/world/level/block/entity/BeaconBlockEntity	$put$BEACON_EFFECTS	([[Lnet/minecraft/world/effect/MobEffect;)V	Round17Compat	setBeaconEffects	-
