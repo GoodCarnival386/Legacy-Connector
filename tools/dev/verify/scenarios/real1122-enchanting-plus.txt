@@ -1,5 +1,5 @@
 # Enchanting Plus 1.12.2 (with Bookshelf): the advanced table lists the enchantments of the sword in it, the slider of Sharpness is dragged, the button enchants for levels.
-# judge: eplus-table shows a list of enchantment names with sliders and the sword in its slot; eplus-slider one slider moved to the right with a level; eplus-world the table with its floating book.
+# judge: eplus-table shows a list of enchantment names with sliders and the sword in its slot, the box with experience and cost left of the window, not over the list; eplus-slider one slider moved to the right with a level; eplus-world the table with its floating book.
 failures: all
 mods: 1.12.2 EnchantingPlus-1.12.2-5.0.179
 mods: 1.12.2 Bookshelf-1.12.2-2.3.590
@@ -33,10 +33,11 @@ wait 15
 expect ^IN minecraft:diamond_sword$ :: 'IN '+R.id(R.slots().get(0).getItem())
 expect ^LABELS ([5-9]|1\d) .*Sharpness :: R.client(function(){var l=R.gui().enchantmentListAll,o=[];for(var i=0;i<l.size();i++)o.push(l.get(i).getDisplayName());return 'LABELS '+l.size()+' '+o.join(', ');})
 shot eplus-table
-js function LABEL(re){var l=R.gui().enchantmentListAll;for(var i=0;i<l.size();i++)if(re.test(l.get(i).getDisplayName()))return l.get(i);return null;} 'label'
-js R.client(function(){for(var i=0;i<40&&!LABEL(/^Sharp/).isVisible();i++)mc.screen.mouseScrolled(mc.screen.getGuiLeft()+100,mc.screen.getGuiTop()+30,0,-1);return 'scrolled';})
+js function LABEL(re){var l=R.gui().enchantmentList;for(var i=0;i<l.size();i++)if(re.test(l.get(i).getDisplayName()))return l.get(i);return null;} function LEVEL(){var m=R.gui().inventorySlots.logic.getCurrentEnchantments(),o='0';m.forEach(function(e,n){if(/sharp|damage\.all/i.test(e.getName()))o=''+n;});return o;} 'label'
+js R.client(function(){var n=0;for(;n<4;n++)mc.screen.mouseScrolled(mc.screen.getGuiLeft()+100,mc.screen.getGuiTop()+30,0,-1);return 'scrolled '+R.gui().listOffset;})
 wait 5
-expect ^DRAGGED true :: R.client(function(){var s=mc.screen,l=LABEL(/^Sharp/),x=l.getxPos()+4,y=l.getyPos()+8;s.mouseMoved(x,y);s.mouseClicked(x,y,0);for(var i=1;i<=100;i+=3){s.mouseMoved(x+i,y);s.mouseDragged(x+i,y,0,3,0);}s.mouseReleased(x+100,y,0);return 'DRAGGED '+(l.getCurrentLevel()>0)+' level '+l.getCurrentLevel();})
+expect ^OFFSET [1-4] true$ :: R.client(function(){var l=LABEL(/^Sharp/);return 'OFFSET '+R.gui().listOffset+' '+(l!=null&&l.getyPos()<R.gui().guiTop+87);})
+expect ^DRAGGED [1-5]$ :: R.client(function(){var s=mc.screen,l=LABEL(/^Sharp/),x=l.getxPos()+4,y=l.getyPos()+8;s.mouseMoved(x,y);s.mouseClicked(x,y,0);for(var i=1;i<=100;i+=3){s.mouseMoved(x+i,y);s.mouseDragged(x+i,y,0,3,0);}s.mouseReleased(x+100,y,0);return 'DRAGGED '+LEVEL();})
 wait 10
 shot eplus-slider
 expect ^pressed :: R.client(function(){var b=R.field(R.gui(),'enchantButton');return R.press(b.x+4,b.y+4);})
