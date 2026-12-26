@@ -76,6 +76,15 @@ class IncompleteModTest {
                 throw new IllegalStateException("test");
             });
             assertFalse(AbsentModData.installed("icmod"));
+            // and a block entity, chunk or stack writes back what it has no provider of that mod for
+            var saved = new net.minecraft.nbt.CompoundTag();
+            saved.putString("icmod:data", "kept");
+            saved.putString("icother:data", "dropped as Forge dropped it");
+            var dispatcher = new legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.CapabilityDispatcher(java.util.Map.of(), List.of());
+            dispatcher.mcc$load(saved);
+            var written = dispatcher.serializeNBT();
+            assertTrue(written.contains("icmod:data"));
+            assertFalse(written.contains("icother:data"));
         } finally {
             mods.remove(mod);
         }

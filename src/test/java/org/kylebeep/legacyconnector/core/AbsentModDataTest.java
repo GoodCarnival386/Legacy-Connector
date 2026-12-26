@@ -78,6 +78,14 @@ class AbsentModDataTest {
     }
 
     @Test
+    void onlyEntriesWithNoProviderAreCountedAsUnattached() {
+        CompoundTag saved = new CompoundTag();
+        saved.put("here:bag", tag("a", "b"));
+        saved.put("Parent", tag("a", "b"));
+        assertTrue(AbsentModData.unattached(saved, Set.of("here:bag")).isEmpty());
+    }
+
+    @Test
     void whatThePropertyWritesNowWins() {
         CompoundTag persistent = new CompoundTag();
         AbsentModData.wrote(persistent, "magic", List.of("MagicData"));

@@ -64,6 +64,19 @@ public final class AbsentModData {
     }
 
     /**
+     * The entries of {@code saved} (capability data by provider name) that have no provider among {@code attached} and whose mod is missing: an object
+     * writes them again with its own, where Forge wrote only what had a provider. For block entities, chunks and stacks, which live on as one object.
+     */
+    public static CompoundTag unattached(CompoundTag saved, Collection<String> attached) {
+        CompoundTag out = new CompoundTag();
+        for (String name : saved.getAllKeys()) {
+            int colon = name.indexOf(':');
+            if (colon > 0 && !attached.contains(name) && !installed(name.substring(0, colon))) out.put(name, saved.get(name).copy());
+        }
+        return out;
+    }
+
+    /**
      * {@link #caps} for extended properties, which share one tag: {@code registered} are the ids there now. Keys of a property that is not there are put
      * aside under its id.
      */
