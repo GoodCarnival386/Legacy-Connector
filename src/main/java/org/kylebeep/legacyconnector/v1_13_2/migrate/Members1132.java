@@ -113,17 +113,17 @@ public final class Members1132 {
 
     /** {@code state.isTopSolid()}: an opaque material in a full cube. */
     public static boolean isTopSolid(BlockState state) {
-        return state.canOcclude() && state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        return BlockQueries1132.isTopSolid(state.getBlock(), state);
     }
 
     /** {@code state.isNormalCube()}: a full cube that conducts redstone. */
     public static boolean isNormalCube(BlockState state) {
-        return state.isRedstoneConductor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        return BlockQueries1132.isNormalCube(state.getBlock(), state);
     }
 
     /** {@code state.isBlockNormalCube()}: a full cube that blocks movement. */
     public static boolean isBlockNormalCube(BlockState state) {
-        return state.blocksMotion() && state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        return BlockQueries1132.isBlockNormalCube(state.getBlock(), state);
     }
 
     public static void neighborChanged(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block block, BlockPos from) {
