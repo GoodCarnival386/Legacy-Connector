@@ -66,6 +66,15 @@ final class Random1182Pass {
             if (at != null) n += randomInAtTargets(at, h);
         }
         for (MethodNode m : node.methods) {
+            // a @Redirect of a Minecraft call that took a Random (BakedModel.getQuads): the handler gets the call's values and then the target's
+            // arguments, every Random of either a RandomSource now
+            org.objectweb.asm.tree.AnnotationNode redirect = annotation(m, REDIRECT);
+            if (redirect == null || Type.getReturnType(m.desc).getDescriptor().equals(RANDOM)) continue;
+            int moved = randomInAtTargets(redirect, h);
+            if (moved > 0 && m.desc.contains(RANDOM)) moved += takeSource(m);
+            n += moved;
+        }
+        for (MethodNode m : node.methods) {
             if (!m.desc.contains(RANDOM)) continue;
             org.objectweb.asm.tree.AnnotationNode inject = annotation(m, INJECT);
             boolean overwrite = annotation(m, OVERWRITE) != null;
@@ -86,6 +95,7 @@ final class Random1182Pass {
         return n;
     }
 
+    private static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
     private static final String SHADOW = "Lorg/spongepowered/asm/mixin/Shadow;";
 
     /**

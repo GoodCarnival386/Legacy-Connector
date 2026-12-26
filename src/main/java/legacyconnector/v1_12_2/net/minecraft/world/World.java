@@ -1082,6 +1082,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     /** Set while a {@code ChunkEvent.Load} handler runs: block changes there send no neighbour updates (see WorldEvents1122). */
     public static final ThreadLocal<Boolean> mcc$inChunkLoad = new ThreadLocal<>();
 
+    /** Whether block changes send no neighbour updates now: also in the events of a chunk that goes ({@link org.kylebeep.legacyconnector.core.UnloadingChunk}). */
+    private static boolean mcc$quiet() {
+        return mcc$inChunkLoad.get() != null || org.kylebeep.legacyconnector.core.UnloadingChunk.inEvent();
+    }
+
     public boolean setBlockState(BlockPos pos, IBlockState state, int flags) {
         if (mcc$aboveOrBelow(pos)) return false;
         if (org.kylebeep.legacyconnector.api.internal.LegacyPlacements.any1122() && !isOutsideBuildHeight(pos)) {
@@ -1089,7 +1094,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             BlockState asked = StatesBridge1122.toModern(state);
             BlockState placed = org.kylebeep.legacyconnector.api.internal.LegacyPlacements.placed1122(acc(), modern(pos), asked);
             if (placed == null) return false;
-            if (placed != asked) return mcc$setModernState(pos, placed, mcc$inChunkLoad.get() != null ? (flags & ~1) | 16 : flags);
+            if (placed != asked) return mcc$setModernState(pos, placed, mcc$quiet() ? (flags & ~1) | 16 : flags);
         }
         return mcc$writeState(pos, state, flags, false);
     }
@@ -1100,7 +1105,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     private boolean mcc$writeState(BlockPos pos, IBlockState state, int flags, boolean internal) {
-        if (mcc$inChunkLoad.get() != null) flags = (flags & ~1) | 16; // no neighbour updates, no shape updates (both read the neighbouring chunks)
+        if (mcc$quiet()) flags = (flags & ~1) | 16; // no neighbour updates, no shape updates (both read the neighbouring chunks)
         var p = modern(pos);
         if (internal ? mcc$outsideBuildHeight(pos) : isOutsideBuildHeight(pos)) return false;
         if (outsideRegion(p)) {
@@ -1243,6 +1248,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 || !state.hasProperty(net.minecraft.world.level.block.DoorBlock.HALF)) return state;
         var half = state.getValue(net.minecraft.world.level.block.DoorBlock.HALF);
         boolean lower = half == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER;
+        // two lower halves generated on each other are one door, as in the 1.7.10 shim
+        if (lower && acc() instanceof net.minecraft.server.level.WorldGenRegion && !outsideRegion(p.below())) {
+            BlockState under = acc().getBlockState(p.below());
+            if (under.getBlock() == state.getBlock() && under.getValue(net.minecraft.world.level.block.DoorBlock.HALF) == half) {
+                return under.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+            }
+        }
         var np = lower ? p.above() : p.below();
         if (outsideRegion(np)) return state;
         BlockState n = acc().getBlockState(np);
@@ -1293,7 +1305,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private void deferOutsideRegion(net.minecraft.core.BlockPos p, BlockState modernState) {
         if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion r) || shifted()) return;
         if (r instanceof org.kylebeep.legacyconnector.core.worldgen.StructurePreviews.Land land) land.goOn();
-        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.oldLand(r, p.getY())) return; // refused inside the region too
+        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.oldLand(r, p)) return; // refused inside the region too
         // air too: the corridors a maze generator carves into rock it spilled past the region (Erebus' antlion maze) are air writes
         if (modernState == null) return;
         // an ore goes where rock is once the chunk is there: what its generator found was the predicted terrain
@@ -1376,6 +1388,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private boolean mcc$writeLevel(net.minecraft.core.BlockPos p, BlockState modernState, int flags) {
         var level = acc();
+        legacyconnector.v1_12_2.net.minecraft.block.BlockFalling.mcc$wrote(level, p);
         boolean placed = org.kylebeep.legacyconnector.core.NeighbourUpdates.setBlock(level, p, modernState, flags);
         if (placed) org.kylebeep.legacyconnector.core.ClickAim.wrote(level, p, flags);
         return placed;

@@ -675,7 +675,7 @@
     "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
-    "ClientPassengerTickMixin",
+    "ClientPassengerTickMixin", "NativeImageOtherFormatsMixin", "ResourcePackPictureMixin",
     "ScreenCloseLegacyMixin",
     "EmptyHandClickMixin",
     "ShadowVertexLegacy1201Mixin", "FishingBobberVertexLegacy1201Mixin", "FontSetProvidersAccess",
@@ -780,6 +780,7 @@
     "TabButtonLegacySheetMixin",
     "MinecraftReloadFailureMixin",
     "MinecraftServerStartCrashMixin",
+    "SheetsIds1201Mixin",
     "SimpleTextureFileFilterMixin",
     "AbstractTextureLegacyFilterMixin",
     "ChatComponentEarly1201Mixin",
@@ -851,6 +852,7 @@
     "ItemRendererRender1122Mixin",
     "LivingEntityRendererRender1122Mixin",
     "PlayerRendererRender1122Mixin",
+    "PlayerRendererLegacySleeveMixin",
     "ScreenRender1122Mixin",
     "CameraHookModern1122Mixin",
     "ClientPacketListenerHookModern1122Mixin",

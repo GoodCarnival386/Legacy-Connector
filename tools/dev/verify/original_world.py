@@ -597,6 +597,12 @@ def build(spec, destination, jars):
             for entity in saved.get("Entities", saved.get("Level", {}).get("Entities", [])):
                 print("original_world: the original saved %s %s" % (entity.get("id"), {k: v for k, v in entity.items()
                                                                      if k in ("Item", "HandItems", "ForgeData", "ForgeCaps", "Attributes", "CustomName", "Pos")}))
+    if modern(plan["mc"]):
+        level = read_nbt(chunk_bytes(world, 0, 0))
+        level = level.get("Level", level)
+        for tile in level.get("TileEntities", level.get("block_entities", [])):
+            print("original_world: the original saved the block entity %s at %s,%s,%s %s" % (tile.get("id"), tile.get("x"), tile.get("y"), tile.get("z"),
+                  str({k: v for k, v in tile.items() if k not in ("id", "x", "y", "z")})[:600]))
     positions = [tuple(p) for p in plan.get("tiles", [])]
     try:
         tiles = saved_at(world, positions)
