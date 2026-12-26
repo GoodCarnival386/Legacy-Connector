@@ -1,6 +1,7 @@
 # Storage Drawers 3.7.10 (1.10.2, #751 item 15): registration, a recipe, a model and the empty stack, by a player's own clicks. Read in the mod: ModRecipes makes the
 # basic drawer of planks in the shape "xxx", " y ", "xxx" around a chest; BlockDrawers.onBlockActivated puts the whole held stack in, onBlockClicked takes one out
-# on the drawer's front. The sixth click finds it empty. An empty stack is null for this mod.
+# on the drawer's front. The sixth click finds it empty. The hand holds a stick for the clicks: with an empty hand the
+# first item taken lands in it, and a held button starts on the block again when the held item changes (the old game and this one), which is a second click. An empty stack is null for this mod.
 # judge: a wooden drawer with its front to the camera; in the second picture cobblestone is drawn on the front with its count of 5, in the third nothing is.
 mods: 1.10.2 StorageDrawers-1.10.2
 mods: 1.10.2 Chameleon-1.10.2
@@ -32,6 +33,8 @@ wait 10
 expect ^drawer 5 hand empty true$ :: lcOn(function(p){return "drawer "+lcTile().getDrawer(0).getStoredItemCount()+" hand empty "+p.getMainHandItem().isEmpty();})
 wait 20
 shot drawers1102-full
+cmd /item replace entity @s hotbar.0 with minecraft:stick
+wait 10
 button 0 2
 wait 15
 expect ^drawer 4 player 1$ :: lcOn(function(p){return "drawer "+lcTile().getDrawer(0).getStoredItemCount()+" player "+p.getInventory().countItem(lcI.COBBLESTONE);})
