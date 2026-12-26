@@ -4,7 +4,25 @@
 var M = (function () {
     var V = Java.type("net.minecraft.world.phys.Vec3"), R = Java.type("net.minecraft.core.registries.BuiltInRegistries"), A = Java.type("net.minecraft.world.entity.ai.attributes.Attributes");
     var Sup = Java.type("java.util.function.Supplier"), Consumer = Java.type("java.util.function.Consumer");
-    var log = {}, floor = 150, original = null;
+    var log = {}, floor = 150, original = null, climbing = null;
+
+    /** Puts the mob back to the bottom, at rest, each time it has come up to six blocks: by chance one way up is off by a sixth, the mean of ten by a twentieth. */
+    function climb(name, times) {
+        log[name] = [];
+        climbing = { name: name, left: times, begun: false };
+        return "CLIMBS " + times;
+    }
+    function sink() {
+        if (climbing === null) return;
+        var s = log[climbing.name];
+        if (climbing.begun && s[s.length - 1].y < floor + 6) return;
+        if (climbing.left === 0) { climbing = null; return; }
+        climbing.begun = true;
+        climbing.left--;
+        var e = find("m_" + climbing.name);
+        e.setPos(e.getX(), floor + 0.2, e.getZ());
+        e.setDeltaMovement(V.ZERO);
+    }
 
     function onServer(f) {
         return server.submit(new Sup({ get: function () { try { return f(server.getPlayerList().getPlayers().get(0), server.overworld()); } catch (e) { return "error " + e; } } })).get();
@@ -16,10 +34,11 @@ var M = (function () {
     }
     function note(e) {
         var v = e.getDeltaMovement();
-        return { t: server.getTickCount(), y: e.getY(), vy: v.y, air: e.getAirSupply(), health: e.getHealth(), ground: e.onGround() ? 1 : 0 };
+        return { t: server.getTickCount(), y: e.getY(), z: e.getZ(), vy: v.y, air: e.getAirSupply(), health: e.getHealth(), ground: e.onGround() ? 1 : 0 };
     }
     Java.type("net.neoforged.neoforge.common.NeoForge").EVENT_BUS.addListener(Java.type("net.neoforged.bus.api.EventPriority").LOWEST, false,
         Java.type("net.neoforged.neoforge.event.tick.ServerTickEvent$Post").class, new Consumer({ accept: function () {
+            sink();
             var it = server.overworld().getAllEntities().iterator();
             while (it.hasNext()) {
                 var e = it.next(), tags = e.getTags().iterator();
@@ -42,10 +61,18 @@ var M = (function () {
             for (var i = 1; i < s.length; i++) if (s[i].air > s[i - 1].air + 1 && s[i - 1].air < 200 && s[i].air !== 0) return s[i].air;
             return s[0].air;
         },
-        /** Blocks a tick on the way up, two to six blocks over the ground. */
+        /**
+         * Blocks a tick on the way up from two to six blocks over the ground, over all the ways up in the samples (`climb` makes more of them). A way ends when it
+         * comes to six: a mob that floats is thrown up at a wall and dives under six again, which is no part of the way up.
+         */
         rise: function (s, ground) {
-            var up = s.filter(function (e) { return e.y > ground + 2 && e.y < ground + 6; }), a = up[0], b = up[up.length - 1];
-            return (b.y - a.y) / (b.t - a.t);
+            var way = 0, ticks = 0, a = null;
+            s.forEach(function (e) {
+                if (e.y < ground + 1) a = null;
+                if (a === null && e.y > ground + 2 && e.y < ground + 3) a = e;
+                else if (a !== null && a !== 0 && e.y >= ground + 6) { way += e.y - a.y; ticks += e.t - a.t; a = 0; }
+            });
+            return way / ticks;
         },
         /** Where it floats, over the ground: the middle of the last half of the samples. */
         "float": function (s, ground) {
@@ -136,7 +163,12 @@ var M = (function () {
         return "DOWN " + most.toFixed(2);
     }
     function go(tag, x, z) { return onServer(function () { return "GOES " + find("m_" + tag).getNavigation().moveTo(x, floor, z, 1.0); }); }
+    /** Whether the mob stood on the ground beyond the line z at some time: when it has come to where it was sent it may walk back. */
+    function beyond(tag, z) {
+        var s = log[tag].filter(function (e) { return e.z < z && e.ground === 1 && e.y - floor < 0.01; });
+        return s.length > 0 ? "BEYOND after " + (s[0].t - log[tag][0].t) + " ticks" : "NOT BEYOND, " + where(tag);
+    }
     function where(tag) { return onServer(function () { var e = find("m_" + tag); return "AT x" + e.getX().toFixed(1) + " y" + (e.getY() - floor).toFixed(1) + " z" + e.getZ().toFixed(1); }); }
-    return { onServer: onServer, find: find, compare: compare, measure: measure, seat: seat, summon: summon, blows: blows, armour: armour, jump: jump, apex: apex, fastest: fastest, go: go,
-        where: where, clear: clear, log: log };
+    return { onServer: onServer, find: find, climb: climb, compare: compare, measure: measure, seat: seat, summon: summon, blows: blows, armour: armour, jump: jump, apex: apex, fastest: fastest, go: go,
+        where: where, beyond: beyond, clear: clear, log: log };
 })();

@@ -28,15 +28,16 @@ expect ^SUMMONED :: M.summon('fireminion','drop',12.5,160,3.5)
 wait 60
 shot mobs-water
 expect ^SAME :: M.measure('drop','drop',7,0.01)
-wait 360
-expect ^SAME :: M.measure('rise','swim',0.06,0.015)
-expect ^SAME :: M.measure('float','swim',7.29,0.17)
-wait 60
+wait 420
 expect ^SAME :: M.measure('drown','drown',2,0.3)
 js M.log.refill=[]; M.onServer(function(){M.find('m_drown').addTag('m_refill');return 'tagged';})
 cmd /fill 7 150 2 8 153 3 minecraft:air
 wait 20
 expect ^SAME :: M.measure('refill','refill',300,0)
+expect ^SAME :: M.measure('float','swim',7.29,0.17)
+expect ^CLIMBS :: M.climb('swim',10)
+wait 1200
+expect ^SAME :: M.measure('rise','swim',0.06,0.015)
 expect ^SUMMONED :: M.summon('cockatrice','burn',12.5,150,8.5)
 js M.onServer(function(){M.find('m_burn').setRemainingFireTicks(100);return 'FIRE';})
 wait 140
@@ -61,7 +62,7 @@ js M.go('over',8.5,17.5)
 wait 20
 js M.go('over',8.5,17.5)
 wait 60
-expect ^AT x\S+ y0\.0 z1\d :: M.where('over')
+expect ^BEYOND :: M.beyond('over',19.5)
 cmd /tp @s 3 152 24 -135 15
 wait 10
 shot mobs-over
