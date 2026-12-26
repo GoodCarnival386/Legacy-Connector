@@ -117,8 +117,13 @@ public final class World1132 {
     private static final Map<String, GameRules.Key<?>> RULES = new ConcurrentHashMap<>();
 
     /** {@code gameRules.getBoolean("doMobSpawning")}: rules had string names; an unknown or number rule answers false. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
     public static boolean gameRule(GameRules rules, String name) {
+        return rule(rules, name) instanceof GameRules.BooleanValue flag && flag.get();
+    }
+
+    /** The rule of that name, or null. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static GameRules.Value<?> rule(GameRules rules, String name) {
         GameRules.Key<?> key = RULES.get(name);
         if (key == null) {
             GameRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
@@ -129,9 +134,7 @@ public final class World1132 {
             });
             key = RULES.get(name);
         }
-        if (key == null) return false;
-        Object value = rules.getRule((GameRules.Key) key);
-        return value instanceof GameRules.BooleanValue flag && flag.get();
+        return key == null ? null : rules.getRule((GameRules.Key) key);
     }
 
     // ------------------------------------------------------------------ ray traces (one RayTraceResult class, null for a miss)
