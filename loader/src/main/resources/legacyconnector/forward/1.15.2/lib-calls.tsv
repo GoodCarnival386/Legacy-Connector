@@ -1,0 +1,13 @@
+# 1.15.2 -> 1.16.5, library calls (format of forward/1.20.1/mc-calls.tsv).
+# Patchouli 1.15.2-1.2 to 1.16.4-53: the variables of a page were strings, 1.16 made them JSON values
+vazkii/patchouli/api/IVariableProvider	get	(Ljava/lang/String;)Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152	get	-
+vazkii/patchouli/api/PatchouliAPI$IPatchouliAPI	serializeItemStack	(Lnet/minecraft/world/item/ItemStack;)Ljava/lang/String;	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152	serializeItemStack	-
+vazkii/patchouli/api/PatchouliAPI$IPatchouliAPI	serializeItemStackList	(Ljava/util/List;)Ljava/lang/String;	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152	serializeItemStackList	-
+vazkii/patchouli/api/PatchouliAPI$IPatchouliAPI	serializeIngredient	(Lnet/minecraft/world/item/crafting/Ingredient;)Ljava/lang/String;	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152	serializeIngredient	-
+vazkii/patchouli/api/PatchouliAPI$IPatchouliAPI	deserializeItemStack	(Ljava/lang/String;)Lnet/minecraft/world/item/ItemStack;	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152	deserializeItemStack	-
+vazkii/patchouli/api/PatchouliAPI$IPatchouliAPI	deserializeItemStackList	(Ljava/lang/String;)Ljava/util/List;	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152	deserializeItemStackList	-
+vazkii/patchouli/api/PatchouliAPI$IPatchouliAPI	deserializeIngredient	(Ljava/lang/String;)Lnet/minecraft/world/item/crafting/Ingredient;	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152	deserializeIngredient	-
+# components drew without a matrix, with the game's font
+vazkii/patchouli/api/IComponentRenderContext	renderItemStack	(IIIILnet/minecraft/world/item/ItemStack;)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152	renderItemStack	-
+vazkii/patchouli/api/IComponentRenderContext	renderIngredient	(IIIILnet/minecraft/world/item/crafting/Ingredient;)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152	renderIngredient	-
+vazkii/patchouli/api/IComponentRenderContext	getFont	()Lnet/minecraft/client/gui/Font;	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152	getFont	-

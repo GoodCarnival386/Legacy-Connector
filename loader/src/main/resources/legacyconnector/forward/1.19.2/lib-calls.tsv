@@ -3,3 +3,7 @@
 dev/architectury/registry/CreativeTabRegistry	create	(Lnet/minecraft/resources/ResourceLocation;Ljava/util/function/Supplier;)Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyCreativeModeTab1192;	org/kylebeep/legacyconnector/v1_19_2/migrate/Architectury1192	createTab	-
 # the layer's 1.19.2 RepositorySource is one of 1.21.1's too
 dev/architectury/hooks/PackRepositoryHooks	addSource	(Lnet/minecraft/server/packs/repository/PackRepository;Lorg/kylebeep/legacyconnector/v1_19_2/migrate/RepositorySource1192;)V	=args	0,1	(Lnet/minecraft/server/packs/repository/PackRepository;Lnet/minecraft/server/packs/repository/RepositorySource;)V
+# Patchouli 1.19.2-77 to 1.20.1-85: pages draw with the graphics object
+vazkii/patchouli/api/IComponentRenderContext	renderItemStack	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIILnet/minecraft/world/item/ItemStack;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Patchouli1192	renderItemStack	-
+vazkii/patchouli/api/IComponentRenderContext	renderIngredient	(Lcom/mojang/blaze3d/vertex/PoseStack;IIIILnet/minecraft/world/item/crafting/Ingredient;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Patchouli1192	renderIngredient	-
+vazkii/patchouli/api/BookDrawScreenEvent	getPoseStack	()Lcom/mojang/blaze3d/vertex/PoseStack;	org/kylebeep/legacyconnector/v1_19_2/migrate/Patchouli1192	getPoseStack	-

@@ -1,0 +1,3 @@
+# 1.17.1 -> 1.18.2, library bridges: overridden library methods whose signature changed (format of forward/1.20.1/mc-bridges.tsv).
+# Patchouli: the tick count of a displayed state is a long
+vazkii/patchouli/api/IStateMatcher	getDisplayedState	(I)Lnet/minecraft/world/level/block/state/BlockState;	getDisplayedState	(J)Lnet/minecraft/world/level/block/state/BlockState;	org/kylebeep/legacyconnector/v1_19_2/migrate/Patchouli1192.ticks@0	-	-
