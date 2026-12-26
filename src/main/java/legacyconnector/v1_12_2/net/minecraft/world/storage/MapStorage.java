@@ -46,8 +46,8 @@ public class MapStorage {
         });
     }
 
-    private static String file(String name) {
-        return org.kylebeep.legacyconnector.core.SavedDataFiles.file(name);
+    private String file(String name) {
+        return org.kylebeep.legacyconnector.core.SavedDataFiles.file(storage, name);
     }
 
     /** The saved data, or null when none was saved yet (mods then create it and call {@link #setData}). */

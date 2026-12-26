@@ -24,7 +24,10 @@ public final class SavedDataFiles {
         return reserved(clean) || !clean.equals(name) || sharedWithModernMod(clean) ? "legacy_" + clean : clean;
     }
 
-    private static final java.util.Map<String, Boolean> MODERN_PREFIX = new ConcurrentHashMap<>();
+    static final java.util.Map<String, Boolean> MODERN_PREFIX = new ConcurrentHashMap<>();
+    private static final java.util.function.Predicate<String> MODS = LegacyMods::sharedWithModernMod;
+    /** Whether a mod id is a modern mod's (replaced by tests). */
+    static java.util.function.Predicate<String> modern = MODS;
 
     /**
      * A legacy mod and a modern mod of the same name loaded together (TerraFirmaCraft 1.12.2 next to TerraFirmaCraft 4.x) both keep a
@@ -38,8 +41,9 @@ public final class SavedDataFiles {
         String token = clean.substring(0, end);
         Boolean known = MODERN_PREFIX.get(token);
         if (known != null) return known;
-        if (net.neoforged.fml.ModList.get() == null) return false;
-        boolean shared = LegacyMods.sharedWithModernMod(token);
+        if (modern == MODS && net.neoforged.fml.ModList.get() == null) return false;
+        // mod ids are lower case, names of data are what the mod's author wrote (Blood Magic: BloodMagic-SoulNetworks, in every version)
+        boolean shared = modern.test(token.toLowerCase(java.util.Locale.ROOT));
         MODERN_PREFIX.put(token, shared);
         return shared;
     }
@@ -48,6 +52,82 @@ public final class SavedDataFiles {
         return name.isEmpty() || name.startsWith("legacy_") || name.equals("idcounts") || name.equals("scoreboard") || name.equals("chunks")
                 || name.startsWith("raids") || name.equals("random_sequences") || name.startsWith("command_storage_") || name.matches("map_-?\\d+")
                 || name.startsWith("minecraft") || name.startsWith("neoforge");
+    }
+
+    /** The {@code legacy_} files that stay in use beside a file of the plain name which is another mod's, by data folder. */
+    private static final java.util.Map<Path, Set<String>> KEPT = new ConcurrentHashMap<>();
+
+    /** {@link #file(String)} in the data folder of {@code storage}, after {@link #migrate}. */
+    public static String file(DimensionDataStorage storage, String name) {
+        String file = file(name);
+        if (KEPT.isEmpty() || storage == null) return file;
+        try {
+            Path folder = folder(storage);
+            return folder != null && KEPT.getOrDefault(folder.toAbsolutePath().normalize(), Set.of()).contains(file) ? "legacy_" + file : file;
+        } catch (IllegalAccessException e) {
+            return file;
+        }
+    }
+
+    /**
+     * Gives the legacy mods the files under a plain name that a modern mod of the same name uses from now on ({@link #sharedWithModernMod}): the modern mod
+     * (or the 1.20.1 version of the same mod) was added to the world, and whichever asked first would have taken the other's data for its own. A file is
+     * the legacy mods' when this layer marked it, or when it is from before the game wrote its version into such files (1.12.2 and older). Before the
+     * first level is made, in every dimension's data folder.
+     */
+    public static void adoptShared(Path world) {
+        java.util.List<Path> folders = new java.util.ArrayList<>(java.util.List.of(world.resolve("data"), world.resolve("DIM-1/data"), world.resolve("DIM1/data")));
+        dataFolders(world.resolve("dimensions"), folders);
+        for (Path folder : folders) {
+            if (!Files.isDirectory(folder)) continue;
+            java.util.List<Path> files;
+            try (var list = Files.list(folder)) {
+                files = list.filter(f -> f.getFileName().toString().endsWith(".dat")).toList();
+            } catch (java.io.IOException e) {
+                LOG.warn("Could not look for legacy saved data in {} ({})", folder, e.toString());
+                continue;
+            }
+            for (Path file : files) {
+                String n = file.getFileName().toString(), name = n.substring(0, n.length() - 4);
+                if (reserved(name) || !sharedWithModernMod(name) || !legacy(file)) continue;
+                Path target = folder.resolve("legacy_" + n);
+                if (Files.exists(target)) {
+                    LOG.warn("Both {} and {} hold data of legacy mods in {}; the second is used, the first is left as it is", n, target.getFileName(), folder);
+                    continue;
+                }
+                try {
+                    Files.move(file, target);
+                    LOG.info("Legacy saved data {} is {} now: a modern mod uses its name", n, target.getFileName());
+                } catch (java.io.IOException e) {
+                    LOG.error("Could not rename legacy saved data {}; a modern mod of the same name may write over it", file, e);
+                }
+            }
+        }
+    }
+
+    private static void dataFolders(Path folder, java.util.List<Path> into) {
+        if (!Files.isDirectory(folder)) return;
+        try (var list = Files.list(folder)) {
+            for (Path p : list.toList()) {
+                String n = p.getFileName().toString();
+                if (n.equals("region") || n.equals("entities") || n.equals("poi") || !Files.isDirectory(p)) continue;
+                if (n.equals("data")) into.add(p);
+                else dataFolders(p, into);
+            }
+        } catch (java.io.IOException e) {
+            LOG.warn("Could not look for data folders in {} ({})", folder, e.toString());
+        }
+    }
+
+    /** Whether the file holds legacy mods' data. */
+    private static boolean legacy(Path file) {
+        try {
+            var root = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            var data = root.getCompound("data");
+            return data.contains(LayerSavedData.OWNER) || data.contains(LayerSavedData.OTHERS) || !root.contains("DataVersion") && root.contains("data", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        } catch (java.io.IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     /** The folder a storage keeps its files in, or null. */
@@ -139,7 +219,11 @@ public final class SavedDataFiles {
                 if (!file(name).equals(name)) continue; // would be prefixed anyway
                 Path target = folder.resolve(name + ".dat");
                 try {
-                    if (Files.exists(target)) {
+                    if (Files.exists(target) && legacy(p) && !legacy(target)) {
+                        // the modern mod that used the plain name is gone, its file is still there: no data for a legacy mod
+                        KEPT.computeIfAbsent(folder.toAbsolutePath().normalize(), k -> ConcurrentHashMap.newKeySet()).add(name);
+                        LOG.info("{} stays in use: {}.dat in {} is another mod's", n, name, folder);
+                    } else if (Files.exists(target)) {
                         LOG.warn("Both {} and {}.dat exist in {}; the newer name is used, the old file is left as it is", n, name, folder);
                     } else {
                         Files.move(p, target);
