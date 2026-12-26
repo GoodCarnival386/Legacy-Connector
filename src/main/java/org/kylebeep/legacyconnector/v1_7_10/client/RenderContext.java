@@ -3005,7 +3005,8 @@ public final class RenderContext {
             boolean additiveAlpha, boolean lighting, boolean lightmap, boolean legacyDepthTest, boolean depthWrite, boolean lineMode,
             boolean armorLayering, boolean exactDepthState, boolean compatPack, int forcedLight, int blendSrc, int blendDst, int depthFunc,
             int colorWrite, int light, int overlay, int kind, float r, float g, float b, float a, boolean alphaTest, int alphaFunc, float alphaRef,
-            boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog) {}
+            boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog,
+            LegacyFog.SkyFog skyFog) {}
 
     /** Calls that could not be baked by reason (1 no frame, 2 screen, 3 no buffers, 4 capture, 5 projection, 6 texture matrix, 7 texgen, 8 bounds, 9 matrix mode, 10 texture unit, 11 glBegin open, 12 item, 13 nested frames, 14 shadow pass); racy counts for logs. */
     static final int[] NOT_ELIGIBLE = new int[15];
@@ -3053,7 +3054,7 @@ public final class RenderContext {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f));
     }
 
     /** Whether a legacy clip plane is on. */
@@ -3106,7 +3107,7 @@ public final class RenderContext {
         return new BakeState(k.texture(), k.sheet(), k.texture2d(), k.blend(), k.depthTest(), k.additive(), k.additiveAlpha(), k.lighting(), k.lightmap(),
                 k.legacyDepthTest(), k.depthWrite(), k.lineMode(), k.armorLayering(), k.exactDepthState(), k.compatPack(), k.forcedLight(), k.blendSrc(),
                 k.blendDst(), k.depthFunc(), k.colorWrite(), k.light(), k.overlay(), k.kind(), 0, 0, 0, 0, k.alphaTest(), k.alphaFunc(), k.alphaRef(),
-                k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog());
+                k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog(), k.skyFog());
     }
 
     /** Ends a baking run and puts the emulated state back as it was at the call (the list ran against it only to be recorded). */
@@ -3188,11 +3189,16 @@ public final class RenderContext {
         return st().quadCount;
     }
 
+    /** The fog a sky renderer set, for the untextured sky geometry that is drawn with it (it is part of the render type). */
+    private static LegacyFog.SkyFog bakeSkyFog(State s, Frame f) {
+        return f.kind == KIND_SKY && s.fog && !s.texture2d ? LegacyFog.skyFog() : null;
+    }
+
     private static BakeState bakeStateNow(State s, Frame f) {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f));
     }
 
     // ------------------------------------------------------------------ matrix stack

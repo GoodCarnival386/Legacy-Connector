@@ -18,6 +18,8 @@ public final class KeptDraw {
     static final int MIN_BAKES = 6, DRAWS_PER_BAKE = 6;
     /** Draws of data that stays the same after which a draw given up while its data changed all the time gets another chance. */
     static final int RETRY = 120;
+    /** Draws after which copies given up because every draw came under another state are tried again (fog that settles once the player stands still). */
+    static final int RETRY_STATE = 1200;
 
     private static long frame;
 
@@ -43,21 +45,32 @@ public final class KeptDraw {
     /** Which copy a draw under a state uses. */
     static final class Store<K, C> {
         private final Copies<K, C> copies;
+        private final int minBakes;
         private final List<C> kept = new ArrayList<>();
         private int draws, bakes;
         /** The draws of the data as it is now. */
         private int sinceChange;
         private boolean off, changed;
+        /** Given up because of the states, not because a copy cannot be made; and the draws since. */
+        private boolean states;
+        private int sinceOff;
 
         Store(Copies<K, C> copies) {
+            this(copies, MIN_BAKES);
+        }
+
+        /** {@code minBakes}: copies made before they may be given up, at least as many as the states of one frame. */
+        Store(Copies<K, C> copies, int minBakes) {
             this.copies = copies;
+            this.minBakes = minBakes;
         }
 
         /** The copy for this draw, or null when it has to be written out: the first draw of the data, and once copies turn out useless. */
         C get(K state) {
             sinceChange++;
             if (off) {
-                if (!changed || sinceChange < RETRY) return null;
+                sinceOff++;
+                if (!(changed && sinceChange >= RETRY || states && sinceOff >= RETRY_STATE)) return null;
                 off = changed = false;
                 draws = bakes = 0;
             }
@@ -69,21 +82,23 @@ public final class KeptDraw {
                 return c;
             }
             if (sinceChange < 2) return null;
-            if (bakes >= MIN_BAKES && bakes * DRAWS_PER_BAKE > draws) {
-                giveUp();
+            if (bakes >= minBakes && bakes * DRAWS_PER_BAKE > draws) {
+                giveUp(true);
                 return null;
             }
             if (kept.size() >= MAX_COPIES) copies.release(kept.remove(0));
             bakes++;
             C made = copies.make(state);
-            if (made == null) giveUp();
+            if (made == null) giveUp(false);
             else kept.add(made);
             return made;
         }
 
-        private void giveUp() {
+        private void giveUp(boolean states) {
             off = true;
             changed = false;
+            this.states = states;
+            sinceOff = 0;
             release();
         }
 
@@ -102,7 +117,7 @@ public final class KeptDraw {
 
     private LegacyVertices.Snapshot draw;
     private final Store<RenderContext.BakeState, DisplayLists.Entry> store =
-            new Store<>(BakedLists.keeping(new Runnable[] {() -> LegacyVertices.emit(draw)}));
+            new Store<>(BakedLists.keeping(new Runnable[] {() -> LegacyVertices.emit(draw)}, true));
 
     /** Draws {@code data} from its copy for the current state; false when nothing was drawn and the caller has to write it out. */
     public boolean draw(LegacyVertices.Snapshot data) {
