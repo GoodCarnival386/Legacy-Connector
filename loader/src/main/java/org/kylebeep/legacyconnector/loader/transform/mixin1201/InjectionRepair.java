@@ -2684,6 +2684,8 @@ public final class InjectionRepair {
                     : TargetRemap.method(owner, name, od, idx.allSupers(owner));
             if (vr != null && (vr.valueAdapted() || vr.voidCancel() != null) && lk.declared().contains(vr.newDesc()))
                 return Outcome.remap(prefix + renamed + vr.newDesc(), vr);
+            // already pinned to an overload of the new name by its row
+            if (o.kind == Kind.REPAIR && o.selector.startsWith(prefix + renamed + "(")) return o;
             if (o.kind == Kind.EXACT || o.kind == Kind.KEEP) o = Outcome.repair(prefix + renamed + (desc == null ? "" : desc), List.of());
             else if (o.kind == Kind.REPAIR && o.selector.startsWith(prefix + name)) o = Outcome.repair(prefix + renamed + o.selector.substring((prefix + name).length()), o.inserts);
             else o = Outcome.dead("method " + name + " was renamed to " + renamed + " in 1.21.1 and no table row rebuilds its old parameters");
@@ -2937,9 +2939,15 @@ public final class InjectionRepair {
                 // a @Redirect or @WrapOperation handler that also captures the target's old parameters is refused by 1.21.1's (Valkyrien Skies' block damage in
                 // renderLevel); one that takes the call's values alone fits as it is
                 String o = hint != null ? hint : TargetRemap.uniqueOldDescriptor(owner, name, List.of(), idx.allSupers(owner));
+                // a selector of a renamed method (an R row: Forge 36's renderModelSmooth is tesselateWithAO): the M rows are keyed by the new name
+                String row = name;
+                if (o == null) {
+                    row = TargetRemap.renamed(owner, name, idx.allSupers(owner));
+                    if (!row.equals(name)) o = TargetRemap.uniqueOldDescriptor(owner, row, List.of(), idx.allSupers(owner));
+                }
                 boolean variable = MODIFY_VARIABLE.equals(injector) && Type.getArgumentTypes(handler.desc).length > 1;
                 if ((REDIRECT.equals(injector) || WRAP_OPERATION.equals(injector) || variable) && o != null && !lk.declared().contains(o)) {
-                    Outcome moved = movedByTable(idx, injector, handler, a, owner, prefix, name, o, lk);
+                    Outcome moved = movedByTable(idx, injector, handler, a, owner, prefix, row, o, lk);
                     // one that takes the call's values alone needs no wrapper, but Mixin takes the first of several overloads (NeoForge's delegating
                     // tesselateWithAO): the row names the one
                     if (moved != null && (moved.entry() != null ? moved.entry().capture() >= 0 : lk.declared().size() > 1)) return moved;
