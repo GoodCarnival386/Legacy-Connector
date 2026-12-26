@@ -103,6 +103,18 @@ public abstract class LivingEntity extends Entity {
     public final String mcc$randomSound(){return getRandomSound();}
     public final String mcc$hurtSound(){return getHurtSound();}
     public final String mcc$deathSound(){return getDeathSound();}
+    /** Beta's {@code playLivingSound}. */
+    public void makeSound(){
+        String sound=getRandomSound();
+        if(sound!=null)world.playSound(this,sound,getSoundVolume(),(random.nextFloat()-random.nextFloat())*.2F+1F);
+    }
+    public boolean isSleeping(){return false;}
+    public int getItemStackTextureId(legacyconnector.vb1_7_3.net.minecraft.item.ItemStack stack){return stack.getTextureId();}
+    /** Beta's {@code rayTrace}: the block in the line of sight. */
+    public legacyconnector.vb1_7_3.net.minecraft.util.hit.HitResult raycast(double distance,float partial){
+        var from=getPosition(partial);var look=getLookVector(partial);
+        return world.raycast(from,from.add(look.x*distance,look.y*distance,look.z*distance));
+    }
     @Override public boolean isAlive(){return !dead&&health>0;}
     @Override public boolean isPushable(){return !dead;}
     @Override public boolean isCollidable(){return !dead;}
@@ -145,7 +157,7 @@ public abstract class LivingEntity extends Entity {
     public final void mcc$jump(){jump();}
     @Override public void tickRiding(){super.tickRiding();lastWalkProgress=walkProgress;walkProgress=0;}
 
-    public void heal(int amount){if(health>0){health=Math.min(maxHealth,health+amount);damagedTime=20;}}
+    public void heal(int amount){if(health>0){health=Math.min(maxHealth,health+amount);hearts=maxHealth/2;}}
     public void processServerEntityStatus(byte status){if(mcc$modern instanceof org.kylebeep.legacyconnector.vb1_7_3.B173LivingHost host)host.baseEntityStatus(status);else if(status==2){hurtTime=10;damagedTime=10;}else if(status==3){health=0;deathTime=1;}}
 
     public int getLimitPerChunk(){return 4;}
@@ -208,8 +220,10 @@ public abstract class LivingEntity extends Entity {
 
     /** MCP {@code getLook}: the unit vector the entity looks along. */
     public legacyconnector.vb1_7_3.net.minecraft.util.math.Vec3d getLookVector(float partialTicks) {
-        float yawRad = -yaw * 0.017453292F - (float) Math.PI;
-        float pitchRad = -pitch * 0.017453292F;
+        float turned = partialTicks == 1.0F ? yaw : prevYaw + (yaw - prevYaw) * partialTicks;
+        float tilted = partialTicks == 1.0F ? pitch : prevPitch + (pitch - prevPitch) * partialTicks;
+        float yawRad = -turned * 0.017453292F - (float) Math.PI;
+        float pitchRad = -tilted * 0.017453292F;
         float cosYaw = (float) Math.cos(yawRad), sinYaw = (float) Math.sin(yawRad);
         float cosPitch = (float) -Math.cos(pitchRad), sinPitch = (float) Math.sin(pitchRad);
         return legacyconnector.vb1_7_3.net.minecraft.util.math.Vec3d.createCached(sinYaw * cosPitch, sinPitch, cosYaw * cosPitch);
