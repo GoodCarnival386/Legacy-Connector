@@ -4,11 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import legacyconnector.v1_12_2.net.minecraft.item.crafting.Ingredient;
+import legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import testmod1122.OwnMetaItems;
 
-/** A recipe for an item that keeps its subtype in the tag: the item says which subtype a stack is, not the stored number. */
+/** A recipe or ore entry for an item that keeps its subtype in the tag: the item says which subtype a stack is, not the stored number. */
 class OwnMetadataMatching1122Test {
     @BeforeAll
     static void boot() {
@@ -29,5 +30,11 @@ class OwnMetadataMatching1122Test {
         Ingredient empty = Ingredient.fromStacks(new ItemStack(ITEM));
         assertTrue(empty.apply(new ItemStack(ITEM)));
         assertFalse(empty.apply(kind(1)));
+    }
+
+    @Test
+    void anOreEntryForTheEmptyOneDoesNotMatchAFilledOne() {
+        assertTrue(OreDictionary.itemMatches(new ItemStack(ITEM), new ItemStack(ITEM), false));
+        assertFalse(OreDictionary.itemMatches(new ItemStack(ITEM), kind(1), false));
     }
 }
