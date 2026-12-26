@@ -78,3 +78,5 @@
 - **Skies that 1.7.10 mods draw themselves are shown** in the game's own dimensions too, such as those of HBM's Nuclear Tech Mod.
 - **Marked text in the text boxes of 1.7.10 and 1.12.2 mods can be read again:** blue letters on a light ground, as it was.
 - **Things dropped by creatures and machines of 1.7.10 mods wait a moment before they are picked up,** sounds no longer play twice, and items with a durability of their own wear out.
+- **SRPMixins and other FermiumBooter mods load with the mod they patch** (1.12.2): only the changes meant for the installed versions are applied.
+- **Items show what the server knows about them** (1.13.2 to 1.20.1), such as the arrows in a quiver.
