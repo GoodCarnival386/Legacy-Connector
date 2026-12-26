@@ -1,5 +1,5 @@
 # A server thread that hangs is reported with what it is busy with, while it hangs (#742: a player's worlds stood still and nine logs said nothing). Here it sleeps.
-# judge: server-hang-report: plain superflat grass.
+# judge: server-hang-report: the measure is the step before it; the picture shows only sky.
 mods: 1.7.10 IronChest-6.2.0
 world: minecraft:flat
 failures: all

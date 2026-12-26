@@ -132,9 +132,6 @@ original-mobs-forge1122
 original-mobs-forge1710
 mobrules-b173
 original-world-1710-low-numbers
-original-numbers-forge1710
 tanks1710-fluid
-movement-keys-1710
 nether-portal-1710
-server-hang-report
 texture-names-1710

@@ -40,3 +40,6 @@ item-without-world-1710
 buildcraft1710-tank-fluid
 original-marks-forge1710
 original-marks-forge1122
+original-numbers-forge1710
+movement-keys-1710
+server-hang-report
