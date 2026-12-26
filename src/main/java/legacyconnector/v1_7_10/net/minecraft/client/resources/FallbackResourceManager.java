@@ -16,6 +16,8 @@ import org.kylebeep.legacyconnector.v1_7_10.client.LegacyResourcePacks;
 public class FallbackResourceManager implements IResourceManager {
     protected final List resourcePacks = new ArrayList();
     private final IMetadataSerializer frmMetadataSerializer;
+    /** The packs at the bottom of the list the game itself loaded (the mods' jars): shown to mods, while the modern game serves their files. */
+    private Set<Object> mcc$game = Set.of();
 
     public FallbackResourceManager(IMetadataSerializer serializer) {
         this.frmMetadataSerializer = serializer;
@@ -24,6 +26,24 @@ public class FallbackResourceManager implements IResourceManager {
     public void addResourcePack(IResourcePack pack) {
         resourcePacks.add(pack);
         LegacyResourcePacks.add(pack);
+    }
+
+    /** Shows the game's own packs of the domain, lowest first, below what mods added. */
+    void mcc$gamePacks(List<IResourcePack> packs) {
+        List<Object> all = new ArrayList<>(packs);
+        for (Object o : resourcePacks) if (!mcc$game.contains(o) && !all.contains(o)) all.add(o);
+        Set<Object> game = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        game.addAll(packs);
+        mcc$game = game;
+        if (all.equals(resourcePacks)) return;
+        resourcePacks.clear();
+        resourcePacks.addAll(all);
+    }
+
+    /** Whether a mod added a pack here. */
+    boolean mcc$hasAdded() {
+        for (Object o : resourcePacks) if (!mcc$game.contains(o)) return true;
+        return false;
     }
 
     @Override
@@ -40,10 +60,11 @@ public class FallbackResourceManager implements IResourceManager {
         throw new FileNotFoundException(location.toString());
     }
 
-    /** The newest pack that has {@code location}, or null. */
+    /** The newest pack a mod added that has {@code location}, or null. */
     public IResourcePack mcc$packWith(ResourceLocation location) {
         for (int i = resourcePacks.size() - 1; i >= 0; i--) {
             IResourcePack pack = (IResourcePack) resourcePacks.get(i);
+            if (mcc$game.contains(pack)) continue; // the modern game has its files
             try {
                 if (pack.resourceExists(location)) return pack;
             } catch (RuntimeException | LinkageError e) {
