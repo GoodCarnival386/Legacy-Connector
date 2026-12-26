@@ -57,6 +57,21 @@ jobs:
           chmod +x gradlew
           JAVA_HOME_21="$JAVA_HOME" bash tools/dev/gate.sh
 
+      # tools/dev/shim-members.txt.gz written anew from this build's index, for a commit that takes or moves members on purpose
+      - name: Shim member list of this build
+        if: always()
+        run: |
+          index=build/generated/shimIndex/legacyconnector/shim-index.txt
+          if [ -f "$index" ]; then python3 tools/dev/check_shim_members.py --update --snapshot build/devtools/shim-members.txt.gz; fi
+
+      - name: Upload the shim member list
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shim-members
+          path: build/devtools/shim-members.txt.gz
+          if-no-files-found: ignore
+
       - name: Upload the gate log and test reports
         if: failure()
         uses: actions/upload-artifact@v4

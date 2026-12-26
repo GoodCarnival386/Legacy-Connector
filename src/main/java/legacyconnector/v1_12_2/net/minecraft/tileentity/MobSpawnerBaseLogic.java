@@ -166,10 +166,16 @@ public abstract class MobSpawnerBaseLogic {
         return level != null && p != null && level.hasNearbyAlivePlayer(p.getX() + 0.5D, p.getY() + 0.5D, p.getZ() + 0.5D, activatingRangeFromPlayer);
     }
 
+    /** A spawner of a mod that was told nothing makes what its settings say, a pig unless changed, as in 1.12.2 (the modern one makes nothing). */
+    private void mcc$default() {
+        if (!mcc$view && mcc$spawner.nextSpawnData == null && potentialSpawns.isEmpty()) setEntityId(getEntityId());
+    }
+
     /** One tick of the spawner: the modern spawner's client spin or server spawning. */
     public void updateSpawner() {
         var level = mcc$level();
         if (level == null) return;
+        mcc$default();
         mcc$push();
         if (level instanceof net.minecraft.server.level.ServerLevel server) mcc$spawner.serverTick(server, mcc$pos());
         else mcc$spawner.clientTick(level, mcc$pos());
@@ -181,7 +187,7 @@ public abstract class MobSpawnerBaseLogic {
         if (maxSpawnDelay <= minSpawnDelay) {
             spawnDelay = minSpawnDelay;
         } else {
-            var level = mcc$level();
+            var level = mcc$spawnerLevel(); // the level's random numbers belong to its own thread
             java.util.Random r = new java.util.Random();
             spawnDelay = minSpawnDelay + (level == null ? r.nextInt(maxSpawnDelay - minSpawnDelay) : level.getRandom().nextInt(maxSpawnDelay - minSpawnDelay));
         }
@@ -208,6 +214,7 @@ public abstract class MobSpawnerBaseLogic {
 
     public NBTTagCompound writeToNBT(NBTTagCompound compound) {
         if (getEntityId() == null) return compound;
+        mcc$default();
         mcc$push();
         var tag = org.kylebeep.legacyconnector.v1_12_2.bridge.SpawnerNbt1122.toLegacy(mcc$spawner.save(new net.minecraft.nbt.CompoundTag()));
         for (String key : tag.getAllKeys()) compound.mcc$modern().put(key, tag.get(key).copy());
@@ -218,6 +225,7 @@ public abstract class MobSpawnerBaseLogic {
     public Entity getCachedEntity() {
         var level = mcc$level();
         if (cachedEntity == null && level != null) {
+            mcc$default();
             var modern = mcc$spawner.getOrCreateDisplayEntity(level, mcc$pos());
             cachedEntity = modern == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(modern);
         }
@@ -226,8 +234,8 @@ public abstract class MobSpawnerBaseLogic {
 
     /** A block event of the spawner: 1 resets the delay to the minimum on the client. */
     public boolean setDelayToMin(int delay) {
-        var level = mcc$level();
-        if (delay == 1 && level != null && level.isClientSide) {
+        World world = getSpawnerWorld(); // its side only: a structure may be laid out on a thread that must not ask for the level
+        if (delay == 1 && world != null && world.isRemote) {
             spawnDelay = minSpawnDelay;
             mcc$push();
             return true;

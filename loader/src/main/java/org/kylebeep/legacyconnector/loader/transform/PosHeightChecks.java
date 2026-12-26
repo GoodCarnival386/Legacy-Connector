@@ -246,6 +246,8 @@ final class PosHeightChecks {
         final Frame<SourceValue>[] frames;
         final Frame<BasicValue>[] types;
         final boolean isStatic;
+        /** The code {@link #load} gave last ends before the level: the rest might fail where it would run. */
+        private boolean cut;
 
         Method(ClassNode node, MethodNode m, Names names) throws AnalyzerException {
             this.m = m;
@@ -297,6 +299,7 @@ final class PosHeightChecks {
 
         /** The receiver of a call on a level that takes the local as a position, if it can be loaded again at {@code i}. */
         private InsnList levelReading(int local, int i) {
+            InsnList shorter = null;
             for (int k = 0; k < insns.length; k++) {
                 if (!(insns[k] instanceof MethodInsnNode c) || c.getOpcode() == Opcodes.INVOKESTATIC || frames[k] == null || !names.levels.contains(c.owner)) continue;
                 Type[] args = Type.getArgumentTypes(c.desc);
@@ -310,17 +313,21 @@ final class PosHeightChecks {
                     // the helper takes any object, and the cast may belong to another branch: after "if (access instanceof World w) ...
                     // else pos.getY() < 0" the check runs for what is no World
                     while (load.getLast() != null && load.getLast().getOpcode() == Opcodes.CHECKCAST) load.remove(load.getLast());
-                    return load;
+                    if (!cut) return load;
+                    if (shorter == null) shorter = load;
                 }
             }
-            return null;
+            return shorter;
         }
 
         /**
          * The code that produced a value at {@code from}, to run again at {@code to}: a local that holds the same value there, and fields and plain
-         * getters read from it ({@code this.world}, {@code context.getLevel()}, {@code entity.world}). Null for anything else.
+         * getters read from it ({@code this.world}, {@code context.getLevel()}, {@code entity.world}). Null for anything else. A getter, field or cast that
+         * did not run on every way to {@code to} is left out ({@link #cut}): the helper gets the object itself, takes its level when it has one, and answers
+         * the old range for null.
          */
         private InsnList load(SourceValue value, int from, int to, int depth) {
+            if (depth == 0) cut = false;
             if (value.insns.size() != 1 || depth > 4) return null;
             AbstractInsnNode s = value.insns.iterator().next();
             int k = at(s);
@@ -340,8 +347,53 @@ final class PosHeightChecks {
                             : c.getOpcode() != Opcodes.INVOKESPECIAL && c.desc.startsWith("()L") && GETTER.matcher(c.name).matches());
             if (!read) return null;
             InsnList load = load(stack(k, 0), k, to, depth + 1);
-            if (load != null) load.add(s.clone(java.util.Map.of()));
+            if (load == null || cut) return load;
+            if (s.getOpcode() != Opcodes.CHECKCAST && isThis(stack(k, 0)) || alwaysRanBefore(k, to)) load.add(s.clone(java.util.Map.of()));
+            else cut = true;
             return load;
+        }
+
+        private boolean isThis(SourceValue v) {
+            return !isStatic && !m.name.equals("<init>") && v.insns.size() == 1 && v.insns.iterator().next() instanceof VarInsnNode l && l.getOpcode() == Opcodes.ALOAD && l.var == 0;
+        }
+
+        /**
+         * Whether every way to {@code to} came through {@code k} since the value {@code k} works on was stored. Only then is it known that {@code k} does not
+         * fail there: a check may stand in front of the {@code tile != null} that guards {@code tile.getWorld()}.
+         */
+        private boolean alwaysRanBefore(int k, int to) {
+            boolean[] seen = new boolean[insns.length];
+            java.util.ArrayDeque<Integer> open = new java.util.ArrayDeque<>();
+            open.add(0);
+            AbstractInsnNode from = stack(k, 0).insns.iterator().next();
+            if (from instanceof VarInsnNode v) {
+                for (AbstractInsnNode stored : frames[k].getLocal(v.var).insns) open.add(at(stored) + 1);
+            }
+            while (!open.isEmpty()) {
+                int i = open.poll();
+                if (i == to) return false;
+                if (i >= insns.length || seen[i]) continue;
+                seen[i] = true;
+                for (var guard : m.tryCatchBlocks) {
+                    if (at(guard.start) <= i && i < at(guard.end)) open.add(at(guard.handler)); // also from k: it may be what failed
+                }
+                if (i == k) continue;
+                AbstractInsnNode in = insns[i];
+                int op = in.getOpcode();
+                if (op == Opcodes.JSR || op == Opcodes.RET) return false;
+                if (in instanceof JumpInsnNode jump) {
+                    open.add(at(jump.label));
+                } else if (in instanceof org.objectweb.asm.tree.TableSwitchInsnNode table) {
+                    open.add(at(table.dflt));
+                    table.labels.forEach(l -> open.add(at(l)));
+                } else if (in instanceof org.objectweb.asm.tree.LookupSwitchInsnNode lookup) {
+                    open.add(at(lookup.dflt));
+                    lookup.labels.forEach(l -> open.add(at(l)));
+                }
+                boolean ends = op == Opcodes.GOTO || op == Opcodes.TABLESWITCH || op == Opcodes.LOOKUPSWITCH || op == Opcodes.ATHROW || op >= Opcodes.IRETURN && op <= Opcodes.RETURN;
+                if (!ends) open.add(i + 1);
+            }
+            return true;
         }
 
         /** The local is somewhere given a constant position (BlockPos.ORIGIN, new BlockPos(0, -1, 0)): the check may ask whether it was set. */

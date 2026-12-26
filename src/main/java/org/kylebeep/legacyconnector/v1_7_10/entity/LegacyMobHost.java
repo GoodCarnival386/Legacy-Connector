@@ -722,6 +722,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction callback) {
+        if (org.kylebeep.legacyconnector.core.host.PartRiding.place(this, passenger)) return;
         // always by the old rule: three quarters up the mount, where the modern seat is on its top; the old field knows the first rider only
         if (living() != null && passenger == getFirstPassenger()) legacy.updateRiderPosition();
         else super.positionRider(passenger, callback);
@@ -887,7 +888,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     protected void tickDeath() {
         EntityLivingBase l = living();
-        if (l != null && LegacyHosts.overrides(legacy.getClass(), "onDeathUpdate")) l.mcc$onDeathUpdate();
+        if (l != null && (LegacyHosts.overrides(legacy.getClass(), "onDeathUpdate") || legacy.mcc$answers("onDeathUpdate"))) l.mcc$onDeathUpdate();
         else super.tickDeath();
     }
 
@@ -1036,6 +1037,15 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         EntityLivingBase l = living();
         if (l != null && LegacyHosts.overrides(l.getClass(), "func_110146_f", float.class, float.class)) return l.mcc$turnBody(yaw, movement);
         return super.tickHeadTurn(yaw, movement);
+    }
+
+    /** 1.7.10 {@code func_146067_o(damage)}: more than 4 is the big fall. A mod's null is silence. */
+    @Override
+    public Fallsounds getFallSounds() {
+        EntityLivingBase l = living();
+        if (l == null) return super.getFallSounds();
+        SoundEvent small = SoundBridge.soundOrSilence(l.mcc$fallSound(4)), big = SoundBridge.soundOrSilence(l.mcc$fallSound(5));
+        return new Fallsounds(small == null ? net.minecraft.sounds.SoundEvents.EMPTY : small, big == null ? net.minecraft.sounds.SoundEvents.EMPTY : big);
     }
 
     @Override

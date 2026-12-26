@@ -11,8 +11,8 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /**
  * 1.12.2 village pieces: the base class mod village houses extend ({@link Village}: ground level, biome-specific blocks, villagers),
- * the piece weights of the village creation handlers and the village start. Modern villages are jigsaw structures; the pieces build
- * themselves wherever a legacy structure places them.
+ * the piece weights of the village creation handlers and the village start. In the overworld villages are the modern game's; where a mod's chunk
+ * generator lays out old ones ({@link MapGenVillage}) they are put together and built here, as 1.12.2 did.
  */
 public class StructureVillagePieces {
     public static void registerVillagePieces() {
@@ -50,7 +50,7 @@ public class StructureVillagePieces {
 
     /**
      * Adds a road piece leading away from {@code x, y, z} (3 wide, 7 to 35 long, as long as it fits) to the village; null when the
-     * village is too far out or nothing fits. The houses along roads are the modern village's, so a road adds no houses of its own.
+     * village is too far out or nothing fits. The road adds its houses and side roads when its turn comes ({@link Path#buildComponent}).
      */
     public static StructureComponent generateAndAddRoadPiece(Start start, List<StructureComponent> list, Random rand, int x, int y, int z, EnumFacing facing,
             int type) {
@@ -64,11 +64,70 @@ public class StructureVillagePieces {
         return path;
     }
 
+    /** The house that weight stands for, when it fits there: one of the game's, or the one its creation handler builds. */
+    private static Village findAndCreateComponentFactory(Start start, PieceWeight weight, List<StructureComponent> list, Random rand, int x, int y, int z, EnumFacing facing,
+            int type) {
+        Class<? extends Village> c = weight.villagePieceClass;
+        if (c == House4Garden.class) return House4Garden.createPiece(start, list, rand, x, y, z, facing, type);
+        if (c == Church.class) return Church.createPiece(start, list, rand, x, y, z, facing, type);
+        if (c == House1.class) return House1.createPiece(start, list, rand, x, y, z, facing, type);
+        if (c == WoodHut.class) return WoodHut.createPiece(start, list, rand, x, y, z, facing, type);
+        if (c == Hall.class) return Hall.createPiece(start, list, rand, x, y, z, facing, type);
+        if (c == Field1.class) return Field1.createPiece(start, list, rand, x, y, z, facing, type);
+        if (c == Field2.class) return Field2.createPiece(start, list, rand, x, y, z, facing, type);
+        if (c == House2.class) return House2.createPiece(start, list, rand, x, y, z, facing, type);
+        if (c == House3.class) return House3.createPiece(start, list, rand, x, y, z, facing, type);
+        return legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.getVillageComponent(weight, start, list, rand, x, y, z, facing, type);
+    }
+
+    /** The sum of the weights, or -1 when no kind may come again. */
+    private static int updatePieceWeight(List<PieceWeight> weights) {
+        boolean more = false;
+        int sum = 0;
+        for (PieceWeight weight : weights) {
+            if (weight.villagePiecesLimit > 0 && weight.villagePiecesSpawned < weight.villagePiecesLimit) more = true;
+            sum += weight.villagePieceWeight;
+        }
+        return more ? sum : -1;
+    }
+
+    /** A house drawn by weight, not the kind placed last while there is another; the lamp post when five draws gave none that fits. */
+    private static Village generateComponent(Start start, List<StructureComponent> list, Random rand, int x, int y, int z, EnumFacing facing, int type) {
+        List<PieceWeight> weights = start.structureVillageWeightedPieceList;
+        int sum = updatePieceWeight(weights);
+        if (sum <= 0) return null;
+        for (int tries = 0; tries < 5; ++tries) {
+            int drawn = rand.nextInt(sum);
+            for (PieceWeight weight : weights) {
+                drawn -= weight.villagePieceWeight;
+                if (drawn >= 0) continue;
+                if (!weight.canSpawnMoreVillagePiecesOfType(type) || weight == start.lastPlaced && weights.size() > 1) break;
+                Village house = findAndCreateComponentFactory(start, weight, list, rand, x, y, z, facing, type);
+                if (house == null) continue; // the next kinds are tried, as the number stays below 0
+                ++weight.villagePiecesSpawned;
+                start.lastPlaced = weight;
+                if (!weight.canSpawnMoreVillagePieces()) weights.remove(weight);
+                return house;
+            }
+        }
+        StructureBoundingBox lamp = Torch.findPieceBox(start, list, rand, x, y, z, facing);
+        return lamp == null ? null : new Torch(start, type, rand, lamp, facing);
+    }
+
+    /** Adds a house beside a road; null when the village is too large or too far out there, or nothing fits. */
+    private static StructureComponent generateAndAddComponent(Start start, List<StructureComponent> list, Random rand, int x, int y, int z, EnumFacing facing, int type) {
+        if (start == null || type > 50) return null;
+        if (Math.abs(x - start.getBoundingBox().minX) > 112 || Math.abs(z - start.getBoundingBox().minZ) > 112) return null;
+        Village house = generateComponent(start, list, rand, x, y, z, facing, type + 1);
+        if (house == null) return null;
+        list.add(house);
+        start.pendingHouses.add(house);
+        return house;
+    }
+
     /**
      * The houses a village of a size may have, how often each comes and how many there may be, with those of mods; the numbers are drawn from
-     * {@code random} in 1.12.2's order. The list is for mods that ask: the layer's villages are the game's own with the mods' houses added, so the kinds
-     * nothing else needed (the small and the large house, the hut, the butcher's and the smith's house, the small field) are here with their names, sizes and
-     * saved values, and build nothing.
+     * {@code random} in 1.12.2's order.
      */
     public static List<PieceWeight> getStructureVillageWeightedPieceList(Random random, int size) {
         List<PieceWeight> list = new ArrayList<>();
@@ -148,13 +207,26 @@ public class StructureVillagePieces {
             this.isZombieInfested = tagCompound.getBoolean("Zombie");
         }
 
-        /** Branches of the village road network: placed by the village generator, which the modern game owns. */
-        protected StructureComponent getNextComponentNN(Start start, List<StructureComponent> structureComponents, Random rand, int p_74891_4_, int p_74891_5_) {
-            return null;
+        /** A house on the west or north side of a road running along {@code facing}, {@code along} blocks from its low end. */
+        protected StructureComponent getNextComponentNN(Start start, List<StructureComponent> structureComponents, Random rand, int up, int along) {
+            EnumFacing facing = this.getCoordBaseMode();
+            if (facing == null) return null;
+            StructureBoundingBox b = this.boundingBox;
+            return switch (facing) {
+                case WEST, EAST -> generateAndAddComponent(start, structureComponents, rand, b.minX + along, b.minY + up, b.minZ - 1, EnumFacing.NORTH, this.getComponentType());
+                default -> generateAndAddComponent(start, structureComponents, rand, b.minX - 1, b.minY + up, b.minZ + along, EnumFacing.WEST, this.getComponentType());
+            };
         }
 
-        protected StructureComponent getNextComponentPP(Start start, List<StructureComponent> structureComponents, Random rand, int p_74894_4_, int p_74894_5_) {
-            return null;
+        /** The same on the east or south side. */
+        protected StructureComponent getNextComponentPP(Start start, List<StructureComponent> structureComponents, Random rand, int up, int along) {
+            EnumFacing facing = this.getCoordBaseMode();
+            if (facing == null) return null;
+            StructureBoundingBox b = this.boundingBox;
+            return switch (facing) {
+                case WEST, EAST -> generateAndAddComponent(start, structureComponents, rand, b.minX + along, b.minY + up, b.maxZ + 1, EnumFacing.SOUTH, this.getComponentType());
+                default -> generateAndAddComponent(start, structureComponents, rand, b.maxX + 1, b.minY + up, b.minZ + along, EnumFacing.EAST, this.getComponentType());
+            };
         }
 
         /** The average height of the top solid blocks under the piece (at least sea level), or -1 when none of it is in the box. */
@@ -252,24 +324,32 @@ public class StructureVillagePieces {
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.GetVillageBlockID(biome, blockstateIn);
             legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.TERRAIN_GEN_BUS.post(event);
             if (event.getResult() == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DENY) return event.getReplacement();
-            if (this.structureType == 0 || blockstateIn == null) return blockstateIn;
-            var modern = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(blockstateIn);
-            var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(modern.getBlock()).getPath();
-            String replaced = switch (this.structureType) {
-                case 1 -> switch (id) {
-                    case "oak_log", "cobblestone", "gravel" -> "sandstone";
-                    case "oak_planks" -> "smooth_sandstone";
-                    case "oak_stairs", "cobblestone_stairs" -> "sandstone_stairs";
-                    default -> null;
-                };
-                case 2 -> id.startsWith("oak_") ? "acacia_" + id.substring(4) : id.equals("cobblestone") ? "acacia_log" : null;
-                case 3 -> id.startsWith("oak_") ? "spruce_" + id.substring(4) : null;
-                default -> null;
-            };
-            if (replaced == null) return blockstateIn;
-            var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(replaced));
-            var legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(block.withPropertiesOf(modern));
-            return legacy == null ? blockstateIn : legacy;
+            if (this.structureType < 1 || this.structureType > 3 || blockstateIn == null) return blockstateIn;
+            var modern = mcc$modern(blockstateIn);
+            Object block = blockstateIn.getBlock();
+            boolean log = block == legacyconnector.v1_12_2.net.minecraft.init.Blocks.LOG || block == legacyconnector.v1_12_2.net.minecraft.init.Blocks.LOG2;
+            boolean planks = block == legacyconnector.v1_12_2.net.minecraft.init.Blocks.PLANKS;
+            boolean stairs = modern.is(net.minecraft.world.level.block.Blocks.OAK_STAIRS);
+            boolean cobble = modern.is(net.minecraft.world.level.block.Blocks.COBBLESTONE);
+            boolean fence = modern.is(net.minecraft.world.level.block.Blocks.OAK_FENCE);
+            if (this.structureType == 1) {
+                if (log || cobble || modern.is(net.minecraft.world.level.block.Blocks.GRAVEL)) return mcc$of(net.minecraft.world.level.block.Blocks.SANDSTONE);
+                if (planks) return mcc$of(net.minecraft.world.level.block.Blocks.CUT_SANDSTONE); // 1.12.2's smooth sandstone
+                return stairs || modern.is(net.minecraft.world.level.block.Blocks.COBBLESTONE_STAIRS)
+                        ? mcc$stairs(net.minecraft.world.level.block.Blocks.SANDSTONE_STAIRS, modern.getValue(net.minecraft.world.level.block.StairBlock.FACING)) : blockstateIn;
+            }
+            boolean savanna = this.structureType == 2;
+            if (log || savanna && cobble) {
+                var wood = (savanna ? net.minecraft.world.level.block.Blocks.ACACIA_LOG : net.minecraft.world.level.block.Blocks.SPRUCE_LOG).defaultBlockState();
+                var axis = net.minecraft.world.level.block.RotatedPillarBlock.AXIS;
+                return mcc$state(log && modern.hasProperty(axis) ? wood.setValue(axis, modern.getValue(axis)) : wood);
+            }
+            if (planks) return mcc$of(savanna ? net.minecraft.world.level.block.Blocks.ACACIA_PLANKS : net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS);
+            if (stairs) {
+                return mcc$stairs(savanna ? net.minecraft.world.level.block.Blocks.ACACIA_STAIRS : net.minecraft.world.level.block.Blocks.SPRUCE_STAIRS,
+                        modern.getValue(net.minecraft.world.level.block.StairBlock.FACING));
+            }
+            return fence ? mcc$of(savanna ? net.minecraft.world.level.block.Blocks.ACACIA_FENCE : net.minecraft.world.level.block.Blocks.SPRUCE_FENCE) : blockstateIn;
         }
 
         @Override
@@ -277,7 +357,9 @@ public class StructureVillagePieces {
             super.replaceAirAndLiquidDownwards(worldIn, this.getBiomeSpecificBlockState(blockstateIn), x, y, z, boundingboxIn);
         }
 
+        /** A torch on the wall behind {@code facing}; an infested village has none. */
         protected void placeTorch(World worldIn, EnumFacing facing, int x, int y, int z, StructureBoundingBox structurebb) {
+            if (this.isZombieInfested) return;
             var torch = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(facing == null || facing.getAxis() == EnumFacing.Axis.Y
                     ? net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState()
                     : net.minecraft.world.level.block.Blocks.WALL_TORCH.defaultBlockState().setValue(net.minecraft.world.level.block.WallTorchBlock.FACING,
@@ -304,6 +386,21 @@ public class StructureVillagePieces {
         /** Whether the block at a piece position is air. */
         protected boolean mcc$isAir(World worldIn, int x, int y, int z, StructureBoundingBox sbb) {
             return mcc$modern(this.getBlockStateFromPos(worldIn, x, y, z, sbb)).isAir();
+        }
+
+        /** Puts a state at several places, three numbers each. */
+        protected void mcc$put(World worldIn, StructureBoundingBox sbb, IBlockState state, int... places) {
+            for (int i = 0; i < places.length; i += 3) this.setBlockState(worldIn, state, places[i], places[i + 1], places[i + 2], sbb);
+        }
+
+        /** Frees the columns above a building and fills the ground up below it; {@code toX} and {@code toZ} are left out. */
+        protected void mcc$foundation(World worldIn, StructureBoundingBox sbb, IBlockState state, int fromX, int toX, int fromZ, int toZ, int top) {
+            for (int z = fromZ; z < toZ; ++z) {
+                for (int x = fromX; x < toX; ++x) {
+                    this.clearCurrentPositionBlocksUpwards(worldIn, x, top, z, sbb);
+                    this.replaceAirAndLiquidDownwards(worldIn, state, x, -1, z, sbb);
+                }
+            }
         }
 
         /** 1.12's front step: stairs in front of the door where the ground drops, turning a path below back into grass. */
@@ -361,6 +458,44 @@ public class StructureVillagePieces {
         protected void readStructureFromNBT(NBTTagCompound tagCompound, legacyconnector.v1_12_2.net.minecraft.world.gen.structure.template.TemplateManager manager) {
             super.readStructureFromNBT(tagCompound, manager);
             this.length = tagCompound.getInteger("Length");
+        }
+
+        /** Houses along both sides, and sometimes a road leaving at the far end to each side. */
+        @Override
+        public void buildComponent(StructureComponent componentIn, List<StructureComponent> listIn, Random rand) {
+            Start start = (Start) componentIn;
+            boolean built = false;
+            for (int i = rand.nextInt(5); i < this.length - 8; i += 2 + rand.nextInt(5)) {
+                StructureComponent house = this.getNextComponentNN(start, listIn, rand, 0, i);
+                if (house == null) continue;
+                i += Math.max(house.getBoundingBox().getXSize(), house.getBoundingBox().getZSize());
+                built = true;
+            }
+            for (int i = rand.nextInt(5); i < this.length - 8; i += 2 + rand.nextInt(5)) {
+                StructureComponent house = this.getNextComponentPP(start, listIn, rand, 0, i);
+                if (house == null) continue;
+                i += Math.max(house.getBoundingBox().getXSize(), house.getBoundingBox().getZSize());
+                built = true;
+            }
+            EnumFacing facing = this.getCoordBaseMode();
+            StructureBoundingBox b = this.boundingBox;
+            int type = this.getComponentType();
+            if (built && rand.nextInt(3) > 0 && facing != null) {
+                switch (facing) {
+                    case SOUTH -> generateAndAddRoadPiece(start, listIn, rand, b.minX - 1, b.minY, b.maxZ - 2, EnumFacing.WEST, type);
+                    case WEST -> generateAndAddRoadPiece(start, listIn, rand, b.minX, b.minY, b.minZ - 1, EnumFacing.NORTH, type);
+                    case EAST -> generateAndAddRoadPiece(start, listIn, rand, b.maxX - 2, b.minY, b.minZ - 1, EnumFacing.NORTH, type);
+                    default -> generateAndAddRoadPiece(start, listIn, rand, b.minX - 1, b.minY, b.minZ, EnumFacing.WEST, type);
+                }
+            }
+            if (built && rand.nextInt(3) > 0 && facing != null) {
+                switch (facing) {
+                    case SOUTH -> generateAndAddRoadPiece(start, listIn, rand, b.maxX + 1, b.minY, b.maxZ - 2, EnumFacing.EAST, type);
+                    case WEST -> generateAndAddRoadPiece(start, listIn, rand, b.minX, b.minY, b.maxZ + 1, EnumFacing.SOUTH, type);
+                    case EAST -> generateAndAddRoadPiece(start, listIn, rand, b.maxX - 2, b.minY, b.maxZ + 1, EnumFacing.SOUTH, type);
+                    default -> generateAndAddRoadPiece(start, listIn, rand, b.maxX + 1, b.minY, b.minZ, EnumFacing.EAST, type);
+                }
+            }
         }
 
         /** The longest road (a multiple of 7, from 21-35 down to 7) that fits from the position without crossing a piece. */
@@ -435,7 +570,7 @@ public class StructureVillagePieces {
                 this.boundingBox.offset(0, this.averageGroundLvl - this.boundingBox.maxY + 12 - 1, 0);
             }
             IBlockState air = mcc$of(net.minecraft.world.level.block.Blocks.AIR);
-            IBlockState cobble = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.COBBLESTONE));
+            IBlockState cobble = mcc$of(net.minecraft.world.level.block.Blocks.COBBLESTONE);
             IBlockState stairsN = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.COBBLESTONE_STAIRS, net.minecraft.core.Direction.NORTH));
             IBlockState stairsW = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.COBBLESTONE_STAIRS, net.minecraft.core.Direction.WEST));
             IBlockState stairsE = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.COBBLESTONE_STAIRS, net.minecraft.core.Direction.EAST));
@@ -737,9 +872,45 @@ public class StructureVillagePieces {
             this.isRoofAccessible = tagCompound.getBoolean("Terrace");
         }
 
-        /** Builds nothing: see {@link #getStructureVillageWeightedPieceList}. */
         @Override
         public boolean addComponentParts(World worldIn, Random randomIn, StructureBoundingBox sbb) {
+            if (this.averageGroundLvl < 0) {
+                this.averageGroundLvl = this.getAverageGroundLevel(worldIn, sbb);
+                if (this.averageGroundLvl < 0) return true;
+                this.boundingBox.offset(0, this.averageGroundLvl - this.boundingBox.maxY + 6 - 1, 0);
+            }
+            IBlockState cobble = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.COBBLESTONE));
+            IBlockState planks = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_PLANKS));
+            IBlockState stoneStairsN = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.COBBLESTONE_STAIRS, net.minecraft.core.Direction.NORTH));
+            IBlockState log = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_LOG));
+            IBlockState fence = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_FENCE));
+            IBlockState glass = mcc$of(net.minecraft.world.level.block.Blocks.GLASS_PANE);
+            IBlockState air = mcc$of(net.minecraft.world.level.block.Blocks.AIR);
+            this.fillWithBlocks(worldIn, sbb, 0, 0, 0, 4, 0, 4, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 4, 0, 4, 4, 4, log, log, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 4, 1, 3, 4, 3, planks, planks, false);
+            this.mcc$put(worldIn, sbb, cobble, 0, 1, 0, 0, 2, 0, 0, 3, 0, 4, 1, 0, 4, 2, 0, 4, 3, 0, 0, 1, 4, 0, 2, 4, 0, 3, 4, 4, 1, 4,
+                    4, 2, 4, 4, 3, 4);
+            this.fillWithBlocks(worldIn, sbb, 0, 1, 1, 0, 3, 3, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 4, 1, 1, 4, 3, 3, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 1, 4, 3, 3, 4, planks, planks, false);
+            this.mcc$put(worldIn, sbb, glass, 0, 2, 2, 2, 2, 4, 4, 2, 2);
+            this.mcc$put(worldIn, sbb, planks, 1, 1, 0, 1, 2, 0, 1, 3, 0, 2, 3, 0, 3, 3, 0, 3, 2, 0, 3, 1, 0);
+            this.mcc$frontStep(worldIn, stoneStairsN, 2, sbb);
+            this.fillWithBlocks(worldIn, sbb, 1, 1, 1, 3, 3, 3, air, air, false);
+            if (this.isRoofAccessible) {
+                for (int x = 0; x < 5; ++x) {
+                    for (int z = 0; z < 5; ++z) if (x == 0 || x == 4 || z == 0 || z == 4) this.setBlockState(worldIn, fence, x, 5, z, sbb);
+                }
+            }
+            if (this.isRoofAccessible) {
+                IBlockState ladder = mcc$state(net.minecraft.world.level.block.Blocks.LADDER.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.LadderBlock.FACING, net.minecraft.core.Direction.SOUTH));
+                this.mcc$put(worldIn, sbb, ladder, 3, 1, 3, 3, 2, 3, 3, 3, 3, 3, 4, 3);
+            }
+            this.placeTorch(worldIn, EnumFacing.NORTH, 2, 3, 1, sbb);
+            this.mcc$foundation(worldIn, sbb, cobble, 0, 5, 0, 5, 6);
+            this.spawnVillagers(worldIn, sbb, 1, 1, 2, 1);
             return true;
         }
     }
@@ -779,9 +950,45 @@ public class StructureVillagePieces {
             this.isTallHouse = tagCompound.getBoolean("C");
         }
 
-        /** Builds nothing: see {@link #getStructureVillageWeightedPieceList}. */
         @Override
         public boolean addComponentParts(World worldIn, Random randomIn, StructureBoundingBox sbb) {
+            if (this.averageGroundLvl < 0) {
+                this.averageGroundLvl = this.getAverageGroundLevel(worldIn, sbb);
+                if (this.averageGroundLvl < 0) return true;
+                this.boundingBox.offset(0, this.averageGroundLvl - this.boundingBox.maxY + 6 - 1, 0);
+            }
+            IBlockState cobble = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.COBBLESTONE));
+            IBlockState planks = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_PLANKS));
+            IBlockState stoneStairsN = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.COBBLESTONE_STAIRS, net.minecraft.core.Direction.NORTH));
+            IBlockState log = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_LOG));
+            IBlockState fence = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_FENCE));
+            IBlockState air = mcc$of(net.minecraft.world.level.block.Blocks.AIR);
+            IBlockState dirt = mcc$of(net.minecraft.world.level.block.Blocks.DIRT);
+            IBlockState glass = mcc$of(net.minecraft.world.level.block.Blocks.GLASS_PANE);
+            this.fillWithBlocks(worldIn, sbb, 1, 1, 1, 3, 5, 4, air, air, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 0, 0, 3, 0, 4, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 0, 1, 2, 0, 3, dirt, dirt, false);
+            int ceiling = this.isTallHouse ? 4 : 5;
+            this.fillWithBlocks(worldIn, sbb, 1, ceiling, 1, 2, ceiling, 3, log, log, false);
+            this.mcc$put(worldIn, sbb, log, 1, 4, 0, 2, 4, 0, 1, 4, 4, 2, 4, 4, 0, 4, 1, 0, 4, 2, 0, 4, 3, 3, 4, 1, 3, 4, 2, 3, 4, 3);
+            this.fillWithBlocks(worldIn, sbb, 0, 1, 0, 0, 3, 0, log, log, false);
+            this.fillWithBlocks(worldIn, sbb, 3, 1, 0, 3, 3, 0, log, log, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 1, 4, 0, 3, 4, log, log, false);
+            this.fillWithBlocks(worldIn, sbb, 3, 1, 4, 3, 3, 4, log, log, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 1, 1, 0, 3, 3, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 3, 1, 1, 3, 3, 3, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 1, 0, 2, 3, 0, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 1, 4, 2, 3, 4, planks, planks, false);
+            this.mcc$put(worldIn, sbb, glass, 0, 2, 2, 3, 2, 2);
+            if (this.tablePosition > 0) {
+                this.setBlockState(worldIn, fence, this.tablePosition, 1, 3, sbb);
+                this.setBlockState(worldIn, mcc$of(net.minecraft.world.level.block.Blocks.OAK_PRESSURE_PLATE), this.tablePosition, 2, 3, sbb);
+            }
+            this.mcc$put(worldIn, sbb, air, 1, 1, 0, 1, 2, 0);
+            this.createVillageDoor(worldIn, sbb, randomIn, 1, 1, 0, EnumFacing.NORTH);
+            this.mcc$frontStep(worldIn, stoneStairsN, 1, sbb);
+            this.mcc$foundation(worldIn, sbb, cobble, 0, 4, 0, 5, 6);
+            this.spawnVillagers(worldIn, sbb, 1, 1, 2, 1);
             return true;
         }
     }
@@ -802,9 +1009,67 @@ public class StructureVillagePieces {
             return canVillageGoDeeper(box) && StructureComponent.findIntersecting(list, box) == null ? new Hall(start, type, rand, box, facing) : null;
         }
 
-        /** Builds nothing: see {@link #getStructureVillageWeightedPieceList}. */
         @Override
         public boolean addComponentParts(World worldIn, Random randomIn, StructureBoundingBox sbb) {
+            if (this.averageGroundLvl < 0) {
+                this.averageGroundLvl = this.getAverageGroundLevel(worldIn, sbb);
+                if (this.averageGroundLvl < 0) return true;
+                this.boundingBox.offset(0, this.averageGroundLvl - this.boundingBox.maxY + 7 - 1, 0);
+            }
+            IBlockState cobble = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.COBBLESTONE));
+            IBlockState stairsN = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.OAK_STAIRS, net.minecraft.core.Direction.NORTH));
+            IBlockState stairsS = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.OAK_STAIRS, net.minecraft.core.Direction.SOUTH));
+            IBlockState stairsW = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.OAK_STAIRS, net.minecraft.core.Direction.WEST));
+            IBlockState planks = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_PLANKS));
+            IBlockState log = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_LOG));
+            IBlockState fence = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_FENCE));
+            IBlockState air = mcc$of(net.minecraft.world.level.block.Blocks.AIR);
+            IBlockState dirt = mcc$of(net.minecraft.world.level.block.Blocks.DIRT);
+            IBlockState glass = mcc$of(net.minecraft.world.level.block.Blocks.GLASS_PANE);
+            IBlockState plate = mcc$of(net.minecraft.world.level.block.Blocks.OAK_PRESSURE_PLATE);
+            IBlockState doubleSlab = legacyconnector.v1_12_2.net.minecraft.init.Blocks.DOUBLE_STONE_SLAB.getDefaultState();
+            this.fillWithBlocks(worldIn, sbb, 1, 1, 1, 7, 4, 4, air, air, false);
+            this.fillWithBlocks(worldIn, sbb, 2, 1, 6, 8, 4, 10, air, air, false);
+            this.fillWithBlocks(worldIn, sbb, 2, 0, 6, 8, 0, 10, dirt, dirt, false);
+            this.setBlockState(worldIn, cobble, 6, 0, 6, sbb);
+            this.fillWithBlocks(worldIn, sbb, 2, 1, 6, 2, 1, 10, fence, fence, false);
+            this.fillWithBlocks(worldIn, sbb, 8, 1, 6, 8, 1, 10, fence, fence, false);
+            this.fillWithBlocks(worldIn, sbb, 3, 1, 10, 7, 1, 10, fence, fence, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 0, 1, 7, 0, 4, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 0, 0, 0, 3, 5, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 8, 0, 0, 8, 3, 5, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 0, 0, 7, 1, 0, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 0, 5, 7, 1, 5, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 2, 0, 7, 3, 0, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 2, 5, 7, 3, 5, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 4, 1, 8, 4, 1, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 4, 4, 8, 4, 4, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 5, 2, 8, 5, 3, planks, planks, false);
+            this.mcc$put(worldIn, sbb, planks, 0, 4, 2, 0, 4, 3, 8, 4, 2, 8, 4, 3);
+            for (int i = -1; i <= 2; ++i) {
+                for (int x = 0; x <= 8; ++x) {
+                    this.setBlockState(worldIn, stairsN, x, 4 + i, i, sbb);
+                    this.setBlockState(worldIn, stairsS, x, 4 + i, 5 - i, sbb);
+                }
+            }
+            this.mcc$put(worldIn, sbb, log, 0, 2, 1, 0, 2, 4, 8, 2, 1, 8, 2, 4);
+            this.mcc$put(worldIn, sbb, glass, 0, 2, 2, 0, 2, 3, 8, 2, 2, 8, 2, 3, 2, 2, 5, 3, 2, 5, 5, 2, 0, 6, 2, 5);
+            this.setBlockState(worldIn, fence, 2, 1, 3, sbb);
+            this.setBlockState(worldIn, plate, 2, 2, 3, sbb);
+            this.setBlockState(worldIn, planks, 1, 1, 4, sbb);
+            this.setBlockState(worldIn, stairsN, 2, 1, 4, sbb);
+            this.setBlockState(worldIn, stairsW, 1, 1, 3, sbb);
+            this.fillWithBlocks(worldIn, sbb, 5, 0, 1, 7, 0, 3, doubleSlab, doubleSlab, false);
+            this.mcc$put(worldIn, sbb, doubleSlab, 6, 1, 1, 6, 1, 2);
+            this.mcc$put(worldIn, sbb, air, 2, 1, 0, 2, 2, 0);
+            this.placeTorch(worldIn, EnumFacing.NORTH, 2, 3, 1, sbb);
+            this.createVillageDoor(worldIn, sbb, randomIn, 2, 1, 0, EnumFacing.NORTH);
+            this.mcc$frontStep(worldIn, stairsN, 2, sbb);
+            this.mcc$put(worldIn, sbb, air, 6, 1, 5, 6, 2, 5);
+            this.placeTorch(worldIn, EnumFacing.SOUTH, 6, 3, 4, sbb);
+            this.createVillageDoor(worldIn, sbb, randomIn, 6, 1, 5, EnumFacing.SOUTH);
+            this.mcc$foundation(worldIn, sbb, cobble, 0, 9, 0, 5, 7);
+            this.spawnVillagers(worldIn, sbb, 4, 1, 2, 2);
             return true;
         }
 
@@ -849,9 +1114,32 @@ public class StructureVillagePieces {
             return canVillageGoDeeper(box) && StructureComponent.findIntersecting(list, box) == null ? new Field2(start, type, rand, box, facing) : null;
         }
 
-        /** Builds nothing: see {@link #getStructureVillageWeightedPieceList}. */
         @Override
         public boolean addComponentParts(World worldIn, Random randomIn, StructureBoundingBox sbb) {
+            if (this.averageGroundLvl < 0) {
+                this.averageGroundLvl = this.getAverageGroundLevel(worldIn, sbb);
+                if (this.averageGroundLvl < 0) return true;
+                this.boundingBox.offset(0, this.averageGroundLvl - this.boundingBox.maxY + 4 - 1, 0);
+            }
+            IBlockState log = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_LOG));
+            IBlockState air = mcc$of(net.minecraft.world.level.block.Blocks.AIR);
+            IBlockState farmland = mcc$of(net.minecraft.world.level.block.Blocks.FARMLAND);
+            IBlockState water = mcc$of(net.minecraft.world.level.block.Blocks.WATER);
+            this.fillWithBlocks(worldIn, sbb, 0, 1, 0, 6, 4, 8, air, air, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 0, 1, 2, 0, 7, farmland, farmland, false);
+            this.fillWithBlocks(worldIn, sbb, 4, 0, 1, 5, 0, 7, farmland, farmland, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 0, 0, 0, 0, 8, log, log, false);
+            this.fillWithBlocks(worldIn, sbb, 6, 0, 0, 6, 0, 8, log, log, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 0, 0, 5, 0, 0, log, log, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 0, 8, 5, 0, 8, log, log, false);
+            this.fillWithBlocks(worldIn, sbb, 3, 0, 1, 3, 0, 7, water, water, false);
+            for (int z = 1; z <= 7; ++z) {
+                this.setBlockState(worldIn, Field1.mcc$cropState(cropTypeA, randomIn), 1, 1, z, sbb);
+                this.setBlockState(worldIn, Field1.mcc$cropState(cropTypeA, randomIn), 2, 1, z, sbb);
+                this.setBlockState(worldIn, Field1.mcc$cropState(cropTypeB, randomIn), 4, 1, z, sbb);
+                this.setBlockState(worldIn, Field1.mcc$cropState(cropTypeB, randomIn), 5, 1, z, sbb);
+            }
+            this.mcc$foundation(worldIn, sbb, mcc$of(net.minecraft.world.level.block.Blocks.DIRT), 0, 7, 0, 9, 4);
             return true;
         }
     }
@@ -886,9 +1174,64 @@ public class StructureVillagePieces {
             this.hasMadeChest = tagCompound.getBoolean("Chest");
         }
 
-        /** Builds nothing: see {@link #getStructureVillageWeightedPieceList}. */
         @Override
         public boolean addComponentParts(World worldIn, Random randomIn, StructureBoundingBox sbb) {
+            if (this.averageGroundLvl < 0) {
+                this.averageGroundLvl = this.getAverageGroundLevel(worldIn, sbb);
+                if (this.averageGroundLvl < 0) return true;
+                this.boundingBox.offset(0, this.averageGroundLvl - this.boundingBox.maxY + 6 - 1, 0);
+            }
+            IBlockState cobble = mcc$of(net.minecraft.world.level.block.Blocks.COBBLESTONE);
+            IBlockState stairsN = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.OAK_STAIRS, net.minecraft.core.Direction.NORTH));
+            IBlockState stairsW = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.OAK_STAIRS, net.minecraft.core.Direction.WEST));
+            IBlockState planks = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_PLANKS));
+            IBlockState stoneStairsN = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.COBBLESTONE_STAIRS, net.minecraft.core.Direction.NORTH));
+            IBlockState log = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_LOG));
+            IBlockState fence = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_FENCE));
+            IBlockState air = mcc$of(net.minecraft.world.level.block.Blocks.AIR);
+            IBlockState slab = legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE_SLAB.getDefaultState();
+            IBlockState lava = legacyconnector.v1_12_2.net.minecraft.init.Blocks.FLOWING_LAVA.getDefaultState();
+            IBlockState bars = mcc$of(net.minecraft.world.level.block.Blocks.IRON_BARS);
+            IBlockState furnace = mcc$of(net.minecraft.world.level.block.Blocks.FURNACE);
+            IBlockState doubleSlab = legacyconnector.v1_12_2.net.minecraft.init.Blocks.DOUBLE_STONE_SLAB.getDefaultState();
+            IBlockState glass = mcc$of(net.minecraft.world.level.block.Blocks.GLASS_PANE);
+            IBlockState plate = mcc$of(net.minecraft.world.level.block.Blocks.OAK_PRESSURE_PLATE);
+            this.fillWithBlocks(worldIn, sbb, 0, 1, 0, 9, 4, 6, air, air, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 0, 0, 9, 0, 6, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 4, 0, 9, 4, 6, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 5, 0, 9, 5, 6, slab, slab, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 5, 1, 8, 5, 5, air, air, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 1, 0, 2, 3, 0, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 1, 0, 0, 4, 0, log, log, false);
+            this.fillWithBlocks(worldIn, sbb, 3, 1, 0, 3, 4, 0, log, log, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 1, 6, 0, 4, 6, log, log, false);
+            this.setBlockState(worldIn, planks, 3, 3, 1, sbb);
+            this.fillWithBlocks(worldIn, sbb, 3, 1, 2, 3, 3, 2, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 4, 1, 3, 5, 3, 3, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 1, 1, 0, 3, 5, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 1, 6, 5, 3, 6, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 5, 1, 0, 5, 3, 0, fence, fence, false);
+            this.fillWithBlocks(worldIn, sbb, 9, 1, 0, 9, 3, 0, fence, fence, false);
+            this.fillWithBlocks(worldIn, sbb, 6, 1, 4, 9, 4, 6, cobble, cobble, false);
+            this.mcc$put(worldIn, sbb, lava, 7, 1, 5, 8, 1, 5);
+            this.mcc$put(worldIn, sbb, bars, 9, 2, 5, 9, 2, 4);
+            this.fillWithBlocks(worldIn, sbb, 7, 2, 4, 8, 2, 5, air, air, false);
+            this.setBlockState(worldIn, cobble, 6, 1, 3, sbb);
+            this.mcc$put(worldIn, sbb, furnace, 6, 2, 3, 6, 3, 3);
+            this.setBlockState(worldIn, doubleSlab, 8, 1, 1, sbb);
+            this.mcc$put(worldIn, sbb, glass, 0, 2, 2, 0, 2, 4, 2, 2, 6, 4, 2, 6);
+            this.setBlockState(worldIn, fence, 2, 1, 4, sbb);
+            this.setBlockState(worldIn, plate, 2, 2, 4, sbb);
+            this.setBlockState(worldIn, planks, 1, 1, 5, sbb);
+            this.setBlockState(worldIn, stairsN, 2, 1, 5, sbb);
+            this.setBlockState(worldIn, stairsW, 1, 1, 4, sbb);
+            if (!this.hasMadeChest && sbb.isVecInside(new BlockPos(this.getXWithOffset(5, 5), this.getYWithOffset(1), this.getZWithOffset(5, 5)))) {
+                this.hasMadeChest = true;
+                this.generateChest(worldIn, sbb, randomIn, 5, 1, 5, legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.CHESTS_VILLAGE_BLACKSMITH);
+            }
+            for (int x = 6; x <= 8; ++x) this.mcc$frontStep(worldIn, stoneStairsN, x, sbb);
+            this.mcc$foundation(worldIn, sbb, cobble, 0, 10, 0, 7, 6);
+            this.spawnVillagers(worldIn, sbb, 7, 1, 1, 1);
             return true;
         }
 
@@ -914,9 +1257,82 @@ public class StructureVillagePieces {
             return canVillageGoDeeper(box) && StructureComponent.findIntersecting(list, box) == null ? new House3(start, type, rand, box, facing) : null;
         }
 
-        /** Builds nothing: see {@link #getStructureVillageWeightedPieceList}. */
         @Override
         public boolean addComponentParts(World worldIn, Random randomIn, StructureBoundingBox sbb) {
+            if (this.averageGroundLvl < 0) {
+                this.averageGroundLvl = this.getAverageGroundLevel(worldIn, sbb);
+                if (this.averageGroundLvl < 0) return true;
+                this.boundingBox.offset(0, this.averageGroundLvl - this.boundingBox.maxY + 7 - 1, 0);
+            }
+            IBlockState cobble = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.COBBLESTONE));
+            IBlockState stairsN = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.OAK_STAIRS, net.minecraft.core.Direction.NORTH));
+            IBlockState stairsS = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.OAK_STAIRS, net.minecraft.core.Direction.SOUTH));
+            IBlockState stairsE = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.OAK_STAIRS, net.minecraft.core.Direction.EAST));
+            IBlockState stairsW = this.getBiomeSpecificBlockState(mcc$stairs(net.minecraft.world.level.block.Blocks.OAK_STAIRS, net.minecraft.core.Direction.WEST));
+            IBlockState planks = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_PLANKS));
+            IBlockState log = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_LOG));
+            IBlockState air = mcc$of(net.minecraft.world.level.block.Blocks.AIR);
+            IBlockState glass = mcc$of(net.minecraft.world.level.block.Blocks.GLASS_PANE);
+            this.fillWithBlocks(worldIn, sbb, 1, 1, 1, 7, 4, 4, air, air, false);
+            this.fillWithBlocks(worldIn, sbb, 2, 1, 6, 8, 4, 10, air, air, false);
+            this.fillWithBlocks(worldIn, sbb, 2, 0, 5, 8, 0, 10, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 0, 1, 7, 0, 4, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 0, 0, 0, 3, 5, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 8, 0, 0, 8, 3, 10, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 0, 0, 7, 2, 0, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 0, 5, 2, 1, 5, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 2, 0, 6, 2, 3, 10, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 3, 0, 10, 7, 3, 10, cobble, cobble, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 2, 0, 7, 3, 0, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 1, 2, 5, 2, 3, 5, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 4, 1, 8, 4, 1, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 4, 4, 3, 4, 4, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 0, 5, 2, 8, 5, 3, planks, planks, false);
+            this.mcc$put(worldIn, sbb, planks, 0, 4, 2, 0, 4, 3, 8, 4, 2, 8, 4, 3, 8, 4, 4);
+            for (int i = -1; i <= 2; ++i) {
+                for (int x = 0; x <= 8; ++x) {
+                    this.setBlockState(worldIn, stairsN, x, 4 + i, i, sbb);
+                    if ((i > -1 || x <= 1) && (i > 0 || x <= 3) && (i > 1 || x <= 4 || x >= 6)) this.setBlockState(worldIn, stairsS, x, 4 + i, 5 - i, sbb);
+                }
+            }
+            this.fillWithBlocks(worldIn, sbb, 3, 4, 5, 3, 4, 10, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 7, 4, 2, 7, 4, 10, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 4, 5, 4, 4, 5, 10, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 6, 5, 4, 6, 5, 10, planks, planks, false);
+            this.fillWithBlocks(worldIn, sbb, 5, 6, 3, 5, 6, 10, planks, planks, false);
+            for (int x = 4; x >= 1; --x) {
+                this.setBlockState(worldIn, planks, x, 2 + x, 7 - x, sbb);
+                for (int z = 8 - x; z <= 10; ++z) this.setBlockState(worldIn, stairsE, x, 2 + x, z, sbb);
+            }
+            this.mcc$put(worldIn, sbb, planks, 6, 6, 3, 7, 5, 4);
+            this.setBlockState(worldIn, stairsW, 6, 6, 4, sbb);
+            for (int x = 6; x <= 8; ++x) {
+                for (int z = 5; z <= 10; ++z) this.setBlockState(worldIn, stairsW, x, 12 - x, z, sbb);
+            }
+            this.mcc$put(worldIn, sbb, log, 0, 2, 1, 0, 2, 4);
+            this.mcc$put(worldIn, sbb, glass, 0, 2, 2, 0, 2, 3);
+            this.setBlockState(worldIn, log, 4, 2, 0, sbb);
+            this.setBlockState(worldIn, glass, 5, 2, 0, sbb);
+            this.mcc$put(worldIn, sbb, log, 6, 2, 0, 8, 2, 1);
+            this.mcc$put(worldIn, sbb, glass, 8, 2, 2, 8, 2, 3);
+            this.setBlockState(worldIn, log, 8, 2, 4, sbb);
+            this.setBlockState(worldIn, planks, 8, 2, 5, sbb);
+            this.setBlockState(worldIn, log, 8, 2, 6, sbb);
+            this.mcc$put(worldIn, sbb, glass, 8, 2, 7, 8, 2, 8);
+            this.mcc$put(worldIn, sbb, log, 8, 2, 9, 2, 2, 6);
+            this.mcc$put(worldIn, sbb, glass, 2, 2, 7, 2, 2, 8);
+            this.mcc$put(worldIn, sbb, log, 2, 2, 9, 4, 4, 10);
+            this.setBlockState(worldIn, glass, 5, 4, 10, sbb);
+            this.setBlockState(worldIn, log, 6, 4, 10, sbb);
+            this.setBlockState(worldIn, planks, 5, 5, 10, sbb);
+            this.mcc$put(worldIn, sbb, air, 2, 1, 0, 2, 2, 0);
+            this.placeTorch(worldIn, EnumFacing.NORTH, 2, 3, 1, sbb);
+            this.createVillageDoor(worldIn, sbb, randomIn, 2, 1, 0, EnumFacing.NORTH);
+            this.fillWithBlocks(worldIn, sbb, 1, 0, -1, 3, 2, -1, air, air, false);
+            this.mcc$frontStep(worldIn, stairsN, 2, sbb);
+            this.mcc$foundation(worldIn, sbb, cobble, 0, 9, 0, 5, 7);
+            this.mcc$foundation(worldIn, sbb, cobble, 2, 9, 5, 11, 7);
+            this.spawnVillagers(worldIn, sbb, 4, 1, 2, 2);
             return true;
         }
     }
@@ -968,8 +1384,40 @@ public class StructureVillagePieces {
             this.boundingBox = new StructureBoundingBox(x, 64, z, x + 6 - 1, 78, z + 6 - 1);
         }
 
+        /** The four roads leaving the well. */
         @Override
-        public boolean addComponentParts(World worldIn, Random randomIn, StructureBoundingBox structureBoundingBoxIn) {
+        public void buildComponent(StructureComponent componentIn, List<StructureComponent> listIn, Random rand) {
+            Start start = (Start) componentIn;
+            StructureBoundingBox b = this.boundingBox;
+            int type = this.getComponentType();
+            generateAndAddRoadPiece(start, listIn, rand, b.minX - 1, b.maxY - 4, b.minZ + 1, EnumFacing.WEST, type);
+            generateAndAddRoadPiece(start, listIn, rand, b.maxX + 1, b.maxY - 4, b.minZ + 1, EnumFacing.EAST, type);
+            generateAndAddRoadPiece(start, listIn, rand, b.minX + 1, b.maxY - 4, b.minZ - 1, EnumFacing.NORTH, type);
+            generateAndAddRoadPiece(start, listIn, rand, b.minX + 1, b.maxY - 4, b.maxZ + 1, EnumFacing.SOUTH, type);
+        }
+
+        /** A shaft of water in the village's stone, with a fenced roof and a ring around it. */
+        @Override
+        public boolean addComponentParts(World worldIn, Random randomIn, StructureBoundingBox sbb) {
+            if (this.averageGroundLvl < 0) {
+                this.averageGroundLvl = this.getAverageGroundLevel(worldIn, sbb);
+                if (this.averageGroundLvl < 0) return true;
+                this.boundingBox.offset(0, this.averageGroundLvl - this.boundingBox.maxY + 3, 0);
+            }
+            IBlockState air = mcc$of(net.minecraft.world.level.block.Blocks.AIR);
+            IBlockState stone = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.COBBLESTONE));
+            IBlockState fence = this.getBiomeSpecificBlockState(mcc$of(net.minecraft.world.level.block.Blocks.OAK_FENCE));
+            this.fillWithBlocks(worldIn, sbb, 1, 0, 1, 4, 12, 4, stone, legacyconnector.v1_12_2.net.minecraft.init.Blocks.FLOWING_WATER.getDefaultState(), false);
+            this.mcc$put(worldIn, sbb, air, 2, 12, 2, 3, 12, 2, 2, 12, 3, 3, 12, 3);
+            this.mcc$put(worldIn, sbb, fence, 1, 13, 1, 1, 14, 1, 4, 13, 1, 4, 14, 1, 1, 13, 4, 1, 14, 4, 4, 13, 4, 4, 14, 4);
+            this.fillWithBlocks(worldIn, sbb, 1, 15, 1, 4, 15, 4, stone, stone, false);
+            for (int z = 0; z <= 5; ++z) {
+                for (int x = 0; x <= 5; ++x) {
+                    if (x != 0 && x != 5 && z != 0 && z != 5) continue;
+                    this.setBlockState(worldIn, stone, x, 11, z, sbb);
+                    this.clearCurrentPositionBlocksUpwards(worldIn, x, 12, z, sbb);
+                }
+            }
             return true;
         }
     }

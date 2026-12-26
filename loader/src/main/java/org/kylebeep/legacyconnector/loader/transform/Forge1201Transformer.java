@@ -1716,6 +1716,8 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += RendererContext1165Pass.apply(node, hierarchy);
                 // 1.16.5: a mod's carver keeps its 1.16 hooks, on a stand-in super class; configured(config) takes 1.16's configuration
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += Carver1165Pass.apply(node, hierarchy);
+                // 1.13.2: a mod's own particle keeps 1.13's members (layer number, sprite, drawing itself), on a stand-in super class
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += Particle1132Pass.apply(node);
                 // 1.16.5: a mod's subclass of a game class whose 1.16 constructor 1.17 removed extends the class below that still has it
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) {
                     viaCalls += SuperStandIn1165Pass.apply(node, ForwardStage.chainFrom(source).contains(ForwardStage.Z0_1144));
@@ -2230,7 +2232,7 @@ public final class Forge1201Transformer {
                     gaps.values().forEach(all::addAll);
                     keptFallen.put(node.name, all);
                     datagen.shells.add(node.name);
-                    Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer);
+                    Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer, n -> Boolean.FALSE.equals(hierarchy.exactInterface(n)));
                 } else if (!gaps.isEmpty()) {
                     for (MethodNode m : node.methods) {
                         Set<String> g = gaps.get(m.name + m.desc);
@@ -2281,7 +2283,7 @@ public final class Forge1201Transformer {
                     if (!datagen.kept.contains(node.name) || keptFallen.containsKey(node.name) || !keptFallen.containsKey(node.superName)) continue;
                     keptFallen.put(node.name, Set.of("super class " + node.superName.replace('/', '.') + " fell back"));
                     datagen.shells.add(node.name);
-                    Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer);
+                    Datagen1201.fallback(node, jarClasses, datagen.shells, hierarchy::isExtensiblePeer, n -> Boolean.FALSE.equals(hierarchy.exactInterface(n)));
                     ClassWriter writer = MethodMaximums.writer(node);
                     node.accept(soft == null ? writer : soft.writeView(node, writer));
                     outClasses.put(node.name + ".class", writer.toByteArray());

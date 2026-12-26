@@ -106,11 +106,11 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
             if (renderer != null && FAILURES.getOrDefault(renderer.getClass(), 0) < MAX_FAILURES) {
                 this.shadowRadius = renderer.mcc$shadowSize();
                 light = ownLight(legacy, light);
-                Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+                Vec3 origin = WorldFrame1122.origin(partialTicks); // not the camera: see WorldFrame1122
                 updateView(manager, partialTicks);
-                double x = Mth.lerp(partialTicks, entity.xOld, entity.getX()) - cam.x;
-                double y = Mth.lerp(partialTicks, entity.yOld, entity.getY()) - cam.y;
-                double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - cam.z;
+                double x = Mth.lerp(partialTicks, entity.xOld, entity.getX()) - origin.x;
+                double y = Mth.lerp(partialTicks, entity.yOld, entity.getY()) - origin.y;
+                double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - origin.z;
                 // 1.12 tinted a hurt entity only in RenderLivingBase, between setBrightness and unsetBrightness, by the entity that renderer draws
                 int overlay = OverlayTexture.NO_OVERLAY;
                 RenderContext.beginWorld(pose, buffers, light, overlay, RenderContext.KIND_WORLD, org.kylebeep.legacyconnector.v1_12_2.compat.OrbBoomPasses1122.needed(renderer));
@@ -160,10 +160,10 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
     /** {@code renderMultipass}, where 1.12's boats keep the water out and other mods draw see-through parts. */
     private static void secondPass(Render<legacyconnector.v1_12_2.net.minecraft.entity.Entity> renderer, legacyconnector.v1_12_2.net.minecraft.entity.Entity legacy, Entity entity,
             float partialTicks, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        double x = Mth.lerp(partialTicks, entity.xOld, entity.getX()) - cam.x;
-        double y = Mth.lerp(partialTicks, entity.yOld, entity.getY()) - cam.y;
-        double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - cam.z;
+        Vec3 origin = WorldFrame1122.origin(partialTicks); // not the camera: see WorldFrame1122
+        double x = Mth.lerp(partialTicks, entity.xOld, entity.getX()) - origin.x;
+        double y = Mth.lerp(partialTicks, entity.yOld, entity.getY()) - origin.y;
+        double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ()) - origin.z;
         // the exact depth state: a pass that writes depth alone (colorMask off) is flushed with it
         RenderContext.beginWorld(pose, buffers, light, overlay, RenderContext.KIND_WORLD, true);
         RenderContext.startCulled();
@@ -189,17 +189,13 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
         return front ? -cameraPitch : cameraPitch;
     }
 
-    /** RenderManager's view of the frame (1.12 cached it in cacheActiveRenderInfo): camera, angles, viewer, pointed entity, world. */
+    /** RenderManager's view of the frame (1.12 cached it in cacheActiveRenderInfo): origin, angles, viewer, pointed entity, world. */
     public static void updateView(RenderManager manager, float partialTicks) {
         var mc = Minecraft.getInstance();
         var camera = mc.gameRenderer.getMainCamera();
-        Vec3 cam = camera.getPosition();
         manager.playerViewY = camera.getYRot();
         manager.playerViewX = viewPitch(camera.getXRot(), mc.options.getCameraType() == net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
-        manager.viewerPosX = cam.x;
-        manager.viewerPosY = cam.y;
-        manager.viewerPosZ = cam.z;
-        manager.setRenderPosition(cam.x, cam.y, cam.z);
+        WorldFrame1122.tell(manager, WorldFrame1122.origin(camera, partialTicks));
         if (mc.level != null && (manager.world == null || manager.world.mcc$level() != mc.level)) manager.world = WorldBridge1122.wrap(mc.level);
         manager.renderViewEntity = camera.getEntity() == null ? null : EntityBridge1122.wrap(camera.getEntity());
         manager.pointedEntity = mc.crosshairPickEntity == null ? null : EntityBridge1122.wrap(mc.crosshairPickEntity);

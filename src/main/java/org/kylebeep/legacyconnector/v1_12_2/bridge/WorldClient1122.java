@@ -30,6 +30,7 @@ public final class WorldClient1122 {
         if (modern == null) return;
         var old = client.getEntity(id);
         if (old != null && old != modern) client.removeEntity(id, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        entity.setEntityId(id); // the mod's override, as the old game called it
         modern.setId(id);
         client.addEntity(modern);
     }

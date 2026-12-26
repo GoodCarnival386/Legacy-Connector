@@ -1,6 +1,9 @@
 package legacyconnector.v1_12_2.net.minecraft.world.biome;
 
-/** 1.12.2 vanilla biome class mods extend (its terrain and decoration are the modern game's in modern worlds). */
+import legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityEnderman;
+import legacyconnector.v1_12_2.net.minecraft.init.Blocks;
+
+/** The end: dirt on dirt, endermen, a black sky and its own decorator. */
 public class BiomeEnd extends Biome {
     /** 1.8's {@code BiomeGenEnd(int id)}: unnamed until the mod's setters name it. */
     public BiomeEnd(int id) {
@@ -10,5 +13,18 @@ public class BiomeEnd extends Biome {
 
     public BiomeEnd(BiomeProperties properties) {
         super(properties);
+        this.spawnableMonsterList.clear();
+        this.spawnableCreatureList.clear();
+        this.spawnableWaterCreatureList.clear();
+        this.spawnableCaveCreatureList.clear();
+        this.spawnableMonsterList.add(new SpawnListEntry(EntityEnderman.class, 10, 4, 4));
+        this.topBlock = Blocks.DIRT.getDefaultState();
+        this.fillerBlock = Blocks.DIRT.getDefaultState();
+        this.decorator = new BiomeEndDecorator();
+    }
+
+    @Override
+    public int getSkyColorByTemp(float currentTemperature) {
+        return 0;
     }
 }

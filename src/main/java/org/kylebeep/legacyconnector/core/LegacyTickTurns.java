@@ -8,7 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * The turns of the mods' server and world tick callbacks, whatever way a mod registered them (events, 1.6.4 tick handlers, ModLoader hooks). The old
  * games ticked and generated chunks on one thread, so a mod's tick never ran while one of its generators was half way through a building. Here
  * generation runs on workers: a callback whose mod is generating a chunk is put off to a following tick (nothing is skipped, the calls keep their
- * order), at most a quarter of a second; then it waits for the chunk.
+ * order), at most a quarter of a second; then it waits for the chunk. Behind work the game can do without ({@link LegacyModLocks#inSpareTime}) it never
+ * waits: that work is asked to end, and the callback stays put off until it has.
  */
 public final class LegacyTickTurns {
     private LegacyTickTurns() {}
@@ -55,7 +56,7 @@ public final class LegacyTickTurns {
         long now = System.nanoTime();
         if (waiting.calls.isEmpty()) waiting.since = now;
         waiting.calls.add(call);
-        if (now - waiting.since < WAIT_NANOS) return;
+        if (now - waiting.since < WAIT_NANOS || lock.askedBack()) return;
         boolean locked = lock.lockPatiently();
         try {
             runWaiting(lock);
@@ -80,7 +81,7 @@ public final class LegacyTickTurns {
         if (!locked) {
             long now = System.nanoTime();
             Long since = REFUSED_SINCE.putIfAbsent(lock, now);
-            if (since == null || now - since < WAIT_NANOS) return false;
+            if (since == null || now - since < WAIT_NANOS || lock.askedBack()) return false;
             locked = lock.lockPatiently();
         }
         try {

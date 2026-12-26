@@ -14,17 +14,17 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
 public class EntityWitherSkull extends EntityFireball {
     public EntityWitherSkull(World world) {
         super(world);
-        setSize(0.3125F, 0.3125F);
+        mcc$kindSize(0.3125F, 0.3125F);
     }
 
     public EntityWitherSkull(World world, EntityLivingBase shooter, double ax, double ay, double az) {
         super(world, shooter, ax, ay, az);
-        setSize(0.3125F, 0.3125F);
+        mcc$kindSize(0.3125F, 0.3125F);
     }
 
     public EntityWitherSkull(World world, double x, double y, double z, double ax, double ay, double az) {
         super(world, x, y, z, ax, ay, az);
-        setSize(0.3125F, 0.3125F);
+        mcc$kindSize(0.3125F, 0.3125F);
     }
 
     @Override

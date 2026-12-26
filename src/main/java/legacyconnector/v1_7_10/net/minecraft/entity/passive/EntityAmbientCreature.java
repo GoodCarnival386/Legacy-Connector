@@ -13,4 +13,10 @@ public abstract class EntityAmbientCreature extends EntityLiving implements IAni
     public EntityAmbientCreature(World world) {
         super(world);
     }
+
+    /** Bats and what mods make like them take no lead. */
+    @Override
+    public boolean allowLeashing() {
+        return false;
+    }
 }

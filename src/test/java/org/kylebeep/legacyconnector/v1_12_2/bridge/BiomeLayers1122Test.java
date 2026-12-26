@@ -12,7 +12,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.gen.layer.GenLayer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** 1.12.2's biome layers: the same map as before, whichever threads read it. */
+/** 1.12.2's biome layers: the original's map, whichever threads read it. */
 class BiomeLayers1122Test {
     @BeforeAll
     static void boot() {
@@ -31,9 +31,9 @@ class BiomeLayers1122Test {
         return GenLayer.initializeAllBiomeGenerators(1, WorldType.DEFAULT, null)[0];
     }
 
-    /** The number of the layers whose maps are the original game's (OriginalBiomesTest). */
+    /** The number is what the unchanged classes of 1.12.2 answer for the same seed and places (1.7.10's answer the same). */
     @Test
-    void theMapIsTheOneOfBefore() {
+    void theMapIsTheOriginals() {
         assertEquals(-2094995440, read(layers()));
     }
 

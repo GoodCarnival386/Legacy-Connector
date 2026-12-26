@@ -93,7 +93,7 @@ public class MapStorage {
         }
     }
 
-    public int getUniqueDataId(String key) {
+    public synchronized int getUniqueDataId(String key) {
         WorldSavedData counts = loadData(IdCounts.class, "idcounts");
         if (counts == null) {
             counts = new IdCounts("idcounts");

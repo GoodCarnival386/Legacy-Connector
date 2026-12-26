@@ -330,9 +330,11 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
                         getNavigation().moveTo(route,Math.max(0,legacy.mcc$movementSpeed()));CombatTargetsB173.navigation(legacy,target);}
                     getLookControl().setLookAt(target.mcc$modern,30F,30F);
                     if(creature.mcc$movementBlocked()&&!getNavigation().isDone())aimingTarget=target;
-                }else if(!creature.mcc$movementBlocked()&&getNavigation().isDone()&&creature.mcc$wanderRoll()){
+                }else if(!creature.mcc$movementBlocked()&&creature.mcc$wanderRoll(!getNavigation().isDone())){
                     creature.mcc$pathingUpdate();
                 }
+                // A mob with a target gets its route anew each tick above, so only one that walks about can lose it here.
+                if(creature.target==null&&!getNavigation().isDone()&&creature.mcc$givesUpRoute()){creature.mcc$forgetPath();baseSetPath(null);}
             }
             if(!(legacy instanceof MobEntity creature)||creature.target==null&&getNavigation().isDone())legacy.mcc$idleLook();
             float speed=Math.max(0,legacy.mcc$movementSpeed());

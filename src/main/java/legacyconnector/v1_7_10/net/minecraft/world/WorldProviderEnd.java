@@ -13,6 +13,12 @@ public class WorldProviderEnd extends WorldProvider {
         this.hasNoSky = true;
     }
 
+    /** The island of end stone, also for a mod's dimension that names no generator of its own. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider createChunkGenerator() {
+        return worldObj == null ? null : new legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderEnd(worldObj, worldObj.getSeed());
+    }
+
     @Override
     public float calculateCelestialAngle(long worldTime, float partialTicks) {
         return 0.0F;

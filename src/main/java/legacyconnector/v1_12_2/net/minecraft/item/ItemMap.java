@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.item;
 
+import legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import legacyconnector.v1_12_2.net.minecraft.world.storage.MapData;
 
@@ -120,18 +121,71 @@ public class ItemMap extends ItemMapBase {
         return data.mcc$live != null ? org.kylebeep.legacyconnector.v1_12_2.bridge.Maps1122.livePacket(data, stack, player) : data.getMapPacket(stack, worldIn, player);
     }
 
-    /** Scales a map up one step (the modern map item's crafting). */
-    protected static void scaleMap(ItemStack stack, World worldIn, int scale) {
-        var level = worldIn == null ? null : worldIn.mcc$level();
-        if (level == null) return;
-        var m = modern(stack);
-        m.set(net.minecraft.core.component.DataComponents.MAP_POST_PROCESSING, net.minecraft.world.item.component.MapPostProcessing.SCALE);
-        m.getItem().onCraftedPostProcess(m, level);
-        var id = m.get(net.minecraft.core.component.DataComponents.MAP_ID);
-        if (id != null) stack.setItemDamage(id.id());
+    /** Advanced tooltips name the scale of a mod's map (the game's own map has its own lines). */
+    @Override
+    public void addInformation(ItemStack stack, World worldIn, java.util.List<String> tooltip,
+            legacyconnector.v1_12_2.net.minecraft.client.util.ITooltipFlag flagIn) {
+        if (mcc$vanillaModern != null) {
+            super.addInformation(stack, worldIn, tooltip, flagIn);
+            return;
+        }
+        if (!flagIn.isAdvanced()) return;
+        MapData data = worldIn == null ? null : getMapData(stack, worldIn);
+        if (data != null) {
+            tooltip.add(I18n.translateToLocalFormatted("filled_map.scale", 1 << data.scale));
+            tooltip.add(I18n.translateToLocalFormatted("filled_map.level", data.scale, 4));
+        } else {
+            tooltip.add(I18n.translateToLocal("filled_map.unknown"));
+        }
     }
 
-    /** Turns on the player markers of a map (crafted with a compass); a modern map's tracking is fixed when it is made, so it stays. */
+    /** A map crafted to another scale, or with player markers, gets data of its own (the recipe leaves a tag that says which). */
+    @Override
+    public void onCreated(ItemStack stack, World worldIn, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer playerIn) {
+        var tag = stack.getTagCompound();
+        if (tag == null) return;
+        if (tag.hasKey("map_scale_direction", 99)) {
+            scaleMap(stack, worldIn, tag.getInteger("map_scale_direction"));
+            tag.removeTag("map_scale_direction");
+        } else if (tag.getBoolean("map_tracking_position")) {
+            enableMapTracking(stack, worldIn);
+            tag.removeTag("map_tracking_position");
+        }
+    }
+
+    /** Gives a map new data that many steps larger (or smaller) around the same place. */
+    protected static void scaleMap(ItemStack stack, World worldIn, int scale) {
+        var old = mcc$modernData(stack, worldIn);
+        if (old == null) return;
+        byte size = (byte) Math.max(0, Math.min(4, old.scale + scale));
+        mcc$renumber(stack, worldIn, net.minecraft.world.level.saveddata.maps.MapItemSavedData.createFresh(old.centerX, old.centerZ, size,
+                old.trackingPosition, false, old.dimension));
+    }
+
+    /** Gives a map new data of the same place and scale that shows the players. */
     protected static void enableMapTracking(ItemStack stack, World worldIn) {
+        var old = mcc$modernData(stack, worldIn);
+        if (old == null) return;
+        // the centre lies on the grid of its scale, so the game's factory gives the same one back
+        mcc$renumber(stack, worldIn, net.minecraft.world.level.saveddata.maps.MapItemSavedData.createFresh(old.centerX, old.centerZ, old.scale, true, false,
+                old.dimension));
+    }
+
+    private static net.minecraft.world.level.saveddata.maps.MapItemSavedData mcc$modernData(ItemStack stack, World worldIn) {
+        var level = worldIn == null ? null : worldIn.mcc$level();
+        return level instanceof net.minecraft.server.level.ServerLevel ? net.minecraft.world.item.MapItem.getSavedData(modern(stack), level) : null;
+    }
+
+    private static void mcc$renumber(ItemStack stack, World worldIn, net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {
+        var server = (net.minecraft.server.level.ServerLevel) worldIn.mcc$level();
+        var id = server.getFreeMapId();
+        server.setMapData(id, data);
+        stack.setItemDamage(id.id());
+    }
+
+    /** The colour of the map's markings on its icon: the stack's own, else the usual brown. */
+    public static int getColor(ItemStack stack) {
+        var display = stack.getSubCompound("display");
+        return display != null && display.hasKey("MapColor", 99) ? 0xFF000000 | display.getInteger("MapColor") & 0xFFFFFF : -12173266;
     }
 }

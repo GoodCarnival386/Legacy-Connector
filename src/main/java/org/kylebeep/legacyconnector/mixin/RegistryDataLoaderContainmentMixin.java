@@ -22,6 +22,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * One data pack registry entry of a translated 1.20.1 mod that does not decode must not fail the whole registry load (1.21.1 does: no world can be
@@ -63,6 +64,13 @@ public abstract class RegistryDataLoaderContainmentMixin {
         DataContainment1201.drop(key, resource, why != null ? why : new IllegalStateException("no version of it can be loaded"));
     }
 
+    /** The registries a server sends: its enchantments answer to their former ids on the client too. */
+    @Inject(method = "load(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceProvider;Lnet/minecraft/core/RegistryAccess;Ljava/util/List;)Lnet/minecraft/core/RegistryAccess$Frozen;",
+            at = @At("RETURN"), require = 0)
+    private static void legacyconnector$aliasesOfSyncedEnchantments(CallbackInfoReturnable<RegistryAccess.Frozen> cir) {
+        org.kylebeep.legacyconnector.core.EnchantmentIds.addAliases(cir.getReturnValue());
+    }
+
     @Inject(method = "logErrors", at = @At("HEAD"), require = 0)
     private static void legacyconnector$rememberErrors(Map<ResourceKey<?>, Exception> errors, CallbackInfo ci) {
         DataContainment1201.LAST_ERRORS.set(errors);
@@ -78,6 +86,7 @@ public abstract class RegistryDataLoaderContainmentMixin {
                 RegistryAccess.Frozen loaded = original.call(rm, access, data);
                 DataContainment1201.countUnresolvedOptionalTagEntries(rm, loaded, data);
                 org.kylebeep.legacyconnector.core.worldgen.LegacyStructureNames.addAliases(loaded);
+                org.kylebeep.legacyconnector.core.EnchantmentIds.addAliases(loaded);
                 return loaded;
             } catch (IllegalStateException e) {
                 if (attempt >= 5 || !DataContainment1201.prepareRetry(rm, data)) throw e;

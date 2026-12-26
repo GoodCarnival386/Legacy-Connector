@@ -59,8 +59,7 @@ public class MapGenVillage extends MapGenStructure {
     /** One village per 32 by 32 chunks, where the biomes allow it (1.7.10's own rule; mods' generators override it). */
     @Override
     protected boolean canSpawnStructureAtCoords(int x, int z) {
-        var provider = this.worldObj == null ? null : legacyconnector.v1_7_10.net.minecraft.world.World.mcc$get$provider(this.worldObj);
-        if (provider == null || provider.dimensionId == 0) return false; // the overworld has the modern game's villages
+        if (this.worldObj == null || mcc$gamesOwn(MapGenVillage.class, 0)) return false; // the overworld has the modern game's villages
         int cx = x, cz = z;
         if (x < 0) x -= this.field_82665_g - 1;
         if (z < 0) z -= this.field_82665_g - 1;
@@ -119,6 +118,26 @@ public class MapGenVillage extends MapGenStructure {
         @Override
         public boolean isSizeableStructure() {
             return this.hasMoreThanTwoComponents;
+        }
+
+        @Override
+        public void func_143022_a(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+            super.func_143022_a(tag);
+            tag.setBoolean("Valid", this.hasMoreThanTwoComponents);
+        }
+
+        @Override
+        public void func_143017_b(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+            super.func_143017_b(tag);
+            // villages saved before the layer wrote the flag are counted; one without pieces stands for a modern village
+            if (tag.hasKey("Valid")) {
+                this.hasMoreThanTwoComponents = tag.getBoolean("Valid");
+                return;
+            }
+            if (this.components.isEmpty()) return;
+            int n = 0;
+            for (Object o : this.components) if (!(o instanceof StructureVillagePieces.Road)) n++;
+            this.hasMoreThanTwoComponents = n > 2;
         }
     }
 }

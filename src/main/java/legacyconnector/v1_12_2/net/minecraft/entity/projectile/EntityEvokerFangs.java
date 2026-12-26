@@ -6,7 +6,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 public class EntityEvokerFangs extends legacyconnector.v1_12_2.net.minecraft.entity.Entity {
     public EntityEvokerFangs(World world) {
         super(world);
-        setSize(0.5F, 0.8F);
+        mcc$kindSize(0.5F, 0.8F);
     }
 
     /**

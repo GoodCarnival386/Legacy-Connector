@@ -529,6 +529,8 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         private java.lang.reflect.Field mixinsField;
         /** Lets the layer's hooks stand where a mod replaces the hooked method ({@link ReplacedTargets}). */
         private final ReplacedTargets replacedTargets = new ReplacedTargets();
+        /** Lets a mod's overwrite be narrower than a method an old mod's access transformer widened. */
+        private final NarrowOverwrites narrowOverwrites = new NarrowOverwrites();
 
         @Override
         public boolean checkActive(MixinEnvironment environment) {
@@ -607,6 +609,9 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 // a translated mod's local captures must see every local in scope (Mixin miscounts CHOP frames: LocalCaptureFrames)
                 LocalCaptureFrames.prepare(context.getClassInfo(), context.getClassNode(), capturing);
                 replacedTargets.prepare(context.getClassNode(), mixins);
+                List<ClassNode> nodes = new ArrayList<>();
+                for (Object entry : mixins) nodes.add(((IMixinInfo) entry).getClassNode(0));
+                narrowOverwrites.prepare(context.getClassNode(), nodes);
                 if (mixins.size() != before) {
                     System.out.println("[LegacyConnector] skipped " + (before - mixins.size()) + " unrelated mixin(s) on "
                             + (legacy ? "legacy" : "non-legacy") + " class " + name.replace('/', '.'));
@@ -753,6 +758,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
         public void postApply(ITargetClassContext context) {
             try {
                 replacedTargets.restore();
+                narrowOverwrites.restore(context.getClassNode());
                 if (mixinsField == null) return;
                 List<String> ours = null;
                 for (Object m : (Collection<?>) mixinsField.get(context)) {

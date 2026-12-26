@@ -124,6 +124,31 @@ class UnwrapRootFolderTest {
         }
     }
 
+    /** Twilight Forest for 1.4.7: everything lies in the mod's package, mcmod.info and pictures too, and is asked for there. */
+    @Test
+    void aPackageFolderWithTheModsInfoInItIsNoWrapper(@TempDir Path temp) throws IOException {
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        entries.put("forest/", null);
+        entries.put("forest/terrain.png", new byte[] {1});
+        entries.put("forest/Main.class", emptyClass("forest/Main"));
+        entries.put("forest/mcmod.info", "[]".getBytes(StandardCharsets.UTF_8));
+        Path archive = temp.resolve("Forest.zip");
+        Files.write(archive, zip(entries));
+        assertNull(LegacyModLocator.unwrapRootFolder(archive, temp.resolve("nested")));
+
+        // the same mod in a folder around it
+        Map<String, byte[]> wrapped = new LinkedHashMap<>();
+        entries.forEach((name, bytes) -> wrapped.put("download/" + name, bytes));
+        wrapped.put("download/mcmod.info", "[]".getBytes(StandardCharsets.UTF_8));
+        Path around = temp.resolve("Around.zip");
+        Files.write(around, zip(wrapped));
+        Path[] result = LegacyModLocator.unwrapRootFolder(around, temp.resolve("nested"));
+        assertNotNull(result);
+        try (ZipFile zf = new ZipFile(result[0].toFile())) {
+            assertNotNull(zf.getEntry("forest/terrain.png"));
+        }
+    }
+
     @Test
     void packagedClassesAndTwoBuildsSideBySideStayAsTheyAre(@TempDir Path temp) throws IOException {
         Path normal = temp.resolve("Normal.jar");

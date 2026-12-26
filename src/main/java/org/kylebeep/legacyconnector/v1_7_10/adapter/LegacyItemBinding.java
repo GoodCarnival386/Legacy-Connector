@@ -12,9 +12,8 @@ public record LegacyItemBinding(Item legacy, boolean customName, boolean customR
         boolean customTool) {
     public static LegacyItemBinding of(Item legacy) {
         return new LegacyItemBinding(legacy,
-                LegacyBlockAdapter.overrides(legacy, "getItemStackDisplayName", ItemStack.class)
-                        || legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemPotion, // a mod's potion is named after its effect, as the game's
-                LegacyBlockAdapter.overrides(legacy, "getRarity", ItemStack.class),
+                answers(legacy, "getItemStackDisplayName"), // also a potion after its effect, a book after its title, a head after its owner
+                answers(legacy, "getRarity"),
                 LegacyBlockAdapter.overrides(legacy, "isBookEnchantable", ItemStack.class, ItemStack.class),
                 legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemRecord
                         && LegacyBlockAdapter.overrides(legacy, "onItemUse", ItemStack.class,
@@ -22,5 +21,13 @@ public record LegacyItemBinding(Item legacy, boolean customName, boolean customR
                                 legacyconnector.v1_7_10.net.minecraft.world.World.class, int.class, int.class, int.class, int.class,
                                 float.class, float.class, float.class),
                 LegacyBlockAdapter.overrides(legacy, "isItemTool", ItemStack.class));
+    }
+
+    /** Whether the item's class, or the class of the game it extends, says something about a stack that {@code Item} itself does not. */
+    private static boolean answers(Item legacy, String name) {
+        for (Class<?> c = legacy.getClass(); c != null && c != Item.class; c = c.getSuperclass()) {
+            if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, name, ItemStack.class)) return true;
+        }
+        return false;
     }
 }

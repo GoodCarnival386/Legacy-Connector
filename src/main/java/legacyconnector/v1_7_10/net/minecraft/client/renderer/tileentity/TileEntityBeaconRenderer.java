@@ -1,6 +1,7 @@
 package legacyconnector.v1_7_10.net.minecraft.client.renderer.tileentity;
 
 import legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity;
+import legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityBeacon;
 import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 import org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations;
@@ -13,12 +14,14 @@ import org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations;
 public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer {
     private static final ResourceLocation beaconBeam = new ResourceLocation("textures/entity/beacon_beam.png");
 
-    /**
-     * Vanilla beacons are drawn by the modern game. A legacy beacon tile entity (the shim has no TileEntityBeacon of its own
-     * yet) reaches its renderer's own typed overload; here nothing is known about its beam.
-     */
+    /** The game's beacons are drawn by the modern game; this draws a mod's, at the strength its tile entity tells. */
+    public void renderTileEntityAt(TileEntityBeacon beacon, double x, double y, double z, float partialTicks) {
+        mcc$renderBeam(x, y, z, partialTicks, beacon.shouldBeamRender(), 0xFFFFFF);
+    }
+
     @Override
     public void renderTileEntityAt(TileEntity te, double x, double y, double z, float partialTicks) {
+        if (te instanceof TileEntityBeacon beacon) renderTileEntityAt(beacon, x, y, z, partialTicks);
     }
 
     /** Draws a beam of the given strength (0..1, the beacon's fade-in) and RGB colour at the block corner (x, y, z). */
@@ -33,7 +36,7 @@ public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer {
         try {
             net.minecraft.client.renderer.blockentity.BeaconRenderer.renderBeaconBeam(pose, buffers,
                     TextureLocations.modern(beaconBeam.getResourceDomain(), beaconBeam.getResourcePath()), partialTicks, 1.0F, time, 0,
-                    Math.max(1, (int) (256.0F * strength)), 0xFF000000 | rgb, 0.2F, 0.25F);
+                    Math.max(1, (int) (256.0F * strength)), 0xFF000000 | rgb, 0.2F, 0.3F);
         } finally {
             pose.popPose();
         }

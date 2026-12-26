@@ -8,8 +8,11 @@ import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.IBakedM
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ItemOverrideList;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
+import legacyconnector.v1_12_2.net.minecraftforge.client.ForgeHooksClient;
+import legacyconnector.v1_12_2.net.minecraftforge.client.MinecraftForgeClient;
 
 /**
  * Baked models written against Forge 1.8, asked through 1.12's methods. 1.8's {@code IBakedModel} had {@code getFaceQuads} and {@code getGeneralQuads},
@@ -42,6 +45,17 @@ public final class Models18 {
 
     /** What 1.8's block renderer drew: a smart model's answer for the state, then the quads of the side (null: those no side culls). */
     public static List<BakedQuad> quads(IBakedModel model, IBlockState state, EnumFacing side, long rand) {
+        if (state == null || MinecraftForgeClient.getRenderLayer() != null) return ofLayer(model, state, side, rand);
+        // asked for all layers at once (the cracks of a block being broken): 1.8's models read the layer without a look whether there is one
+        ForgeHooksClient.setRenderLayer(state.getBlock() == null ? BlockRenderLayer.SOLID : state.getBlock().getRenderLayer());
+        try {
+            return ofLayer(model, state, side, rand);
+        } finally {
+            ForgeHooksClient.setRenderLayer(null);
+        }
+    }
+
+    private static List<BakedQuad> ofLayer(IBakedModel model, IBlockState state, EnumFacing side, long rand) {
         if (state != null && model instanceof ISmartBlockModel smart) {
             IBakedModel chosen = smart.handleBlockState(state);
             if (chosen != null && chosen != model) return plain(chosen, state, side, rand);

@@ -409,4 +409,63 @@ class PosHeightChecksTest implements Opcodes {
         }), LegacyVersion.V1_12_2), "the branch does more: 0 means something else");
         assertEquals(0, PosHeightChecks.apply1122(quarry(0, 5, null), LegacyVersion.V1_7_10));
     }
+
+    private static final String TILE = "net/minecraft/world/level/block/entity/BlockEntity";
+
+    /**
+     * {@code (BlockEntity tile, BlockPos pos, boolean first)}: {@code if (first) read; if (pos.getY() < 0) return false; if (tile != null) read; return true;} where read is
+     * {@code tile.getLevel().getBlockState(pos)}; with {@code always} the first read has no condition.
+     */
+    private static ClassNode guarded(boolean always) {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        cw.visit(V1_8, ACC_PUBLIC, "test/Guarded", null, "java/lang/Object", null);
+        MethodVisitor mv = cw.visitMethod(ACC_PUBLIC | ACC_STATIC, "check", "(L" + TILE + ";L" + POS + ";Z)Z", null, null);
+        Consumer<MethodVisitor> read = v -> {
+            v.visitVarInsn(ALOAD, 0);
+            v.visitMethodInsn(INVOKEVIRTUAL, TILE, "getLevel", "()L" + LEVEL + ";", false);
+            v.visitVarInsn(ALOAD, 1);
+            v.visitMethodInsn(INVOKEVIRTUAL, LEVEL, "getBlockState", "(L" + POS + ";)L" + STATE + ";", false);
+            v.visitInsn(POP);
+        };
+        mv.visitCode();
+        Label check = new Label(), high = new Label(), end = new Label();
+        if (!always) {
+            mv.visitVarInsn(ILOAD, 2);
+            mv.visitJumpInsn(IFEQ, check);
+        }
+        read.accept(mv);
+        mv.visitLabel(check);
+        mv.visitVarInsn(ALOAD, 1);
+        mv.visitMethodInsn(INVOKEVIRTUAL, POS, "getY", "()I", false);
+        mv.visitJumpInsn(IFGE, high);
+        mv.visitInsn(ICONST_0);
+        mv.visitInsn(IRETURN);
+        mv.visitLabel(high);
+        mv.visitVarInsn(ALOAD, 0);
+        mv.visitJumpInsn(IFNULL, end);
+        read.accept(mv);
+        mv.visitLabel(end);
+        mv.visitInsn(ICONST_1);
+        mv.visitInsn(IRETURN);
+        mv.visitMaxs(0, 0);
+        mv.visitEnd();
+        cw.visitEnd();
+        ClassNode node = new ClassNode();
+        new ClassReader(cw.toByteArray()).accept(node, 0);
+        return node;
+    }
+
+    /** The tile entity may be null where the check stands: it is given as it is, and the helper answers the old range for null. */
+    @Test
+    void aGetterThatDidNotAlwaysRunBeforeTheCheckIsNotRunThere() throws Exception {
+        ClassNode node = guarded(false);
+        assertEquals(1, PosHeightChecks.apply(node, PosHeightChecks.MODERN));
+        assertTrue(helper(node, "bottom").getPrevious() instanceof VarInsnNode v && v.getOpcode() == ALOAD && v.var == 0, "the tile entity itself");
+        verify(node);
+
+        node = guarded(true);
+        assertEquals(1, PosHeightChecks.apply(node, PosHeightChecks.MODERN));
+        assertTrue(helper(node, "bottom").getPrevious() instanceof MethodInsnNode c && c.name.equals("getLevel"), "it ran on every way, so it has a level");
+        verify(node);
+    }
 }

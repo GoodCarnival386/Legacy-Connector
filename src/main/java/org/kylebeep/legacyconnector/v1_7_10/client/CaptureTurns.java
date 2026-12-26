@@ -59,6 +59,11 @@ final class CaptureTurns {
         }
     }
 
+    /** Whether the calling thread has the turn. */
+    boolean held() {
+        return holder == Thread.currentThread();
+    }
+
     void unlock() {
         if (holder != Thread.currentThread()) throw new IllegalMonitorStateException("the turn belongs to " + holder);
         if (--depth > 0) return;

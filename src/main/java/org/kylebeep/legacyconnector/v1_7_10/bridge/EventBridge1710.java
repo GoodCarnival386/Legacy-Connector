@@ -100,6 +100,15 @@ public final class EventBridge1710 {
         return bus.mcc$hasListeners(type);
     }
 
+    /**
+     * A player had room for a part of the item only: 1.7.10 told its mods as for a whole one ({@code addItemStackToInventory} answers true for a part),
+     * the entity holding what was left. NeoForge posts nothing.
+     */
+    public static void partlyPickedUp(net.minecraft.world.entity.player.Player taker, net.minecraft.world.entity.item.ItemEntity entity) {
+        if (entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost || !wants(fml(), PlayerEvent.ItemPickupEvent.class)) return;
+        if (EntityBridge.wrap(entity) instanceof EntityItem item) fml().post(new PlayerEvent.ItemPickupEvent(player(taker), item));
+    }
+
     private static final org.kylebeep.legacyconnector.core.worldgen.EarlyChunkLoads EARLY = new org.kylebeep.legacyconnector.core.worldgen.EarlyChunkLoads();
 
     /**
@@ -353,7 +362,7 @@ public final class EventBridge1710 {
             var p = e.getEntity().blockPosition();
             PlayerInteractEvent legacy = new PlayerInteractEvent(player(e.getEntity()), PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
                     p.getX(), p.getY(), p.getZ(), -1, World.mcc$wrap(e.getLevel()));
-            forge().post(legacy);
+            org.kylebeep.legacyconnector.core.AfterClick.before(() -> forge().post(legacy)); // 1.7.10 posted it before the click's packet
             boolean refused = legacy.isCanceled() || legacy.useItem == Event.Result.DENY;
             if (refused) e.setCanceled(true);
             org.kylebeep.legacyconnector.core.BlockClickOnce.mainHand(e.getEntity(), new org.kylebeep.legacyconnector.core.BlockClickOnce.Answer(
@@ -419,7 +428,7 @@ public final class EventBridge1710 {
             var p = e.getPos();
             PlayerInteractEvent legacy = new PlayerInteractEvent(player(e.getEntity()), PlayerInteractEvent.Action.LEFT_CLICK_BLOCK,
                     p.getX(), p.getY(), p.getZ(), e.getFace() == null ? -1 : e.getFace().get3DDataValue(), World.mcc$wrap(e.getLevel()));
-            forge().post(legacy);
+            org.kylebeep.legacyconnector.core.AfterClick.before(() -> forge().post(legacy));
             if (legacy.isCanceled()) e.setCanceled(true);
         });
 
@@ -436,12 +445,12 @@ public final class EventBridge1710 {
             }
             BlockEvent.BreakEvent legacy = new BlockEvent.BreakEvent(p.getX(), p.getY(), p.getZ(), World.mcc$wrap(e.getLevel()),
                     BlockBridge.legacyBlock(e.getState()), BlockBridge.legacyMeta(e.getState()), player(e.getPlayer()));
-            var level = e.getLevel() instanceof net.minecraft.world.level.Level l ? l : null;
-            int exp = level == null ? 0 : org.kylebeep.legacyconnector.core.BreakExperience.of(e.getPlayer(), level, p, e.getState());
-            legacy.setExpToDrop(exp);
             if (forge().post(legacy)) e.setCanceled(true);
-            else if (level != null && legacy.getExpToDrop() != exp) org.kylebeep.legacyconnector.core.BreakExperience.changed(level, p, legacy.getExpToDrop());
+            else if (legacy.mcc$expSet() && e.getLevel() instanceof net.minecraft.world.level.Level level) {
+                org.kylebeep.legacyconnector.core.BreakExperience.set(level, p, legacy.getExpToDrop(), e.getPlayer());
+            }
         });
+        gameBus.addListener(net.neoforged.neoforge.event.level.BlockDropsEvent.class, org.kylebeep.legacyconnector.core.BreakExperience::onDrops);
         // Forge's Item.onBlockStartBreak (NeoForge dropped the hook): after the break event, true cancels the break. Thaumcraft's elemental
         // axe fells the tree, the shovel and the crusher dig areas, Tinkers' hammers... Blocks legacy code breaks itself are no new start.
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) -> {
@@ -741,7 +750,10 @@ public final class EventBridge1710 {
                     && sl.getChunkSource().getGenerator() instanceof org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator g) g.bind(sl);
         });
         gameBus.addListener((LevelEvent.Load e) -> worldEvent(e.getLevel(), WorldEvent.Load::new));
-        gameBus.addListener((LevelEvent.Unload e) -> worldEvent(e.getLevel(), WorldEvent.Unload::new));
+        gameBus.addListener((LevelEvent.Unload e) -> {
+            worldEvent(e.getLevel(), WorldEvent.Unload::new);
+            if (e.getLevel() instanceof net.minecraft.world.level.Level level && level.isClientSide()) org.kylebeep.legacyconnector.core.LoadedChunks.ended(level);
+        });
         gameBus.addListener((LevelEvent.Save e) -> worldEvent(e.getLevel(), WorldEvent.Save::new));
         gameBus.addListener((LevelEvent.CreateSpawnPosition e) -> {
             if (wants(forge(), WorldEvent.CreateSpawnPosition.class)) {
@@ -764,6 +776,8 @@ public final class EventBridge1710 {
 
         // ---- Forge bus: entities
         EnteringChunk1710.register(gameBus);
+        // Chunk.onChunkLoad told every entity it had read before it added them to the world
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts::readWithItsChunk);
         gameBus.addListener((EntityJoinLevelEvent e) -> {
             // lightning went to addWeatherEffect, which posted nothing in 1.7.10
             if (!wants(forge(), EntityJoinWorldEvent.class) || e.getEntity() instanceof net.minecraft.world.entity.LightningBolt) return;
@@ -995,14 +1009,30 @@ public final class EventBridge1710 {
     }
 
     /**
+     * How far a render tick handler moved the own player's eye for this frame ({@code eyeHeight}). 1.7.10's camera stood at posY and never read that field
+     * (EntityRenderer.orientCamera); the modern camera follows the eye of the last ticks. A mod that lowers the player's posY for the frame and gives the eye its
+     * normal height back meanwhile (Morph) had its camera lowered twice, into the ground. Taken from the mod's field: the modern eye stays below the body's height.
+     */
+    private static float frameEye;
+
+    public static float frameEye() {
+        return frameEye;
+    }
+
+    /**
      * FML's RenderTickEvent.Phase.START: posted at {@code RenderFrameEvent.Pre}, before world &amp; camera rendering, so
      * mods that steer entities or update camera/render-view state here take effect in the same frame.
      */
     public static void renderTickStart(float partial) {
         frameShiftY = 0;
+        frameEye = 0;
         if (!wants(fml(), TickEvent.RenderTickEvent.class) || org.kylebeep.legacyconnector.core.client.LegacyRenderTicks.transitionFrame()) return; // not in a world change's frames (LegacyRenderTicks)
+        net.minecraft.world.entity.Entity local = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.localPlayer();
+        var own = local == null ? null : EntityBridge.wrap(local);
+        float eye = own instanceof EntityPlayer p ? EntityPlayer.mcc$get$eyeHeight(p) : 0;
         try {
             fml().post(new TickEvent.RenderTickEvent(TickEvent.Phase.START, partial));
+            if (own instanceof EntityPlayer p) frameEye = EntityPlayer.mcc$get$eyeHeight(p) - eye;
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Hud").warn("A render tick handler failed: {}", e.toString());
         }
@@ -1211,7 +1241,7 @@ public final class EventBridge1710 {
         double renderPosY = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY;
         double renderPosZ = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosZ;
         org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.renderPosition(
-                new net.minecraft.world.phys.Vec3(renderPosX + shift[0], renderPosY + shift[1] - viewerShiftY, renderPosZ + shift[2]));
+                new net.minecraft.world.phys.Vec3(renderPosX, renderPosY - viewerShiftY, renderPosZ)); // the origin already, as the pose
         if (frames != null) frames[0] = org.kylebeep.legacyconnector.core.client.CarriedPoses.Frame.of(pose);
         try {
             boolean canceled = forge().post(event);
@@ -1366,7 +1396,8 @@ public final class EventBridge1710 {
         if (!wantsPlayerSpecials()) return;
         if (!(EntityBridge.wrap(player) instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer legacy)) return;
         double[] at = legacyRenderPos(pose, player, partial);
-        double x = at[0], y = at[1], z = at[2];
+        double[] shift = originShift(at, partial); // the matrix stays the model's, the place is told from the origin
+        double x = at[0] - shift[0], y = at[1] - shift[1], z = at[2] - shift[2];
         viewerShiftY = player == net.minecraft.client.Minecraft.getInstance().player ? frameShiftY : 0;
         org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.beginWorld(pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         double renderPosY = legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderManager.renderPosY;

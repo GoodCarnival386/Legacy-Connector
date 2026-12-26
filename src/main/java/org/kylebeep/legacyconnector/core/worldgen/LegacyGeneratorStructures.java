@@ -51,7 +51,8 @@ import org.slf4j.LoggerFactory;
  * no structure generator; it is no longer recorded (logged once).
  *
  * <p>Limits: only structures in chunks that have generated are found (locate does not create them in new chunks, see
- * {@link LegacyGeneratorStructure#findGenerationPoint}); one structure per generator (a generator building several kinds is one id);
+ * {@link LegacyGeneratorStructure#findGenerationPoint}); one structure per run (of several kinds built in one run, the first names it);
+ * a mod's own dimension is observed building by building ({@link LegacyDimensionStructures});
  * a call undone by {@link InPlaceStructureGuard} is not recorded; writes a generator defers past its region are not part of the box.
  * Switch: {@code structures.locatable} (when false, the structures stay defined without biomes, so recorded starts still load).
  */
@@ -61,6 +62,8 @@ public final class LegacyGeneratorStructures {
     static final int MADE_MIN_DEFAULT = 8;
     /** Solid blocks one run puts in above which a rare build is a landmark whatever it is made of (a giant tree). */
     static final int LANDMARK_MIN = 1500;
+    /** Solid blocks a structure class puts in at once above which one block that is not natural makes the run a structure. */
+    static final int LISTED_MIN = 100;
     private static final int BUILD_MIN = Flags.LOCATABLE_BUILD_MIN.getInt(BUILD_MIN_DEFAULT);
     private static final int MADE_MIN = Flags.LOCATABLE_MADE_MIN.getInt(MADE_MIN_DEFAULT);
     /** Runs before a generator's build share is judged, and the share above which it is no structure generator. */
@@ -73,6 +76,7 @@ public final class LegacyGeneratorStructures {
     private static final List<Predicate<BlockState>> NATURAL = new CopyOnWriteArrayList<>();
     private static final Map<Block, Boolean> NATURAL_CACHE = new ConcurrentHashMap<>();
     private static final AtomicInteger MARKS = new AtomicInteger();
+    private static final Map<ResourceLocation, AtomicInteger> RECORDED = new ConcurrentHashMap<>();
     private static volatile boolean announced;
 
     private LegacyGeneratorStructures() {}
@@ -91,6 +95,7 @@ public final class LegacyGeneratorStructures {
     private static final class Stats {
         final AtomicInteger calls = new AtomicInteger();
         final AtomicInteger marks = new AtomicInteger();
+        final AtomicInteger few = new AtomicInteger();
         volatile boolean off;
     }
 
@@ -118,7 +123,7 @@ public final class LegacyGeneratorStructures {
         LegacyStructureClasses.contribute(LegacyGeneratorStructures::taken, all::put);
         Map<ResourceLocation, ResourceLocation> buildings = LegacyStructureNames.buildings(all.keySet(), LegacyGeneratorStructures::ofTheGamesOwn);
         all.forEach((id, generator) -> write(id, buildings.get(id), generator, on, out));
-        LegacyStructureNames.tags(buildings, out);
+        LegacyStructureNames.tags(buildings, LegacyGeneratorStructures::ofTheGamesOwn, out);
         if (on && !ids.isEmpty() && !announced) {
             announced = true;
             LOG.info("{} legacy world generator(s) are locatable structures (recorded where they build): {}", ids.size(), String.join(", ", ids));
@@ -166,7 +171,7 @@ public final class LegacyGeneratorStructures {
         structure.addProperty("terrain_adaptation", "none");
         put(out, "data/" + ns + "/worldgen/structure/" + path + ".json", structure);
 
-        // spacing 1: every chunk can hold a recorded start; the game itself starts none (findGenerationPoint is empty)
+        // every chunk can hold a recorded start; the game itself starts none
         JsonObject set = new JsonObject();
         JsonArray entries = new JsonArray();
         JsonObject entry = new JsonObject();
@@ -175,15 +180,8 @@ public final class LegacyGeneratorStructures {
         entries.add(entry);
         set.add("structures", entries);
         JsonObject placement = new JsonObject();
-        placement.addProperty("type", "minecraft:random_spread");
-        placement.addProperty("spacing", 1);
-        placement.addProperty("separation", 0);
+        placement.addProperty("type", "legacyconnector:recorded");
         placement.addProperty("salt", Math.floorMod(id.toString().hashCode(), Integer.MAX_VALUE));
-        JsonArray offset = new JsonArray();
-        offset.add(8);
-        offset.add(0);
-        offset.add(8);
-        placement.add("locate_offset", offset); // /locate names the middle of the start's chunk
         set.add("placement", placement);
         put(out, "data/" + ns + "/worldgen/structure_set/" + path + ".json", set);
 
@@ -228,6 +226,8 @@ public final class LegacyGeneratorStructures {
         boolean undone;
         /** What it sets, for the structure's file. */
         LegacyStructureFiles.Run file;
+        /** The middle of the whole structure when this is one chunk's part of it, else that of what was built. */
+        private int[] centre;
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
 
@@ -235,6 +235,18 @@ public final class LegacyGeneratorStructures {
             this.region = region;
             this.structure = structure;
             this.outer = outer;
+        }
+
+        void centre(int x, int z) {
+            centre = new int[] {x, z};
+        }
+
+        int middleX() {
+            return centre != null ? centre[0] : (minX + maxX) >> 1;
+        }
+
+        int middleZ() {
+            return centre != null ? centre[1] : (minZ + maxZ) >> 1;
         }
 
         void record(BlockPos p, BlockState prev, BlockState next) {
@@ -278,9 +290,13 @@ public final class LegacyGeneratorStructures {
         return o;
     }
 
-    /** A run built a structure: enough blocks that are not natural, or so many solid blocks at once that the thing is a landmark. */
-    static boolean isStructure(int builds, int made, int solid) {
-        return builds >= BUILD_MIN && made >= MADE_MIN || solid >= LANDMARK_MIN;
+    /**
+     * A run built a structure: enough blocks that are not natural, or so many solid blocks at once that the thing is a landmark.
+     * {@code listed}: a structure class of the mod built it, so in a large build one block that is not natural is enough (a lair of
+     * the mod's own ice with a few spawn blocks in it); a tree or boulder with an odd block is smaller.
+     */
+    static boolean isStructure(int builds, int made, int solid, boolean listed) {
+        return builds >= BUILD_MIN && (made >= MADE_MIN || listed && made >= 1 && solid >= LISTED_MIN) || solid >= LANDMARK_MIN;
     }
 
     /** Ends an observation: records a start where the run built a structure. Never throws. */
@@ -289,10 +305,25 @@ public final class LegacyGeneratorStructures {
         if (o.outer == null) OBSERVATION.remove();
         else OBSERVATION.set(o.outer);
         LegacyStructureFiles.end(o.file);
+        recordRun(o);
+    }
+
+    /** Records what a generator's run built, unless it builds too often to be a structure generator. Never throws. */
+    static void recordRun(Observation o) {
         try {
             Stats s = STATS.computeIfAbsent(o.structure, k -> new Stats());
             int calls = s.calls.incrementAndGet();
-            if (o.undone || !isStructure(o.builds, o.made, o.solid) || s.off) return;
+            if (o.undone || s.off) return;
+            boolean structure = isStructure(o.builds, o.made, o.solid, o.sub != null);
+            // what the rule for structure classes adds or turns down, so that a world's log says which classes it touches
+            if (o.sub != null && o.builds >= BUILD_MIN && o.made < MADE_MIN && o.solid < LANDMARK_MIN) {
+                int n = s.few.incrementAndGet();
+                if (Integer.bitCount(n) == 1) {
+                    LOG.info("Structure class {} built {} solid blocks, {} of them not natural: {} ({} such builds)", o.sub, o.solid, o.made,
+                            structure ? "recorded" : "not recorded", n);
+                }
+            }
+            if (!structure) return;
             int marks = s.marks.incrementAndGet();
             if (calls >= SHARE_MIN_CALLS && marks > calls * SHARE_MAX) {
                 s.off = true;
@@ -303,6 +334,33 @@ public final class LegacyGeneratorStructures {
         } catch (RuntimeException | LinkageError e) {
             FailureLog.failed(o.structure, e);
         }
+    }
+
+    /** Records a building of a mod dimension, whose class says what it is. Never throws. */
+    static void recordHere(Observation o) {
+        try {
+            if (!o.undone) mark(o);
+        } catch (RuntimeException | LinkageError e) {
+            FailureLog.failed(o.structure, e);
+        }
+    }
+
+    /** The structure a generator's own builds are recorded as, or null: it has none, or was judged no structure generator. */
+    static ResourceLocation recordedAs(ResourceLocation feature) {
+        ResourceLocation id = structureOf(feature);
+        Stats s = id == null ? null : STATS.get(id);
+        return s != null && s.off ? null : id;
+    }
+
+    /** What this thread's writes are counted for now, or null. */
+    static Observation observed() {
+        return OBSERVATION.get();
+    }
+
+    /** Counts this thread's writes for {@code o} from now on; null: for nothing. */
+    static void observe(Observation o) {
+        if (o == null) OBSERVATION.remove();
+        else OBSERVATION.set(o);
     }
 
     /** Pauses the thread's observation (a legacy structure piece placed from inside a generator run is not part of it). */
@@ -391,9 +449,15 @@ public final class LegacyGeneratorStructures {
         ServerLevel level = region.getLevel();
         // the structure class that built it, if it has an id, else the generator's own
         ResourceLocation id = o.sub != null ? o.sub : o.structure;
-        if (ofTheGamesOwn(id)) return; // the game keeps that start itself
-        LegacyStructureFiles.keep(o.file, id, null); // also where no start can be kept: a mod's own dimension has no structure sets
-        if (!LegacyStructureRegistry.generatesIn(level, id)) return; // no such set here (superflat, a mod dimension)
+        boolean here = LegacyStructureRegistry.generatesIn(level, id);
+        if (ofTheGamesOwn(id) && !LegacyStructureRegistry.runsOldGenerator(level)) return; // the game keeps that start itself
+        // the chunks of one legacy start are joined in one file
+        LegacyStructureFiles.keep(o.file, id, o.centre == null ? null : level.dimension().location() + " " + o.centre[0] + " " + o.centre[1]);
+        if (!here) { // no such set here (a mod dimension, superflat): the chunk keeps no start, the index alone answers /locate
+            LegacyStructureIndex.record(level, id, o.middleX(), o.middleZ());
+            log(id, o);
+            return;
+        }
         Structure structure = region.registryAccess().registry(Registries.STRUCTURE).map(r -> r.get(id)).orElse(null);
         if (structure == null) return;
         BoundingBox box = new BoundingBox(o.minX, o.minY, o.minZ, o.maxX, o.maxY, o.maxZ);
@@ -402,6 +466,10 @@ public final class LegacyGeneratorStructures {
         // within the region's writable area
         int cx = clamp(((o.minX + o.maxX) >> 1) >> 4, centre.x - 1, centre.x + 1);
         int cz = clamp(((o.minZ + o.maxZ) >> 1) >> 4, centre.z - 1, centre.z + 1);
+        if (!RegionChunks.writable(region, cx, cz)) { // towards the chunk whose step runs, which is beside the centre
+            cx = centre.x;
+            cz = centre.z;
+        }
         ChunkPos at = new ChunkPos(cx, cz);
         ChunkAccess chunk = region.getChunk(cx, cz);
         StructureStart existing = chunk.getStartForStructure(structure);
@@ -411,17 +479,22 @@ public final class LegacyGeneratorStructures {
         long packed = at.toLong();
         for (int x = centre.x - 1; x <= centre.x + 1; x++) {
             for (int z = centre.z - 1; z <= centre.z + 1; z++) {
-                if (!box.intersects(x << 4, z << 4, (x << 4) + 15, (z << 4) + 15) || !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(region, x, z)) continue;
+                if (!box.intersects(x << 4, z << 4, (x << 4) + 15, (z << 4) + 15) || !RegionChunks.writable(region, x, z) || !RegionChunks.readable(region, x, z)) continue;
                 region.getChunk(x, z).addReferenceForStructure(structure, packed);
             }
         }
         // StructureCheck (what /locate asks) keeps what it read of loaded chunks: refresh this one
         level.onStructureStartsAvailable(chunk);
         LegacyStructureIndex.record(level, id, (o.minX + o.maxX) >> 1, (o.minZ + o.maxZ) >> 1);
+        log(id, o);
+    }
+
+    private static void log(ResourceLocation id, Observation o) {
         int n = MARKS.incrementAndGet();
-        if (n <= 5 || n % 500 == 0) {
-            LOG.info("Legacy structure {} recorded at {} {} {} ({} blocks; {} recorded so far)", id, (o.minX + o.maxX) >> 1, o.minY,
-                    (o.minZ + o.maxZ) >> 1, o.builds, n);
+        int ofIt = RECORDED.computeIfAbsent(id, k -> new AtomicInteger()).incrementAndGet();
+        if (n <= 5 || n % 500 == 0 || Integer.bitCount(ofIt) == 1) {
+            LOG.info("Legacy structure {} recorded at {} {} {} ({} blocks; {} recorded so far, {} of this one)", id, (o.minX + o.maxX) >> 1, o.minY,
+                    (o.minZ + o.maxZ) >> 1, o.builds, n, ofIt);
         }
     }
 

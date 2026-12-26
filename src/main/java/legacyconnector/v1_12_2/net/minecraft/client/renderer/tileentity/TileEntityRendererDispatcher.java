@@ -29,8 +29,20 @@ public class TileEntityRendererDispatcher {
     public double entityZ;
 
     private TileEntityRendererDispatcher() {
-        // vanilla's own renderers of its tile entities, which mods' blocks also make
+        // the ones 1.12.2 made here, but for the moving piston's and the structure block's. The game draws its own tile entities and does not look here; a
+        // mod's block that makes one of these, or one that extends it, is drawn by it until the mod binds a renderer for it (getRenderer)
+        mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySign.class, new TileEntitySignRenderer());
         mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityMobSpawner.class, new TileEntityMobSpawnerRenderer());
+        mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityChest.class, new TileEntityChestRenderer());
+        mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityEnderChest.class, new TileEntityEnderChestRenderer());
+        mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityEnchantmentTable.class, new TileEntityEnchantmentTableRenderer());
+        mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityEndPortal.class, new TileEntityEndPortalRenderer());
+        mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityEndGateway.class, new TileEntityEndGatewayRenderer());
+        mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBeacon.class, new TileEntityBeaconRenderer());
+        mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntitySkull.class, new TileEntitySkullRenderer());
+        mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBanner.class, new TileEntityBannerRenderer());
+        mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityShulkerBox.class, new TileEntityShulkerBoxRenderer(new legacyconnector.v1_12_2.net.minecraft.client.model.ModelShulker()));
+        mcc$register(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBed.class, new TileEntityBedRenderer());
     }
 
     public synchronized void mcc$register(Class<? extends TileEntity> cls, TileEntitySpecialRenderer<? extends TileEntity> renderer) {

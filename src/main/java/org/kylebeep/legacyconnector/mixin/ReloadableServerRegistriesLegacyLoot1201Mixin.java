@@ -1,11 +1,15 @@
 package org.kylebeep.legacyconnector.mixin;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.WritableRegistry;
 import net.minecraft.server.RegistryLayer;
 import net.minecraft.server.ReloadableServerRegistries;
+import net.minecraft.server.packs.resources.ResourceManager;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyLootData;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.LootTableRegistries;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,9 +22,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(ReloadableServerRegistries.class)
 public abstract class ReloadableServerRegistriesLegacyLoot1201Mixin {
+    @Inject(method = "reload", at = @At("HEAD"), require = 0)
+    private static void legacyconnector$lootLoadBegins(LayeredRegistryAccess<RegistryLayer> access, ResourceManager resources, Executor executor,
+            CallbackInfoReturnable<CompletableFuture<LayeredRegistryAccess<RegistryLayer>>> cir) {
+        LootTableRegistries.loadBegins(access);
+    }
+
     @Inject(method = "apply", at = @At("HEAD"), require = 0)
     private static void legacyconnector$legacyLootHooks(LayeredRegistryAccess<RegistryLayer> access, List<WritableRegistry<?>> registries,
             CallbackInfoReturnable<LayeredRegistryAccess<RegistryLayer>> cir) {
+        LootTableRegistries.parsed();
         try {
             LegacyLootData.reloaded(registries);
         } catch (RuntimeException | LinkageError e) {

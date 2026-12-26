@@ -45,7 +45,7 @@ class EntityUpgradeTest {
         return new EntityUpgrade.Game(rest -> game(type, rest, from, 3955), one -> {
             if (one.getBoolean("boom")) throw new IllegalStateException("boom");
             return game(References.ENTITY, one, from, 3955);
-        }, one -> game(References.ITEM_STACK, one, from, 3955), id -> !id.startsWith("gone:"), id -> id.startsWith("some:"));
+        }, one -> game(References.ITEM_STACK, one, from, 3955), id -> !id.startsWith("gone:"));
     }
 
     private static CompoundTag entityFile(String entities, int from) {
@@ -102,11 +102,14 @@ class EntityUpgradeTest {
     }
 
     @Test
-    void stacksInAModsOwnFieldsAreUpgradedUnlessItsModReadsTheOldForm() {
+    void stacksInAModsOwnFieldsKeepBothForms() {
         String fields = ",Backpack:{slots:[{id:\"minecraft:diamond\",Count:3b,tag:{mark:4}}]}}";
-        CompoundTag out = entityFile("{id:\"native:golem\"" + fields + ",{id:\"some:golem\"" + fields, 3465);
-        assertEquals(4, mark(out.getList("Entities", 10).getCompound(0).getCompound("Backpack").getList("slots", 10).getCompound(0)));
-        assertEquals(3, out.getList("Entities", 10).getCompound(1).getCompound("Backpack").getList("slots", 10).getCompound(0).getByte("Count"));
+        CompoundTag out = entityFile("{id:\"some:golem\"" + fields, 3465);
+        CompoundTag stack = out.getList("Entities", 10).getCompound(0).getCompound("Backpack").getList("slots", 10).getCompound(0);
+        assertEquals(4, mark(stack));
+        assertEquals(3, stack.getInt("count"));
+        assertEquals(3, stack.getByte("Count"));
+        assertEquals(4, stack.getCompound("tag").getInt("mark"));
     }
 
     @Test
@@ -176,6 +179,43 @@ class EntityUpgradeTest {
         CompoundTag out = apart(EntityUpgrade.Kind.PLAYER, References.PLAYER,
                 tag("{DataVersion:3465,Inventory:[],RootVehicle:{Attach:[I;1,2,3,4],Entity:" + CART + "}}"), 3465);
         assertEquals(6, mark(out.getCompound("RootVehicle").getCompound("Entity").getList("Items", 10).getCompound(0)));
+    }
+
+    @Test
+    void aHiveItemKeepsAModsBee() {
+        String hive = "{id:\"minecraft:beehive\",Count:1b,tag:{BlockEntityTag:{Bees:[{EntityData:{id:\"some:bee\"},TicksInHive:1,MinOccupationTicks:1}]}}}";
+        CompoundTag out = apart(EntityUpgrade.Kind.CHUNK, References.CHUNK, tag("{DataVersion:3465,xPos:0,zPos:0,Status:\"minecraft:full\",sections:[],"
+                + "block_entities:[{id:\"minecraft:chest\",x:1,y:2,z:3,Items:[" + hive + "]}]}"), 3465);
+        CompoundTag item = out.getList("block_entities", 10).getCompound(0).getList("Items", 10).getCompound(0);
+        assertEquals("some:bee", item.getCompound("components").getList("minecraft:bees", 10).getCompound(0).getCompound("entity_data").getString("id"),
+                out.toString());
+    }
+
+    @Test
+    void stacksInAModsBlockEntityKeepBothForms() {
+        String stack = "Items:[{Slot:4b,id:\"minecraft:diamond\",Count:3b,tag:{mark:8}}]";
+        CompoundTag out = apart(EntityUpgrade.Kind.CHUNK, References.CHUNK, tag("{DataVersion:3465,xPos:0,zPos:0,Status:\"minecraft:full\",sections:[],"
+                + "block_entities:[{id:\"native:chest\",x:1,y:2,z:3," + stack + "},{id:\"some:chest\",x:2,y:2,z:3," + stack + "}]}"), 3465);
+        CompoundTag modern = out.getList("block_entities", 10).getCompound(0).getList("Items", 10).getCompound(0);
+        assertEquals(8, mark(modern));
+        assertEquals(3, modern.getInt("count"));
+        assertEquals(4, modern.getByte("Slot"));
+        assertEquals(3, modern.getByte("Count"));
+        assertEquals(8, mark(out.getList("block_entities", 10).getCompound(1).getList("Items", 10).getCompound(0)));
+    }
+
+    /** The game's upgrade of the chunk is hooked and comes back into apart: it must not go round. */
+    @Test
+    void theUpgradeAroundTheEntitiesDoesNotComeBack() {
+        EntityUpgrade.Game[] game = new EntityUpgrade.Game[1];
+        EntityUpgrade.Game plain = upgrades(References.CHUNK, 3465);
+        game[0] = new EntityUpgrade.Game(rest -> {
+            assertNull(EntityUpgrade.apart(EntityUpgrade.Kind.CHUNK, rest, game[0]));
+            return plain.whole().apply(rest);
+        }, plain.entity(), plain.stack(), plain.present());
+        CompoundTag root = tag("{DataVersion:3465,xPos:0,zPos:0,Status:\"minecraft:full\",sections:[],block_entities:[{id:\"some:chest\",x:1,y:2,z:3,"
+                + "Items:[{id:\"minecraft:diamond\",Count:1b}]}]}");
+        assertEquals(1, EntityUpgrade.apart(EntityUpgrade.Kind.CHUNK, root, game[0]).getList("block_entities", 10).size());
     }
 
     private static int mark(CompoundTag stack) {

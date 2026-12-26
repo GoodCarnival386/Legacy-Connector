@@ -49,6 +49,7 @@ public final class LegacyBiomeClimate1122 {
         List<String> unplaced = new ArrayList<>();
         Set<String> added = new HashSet<>();
         for (Biome b : LegacyBiomes1122.modBiomes()) {
+            if (org.kylebeep.legacyconnector.core.worldgen.LateBiomes.isLate(BiomeBridge1122.modernId(b))) continue; // in its own world only
             try {
                 Set<BiomeManager.BiomeType> lists = EnumSet.noneOf(BiomeManager.BiomeType.class);
                 int weight = 0;

@@ -278,4 +278,26 @@ public class BlockLiquid extends legacyconnector.v1_7_10.net.minecraft.block.Blo
             world.spawnParticle(water ? "dripWater" : "dripLava", x + random.nextFloat(), y - 1.05D, z + random.nextFloat(), 0.0D, 0.0D, 0.0D);
         }
     }
+
+    // ------------------------------------------------------------------ the rest a mod's liquid inherits
+
+    /** Whether paths may lead through it: not through lava. */
+    @Override
+    public boolean getBlocksMovement(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        return mcc$vanilla != null ? super.getBlocksMovement(world, x, y, z) : blockMaterial != legacyconnector.v1_7_10.net.minecraft.block.material.Material.lava;
+    }
+
+    /** As light as the lighter of itself and the block above. */
+    @Override
+    public int getMixedBrightnessForBlock(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        if (mcc$vanilla != null) return super.getMixedBrightnessForBlock(world, x, y, z);
+        int here = world.getLightBrightnessForSkyBlocks(x, y, z, 0);
+        int above = world.getLightBrightnessForSkyBlocks(x, y + 1, z, 0);
+        return Math.max(here & 255, above & 255) | Math.max(here >> 16 & 255, above >> 16 & 255) << 16;
+    }
+
+    @Override
+    public int getRenderBlockPass() {
+        return mcc$vanilla != null ? super.getRenderBlockPass() : blockMaterial == legacyconnector.v1_7_10.net.minecraft.block.material.Material.water ? 1 : 0;
+    }
 }

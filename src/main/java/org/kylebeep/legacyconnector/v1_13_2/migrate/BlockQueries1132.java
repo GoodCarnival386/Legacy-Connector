@@ -36,7 +36,7 @@ public final class BlockQueries1132 {
     }
 
     public static boolean plainNormalCube(Object block, BlockState state) {
-        return state.isRedstoneConductor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        return Blocks1132.superNormalCube(block, state); // a block that gives redstone power itself is none
     }
 
     public static boolean isTopSolid(Object block, BlockState state) {

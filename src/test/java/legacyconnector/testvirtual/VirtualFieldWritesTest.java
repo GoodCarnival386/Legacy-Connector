@@ -69,4 +69,43 @@ class VirtualFieldWritesTest {
         assertEquals(12, m.storedCount);
         assertEquals(12, (int) legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.ReflectionHelper.getPrivateValue(Mimic.class, m, "count"));
     }
+
+    /** What a mod reads every tick: an instance and a static mimic, and a plain field, whose instance getter of the same name must not be taken. */
+    public static final class Watched {
+        @Deprecated
+        public int seen;
+        @Deprecated
+        public static int total;
+        public int plain = 3;
+        int storedSeen;
+        static int storedTotal;
+
+        public static int mcc$get$seen(Watched w) { return w.storedSeen; }
+        public static int mcc$get$total() { return storedTotal; }
+        public int mcc$get$plain() { return -1; }
+    }
+
+    @Test
+    void repeatedReadsStayLive1710() {
+        Watched w = new Watched();
+        for (int i = 1; i <= 3; i++) {
+            w.storedSeen = i;
+            Watched.storedTotal = 10 * i;
+            w.plain = 100 * i;
+            assertEquals(i, (int) legacyconnector.v1_7_10.cpw.mods.fml.relauncher.ReflectionHelper.getPrivateValue(Watched.class, w, "seen"));
+            assertEquals(10 * i, (int) legacyconnector.v1_7_10.cpw.mods.fml.relauncher.ReflectionHelper.getPrivateValue(Watched.class, null, "total"));
+            assertEquals(100 * i, (int) legacyconnector.v1_7_10.cpw.mods.fml.relauncher.ReflectionHelper.getPrivateValue(Watched.class, w, "plain"));
+        }
+    }
+
+    @Test
+    void repeatedReadsStayLive1122() {
+        Watched w = new Watched();
+        for (int i = 1; i <= 3; i++) {
+            w.storedSeen = i;
+            w.plain = 100 * i;
+            assertEquals(i, (int) legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.ReflectionHelper.getPrivateValue(Watched.class, w, "seen"));
+            assertEquals(100 * i, (int) legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.ReflectionHelper.getPrivateValue(Watched.class, w, "plain"));
+        }
+    }
 }

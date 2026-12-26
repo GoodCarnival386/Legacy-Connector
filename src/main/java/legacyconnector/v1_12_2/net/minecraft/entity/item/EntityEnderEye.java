@@ -6,7 +6,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 public class EntityEnderEye extends legacyconnector.v1_12_2.net.minecraft.entity.Entity {
     public EntityEnderEye(World world) {
         super(world);
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
     }
 
     public EntityEnderEye(World world, double x, double y, double z) {

@@ -53,6 +53,11 @@ public final class LegacyLifecycle {
         return real;
     }
 
+    /** How many mods are in {@link #FAILED}; a mod never leaves it in a running game. */
+    static int failedCount() {
+        return FAILED.size();
+    }
+
     /** True when the mod failed in a loading phase: it is disabled, so the server lifecycle must not dispatch to it either. */
     public static boolean hasFailed(LegacyModRecord mod) {
         return FAILED.containsKey(mod);

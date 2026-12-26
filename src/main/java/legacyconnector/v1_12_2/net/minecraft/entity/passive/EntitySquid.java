@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntitySquid extends EntityWaterMob {
     public EntitySquid(World world) {
         super(world);
-        setSize(0.8F, 0.8F);
+        mcc$kindSize(0.8F, 0.8F);
         rand.setSeed(1 + getEntityId());
         mcc$local_rotationVelocity = 1.0F / (rand.nextFloat() + 1.0F) * 0.2F;
     }

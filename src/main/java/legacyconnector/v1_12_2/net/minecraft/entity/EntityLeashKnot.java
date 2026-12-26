@@ -12,7 +12,7 @@ public class EntityLeashKnot extends EntityHanging {
     public EntityLeashKnot(World world, BlockPos pos) {
         super(world, pos);
         setPosition(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
-        setSize(0.375F, 0.5F);
+        mcc$kindSize(0.375F, 0.5F);
     }
 
     protected EntityLeashKnot(net.minecraft.world.entity.Entity modern) {

@@ -439,7 +439,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
      */
     @Override
     public void kill() {
-        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "onKillCommand")) {
+        if (legacy != null && Hosts1122.answers(legacy.getClass(), "onKillCommand")) {
             legacy.onKillCommand();
             return;
         }
@@ -518,7 +518,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
         EntityLivingBase l = living();
-        if (l != null && Hosts1122.answers(legacy.getClass(), "attackEntityAsMob", Entity.class)) {
+        if (l != null && (!(l instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityMob) || Hosts1122.answers(legacy.getClass(), "attackEntityAsMob", Entity.class))) {
             Entity t = EntityBridge1122.wrap(target);
             return t != null && l.attackEntityAsMob(t);
         }
@@ -681,6 +681,54 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     }
 
     @Override
+    public void mcc$superTickEffects() {
+        super.tickEffects();
+    }
+
+    @Override
+    public void mcc$superEffectsDirty() {
+        super.updateEffectVisibility();
+    }
+
+    @Override
+    public void mcc$superEffectMetadata() {
+        super.updateInvisibilityStatus();
+    }
+
+    @Override
+    public void mcc$superRemoveBubbles() {
+        super.removeEffectParticles();
+    }
+
+    /** 1.12's {@code updatePotionEffects}, {@code markPotionsDirty} is the modern flag's. */
+    @Override
+    protected void tickEffects() {
+        EntityLivingBase l = living();
+        if (l != null && Hosts1122.overrides(legacy.getClass(), "updatePotionEffects")) l.mcc$updatePotionEffects();
+        else super.tickEffects();
+    }
+
+    /** 1.12's {@code updatePotionMetadata} (an armour stand stays as visible as it was made). */
+    @Override
+    protected void updateInvisibilityStatus() {
+        EntityLivingBase l = living();
+        if (l != null && Hosts1122.answers(legacy.getClass(), "updatePotionMetadata")) l.mcc$updatePotionMetadata();
+        else super.updateInvisibilityStatus();
+    }
+
+    @Override
+    public void onEnterCombat() {
+        super.onEnterCombat();
+        if (living() != null) living().sendEnterCombat();
+    }
+
+    @Override
+    public void onLeaveCombat() {
+        super.onLeaveCombat();
+        if (living() != null) living().sendEndCombat();
+    }
+
+    @Override
     public void performRangedAttack(LivingEntity target, float power) {
         if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.IRangedAttackMob r
                 && EntityBridge1122.wrap(target) instanceof EntityLivingBase t) {
@@ -819,6 +867,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
 
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction callback) {
+        if (org.kylebeep.legacyconnector.core.host.PartRiding.place(this, passenger)) return;
         // always by the old rule: three quarters up the mount, where the modern seat is on its top
         if (living() != null) legacy.updatePassenger(EntityBridge1122.wrap(passenger));
         else super.positionRider(passenger, callback);
@@ -1229,11 +1278,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         else super.playAmbientSound();
     }
 
-    /** 1.12 turned the body in {@code updateDistance}, which mods override (a turret that keeps facing one way). */
+    /** 1.12 turned the body in {@code updateDistance}, which mods override (a turret that keeps facing one way), as they do the helper it asks. */
     @Override
     protected float tickHeadTurn(float yaw, float movement) {
         EntityLivingBase l = living();
-        if (l != null && Hosts1122.overrides(l.getClass(), "updateDistance", float.class, float.class)) return l.mcc$turnBody(yaw, movement);
+        if (l != null && (Hosts1122.overrides(l.getClass(), "updateDistance", float.class, float.class) || Hosts1122.overrides(l.getClass(), "createBodyHelper")
+                || l.mcc$answers("createBodyHelper")))
+            return l.mcc$turnBody(yaw, movement);
         return super.tickHeadTurn(yaw, movement);
     }
 
@@ -1505,6 +1556,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public boolean isPickable() {
         return legacy == null ? super.isPickable() : legacy.canBeCollidedWith();
+    }
+
+    /** A mob is solid to others when its class gives a box for that ({@code getCollisionBoundingBox}: a shulker, a mod's living platform). */
+    @Override
+    public boolean canBeCollidedWith() {
+        if (legacy == null || !Hosts1122.answers(legacy.getClass(), "getCollisionBoundingBox")) return super.canBeCollidedWith();
+        return legacy.getCollisionBoundingBox() != null;
     }
 
     @Override
