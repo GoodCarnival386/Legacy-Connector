@@ -1827,6 +1827,10 @@ public class Block {
     }
 
     public int getExpDrop(IBlockAccess world, int metadata, int fortune) {
+        // a block of the game or of a modern mod that 1.7.10 had no class for (its old ores and the spawner answer in theirs); no position is given
+        if (world != null && mcc$plainVanilla() && mcc$vanilla.modern() instanceof net.minecraft.world.level.block.Block newer) {
+            return org.kylebeep.legacyconnector.core.NewerExp.of(newer, null, world.mcc$blockGetter(), net.minecraft.core.BlockPos.ZERO);
+        }
         return 0;
     }
 
