@@ -8,6 +8,7 @@ cmd /gamerule doDaylightCycle false
 cmd /gamerule doMobSpawning false
 cmd /time set 18000
 cmd /weather clear
+cmd /difficulty normal
 cmd /fill -3 148 3 3 156 9 minecraft:glass
 cmd /fill -2 149 4 2 156 8 minecraft:water
 cmd /tp @s 0.5 157 -2.5 0 15
