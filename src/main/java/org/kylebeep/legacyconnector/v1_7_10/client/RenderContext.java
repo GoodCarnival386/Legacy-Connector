@@ -648,11 +648,22 @@ public final class RenderContext {
         st().defaultSheet = sheet;
     }
 
-    /** An atlas icon's UVs were read (TextureAtlasSprite): the next vertices (one quad) carry atlas UVs. */
+    /** Whether an atlas icon was read outside a capture while a sheet's positions were expected (a 1.4.7 mod's renderer drawing with {@code /terrain.png} bound). */
+    private static volatile boolean directAtlasUvs;
+
+    /**
+     * An atlas icon's UVs were read (TextureAtlasSprite): the next vertices (one quad) carry atlas UVs. Outside a capture this matters while quads are
+     * mapped from a sheet's positions: a block no old sheet has a tile for (a modern one an entity holds) is drawn with its own sprite then.
+     */
     public static void noteAtlasUv() {
-        if (!defaultSheets) return;
+        if (!defaultSheets && !has147Mods()) return;
         State s = st();
-        if (s.capture != null) s.atlasUvLeft = 4;
+        if (s.capture != null) {
+            if (defaultSheets) s.atlasUvLeft = 4;
+        } else if (s.sheet != null && sheetMapped()) {
+            directAtlasUvs = true;
+            s.atlasUvLeft = 4;
+        }
     }
 
     /**
@@ -661,7 +672,7 @@ public final class RenderContext {
      * kept their texture on the bottom face only, the other faces' atlas UVs were taken as positions in the block's sheet).
      */
     static boolean takeAtlasUv() {
-        if (!defaultSheets) return false;
+        if (!defaultSheets && !directAtlasUvs) return false;
         State s = st();
         if (s.atlasUvLeft <= 0) return false;
         s.atlasUvLeft--;
@@ -2326,7 +2337,8 @@ public final class RenderContext {
             capture.normals[q * 3 + 2] = tmp.z;
             return;
         }
-        if (s.sheet != null && net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS.equals(s.texture) && has147Mods()) {
+        if (s.sheet != null && net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS.equals(s.texture) && has147Mods()
+                && !(directAtlasUvs && (atlasUv(v0) || atlasUv(v1) || atlasUv(v2) || atlasUv(v3)))) {
             // 1.4.7 index sheet bound as the block atlas (a renderer that draws part of its model from /terrain.png: RedPower's gates in a slot): the
             // UVs are positions in the 256x256 sheet, which the atlas does not have; they go to the tile the pack cut from it, as IsbrhQuads does for chunks
             double[][] mapped = mapSheetUv(s.sheet, v0, v1, v2, v3);
@@ -2363,8 +2375,9 @@ public final class RenderContext {
     private static boolean has147Mods() {
         Boolean known = any147;
         if (known == null) {
-            known = org.kylebeep.legacyconnector.core.LegacyMods.ordered().stream().anyMatch(m -> "1.4.7".equals(m.version));
-            any147 = known;
+            var mods = org.kylebeep.legacyconnector.core.LegacyMods.ordered();
+            known = mods.stream().anyMatch(m -> "1.4.7".equals(m.version));
+            if (!mods.isEmpty()) any147 = known; // asked before the mods are found: ask again
         }
         return known;
     }
