@@ -810,6 +810,7 @@ public final class Platform1122 implements LegacyPlatform {
     @Override
     public void afterPostInit() {
         Loader.mcc$distributeState(LoaderState.AVAILABLE);
+        org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.refreshChanged(); // blocks set up after they were registered
         legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.mcc$registerNumbered(); // 1.8 biomes, registered by number only
         legacyconnector.v1_12_2.net.minecraft.stats.StatList.mcc$fillArrays(org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems());
         org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.completeSubtypes(); // mods' own registries are filled by now

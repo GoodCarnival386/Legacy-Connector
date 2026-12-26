@@ -156,6 +156,7 @@ public final class Legacy1122BlockCore {
     private final boolean turnsState;
     private final boolean mirrorsState;
     private int failures;
+    private Read read;
     /** Set while legacy code computes a shape or breaking speed: the shim's defaults ask the modern block again, which must not recurse. */
     private static final ThreadLocal<boolean[]> IN_LEGACY_SHAPE = ThreadLocal.withInitial(() -> new boolean[1]);
     private static final ThreadLocal<boolean[]> IN_LEGACY_HARDNESS = ThreadLocal.withInitial(() -> new boolean[1]);
@@ -255,6 +256,11 @@ public final class Legacy1122BlockCore {
         this.entityDestroy = overrides(legacy, "canEntityDestroy", S, A, P, E);
         this.pathNode = overrides(legacy, "getAiPathNodeType", S, A, P) || overrides(legacy, "getAiPathNodeType", S, A, P, legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.class)
                 || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockDoor || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFenceGate;
+        try {
+            this.read = readNow();
+        } catch (RuntimeException | LinkageError e) {
+            // a getter that cannot answer yet: the block keeps what registration gave it
+        }
         if (!initial) return;
         host.mcc$registerDefaultState(host.mcc$synced(block.getStateDefinition().any().setValue(META, 0)));
         synchronized (BY_LEGACY) {
@@ -310,6 +316,40 @@ public final class Legacy1122BlockCore {
         }
     }
 
+    /** What {@code BlockBridge1122.register} read of the legacy block's settable fields. */
+    private record Read(Object sound, float hardness, float resistance, float slipperiness, int light) {
+    }
+
+    private Read readNow() {
+        return new Read(legacy.getSoundType(), legacy.mcc$hardness(), legacy.mcc$resistance(), legacy.slipperiness, legacy.mcc$light());
+    }
+
+    /**
+     * After the mods' postInit: a mod may register its block and set its hardness, resistance, sound, light or slipperiness afterwards (1.12 read
+     * them on use). Only blocks whose values changed since registration are written, so nothing else adjusted on a modern block is undone.
+     */
+    public static void refreshChanged() {
+        boolean cachesBuilt = ((net.minecraft.core.MappedRegistry<?>) net.minecraft.core.registries.BuiltInRegistries.BLOCK).frozen;
+        java.util.List<Legacy1122Block> all;
+        synchronized (BY_LEGACY) {
+            all = BY_LEGACY.values().stream().flatMap(java.util.List::stream).toList();
+        }
+        int changed = 0;
+        for (Legacy1122Block host : all) {
+            Legacy1122BlockCore core = host.mcc$core();
+            try {
+                if (core.read == null || core.read.equals(core.readNow())) continue;
+                core.refreshProperties();
+                if (cachesBuilt) org.kylebeep.legacyconnector.util.StateCaches.rebuild(core.block);
+                changed++;
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Blocks").warn("The properties set after registration of {} could not be read",
+                        core.legacy.getClass().getName(), e);
+            }
+        }
+        if (changed > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Blocks").info("Legacy blocks with properties set after registration: {} updated", changed);
+    }
+
     /** The properties the registration read from the legacy block (BlockBridge1122.register), read again from the one now behind the host. */
     private void refreshProperties() {
         var properties = block.properties();
@@ -334,6 +374,7 @@ public final class Legacy1122BlockCore {
             state.destroySpeed = destroy;
             state.lightEmission = light;
         }
+        read = readNow();
     }
 
     /**

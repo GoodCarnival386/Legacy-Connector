@@ -24,6 +24,8 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122;
  * A bed where players sleep but do not respawn also leaves the spawn point alone.
  */
 public final class DimensionBeds1122 {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Beds");
+
     enum Act { VANILLA, NOTHING, SLEEP, EXPLODE }
 
     static Act act(WorldSleepResult answer, boolean bedWorks) {
@@ -64,6 +66,7 @@ public final class DimensionBeds1122 {
             org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 WorldProvider.canSleepAt", null, failed);
             return;
         }
+        LOG.debug("Bed used at {}: the provider's answer is carried out as {}", head, act);
         if (act == Act.VANILLA) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);
@@ -73,6 +76,7 @@ public final class DimensionBeds1122 {
                 return;
             }
             player.startSleepInBed(head).ifLeft(problem -> {
+                LOG.info("Cannot sleep in the bed at {}: {}", head, problem);
                 if (problem.getMessage() != null) player.displayClientMessage(problem.getMessage(), true);
             });
         } else if (act == Act.EXPLODE) {

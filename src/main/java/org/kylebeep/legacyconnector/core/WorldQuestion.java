@@ -60,6 +60,8 @@ public final class WorldQuestion {
     private static WorldQuestion pending = new WorldQuestion();
 
     private final Set<Gone> gone = new LinkedHashSet<>(), refused = new LinkedHashSet<>(), registries = new LinkedHashSet<>();
+    /** Namespaces of installed mods of this world's question that did not load, where the mod lists cannot tell ({@code MissingMappings1201}). */
+    private final Set<String> didNotLoad = new java.util.HashSet<>();
     /** What is asked after a yes to this one, or null. */
     private WorldQuestion next;
 
@@ -83,6 +85,11 @@ public final class WorldQuestion {
         pending.refused.add(new Gone(kind, name));
     }
 
+    /** The namespace's mod is installed and did not load: its names are told under that heading. */
+    public static synchronized void didNotLoad(String namespace) {
+        pending.didNotLoad.add(namespace);
+    }
+
     /** For the in-place versions, whose registries are named. */
     public static void add(String kind, String name) {
         gone(kind, name);
@@ -96,6 +103,7 @@ public final class WorldQuestion {
         if (q.registries.isEmpty() || q.isRefusal()) return entries ? q : null; // a refused world stays closed whatever the answer to another question
         WorldQuestion first = new WorldQuestion();
         first.registries.addAll(q.registries);
+        first.didNotLoad.addAll(q.didNotLoad);
         q.registries.clear();
         first.next = entries ? q : null;
         return first;
@@ -141,12 +149,12 @@ public final class WorldQuestion {
         return list(out.append("\n"), registries.isEmpty() ? gone : registries);
     }
 
-    private static Component list(net.minecraft.network.chat.MutableComponent out, Set<Gone> names) {
+    private Component list(net.minecraft.network.chat.MutableComponent out, Set<Gone> names) {
         Map<Why, Map<String, List<String>>> groups = new java.util.EnumMap<>(Why.class);
         for (Gone g : names) {
             String mod = g.name.substring(0, Math.max(0, g.name.indexOf(':')));
             String line = g.kind.indexOf(':') < 0 ? mod : mod + " (" + (g.kind.startsWith("minecraft:") ? g.kind.substring("minecraft:".length()) : g.kind) + ")";
-            groups.computeIfAbsent(why(mod), k -> new LinkedHashMap<>()).computeIfAbsent(line, k -> new ArrayList<>()).add(g.name.substring(g.name.indexOf(':') + 1));
+            groups.computeIfAbsent(didNotLoad.contains(mod) ? Why.FAILED : why(mod), k -> new LinkedHashMap<>()).computeIfAbsent(line, k -> new ArrayList<>()).add(g.name.substring(g.name.indexOf(':') + 1));
         }
         groups.forEach((why, mods) -> {
             out.append("\n").append(text(why.key, why.text));

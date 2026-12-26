@@ -1194,7 +1194,39 @@ public final class ItemBridge {
         synchronized (ItemBridge.class) {
             items = new ArrayList<>(MOD_ITEMS);
         }
-        for (Item item : items) followDurability(item);
+        for (Item item : items) {
+            followDurability(item);
+            followAttributes(item);
+        }
+    }
+
+    /**
+     * Attack damage, attack speed, armour points and the item's own attribute modifiers of a mod item's modern items as the finished item answers them.
+     * {@link #properties} read them at registration, which a mod may do from a constructor before it sets the fields they come from (a damage value
+     * assigned after {@code registerItem}, or read from a config in init); 1.7.10 asked {@code getAttributeModifiers} on use. Every legacy lifecycle
+     * phase has run by now. Not for the setters' call: the getters of a half built item are not to be asked.
+     */
+    private static void followAttributes(Item item) {
+        if (item.mcc$vanilla != null || item.mcc$variants.isEmpty()) return;
+        var own = ownComponents(item);
+        if (own == null) return;
+        var now = own.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+        for (var modern : new java.util.LinkedHashSet<>(item.mcc$variants.values())) {
+            if (!(modern instanceof LegacyItemAdapter a && a.legacyItem() == item || modern instanceof LegacyBlockItemAdapter b && b.legacyItem() == item)) continue;
+            var followed = withAttributes(modern.components(), now);
+            if (followed == null) continue;
+            modern.components = followed;
+            lateSwaps = true; // a stack made before keeps the old map: it reads the item's current one
+        }
+    }
+
+    /** {@code have} with the attribute modifiers given, or null when it holds them already. */
+    static net.minecraft.core.component.DataComponentMap withAttributes(net.minecraft.core.component.DataComponentMap have,
+            net.minecraft.world.item.component.ItemAttributeModifiers modifiers) {
+        if (modifiers.equals(have.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY))) return null;
+        var b = net.minecraft.core.component.DataComponentMap.builder().addAll(have);
+        b.set(DataComponents.ATTRIBUTE_MODIFIERS, modifiers);
+        return net.minecraft.world.item.Item.Properties.validateComponents(b.build());
     }
 
     /**
@@ -2267,7 +2299,7 @@ public final class ItemBridge {
         try {
             return properties(replacement).buildAndValidateComponents();
         } catch (RuntimeException | LinkageError e) {
-            LOG.warn("Registry swap: the default components of {} could not be read: {}", replacement.getClass().getName(), e.toString());
+            LOG.warn("The default components of {} could not be read: {}", replacement.getClass().getName(), e.toString());
             return null;
         }
     }

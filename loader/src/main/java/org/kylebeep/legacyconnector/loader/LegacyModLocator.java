@@ -1025,15 +1025,18 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             if (!forge1201Services.isEmpty()) LOG.info("Legacy Connector: legacy ModLauncher service(s) run before the game starts: {}", forge1201Services);
             Quarantine.writeLoaded(gameDir, loading, loaderBuildId());
             for (String line : org.kylebeep.legacyconnector.loader.transform.SourceCoremodNotes.apply(loading)) LOG.warn("Legacy Connector: {}", line);
+            List<String> leftOutIds = new ArrayList<>(); // installed and broken: the run time asks before a world loses their content
             for (LegacyJar jar : legacy) {
                 Quarantine.Entry q = Quarantine.matching(QUARANTINED, jar, currentSide);
                 if (q == null) continue;
+                if (!q.reason().startsWith(Quarantine.CLIENT_ONLY)) for (LegacyModDecl mod : jar.mods) leftOutIds.add(mod.inPlaceId());
                 String text = q.reason().startsWith(Quarantine.CLIENT_ONLY)
                         ? "{0} was left out: it is a client-only mod (" + q.reason().substring(Quarantine.CLIENT_ONLY.length()) + ")."
                         : "{0} was left out because " + Quarantine.leftOutText(q) + ".";
                 LOG.warn("Legacy Connector: {}", text.replace("{0}", jar.fileName()));
                 if ("CLIENT".equals(side())) pipeline.addIssue(ModLoadingIssue.warning(text, jar.fileName()));
             }
+            LoaderFlags.FORGE1201_LEFT_OUT.set(leftOutIds.stream().filter(id -> id != null && !id.isBlank()).collect(java.util.stream.Collectors.joining(",")));
             if (!nestedForge1201Mods.isEmpty()) {
                 LOG.info("Legacy Connector: Forge 1.20.1 facade event routing includes nested mod IDs: {}", nestedForge1201Mods);
             }
