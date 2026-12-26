@@ -93,15 +93,18 @@ class NeighbourVersionChoiceTest {
                 // thirteen references of another line: a hint, no proof
                 LegacyJar slight = inspect(dir.resolve(line).resolve("slight-" + letters + ".zip"), Map.of("mod_Plain", mod("mod_Plain", supportedReferences(letters, line).subList(0, 13))));
                 assertEquals(line, slight.version.id(), letters + " letters: " + slight.versionEvidence);
+                assertEquals(List.of(), slight.notes);
                 // forty of them, all the jar has: it lies in the wrong folder
                 LegacyJar other = inspect(dir.resolve(line).resolve("other-" + letters + ".zip"), Map.of("mod_Plain", mod("mod_Plain", supportedReferences(letters, line))));
                 assertEquals(letters, other.version.id(), "in mods/" + line + ": " + other.versionEvidence);
+                assertEquals(List.of("It lies in mods/" + line + "/, but it is a Minecraft " + letters + " mod and is read as one: it belongs in mods/" + letters + "/"), other.notes);
             }
         }
         assumeTrue(NeighbourNames.available("1.5.1"));
         LegacyJar jar = inspect(dir.resolve("1.5.2/1.5.1 Mod v3.0.zip"), Map.of("mod_Plain", mod("mod_Plain", referencesOf("1.5.1", "1.5.2"))));
         assertEquals(LegacyVersion.V1_5_2, jar.version, jar.versionEvidence);
         assertEquals("1.5.1", jar.neighbour, jar.versionEvidence);
+        assertEquals(List.of(), jar.notes, "1.5.1 is of the folder's line");
     }
 
     /** Forty void methods of a supported release that {@code without} does not have. */

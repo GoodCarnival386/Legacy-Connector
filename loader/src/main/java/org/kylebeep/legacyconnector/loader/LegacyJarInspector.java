@@ -138,6 +138,33 @@ public final class LegacyJarInspector {
     }
 
     public static LegacyJar inspect(Path path) throws IOException {
+        LegacyJar jar = inspectContent(path);
+        String overruled = jar == null ? null : overruledFolder(path, jar);
+        if (overruled != null) jar.notes.add(overruled);
+        return jar;
+    }
+
+    /**
+     * The report's line for a jar that is read as another line's than its version folder says: the folder decides the line and the letters the release within it, but a jar that is plainly
+     * something else goes by what it is. Null when the folder agrees or is no version folder.
+     */
+    static String overruledFolder(Path path, LegacyJar jar) {
+        String folder = path.getParent() == null || path.getParent().getFileName() == null ? null : path.getParent().getFileName().toString();
+        if (folder == null || jar.version == null || !LegacyModLocator.VERSION_FOLDERS.contains(folder)) return null;
+        String release = jar.neighbour != null ? jar.neighbour : jar.sourceVersion != null ? jar.sourceVersion.id() : jar.version.id();
+        if (lineOf(folder).equals(lineOf(release))) return null;
+        return "It lies in mods/" + folder + "/, but it is a Minecraft " + release + " mod and is read as one: it belongs in mods/" + release + "/";
+    }
+
+    /** The supported version a version folder or release is read as (1.7.2 and 1.7.10 are one line). */
+    private static String lineOf(String release) {
+        String base = org.kylebeep.legacyconnector.loader.transform.NeighbourNames.baseOf(release);
+        if (base != null) return base;
+        if (Mc125Jars.isFolder(release)) return Mc125Jars.FOLDER;
+        return release.equals(Mc132Jars.NEIGHBOUR) ? Mc132Jars.FOLDER : release.equals("1.7.2") ? "1.7.10" : release;
+    }
+
+    private static LegacyJar inspectContent(Path path) throws IOException {
         try (ZipFile zip = new ZipFile(path.toFile())) {
             // Legacy Connector itself, whatever the file is called (a second copy of the jar in mods/ is not a legacy mod:
             // translating it puts the loader's packages in two modules and the game does not start).
@@ -311,8 +338,7 @@ public final class LegacyJarInspector {
                 McEarlyJars.Found early = null;
                 // the folder decides, unless the jar's own names say plainly that it is another release's (a Beta 1.7.3 zip sorted into mods/1.0/)
                 if (folderEra != null && McEarlyJars.misfiled(zip, folderEra.version)) {
-                    jar.notes.add("In mods/" + folderEra.folder + ", but its obfuscated names are not Minecraft " + folderEra.folder + "'s: the version is taken from the names");
-                    folderEra = null;
+                    folderEra = null; // the report says so (overruledFolder)
                 }
                 if (folderEra != null) {
                     early = new McEarlyJars.Found(folderEra, "in mods/" + folderEra.folder, McEarlyJars.sideOf(folderEra, zip));
