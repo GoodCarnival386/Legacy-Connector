@@ -26,6 +26,11 @@ public final class Mc125Host {
         return cls.getModule().isNamed() ? cls.getModule() : cls.getClassLoader();
     }
 
+    /** Whether a class is from a 1.2.5 or older mod. */
+    static boolean singleWorldType(Class<?> cls) {
+        return singleWorldClass(cls);
+    }
+
     private static boolean singleWorldClass(Class<?> cls) {
         Object key = key(cls);
         return key != null && SINGLE_WORLD.contains(key);

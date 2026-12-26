@@ -79,6 +79,14 @@ public final class Client1710 {
                         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodMixinCheck1710.report(true));
             });
         }
+        if (org.kylebeep.legacyconnector.v1_6_4.bridge.Mc125Host.active()) {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> {
+                var mc = net.minecraft.client.Minecraft.getInstance();
+                var server = mc.getSingleplayerServer();
+                var there = server == null || mc.level == null || mc.player == null || mc.isPaused() ? null : server.getLevel(mc.level.dimension());
+                if (there != null) org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity.mcc$followServer(mc.level, there, mc.player.blockPosition());
+            });
+        }
         WorldScreenshotTest.register();
         ScreenEvents1710.register();
         org.kylebeep.legacyconnector.core.client.TooltipOnTop.register();
