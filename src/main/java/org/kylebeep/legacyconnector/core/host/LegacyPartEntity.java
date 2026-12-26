@@ -27,6 +27,18 @@ public final class LegacyPartEntity extends PartEntity<Entity> {
         boolean pickable();
 
         boolean hurt(DamageSource source, float amount);
+
+        /** A right click on the part; the old games called the part's own method. */
+        net.minecraft.world.InteractionResult interact(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand);
+
+        /** A right click on a point of the part, asked before {@link #interact}. */
+        default net.minecraft.world.InteractionResult interactAt(net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.Vec3 at,
+                net.minecraft.world.InteractionHand hand) {
+            return net.minecraft.world.InteractionResult.PASS;
+        }
+
+        /** Places a rider that sits on the part. */
+        void place(Entity rider);
     }
 
     /** The parts of one host: made on first request (when the level starts tracking it), the same ones until it is gone. */
@@ -65,8 +77,12 @@ public final class LegacyPartEntity extends PartEntity<Entity> {
      * The id both sides give a part: an attack names the part by id and the client is never sent one. From the bottom of the negative ids, which
      * neither the game's counter nor the client-only entities (from -1,000,000 down) reach.
      */
-    static int partId(int host, int index) {
+    public static int partId(int host, int index) {
         return Integer.MIN_VALUE + Math.floorMod(host, 1 << 24) * MAX_PARTS + index;
+    }
+
+    static {
+        PartRiding.register();
     }
 
     private final Face face;
@@ -111,6 +127,23 @@ public final class LegacyPartEntity extends PartEntity<Entity> {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         return !getParent().isRemoved() && face.stands() && face.hurt(source, amount);
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResult interact(net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
+        if (getParent().isRemoved() || !face.stands()) return net.minecraft.world.InteractionResult.PASS;
+        return face.interact(player, hand);
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResult interactAt(net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.Vec3 at,
+            net.minecraft.world.InteractionHand hand) {
+        if (getParent().isRemoved() || !face.stands()) return net.minecraft.world.InteractionResult.PASS;
+        return face.interactAt(player, at, hand);
+    }
+
+    void place(Entity rider) {
+        face.place(rider);
     }
 
     @Override

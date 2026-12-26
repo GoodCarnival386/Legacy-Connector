@@ -53,6 +53,14 @@ public class Tessellator {
      */
     public int color = 0xFFFFFFFF;
     public int brightness;
+    /**
+     * 1.7.10's state a mod may write directly instead of calling the setters ({@code hasColor = true; color = abgr;}), which the next vertex
+     * then uses. The values last taken up are remembered, so a write is told from what the setters themselves noted here.
+     */
+    public boolean hasColor, hasNormals;
+    public int normal;
+    private boolean mcc$colorTaken, mcc$normalTaken;
+    private int mcc$takenColor, mcc$takenNormal;
     private final LegacyVertices vertices = new LegacyVertices();
 
     /**
@@ -264,10 +272,12 @@ public class Tessellator {
             // the mod looked at this object's isDrawing (the render thread's) before it began: a draw open on its own thread ends here, as it would have ended it
             if (target.isDrawing) target.draw();
             target.startDrawing(mode);
+            hasColor = hasNormals = mcc$colorTaken = mcc$normalTaken = false;
             return;
         }
         if (isDrawing) throw new IllegalStateException("Already tesselating!");
         isDrawing = true;
+        hasColor = hasNormals = mcc$colorTaken = mcc$normalTaken = false;
         vertices.begin(mode);
     }
 
@@ -314,7 +324,10 @@ public class Tessellator {
     }
 
     private void note(int r, int g, int b, int a) {
-        mcc$target().color = (a & 255) << 24 | (b & 255) << 16 | (g & 255) << 8 | (r & 255);
+        Tessellator t = mcc$target();
+        t.color = (a & 255) << 24 | (b & 255) << 16 | (g & 255) << 8 | (r & 255);
+        color = mcc$takenColor = t.mcc$takenColor = t.color;
+        mcc$colorTaken = t.mcc$colorTaken = true;
     }
 
     /**
@@ -359,6 +372,9 @@ public class Tessellator {
     public void setNormal(float x, float y, float z) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.setNormal", this, x, y, z);
         v().normal(x, y, z);
+        normal = (byte) (x * 127.0F) & 255 | ((byte) (y * 127.0F) & 255) << 8 | ((byte) (z * 127.0F) & 255) << 16;
+        mcc$takenNormal = normal;
+        mcc$normalTaken = true;
     }
 
     public void setTranslation(double x, double y, double z) {
@@ -379,6 +395,16 @@ public class Tessellator {
 
     public void addVertex(double x, double y, double z) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.addVertex", this, x, y, z);
+        if (hasColor && (!mcc$colorTaken || color != mcc$takenColor)) {
+            v().color(color & 255, color >> 8 & 255, color >> 16 & 255, color >>> 24);
+            mcc$takenColor = color;
+            mcc$colorTaken = true;
+        }
+        if (hasNormals && (!mcc$normalTaken || normal != mcc$takenNormal)) {
+            v().normal((byte) normal / 127.0F, (byte) (normal >> 8) / 127.0F, (byte) (normal >> 16) / 127.0F);
+            mcc$takenNormal = normal;
+            mcc$normalTaken = true;
+        }
         v().vertex(x, y, z);
     }
 
