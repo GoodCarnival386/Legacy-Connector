@@ -135,7 +135,7 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         if (legacyconnector.v1_7_10.net.minecraft.item.ItemStack.areItemStacksEqual(stack, ((legacyconnector.v1_7_10.net.minecraft.inventory.Slot) container.inventorySlots.get(slot)).getStack())) return;
         if (!(container.mcc$menu instanceof net.minecraft.world.inventory.AbstractContainerMenu menu) || sp.containerMenu != menu) return;
         sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(menu.containerId, menu.incrementStateId(), slot,
-                legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$toModern(stack)));
+                org.kylebeep.legacyconnector.v1_7_10.gui.LegacySlot.forSync(stack)));
     }
 
     @Override

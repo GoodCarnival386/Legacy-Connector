@@ -44,12 +44,36 @@ public final class LegacySlot extends Slot {
         }
     }
 
+    private static final ThreadLocal<Boolean> SHOWING = new ThreadLocal<>();
+
+    /**
+     * Runs a screen's drawing of a slot or of its tooltip: meanwhile a slot a mod put a stack of size 0 into reports it as a stack of one. 1.7.10 drew such a stack
+     * without a number and named it (the recipe of an automatic crafting table); the modern screen takes it for an empty slot.
+     */
+    public static void showing(Runnable draw) {
+        Boolean before = SHOWING.get();
+        SHOWING.set(Boolean.TRUE);
+        try {
+            draw.run();
+        } finally {
+            if (before == null) SHOWING.remove();
+            else SHOWING.set(before);
+        }
+    }
+
+    /** The stack for a slot packet the mod sends itself: a stack of size 0 goes as the menu's own syncing sends it. */
+    public static net.minecraft.world.item.ItemStack forSync(ItemStack stack) {
+        net.minecraft.world.item.ItemStack modern = ItemStack.mcc$toModern(stack);
+        return stack != null && modern.isEmpty() ? sizeZeroForSync(stack, modern) : modern;
+    }
+
     @Override
     public net.minecraft.world.item.ItemStack getItem() {
         try {
             ItemStack stack = legacy.getStack();
             net.minecraft.world.item.ItemStack modern = ItemStack.mcc$toModern(stack);
             if (modern.isEmpty() && stack != null && SYNCING.get() != null) return sizeZeroForSync(stack, modern);
+            if (modern.isEmpty() && stack != null && SHOWING.get() != null && stack.mcc$showsOnly()) return stack.mcc$displayStack();
             return modern;
         } catch (RuntimeException | LinkageError e) {
             // a slot whose inventory is smaller than the container assumed (client/server mismatch) shows as empty

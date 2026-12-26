@@ -917,6 +917,14 @@ public final class ItemStack {
         return shown.isEmpty() ? modern : shown;
     }
 
+    /**
+     * Whether a mod made this a stack of size 0 to show an item without having one (a recipe programmed into a machine). A view of a game stack that was used up
+     * is none: the game leaves such stacks in its inventories.
+     */
+    public boolean mcc$showsOnly() {
+        return !mcc$wrapped && getItem() != null && mcc$count() == 0;
+    }
+
     public static ItemStack copyItemStack(ItemStack stack) {
         return stack == null ? null : stack.copy();
     }
