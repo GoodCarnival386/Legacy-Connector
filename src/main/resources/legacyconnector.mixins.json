@@ -571,6 +571,7 @@
     "LevelTimeAccessB173Mixin",
     "LevelTimeAccess1710Mixin",
     "LevelDayTime1710Mixin",
+    "LevelSkyDarken1710Mixin",
     "ServerLevelWakeUp1710Mixin",
     "MultiNoiseBiomeSourceAccessor",
     "FlowingFluidSpreadInvoker1192",

@@ -3673,7 +3673,7 @@ public class World implements IBlockAccess {
     }
 
     public int calculateSkylightSubtracted(float partial) {
-        return (int) ((1.0F - getSunBrightnessFactor(partial)) * 11.0F);
+        return (int) ((1.0F - mcc$get$provider(this).getSunBrightnessFactor(partial)) * 11.0F); // Forge asks the provider
     }
 
     /** The height the sky's horizon is drawn at (the provider's: 63, or 0 in flat worlds). */
@@ -3750,10 +3750,9 @@ public class World implements IBlockAccess {
         }
     }
 
-    /** Whether the biome here is humid (rainfall above 0.85: jungles and swamps). */
+    /** Whether the biome here is humid (rainfall above 0.85: jungles and swamps); Forge asks the provider. */
     public boolean isBlockHighHumidity(int x, int y, int z) {
-        var biome = getBiomeGenForCoords(x, z);
-        return biome != null && biome.isHighHumidity();
+        return mcc$get$provider(this).isBlockHighHumidity(x, y, z);
     }
 
     /** Whether the player may break the block (spawn protection and world border on a server). */

@@ -1954,7 +1954,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public int calculateSkylightSubtracted(float partialTicks) {
-        return getSkylightSubtracted();
+        return level == null ? 0 : (int) ((1.0F - mcc$get$provider(this).getSunBrightnessFactor(partialTicks)) * 11.0F); // Forge asks the provider
     }
 
     public void calculateInitialSkylight() {
