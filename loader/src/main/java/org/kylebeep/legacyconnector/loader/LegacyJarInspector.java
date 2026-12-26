@@ -1300,7 +1300,8 @@ public final class LegacyJarInspector {
             jar.versionEvidence = "links against cpw.mods.fml (" + refs17 + " classes), file name names Minecraft 1.4";
             return LegacyVersion.V1_4_7;
         }
-        if (modLoader && refs17 == 0) {
+        // a ModLoader mod that says a later version: its few references cannot show it (chooseVersion takes the declaration)
+        if (modLoader && refs17 == 0 && !declaresVersion(jar, infos, LegacyVersion.V1_5_2) && !declaresVersion(jar, infos, LegacyVersion.V1_6_4)) {
             // BaseMod exists up to 1.5.2; without any other evidence a bare ModLoader mod is taken for the oldest supported version
             // ... unless its obfuscated names fit none of the supported versions (a 1.6.2/1.6.3 jar): then it is reported, not guessed. Only here: Minecraft 1.2.5 and Beta jars were
             // decided before this point (they never reach it), and a jar with any other evidence (declared version, markers, file name) keeps its version.

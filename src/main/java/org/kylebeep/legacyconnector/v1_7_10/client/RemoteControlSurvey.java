@@ -172,6 +172,7 @@ final class RemoteControlSurvey {
                     next();
                 } else if (!blocks && !(entity instanceof LivingEntity)) {
                     LOG.info("[survey] {} is not a living entity ({}), left out", id, entity.getClass().getName()); // projectiles and the like
+                    next();
                 } else {
                     advance();
                 }

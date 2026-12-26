@@ -225,6 +225,9 @@ public final class LegacyConfig {
             # Minecraft 1.3.2 mods (mods/1.3.2/; ModLoader and Forge 4, translated to the 1.4.7 layer; alpha). false leaves such jars alone
             # (read by the loader at startup).
             versions.minecraft132 = true
+            # Game textures that a mod of Minecraft 1.5.2 or older brings under the game's own names (mob/pig.png, tiles of terrain.png) replace them,
+            # as they did when the mod was copied into the game. Resource packs still go above (read by the loader at startup).
+            assets.oldTextureReplacements = true
             # Minecraft 1.1 mods (mods/1.1/) and 1.0 mods (mods/1.0/; ModLoader and early Forge, renamed to 1.4.7 like 1.2.5; alpha). false leaves such jars alone (read by the loader at startup).
             versions.minecraft11 = true
             versions.minecraft10 = true

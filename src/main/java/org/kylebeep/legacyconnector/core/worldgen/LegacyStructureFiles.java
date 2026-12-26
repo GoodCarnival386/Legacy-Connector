@@ -138,7 +138,7 @@ public final class LegacyStructureFiles {
             if (s.getFluidState().isEmpty()) solid++;
             if (s.hasBlockEntity() || !LegacyGeneratorStructures.natural(s)) made++;
         }
-        return LegacyGeneratorStructures.isStructure(solid, made, solid);
+        return LegacyGeneratorStructures.isStructure(solid, made, solid, true); // previews are of structure classes
     }
 
     static boolean noting(LevelAccessor level) {

@@ -625,7 +625,7 @@ public class World implements IBlockAccess {
         return refused != null && !refused.isEmpty();
     }
 
-    /** The walls of what the running generator builds ({@link org.kylebeep.legacyconnector.core.worldgen.StructureWalls}); null outside a shifted deep pass and the normal pass that shares its ores with one. */
+    /** The walls of what the running generator builds ({@link org.kylebeep.legacyconnector.core.worldgen.StructureWalls}); null outside a deep pass and the normal pass that shares its ores with one. */
     private static final ThreadLocal<org.kylebeep.legacyconnector.core.worldgen.StructureWalls> WALLS = new ThreadLocal<>();
 
     /** A wall the normal pass left out as an ore, as the generator wrote it. */
@@ -639,8 +639,8 @@ public class World implements IBlockAccess {
      * kept (the normal pass builds the structure, at its own height). Before the call's end, so InPlaceStructureGuard and the deferred writes see it as the run's.
      */
     public void mcc$building(String owner, Runnable generate) {
-        boolean deep = shiftedPass();
-        if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion) || !deep && (inDeepPass() || MCC_ORE_SPLIT.get() != 2)) {
+        boolean deep = inDeepPass();
+        if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion) || !deep && MCC_ORE_SPLIT.get() == 0) {
             generate.run();
             return;
         }
@@ -652,23 +652,27 @@ public class World implements IBlockAccess {
         } finally {
             if (outer == null) WALLS.remove();
             else WALLS.set(outer);
-            mcc$settleWalls(walls, deep);
+            mcc$settleWalls(owner, walls, deep);
         }
     }
 
-    private void mcc$settleWalls(org.kylebeep.legacyconnector.core.worldgen.StructureWalls walls, boolean deep) {
+    private void mcc$settleWalls(String owner, org.kylebeep.legacyconnector.core.worldgen.StructureWalls walls, boolean deep) {
         int mode = MCC_ORE_SPLIT.get();
         // what is placed now is placed as written: no partition, and nothing more to decide on
         if (!deep) MCC_ORE_SPLIT.set(0);
         try {
             walls.decide(k -> mcc$solidFar(BlockPos.of(k)), deep, (p, what, wall) -> {
                 if (what instanceof LeftOut o) {
-                    if (wall && lvl().getBlockState(p).is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) setBlock(o.x(), o.y(), o.z(), o.block(), o.meta(), o.flags());
+                    if (wall && lvl().getBlockState(p).is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) {
+                        setBlock(o.x(), o.y(), o.z(), o.block(), o.meta(), o.flags());
+                        if (mode == 1) org.kylebeep.legacyconnector.core.worldgen.StructureWalls.splitWall(owner, lvl().getBlockState(p).getBlock(), p.getY());
+                    }
                 } else if (what instanceof PlacedDeep d) {
                     if (!wall) {
                         if (DEEP_KEPT.get() == null) DEEP_KEPT.set(Boolean.FALSE);
                     } else if (lvl().getBlockState(p).is(d.written().getBlock())) { // the same kind of block, not the same state: a neighbour written since may have connected to it
                         lvl().setBlock(p, d.before(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+                        if (!shiftedPass()) org.kylebeep.legacyconnector.core.worldgen.StructureWalls.splitWall(owner, d.written().getBlock(), p.getY());
                     }
                 } else if (what instanceof Runnable queue && !wall) {
                     queue.run();
@@ -1293,7 +1297,8 @@ public class World implements IBlockAccess {
         // shifted run, each copy a fixed distance lower and cut off at the region's edge.
         boolean ore = state != null && !state.isAir() && !(state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock)
                 && state.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) && mcc$oreLike(state);
-        if (shiftedPass() && !ore) return;
+        // the split deep pass refuses the same past the region as inside it: a building's rooms and wooden parts went into the deep layer from here
+        if ((shiftedPass() || inDeepPass() && state != null) && !ore) return;
         BlockState there = ore ? mcc$farGenState(p.getX(), p.getY() - deepShift(), p.getZ()) : null;
         // A vein is kept by one pass past the region too, as inside it ({@link #mcc$splitDrops}): every pass queued it, up to four more copies of each,
         // at heights where its generator had put nothing.
@@ -1303,7 +1308,7 @@ public class World implements IBlockAccess {
                 : state != null ? () -> org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.block(r.getLevel(), p, state, meta != -2)
                 : () -> org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.meta(r.getLevel(), p, meta);
         var walls = WALLS.get();
-        if (walls != null && there != null && shiftedPass() && !state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) {
+        if (walls != null && there != null && inDeepPass() && !state.is(net.neoforged.neoforge.common.Tags.Blocks.ORES)) {
             // a wall of the structure the normal pass builds, or a vein: queued when the run is over, if it is a vein
             Runnable queue = () -> {
                 org.kylebeep.legacyconnector.core.worldgen.LegacyGeneratorStructures.observeDeferred(r, p, state);
@@ -1709,6 +1714,13 @@ public class World implements IBlockAccess {
         try {
             var halfProp = net.minecraft.world.level.block.DoorBlock.HALF;
             boolean upper = state.getValue(halfProp) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
+            // Generators that leave out bit 8 write two lower halves on each other, which a modern door takes down at the first update
+            if (!upper && lvl() instanceof net.minecraft.server.level.WorldGenRegion && !outsideRegion(p.below())) {
+                BlockState under = lvl().getBlockState(p.below());
+                if (under.getBlock() == state.getBlock() && under.getValue(halfProp) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) {
+                    return under.setValue(halfProp, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+                }
+            }
             BlockPos otherPos = upper ? p.below() : p.above();
             if (outsideRegion(otherPos)) return state;
             BlockState other = lvl().getBlockState(otherPos);

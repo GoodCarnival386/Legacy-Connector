@@ -495,6 +495,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
             LOG.info("Legacy Connector {} (loader) starting", Provenance.translatorVersion());
             Mc125Jars.configure(LibraryBridges.readConfig(modsDir));
+            org.kylebeep.legacyconnector.loader.resource.OldGameTextures.configure(LibraryBridges.readConfig(modsDir));
             Mc132Jars.configure(LibraryBridges.readConfig(modsDir));
             McEarlyJars.configure(LibraryBridges.readConfig(modsDir));
             Mc1112Jars.configure(LibraryBridges.readConfig(modsDir));
@@ -2054,7 +2055,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
         // the relocations depend on the other versions' jars, the FML ids on the modern mods
         byte[] shared = (crossVersion.fingerprint() + "|fmlIds=" + new java.util.TreeMap<>(LegacyModDecl.fmlIds()) + "|" + SideBySide.current().fingerprint()
-                + "|fallbackLibs=" + org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey() + "|modernLibs=" + modernLibs.fingerprint() + "|hostedRoots=" + LegacyVersion.hostedRootsKey()).getBytes(StandardCharsets.UTF_8);
+                + "|fallbackLibs=" + org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey() + "|modernLibs=" + modernLibs.fingerprint() + "|hostedRoots=" + LegacyVersion.hostedRootsKey()
+                + "|oldTextures=" + org.kylebeep.legacyconnector.loader.resource.OldGameTextures.enabled()).getBytes(StandardCharsets.UTF_8);
         digests.forEach((v, md) -> md.update(shared));
         // the in-place lane reads the supertypes of native libraries' classes, so a library update re-translates those jars
         byte[] natives = org.kylebeep.legacyconnector.loader.transform.NativeClasses1201.fingerprint().getBytes(StandardCharsets.UTF_8);

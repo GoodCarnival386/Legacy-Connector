@@ -60,8 +60,9 @@ public class RenderBiped extends RenderLiving {
     public static ResourceLocation getArmorResource(Entity entity, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int slot, String type) {
         var item = stack == null ? null : stack.getItem();
         int index = item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemArmor armor ? armor.renderIndex : 2;
-        if (index < 0 || index >= bipedArmorFilenamePrefix.length) index = 2;
-        String path = String.format("textures/models/armor/%s_layer_%d%s.png", bipedArmorFilenamePrefix[index], slot == 2 ? 2 : 1,
+        String prefix = index >= 0 && index < bipedArmorFilenamePrefix.length ? bipedArmorFilenamePrefix[index]
+                : legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$armourPrefix(index);
+        String path = String.format("textures/models/armor/%s_layer_%d%s.png", prefix, slot == 2 ? 2 : 1,
                 type == null ? "" : String.format("_%s", type));
         if (item != null) {
             String custom = item.getArmorTexture(stack, entity, slot, type);

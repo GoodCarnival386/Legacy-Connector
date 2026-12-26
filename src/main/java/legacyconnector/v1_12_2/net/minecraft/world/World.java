@@ -1177,6 +1177,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 || !state.hasProperty(net.minecraft.world.level.block.DoorBlock.HALF)) return state;
         var half = state.getValue(net.minecraft.world.level.block.DoorBlock.HALF);
         boolean lower = half == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER;
+        // two lower halves generated on each other are one door, as in the 1.7.10 shim
+        if (lower && acc() instanceof net.minecraft.server.level.WorldGenRegion && !outsideRegion(p.below())) {
+            BlockState under = acc().getBlockState(p.below());
+            if (under.getBlock() == state.getBlock() && under.getValue(net.minecraft.world.level.block.DoorBlock.HALF) == half) {
+                return under.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+            }
+        }
         var np = lower ? p.above() : p.below();
         if (outsideRegion(np)) return state;
         BlockState n = acc().getBlockState(np);
