@@ -178,6 +178,29 @@ public class StatList {
         });
     }
 
+    /** The kills of an entity with a spawn egg; null for one that is not registered. */
+    public static StatBase getStatKillEntity(legacyconnector.v1_12_2.net.minecraft.entity.EntityList.EntityEggInfo info) {
+        String name = legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getTranslationName(info.spawnedID);
+        return name == null ? null : mcc$kills(info.spawnedID, name, false).registerStat();
+    }
+
+    /** The deaths by an entity with a spawn egg; null for one that is not registered. */
+    public static StatBase getStatEntityKilledBy(legacyconnector.v1_12_2.net.minecraft.entity.EntityList.EntityEggInfo info) {
+        String name = legacyconnector.v1_12_2.net.minecraft.entity.EntityList.getTranslationName(info.spawnedID);
+        return name == null ? null : mcc$kills(info.spawnedID, name, true).registerStat();
+    }
+
+    /** The statistic of killing an entity, or of being killed by it, under the name it is registered with. The modern game counts both by entity type. */
+    public static StatBase mcc$kills(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation id, String name, boolean by) {
+        var entity = new TextComponentTranslation("entity." + name + ".name");
+        StatBase stat = by ? new StatBase("stat.entityKilledBy." + name, new TextComponentTranslation("stat.entityKilledBy", entity))
+                : new StatBase("stat.killEntity." + name, new TextComponentTranslation("stat.entityKill", entity));
+        return stat.mcc$bind(() -> {
+            var type = legacyconnector.v1_12_2.net.minecraft.entity.EntityList.mcc$modernType(id);
+            return type == null ? null : (by ? net.minecraft.stats.Stats.ENTITY_KILLED_BY : net.minecraft.stats.Stats.ENTITY_KILLED).get(type);
+        });
+    }
+
     public static StatBase getOneShotStat(String statName) {
         return ID_TO_STAT_MAP.get(statName);
     }

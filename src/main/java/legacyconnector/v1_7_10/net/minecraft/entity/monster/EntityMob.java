@@ -59,6 +59,7 @@ public abstract class EntityMob extends EntityCreature implements IMob {
         return "game.hostile.die";
     }
 
+    @Override
     protected String func_146067_o(int fallDistance) {
         return fallDistance > 4 ? "game.hostile.hurt.fall.big" : "game.hostile.hurt.fall.small";
     }

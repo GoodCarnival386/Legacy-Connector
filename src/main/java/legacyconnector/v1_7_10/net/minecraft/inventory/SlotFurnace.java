@@ -51,8 +51,17 @@ public class SlotFurnace extends Slot {
     protected void onCrafting(ItemStack stack) {
         World world = Entity.mcc$get$worldObj(thePlayer);
         stack.onCrafting(world, thePlayer, field_75228_b);
+        mcc$experience(world, thePlayer, stack, field_75228_b);
+        field_75228_b = 0;
+        FMLCommonHandler.instance().firePlayerSmeltedEvent(thePlayer, stack);
+        if (stack.getItem() == Items.iron_ingot) thePlayer.triggerAchievement(AchievementList.acquireIron);
+        if (stack.getItem() == Items.cooked_fished) thePlayer.triggerAchievement(AchievementList.cookFish);
+    }
+
+    /** The experience orbs for {@code count} smelted items, at the player. */
+    public static void mcc$experience(World world, EntityPlayer thePlayer, ItemStack stack, int count) {
         if (world != null && !world.isRemote) {
-            int i = field_75228_b;
+            int i = count;
             float f = FurnaceRecipes.smelting().getSmeltingExperience(stack);
             if (f == 0.0F) {
                 i = 0;
@@ -68,9 +77,5 @@ public class SlotFurnace extends Slot {
                         Entity.mcc$get$posZ(thePlayer) + 0.5D, k));
             }
         }
-        field_75228_b = 0;
-        FMLCommonHandler.instance().firePlayerSmeltedEvent(thePlayer, stack);
-        if (stack.getItem() == Items.iron_ingot) thePlayer.triggerAchievement(AchievementList.acquireIron);
-        if (stack.getItem() == Items.cooked_fished) thePlayer.triggerAchievement(AchievementList.cookFish);
     }
 }

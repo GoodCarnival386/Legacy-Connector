@@ -18,7 +18,7 @@ public class EntityCaveSpider extends EntitySpider {
 
     public EntityCaveSpider(World world) {
         super(world);
-        setSize(0.7F, 0.5F);
+        mcc$kindSize(0.7F, 0.5F);
     }
 
     @Override

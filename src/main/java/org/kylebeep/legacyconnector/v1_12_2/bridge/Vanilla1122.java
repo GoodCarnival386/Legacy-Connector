@@ -97,8 +97,12 @@ public final class Vanilla1122 {
     }
 
     public static Block block(String field) {
+        return block(field, field.endsWith("_STAIRS") ? new VanillaStairs() : new VanillaBlock(Material.ROCK));
+    }
+
+    /** A vanilla block as the instance {@code Blocks} made of its 1.12.2 class (a mod asks {@code getBlock() instanceof BlockFence}). */
+    public static Block block(String field, Block b) {
         String legacy = legacyPath(field);
-        Block b = field.endsWith("_STAIRS") ? new VanillaStairs() : new VanillaBlock(field.equals("AIR") ? Material.AIR : Material.ROCK);
         b.setRegistryName("minecraft", legacy);
         ResourceLocation id = find(BuiltInRegistries.BLOCK, BLOCK_NAMES.getOrDefault(field, legacy));
         if (id != null) {
@@ -170,11 +174,12 @@ public final class Vanilla1122 {
         return i;
     }
 
-    /** Bind a legacy API-compatible item wrapper to its native replacement for both stack directions. */
+    /** Bind a legacy API-compatible item wrapper to its native replacement for both stack directions; an item of the game itself keeps reading as its own. */
     public static synchronized void aliasItem(Item legacy, net.minecraft.world.item.Item modern) {
         if (legacy == null || modern == null) return;
         legacy.mcc$modern = modern;
         legacy.mcc$vanillaModern = modern;
+        if ("minecraft".equals(BuiltInRegistries.ITEM.getKey(modern).getNamespace())) return;
         STAND_INS.put(modern, legacy);
         ITEM_REVERSE.put(modern, legacy);
     }
@@ -1054,15 +1059,17 @@ public final class Vanilla1122 {
         }
     }
 
-    /** A vanilla biome as a legacy object (named by its field, with its 1.12.2 climate). */
+    private static final java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.world.biome.Biome> GAME_BIOMES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A vanilla biome as a legacy object: its class and heights by its field, with its 1.12.2 climate. {@code DEFAULT} is the ocean itself. */
     public static legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome(String field) {
-        var properties = new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.BiomeProperties(VanillaBiomeNames1122.display(field));
-        // the hills layer turns a biome into the one that names it as its base
-        if (field.startsWith("MUTATED_")) properties.setBaseBiome(VanillaBiomeNames1122.registryPath(field.substring("MUTATED_".length())));
-        var b = VanillaBiomeClasses1122.create(field, properties);
-        b.mcc$ofGame();
+        if (field.equals("DEFAULT")) return biome("OCEAN");
+        var known = GAME_BIOMES.get(field);
+        if (known != null) return known;
+        var b = legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.mcc$game(field);
         b.setRegistryName("minecraft", VanillaBiomeNames1122.registryPath(field));
         b.mcc$vanillaClimate(VanillaClimates1122.of(field));
+        GAME_BIOMES.put(field, b);
         Registries1122.BIOMES.registerVanilla(b);
         return b;
     }

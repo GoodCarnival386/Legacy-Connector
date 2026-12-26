@@ -33,6 +33,14 @@ public abstract class ClientLevelSkyColorMixin {
         return org.kylebeep.legacyconnector.v1_7_10.compat.dragonapi.DragonApiClientEvents.skyColor(color);
     }
 
+    @Inject(method = "getSkyDarken(F)F", at = @At("RETURN"), cancellable = true)
+    private void legacyconnector$providerSunBrightness(float partialTick, CallbackInfoReturnable<Float> cir) {
+        float current = cir.getReturnValue();
+        float out = org.kylebeep.legacyconnector.v1_7_10.client.LegacyDimensionEffects.sunBrightness((ClientLevel) (Object) this, current, partialTick);
+        if (out == current) out = org.kylebeep.legacyconnector.v1_12_2.client.LegacyDimensionEffects1122.sunBrightness((ClientLevel) (Object) this, current, partialTick);
+        if (out != current) cir.setReturnValue(out);
+    }
+
     @Inject(method = "getStarBrightness", at = @At("RETURN"), cancellable = true)
     private void legacyconnector$providerStarBrightness(float partialTick, CallbackInfoReturnable<Float> cir) {
         float current = cir.getReturnValue();

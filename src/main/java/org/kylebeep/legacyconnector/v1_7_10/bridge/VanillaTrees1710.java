@@ -14,11 +14,12 @@ import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenTaiga2;
 import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenTrees;
 
 /**
- * Which tree each of 1.7.10's own biomes grows next ({@code func_150567_a} of its biome classes, with the same draws from the random). A class of its
- * own, so that the biome class can load before the tree generators and their blocks.
+ * Which tree a biome class of 1.7.10 grows next ({@code func_150567_a}, with the same draws from the random). A class of its
+ * own, so that the biome classes can load before the tree generators and their blocks.
  */
 public final class VanillaTrees1710 {
     private static final WorldGenForest BIRCH = new WorldGenForest(false, false);
+    private static final WorldGenForest TALL_BIRCH = new WorldGenForest(false, true);
     private static final WorldGenCanopyTree DARK_OAK = new WorldGenCanopyTree(false);
     private static final WorldGenTaiga1 PINE = new WorldGenTaiga1();
     private static final WorldGenTaiga2 SPRUCE = new WorldGenTaiga2(false);
@@ -27,6 +28,11 @@ public final class VanillaTrees1710 {
     private static final WorldGenSavannaTree ACACIA = new WorldGenSavannaTree(false);
 
     private VanillaTrees1710() {}
+
+    /** The mutated birch forests. */
+    public static WorldGenAbstractTree tallBirches(Random rand) {
+        return rand.nextBoolean() ? TALL_BIRCH : BIRCH;
+    }
 
     private static WorldGenAbstractTree plain(Random rand, WorldGenTrees trees, WorldGenBigTree big) {
         return rand.nextInt(10) == 0 ? big : trees;

@@ -183,4 +183,66 @@ public class ShapedRecipes extends IForgeRegistryEntry.Impl<IRecipe> implements 
         }
         return out;
     }
+
+    /** A shaped recipe from its JSON file. */
+    public static ShapedRecipes deserialize(com.google.gson.JsonObject json) {
+        String group = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(json, "group", "");
+        java.util.Map<String, Ingredient> keys = deserializeKey(legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getJsonObject(json, "key"));
+        String[] pattern = shrink(patternFromJson(legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getJsonArray(json, "pattern")));
+        int width = pattern[0].length();
+        int height = pattern.length;
+        NonNullList<Ingredient> ingredients = deserializeIngredients(pattern, keys, width, height);
+        return new ShapedRecipes(group, width, height, ingredients, deserializeItem(legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getJsonObject(json, "result"), true));
+    }
+
+    private static java.util.Map<String, Ingredient> deserializeKey(com.google.gson.JsonObject json) {
+        java.util.Map<String, Ingredient> keys = new java.util.HashMap<>();
+        for (var entry : json.entrySet()) {
+            if (entry.getKey().length() != 1) throw new com.google.gson.JsonSyntaxException("Invalid key entry: '" + entry.getKey() + "' is an invalid symbol (must be 1 character only).");
+            if (" ".equals(entry.getKey())) throw new com.google.gson.JsonSyntaxException("Invalid key entry: ' ' is a reserved symbol.");
+            keys.put(entry.getKey(), deserializeIngredient(entry.getValue()));
+        }
+        keys.put(" ", Ingredient.EMPTY);
+        return keys;
+    }
+
+    private static String[] patternFromJson(com.google.gson.JsonArray json) {
+        String[] rows = new String[json.size()];
+        if (rows.length > 3) throw new com.google.gson.JsonSyntaxException("Invalid pattern: too many rows, 3 is maximum");
+        if (rows.length == 0) throw new com.google.gson.JsonSyntaxException("Invalid pattern: empty pattern not allowed");
+        for (int i = 0; i < rows.length; ++i) {
+            String row = legacyconnector.v1_12_2.net.minecraft.util.JsonUtils.getString(json.get(i), "pattern[" + i + "]");
+            if (row.length() > 3) throw new com.google.gson.JsonSyntaxException("Invalid pattern: too many columns, 3 is maximum");
+            if (i > 0 && rows[0].length() != row.length()) throw new com.google.gson.JsonSyntaxException("Invalid pattern: each row must be the same width");
+            rows[i] = row;
+        }
+        return rows;
+    }
+
+    /** The pattern without its empty rows and columns around the edge. */
+    static String[] shrink(String... rows) {
+        int left = Integer.MAX_VALUE;
+        int right = 0;
+        int top = 0;
+        int bottom = 0;
+        for (int i = 0; i < rows.length; ++i) {
+            String row = rows[i];
+            int first = 0;
+            while (first < row.length() && row.charAt(first) == ' ') ++first;
+            int last = row.length() - 1;
+            while (last >= 0 && row.charAt(last) == ' ') --last;
+            left = Math.min(left, first);
+            right = Math.max(right, last);
+            if (last < 0) {
+                if (top == i) ++top;
+                ++bottom;
+            } else {
+                bottom = 0;
+            }
+        }
+        if (rows.length == bottom) return new String[0];
+        String[] out = new String[rows.length - bottom - top];
+        for (int i = 0; i < out.length; ++i) out[i] = rows[i + top].substring(left, right + 1);
+        return out;
+    }
 }

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import legacyconnector.v1_7_10.codechicken.nei.PositionedStack;
 import legacyconnector.v1_7_10.codechicken.nei.api.IConfigureNEI;
 import legacyconnector.v1_7_10.codechicken.nei.api.ItemInfo;
@@ -266,10 +267,15 @@ public final class NeiBridge {
 
     /**
      * One recipe: its slots, plus the handler instance that loaded it and its index there, so the JEI category can run the
-     * handler's own drawing ({@code drawBackground(index)}, {@code drawForeground(index)}) for it as NEI did.
+     * handler's own drawing ({@code drawBackground(index)}, {@code drawForeground(index)}) for it as NEI did. {@code variants}: the recipes
+     * of a page that stands for several ({@link RecipeGroups}), null for a recipe of its own.
      */
     public record Recipe(List<Slot> inputs, List<Slot> outputs, List<Slot> others, TemplateRecipeHandler handler,
-                         int index, ResourceLocation id) {
+                         int index, ResourceLocation id, RecipeGroups.Variants variants) {
+        public Recipe(List<Slot> inputs, List<Slot> outputs, List<Slot> others, TemplateRecipeHandler handler, int index, ResourceLocation id) {
+            this(inputs, outputs, others, handler, index, id, null);
+        }
+
         private Recipe(List<Slot> inputs, List<Slot> outputs, List<Slot> others, TemplateRecipeHandler handler, int index) {
             this(inputs, outputs, others, handler, index, null);
         }
@@ -451,6 +457,21 @@ public final class NeiBridge {
         if (list != null) list.removeIf(s -> s.getItem() == stack.getItem() && s.getItemDamage() == stack.getItemDamage());
     }
 
+    public static synchronized void putCatalysts(String handlerId, List<ItemStack> stacks) {
+        if (handlerId != null && stacks != null) CATALYSTS.put(handlerId, new ArrayList<>(stacks.stream().filter(Objects::nonNull).toList()));
+    }
+
+    public static synchronized List<ItemStack> catalysts(String handlerId) {
+        return List.copyOf(CATALYSTS.getOrDefault(handlerId, List.of()));
+    }
+
+    public static synchronized boolean isCatalyst(String handlerId, ItemStack stack) {
+        if (stack != null) {
+            for (ItemStack s : CATALYSTS.getOrDefault(handlerId, List.of())) if (s.getItem() == stack.getItem() && s.getItemDamage() == stack.getItemDamage()) return true;
+        }
+        return false;
+    }
+
     /** The id NEI keys a handler's catalysts by: its overlay identifier, else its class name. */
     public static String handlerId(Object handler) {
         if (handler instanceof TemplateRecipeHandler t) {
@@ -518,10 +539,13 @@ public final class NeiBridge {
                     legacyconnector.v1_7_10.codechicken.nei.NEIModContainer.plugins.add(plugin);
                     n++;
                 } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-                    LOG.warn("NEI plugin {} failed: {}", name, e.toString());
+                    Throwable cause = e;
+                    while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
+                    LOG.warn("NEI plugin {} failed: {}{}", name, e, cause == e ? "" : ", caused by " + cause);
                 }
             }
         }
+        NeiMessages.process();
         org.kylebeep.legacyconnector.compat.mods.buildcraft.AssemblyTableNei.register();
         org.kylebeep.legacyconnector.compat.mods.buildcraft.RefineryNei.register();
         org.kylebeep.legacyconnector.compat.mods.forestry.ForestryNei.register();
@@ -1167,6 +1191,12 @@ public final class NeiBridge {
                 }
             }
         }
+        if (catalysts.isEmpty()) {
+            // no machine named: the item the mod put on the handler's tab
+            ItemStack icon = NeiMessages.icon(ids);
+            net.minecraft.world.item.ItemStack m = icon == null ? net.minecraft.world.item.ItemStack.EMPTY : icon.mcc$modern();
+            if (!m.isEmpty()) catalysts.add(m.copyWithCount(1));
+        }
         String resultNamespace = commonResultNamespace(recipes);
         if (catalysts.isEmpty()) {
             java.util.LinkedHashSet<String> namespaces = new java.util.LinkedHashSet<>();
@@ -1562,10 +1592,10 @@ public final class NeiBridge {
     }
 
     /**
-     * Vertical step per page position of a handler that lays its recipes out for NEI's page (see {@link #pageShift}), 0 for most. Keyed by the
-     * handler object: lookups reuse it.
+     * Vertical step per page position of a handler that lays its recipes out for NEI's page (see {@link #pageShift}), 0 for most. By
+     * {@link #keyName}: a recipe keeps the instance of the handler that loaded it, not the one that was measured.
      */
-    private static final java.util.Map<TemplateRecipeHandler, Integer> PAGE_STEP = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, Integer> PAGE_STEP = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * NEI drew several recipes of a handler on one page, each at its page position, and some handlers pack them closer than NEI spaced them:
@@ -1598,7 +1628,7 @@ public final class NeiBridge {
         for (int k = 2; k < perPage; k++) {
             if (!tops.get(k).isEmpty() && median(tops.get(k)) - base != k * step) return;
         }
-        PAGE_STEP.put(handler, step);
+        PAGE_STEP.put(keyName(handler), step);
         LOG.info("NEI handler {} offsets its recipes by {} px per page position; each recipe is boxed back", handler.getClass().getName(), step);
     }
 
@@ -1735,7 +1765,7 @@ public final class NeiBridge {
 
     public static int pageShift(Recipe recipe) {
         TemplateRecipeHandler h = recipe.handler();
-        Integer step = h == null ? null : PAGE_STEP.get(h);
+        Integer step = h == null || PAGE_STEP.isEmpty() ? null : PAGE_STEP.get(keyName(h));
         if (step == null || recipe.index() < 0) return 0;
         try {
             return recipe.index() % h.recipiesPerPage() * step;

@@ -22,6 +22,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -37,6 +38,7 @@ ORIGINALS = os.path.join(ROOT, "build", "original-worlds")
 GROUPS = ("default", "more", "new")
 LIVE_SERVER = "net.minecraft.client.Minecraft.instance.singleplayerServer"
 HEAP_TIMEOUT = 600
+STALL_DUMPS = (900, 1200)  # seconds after which a run still going has its threads written out (the upload takes heap-*.txt)
 PER_CLIENT, MAX_JOBS = 6, 120
 RUN_TIMEOUT = 3600  # seconds for all scenarios of the call, the client's start included; the workflow's own limit lies above it
 SEEN = re.compile(r"^  (?:server)?expect line (\d+) -> (.*)$", re.M)
@@ -139,6 +141,23 @@ def sections(output):
     """{scenario: what client.py printed during its steps}; the last run of a scenario counts (after a failure the others start again alone)."""
     parts = SECTION.split(output)
     return dict(zip(parts[1::2], parts[2::2]))
+
+
+def dump_threads(path, after):
+    """The threads of every Java process, appended to {@code path}: a run that stalls says where. Never raises."""
+    try:
+        home = os.environ.get("JAVA_HOME", "")
+        jcmd = os.path.join(home, "bin", "jcmd") if home else "jcmd"
+        listed = subprocess.run([jcmd, "-l"], capture_output=True, text=True, timeout=60).stdout.splitlines()
+        with open(path, "a", encoding="utf-8") as out:
+            for line in listed:
+                pid = line.split()[0]
+                if "jdk.jcmd" in line:
+                    continue
+                out.write("=== after %d s: %s\n" % (after, line[:300]))
+                out.write(subprocess.run([jcmd, pid, "Thread.print"], capture_output=True, text=True, timeout=60).stdout)
+    except (OSError, subprocess.SubprocessError, IndexError) as e:
+        print("no thread dump: %s" % e)
 
 
 def judge(name, sc, code, output, results, log):
@@ -299,6 +318,10 @@ def run(names, scs):
     for old in [results] + [os.path.join(work, n) for n in names] + [os.path.join(g, d) for g in games + servers for d in ("crash-reports", "logs/kubejs")]:
         shutil.rmtree(old, ignore_errors=True) if os.path.isdir(old) else os.path.exists(old) and os.remove(old)
     os.makedirs(work, exist_ok=True)
+    dumps = [threading.Timer(after, dump_threads, (os.path.join(OUT, "heap-threads.txt"), after)) for after in STALL_DUMPS]
+    for t in dumps:
+        t.daemon = True
+        t.start()
     with open(printed, "w", encoding="utf-8") as f:
         try:
             code = subprocess.run([sys.executable, os.path.join(HERE, "client.py"), "run"] + names, cwd=ROOT, env=env, stdout=f, stderr=subprocess.STDOUT,
@@ -307,6 +330,8 @@ def run(names, scs):
             code = None
             for g in games:
                 client.kill_client(g)
+    for t in dumps:
+        t.cancel()
     read = ci_suite.read
     output, answers = read(printed), read(results)
     crashes = [c for g in games + servers for c in sorted(glob.glob(os.path.join(g, "crash-reports", "*.txt")))]

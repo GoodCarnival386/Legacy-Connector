@@ -27,6 +27,13 @@ import org.kylebeep.legacyconnector.vb1_7_3.StacksB173;
 public class World implements BlockView {
     private static final Map<Level, World> VIEWS = Collections.synchronizedMap(new WeakHashMap<>());
 
+    static {
+        // a view holds its level
+        org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(left -> {
+            if (left instanceof Level level) org.kylebeep.legacyconnector.core.LevelReleases.release(VIEWS, level);
+        });
+    }
+
     public List<Object> entities = new ArrayList<>();
     public List<Object> players = new ArrayList<>();
     /** Beta's {@code loadedTileEntityList}. */
@@ -122,16 +129,22 @@ public class World implements BlockView {
         };
     }
 
+    /** Makes the view; it is in the map while its dimension is made, which asks for the view, and stays there unless the level is unloaded. */
+    private static World mcc$make(Level level) {
+        World view=level instanceof net.minecraft.server.level.ServerLevel server?new ServerWorld(server):new World(level);VIEWS.put(level,view);
+        try{view.dimension=org.kylebeep.legacyconnector.vb1_7_3.DimensionsB173.providerFor(view);}
+        catch(RuntimeException|LinkageError error){VIEWS.remove(level);throw error;}
+        if(org.kylebeep.legacyconnector.core.LevelReleases.isDead(level))VIEWS.remove(level);
+        return view;
+    }
+
     /** The legacy view of a modern level (one per level). */
     public static World mcc$wrap(Level level) {
         if (level == null) return null;
         synchronized (VIEWS) {
             World view=VIEWS.get(level);
-            if(view==null){
-                view=level instanceof net.minecraft.server.level.ServerLevel server?new ServerWorld(server):new World(level);VIEWS.put(level,view);
-                try{view.dimension=org.kylebeep.legacyconnector.vb1_7_3.DimensionsB173.providerFor(view);}
-                catch(RuntimeException|LinkageError error){VIEWS.remove(level);throw error;}
-            }
+            // asked again after its level unloaded: the released view while anybody holds it, else one that is not kept
+            if(view==null)view=org.kylebeep.legacyconnector.core.LevelReleases.isDead(level)?org.kylebeep.legacyconnector.core.LevelReleases.view(VIEWS,level,World::mcc$make):mcc$make(level);
             view.difficulty=level.getDifficulty().getId();return view;
         }
     }

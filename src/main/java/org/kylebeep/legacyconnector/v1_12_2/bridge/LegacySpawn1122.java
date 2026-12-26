@@ -89,11 +89,23 @@ public final class LegacySpawn1122 {
         BiomeProvider biomes = provider.getBiomeProvider();
         if (biomes == null) return null;
         List<Biome> spawnBiomes = biomes.getBiomesToSpawnIn();
-        int[] xz = LegacySpawn1710.Search.choose(level.getSeed(), (x, z, range, random) -> {
-            var found = biomes.findBiomePosition(x, z, range, spawnBiomes, random);
-            return found == null ? null : new int[] {found.getX(), found.getZ()};
-        }, provider::canCoordinateBeSpawn, new LegacySpawn1710.Ground(level));
+        int[] xz = LegacySpawn1710.Search.choose(level.getSeed(), pick(biomes, spawnBiomes), provider::canCoordinateBeSpawn, new LegacySpawn1710.Ground(level));
         return new BlockPos(xz[0], LegacySpawn1710.height(level, xz[0], xz[1], provider.getAverageGroundLevel()), xz[1]);
+    }
+
+    /** The provider's pick under the lock of the biome source, for one that searches in layers of its own; the walk after it loads chunks and holds no lock. */
+    static LegacySpawn1710.Search.BiomePosition pick(BiomeProvider biomes, List<Biome> spawnBiomes) {
+        return (x, z, range, random) -> {
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos found;
+            if (biomes.mcc$asksItsWorld()) {
+                found = biomes.findBiomePosition(x, z, range, spawnBiomes, random);
+            } else {
+                synchronized (biomes) {
+                    found = biomes.findBiomePosition(x, z, range, spawnBiomes, random);
+                }
+            }
+            return found == null ? null : new int[] {found.getX(), found.getZ()};
+        };
     }
 
     /** The spawn radius of the overworld: half the fuzz (a width) of a mod's world type that has one of its own, else the game rule. */

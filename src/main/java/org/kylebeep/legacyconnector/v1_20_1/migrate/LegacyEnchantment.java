@@ -115,8 +115,9 @@ public class LegacyEnchantment {
     }
 
     /**
-     * The category a vanilla enchantment had in 1.20.1 (mods read {@code enchantment.category}: it was never null). An enchantment 1.20.1 did not have
-     * (the mace's, a data pack's) gets {@code BREAKABLE}; what it applies to is still its own supported items ({@code canEnchant}).
+     * The category a vanilla enchantment had in 1.20.1 (mods read {@code enchantment.category}: it was never null). The mace's enchantments, which
+     * 1.20.1 did not have, have the mace's own: a mod that goes by the category alone offered Breach for a helmet. Any other (a data pack's) gets
+     * {@code BREAKABLE}; what it applies to is still its own supported items ({@code canEnchant}).
      */
     static LegacyEnchantmentCategory categoryOf(ResourceLocation id) {
         if (id == null || !id.getNamespace().equals("minecraft")) return LegacyEnchantmentCategory.BREAKABLE;
@@ -134,7 +135,8 @@ public class LegacyEnchantment {
             case "luck_of_the_sea", "lure" -> LegacyEnchantmentCategory.FISHING_ROD;
             case "loyalty", "impaling", "riptide", "channeling" -> LegacyEnchantmentCategory.TRIDENT;
             case "multishot", "quick_charge", "piercing" -> LegacyEnchantmentCategory.CROSSBOW;
-            default -> LegacyEnchantmentCategory.BREAKABLE;   // unbreaking, mending (1.20.1: BREAKABLE), and the 1.21 additions
+            case "density", "breach", "wind_burst" -> LegacyEnchantmentCategory.MACE;
+            default -> LegacyEnchantmentCategory.BREAKABLE;   // unbreaking, mending
         };
     }
 

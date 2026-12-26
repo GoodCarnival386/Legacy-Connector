@@ -36,7 +36,7 @@ public class ModelBox {
         this.posZ2 = z + d;
         this.mcc$flat = grow == 0.0F && (w == 0 || h == 0 || d == 0);
         // Models are built by common code too (entity constructors); only a client has the modern cube class.
-        this.mcc$cube = net.neoforged.fml.loading.FMLEnvironment.dist.isClient()
+        this.mcc$cube = net.neoforged.fml.loading.FMLLoader.getDist() == net.neoforged.api.distmarker.Dist.CLIENT
                 ? new ModelPart.Cube(u, v, x, y, z, w, h, d, grow, grow, grow, renderer.mirror, renderer.textureWidth, renderer.textureHeight,
                         EnumSet.allOf(Direction.class))
                 : null;

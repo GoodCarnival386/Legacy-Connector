@@ -67,6 +67,7 @@ public final class LateRenderers1165 {
                     () -> provider.create(context));
             if (next == null) return;
             d.renderers = next;
+            org.kylebeep.legacyconnector.client.LiveRenderers.changed(type);
             if (!ModLoader.hasErrors()) addLayers(new EntityRenderersEvent.AddLayers(Map.of(type, next.get(type)), Map.of(), context), ModList.get()::forEachModInOrder);
         });
     }
@@ -91,7 +92,9 @@ public final class LateRenderers1165 {
             BlockEntityRenderDispatcher d = mc.getBlockEntityRenderDispatcher();
             var next = with(d.renderers, type, () -> provider.create(new BlockEntityRendererProvider.Context(d, mc.getBlockRenderer(), mc.getItemRenderer(),
                     mc.getEntityRenderDispatcher(), mc.getEntityModels(), mc.font)));
-            if (next != null) d.renderers = next;
+            if (next == null) return;
+            d.renderers = next;
+            org.kylebeep.legacyconnector.client.LiveRenderers.changed(type);
         });
     }
 }

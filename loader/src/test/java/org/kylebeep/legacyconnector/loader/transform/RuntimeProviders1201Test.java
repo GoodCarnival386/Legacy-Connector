@@ -193,8 +193,8 @@ class RuntimeProviders1201Test implements Opcodes {
         try (var jar = new JarFile(output.toFile())) {
             ClassNode out = new ClassNode();
             new ClassReader(jar.getInputStream(jar.getJarEntry("gt/data/RuntimeBlockStateProvider.class")).readAllBytes()).accept(out, 0);
-            assertEquals("java/lang/Object", out.superName, "a shell");
-            assertEquals(null, find(out, "run"));
+            assertEquals(BSP, out.superName, "still handed on as the game's provider by the callbacks kept with it");
+            assertEquals(null, find(out, "run"), "a shell");
             MethodNode init = find(out, "<init>");
             assertFalse(init == null, "the constructor stays, so the code that builds it links");
             assertTrue(init.instructions.getLast().getOpcode() == ATHROW, "and throws a named exception");

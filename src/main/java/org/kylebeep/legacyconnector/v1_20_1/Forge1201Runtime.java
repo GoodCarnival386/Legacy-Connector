@@ -66,6 +66,7 @@ public final class Forge1201Runtime {
         // what hosted Fabric mods registered through Architectury before the containers existed goes on their buses now, before the registry events
         if (!FABRIC.isEmpty()) org.kylebeep.legacyconnector.compat.architectury.EarlyArchitectury.bind(modBus);
         SelfTest1201.register();
+        org.kylebeep.legacyconnector.v1_20_1.migrate.MissingEggs1201.install(modBus);
         // NeoForge's milk fluid exists only when a mod enables it: a legacy mod whose data or code names it (MilkFluid1201)
         org.kylebeep.legacyconnector.v1_20_1.migrate.MilkFluid1201.enableIfNamed();
         // packets of 1.20.1 Architectury mods to clients whose ids the server never declared
@@ -80,6 +81,8 @@ public final class Forge1201Runtime {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.MissingMappings1201::onServerStopped);
         // Forge posted the id mapping event before its own server stopped event (IdMappings1201)
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, org.kylebeep.legacyconnector.v1_20_1.migrate.IdMappings1201::onServerStopped);
+        // up to 1.15.2 a server was about to start before its world's data were read (OldServerStart1152)
+        org.kylebeep.legacyconnector.v1_15_2.migrate.OldServerStart1152.install(modIds);
         // server configs read while the first data packs load (trade events): NeoForge fires those before the world's configs load
         org.kylebeep.legacyconnector.v1_20_1.migrate.EarlyServerConfigs1201.install(modBus, modIds);
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent e) -> LoadGuard1201.loadingDone());
@@ -158,10 +161,6 @@ public final class Forge1201Runtime {
         org.kylebeep.legacyconnector.v1_20_1.migrate.CuriosSlots1201.install();
         // the map icon sheet legacy models and code name (1.20.5 split it into single icons)
         org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_20_1.client.MapIcons1201::contribute);
-        // 1.15.2 was the last version whose client read a new world's level data back (IdMappings1201)
-        if (modIds.stream().anyMatch(id -> java.util.Set.of("1.13.2", "1.14.4", "1.15.2").contains(sourceVersion(id)))) {
-            NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.IdMappings1201::onServerAboutToStart);
-        }
         // 1.13.2 was the last version whose blocks posted the harvest drops event
         if (modIds.stream().anyMatch(id -> sourceVersion(id).equals("1.13.2"))) {
             NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.v1_13_2.migrate.LegacyHarvestDrops1132::onDrops);
@@ -189,7 +188,7 @@ public final class Forge1201Runtime {
         NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.Negotiation1201::onServerTick);
         // loot tables are parsed before the server exists: the handlers of legacy mods read enchantments through the registries of this reload
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.LootTableLoadEvent e) -> {
-            org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.remember(e.getRegistries());
+            org.kylebeep.legacyconnector.v1_20_1.migrate.LootTableRegistries.remember(e);
             // Forge before 1.20.5 built a pool's entries as an ArrayList, and handlers of this event added to it (by reflection or an access
             // transformer); 1.21.1's is the codec's immutable list: each pool gets a mutable copy, same entries, before the handlers run
             for (net.minecraft.world.level.storage.loot.LootPool pool : e.getTable().pools) {

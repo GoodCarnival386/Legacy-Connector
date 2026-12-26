@@ -333,4 +333,28 @@ class AutoSubscribers1201Test {
         legacyconnector.v1_20_1.ForgeApi1201.busUnregister(modBus, HandRegistered.class);
         assertFalse(Subscriptions1201.registered(modBus, HandRegistered.class));
     }
+
+    public static final class Ping extends net.neoforged.bus.api.Event {}
+
+    public static final class Unregistered {
+        static int runs;
+
+        @SubscribeEvent
+        public static void ping(Ping e) {
+            runs++;
+        }
+    }
+
+    /** Forge's bus knew an {@code @EventBusSubscriber} class by the class, so a mod that unregisters it ends its handlers. */
+    @Test
+    void aSubscriberClassTheModUnregistersIsGone() {
+        IEventBus gameBus = net.neoforged.bus.api.BusBuilder.builder().build();
+        AutoSubscribers1201.register("off", List.of(subscriber(Unregistered.class, Map.of("modid", "off"))), Map.of(), getClass().getClassLoader(), Dist.CLIENT,
+                recording(new ArrayList<>()), gameBus, (c, t) -> {});
+        gameBus.post(new Ping());
+        assertEquals(1, Unregistered.runs);
+        legacyconnector.v1_20_1.ForgeApi1201.busUnregister(gameBus, Unregistered.class);
+        gameBus.post(new Ping());
+        assertEquals(1, Unregistered.runs);
+    }
 }

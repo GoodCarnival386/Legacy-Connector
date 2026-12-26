@@ -48,6 +48,8 @@ public final class BareKinds1710 {
     public static class Powered extends BlockCompressedPowered { public Powered() { super(MapColor.stoneColor); } }
     public static class Hook extends BlockTripWireHook {}
     public static class Pane extends BlockStainedGlassPane {}
+    public static class Dirt extends legacyconnector.v1_7_10.net.minecraft.block.BlockDirt {}
+    public static class Jukebox extends legacyconnector.v1_7_10.net.minecraft.block.BlockJukebox {}
     public static class Vine extends BlockVine {}
     public static class Web extends BlockWeb {}
     public static class Flowing extends BlockDynamicLiquid { public Flowing() { super(Material.water); } }

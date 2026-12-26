@@ -15,6 +15,7 @@ public class StatBase {
     private final ITextComponent statName;
     public boolean isIndependent;
     private final IStatType formatter;
+    private final legacyconnector.v1_12_2.net.minecraft.scoreboard.IScoreCriteria objectiveCriteria;
     private Supplier<net.minecraft.stats.Stat<?>> mcc$modern;
 
     private static final NumberFormat NUMBER_FORMAT = NumberFormat.getIntegerInstance(Locale.US);
@@ -44,6 +45,7 @@ public class StatBase {
         this.statId = statIdIn;
         this.statName = statNameIn;
         this.formatter = formatterIn;
+        this.objectiveCriteria = new legacyconnector.v1_12_2.net.minecraft.scoreboard.ScoreCriteriaStat(this);
     }
 
     public StatBase(String statIdIn, ITextComponent statNameIn) {
@@ -63,6 +65,11 @@ public class StatBase {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** What a scoreboard objective of this statistic counts. */
+    public legacyconnector.v1_12_2.net.minecraft.scoreboard.IScoreCriteria getCriteria() {
+        return objectiveCriteria;
     }
 
     public StatBase initIndependentStat() {

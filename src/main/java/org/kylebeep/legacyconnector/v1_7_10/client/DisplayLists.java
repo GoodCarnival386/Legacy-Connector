@@ -47,6 +47,12 @@ public final class DisplayLists {
         /** Bakes made so far, and whether baking this list is given up (not bakeable, or its calls never agree with a bake). */
         int bakes;
         volatile boolean off;
+        /** Its copies for items in slots ({@link BakedLists#drawInSlot}), null while it was not called there. */
+        volatile KeptDraw.Store<RenderContext.SlotState, Entry> slots;
+        /** Such a copy: what it was made under. */
+        RenderContext.SlotState slot;
+        /** Copies per state of a list that is called under several, null until {@link BakedLists} finds that out; render thread only. */
+        KeptDraw.Store<RenderContext.BakeState, Entry> kept;
 
         Entry(Runnable[] actions) {
             this.actions = actions;
@@ -100,7 +106,11 @@ public final class DisplayLists {
     }
 
     private static void release(Entry old) {
-        if (old != null && old.baked != null) BakedLists.release(old);
+        if (old == null) return;
+        if (old.baked != null) BakedLists.release(old);
+        KeptDraw.Store<RenderContext.SlotState, Entry> slots = old.slots;
+        if (slots != null) slots.release();
+        if (old.kept != null) BakedLists.releaseKept(old);
     }
 
     /**
@@ -180,6 +190,7 @@ public final class DisplayLists {
         depth[0]++;
         try {
             if (bake && depth[0] == 1 && !e.off && BakedLists.tryCall(e)) return;
+            if (e.kept != null && depth[0] == 1 && BakedLists.drawKept(e.kept)) return;
             for (Runnable a : e.actions) a.run();
         } finally {
             depth[0]--;

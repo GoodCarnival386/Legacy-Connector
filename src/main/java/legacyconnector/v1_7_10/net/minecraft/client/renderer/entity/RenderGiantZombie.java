@@ -16,13 +16,23 @@ public class RenderGiantZombie extends RenderLiving {
         this.scale = scale;
     }
 
-    @Override
-    protected void preRenderCallback(EntityLivingBase entity, float partialTicks) {
+    protected void preRenderCallback(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityGiantZombie giant, float partialTicks) {
         GL11.glScalef(scale, scale, scale);
+    }
+
+    /** 1.7.10's typed overload, the one a mod's subclass overrides to give its mob its own skin. */
+    protected ResourceLocation getEntityTexture(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityGiantZombie giant) {
+        return ZOMBIE;
     }
 
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
-        return ZOMBIE;
+        return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityGiantZombie giant ? getEntityTexture(giant) : ZOMBIE;
+    }
+
+    @Override
+    protected void preRenderCallback(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, float partialTicks) {
+        if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityGiantZombie giant) preRenderCallback(giant, partialTicks);
+        else GL11.glScalef(scale, scale, scale);
     }
 }

@@ -64,15 +64,19 @@ public class InventoryEnderChest extends InventoryBasic {
 
     @Override
     public boolean isUseableByPlayer(EntityPlayer player) {
+        if (mcc$chest != null && player != null && !mcc$chest.func_145971_a(player)) return false;
         return mcc$modern == null || player == null || mcc$modern.stillValid(player.mcc$player());
     }
 
     @Override
     public void openInventory() {
+        if (mcc$chest != null) mcc$chest.func_145969_a();
     }
 
     @Override
     public void closeInventory() {
+        if (mcc$chest != null) mcc$chest.func_145970_b();
+        mcc$chest = null;
     }
 
     public void loadInventoryFromNBT(NBTTagList list) {

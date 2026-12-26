@@ -224,4 +224,28 @@ public class ItemMap extends legacyconnector.v1_7_10.net.minecraft.item.ItemMapB
             list.add("(Level " + data.scale + "/" + 4 + ")");
         }
     }
+
+    /** A map crafted to a larger scale (the recipe marks it with "map_is_scaling") gets data of its own, one step larger around the same centre. */
+    @Override
+    public void onCreated(ItemStack stack, World world, EntityPlayer player) {
+        if (!stack.hasTagCompound() || !stack.getTagCompound().getBoolean("map_is_scaling")) return;
+        MapData old = getMapData(stack, world);
+        Level level = world.mcc$fullLevel();
+        if (mcc$vanilla != null) {
+            if (old == null || !(level instanceof net.minecraft.server.level.ServerLevel server)) return;
+            MapId id = server.getFreeMapId();
+            server.setMapData(id, mcc$newModern(old.xCenter, old.zCenter, (byte) Math.min(old.scale + 1, 4), server.dimension()));
+            stack.mcc$modern().set(net.minecraft.core.component.DataComponents.MAP_ID, id);
+            return;
+        }
+        if (old == null) return; // the client does not know the map yet: the server numbers the new one
+        stack.setItemDamage(world.getUniqueDataId("map"));
+        MapData data = new MapData("map_" + stack.getItemDamage());
+        data.scale = (byte) Math.min(old.scale + 1, 4);
+        data.xCenter = old.xCenter;
+        data.zCenter = old.zCenter;
+        data.dimension = old.dimension;
+        data.markDirty();
+        world.setItemData("map_" + stack.getItemDamage(), data);
+    }
 }

@@ -71,6 +71,11 @@ public final class LegacyVertices {
         light = -1;
     }
 
+    /** The primitive the draw's vertices are taken as when it ends. */
+    public void mode(int mode) {
+        this.mode = mode;
+    }
+
     /** Continues a draw split by a texture binding, keeping its current vertex attributes and primitive mode. */
     public void resume() {
         drawing = true;
@@ -521,7 +526,7 @@ public final class LegacyVertices {
     }
 
     private static void whole(RenderContext.State st, Snapshot s, double[] a, double[] b, LineStrip strip) {
-        if (strip == null || !LineStrip.drawn(RenderContext.gui(st) != null, a, b)) {
+        if (strip == null || !LineStrip.drawn(LineStrip.inScreen(st), a, b)) {
             line(st, s, a, b);
             return;
         }
@@ -619,7 +624,7 @@ public final class LegacyVertices {
     private static void emit(RenderContext.State st, Snapshot s, double[] a, double[] b, double[] c, double[] d) {
         // glPolygonMode(..., GL_LINE), per thread: filled primitives are drawn as their edges (CustomOreGen's wireframes)
         if (st.lineMode) {
-            LineStrip strip = RenderContext.gui(st) != null ? LineStrip.current(st) : null;
+            LineStrip strip = LineStrip.inScreen(st) ? LineStrip.current(st) : null;
             st.stippleCount[0] = 0;
             line(st, s, a, b, strip);
             line(st, s, b, c, strip);

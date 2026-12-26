@@ -32,6 +32,24 @@ public class BlockEvent extends Event {
         public BreakEvent(int x, int y, int z, World world, Block block, int meta, EntityPlayer player) {
             super(x, y, z, world, block, meta);
             this.player = player;
+            this.exp = mcc$exp(x, y, z, world, block, meta, player);
+        }
+
+        /** What the block gives this player: nothing when the player cannot harvest it or takes it with silk touch. */
+        private static int mcc$exp(int x, int y, int z, World world, Block block, int meta, EntityPlayer player) {
+            if (world == null || block == null || player == null) return 0;
+            try {
+                if (!legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.canHarvestBlock(block, player, meta)) return 0;
+                if (block.canSilkHarvest(world, player, x, y, z, meta)
+                        && legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getSilkTouchModifier(player)) {
+                    return 0;
+                }
+                return block.getExpDrop(world, block.getDamageValue(world, x, y, z),
+                        legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getFortuneModifier(player));
+            } catch (RuntimeException | LinkageError e) {
+                org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 getExpDrop", block, e);
+                return 0;
+            }
         }
 
         public EntityPlayer getPlayer() {
@@ -44,6 +62,14 @@ public class BlockEvent extends Event {
 
         public void setExpToDrop(int exp) {
             this.exp = exp;
+            mcc$expSet = true;
+        }
+
+        private boolean mcc$expSet;
+
+        /** Whether a handler decided the experience. */
+        public boolean mcc$expSet() {
+            return mcc$expSet;
         }
     }
 

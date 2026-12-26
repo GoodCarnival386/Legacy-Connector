@@ -373,13 +373,8 @@ public final class ItemBridge1122 {
             }
         };
         ResourceLocation id = org.kylebeep.legacyconnector.core.NameMappings.subtype(org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM,
-                base, meta, null, () -> {
-                    String k = key.get();
-                    if (k == null) return null;
-                    String english = org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.get("en_US", k + ".name");
-                    String path = org.kylebeep.legacyconnector.core.NameMappings.ownPath(english);
-                    return path != null ? path : k;
-                }, key, c -> BuiltInRegistries.ITEM.containsKey(c) || BuiltInRegistries.BLOCK.containsKey(c));
+                base, meta, null, () -> org.kylebeep.legacyconnector.core.NameMappings.nameOfKey(key.get()),
+                () -> org.kylebeep.legacyconnector.core.NameMappings.keyWithoutName(key.get()), c -> BuiltInRegistries.ITEM.containsKey(c) || BuiltInRegistries.BLOCK.containsKey(c));
         ResourceLocation numbered = ResourceLocation.fromNamespaceAndPath(base.getNamespace(), base.getPath() + "_" + meta);
         if (!numbered.equals(id) && !BuiltInRegistries.ITEM.containsKey(numbered) && !BuiltInRegistries.BLOCK.containsKey(numbered)) {
             try {

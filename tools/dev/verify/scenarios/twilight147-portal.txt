@@ -32,7 +32,8 @@ wait 20
 expect ^hurt true$ :: lcOn(function(p){return "hurt "+(lcBoar.getHealth()<lcH);})
 expect ^gone$ :: lcOn(function(p){lcBoar.discard();return "gone";})
 cmd /item replace entity @s hotbar.0 with minecraft:diamond
-cmd /tp @s 1.0 149 0.3 0 30
+# close enough that the diamond lands in the middle of the pool, whatever way the throw strays
+cmd /tp @s 1.0 149 1.2 0 30
 wait 20
 shot twilight147-portal-pool
 js mc.executeBlocking(function(){mc.player.drop(false);}); "thrown"
@@ -49,3 +50,6 @@ look 45 -10
 wait 40
 shot twilight147-portal-forest
 logabsent NullPointerException
+logabsent (Missing|missing|not found|Unable to load).*legacy147:blocks/twilightforest_terrain_png/
+# the portal's own tile (14 of the game's sheet) was drawn
+logabsent BlockTFPortal.*missingno

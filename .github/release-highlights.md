@@ -55,6 +55,14 @@
 - **Creatures of old mods swim, float, drown and are pushed back as in their own version** (Beta 1.7.3 to 1.12.2), measured beside the original 1.7.10 and 1.12.2 servers.
 - **BuildCraft tanks (1.7.10) keep their fluid in single player:** looking at one emptied it. Other 1.7.10 mods that draw from the server's block are helped too.
 - **1.12.2 creatures, potions and enchantments that a mod registered without its own name exist** (GVC for example).
+- **Worlds of 1.13 to 1.20.4 with mods keep their creatures and item data:** upgrading them used to delete mods' creatures, or the names and enchantments of items. You are asked first, and a backup is made.
+- **Bags of 1.7.10 and older mods stay open** instead of closing by themselves (seen with RedPower's Canvas Bag).
+- **You can walk and jump on 1.12.2 space stations** (Galacticraft).
+- **Buildings of old mods stand whole in the rock,** with their walls and doors.
+- **Mods of 1.5.2 and older dress and repaint mobs again:** armor uses the mod's own picture, and a mod that brings a new skin for a zombie or pig gets it (`assets.oldTextureReplacements` turns the skins off).
+- **Blocks no longer disappear when you walk away:** a 1.7.10 mod's block that looks at its neighbor while its part of the world is being saved could be lost with everything in it (seen with the display stands of Fisk's Superheroes).
+- **Seats and other parts of a mod's vehicle can be right-clicked and ridden** (1.7.10 and 1.12.2).
+- **The light in dimensions of 1.7.10 and 1.12.2 mods follows the mod's own sun and brightness.**
 - **Fabric 1.20.1 mods are translated without a setting:** the support is on by default now, also in existing installations (needs Sinytra Connector and Forgified Fabric API; `versions.fabric1201=false` turns it off). Fabric mods that carry a placeholder for Forge players are recognised.
 - **Mods add their items to the game's chests again** (1.14.4 to 1.20.1), and commands of 1.13.2 to 1.15.2 mods survive `/reload`.
 - **Mobs of old mods act as they did** (1.7.10 and 1.12.2, by maxgamer134): their AI reaches as far and acts as often as in the original game, and splash potions, wither skulls and mods' own potion effects work.
@@ -100,3 +108,4 @@
 - **Data packs inside a mod are converted too** (1.13.2 to 1.20.1): Ancient Aether creates its worlds instead of crashing.
 - **The biome layout of 1.7.10 to 1.12.2 is that of the original game** for mods that build on it. In existing worlds with mods that add their own overworld biomes, or with dimensions that use the old layout, newly explored land can have a visible seam next to land made earlier. Land that already exists does not change, and worlds without such mods are not affected.
 - **One broken mod for 1.12.2 or older no longer stops the others:** the part that fails is left out, and the log names the mod where it can.
+- **One page instead of dozens for the same upgrade (1.7.10 and older mods):** recipes that differ only by the upgraded item, such as ChromatiCraft's double jump for every pair of boots, share one page in EMI and JEI. Every recipe can still be crafted, and looking up one item shows its own recipe.

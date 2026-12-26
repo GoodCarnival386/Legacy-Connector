@@ -148,7 +148,8 @@ public class BiomeDecorator {
      */
     private boolean mcc$gamesPass(World world, Random rand, BiomeGenBase biome, int cx, int cz) {
         var vanilla = org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.vanillaPass();
-        if (vanilla == null || vanilla.made || biome == null || biome.mcc$owner != null || biome.theBiomeDecorator != this) return false;
+        if (vanilla == null || vanilla.made || biome == null || biome.mcc$owner != null
+                || (biome instanceof BiomeGenMutated m && biome.theBiomeDecorator != this ? m.baseBiome : biome).theBiomeDecorator != this) return false;
         vanilla.made = true;
         org.kylebeep.legacyconnector.v1_7_10.bridge.TerrainEvents1710.decoration(world, rand, cx, cz, !(this instanceof BiomeEndDecorator));
         return true;
@@ -223,8 +224,8 @@ public class BiomeDecorator {
 
     /**
      * The legacy decoration passes that shape a biome's look: trees from the biome's own tree generator and plants
-     * from its grass generator, each gated by Forge's DecorateBiomeEvent. Ores, sand, clay, flowers, mushrooms and
-     * the other small features come from the modern biome definition.
+     * from its grass generator, and sand, clay, flowers, mushrooms and the other small plants in the numbers the mod gave its biome, each gated by
+     * Forge's DecorateBiomeEvent. The ores and springs come from the modern biome definition.
      */
     protected void genDecorations(BiomeGenBase biome) {
         var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.EVENT_BUS;
@@ -238,21 +239,25 @@ public class BiomeDecorator {
         // A mod dimension's generator never runs the modern biome's own features (ores, sand and clay discs, flowers, springs...): the
         // legacy decorator makes them as 1.7.10 did. The vanilla dimensions and the overworld presets still get them from the modern biome.
         // The same goes for a biome in a vanilla one's place whose first pass was the game's (mcc$gamesPass): this second one is all its own.
-        var vanilla = org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.vanillaPass();
-        boolean own = ownsDecoration(world) || vanilla != null && vanilla.made;
+        boolean own = mcc$own(world);
+        // one of the game's biomes where the modern biome runs: that one makes the trees and grass too, mods get the events
+        boolean modern = !own && biome.mcc$owner == null;
+        // a mod's biome: its modern definition leaves the discs and small plants to this decorator (LegacyBiomes). In a vanilla one's place the game's stay
+        boolean plants = own || !modern && org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.vanillaPass() == null;
         if (own) {
             generateOres();
-            sandAndClay(world, rand, cx, cz);
         } else {
             var ores = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.ORE_GEN_BUS;
             ores.post(new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.Pre(world, rand, cx, cz));
             ores.post(new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.OreGenEvent.Post(world, rand, cx, cz));
         }
         // the modern biome makes these; mods generate theirs from the events (Botania's flowers on FLOWERS)
-        if (!own) decorations(world, rand, cx, cz, "SAND", "CLAY", "SAND_PASS2");
-        int trees = treesPerChunk;
-        if (rand.nextInt(10) == 0) trees++;
-        if (trees > 0 && legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen.decorate(world, rand, cx, cz,
+        if (plants) sandAndClay(world, rand, cx, cz);
+        else decorations(world, rand, cx, cz, "SAND", "CLAY", "SAND_PASS2");
+        if (modern) decorations(world, rand, cx, cz, "TREE");
+        int trees = modern ? 0 : treesPerChunk;
+        if (!modern && rand.nextInt(10) == 0) trees++;
+        if (!modern && legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen.decorate(world, rand, cx, cz,
                 legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType.TREE)) {
             for (int i = 0; i < trees; i++) {
                 int x = cx + rand.nextInt(16) + 8;
@@ -268,8 +273,10 @@ public class BiomeDecorator {
                 }
             }
         }
-        if (!own) decorations(world, rand, cx, cz, "BIG_SHROOM", "FLOWERS");
-        if (grassPerChunk > 0 && legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen.decorate(world, rand, cx, cz,
+        if (plants) flowers(world, rand, cx, cz, biome);
+        else decorations(world, rand, cx, cz, "BIG_SHROOM", "FLOWERS");
+        if (modern) decorations(world, rand, cx, cz, "GRASS");
+        if (!modern && legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen.decorate(world, rand, cx, cz,
                 legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType.GRASS)) {
             for (int i = 0; i < grassPerChunk; i++) {
                 int x = cx + rand.nextInt(16) + 8;
@@ -281,21 +288,36 @@ public class BiomeDecorator {
                 if (gen != null) gen.generate(world, rand, x, y, z);
             }
         }
-        if (own) smallFeatures(world, rand, cx, cz, biome);
+        if (plants) smallFeatures(world, rand, cx, cz, own);
         else decorations(world, rand, cx, cz, "DEAD_BUSH", "LILYPAD", "SHROOM", "REED", "PUMPKIN", "CACTUS", "LAKE");
         bus.post(new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Post(world, rand, cx, cz));
     }
 
-    /** Whether the world is a mod dimension (its terrain is the mod's chunk provider; no modern biome features run there). */
+    /** Whether the legacy decorators make everything here: a mod's dimension, or a mod's biome in a vanilla one's place after the game's own pass. */
+    static boolean mcc$own(World world) {
+        var vanilla = org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.vanillaPass();
+        return ownsDecoration(world) || vanilla != null && vanilla.made;
+    }
+
+    /**
+     * Whether the legacy decorator is all the decoration a chunk gets: in a mod dimension, and in the overworld of a mod's world type (Alternate Terrain
+     * Generation), whose id is 0 but whose terrain is the mod's chunk provider too. No modern biome features run there.
+     */
     private static boolean ownsDecoration(World world) {
         try {
             var provider = World.mcc$get$provider(world);
             if (provider == null) return false;
             int id = provider.dimensionId;
-            return id != -1 && id != 0 && id != 1;
+            return id != -1 && id != 0 && id != 1
+                    || world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel level && mcc$isAll(level.getChunkSource().getGenerator());
         } catch (RuntimeException | LinkageError e) {
             return false;
         }
+    }
+
+    /** {@code LegacyChunkGenerator} runs the mod's populate and nothing else; the End's runs the modern features as well. */
+    public static boolean mcc$isAll(net.minecraft.world.level.chunk.ChunkGenerator generator) {
+        return generator instanceof org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator;
     }
 
     private void decorations(World w, Random r, int cx, int cz, String... types) {
@@ -329,9 +351,9 @@ public class BiomeDecorator {
         }
     }
 
-    /** Vanilla's flowers, mushrooms, reeds, cacti, pumpkins and springs, after the trees and grass. */
-    private void smallFeatures(World w, Random r, int cx, int cz, BiomeGenBase biome) {
-        if (bigMushroomsPerChunk > 0 && decorates(w, r, cx, cz, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType.BIG_SHROOM)) {
+    /** Vanilla's huge mushrooms and flowers, between the trees and the grass. */
+    private void flowers(World w, Random r, int cx, int cz, BiomeGenBase biome) {
+        if (decorates(w, r, cx, cz, legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType.BIG_SHROOM)) {
             for (int i = 0; i < bigMushroomsPerChunk; i++) {
                 int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
                 bigMushroomGen.generate(w, r, x, w.getHeightValue(x, z), z);
@@ -354,7 +376,12 @@ public class BiomeDecorator {
                 }
             }
         }
-        if (deadBushPerChunk > 0 && decorates(w, r, cx, cz, ev[3])) { // DEAD_BUSH
+    }
+
+    /** Vanilla's dead bushes, lily pads, mushrooms, reeds, pumpkins, cacti and (where the modern biome makes none) springs, after the grass. */
+    private void smallFeatures(World w, Random r, int cx, int cz, boolean springs) {
+        var ev = legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate.EventType.values();
+        if (decorates(w, r, cx, cz, ev[3])) { // DEAD_BUSH
             var bush = new legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenDeadBush(legacyconnector.v1_7_10.net.minecraft.init.Blocks.deadbush);
             for (int i = 0; i < deadBushPerChunk; i++) {
                 int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
@@ -362,7 +389,7 @@ public class BiomeDecorator {
                 if (top > 0) bush.generate(w, r, x, r.nextInt(top), z);
             }
         }
-        if (waterlilyPerChunk > 0 && decorates(w, r, cx, cz, ev[4])) { // LILYPAD
+        if (decorates(w, r, cx, cz, ev[4])) { // LILYPAD
             for (int i = 0; i < waterlilyPerChunk; i++) {
                 int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
                 int top = w.getHeightValue(x, z) * 2;
@@ -384,8 +411,8 @@ public class BiomeDecorator {
                     if (top > 0) mushroomRedGen.generate(w, r, x, r.nextInt(top), z);
                 }
             }
-            if (r.nextInt(4) == 0) mushroomBrownGen.generate(w, r, cx + r.nextInt(16) + 8, r.nextInt(128), cz + r.nextInt(16) + 8);
-            if (r.nextInt(8) == 0) mushroomRedGen.generate(w, r, cx + r.nextInt(16) + 8, r.nextInt(128), cz + r.nextInt(16) + 8);
+            if (r.nextInt(4) == 0) anywhere(w, r, cx, cz, mushroomBrownGen);
+            if (r.nextInt(8) == 0) anywhere(w, r, cx, cz, mushroomRedGen);
         }
         if (decorates(w, r, cx, cz, ev[9])) { // REED
             for (int i = 0; i < reedsPerChunk; i++) {
@@ -393,19 +420,19 @@ public class BiomeDecorator {
                 int top = w.getHeightValue(x, z) * 2;
                 if (top > 0) reedGen.generate(w, r, x, r.nextInt(top), z);
             }
-            for (int i = 0; i < 10; i++) reedGen.generate(w, r, cx + r.nextInt(16) + 8, r.nextInt(128), cz + r.nextInt(16) + 8);
+            for (int i = 0; i < 10; i++) anywhere(w, r, cx, cz, reedGen);
         }
         if (decorates(w, r, cx, cz, ev[8]) && r.nextInt(32) == 0) { // PUMPKIN
-            new legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenPumpkin().generate(w, r, cx + r.nextInt(16) + 8, r.nextInt(128), cz + r.nextInt(16) + 8);
+            anywhere(w, r, cx, cz, new legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenPumpkin());
         }
-        if (cactiPerChunk > 0 && decorates(w, r, cx, cz, ev[1])) { // CACTUS
+        if (decorates(w, r, cx, cz, ev[1])) { // CACTUS
             for (int i = 0; i < cactiPerChunk; i++) {
                 int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
                 int top = w.getHeightValue(x, z) * 2;
                 if (top > 0) cactusGen.generate(w, r, x, r.nextInt(top), z);
             }
         }
-        if (generateLakes && decorates(w, r, cx, cz, ev[7])) { // LAKE: the water and lava springs
+        if (decorates(w, r, cx, cz, ev[7]) && generateLakes && springs) { // LAKE: the water and lava springs
             var water = new legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenLiquids(legacyconnector.v1_7_10.net.minecraft.init.Blocks.flowing_water);
             var lava = new legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenLiquids(legacyconnector.v1_7_10.net.minecraft.init.Blocks.flowing_lava);
             for (int i = 0; i < 50; i++) {
@@ -415,5 +442,12 @@ public class BiomeDecorator {
                 lava.generate(w, r, cx + r.nextInt(16) + 8, r.nextInt(r.nextInt(r.nextInt(240) + 8) + 8), cz + r.nextInt(16) + 8);
             }
         }
+    }
+
+    /** Somewhere in the chunk, at any height up to twice the surface's. */
+    private static void anywhere(World w, Random r, int cx, int cz, legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenerator gen) {
+        int x = cx + r.nextInt(16) + 8, z = cz + r.nextInt(16) + 8;
+        int top = w.getHeightValue(x, z) * 2;
+        if (top > 0) gen.generate(w, r, x, r.nextInt(top), z);
     }
 }

@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityGiantZombie extends EntityMob {
     public EntityGiantZombie(World world) {
         super(world);
-        setSize(3.6F, 11.7F);
+        mcc$kindSize(3.6F, 11.7F);
     }
 
     protected EntityGiantZombie(net.minecraft.world.entity.LivingEntity modern) {

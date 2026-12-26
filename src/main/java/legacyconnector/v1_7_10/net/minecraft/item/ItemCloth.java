@@ -19,4 +19,17 @@ public class ItemCloth extends ItemBlock {
     public int getMetadata(int damage) {
         return damage;
     }
+
+    /** The block's name and the dye's. */
+    @Override
+    public String getUnlocalizedName(ItemStack stack) {
+        if (mcc$vanilla != null || stack == null) return super.getUnlocalizedName(stack);
+        return super.getUnlocalizedName() + "." + ItemDye.dyeColorNames[legacyconnector.v1_7_10.net.minecraft.block.BlockColored.func_150032_b(stack.getItemDamage())];
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIconFromDamage(int damage) {
+        if (mcc$vanilla != null || blockInstance == null) return super.getIconFromDamage(damage);
+        return blockInstance.getItemIcon(2, legacyconnector.v1_7_10.net.minecraft.block.BlockColored.func_150032_b(damage));
+    }
 }

@@ -76,6 +76,8 @@ public class ModelLoaderRegistry {
             // picks the fluid. It is not a mod loader, so without this the location became a json model that is not there: a cube of the missing texture.
             model = ModelFluid.WATER;
         } else if (loader != null) {
+            // Forge made its model loader before it loaded any model; mods read VanillaLoader's private field for it (AE2's light-mapped models)
+            if (net.minecraft.client.Minecraft.getInstance() != null) ModelLoader.VanillaLoader.INSTANCE.getLoader();
             model = loader.loadModel(actual);
             if (model == null) throw new LoaderException("Loader " + loader + " returned null for " + location);
         } else if (location instanceof ModelResourceLocation variant

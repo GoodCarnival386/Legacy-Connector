@@ -10,4 +10,9 @@ public class BlockButtonStone extends BlockButton {
     public BlockButtonStone() {
         super(false);
     }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        return mcc$vanilla != null || blockIndexInTexture >= 0 || mcc$ownIcon() != null ? super.getIcon(side, meta) : legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone.getBlockTextureFromSide(1);
+    }
 }

@@ -75,7 +75,12 @@ public class C03PacketPlayer extends Packet {
 
     @Override
     public void mcc$sendToServer() {
-        net.minecraft.network.protocol.Packet<?> modern;
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientNetwork1710.send(mcc$toModern());
+    }
+
+    /** The movement packet of the modern game with the same content. */
+    public net.minecraft.network.protocol.game.ServerboundMovePlayerPacket mcc$toModern() {
+        net.minecraft.network.protocol.game.ServerboundMovePlayerPacket modern;
         if (field_149480_h && rotating) {
             modern = new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(x, y, z, yaw, pitch, field_149474_g);
         } else if (field_149480_h) {
@@ -85,7 +90,7 @@ public class C03PacketPlayer extends Packet {
         } else {
             modern = new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.StatusOnly(field_149474_g);
         }
-        org.kylebeep.legacyconnector.v1_7_10.client.ClientNetwork1710.send(modern);
+        return modern;
     }
 
     /** Position only (y is the feet, the stance the eyes). */

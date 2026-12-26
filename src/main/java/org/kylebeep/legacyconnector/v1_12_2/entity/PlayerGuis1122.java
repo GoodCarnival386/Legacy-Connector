@@ -173,6 +173,7 @@ public final class PlayerGuis1122 {
                     };
                 };
             }
+            case "minecraft:beacon" -> object instanceof IInventory beacon ? beaconMenu(sp, player, object, beacon, at) : null;
             default -> null;
         };
         rollLoot(object, player);
@@ -191,6 +192,49 @@ public final class PlayerGuis1122 {
         }
         if (WARNED.add(id)) LOG.warn("displayGui with the GUI id {} ({}) has no modern counterpart; mods open their own GUIs with openGui", id,
                 object.getClass().getName());
+    }
+
+    /** The beacon's screen: the game's own for one of its beacons; over the three fields of the inventory (level, effects) for a mod's. */
+    private static net.minecraft.world.inventory.MenuConstructor beaconMenu(ServerPlayer sp, EntityPlayer player, IInteractionObject object, IInventory beacon,
+            net.minecraft.core.BlockPos at) {
+        if (object instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity tile
+                && tile.mcc$host instanceof net.minecraft.world.level.block.entity.BeaconBlockEntity own) {
+            return own;
+        }
+        var access = ContainerLevelAccess.create(sp.level(), at);
+        return (window, inventory, who) -> new net.minecraft.world.inventory.BeaconMenu(window, inventory, new BeaconFields(beacon), access) {
+            @Override
+            public boolean stillValid(net.minecraft.world.entity.player.Player viewer) {
+                return beacon.isUsableByPlayer(player);
+            }
+        };
+    }
+
+    /** A 1.12.2 beacon's fields as the modern menu's: 0 the level, 1 and 2 the effects, which the two games number differently. */
+    record BeaconFields(IInventory beacon) implements net.minecraft.world.inventory.ContainerData {
+        @Override
+        public int get(int index) {
+            int value = beacon.getField(index);
+            if (index == 0) return value;
+            var potion = legacyconnector.v1_12_2.net.minecraft.potion.Potion.getPotionById(value);
+            return net.minecraft.world.inventory.BeaconMenu.encodeEffect(potion == null ? null : potion.mcc$modern());
+        }
+
+        @Override
+        public void set(int index, int value) {
+            if (index != 0) {
+                var effect = net.minecraft.world.inventory.BeaconMenu.decodeEffect(value);
+                var potion = effect == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.legacyPotion(effect);
+                value = potion == null ? 0 : legacyconnector.v1_12_2.net.minecraft.potion.Potion.getIdFromPotion(potion);
+            }
+            beacon.setField(index, value);
+            beacon.markDirty();
+        }
+
+        @Override
+        public int getCount() {
+            return 3;
+        }
     }
 
     /** The original's createContainer rolled the loot for the player who opens it; the first look into a slot has no player. */

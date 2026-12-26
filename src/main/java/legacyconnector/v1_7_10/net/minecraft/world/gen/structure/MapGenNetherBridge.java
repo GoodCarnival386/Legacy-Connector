@@ -1,6 +1,9 @@
 package legacyconnector.v1_7_10.net.minecraft.world.gen.structure;
 
-/** The nether fortress generator. The modern Nether already has fortresses, so this places none. */
+/**
+ * The nether fortress generator: 1.7.10's fortresses for the dimensions whose terrain a mod's chunk provider makes, and for a mod's own generator that
+ * extends it. The Nether's fortresses are the modern game's, so there this one places none.
+ */
 public class MapGenNetherBridge extends MapGenStructure {
     public MapGenNetherBridge() {
         // 1.7.10 coremods added fortress mobs at the end of the constructor (instance initialisers, the list included, ran before)
@@ -34,11 +37,35 @@ public class MapGenNetherBridge extends MapGenStructure {
 
     @Override
     protected boolean canSpawnStructureAtCoords(int x, int z) {
-        return false;
+        if (mcc$gamesOwn(MapGenNetherBridge.class, -1)) return false;
+        int fieldX = x >> 4;
+        int fieldZ = z >> 4;
+        this.rand.setSeed((long) (fieldX ^ fieldZ << 4) ^ this.worldObj.getSeed());
+        this.rand.nextInt();
+        if (this.rand.nextInt(3) != 0) return false;
+        return x == (fieldX << 4) + 4 + this.rand.nextInt(8) && z == (fieldZ << 4) + 4 + this.rand.nextInt(8);
     }
 
     @Override
     protected StructureStart getStructureStart(int x, int z) {
-        return null;
+        return mcc$gamesOwn(MapGenNetherBridge.class, -1) ? null : new Start(this.worldObj, this.rand, x, z);
+    }
+
+    public static class Start extends StructureStart {
+        public Start() {
+        }
+
+        public Start(legacyconnector.v1_7_10.net.minecraft.world.World world, java.util.Random rand, int chunkX, int chunkZ) {
+            super(chunkX, chunkZ);
+            StructureNetherBridgePieces.Start first = new StructureNetherBridgePieces.Start(rand, (chunkX << 4) + 2, (chunkZ << 4) + 2);
+            this.components.add(first);
+            first.buildComponent(first, this.components, rand);
+            java.util.List open = first.field_74967_d;
+            while (!open.isEmpty()) {
+                ((StructureComponent) open.remove(rand.nextInt(open.size()))).buildComponent(first, this.components, rand);
+            }
+            this.updateBoundingBox();
+            this.setRandomHeight(world, rand, 48, 70);
+        }
     }
 }

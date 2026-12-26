@@ -73,7 +73,7 @@ public class ASMDataTable {
                 }
             }
             for (var a : scanData.getAnnotations()) {
-                if (nested.contains(a.clazz().getClassName() + "|" + a.memberName() + "|" + a.annotationData())) continue;
+                if (!nested.isEmpty() && nested.contains(a.clazz().getClassName() + "|" + a.memberName() + "|" + a.annotationData())) continue;
                 String annotation = a.annotationType().getClassName();
                 String className = a.clazz().getClassName();
                 if (Flags.DEBUG_ASM.get() != null && className.contains(Flags.DEBUG_ASM.get())) {

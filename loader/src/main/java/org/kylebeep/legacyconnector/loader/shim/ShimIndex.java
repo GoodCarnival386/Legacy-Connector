@@ -25,6 +25,10 @@ import java.util.TreeMap;
  * M name desc access
  * F name desc access
  * </pre>
+ *
+ * <p>The game and library classes above the shim classes follow in the same form with {@code P}, {@code m} and {@code f}. They are no shim classes
+ * ({@link #contains} does not know them): the loader cannot see the game's classes while it links, and with a parent it cannot look at, a member the shim
+ * class lacks would count as "perhaps the parent's" ({@link #parent}).</p>
  */
 public final class ShimIndex {
     public static final String RESOURCE = "legacyconnector/shim-index.txt";
@@ -33,9 +37,20 @@ public final class ShimIndex {
     public static final String SETTER_PREFIX = "mcc$set$";
 
     private final Map<String, ClassInfo> classes;
+    private final Map<String, ClassInfo> parents;
 
     public ShimIndex(Map<String, ClassInfo> classes) {
+        this(classes, Map.of());
+    }
+
+    public ShimIndex(Map<String, ClassInfo> classes, Map<String, ClassInfo> parents) {
         this.classes = classes;
+        this.parents = parents;
+    }
+
+    /** A game or library class above a shim class, or null. */
+    public ClassInfo parent(String internalName) {
+        return parents.get(internalName);
     }
 
     public static ShimIndex empty() {
@@ -60,6 +75,7 @@ public final class ShimIndex {
 
     public static ShimIndex read(InputStream in) throws IOException {
         Map<String, ClassInfo> classes = new HashMap<>();
+        Map<String, ClassInfo> parents = new HashMap<>();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             ClassInfo current = null;
             String line;
@@ -67,34 +83,39 @@ public final class ShimIndex {
                 if (line.isEmpty()) continue;
                 String[] p = line.split(" ");
                 switch (p[0]) {
-                    case "C" -> {
+                    case "C", "P" -> {
                         List<String> ifaces = p[3].equals("-") ? List.of() : Arrays.asList(p[3].split(","));
                         current = new ClassInfo(p[1], p[2].equals("-") ? null : p[2], ifaces, Integer.parseInt(p[4]));
-                        classes.put(current.name, current);
+                        (p[0].equals("C") ? classes : parents).put(current.name, current);
                     }
-                    case "M" -> current.methods.put(p[1] + p[2], Integer.parseInt(p[3]));
-                    case "F" -> current.fields.put(p[1] + ":" + p[2], Integer.parseInt(p[3]));
+                    case "M", "m" -> current.methods.put(p[1] + p[2], Integer.parseInt(p[3]));
+                    case "F", "f" -> current.fields.put(p[1] + ":" + p[2], Integer.parseInt(p[3]));
                     default -> throw new IOException("Bad shim index line: " + line);
                 }
             }
         }
-        return new ShimIndex(classes);
+        return new ShimIndex(classes, parents);
     }
 
     public void write(Writer out) throws IOException {
         BufferedWriter w = new BufferedWriter(out);
+        write(w, classes, "C ", "M ", "F ");
+        write(w, parents, "P ", "m ", "f ");
+        w.flush();
+    }
+
+    private static void write(BufferedWriter w, Map<String, ClassInfo> classes, String type, String method, String field) throws IOException {
         for (ClassInfo c : new TreeMap<>(classes).values()) {
-            w.write("C " + c.name + " " + (c.superName == null ? "-" : c.superName) + " "
+            w.write(type + c.name + " " + (c.superName == null ? "-" : c.superName) + " "
                     + (c.interfaces.isEmpty() ? "-" : String.join(",", c.interfaces)) + " " + c.access + "\n");
             for (var m : new TreeMap<>(c.methods).entrySet()) {
                 int paren = m.getKey().indexOf('(');
-                w.write("M " + m.getKey().substring(0, paren) + " " + m.getKey().substring(paren) + " " + m.getValue() + "\n");
+                w.write(method + m.getKey().substring(0, paren) + " " + m.getKey().substring(paren) + " " + m.getValue() + "\n");
             }
             for (var f : new TreeMap<>(c.fields).entrySet()) {
                 int colon = f.getKey().indexOf(':');
-                w.write("F " + f.getKey().substring(0, colon) + " " + f.getKey().substring(colon + 1) + " " + f.getValue() + "\n");
+                w.write(field + f.getKey().substring(0, colon) + " " + f.getKey().substring(colon + 1) + " " + f.getValue() + "\n");
             }
         }
-        w.flush();
     }
 }

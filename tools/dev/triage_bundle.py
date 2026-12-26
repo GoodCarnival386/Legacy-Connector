@@ -23,6 +23,7 @@ HEADINGS = [
     ("legacy class lookup by name of an absent class", "class miss", 3, 0.1),
     ("lookup of an absent block, item, entity, sound, fluid or ore name", "name miss", 1, 0.05),
     ("legacy event with subscribers that the layer never posted", "event never posted", 2, 0),
+    ("old event with subscribers that did not come in this session", "event not seen", 0, 0),
     ("legacy network packet dropped", "packet dropped", 6, 1),
     ("world generation: block writes", "generation writes", 0, 0),
     ("world generation: tile entities", "generation tile entities", 0, 0),

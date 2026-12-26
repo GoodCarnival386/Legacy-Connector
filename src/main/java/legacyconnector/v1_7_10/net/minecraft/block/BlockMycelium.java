@@ -55,4 +55,42 @@ public class BlockMycelium extends legacyconnector.v1_7_10.net.minecraft.block.B
             world.spawnParticle("townaura", x + random.nextFloat(), y + 1.1F, z + random.nextFloat(), 0.0D, 0.0D, 0.0D);
         }
     }
+
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon field_150200_a, field_150199_b;
+
+    @Override
+    public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        if (mcc$vanilla != null) {
+            super.registerBlockIcons(register);
+            return;
+        }
+        blockIcon = register.registerIcon(getTextureName() + "_side");
+        field_150200_a = register.registerIcon(getTextureName() + "_top");
+        field_150199_b = register.registerIcon("grass_side_snowed");
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        return mcc$sideIcon(world, x, y, z, side);
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        if (mcc$vanilla != null || blockIndexInTexture >= 0 || field_150200_a == null) return super.getIcon(side, meta);
+        return side == 1 ? field_150200_a : side == 0 ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt.getBlockTextureFromSide(side) : blockIcon;
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt.getItemDropped(0, random, fortune);
+    }
+
+    /** The side under snow has its own icon. */
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon mcc$sideIcon(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        if (mcc$vanilla != null || blockIndexInTexture >= 0 || field_150200_a == null) return super.getIcon(world, x, y, z, side);
+        if (side == 1) return field_150200_a;
+        if (side == 0) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt.getBlockTextureFromSide(side);
+        legacyconnector.v1_7_10.net.minecraft.block.material.Material above = world.getBlock(x, y + 1, z).getMaterial();
+        return above == legacyconnector.v1_7_10.net.minecraft.block.material.Material.snow || above == legacyconnector.v1_7_10.net.minecraft.block.material.Material.craftedSnow ? field_150199_b : blockIcon;
+    }
 }

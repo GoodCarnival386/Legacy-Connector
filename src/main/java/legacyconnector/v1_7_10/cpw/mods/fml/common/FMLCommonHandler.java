@@ -226,11 +226,12 @@ public class FMLCommonHandler {
     }
 
     public ModContainer findContainerFor(Object mod) {
-        for (ModContainer c : Loader.instance().getModList()) {
+        var all = Loader.mcc$mods().values();
+        for (ModContainer c : all) {
             if (c.getMod() == mod) return c;
         }
         // Mods also pass their id, or an instance created before the @Instance field was injected.
-        for (ModContainer c : Loader.instance().getModList()) {
+        for (ModContainer c : all) {
             if (mod instanceof String id && id.equalsIgnoreCase(c.getModId())) return c;
             if (mod != null && c.getMod() != null && c.getMod().getClass() == mod.getClass()) return c;
         }

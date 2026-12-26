@@ -55,6 +55,10 @@ public abstract class EntitySpellcasterIllager extends AbstractIllager {
         }
     }
 
+    protected int getSpellTicks() {
+        return spellTicks;
+    }
+
     public boolean isSpellcasting() {
         if (mcc$illager() instanceof net.minecraft.world.entity.monster.SpellcasterIllager s) return s.isCastingSpell();
         Byte b = dataManager.get(SPELL);

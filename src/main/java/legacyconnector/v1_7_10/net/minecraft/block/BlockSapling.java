@@ -3,6 +3,15 @@ package legacyconnector.v1_7_10.net.minecraft.block;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesPlants;
 import java.util.Random;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenBigTree;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenCanopyTree;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenForest;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenMegaJungle;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenMegaPineTree;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenSavannaTree;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenTaiga2;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenTrees;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenerator;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaOps;
 
 /**
@@ -63,7 +72,7 @@ public class BlockSapling extends legacyconnector.v1_7_10.net.minecraft.block.Bl
 
     /** {@code func_149879_c}: the first call marks the sapling (meta bit 3), the next one grows it. */
     public void markOrGrowMarked(World world, int x, int y, int z, Random random) {
-        if (mcc$vanilla != null) {
+        if (mcc$vanilla != null && VanillaOps.live(world) != null) {
             // the modern sapling keeps the mark as its stage property
             var level = VanillaOps.server(world);
             var pos = VanillaOps.pos(x, y, z);
@@ -80,6 +89,10 @@ public class BlockSapling extends legacyconnector.v1_7_10.net.minecraft.block.Bl
     /** {@code func_149878_d}: replaces the sapling with a tree of its wood type (2x2 saplings grow the large spruce, jungle or dark oak). */
     public void growTree(World world, int x, int y, int z, Random random) {
         if (!legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.TerrainGen.saplingGrowTree(world, random, x, y, z)) return;
+        if (VanillaOps.live(world) == null) {
+            mcc$growInRegion(world, x, y, z, random);
+            return;
+        }
         var level = VanillaOps.server(world);
         if (level == null) return;
         var pos = VanillaOps.pos(x, y, z);
@@ -101,6 +114,42 @@ public class BlockSapling extends legacyconnector.v1_7_10.net.minecraft.block.Bl
             default -> net.minecraft.world.level.block.grower.TreeGrower.OAK;
         };
         grower.growTree(level, level.getChunkSource().getGenerator(), pos, state, rand);
+    }
+
+    /** 1.7.10's growth with the tree generators, for a chunk being generated: the modern growers take a level only. */
+    private void mcc$growInRegion(World world, int x, int y, int z, Random random) {
+        int type = world.getBlockMetadata(x, y, z) & 7;
+        WorldGenerator tree = random.nextInt(10) == 0 ? new WorldGenBigTree(true) : new WorldGenTrees(true);
+        int[] corner = type == 1 || type == 3 || type == 5 ? mcc$square(world, x, y, z, type) : null;
+        switch (type) {
+            case 1 -> tree = corner != null ? new WorldGenMegaPineTree(false, random.nextBoolean()) : new WorldGenTaiga2(true);
+            case 2 -> tree = new WorldGenForest(true, false);
+            case 3 -> tree = corner != null ? new WorldGenMegaJungle(true, 10, 20, 3, 3) : new WorldGenTrees(true, 4 + random.nextInt(7), 3, 3, false);
+            case 4 -> tree = new WorldGenSavannaTree(true);
+            case 5 -> {
+                if (corner == null) return; // a dark oak needs four
+                tree = new WorldGenCanopyTree(true);
+            }
+            default -> { }
+        }
+        int cx = corner != null ? corner[0] : x, cz = corner != null ? corner[1] : z, side = corner != null ? 2 : 1;
+        mcc$fill(world, cx, y, cz, side, legacyconnector.v1_7_10.net.minecraft.init.Blocks.air, 0);
+        if (!tree.generate(world, random, cx, y, cz)) mcc$fill(world, cx, y, cz, side, this, type);
+    }
+
+    private static void mcc$fill(World world, int x, int y, int z, int side, Block block, int meta) {
+        for (int dz = 0; dz < side; dz++) for (int dx = 0; dx < side; dx++) world.setBlock(x + dx, y, z + dz, block, meta, 4);
+    }
+
+    /** The corner (lowest x and z) of four saplings of the type with this one among them, or null. */
+    private int[] mcc$square(World world, int x, int y, int z, int type) {
+        for (int cx = x; cx >= x - 1; cx--) {
+            for (int cz = z; cz >= z - 1; cz--) {
+                if (func_149880_a(world, cx, y, cz, type) && func_149880_a(world, cx + 1, y, cz, type) && func_149880_a(world, cx, y, cz + 1, type)
+                        && func_149880_a(world, cx + 1, y, cz + 1, type)) return new int[] {cx, cz};
+            }
+        }
+        return null;
     }
 
     /** {@code func_149880_a}: whether the block at the position is this sapling with the given wood type. */
@@ -126,5 +175,11 @@ public class BlockSapling extends legacyconnector.v1_7_10.net.minecraft.block.Bl
     @Override
     public void fertilize(World world, Random random, int x, int y, int z) {
         markOrGrowMarked(world, x, y, z, random);
+    }
+
+    @Override
+    public void getSubBlocks(legacyconnector.v1_7_10.net.minecraft.item.Item item, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
+        if (mcc$vanilla != null) super.getSubBlocks(item, tab, list);
+        else for (int meta = 0; meta < 6; ++meta) list.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta));
     }
 }

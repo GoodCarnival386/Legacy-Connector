@@ -400,7 +400,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
     }
 
     /** The single top-level folder that holds the whole archive with its root files (assets, mcmod.info), or null. */
-    private static String onlyRootFolder(ZipFile zip) {
+    private static String onlyRootFolder(ZipFile zip) throws IOException {
         String root = null;
         var entries = zip.entries();
         while (entries.hasMoreElements()) {
@@ -416,7 +416,22 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         if (root == null || root.equalsIgnoreCase("META-INF/") || root.equals("assets/") || root.equals("mods/") || root.equals("net/") || root.equals("cpw/")) return null;
         // a mod's own package folder is not a wrapper: the folder has to hold the archive's root files (assets, mcmod.info)
         if (zip.getEntry(root + "assets/") == null && zip.getEntry(root + "mcmod.info") == null && zip.getEntry(root + "pack.mcmeta") == null) return null;
-        return root;
+        // nor is it one with an mcmod.info in it (Twilight Forest 1.4.7): the pictures are asked for by that folder's name
+        return isPackageFolder(zip) ? null : root;
+    }
+
+    /** Whether the archive's first readable class lies where its own name says. */
+    private static boolean isPackageFolder(ZipFile zip) throws IOException {
+        for (var en = zip.entries(); en.hasMoreElements(); ) {
+            ZipEntry e = en.nextElement();
+            if (e.isDirectory() || !e.getName().endsWith(".class") || e.getName().startsWith("__MACOSX/")) continue;
+            try (InputStream in = zip.getInputStream(e)) {
+                return e.getName().equals(new org.objectweb.asm.ClassReader(in.readAllBytes()).getClassName() + ".class");
+            } catch (RuntimeException unreadable) {
+                // the next one may tell
+            }
+        }
+        return false;
     }
 
     /**
@@ -495,6 +510,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
             LOG.info("Legacy Connector {} (loader) starting", Provenance.translatorVersion());
             Mc125Jars.configure(LibraryBridges.readConfig(modsDir));
+            org.kylebeep.legacyconnector.loader.resource.OldGameTextures.configure(LibraryBridges.readConfig(modsDir));
             Mc132Jars.configure(LibraryBridges.readConfig(modsDir));
             McEarlyJars.configure(LibraryBridges.readConfig(modsDir));
             Mc1112Jars.configure(LibraryBridges.readConfig(modsDir));
@@ -1054,7 +1070,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Map<String, Path> coremodHooks = new LinkedHashMap<>();
             for (String mc : List.of("1.7.10", "1.6.4", "1.5.2", "1.4.7", "1.12.2")) coremodHooks.put(mc, cacheDir.resolve("coremod-hooks-" + mc + ".txt"));
             var scanNotes = new org.kylebeep.legacyconnector.loader.transform.CoremodScanNotes(cacheDir);
-            LoaderFlags.COREMOD_HOOKS.set(coremodHooks.values().stream().map(Path::toString).collect(java.util.stream.Collectors.joining(java.io.File.pathSeparator)));
+            // and the handlers of mixins on those classes, one list for all jars (VanillaMixinHooks)
+            Path mixinHooks = cacheDir.resolve("mixin-hooks.txt");
+            LoaderFlags.COREMOD_HOOKS.set(java.util.stream.Stream.concat(coremodHooks.values().stream(), java.util.stream.Stream.of(mixinHooks)).map(Path::toString)
+                    .collect(java.util.stream.Collectors.joining(java.io.File.pathSeparator)));
             // One coremod class loader per API flavour (1.7.10; 1.6.4 and 1.5.2; 1.12.2), loaded on the first class of a jar that uses it.
             var coremods = new java.util.EnumMap<LegacyVersion, org.kylebeep.legacyconnector.loader.transform.LegacyCoreModTransformers>(LegacyVersion.class);
             boolean captureThaumcraftFix = org.kylebeep.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.eligible(loading);
@@ -1171,6 +1190,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Set<Path> keep = new HashSet<>(libraryKeep);
             if (runtimeJar != null) keep.add(runtimeJar);
             keep.addAll(coremodHooks.values());
+            keep.add(mixinHooks);
             keep.add(cacheDir.resolve(org.kylebeep.legacyconnector.loader.transform.CoremodScanNotes.FILE));
             for (Path list : coremodHooks.values()) keep.add(list.resolveSibling(list.getFileName().toString().replace("coremod-hooks-", "coremod-structure-")));
             for (Path list : coremodHooks.values()) keep.add(list.resolveSibling(list.getFileName().toString().replace("coremod-hooks-", "coremod-swaps-")));
@@ -1651,6 +1671,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     split = SplitPackageResolver.resolve(splitInputs, cacheDir, ownerKeeping, Set.copyOf(proofScratch.values()));
                 }
             }
+            org.kylebeep.legacyconnector.loader.transform.VanillaMixinHooks.writeList(translated, mixinHooks);
             if (captureThaumcraftFix && reusedProofOwner != null && coremods.get(LegacyVersion.V1_12_2) == null) {
                 org.kylebeep.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.bindNotification(reusedProofOwner);
                 LoaderFlags.COREMOD_TRANSFORM_EVIDENCE.set(coremodEvidence.toAbsolutePath().normalize().toString());
@@ -2030,10 +2051,21 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
     }
 
+    /**
+     * The jars' digests one after the other, whatever order the jars were found in: a first launch moves jars from {@code mods/} into the version folders,
+     * so the second finds the same set in another order.
+     */
+    static byte[] inFixedOrder(List<byte[]> digests) {
+        var out = new java.io.ByteArrayOutputStream();
+        digests.stream().sorted(java.util.Arrays::compareUnsigned).forEach(out::writeBytes);
+        return out.toByteArray();
+    }
+
     private static Map<LegacyVersion, byte[]> modSetDigests(List<LegacyJar> legacy, List<LibraryBridges.Bridge> bridges,
             org.kylebeep.legacyconnector.loader.transform.CrossVersionPackages crossVersion, Map<LegacyVersion, Set<String>> bundledElsewhere,
             org.kylebeep.legacyconnector.loader.transform.ModernLibraries modernLibs, String crossFit) throws IOException {
         Map<LegacyVersion, MessageDigest> digests = new EnumMap<>(LegacyVersion.class);
+        Map<LegacyVersion, List<byte[]>> jars = new EnumMap<>(LegacyVersion.class);
         // jars that are not in the digest store are hashed side by side (a first launch or a changed pack); the loop below reads the results
         legacy.parallelStream().forEach(j -> {
             try {
@@ -2043,7 +2075,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
         });
         for (LegacyJar jar : legacy) {
-            MessageDigest md = digests.computeIfAbsent(jar.version, v -> SplitPackageResolver.sha256());
+            MessageDigest md = SplitPackageResolver.sha256();
             md.update(fileDigest(jar.existing()));
             if (jar.version == LegacyVersion.V1_12_2) {
                 md.update((byte) (org.kylebeep.legacyconnector.loader.transform.compat.CraftTweakerSidecar1122.hasNativeCompiler() ? 1 : 0));
@@ -2051,10 +2083,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             md.update(bridges.toString().getBytes(StandardCharsets.UTF_8));
             md.update(side().getBytes(StandardCharsets.UTF_8)); // @SideOnly stripping differs per side
             md.update(jar.droppedClasses.toString().getBytes(StandardCharsets.UTF_8));
+            jars.computeIfAbsent(jar.version, v -> new ArrayList<>()).add(md.digest());
         }
+        jars.forEach((v, of) -> digests.computeIfAbsent(v, k -> SplitPackageResolver.sha256()).update(inFixedOrder(of)));
         // the relocations depend on the other versions' jars, the FML ids on the modern mods
         byte[] shared = (crossVersion.fingerprint() + "|fmlIds=" + new java.util.TreeMap<>(LegacyModDecl.fmlIds()) + "|" + SideBySide.current().fingerprint()
-                + "|fallbackLibs=" + org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey() + "|modernLibs=" + modernLibs.fingerprint() + "|hostedRoots=" + LegacyVersion.hostedRootsKey()).getBytes(StandardCharsets.UTF_8);
+                + "|fallbackLibs=" + org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey() + "|modernLibs=" + modernLibs.fingerprint() + "|hostedRoots=" + LegacyVersion.hostedRootsKey()
+                + "|oldTextures=" + org.kylebeep.legacyconnector.loader.resource.OldGameTextures.enabled()).getBytes(StandardCharsets.UTF_8);
         digests.forEach((v, md) -> md.update(shared));
         // the in-place lane reads the supertypes of native libraries' classes, so a library update re-translates those jars
         byte[] natives = org.kylebeep.legacyconnector.loader.transform.NativeClasses1201.fingerprint().getBytes(StandardCharsets.UTF_8);

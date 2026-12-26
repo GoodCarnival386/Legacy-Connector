@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityWolf extends EntityTameable {
     public EntityWolf(World world) {
         super(world);
-        setSize(0.6F, 0.85F);
+        mcc$kindSize(0.6F, 0.85F);
         setTamed(false);
     }
 

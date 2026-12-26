@@ -97,7 +97,8 @@ public class NetworkManager {
             return;
         }
         var modern = packetIn == null ? null : packetIn.mcc$modern();
-        if (modern != null && connection.isConnected()) connection.send(modern);
+        if (modern != null && connection.isConnected()
+                && !org.kylebeep.legacyconnector.core.AfterClick.later(() -> connection.send(modern))) connection.send(modern);
     }
 
     /** 1.12 send with completion listeners: told on the connection's thread once the packet is on its way (closing the connection after a message). */

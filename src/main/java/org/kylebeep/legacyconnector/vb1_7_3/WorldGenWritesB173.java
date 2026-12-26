@@ -17,7 +17,7 @@ public final class WorldGenWritesB173 {
     public static boolean generation(){return World.mcc$generationActive()||ATTACHING.get();}
     public static boolean outside(World world,BlockPos pos){
         if(!(world.mcc$access() instanceof WorldGenRegion region))return false;
-        var center=region.getCenter();return Math.abs((pos.getX()>>4)-center.x)>1||Math.abs((pos.getZ()>>4)-center.z)>1;
+        return !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.writable(region,pos.getX()>>4,pos.getZ()>>4);
     }
     public static BlockState pending(World world,BlockPos pos){return world.mcc$access() instanceof WorldGenRegion region?DeferredGenWrites.pendingState(region.getLevel(),pos):null;}
     public static boolean defer(World world,BlockPos pos,BlockState state){return defer(world,pos,state,false);}

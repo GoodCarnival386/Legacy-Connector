@@ -38,7 +38,8 @@ import org.slf4j.LoggerFactory;
  * comes from {@code provideChunk} (block and metadata arrays copied into the chunk); structures, trees and ores
  * from {@code populate}, run against the generation region.
  */
-public class LegacyChunkGenerator extends ChunkGenerator implements org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator {
+public class LegacyChunkGenerator extends ChunkGenerator
+        implements org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator, org.kylebeep.legacyconnector.core.worldgen.OldStructures {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Dimensions");
     public static final MapCodec<LegacyChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.INT.fieldOf("dimension").forGetter(g -> g.dimension),
@@ -396,12 +397,12 @@ public class LegacyChunkGenerator extends ChunkGenerator implements org.kylebeep
             net.minecraft.server.level.ServerLevel level,
             net.minecraft.core.HolderSet<net.minecraft.world.level.levelgen.structure.Structure> structures, BlockPos pos, int radius, boolean skipKnown) {
         IChunkProvider provider = skipKnown || LOCATING.get() ? null : legacy();
-        if (provider == null || !providerOverridesLocate(provider)) return super.findNearestMapStructure(level, structures, pos, radius, skipKnown);
+        if (provider == null) return super.findNearestMapStructure(level, structures, pos, radius, skipKnown);
         java.util.Map<String, net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> byName = new java.util.LinkedHashMap<>();
         List<net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.Structure>> modern = new java.util.ArrayList<>();
         for (var holder : structures) {
             String name = holder.unwrapKey().map(k -> legacyStructureName(k.location())).orElse(null);
-            if (name == null) modern.add(holder);
+            if (name == null || !answersLocate(provider, name)) modern.add(holder);
             else byName.putIfAbsent(name, holder);
         }
         if (byName.isEmpty()) return super.findNearestMapStructure(level, structures, pos, radius, skipKnown);
@@ -481,6 +482,12 @@ public class LegacyChunkGenerator extends ChunkGenerator implements org.kylebeep
         return OVERRIDES_LOCATE.get(provider.getClass());
     }
 
+    /** Whether the provider answers for the structure of a 1.7.10 name: a mod's own answer, or the strongholds the overworld's old generator places in a mod's dimension. */
+    public static boolean answersLocate(IChunkProvider provider, String name) {
+        return providerOverridesLocate(provider)
+                || "Stronghold".equals(name) && provider instanceof legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderGenerate own && own.mcc$ownStrongholds();
+    }
+
     private static final ClassValue<Boolean> OVERRIDES_SEED = new ClassValue<>() {
         @Override
         protected Boolean computeValue(Class<?> type) {
@@ -537,6 +544,19 @@ public class LegacyChunkGenerator extends ChunkGenerator implements org.kylebeep
         });
     }
 
+    /** Whether a provider lays its structures out again for a chunk read from disk: a mod's own, and the old overworld, Nether and superflat generators (and what extends them). */
+    static boolean rebuildsStructures(Class<?> provider) {
+        try {
+            Class<?> declaring = Declared.publicMethod(provider, "recreateStructures", int.class, int.class).getDeclaringClass();
+            return declaring == legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderGenerate.class
+                    || declaring == legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderHell.class
+                    || declaring == legacyconnector.v1_7_10.net.minecraft.world.gen.ChunkProviderFlat.class
+                    || !declaring.getName().startsWith("legacyconnector.") && !declaring.getName().startsWith("org.kylebeep.");
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            return false; // no such method: nothing to call
+        }
+    }
+
     private void drainRecreate(net.minecraft.server.level.ServerLevel level, java.util.Queue<Long> queue) {
         if (overridesRecreate == 2) {
             queue.clear();
@@ -548,13 +568,7 @@ public class LegacyChunkGenerator extends ChunkGenerator implements org.kylebeep
             return;
         }
         if (overridesRecreate == 0) {
-            boolean own = false;
-            try {
-                Class<?> declaring = Declared.publicMethod(provider.getClass(), "recreateStructures", int.class, int.class).getDeclaringClass();
-                own = !declaring.getName().startsWith("legacyconnector.") && !declaring.getName().startsWith("org.kylebeep.");
-            } catch (ReflectiveOperationException | LinkageError ignored) {
-                // no such method: nothing to call
-            }
+            boolean own = rebuildsStructures(provider.getClass());
             overridesRecreate = own ? 1 : 2;
             if (!own) {
                 queue.clear();
@@ -605,6 +619,7 @@ public class LegacyChunkGenerator extends ChunkGenerator implements org.kylebeep
             // as 1.7.10 wrote them into the chunk the moment it was generated; waiting for the chunk's load placed them late or, after a restart, never
             org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites.applyDuringGeneration(level, chunk.getPos().x, chunk.getPos().z);
             if (provider != null) {
+                var buildings = org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.begin(level, null); // for /locate
                 try {
                     org.kylebeep.legacyconnector.core.LegacyModLocks.population(provider, mcc$boundLevel(), chunk.getPos().x, chunk.getPos().z, () -> {
                         try (org.kylebeep.legacyconnector.core.worldgen.GenerationTurns.Turn turn267 = LegacyGeneration.turn(LegacyGeneration.monitor(provider), dimension, chunk.getPos().x, chunk.getPos().z)) { // nearest a player first
@@ -626,6 +641,8 @@ public class LegacyChunkGenerator extends ChunkGenerator implements org.kylebeep
                     });
                 } catch (RuntimeException | LinkageError e) {
                     org.kylebeep.legacyconnector.core.worldgen.GenerationFailures.report(LOG, "population of dimension " + LegacyDimensions.label(dimension), provider, "chunk " + chunk.getPos(), e);
+                } finally {
+                    org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.end(buildings);
                 }
             }
             boolean intercepted = stopped[0];

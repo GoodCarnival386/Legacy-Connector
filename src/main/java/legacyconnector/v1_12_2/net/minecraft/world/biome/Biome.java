@@ -414,15 +414,94 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
             mcc$syncArray();
             id = MCC_IDS.get(biome);
             if (id != null) return id;
+            if (MCC_NAMED_ONLY.contains(biome)) return -1;
             int free = -1;
             for (int i = 0; i < 256 && free < 0; i++) if (MCC_CLAIMED[i] == biome && MCC_BY_ID[i] == null) free = i;
-            for (int i = 40; i < 256 && free < 0; i++) if (MCC_BY_ID[i] == null && MCC_CLAIMED[i] == null) free = i;
+            for (int i = 40; i < 256 && free < 0; i++) if (MCC_BY_ID[i] == null && MCC_CLAIMED[i] == null && !MCC_TAKEN.get(i)) free = i;
             for (int i = 40; i < 256 && free < 0; i++) if (MCC_BY_ID[i] == null) free = i;
-            if (free < 0) return REGISTRY.getIDForObject(biome);
+            if (free < 0) return org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES.mcc$place(biome);
             MCC_BY_ID[free] = biome;
             MCC_IDS.put(biome, free);
+            MCC_TAKEN.set(free);
             return free;
         }
+    }
+
+    /** Biomes a mod wrote into the registry's names alone (a biome that stands for another in the world): 1.12 had no number for them. */
+    private static final java.util.Set<Biome> MCC_NAMED_ONLY = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    /** Forge's bits of the numbers in use: mods free a number by clearing its bit. */
+    private static final java.util.BitSet MCC_TAKEN = new java.util.BitSet(256);
+
+    /** The biome comes into the registry without a number (the registry's {@code names} table was written). */
+    public static void mcc$nameOnly(Biome biome) {
+        synchronized (MCC_BY_ID) {
+            if (!MCC_IDS.containsKey(biome)) MCC_NAMED_ONLY.add(biome);
+        }
+    }
+
+    /** The biome was registered: it gets a number again, also after it was taken out (Forge gave one with every registration). */
+    public static void mcc$registered(Biome biome) {
+        synchronized (MCC_BY_ID) {
+            MCC_NAMED_ONLY.remove(biome);
+        }
+    }
+
+    /** A mod gives the biome this number (the registry's {@code ids} table was written): whoever had it has none from now on, as in 1.12. */
+    public static void mcc$setId(int id, Biome biome) {
+        if (id < 0 || id >= 256) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Biomes").warn("The biome {} was given the number {}: 1.12 keeps 0 to 255", biome.getRegistryName(), id);
+            return;
+        }
+        synchronized (MCC_BY_ID) {
+            mcc$vanillaIds();
+            Biome before = MCC_BY_ID[id];
+            if (before != null && before != biome) {
+                MCC_IDS.remove(before);
+                MCC_NAMED_ONLY.add(before);
+            }
+            Integer had = MCC_IDS.get(biome);
+            if (had != null && had != id) MCC_BY_ID[had] = null;
+            MCC_NAMED_ONLY.remove(biome);
+            MCC_CLAIMED[id] = null;
+            MCC_BY_ID[id] = biome;
+            MCC_IDS.put(biome, id);
+            MCC_TAKEN.set(id);
+        }
+    }
+
+    /** The number is nobody's any more. Its bit in {@link #mcc$takenIds} stays, as in 1.12: a mod clears that itself. */
+    public static void mcc$dropId(int id) {
+        if (id < 0 || id >= 256) return;
+        synchronized (MCC_BY_ID) {
+            Biome biome = MCC_BY_ID[id];
+            if (biome == null) return;
+            MCC_BY_ID[id] = null;
+            MCC_IDS.remove(biome);
+            if (MCC_CLAIMED[id] == biome) MCC_CLAIMED[id] = null;
+            MCC_NAMED_ONLY.add(biome);
+        }
+    }
+
+    /** The number the biome has now, null for none; gives none. */
+    public static Integer mcc$knownId(Biome biome) {
+        return MCC_IDS.get(biome);
+    }
+
+    /** The biomes by number: every registered one has its number by then, unless it came in by name alone. */
+    public static com.google.common.collect.BiMap<Integer, Biome> mcc$idTable() {
+        synchronized (MCC_BY_ID) {
+            mcc$vanillaIds();
+            for (Biome r : REGISTRY) getIdForBiome(r);
+            com.google.common.collect.BiMap<Integer, Biome> out = com.google.common.collect.HashBiMap.create();
+            for (int i = 0; i < 256; i++) if (MCC_BY_ID[i] != null) out.forcePut(i, MCC_BY_ID[i]);
+            return out;
+        }
+    }
+
+    /** The bits of the numbers in use, themselves: a mod reads and writes them. */
+    public static java.util.BitSet mcc$takenIds() {
+        mcc$idTable();
+        return MCC_TAKEN;
     }
 
     public static Biome getBiomeForId(int id) {
@@ -499,6 +578,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
                     int id = Integer.parseInt(p[1]);
                     MCC_BY_ID[id] = b;
                     MCC_IDS.put(b, id);
+                    MCC_TAKEN.set(id);
                 }
             } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
                 // a constant that cannot be made yet keeps no id
@@ -536,6 +616,12 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     /** Vanilla's surface pass over a primer column: top and filler blocks over stone, water or ice below sea level, bedrock floor. */
     public final void generateBiomeTerrain(legacyconnector.v1_12_2.net.minecraft.world.World worldIn, java.util.Random rand,
             legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer chunkPrimerIn, int x, int z, double noiseVal) {
+        mcc$terrain(worldIn, rand, chunkPrimerIn, x, z, noiseVal, topBlock, fillerBlock);
+    }
+
+    /** The same with the blocks given: the hills, the mega taigas and the savannas M wrote theirs into the biome's fields for each column, which no other thread may see. */
+    final void mcc$terrain(legacyconnector.v1_12_2.net.minecraft.world.World worldIn, java.util.Random rand,
+            legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer chunkPrimerIn, int x, int z, double noiseVal, IBlockState topBlock, IBlockState fillerBlock) {
         int sea = worldIn.getSeaLevel();
         IBlockState top = topBlock;
         IBlockState filler = fillerBlock;
@@ -577,7 +663,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
                     chunkPrimerIn.setBlockState(i1, y, l, filler);
                     if (j == 0 && is(filler, "sand") && k > 1) {
                         j = rand.nextInt(4) + Math.max(0, y - 63);
-                        filler = SANDSTONE;
+                        filler = filler.getBlock().getMetaFromState(filler) == 1 ? RED_SANDSTONE : SANDSTONE;
                     }
                 }
             }
@@ -623,35 +709,6 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         double r = Math.max(0.0D, Math.min(1.0D, getRainfall()));
         int color = legacyconnector.v1_12_2.net.minecraft.world.ColorizerGrass.getGrassColor(t, r);
         return getModdedBiomeGrassColor(color);
-    }
-
-    /**
-     * One of the game's own biomes: its spawn lists are read from the modern biome (Spawns1122.ensureVanilla), so what its class's constructor put
-     * into them is dropped, or those mobs would be there twice.
-     */
-    public void mcc$ofGame() {
-        spawnableMonsterList.clear();
-        spawnableCreatureList.clear();
-        spawnableWaterCreatureList.clear();
-        spawnableCaveCreatureList.clear();
-    }
-
-    /** Sets the top and filler blocks by their 1.12.2 names and metadata (null keeps the one there is). */
-    final void mcc$ground(String top, int topMeta, String filler, int fillerMeta) {
-        IBlockState t = mcc$ground(top, topMeta), f = mcc$ground(filler, fillerMeta);
-        if (t != null) topBlock = t;
-        if (f != null) fillerBlock = f;
-    }
-
-    @SuppressWarnings("deprecation")
-    private static IBlockState mcc$ground(String name, int meta) {
-        if (name == null) return null;
-        try {
-            var block = mcc$block(name);
-            return block == null ? null : meta == 0 ? block.getDefaultState() : block.getStateFromMeta(meta);
-        } catch (RuntimeException | LinkageError e) {
-            return null; // the blocks cannot be made yet
-        }
     }
 
     /** The modern grass modifier that does per block what this biome's 1.12.2 class did, or null; {@code own}: the mod's class answers the colour itself. */
@@ -720,6 +777,91 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
             if (b.baseBiomeRegName != null && biome.getRegistryName().equals(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(b.baseBiomeRegName))) found = b;
         }
         return found;
+    }
+
+    /** Tall plants (the generator's current kind) at this many places of the chunk. */
+    static void mcc$doublePlants(legacyconnector.v1_12_2.net.minecraft.world.World world, java.util.Random rand, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int count) {
+        for (int i = 0; i < count; ++i) {
+            int x = rand.nextInt(16) + 8;
+            int z = rand.nextInt(16) + 8;
+            int y = rand.nextInt(world.getHeight(pos.add(x, 0, z)).getY() + 32);
+            DOUBLE_PLANT_GENERATOR.generate(world, rand, pos.add(x, y, z));
+        }
+    }
+
+    /** One of the game's own biomes by its field in {@code Biomes}: its class, heights and base biome (read in 1.12.2's {@code registerBiomes}); its mobs come from today's biome. */
+    public static Biome mcc$game(String field) {
+        BiomeProperties p = new BiomeProperties(org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaBiomeNames1122.display(field));
+        Biome b = switch (field) {
+            case "OCEAN" -> new BiomeOcean(p.setBaseHeight(-1.0F).setHeightVariation(0.1F));
+            case "PLAINS" -> new BiomePlains(false, p.setBaseHeight(0.125F).setHeightVariation(0.05F));
+            case "DESERT" -> new BiomeDesert(p.setBaseHeight(0.125F).setHeightVariation(0.05F));
+            case "EXTREME_HILLS" -> new BiomeHills(BiomeHills.Type.NORMAL, p.setBaseHeight(1.0F).setHeightVariation(0.5F));
+            case "FOREST" -> new BiomeForest(BiomeForest.Type.NORMAL, p);
+            case "TAIGA" -> new BiomeTaiga(BiomeTaiga.Type.NORMAL, p.setBaseHeight(0.2F).setHeightVariation(0.2F));
+            case "SWAMPLAND" -> new BiomeSwamp(p.setBaseHeight(-0.2F).setHeightVariation(0.1F));
+            case "RIVER" -> new BiomeRiver(p.setBaseHeight(-0.5F).setHeightVariation(0.0F));
+            case "HELL" -> new BiomeHell(p);
+            case "SKY" -> new BiomeEnd(p);
+            case "FROZEN_OCEAN" -> new BiomeOcean(p.setBaseHeight(-1.0F).setHeightVariation(0.1F));
+            case "FROZEN_RIVER" -> new BiomeRiver(p.setBaseHeight(-0.5F).setHeightVariation(0.0F));
+            case "ICE_PLAINS" -> new BiomeSnow(false, p.setBaseHeight(0.125F).setHeightVariation(0.05F));
+            case "ICE_MOUNTAINS" -> new BiomeSnow(false, p.setBaseHeight(0.45F).setHeightVariation(0.3F));
+            case "MUSHROOM_ISLAND" -> new BiomeMushroomIsland(p.setBaseHeight(0.2F).setHeightVariation(0.3F));
+            case "MUSHROOM_ISLAND_SHORE" -> new BiomeMushroomIsland(p.setBaseHeight(0.0F).setHeightVariation(0.025F));
+            case "BEACH" -> new BiomeBeach(p.setBaseHeight(0.0F).setHeightVariation(0.025F));
+            case "DESERT_HILLS" -> new BiomeDesert(p.setBaseHeight(0.45F).setHeightVariation(0.3F));
+            case "FOREST_HILLS" -> new BiomeForest(BiomeForest.Type.NORMAL, p.setBaseHeight(0.45F).setHeightVariation(0.3F));
+            case "TAIGA_HILLS" -> new BiomeTaiga(BiomeTaiga.Type.NORMAL, p.setBaseHeight(0.45F).setHeightVariation(0.3F));
+            case "EXTREME_HILLS_EDGE" -> new BiomeHills(BiomeHills.Type.EXTRA_TREES, p.setBaseHeight(0.8F).setHeightVariation(0.3F));
+            case "JUNGLE" -> new BiomeJungle(false, p);
+            case "JUNGLE_HILLS" -> new BiomeJungle(false, p.setBaseHeight(0.45F).setHeightVariation(0.3F));
+            case "JUNGLE_EDGE" -> new BiomeJungle(true, p);
+            case "DEEP_OCEAN" -> new BiomeOcean(p.setBaseHeight(-1.8F).setHeightVariation(0.1F));
+            case "STONE_BEACH" -> new BiomeStoneBeach(p.setBaseHeight(0.1F).setHeightVariation(0.8F));
+            case "COLD_BEACH" -> new BiomeBeach(p.setBaseHeight(0.0F).setHeightVariation(0.025F));
+            case "BIRCH_FOREST" -> new BiomeForest(BiomeForest.Type.BIRCH, p);
+            case "BIRCH_FOREST_HILLS" -> new BiomeForest(BiomeForest.Type.BIRCH, p.setBaseHeight(0.45F).setHeightVariation(0.3F));
+            case "ROOFED_FOREST" -> new BiomeForest(BiomeForest.Type.ROOFED, p);
+            case "COLD_TAIGA" -> new BiomeTaiga(BiomeTaiga.Type.NORMAL, p.setBaseHeight(0.2F).setHeightVariation(0.2F));
+            case "COLD_TAIGA_HILLS" -> new BiomeTaiga(BiomeTaiga.Type.NORMAL, p.setBaseHeight(0.45F).setHeightVariation(0.3F));
+            case "REDWOOD_TAIGA" -> new BiomeTaiga(BiomeTaiga.Type.MEGA, p.setBaseHeight(0.2F).setHeightVariation(0.2F));
+            case "REDWOOD_TAIGA_HILLS" -> new BiomeTaiga(BiomeTaiga.Type.MEGA, p.setBaseHeight(0.45F).setHeightVariation(0.3F));
+            case "EXTREME_HILLS_WITH_TREES" -> new BiomeHills(BiomeHills.Type.EXTRA_TREES, p.setBaseHeight(1.0F).setHeightVariation(0.5F));
+            case "SAVANNA" -> new BiomeSavanna(p.setBaseHeight(0.125F).setHeightVariation(0.05F));
+            case "SAVANNA_PLATEAU" -> new BiomeSavanna(p.setBaseHeight(1.5F).setHeightVariation(0.025F));
+            case "MESA" -> new BiomeMesa(false, false, p);
+            case "MESA_ROCK" -> new BiomeMesa(false, true, p.setBaseHeight(1.5F).setHeightVariation(0.025F));
+            case "MESA_CLEAR_ROCK" -> new BiomeMesa(false, false, p.setBaseHeight(1.5F).setHeightVariation(0.025F));
+            case "VOID" -> new BiomeVoid(p);
+            case "MUTATED_PLAINS" -> new BiomePlains(true, p.setBaseHeight(0.125F).setHeightVariation(0.05F).setBaseBiome("plains"));
+            case "MUTATED_DESERT" -> new BiomeDesert(p.setBaseHeight(0.225F).setHeightVariation(0.25F).setBaseBiome("desert"));
+            case "MUTATED_EXTREME_HILLS" -> new BiomeHills(BiomeHills.Type.MUTATED, p.setBaseHeight(1.0F).setHeightVariation(0.5F).setBaseBiome("extreme_hills"));
+            case "MUTATED_FOREST" -> new BiomeForest(BiomeForest.Type.FLOWER, p.setHeightVariation(0.4F).setBaseBiome("forest"));
+            case "MUTATED_TAIGA" -> new BiomeTaiga(BiomeTaiga.Type.NORMAL, p.setBaseHeight(0.3F).setHeightVariation(0.4F).setBaseBiome("taiga"));
+            case "MUTATED_SWAMPLAND" -> new BiomeSwamp(p.setBaseHeight(-0.1F).setHeightVariation(0.3F).setBaseBiome("swampland"));
+            case "MUTATED_ICE_FLATS" -> new BiomeSnow(true, p.setBaseHeight(0.425F).setHeightVariation(0.45000002F).setBaseBiome("ice_flats"));
+            case "MUTATED_JUNGLE" -> new BiomeJungle(false, p.setBaseHeight(0.2F).setHeightVariation(0.4F).setBaseBiome("jungle"));
+            case "MUTATED_JUNGLE_EDGE" -> new BiomeJungle(true, p.setBaseHeight(0.2F).setHeightVariation(0.4F).setBaseBiome("jungle_edge"));
+            case "MUTATED_BIRCH_FOREST" -> new BiomeForestMutated(p.setBaseHeight(0.2F).setHeightVariation(0.4F).setBaseBiome("birch_forest"));
+            case "MUTATED_BIRCH_FOREST_HILLS" -> new BiomeForestMutated(p.setBaseHeight(0.55F).setHeightVariation(0.5F).setBaseBiome("birch_forest_hills"));
+            case "MUTATED_ROOFED_FOREST" -> new BiomeForest(BiomeForest.Type.ROOFED, p.setBaseHeight(0.2F).setHeightVariation(0.4F).setBaseBiome("roofed_forest"));
+            case "MUTATED_TAIGA_COLD" -> new BiomeTaiga(BiomeTaiga.Type.NORMAL, p.setBaseHeight(0.3F).setHeightVariation(0.4F).setBaseBiome("taiga_cold"));
+            case "MUTATED_REDWOOD_TAIGA" -> new BiomeTaiga(BiomeTaiga.Type.MEGA_SPRUCE, p.setBaseHeight(0.2F).setHeightVariation(0.2F).setBaseBiome("redwood_taiga"));
+            case "MUTATED_REDWOOD_TAIGA_HILLS" -> new BiomeTaiga(BiomeTaiga.Type.MEGA_SPRUCE, p.setBaseHeight(0.2F).setHeightVariation(0.2F).setBaseBiome("redwood_taiga_hills"));
+            case "MUTATED_EXTREME_HILLS_WITH_TREES" -> new BiomeHills(BiomeHills.Type.MUTATED, p.setBaseHeight(1.0F).setHeightVariation(0.5F).setBaseBiome("extreme_hills_with_trees"));
+            case "MUTATED_SAVANNA" -> new BiomeSavannaMutated(p.setBaseHeight(0.3625F).setHeightVariation(1.225F).setBaseBiome("savanna"));
+            case "MUTATED_SAVANNA_ROCK" -> new BiomeSavannaMutated(p.setBaseHeight(1.05F).setHeightVariation(1.2125001F).setBaseBiome("savanna_rock"));
+            case "MUTATED_MESA" -> new BiomeMesa(true, false, p.setBaseBiome("mesa"));
+            case "MUTATED_MESA_ROCK" -> new BiomeMesa(false, true, p.setBaseHeight(0.45F).setHeightVariation(0.3F).setBaseBiome("mesa_rock"));
+            case "MUTATED_MESA_CLEAR_ROCK" -> new BiomeMesa(false, false, p.setBaseHeight(0.45F).setHeightVariation(0.3F).setBaseBiome("mesa_clear_rock"));
+            default -> new Biome(p);
+        };
+        b.spawnableMonsterList.clear();
+        b.spawnableCreatureList.clear();
+        b.spawnableWaterCreatureList.clear();
+        b.spawnableCaveCreatureList.clear();
+        return b;
     }
 
     // ------------------------------------------------------------------ flowers
@@ -879,14 +1021,9 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         return rand.nextInt(10) == 0 ? BIG_TREE_FEATURE : TREE_FEATURE;
     }
 
-    /** The grass generator of this biome: a patch of tall grass (the modern game's grass patch). */
+    /** The grass generator of this biome: 1.12.2's patch of tall grass, 128 tries on the ground below the place. */
     public legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator getRandomWorldGenForGrass(java.util.Random rand) {
-        return new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator() {
-            @Override
-            public boolean generate(legacyconnector.v1_12_2.net.minecraft.world.World world, java.util.Random r, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-                return org.kylebeep.legacyconnector.v1_12_2.bridge.ModernFeatures1122.place(world, net.minecraft.data.worldgen.features.VegetationFeatures.PATCH_GRASS, r, pos);
-            }
-        };
+        return new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenTallGrass(legacyconnector.v1_12_2.net.minecraft.block.BlockTallGrass.EnumType.GRASS);
     }
 
     /** Vanilla's flower pick: a poppy one time in three, else a dandelion. */

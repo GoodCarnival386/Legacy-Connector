@@ -251,7 +251,7 @@ public class RenderPlayer extends RendererLivingEntity {
         var capeFlag = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.CAPE_FLAG;
         if (capeFlag.active() && capeFlag.modify(0, cape, this, player, partialTicks) instanceof Boolean answer) cape = answer;
         if (cape) mcc$renderCape(player, partialTicks);
-        if (pre.renderItem && modelBipedMain != null) RenderBiped.mcc$renderHeldItem(player, modelBipedMain.bipedRightArm);
+        if (pre.renderItem && modelBipedMain != null) RenderBiped.mcc$renderHeldItem(player, modelBipedMain.bipedRightArm, null);
         if (bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Post.class)) {
             bus.post(new legacyconnector.v1_7_10.net.minecraftforge.client.event.RenderPlayerEvent.Specials.Post(player, this, partialTicks));
         }
