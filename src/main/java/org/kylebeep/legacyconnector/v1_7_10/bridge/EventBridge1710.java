@@ -505,7 +505,10 @@ public final class EventBridge1710 {
             var p = e.getPos();
             World world = World.mcc$wrap(e.getLevel());
             if (wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.BonemealEvent.class)) {
-                var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.BonemealEvent(player(e.getPlayer()), world,
+                // a dispenser's bone meal was applied by the fake player of its world
+                var user = e.getPlayer() == null && e.getLevel() instanceof net.minecraft.server.level.ServerLevel server
+                        ? net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(server) : e.getPlayer();
+                var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.BonemealEvent(player(user), world,
                         block, p.getX(), p.getY(), p.getZ());
                 if (forge().post(legacy)) {
                     e.setCanceled(true);
@@ -513,7 +516,7 @@ public final class EventBridge1710 {
                 }
                 if (legacy.getResult() == Event.Result.ALLOW) {
                     // a canceled event's item is not consumed by the game: 1.7.10 used one bone meal on ALLOW
-                    if (!e.getLevel().isClientSide) e.getStack().shrink(1);
+                    if (org.kylebeep.legacyconnector.core.EventRules.usesBonemeal(true, e.getLevel().isClientSide)) e.getStack().shrink(1);
                     e.setSuccessful(true);
                     e.setCanceled(true);
                     return;
@@ -565,7 +568,15 @@ public final class EventBridge1710 {
             var p = e.getPos();
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.UseHoeEvent(player(e.getPlayer()),
                     ItemStack.mcc$wrap(e.getHeldItemStack()), World.mcc$wrap(level), p.getX(), p.getY(), p.getZ());
-            if (forge().post(legacy)) e.setCanceled(true);
+            if (forge().post(legacy)) {
+                e.setCanceled(true);
+            } else if (legacy.getResult() == Event.Result.ALLOW) {
+                // the handler tilled the block itself; the modern change is skipped and the hoe is worn
+                e.setCanceled(true);
+                var context = e.getContext();
+                if (context.getPlayer() != null) context.getItemInHand().hurtAndBreak(1, context.getPlayer(),
+                        net.minecraft.world.entity.LivingEntity.getSlotForHand(context.getHand()));
+            }
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderEntity e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.EnderTeleportEvent.class)) return;

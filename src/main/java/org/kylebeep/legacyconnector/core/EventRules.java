@@ -9,6 +9,11 @@ public final class EventRules {
         return !player || !keepInventory && !spectator;
     }
 
+    /** A handler that answered bone meal ALLOW: the server used one up. */
+    public static boolean usesBonemeal(boolean allow, boolean clientSide) {
+        return allow && !clientSide;
+    }
+
     /** spawnEntity dropped a cancelled EntityJoinWorldEvent for players: they joined all the same. */
     public static boolean joinCancels(boolean canceled, boolean player) {
         return canceled && !player;

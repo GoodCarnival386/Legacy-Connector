@@ -15,6 +15,13 @@ class EventRulesTest {
     }
 
     @Test
+    void anAllowedBonemealIsUsedUpOnTheServer() {
+        assertTrue(EventRules.usesBonemeal(true, false));
+        assertFalse(EventRules.usesBonemeal(true, true));
+        assertFalse(EventRules.usesBonemeal(false, false));
+    }
+
+    @Test
     void aPlayerJoinsAllTheSame() {
         assertTrue(EventRules.joinCancels(true, false));
         assertFalse(EventRules.joinCancels(true, true));
