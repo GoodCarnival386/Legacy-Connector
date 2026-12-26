@@ -1,0 +1,40 @@
+# Epic Fight 1.12.2 in first person: in battle mode it cancels RenderSpecificHandEvent and draws the player's own body and weapon from there.
+# judge: hand-down shows the player's body, arms and katana from above; hand-attack the arms or the blade in a swing; hand-down-nocull is the same picture as hand-down.
+failures: all
+mods: 1.12.2 EpicFightMod-1.12.2-2.2.8
+js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
+expect ^function$ :: typeof R.client
+cmd /gamerule doDaylightCycle false
+cmd /gamerule doMobSpawning false
+cmd /time set 6000
+cmd /weather clear
+cmd /fill -12 148 -12 12 148 12 minecraft:stone
+cmd /fill -12 149 -12 12 162 12 minecraft:air
+cmd /tp @s 0.5 149 0.5 0 0
+cmd /clear @s
+wait 20
+cmd /difficulty normal
+cmd /fill -12 158 -12 12 158 12 minecraft:sea_lantern
+cmd /item replace entity @s weapon.mainhand with epicfight:katana
+slot 0
+wait 20
+expect ^katana :: 'katana '+R.id(mc.player.getMainHandItem())
+holdkey switch_mode 3
+wait 10
+expect ^battle true$ :: R.client(function(){return 'battle '+R.type('maninthehouse.epicfight.client.ClientEngine').INSTANCE.isBattleMode();})
+js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/hand-event1122.js").normalize().toAbsolutePath())); "loaded"
+look 0 60
+js HAND.mode = "measure"; "on"
+wait 10
+shot hand-down
+expect ^vertices [1-9] :: HAND.last
+js HAND.mode = "nocull"; "on"
+wait 10
+shot hand-down-nocull
+expect ^vertices [1-9] :: HAND.last
+js HAND.mode = "off"; "off"
+look 0 0
+wait 10
+button 0 2
+wait 3
+shot hand-attack
