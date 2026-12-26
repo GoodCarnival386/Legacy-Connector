@@ -279,7 +279,7 @@ public final class BiomeVariants {
         final Holder<?>[] made = new Holder<?>[SIZE];
     }
 
-    private static final ThreadLocal<Columns> COLUMNS = ThreadLocal.withInitial(Columns::new);
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Columns> COLUMNS = new org.kylebeep.legacyconnector.core.WorldLocal<>(Columns::new);
 
     private record Placement(List<MultiNoiseBiomeSource> sources, Rules rules, Registry<Biome> biomes, Map<Holder<Biome>, Kind> concerned) {}
 

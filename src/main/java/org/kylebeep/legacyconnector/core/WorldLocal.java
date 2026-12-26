@@ -24,6 +24,12 @@ public final class WorldLocal<T> extends ThreadLocal<T> {
         this(null);
     }
 
+    /** {@code atLogout}: the client's thread drops its value too when the player leaves a world, which may be another server's. */
+    public WorldLocal(Supplier<? extends T> initial, boolean atLogout) {
+        this(initial);
+        if (atLogout) WorldStateReset.onClientLogout(this::remove);
+    }
+
     public WorldLocal(Supplier<? extends T> initial) {
         this.initial = initial;
         WorldStateReset.onServerStopped(this::dropAll);

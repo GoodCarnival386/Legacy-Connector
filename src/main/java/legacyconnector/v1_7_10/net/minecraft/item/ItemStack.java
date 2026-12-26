@@ -141,12 +141,7 @@ public final class ItemStack {
      * hash): the stacks a HUD overlay, tooltip or renderer wraps every frame get the view they got last frame instead of a new one.
      */
     private static final int RECENT_SIZE = 64;
-    private static final ThreadLocal<Object[]> RECENT = ThreadLocal.withInitial(() -> new Object[RECENT_SIZE * 2]);
-
-    static {
-        // the client's thread outlives the world, and a stack that was drawn as an item entity knows its level
-        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(RECENT::remove);
-    }
+    private static final ThreadLocal<Object[]> RECENT = new org.kylebeep.legacyconnector.core.WorldLocal<>(() -> new Object[RECENT_SIZE * 2], true);
 
     /**
      * Wraps a modern stack without copying. Returns null for empty stacks (legacy code expects null), except for a stack legacy code

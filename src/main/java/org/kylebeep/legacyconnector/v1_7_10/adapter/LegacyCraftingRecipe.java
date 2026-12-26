@@ -48,7 +48,7 @@ public final class LegacyCraftingRecipe implements CraftingRecipe {
 
     private record View(CraftingInput input, NonNullList<ItemStack> items, InventoryCrafting inventory) {}
 
-    private static final ThreadLocal<View> LAST_VIEW = new ThreadLocal<>();
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<View> LAST_VIEW = new org.kylebeep.legacyconnector.core.WorldLocal<>(null, true);
 
     /**
      * The grid view for an input. The game tests every crafting recipe against the same input, so the last view of this thread is reused
