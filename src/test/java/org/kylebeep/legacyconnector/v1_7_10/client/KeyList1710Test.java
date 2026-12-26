@@ -4,19 +4,27 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings;
 import legacyconnector.v1_7_10.net.minecraft.client.settings.KeyBinding;
+import net.neoforged.fml.loading.FMLPaths;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** GameSettings.keyBindings, which screens for keys list: of 1.7.10 (it was empty) and of 1.12.2 (it was made anew at every read). */
 class KeyList1710Test {
+    @TempDir
+    static Path gameDir;
+
     @BeforeAll
     static void boot() throws Exception {
         GameForTests.boot();
+        // 1.12.2 options name their file in the game folder
+        if (FMLPaths.GAMEDIR.get() == null) FMLPaths.loadAbsolutePaths(gameDir);
     }
 
     private static List<String> names(GameSettings settings) {
