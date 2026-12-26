@@ -3170,3 +3170,7 @@ net/minecraft/world/scores/Scoreboard	getDisplaySlotByName	(Ljava/lang/String;)I
 net/minecraft/world/scores/Scoreboard	setDisplayObjective	(ILnet/minecraft/world/scores/Objective;)V	RemovedCalls1201	setDisplayObjective
 # a call of canConvertToSource() (an override is in mc-overrides.tsv): answered for the overworld's game rules
 net/minecraft/world/level/material/FlowingFluid	canConvertToSource	()Z	RemovedCalls1201	canConvertToSource
+# the handshake says what the client wants as ClientIntent
+net/minecraft/network/protocol/handshake/ClientIntentionPacket	getIntention	()Lnet/minecraft/network/ConnectionProtocol;	FacadeCompat	clientIntentionProtocol
+net/minecraft/network/chat/HoverEvent$Action	getByName	(Ljava/lang/String;)Lnet/minecraft/network/chat/HoverEvent$Action;	RemovedCalls1201	hoverActionByName
+net/minecraft/advancements/AdvancementHolder	getRequirements	()[[Ljava/lang/String;	AdvancementCompat	getRequirements

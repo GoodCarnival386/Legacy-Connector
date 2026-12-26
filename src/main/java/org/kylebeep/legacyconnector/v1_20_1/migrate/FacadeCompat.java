@@ -298,6 +298,12 @@ public final class FacadeCompat {
      * {@code new ClientIntentionPacket(host, port, protocol)} (1.20.1: the protocol the connection switches to); 1.21.1 carries the protocol version and a
      * {@code ClientIntent}. STATUS stays STATUS, everything else is a login.
      */
+    /** {@code getIntention()}: the protocol the client asks for. A transfer logs in. */
+    public static net.minecraft.network.ConnectionProtocol clientIntentionProtocol(net.minecraft.network.protocol.handshake.ClientIntentionPacket packet) {
+        return packet.intention() == net.minecraft.network.protocol.handshake.ClientIntent.STATUS ? net.minecraft.network.ConnectionProtocol.STATUS
+                : net.minecraft.network.ConnectionProtocol.LOGIN;
+    }
+
     public static net.minecraft.network.protocol.handshake.ClientIntentionPacket newClientIntention(String host, int port,
             net.minecraft.network.ConnectionProtocol protocol) {
         var intent = protocol == net.minecraft.network.ConnectionProtocol.STATUS ? net.minecraft.network.protocol.handshake.ClientIntent.STATUS
