@@ -144,7 +144,7 @@ public final class SoftLink1201Runtime {
         s.count.incrementAndGet();
         try {
             Degraded.note(Degraded.Category.SOFT_LINK, s.owner, s.symbol.replace('/', '.'),
-                    () -> "member missing in 1.21.1, " + s.kind + " (the mod was built for 1.20.1)");
+                    () -> "member missing in 1.21.1, " + s.kind + " (the mod was built for " + builtFor(s.owner) + ")");
         } catch (RuntimeException ignored) {
             // counting must never break the mod
         }
@@ -161,9 +161,14 @@ public final class SoftLink1201Runtime {
         }
     }
 
+    /** The Minecraft version of the jar the user installed, for a message: any of the versions the 1.20.1 pipeline hosts, of Forge or Fabric. */
+    private static String builtFor(String mod) {
+        return "?".equals(mod) ? "an older Minecraft version" : org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod);
+    }
+
     private static String message(String mod, String symbol) {
         return "Legacy Connector: mod '" + mod + "' uses " + symbol.replace('/', '.')
-                + ", in a form that Minecraft 1.21.1 / NeoForge does not have (the class or the member signature the mod was built against in 1.20.1 is missing; the class itself may still exist); the feature that needs it is unavailable";
+                + ", in a form that Minecraft 1.21.1 / NeoForge does not have (the class or the member signature the mod was built against in " + builtFor(mod) + " is missing; the class itself may still exist); the feature that needs it is unavailable";
     }
 
     private static SoftLinkException unresolvedSite(String site) {
@@ -176,7 +181,7 @@ public final class SoftLink1201Runtime {
                     n == MAX_LOGGED ? " (further symbols are no longer logged)" : "");
         }
         try {
-            Degraded.note(Degraded.Category.SOFT_LINK, mod, symbol.replace('/', '.'), () -> "member missing in 1.21.1, thrown (the mod was built for 1.20.1)");
+            Degraded.note(Degraded.Category.SOFT_LINK, mod, symbol.replace('/', '.'), () -> "member missing in 1.21.1, thrown (the mod was built for " + builtFor(mod) + ")");
         } catch (RuntimeException ignored) {
             // counting must never hide the exception itself
         }
