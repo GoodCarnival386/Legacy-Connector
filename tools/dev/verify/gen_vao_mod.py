@@ -45,7 +45,15 @@ STUBS = dict([
     stub(FML + "eventhandler/EventBus", "public void register(Object o) {}"),
     stub(FML + "eventhandler/SubscribeEvent", "", kind="@interface"),
     stub("net/minecraftforge/common/MinecraftForge", "public static final net.minecraftforge.fml.common.eventhandler.EventBus EVENT_BUS = null;"),
-    stub("net/minecraftforge/client/event/RenderWorldLastEvent"),
+    stub("net/minecraftforge/client/event/RenderGameOverlayEvent", "public static class Post extends RenderGameOverlayEvent {}"),
+    stub("net/minecraft/client/renderer/vertex/VertexFormat"),
+    stub("net/minecraft/client/renderer/vertex/DefaultVertexFormats", "public static net.minecraft.client.renderer.vertex.VertexFormat field_181706_f;"),
+    stub("net/minecraft/client/renderer/BufferBuilder", "public void func_181668_a(int mode, net.minecraft.client.renderer.vertex.VertexFormat f) {}\n"
+         "public BufferBuilder func_181662_b(double x, double y, double z) { return this; }\n"
+         "public BufferBuilder func_181669_b(int r, int g, int b, int a) { return this; }\npublic void func_181675_d() {}"),
+    stub("net/minecraft/client/renderer/Tessellator", "public static Tessellator func_178181_a() { return null; }\n"
+         "public BufferBuilder func_178180_c() { return null; }\npublic void func_78381_a() {}"),
+    stub("net/minecraft/client/renderer/GlStateManager", "public static void func_179090_x() {}\npublic static void func_179098_w() {}"),
     stub("org/lwjgl/opengl/GL20", "public static void glEnableVertexAttribArray(int i) {}"),
     stub("org/lwjgl/opengl/GL30", "public static int glGenVertexArrays() { return 0; }\n"
          "public static void glBindVertexArray(int a) {}\npublic static void glDeleteVertexArrays(int a) {}"),
@@ -56,7 +64,11 @@ for _name in (FML + "Mod", FML + "eventhandler/SubscribeEvent"):
 
 SOURCES = {"lctest/vao/LcVao.java": """package lctest.vao;
 
-import net.minecraftforge.client.event.RenderWorldLastEvent;
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
@@ -71,15 +83,32 @@ public class LcVao {
         MinecraftForge.EVENT_BUS.register(this);
     }
 
+    /** A red square, then (while lctest.vao is set) a vertex array of its own, then a green one: the green one is the game's next draw. */
     @SubscribeEvent
-    public void last(RenderWorldLastEvent event) {
-        if (System.getProperty("lctest.vao") == null) return;
-        int array = GL30.glGenVertexArrays();
-        GL30.glBindVertexArray(array);
-        GL20.glEnableVertexAttribArray(0);
-        GL30.glBindVertexArray(0);
-        GL30.glDeleteVertexArrays(array);
-        System.setProperty("lctest.vao.ran", "yes");
+    public void overlay(RenderGameOverlayEvent.Post event) {
+        GlStateManager.func_179090_x();
+        square(10, 255, 0);
+        if (System.getProperty("lctest.vao") != null) {
+            int array = GL30.glGenVertexArrays();
+            GL30.glBindVertexArray(array);
+            GL20.glEnableVertexAttribArray(0);
+            GL30.glBindVertexArray(0);
+            GL30.glDeleteVertexArrays(array);
+            System.setProperty("lctest.vao.ran", "yes");
+        }
+        square(50, 0, 255);
+        GlStateManager.func_179098_w();
+    }
+
+    private static void square(int x, int red, int green) {
+        Tessellator tessellator = Tessellator.func_178181_a();
+        BufferBuilder buffer = tessellator.func_178180_c();
+        buffer.func_181668_a(7, DefaultVertexFormats.field_181706_f);
+        buffer.func_181662_b(x, 40, 0).func_181669_b(red, green, 0, 255).func_181675_d();
+        buffer.func_181662_b(x + 30, 40, 0).func_181669_b(red, green, 0, 255).func_181675_d();
+        buffer.func_181662_b(x + 30, 10, 0).func_181669_b(red, green, 0, 255).func_181675_d();
+        buffer.func_181662_b(x, 10, 0).func_181669_b(red, green, 0, 255).func_181675_d();
+        tessellator.func_78381_a();
     }
 }
 """}

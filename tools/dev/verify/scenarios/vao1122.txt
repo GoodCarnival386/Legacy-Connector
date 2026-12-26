@@ -1,6 +1,6 @@
 # A 1.12.2 mod's own vertex array objects (GL30 generate, bind, attribute, bind 0: OpenModsLib's way) leave the game's draws as they were (issue 772,
 # the other legacy lanes). Test mod of our own (tools/dev/verify/gen_vao_mod.py). judge: after the mod acted, the hand, the hotbar pictures and the
-# inventory are drawn as before. Run: py -3 tools/dev/verify/gen_vao_mod.py <dir>; SEARCH_EXTRA=<dir> tools/dev/verify-client.sh vao1122
+# inventory are drawn as before, and at the top left both the red and the green square of the mod are there (the green one is the draw after the array). Run: py -3 tools/dev/verify/gen_vao_mod.py <dir>; SEARCH_EXTRA=<dir> tools/dev/verify-client.sh vao1122
 mods: 1.12.2 lctestvao-1.0
 world: minecraft:flat
 failures: all
