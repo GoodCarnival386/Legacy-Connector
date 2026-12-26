@@ -1,6 +1,7 @@
 # The handlers a 1.7.10 mod registers with NEI's GuiContainerManager (compat/nei/ContainerHooks) in the game's chest and in the mod's own window: each is told once of a key,
-# a click, its release and the wheel, and each changes a stack's tooltip once. The handlers are made here, one in the shape of 1.7.10 (guihook), one of 1.6.4 and older (forge).
-# judge: -tip: the item's tooltip with the lines NAME, STACK and OLD once each; -own: only the line OWN, no tooltip of the item.
+# a click, its release and the wheel, and each changes a stack's tooltip once; the draw handlers are asked once a slot and once a window in every frame. The handlers are made here, one in the shape of 1.7.10 (guihook), one of 1.6.4 and older (forge).
+# judge: every picture: a red square under the item of each filled slot, a green mark at the top left of it over the item, a blue bar above the window's top left corner;
+#   -tip: the item's tooltip with the lines NAME, STACK and OLD once each; -own: only the line OWN, no tooltip of the item.
 #   SEARCH_EXTRA=<test jars> VERIFY_CLIENT_DIR=<scratch dir> tools/dev/verify-client.sh nei1710-window-handlers
 mods: 1.7.10 TConstruct-1.7.10-1.8.8.jar
 mods: 1.7.10 Mantle-1.7.10-0.3.2b.jar
@@ -17,6 +18,8 @@ js nT=function(n){return Java.type('legacyconnector.v1_7_10.codechicken.nei.'+n)
 js nIn=function(m){var I=nT(m+'.IContainerInputHandler');return new (Java.extend(I,{onKeyTyped:function(g,c,k){nTell(m+'.onKeyTyped '+c+' '+k);},keyTyped:function(g,c,k){nTell(m+'.keyTyped '+c+' '+k);return false;},lastKeyTyped:function(g,c,k){nTell(m+'.lastKeyTyped '+c+' '+k);return false;},onMouseClicked:function(g,x,y,b){nTell(m+'.onMouseClicked '+b);},mouseClicked:function(g,x,y,b){nTell(m+'.mouseClicked '+b);return false;},onMouseUp:function(g,x,y,b){nTell(m+'.onMouseUp '+b);},onMouseScrolled:function(g,x,y,s){nTell(m+'.onMouseScrolled '+s);},mouseScrolled:function(g,x,y,s){nTell(m+'.mouseScrolled '+s);return false;},onMouseDragged:function(g,x,y,b,t){}}))();}; 'ready'
 js nTip=new (Java.extend(nT('guihook.IContainerTooltipHandler'),{handleTooltip:function(g,x,y,l){return nOwn?nWith(l,'OWN'):l;},handleItemDisplayName:function(g,s,l){return nWith(l,'NAME');},handleItemTooltip:function(g,s,x,y,l){return s==null?l:nWith(l,'STACK');}}))();nOld=new (Java.extend(nT('forge.IContainerTooltipHandler'),{handleTooltipFirst:function(g,x,y,l){return l;},handleItemTooltip:function(g,s,l){return nWith(l,'OLD');}}))(); 'ready'
 js nT('guihook.GuiContainerManager').addInputHandler(nIn('guihook'));nT('forge.GuiContainerManager').addInputHandler(nIn('forge'));nT('guihook.GuiContainerManager').addTooltipHandler(nTip);nT('forge.GuiContainerManager').addTooltipHandler(nOld); 'ready'
+# what the draw handlers do: counted between two onPreDraw, drawn with NEI's own helpers
+js nR=Java.type('legacyconnector.v1_7_10.codechicken.lib.gui.GuiDraw');nN={u:0,o:0,b:0,p:0};nF='none';nDraw=new (Java.extend(nT('guihook.IContainerDrawHandler'),{onPreDraw:function(g){nF='SLOTS '+(nN.u>0&&nN.u==nN.o)+' OBJECTS '+nN.b+' AFTER '+nN.p;nN={u:0,o:0,b:0,p:0};},renderObjects:function(g,x,y){nN.b++;nR.drawRect(mc.screen.getGuiLeft(),mc.screen.getGuiTop()-12,40,8,-16776961);},postRenderObjects:function(g,x,y){nN.p++;},renderSlotUnderlay:function(g,s){nN.u++;if(s.getHasStack())nR.drawRect(s.xDisplayPosition,s.yDisplayPosition,16,16,-65536);},renderSlotOverlay:function(g,s){nN.o++;if(s.getHasStack())nR.drawRect(s.xDisplayPosition,s.yDisplayPosition,5,5,-16711936);}}))();nT('guihook.GuiContainerManager').addDrawHandler(nDraw); 'ready'
 # the lines of the last tooltip drawn
 js nSeen=[];nG=Java.type('net.neoforged.neoforge.client.event.RenderTooltipEvent.GatherComponents');Java.type('net.neoforged.neoforge.common.NeoForge').EVENT_BUS.addListener(Java.type('net.neoforged.bus.api.EventPriority').LOWEST,false,nG.class,new (Java.type('java.util.function.Consumer'))({accept:function(e){var o=[],l=e.getTooltipElements();for(var i=0;i<l.size();i++)if(l.get(i).left().isPresent())o.push(String(l.get(i).left().get().getString()));nSeen=o;}})); 'ready'
 js nMH=mc.mouseHandler;nW=mc.getWindow().getWindow();nM=function(n,types){var a=[];for(var i=0;i<types.length;i++)a.push(Java.type(types[i]).class);var m=nMH.getClass().getDeclaredMethod(n,Java.to(a,'java.lang.Class[]'));m.setAccessible(true);return m;};nL=java.lang.Long.valueOf(nW);nD=function(d){return java.lang.Double.valueOf(d);};nI=function(i){return java.lang.Integer.valueOf(i);};nMove=nM('onMove',['long','double','double']);nPress=nM('onPress',['long','int','int','int']);nRoll=nM('onScroll',['long','double','double']); 'ready'
@@ -38,6 +41,7 @@ expect ^HEARD guihook.onMouseScrolled -1, forge.onMouseScrolled -1, guihook.mous
 expect ^AT \d+ minecraft: :: nTo(true)
 wait 10
 expect ^TIP Diamond NAME 1 STACK 1 OLD 1 OWN 0$ :: nLines()
+expect ^SLOTS true OBJECTS 1 AFTER 1$ :: nF
 shot nei1710-chest-tip
 js nOwn=true; 'ready'
 wait 10
@@ -61,6 +65,7 @@ expect ^HEARD guihook.onMouseScrolled -1, forge.onMouseScrolled -1, guihook.mous
 expect ^AT \d+ minecraft: :: nTo(true)
 wait 10
 expect ^TIP Oak Planks NAME 1 STACK 1 OLD 1 OWN 0$ :: nLines()
+expect ^SLOTS true OBJECTS 1 AFTER 1$ :: nF
 shot nei1710-station-tip
 js nOwn=true; 'ready'
 wait 10
