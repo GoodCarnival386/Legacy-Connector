@@ -138,3 +138,6 @@ buildcraft1710-tank-fluid
 original-marks-forge1710
 original-marks-forge1122
 tanks1710-fluid
+old-land-border-on
+old-land-border-off
+old-land-border-switched
