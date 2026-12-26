@@ -676,9 +676,16 @@ def build(spec, destination, jars):
         for script in ("nbtdiff.js", "datacheck.js"):
             shutil.copy2(os.path.join(SPECS, script), destination)
         # what mods saved outside the chunks: the files of the world that are not the game's regions
-        print("original_world: files of the world: %s" % sorted(
-            os.path.relpath(os.path.join(at, name), world).replace(os.sep, "/")
-            for at, _, names in os.walk(world) for name in names if not name.endswith((".mca", ".lock"))))
+        files = sorted(os.path.relpath(os.path.join(at, name), world).replace(os.sep, "/")
+                       for at, _, names in os.walk(world) for name in names if not name.endswith((".mca", ".lock")))
+        print("original_world: files of the world: %s" % files)
+        for name in files:
+            if name.endswith(".dat") and not name.startswith(("level", "DIM")) and not name.lower().startswith(("data/village", "forcedchunks")):
+                try:
+                    with gzip.open(os.path.join(world, name)) as f:
+                        print("original_world: %s holds %s" % (name, str(read_nbt(f.read()))[:900]))
+                except Exception as e:  # not an NBT file: only its name is of interest
+                    print("original_world: %s is not read (%s)" % (name, e))
     for x, z in [] if "dimension" in plan else sorted(counted_chunks):
         with gzip.open(os.path.join(destination, "original-chunk-%d.%d.nbt" % (x, z)), "wb") as f:
             f.write(chunk_bytes(world, x, z))

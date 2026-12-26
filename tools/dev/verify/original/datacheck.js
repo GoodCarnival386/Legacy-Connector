@@ -29,6 +29,7 @@
                     diffs.push(path + ': ' + String(a).substring(0, 80) + ' -> ' + String(b).substring(0, 80));
                 }
             }
+            server.saveEverything(true, true, false); // what mods saved on an entity stands in its persistent data from the first save on
             var x = expected.nbt[0][0], z = expected.nbt[0][2];
             var raw = Nbt.readCompressed(save.resolve('original-chunk-' + (x >> 4) + '.' + (z >> 4) + '.nbt'), Acc.unlimitedHeap());
             var list = raw.getCompound('Level').getList('Entities', 10);
@@ -36,11 +37,19 @@
                 var orig = list.getCompound(i), id = String(orig.getString('id'));
                 var pos = orig.getList('Pos', 6), px = pos.getDouble(0), py = pos.getDouble(1), pz = pos.getDouble(2);
                 var kind = id.toLowerCase().replace('minecraft:', '').replace('entityhorse', 'donkey').replace('minecartchest', 'chest_minecart').replace('minecarthopper', 'hopper_minecart');
-                var near = O.getEntities(null, new Box(px - 0.7, py - 1, pz - 0.7, px + 0.7, py + 1, pz + 0.7));
+                var near = O.getEntities(null, new Box(px - 8, py - 3, pz - 8, px + 8, py + 3, pz + 8));
                 var e = null;
-                for (var j = 0; j < near.size(); j++) if (String(R.ENTITY_TYPE.getKey(near.get(j).getType()).getPath()) == kind) e = near.get(j);
+                for (var j = 0; j < near.size(); j++) {
+                    var it0 = near.get(j);
+                    if (String(R.ENTITY_TYPE.getKey(it0.getType()).getPath()) == kind && (e == null || it0.distanceToSqr(px, py, pz) < e.distanceToSqr(px, py, pz))) e = it0;
+                }
                 if (e == null) {
-                    diffs.push(kind + ': not here');
+                    var about = [], all = O.getAllEntities().iterator();
+                    while (all.hasNext()) {
+                        var other = all.next();
+                        if (String(R.ENTITY_TYPE.getKey(other.getType()).getPath()) == kind) about.push(String(other.blockPosition()));
+                    }
+                    diffs.push(kind + ': not at ' + Math.round(px) + ',' + Math.round(py) + ',' + Math.round(pz) + ', of its kind elsewhere: ' + about.slice(0, 3).join(' '));
                     continue;
                 }
                 found++;

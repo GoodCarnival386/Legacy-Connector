@@ -9,6 +9,9 @@
   8
  ],
  "commands": [
+  "gamerule doDaylightCycle false",
+  "gamerule doMobSpawning false",
+  "time set 18000",
   "setblock <x+1> 150 <z+1> enderstorage:ender_storage 0 replace {Frequency:{left:1,middle:2,right:3}}",
   "setblock <x+1> 151 <z+1> minecraft:hopper 0 replace {Items:[{Slot:0b,id:\"minecraft:diamond\",Count:3b,Damage:0s},{Slot:1b,id:\"minecraft:diamond_sword\",Count:1b,Damage:7s,tag:{ench:[{id:16s,lvl:3s}],RepairCost:2,display:{Name:\"Old friend\",Lore:[\"one\",\"two\"]}}},{Slot:2b,id:\"immersiveengineering:metal\",Count:9b,Damage:1s,tag:{lcList:[1,2,3],lcByte:3b,lcLong:123456789012L,lcDouble:1.5d,lcInts:[I;1,2,3],display:{Name:\"Kept\"}}},{Slot:3b,id:\"xreliquary:void_tear\",Count:1b,Damage:0s,ForgeCaps:{Parent:{Size:3,Items:[{Slot:0,id:\"minecraft:wheat_seeds\",Count:7b,Damage:0s}]}}}]}",
   "ie mineral set Gold",
@@ -73,6 +76,18 @@
    2,
    150,
    8
+  ]
+ ],
+ "tiles": [
+  [
+   1,
+   150,
+   1
+  ],
+  [
+   1,
+   151,
+   1
   ]
  ]
 }
