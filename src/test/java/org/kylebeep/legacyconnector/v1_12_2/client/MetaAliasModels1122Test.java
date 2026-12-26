@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.v1_12_2.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -150,6 +152,24 @@ class MetaAliasModels1122Test {
             for (var place : places) assertEquals(Models1122.modern(first), models.get(place));
         } finally {
             Models1122.invalidate();
+        }
+    }
+
+    /** 1.12.2 had one registry: a mod that reads the manager's field during ModelBakeEvent gets the one the event carries. */
+    @Test
+    void theManagersRegistryIsTheEventsWhileModelsAreBaked() {
+        var manager = legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance();
+        var models = new HashMap<net.minecraft.client.resources.model.ModelResourceLocation, net.minecraft.client.resources.model.BakedModel>();
+        var events = new BakedRegistry1122(models);
+        CustomModels1122.setBaking(models);
+        try {
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$baking(events);
+            assertSame(events, legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$get$modelRegistry(manager));
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$baking(null);
+            assertNotSame(events, legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$get$modelRegistry(manager));
+        } finally {
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$baking(null);
+            CustomModels1122.setBaking(null);
         }
     }
 

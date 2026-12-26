@@ -246,6 +246,7 @@ public final class Client1122 {
             RenderErrors1122.report("the models of deepslate ores", e);
         }
         BakedRegistry1122 registry = new BakedRegistry1122(event.getModels());
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$baking(registry);
         var meshesBefore = DynamicItemMeshes1122.registered();
         try {
             // Forge 1.12.2 posted it from the resource reload on the game's thread; handlers make GL objects there (HBM's Nuclear Tech Mod its models')
@@ -257,6 +258,7 @@ public final class Client1122 {
         }
         if (twinOres != null) twinOres.shareBlocks();
         CustomModels1122.setBaking(null);
+        legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$baking(null);
         try {
             ActualStateModels1122.wrap(event.getModels(), registry.stateModels);
         } catch (RuntimeException | LinkageError e) {
