@@ -68,6 +68,12 @@ class ItemLastUse1710Test {
     }
 
     @Test
+    void anItemWithAMaximumOnlyOnItsStacksWears() throws Exception {
+        ItemStack stack = legacy(modern(30), new Charged().setMaxStackSize(1));
+        org.junit.jupiter.api.Assertions.assertTrue(stack.isItemStackDamageable());
+    }
+
+    @Test
     void aMaximumThatDependsOnTheStackReachesTheModernStack() {
         Item item = new Charged().setMaxStackSize(1).setMaxDamage(10);
         assertEquals(31, ItemCallbacks.maxDamage(item, modern(10), 11));

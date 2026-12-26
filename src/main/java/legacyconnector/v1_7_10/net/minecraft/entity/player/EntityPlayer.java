@@ -586,6 +586,13 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         if (entity != null && entity.mcc$entity != null) mcc$player().take(entity.mcc$entity, count);
     }
 
+    /** 1.7.10: a server player's own sound is heard by everyone near but that player, whose client plays it itself; a client hears it locally. */
+    @Override
+    public void playSound(String name, float volume, float pitch) {
+        if (mcc$player().level().isClientSide()) super.playSound(name, volume, pitch);
+        else mcc$world().playSoundToNearExcept(this, name, volume, pitch);
+    }
+
     public EntityItem dropPlayerItemWithRandomChoice(ItemStack stack, boolean randomly) {
         var dropped = mcc$player().drop(ItemStack.mcc$toModern(stack), randomly, false);
         return dropped == null ? null : (EntityItem) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(dropped);
