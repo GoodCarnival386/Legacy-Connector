@@ -292,18 +292,19 @@ def stacks(tag):
     return own + [s for e in tag.values() for s in stacks(e)]
 
 
-def census(world, base, radius):
+def census(world, base, radius, folder=None):
     """Everything countable the original game saved in the populated chunks around the spawn: where each mod block is, every tile entity with the
     stacks in it, and the mods' entities."""
     cx, cz = base[0] >> 4, base[1] >> 4
-    present, mods = set(saved_chunks(world)), names(world)
+    mods, regions = names(world), os.path.join(world, folder) if folder else world  # a mod's dimension has its own region folder
+    present = set(saved_chunks(regions))
     order = sorted(set(mods.values()))
     chunks, tiles, entities, with_entities = [], {}, collections.Counter(), []
     for z in range(cz - radius, cz + radius + 1):
         for x in range(cx - radius, cx + radius + 1):
             if (x, z) not in present:
                 continue
-            level = chunk(world, x, z)
+            level = chunk(regions, x, z)
             if not level.get("TerrainPopulated"):
                 continue  # the game would still decorate it, as it would have done there
             # a mod block: its place in the chunk (y, z, x) times 1024, plus its name's index
@@ -388,6 +389,9 @@ def build(spec, destination, jars):
         data = level_dat(world)["Data"]
         base = [data["SpawnX"] >> 4 << 4, data["SpawnZ"] >> 4 << 4]
         for command in plan["commands"]:
+            if command.startswith("wait "):
+                time.sleep(int(command[5:]))
+                continue
             server.send(fill(command, ids, base))
             time.sleep(1)
         time.sleep(10)
@@ -414,7 +418,7 @@ def build(spec, destination, jars):
         raise SystemExit("original_world: the original server saved no tile entity at %s" % missing)
     extra = survey(world, base, plan["sample"]) if "sample" in plan else {}
     if "census" in plan:
-        extra["census"] = census(world, base, plan["census"])
+        extra["census"] = census(world, base, plan["census"], plan.get("dimension"))
         counted = extra["census"]
         print("original_world: %d chunks, %d mod blocks of %d names, %d tile entities, mod entities %s"
               % (len(counted["chunks"]), sum(len(c[2]) for c in counted["chunks"]), len(counted["names"]), len(counted["tiles"]),
@@ -423,7 +427,7 @@ def build(spec, destination, jars):
     shutil.rmtree(destination, ignore_errors=True)
     shutil.copytree(world, destination, ignore=shutil.ignore_patterns("session.lock"))
     # the chunks as the original server wrote them, for the scenario that compares them with what is made of them
-    for x, z in extra.get("census", {}).get("with_entities", []):
+    for x, z in [] if "dimension" in plan else extra.get("census", {}).get("with_entities", []):
         with gzip.open(os.path.join(destination, "original-chunk-%d.%d.nbt" % (x, z)), "wb") as f:
             f.write(chunk_bytes(world, x, z))
     with open(os.path.join(destination, "expected.json"), "w", encoding="utf-8") as f:
