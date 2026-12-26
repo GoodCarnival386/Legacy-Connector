@@ -208,6 +208,11 @@ public final class Generators1182 {
         return generator.fillFromNoise(blender, randomState(generator), structures, chunk);
     }
 
+    /** 1.17's {@code generator.fillFromNoise(executor, structures, chunk)}: nothing to blend with. */
+    public static CompletableFuture<ChunkAccess> fillFromNoise(ChunkGenerator generator, Executor executor, StructureManager structures, ChunkAccess chunk) {
+        return generator.fillFromNoise(Blender.empty(), randomState(generator), structures, chunk);
+    }
+
     /** {@code ChunkGenerator.buildSurface(region, structures, chunk)} (1.18.2). */
     public static void buildSurface(ChunkGenerator generator, WorldGenRegion region, StructureManager structures, ChunkAccess chunk) {
         generator.buildSurface(region, structures, randomState(generator), chunk);
