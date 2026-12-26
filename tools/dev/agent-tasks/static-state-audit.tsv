@@ -791,7 +791,7 @@ org.kylebeep.legacyconnector.vb1_7_3.GuiSessionsB173	SENDER	ThreadLocal<java.uti
 org.kylebeep.legacyconnector.vb1_7_3.HudOverlayB173	HINTS	java.util.Map<ServerPlayer,Hint>	player	weak	
 org.kylebeep.legacyconnector.vb1_7_3.ItemUseSelfTestB173	legacy	ProbeItem	level	reviewed-ok	ItemUseSelfTestB173:28 | a server self test, its server is the last of the process
 org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Animal	TICK_FAILURES	java.util.Set<Class<?>>	scheduler?	reviewed-ok	 | log throttle by class
-org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block	SHAPE_LEVEL	ThreadLocal<BlockGetter>	level?	cleared	LegacyB173Block:225;LegacyB173Block:227
+org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block	SHAPE_LEVEL	ThreadLocal<BlockGetter>	level?	cleared	LegacyB173Block:226;LegacyB173Block:228
 org.kylebeep.legacyconnector.vb1_7_3.LegacyB173BlockEntity	LOADED	Map<Level, java.util.Set<LegacyB173BlockEntity>>	level	weak	
 org.kylebeep.legacyconnector.vb1_7_3.LegacyB173BlockEntity	TICKS	Map<Class<?>, Boolean>	scheduler?	weak	
 org.kylebeep.legacyconnector.vb1_7_3.LegacyB173BlockEntity	WORLD_TEXTURED	Map<Class<?>, Boolean>	level?	reviewed-ok	 | per class flag
