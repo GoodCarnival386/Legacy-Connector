@@ -1424,8 +1424,12 @@ public class Block {
         harvesters.set(player);
     }
 
+    /**
+     * Forge: whether the player gets the block's drops with what is in hand. Machines that break blocks (a block breaker's stand-in player) ask it before they call
+     * {@link #harvestBlock}, and a block that overrides it asks its {@code super}.
+     */
     public boolean canHarvestBlock(EntityPlayer player, int meta) {
-        return getMaterial().isToolNotRequired();
+        return legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.canHarvestBlock(this, player, meta);
     }
 
     public void onEntityCollidedWithBlock(World world, int x, int y, int z, Entity entity) {
@@ -1650,9 +1654,7 @@ public class Block {
     }
 
     public float getPlayerRelativeBlockHardness(EntityPlayer player, World world, int x, int y, int z) {
-        float hardness = getBlockHardness(world, x, y, z);
-        if (hardness < 0.0F) return 0.0F;
-        return player.mcc$breakSpeed(this, world.getBlockMetadata(x, y, z)) / hardness / 30.0F;
+        return legacyconnector.v1_7_10.net.minecraftforge.common.ForgeHooks.blockStrength(this, player, world, x, y, z); // a tool that does not fit is slower
     }
 
     // ------------------------------------------------------------------ drops
