@@ -1138,7 +1138,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public legacyconnector.v1_7_10.net.minecraft.util.IIcon getItemIcon(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int pass) {
-        return stack.getIconIndex();
+        return stack.getItem().requiresMultipleRenderPasses() ? stack.getItem().getIconFromDamageForRenderPass(stack.getItemDamage(), pass) : stack.getIconIndex();
     }
 
     /** Who gets the credit for killing this entity: the player who hit it last, else its last attacker (the modern kill credit). */

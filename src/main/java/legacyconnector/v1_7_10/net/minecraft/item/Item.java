@@ -418,7 +418,7 @@ public class Item {
     }
 
     public ItemStack getContainerItem(ItemStack stack) {
-        return hasContainerItem() ? new ItemStack(getContainerItem()) : null;
+        return hasContainerItem(stack) ? new ItemStack(getContainerItem()) : null; // the stack's own answer: a mod may keep the item by its data
     }
 
     public boolean hasContainerItem(ItemStack stack) {

@@ -200,4 +200,24 @@ class Answers1710Test {
         assertTrue(chest.shouldRefresh(stone, dirt, 0, 0, null, 0, 0, 0));
         assertTrue(Allocated.of(Kept.class).shouldRefresh(stone, stone, 0, 1, null, 0, 0, 0));
     }
+
+    public static class Reusable extends Item {
+        @Override
+        public boolean hasContainerItem(ItemStack stack) {
+            return stack != null;
+        }
+
+        @Override
+        public Item getContainerItem() {
+            return legacyconnector.v1_7_10.net.minecraft.init.Items.bucket;
+        }
+    }
+
+    /** The question with the stack decides, not the one without. */
+    @Test
+    void theStackSaysWhetherSomethingStaysInTheGrid() throws ReflectiveOperationException {
+        var item = Allocated.of(Reusable.class);
+        org.junit.jupiter.api.Assertions.assertNull(item.getContainerItem((ItemStack) null));
+        assertEquals(legacyconnector.v1_7_10.net.minecraft.init.Items.bucket, item.getContainerItem(new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.apple)).getItem());
+    }
 }
