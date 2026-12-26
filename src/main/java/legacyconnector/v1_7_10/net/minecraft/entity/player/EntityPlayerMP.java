@@ -96,6 +96,17 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         mcc$serverPlayer().sendSystemMessage(message.mcc$toModern());
     }
 
+    /** Whether a command is one 1.7.10 let every player use, operator or not. */
+    public static boolean mcc$everyonesCommand(String command, boolean dedicated) {
+        return "tell".equals(command) || "help".equals(command) || "me".equals(command) || "seed".equals(command) && !dedicated;
+    }
+
+    @Override
+    public boolean canCommandSenderUseCommand(int level, String command) {
+        var server = mcc$serverPlayer().getServer();
+        return mcc$everyonesCommand(command, server != null && server.isDedicatedServer()) || super.canCommandSenderUseCommand(level, command);
+    }
+
     public WorldServer getServerForPlayer() {
         return (WorldServer) WorldServer.mcc$wrap(mcc$serverPlayer().serverLevel());
     }
@@ -122,9 +133,17 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
     }
 
     // ICrafting: mods cast the entries of Container.crafters to EntityPlayerMP, so the player is its own container listener.
-    /** Called when a container opens, whose menu sends its contents itself; {@link #sendContainerToPlayer} is the resend mods ask for. */
+    /**
+     * Sends the open container's contents and the stack on the cursor again, with the given stacks where they are not what the slots hold. A
+     * container that is only being opened is not the player's yet: its menu sends everything itself.
+     */
     @Override
     public void sendContainerAndContentsToPlayer(legacyconnector.v1_7_10.net.minecraft.inventory.Container container, java.util.List items) {
+        if (container == null || !(mcc$entity instanceof ServerPlayer sp) || sp.connection == null) return;
+        if (!(container.mcc$menu instanceof net.minecraft.world.inventory.AbstractContainerMenu menu) || sp.containerMenu != menu) return;
+        menu.sendAllDataToRemote();
+        if (items == null) return;
+        for (int i = 0; i < items.size(); i++) sendSlotContents(container, i, (legacyconnector.v1_7_10.net.minecraft.item.ItemStack) items.get(i));
     }
 
     /** A slot shown with something other than what it holds (the menu itself sends what the slots hold). */

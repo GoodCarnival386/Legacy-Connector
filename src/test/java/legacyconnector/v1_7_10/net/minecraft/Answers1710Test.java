@@ -112,4 +112,34 @@ class Answers1710Test {
     void aFakePlayerMayUseNoCommand() throws ReflectiveOperationException {
         assertFalse(Allocated.of(FakePlayer.class).canCommandSenderUseCommand(0, "help"));
     }
+
+    @Test
+    void someCommandsAreEveryones() {
+        for (String name : new String[] {"tell", "help", "me"}) assertTrue(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand(name, true), name);
+        assertTrue(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("seed", false));
+        assertFalse(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("seed", true));
+        assertFalse(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("trigger", false), "1.8's");
+        assertFalse(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand(null, false));
+    }
+
+    /** 1.7.10's FML wrote over the flag before it read it. */
+    @Test
+    void theRegistrationOfAClassAboveIsFoundWhateverTheFlagSays() throws ReflectiveOperationException {
+        var registry = legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry.instance();
+        var table = legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry.mcc$get$entityClassRegistrations(registry);
+        var made = Allocated.of(legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry.EntityRegistration.class);
+        table.put(Hunter.class, made);
+        try {
+            class Young extends Hunter {
+                Young() {
+                    super();
+                }
+            }
+            org.junit.jupiter.api.Assertions.assertSame(made, registry.lookupModSpawn(Young.class, false));
+            org.junit.jupiter.api.Assertions.assertSame(made, registry.lookupModSpawn(Hunter.class, true));
+            org.junit.jupiter.api.Assertions.assertNull(registry.lookupModSpawn(EntityLiving.class, true));
+        } finally {
+            table.remove(Hunter.class);
+        }
+    }
 }

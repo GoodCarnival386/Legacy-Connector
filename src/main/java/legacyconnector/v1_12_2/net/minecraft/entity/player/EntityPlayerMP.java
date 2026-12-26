@@ -284,11 +284,18 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_1
         return player == null || player.connection == null ? 0 : player.connection.latency();
     }
 
-    /** Operators of the needed level may use a command (single player's host and cheats-enabled worlds included). */
+    /** Whether a command is one 1.12.2 let every player use, operator or not. */
+    public static boolean mcc$everyonesCommand(String command, boolean dedicated) {
+        return "tell".equals(command) || "help".equals(command) || "me".equals(command) || "trigger".equals(command) || "seed".equals(command) && !dedicated;
+    }
+
+    /** Operators of the needed level may use a command (single player's host and cheats-enabled worlds included), and everyone a few by name. */
     @Override
     public boolean canUseCommand(int permLevel, String commandName) {
         var player = mcc$serverPlayer();
-        return player != null && player.hasPermissions(permLevel);
+        if (player == null) return false;
+        var server = player.getServer();
+        return mcc$everyonesCommand(commandName, server != null && server.isDedicatedServer()) || player.hasPermissions(permLevel);
     }
 
     @Override

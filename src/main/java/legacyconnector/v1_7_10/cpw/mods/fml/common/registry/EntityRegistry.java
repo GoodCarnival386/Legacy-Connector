@@ -163,7 +163,17 @@ public class EntityRegistry {
         }
     }
 
-    public EntityRegistration lookupModSpawn(Class<?> entityClass, boolean keyByEntityClass) {
+    /** The registration of an entity class or of the nearest class above it that has one; 1.7.10's FML looked further up whatever the flag said. */
+    public EntityRegistration lookupModSpawn(Class<?> entityClass, boolean keepLooking) {
+        for (Class<?> c = entityClass; c != null && c != Object.class; c = c.getSuperclass()) {
+            EntityRegistration own = REGISTRATIONS.get(c);
+            if (own != null) return own;
+        }
+        return null;
+    }
+
+    /** The registration made for exactly this class. */
+    public static EntityRegistration mcc$registered(Class<?> entityClass) {
         return REGISTRATIONS.get(entityClass);
     }
 

@@ -1441,9 +1441,8 @@ public abstract class Entity implements ICommandSender {
      */
     private static String mcc$inheritedVanillaName(Class<?> cls) {
         return INHERITED_NAMES.computeIfAbsent(cls, c -> {
-            var registry = legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry.instance();
             for (Class<?> k = c; k != null && Entity.class.isAssignableFrom(k); k = k.getSuperclass()) {
-                if (registry.lookupModSpawn(k, false) != null) return java.util.Optional.empty();
+                if (legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry.mcc$registered(k) != null) return java.util.Optional.empty();
                 String legacyName = EntityList.classToStringMapping.get(k);
                 if (legacyName == null) continue;
                 var type = legacyconnector.v1_7_10.net.minecraft.tileentity.MobSpawnerBaseLogic.typeFor(legacyName);

@@ -98,4 +98,12 @@ class Answers1122Test {
     void aMobAfterItsTargetTakesADeeperDrop() throws ReflectiveOperationException {
         assertEquals(12, Allocated.of(Hunter.class).getMaxFallHeight()); // 20 - 6.6, less 4 on normal difficulty, and 3
     }
+
+    @Test
+    void someCommandsAreEveryones() {
+        for (String name : new String[] {"tell", "help", "me", "trigger"}) assertTrue(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand(name, true), name);
+        assertTrue(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("seed", false));
+        assertFalse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("seed", true));
+        assertFalse(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.mcc$everyonesCommand("give", false));
+    }
 }

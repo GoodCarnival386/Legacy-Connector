@@ -7,7 +7,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
 
 /**
  * 1.12.2 mob spawning helpers. Natural spawning is the modern game's; {@link #performWorldGenSpawning} (mod chunk generators call it
- * when they populate a chunk) runs the modern chunk-generation spawning for that chunk with the modern biome there.
+ * when they populate a chunk) runs the modern chunk-generation spawning for that chunk.
  */
 public final class WorldEntitySpawner {
     public static final int MOB_COUNT_DIV = (int) Math.pow(17.0D, 2.0D);
@@ -48,8 +48,8 @@ public final class WorldEntitySpawner {
     }
 
     /**
-     * Spawns the creatures a newly generated chunk starts with: the modern chunk-generation spawning (the modern biome's creature
-     * list, as 1.12 used the biome's) for the chunk at {@code centerX, centerZ}.
+     * Spawns the creatures a newly generated chunk starts with: the modern chunk-generation spawning, with the creature list and
+     * creature probability of the biome given, for the chunk at {@code centerX, centerZ}.
      */
     public static void performWorldGenSpawning(World worldIn, Biome biomeIn, int centerX, int centerZ, int diameterX, int diameterZ, Random randomIn) {
         if (worldIn == null) return;
@@ -58,11 +58,25 @@ public final class WorldEntitySpawner {
         try {
             var pos = new net.minecraft.core.BlockPos(centerX + 8, worldIn.getSeaLevel(), centerZ + 8);
             var chunk = new net.minecraft.world.level.ChunkPos(pos);
-            var holder = server.getBiome(pos);
-            net.minecraft.world.level.NaturalSpawner.spawnMobsForChunkGeneration(server, holder, chunk,
+            net.minecraft.world.level.NaturalSpawner.spawnMobsForChunkGeneration(server, mcc$biome(worldIn, server, biomeIn, pos), chunk,
                     org.kylebeep.legacyconnector.core.worldgen.DrawnRandom.of(randomIn == null ? new Random(0L) : randomIn));
         } catch (RuntimeException e) {
             // generation must not fail for its creatures
         }
+    }
+
+    /**
+     * The modern biome whose creatures are meant: the one at the place when it is what the caller names (several modern biomes read as one
+     * 1.12.2 biome), else the named biome's own; a biome the game has none for falls back to the place's.
+     */
+    private static net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> mcc$biome(World world, net.minecraft.world.level.ServerLevelAccessor server,
+            Biome named, net.minecraft.core.BlockPos pos) {
+        var there = server.getBiome(pos);
+        if (named == null || world.getBiome(new BlockPos(pos.getX(), pos.getY(), pos.getZ())) == named) return there;
+        var id = org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.modernId(named);
+        if (id == null) return there;
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, id);
+        var own = server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolder(key);
+        return own.isPresent() ? own.get() : there;
     }
 }
