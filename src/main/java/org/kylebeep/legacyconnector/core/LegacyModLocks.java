@@ -322,8 +322,44 @@ public final class LegacyModLocks {
         return holder == lender || holder == closing && inside;
     }
 
+    /** What each thread stands in line for, in {@link #turn}. */
+    private static final Map<Thread, OwnedLock> WAITS = new ConcurrentHashMap<>();
+
+    /**
+     * Whether {@code self} waits in a ring: the holder of {@code lock} waits for a mod's lock whose holder waits, and so on back to {@code self} (a generator of
+     * one mod that calls into another mod's, while that one's calls into the first). Nobody in it would ever go on. One of the ring runs without the lock, the
+     * others then get theirs; all of them see the same ring, so the thread with the lowest id is the one.
+     */
+    private static boolean yieldsInRing(OwnedLock lock, Thread self) {
+        long lowest = self.threadId();
+        Thread holder = lock.holder();
+        for (int steps = 0; holder != null && steps < 64; steps++) {
+            if (holder == self) return steps > 0 && lowest == self.threadId();
+            lowest = Math.min(lowest, holder.threadId());
+            OwnedLock next = WAITS.get(holder);
+            if (next == null) return false;
+            holder = next.holder();
+        }
+        return false;
+    }
+
     /** Stands in line for {@code lock}, {@code limit} nanoseconds at most: what gives it back, or null when the caller runs without one. */
     private static Turn turn(OwnedLock lock, long limit) {
+        if (lock.isHeldByCurrentThread()) {
+            lock.lock();
+            return lock::unlock;
+        }
+        Thread self = Thread.currentThread();
+        OwnedLock before = WAITS.put(self, lock);
+        try {
+            return standInLine(lock, limit);
+        } finally {
+            if (before == null) WAITS.remove(self);
+            else WAITS.put(self, before);
+        }
+    }
+
+    private static Turn standInLine(OwnedLock lock, long limit) {
         long start = System.nanoTime();
         try {
             if (lock.lent.isHeldByCurrentThread()) {
@@ -345,7 +381,7 @@ public final class LegacyModLocks {
                 }
                 if (lock.keptByServer && !lock.isHeldByCurrentThread()) break;
                 if (lock.tryLock(50, TimeUnit.MILLISECONDS)) return lock::unlock;
-                if (System.nanoTime() - start >= limit) break;
+                if (System.nanoTime() - start >= limit || yieldsInRing(lock, Thread.currentThread())) break;
                 // a server thread that holds the lock and keeps waiting (parked: for a chunk, perhaps this one) is not
                 // going to release it; one that is running (building CustomOreGen's wireframes) will
                 Thread holder = lock.holder();
