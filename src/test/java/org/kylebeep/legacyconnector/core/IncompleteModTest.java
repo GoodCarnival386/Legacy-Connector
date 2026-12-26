@@ -62,6 +62,25 @@ class IncompleteModTest {
         }
     }
 
+    /** Its container is there, but what it attaches may not be: its data on players is kept like a missing mod's. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aModThatFailedIsMissingForWhatItAttaches() throws Exception {
+        var field = LegacyMods.class.getDeclaredField("MODS");
+        field.setAccessible(true);
+        var mods = (List<LegacyModRecord>) field.get(null);
+        mods.add(mod);
+        try {
+            assertTrue(AbsentModData.installed("icmod"));
+            LegacyLifecycle.phase(List.of(mod), "init", m -> {
+                throw new IllegalStateException("test");
+            });
+            assertFalse(AbsentModData.installed("icmod"));
+        } finally {
+            mods.remove(mod);
+        }
+    }
+
     public static class Event {}
 
     @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)

@@ -22,8 +22,14 @@ public final class AbsentModData {
 
     private AbsentModData() {}
 
-    /** Whether the mod of this id is installed (yes where nothing can tell, as in unit tests). */
+    /**
+     * Whether the mod of this id is there to read its data: installed (yes where nothing can tell, as in unit tests) and loaded in full. A mod that failed,
+     * or lost a part of its loading, keeps its container and may not have attached what it attaches otherwise: it counts as missing.
+     */
     public static boolean installed(String modId) {
+        var record = LegacyMods.find(modId);
+        if (record != null && LegacyLifecycle.isIncomplete(record)) return false;
+        if (org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.failed().containsKey(modId)) return false;
         var mods = net.neoforged.fml.ModList.get();
         return mods == null || mods.isLoaded(modId);
     }
