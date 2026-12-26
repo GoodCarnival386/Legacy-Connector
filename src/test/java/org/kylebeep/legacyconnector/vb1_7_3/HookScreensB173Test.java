@@ -22,7 +22,7 @@ class HookScreensB173Test {
         };
         container.slots.add(new legacyconnector.vb1_7_3.net.minecraft.screen.slot.Slot(null, 7, 8, 18));
         var screen = new HandledScreen(container) {
-            @Override protected void drawBackground(float delta) {}
+            @Override public void drawBackground(float delta) {}
         };
         screen.width = 400;
         screen.height = 300;
