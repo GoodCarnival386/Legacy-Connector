@@ -107,21 +107,10 @@ public final class Blocks1192 {
 
     /**
      * {@code MushroomBlock(Properties, Supplier<Holder<ConfiguredFeature>>)}: 1.19.3 keys the huge mushroom by its feature's resource key. The supplier is
-     * asked once; a holder without a key (or a supplier that cannot answer yet) leaves a key nothing is registered under, so bone meal grows nothing, as a
-     * 1.19.2 mushroom whose supplier gave nothing did.
+     * asked when a server starts ({@link LateFeatures1192}), not while blocks register.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.resources.ResourceKey mushroomFeature(java.util.function.Supplier supplier) {
-        try {
-            Object h = supplier == null ? null : supplier.get();
-            if (h instanceof net.minecraft.core.Holder<?> holder) {
-                var key = holder.unwrapKey();
-                if (key.isPresent()) return key.get();
-            }
-        } catch (RuntimeException | LinkageError ignored) {
-            // the feature is not there yet
-        }
-        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE,
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "no_huge_mushroom"));
+        return LateFeatures1192.placeholder(supplier);
     }
 }
