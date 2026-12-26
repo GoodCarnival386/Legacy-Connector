@@ -315,6 +315,9 @@ class NoiseSettings1165Test {
         // and its surface from the builder its code gave it
         assertTrue(settings.contains("legacyconnector:surface_builder_1165"), settings);
         assertFalse(settings.contains("\"builder\""), settings);
+        // the builder's columns come with their bedrock, which 1.16 put down after the surface: before the bedrock rule
+        assertTrue(settings.contains("\"bedrock\":{\"floor\":0}"), settings);
+        assertTrue(settings.indexOf("legacyconnector:surface_builder_1165") < settings.indexOf("minecraft:bedrock_floor"), settings);
     }
 
     @Test

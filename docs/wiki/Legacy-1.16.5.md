@@ -468,7 +468,7 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   exact: the surface of biomes written as files and bedrock follow 1.16's patterns (the converter still counts the settings as an approximation),
   and 1.17's noise caves, aquifers and ore veins are left out. Land made before this change keeps its old shape, so an existing dimension shows
   a step where new land begins.
-- 1.16 surface builders of code-built biomes run as surface rules; settings' structure lists become biome tags. A builder's code gets 1.16's own
+- 1.16 surface builders of code-built biomes run as surface rules and are followed by the settings' bedrock, as in 1.16; settings' structure lists become biome tags. A builder's code gets 1.16's own
   surface noise (simplex, or Perlin where the settings turned simplex off; from the dimension file's seed, else the world's; values checked against
   1.16.5's classes in `SurfaceNoiseValues1165Test`). A mod structure keeps the spacing its dimension's settings give it; a vanilla structure keeps
   vanilla's spacing in every dimension (Pixelmon's drowned world and ultra space, Allthemodium's the_beyond set their own), since 1.21.1 spaces

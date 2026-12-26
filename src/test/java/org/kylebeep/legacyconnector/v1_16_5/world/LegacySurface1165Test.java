@@ -113,6 +113,25 @@ class LegacySurface1165Test {
         }
     }
 
+    /** 1.16 put bedrock down after the surface: a roof under a top layer of the biome is bedrock all the same. */
+    @Test
+    void bedrockGoesOverWhatTheBuilderLaid() {
+        ProtoChunk chunk = chunk();
+        lay(chunk);
+        assertEquals(Blocks.GRASS_BLOCK, at(chunk, 80));
+        int[] layers = new int[5];
+        for (int run = 0; run < 200; run++) {
+            for (int y = 76; y <= 80; y++) chunk.setBlockState(new BlockPos(3, y, 5), STONE, false);
+            new LegacySurfaceRule1165.Bedrock(java.util.Optional.of(-64), java.util.Optional.of(80)).place(chunk, 3, 5, new Random(run));
+            assertEquals(Blocks.BEDROCK, at(chunk, 80));
+            assertEquals(Blocks.BEDROCK, at(chunk, -64));
+            for (int i = 0; i < 5; i++) if (at(chunk, 80 - i) == Blocks.BEDROCK) layers[i]++;
+        }
+        assertEquals(200, layers[0]);
+        for (int i = 1; i < 5; i++) assertEquals(200 * (5 - i) / 5, layers[i], 30, "layer " + i);
+        assertEquals(Blocks.STONE, at(chunk, 75));
+    }
+
     /** A cave open to the surface zone stays the builder's to see: only what lies under the given height is taken out. */
     @Test
     void onlyCavesUnderTheSurfaceAreTakenOut() {
