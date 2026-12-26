@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import org.kylebeep.legacyconnector.v1_14_4.migrate.Trees1144;
+import org.kylebeep.legacyconnector.v1_16_5.migrate.VanillaGrowers1165;
 import org.kylebeep.legacyconnector.v1_16_5.world.TreeGround1165;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.ApiCompat;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyTreeGrower;
@@ -48,5 +49,10 @@ public abstract class TreeGrowerLegacyMixin {
         // a grower that overrides growTree, or one of 2x2 patches: its own method (the game's grower made for it has no mega tree)
         LegacyTreeGrower legacy = ApiCompat.legacyGrower((TreeGrower) (Object) this);
         if (legacy != null && legacy.legacyconnector$growsItself()) cir.setReturnValue(legacy.growTree(level, generator, pos, state, random));
+        else if (legacy == null) {
+            // a saplings' grower of the game that a legacy mod's mixin changed: the stand-in carries the mixin
+            LegacyTreeGrower changed = VanillaGrowers1165.changedStandIn((TreeGrower) (Object) this);
+            if (changed != null) cir.setReturnValue(changed.growTree(level, generator, pos, state, random));
+        }
     }
 }

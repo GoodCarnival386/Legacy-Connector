@@ -328,7 +328,7 @@ public class Style {
         if (o.has("underlined")) s.underlined = o.get("underlined").getAsBoolean();
         if (o.has("strikethrough")) s.strikethrough = o.get("strikethrough").getAsBoolean();
         if (o.has("obfuscated")) s.obfuscated = o.get("obfuscated").getAsBoolean();
-        if (o.has("color")) {
+        if (o.has("color") && !o.get("color").isJsonNull()) {
             String name = o.get("color").getAsString();
             s.color = mcc$color(name);
             if (s.color != null && name.startsWith("#")) s.exact = net.minecraft.network.chat.TextColor.fromRgb(Integer.parseInt(name.substring(1), 16));

@@ -101,7 +101,7 @@ public interface ITextComponent extends Iterable<ITextComponent> {
             com.google.gson.JsonObject o = json.getAsJsonObject();
             ITextComponent out;
             if (o.has("text")) {
-                out = new TextComponentString(o.get("text").getAsString());
+                out = new TextComponentString(o.get("text").isJsonNull() ? "" : o.get("text").getAsString());
             } else if (o.has("translate")) {
                 String key = o.get("translate").getAsString();
                 if (o.has("with")) {
