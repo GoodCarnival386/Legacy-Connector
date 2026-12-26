@@ -202,6 +202,69 @@ public final class MiscCompat {
         return props.attributes(net.minecraft.world.item.SwordItem.createAttributes(tier, damage, speed));
     }
 
+    /** {@code slot.index} of an item handler slot: the menu's slot number, which NeoForge's protected field of the same name (the handler's) hides now. */
+    public static int slotIndex(net.minecraft.world.inventory.Slot slot) {
+        return slot.index;
+    }
+
+    // calls whose dropped value the game still takes in another form (a reconnection never leaves a value out by itself)
+
+    /** {@code renderModel(.., modelData)}: the overload with the model data also takes the render type; null asks for every quad. */
+    public static net.minecraft.client.renderer.RenderType anyRenderType() {
+        return null;
+    }
+
+    /** {@code new MappedRegistry(key, lifecycle, intrusiveHolderSource)}: a flag in 1.21.1. */
+    public static boolean intrusive(java.util.function.Function<?, ?> holderSource) {
+        return holderSource != null;
+    }
+
+    /** {@code new AnimalMakeLove(type, speed)}: 1.21.1's own distance, given with the speed. */
+    public static int closeEnough() {
+        return 2;
+    }
+
+    /** {@code new HurtByTargetGoal(mob, callsForHelp, ignored)}. */
+    public static net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal hurtByTarget(net.minecraft.world.entity.PathfinderMob mob,
+            boolean callsForHelp, Class<?>[] ignored) {
+        var goal = new net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal(mob, ignored);
+        return callsForHelp ? goal.setAlertOthers() : goal;
+    }
+
+    /** {@code GameType.byId(id, fallback)}. */
+    public static net.minecraft.world.level.GameType gameType(int id, net.minecraft.world.level.GameType fallback) {
+        var type = net.minecraft.world.level.GameType.byNullableId(id);
+        return type == null ? fallback : type;
+    }
+
+    /** {@code template.filterBlocks(pos, settings, block, relative)}: NeoForge's four-argument form answers its own list type. */
+    public static java.util.List<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo> filterBlocks(
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings settings, net.minecraft.world.level.block.Block block,
+            boolean relative) {
+        return template.filterBlocks(pos, settings, block, relative);
+    }
+
+    /** {@code new RegistryOps(ops, access)}. */
+    public static <T> net.minecraft.resources.RegistryOps<T> registryOps(com.mojang.serialization.DynamicOps<T> ops, net.minecraft.core.RegistryAccess access) {
+        return net.minecraft.resources.RegistryOps.create(ops, access);
+    }
+
+    /** 1.13 to 1.15 {@code HoeItem(tier, attackSpeed, props)}: a hoe added no attack damage then, so the tier's bonus is taken off again. */
+    public static Item.Properties oldHoeProps(net.minecraft.world.item.Tier tier, float speed, Item.Properties props) {
+        return props.attributes(net.minecraft.world.item.DiggerItem.createAttributes(tier, -tier.getAttackDamageBonus(), speed));
+    }
+
+    /** The position test of a processor rule written before 1.16, which had none: every position. */
+    public static net.minecraft.world.level.levelgen.structure.templatesystem.PosRuleTest anyPosition() {
+        return net.minecraft.world.level.levelgen.structure.templatesystem.PosAlwaysTrueTest.INSTANCE;
+    }
+
+    /** The block entity tag of a processor rule before 1.20, as the change that adds it. */
+    public static net.minecraft.world.level.levelgen.structure.templatesystem.rule.blockentity.RuleBlockEntityModifier tagModifier(net.minecraft.nbt.CompoundTag tag) {
+        return org.kylebeep.legacyconnector.v1_16_5.world.Processors1165.tagModifier(java.util.Optional.ofNullable(tag));
+    }
+
     public static Item.Properties diggerProps(net.minecraft.world.item.Tier tier, float damage, float speed, Item.Properties props) {
         return props.attributes(net.minecraft.world.item.DiggerItem.createAttributes(tier, damage, speed));
     }

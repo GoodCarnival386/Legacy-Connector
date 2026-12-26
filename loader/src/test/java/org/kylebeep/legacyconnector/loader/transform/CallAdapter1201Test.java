@@ -126,6 +126,9 @@ class CallAdapter1201Test implements Opcodes {
         // two parameters of the same type: which one went cannot be told
         var same = lookup(Map.of("lib/Pair.of", List.of("!(Llib/A;)V")), Set.of());
         assertNull(CallAdapter1201.plan(call(INVOKESTATIC, "lib/Pair", "of", "(Llib/A;Llib/A;)V"), same));
+        // no other type is left out, however clear it is which one has no place
+        var hoe = lookup(Map.of("lib/Hoe.<init>", List.of("(Llib/Tier;)V")), Set.of());
+        assertNull(CallAdapter1201.plan(call(INVOKESPECIAL, "lib/Hoe", "<init>", "(Llib/Tier;F)V"), hoe));
         // a target taking nothing would drop everything the call said
         var none = lookup(Map.of("lib/Tree.<init>", List.of("()V")), Set.of());
         assertNull(CallAdapter1201.plan(call(INVOKESPECIAL, "lib/Tree", "<init>", "(Lnet/minecraft/resources/ResourceKey;)V"), none));

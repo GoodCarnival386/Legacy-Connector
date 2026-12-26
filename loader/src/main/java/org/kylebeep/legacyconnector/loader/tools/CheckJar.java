@@ -362,6 +362,7 @@ public final class CheckJar {
                 System.out.println(jar.fileName() + ": translation failed (" + e + ")");
                 continue;
             }
+            checkAccess(jar, outJar, peers.get(jar.version), result.links);
             JsonObject rec = record(jar, result.links.errorCount() == 0 ? "links" : "unresolved", null, result.links, result.classes);
             if (missingDeps.containsKey(jar)) {
                 // not a defect of the layer: the pack lacks a library the mod declares as required
@@ -543,13 +544,33 @@ public final class CheckJar {
             r.addProperty("unresolved", links.errorCount());
             r.addProperty("synthesizedClasses", links.synthesizedClasses.size());
             r.addProperty("synthesizedMembers", links.stubbedMembers.size());
-            r.add("missing", members(links.missingClasses, links.missingShimMembers, links.missingLibraryMembers, links.missingLwjglClasses));
+            r.add("missing", members(links.missingClasses, links.missingShimMembers, links.missingLibraryMembers, links.missingLwjglClasses, links.inaccessibleMembers));
             // legacy API the layer generated as empty stubs: it links but does nothing, so it is a gap in behaviour (tools/compat/missing_report.py)
             r.add("stubbed", members(links.stubbedMembers));
             // calls to @Optional.Method members removed for an absent mod: guarded optional integrations, not failures
             r.add("optional", members(links.optionalMembers));
         }
         return r;
+    }
+
+    /** The in-place lanes call the game directly: what they use must be open to them ({@link AccessCheck}); the older lanes go through the shim. */
+    private static void checkAccess(LegacyJar jar, Path outJar, Map<String, ClassInfo> peers, org.kylebeep.legacyconnector.loader.transform.LinkReport links) {
+        if (jar.version != LegacyVersion.V1_20_1 || !Files.isRegularFile(outJar)) return;
+        try {
+            Map<String, ClassInfo> known = new java.util.HashMap<>(MODERN_LIBS);
+            if (peers != null) known.putAll(peers);
+            var access = new AccessCheck(AccessCheck.classpath(CheckJar.class.getClassLoader()), known);
+            for (var urls = CheckJar.class.getClassLoader().getResources("META-INF/accesstransformer.cfg"); urls.hasMoreElements(); ) {
+                try (InputStream in = urls.nextElement().openStream()) {
+                    access.transformer(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                }
+            }
+            for (Path other : ALL_ORIGINALS) access.transformerOf(other);
+            access.transformerOf(outJar);
+            links.inaccessibleMembers.putAll(access.check(outJar));
+        } catch (IOException | RuntimeException e) {
+            System.out.println(jar.fileName() + ": access check failed: " + e);
+        }
     }
 
     /** The stubbed methods the jar only reaches as {@code super.x()} from its own override of x ({@code tools/compat/copy_survey.py}). */

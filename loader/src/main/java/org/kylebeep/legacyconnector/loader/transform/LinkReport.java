@@ -15,6 +15,8 @@ public final class LinkReport {
     public final Map<String, TreeSet<String>> missingClasses = new TreeMap<>();
     /** {@code owner.member} -> referencing classes, for shim classes that exist but lack the member. */
     public final Map<String, TreeSet<String>> missingShimMembers = new TreeMap<>();
+    /** Offline check only: game members and classes the mod uses that are not open to it ({@code AccessCheck}), with the classes that use them. */
+    public final Map<String, TreeSet<String>> inaccessibleMembers = new TreeMap<>();
     /** Library/JDK members removed since the mod was built (e.g. old Guava APIs). */
     public final Map<String, TreeSet<String>> missingLibraryMembers = new TreeMap<>();
     /** Legacy API members the shim lacks that were synthesized (they link, but do nothing yet). Informational. */
@@ -167,7 +169,7 @@ public final class LinkReport {
 
     public int errorCount() {
         return missingClasses.size() + missingShimMembers.size() + missingLibraryMembers.size() + missingRequiredLibClasses.size()
-                + missingLwjglClasses.size();
+                + missingLwjglClasses.size() + inaccessibleMembers.size();
     }
 
     public String render() {
@@ -192,6 +194,7 @@ public final class LinkReport {
         section(sb, "Missing shim members", missingShimMembers);
         section(sb, "Members the mod's own classes lack (a defect of the mod itself: fails only if that code runs)", ownMissingMembers);
         section(sb, "Removed library/JDK members", missingLibraryMembers);
+        section(sb, "Game members the mod may not access (not public in 1.21.1, opened by no access transformer)", inaccessibleMembers);
         section(sb, "LWJGL 2 classes that LWJGL 3 does not have", missingLwjglClasses);
         section(sb, "Synthesized legacy APIs (link, but have no behaviour yet)", stubbedMembers);
         section(sb, "Adapted to the shim's signature (real behaviour)", adaptedMembers);
