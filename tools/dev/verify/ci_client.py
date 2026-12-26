@@ -77,7 +77,9 @@ def problems(name, sc):
     out = suite_jars.bad_entries(name, doc)
     if doc["missing"] or sorted(e["line"] for e in doc["jars"]) != sorted(map(list, sc.mods)):
         out.append("%s: the scenario's mods changed since its jars were pinned (suite_jars.py pin-client)" % name)
-    if sc.data:
+    # a data archive one of the scenario's own generators writes beside its jar: {"data": [{"file": ..., "generator": ...}]}
+    built = [d["file"].lower() for d in doc.get("data", []) if d["generator"] in {e.get("generator") for e in doc["jars"]}]
+    if any(not any(frag.lower() in f for f in built) for frag in sc.data):
         out.append("%s: its data archive has no pinned source" % name)
     if not any(st.kind in EXPECTS for st in sc.steps):
         out.append("%s: no expect line, nothing here could judge it" % name)
