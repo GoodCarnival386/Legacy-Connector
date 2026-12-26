@@ -169,6 +169,36 @@ class VeinHeightTest {
     }
 
     /**
+     * Thaumcraft draws cinnabar at {@code nextInt(getHeight() / 5)}. The deeper passes said 272 to 320, so each drew other veins from a taller range, most of
+     * them too high and those above y=64 for nobody. A generator that is not spread (CustomOreGen) still fills the column up to the modern top.
+     */
+    @Test
+    void everyPassHasTheOriginalsWorldHeight() throws ReflectiveOperationException {
+        var region = org.kylebeep.legacyconnector.GenRegionForTests.modernHeights();
+        Allocated.set(region.getLevel(), net.minecraft.world.level.Level.class, "dimension", net.minecraft.world.level.Level.OVERWORLD);
+        java.util.List<String> spread = new java.util.ArrayList<>(), whole = new java.util.ArrayList<>();
+        for (int shift : new int[] {0, -16, -32, -48, -64}) OreSpread.running(false, () -> worldHeights(region, shift, spread));
+        assertEquals(java.util.Collections.nCopies(10, 256), spread.stream().map(a -> Integer.parseInt(a.split("=")[1])).toList(), spread.toString());
+        OreSpread.running(true, () -> worldHeights(region, -64, whole));
+        assertEquals(java.util.List.of("1.12.2 -64=384", "1.7.10 -64=384"), whole);
+    }
+
+    private static void worldHeights(net.minecraft.server.level.WorldGenRegion region, int shift, java.util.List<String> answers) {
+        if (shift != 0) legacyconnector.v1_12_2.net.minecraft.world.World.mcc$enterShifted(shift);
+        try {
+            answers.add("1.12.2 " + shift + "=" + org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(region).getHeight());
+        } finally {
+            if (shift != 0) legacyconnector.v1_12_2.net.minecraft.world.World.mcc$leaveShifted();
+        }
+        if (shift != 0) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$enterShiftedPass(shift);
+        try {
+            answers.add("1.7.10 " + shift + "=" + legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(region).getHeight());
+        } finally {
+            if (shift != 0) legacyconnector.v1_7_10.net.minecraft.world.World.mcc$leaveDeepPass();
+        }
+    }
+
+    /**
      * Thaumcraft starts amber at {@code getHeightValue - nextInt(25)} and crystals at {@code nextInt(getHeightValue - 5)}. The passes saw the ground as much
      * higher as they lie lower, drew different veins, and those above y=64 were kept by none.
      */

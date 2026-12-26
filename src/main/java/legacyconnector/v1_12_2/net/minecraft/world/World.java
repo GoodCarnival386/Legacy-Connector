@@ -3112,9 +3112,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public int getHeight() {
-        // the shifted pass sees the column moved down by its shift (legacy y 0 = modern -64): its top is the modern top minus the shift
+        // While the world generates it is 1.12.2's 256: generators draw heights with nextInt(world.getHeight()), and every pass of one has to draw the same.
+        // A generator that is not spread sees the column moved down by its shift (legacy y 0 = modern -64): its top is the modern top minus the shift
         // (384, not 320: veins stopped at modern 256, CustomOreGen #295)
-        return acc() == null ? 256 : acc().getMaxBuildHeight() - SHIFT.get()[0];
+        if (shifted() && !org.kylebeep.legacyconnector.core.worldgen.OreSpread.enabled()) return acc() == null ? 256 : acc().getMaxBuildHeight() - SHIFT.get()[0];
+        return acc() instanceof Level && !shifted() ? acc().getMaxBuildHeight() : 256;
     }
 
     /** Whether this thread runs a shifted pass (the provider reports the shifted height only then). */
