@@ -37,6 +37,11 @@ public class ModernContainer1122 extends Container implements ModernMenuView1122
         return (Container) view;
     }
 
+    /** Gives a container of a mod-visible class the slots the menu has now. */
+    public static void follow(Container view, AbstractContainerMenu menu) {
+        MenuParts1122.addSlots(view, menu, null);
+    }
+
     /** The game's own containers mods test for by class keep that class: {@code player.openContainer instanceof ContainerMerchant}. */
     private static ModernMenuView1122 create(AbstractContainerMenu modern) {
         if (modern instanceof net.minecraft.world.inventory.InventoryMenu m) return new ModernPlayerContainer1122(m);

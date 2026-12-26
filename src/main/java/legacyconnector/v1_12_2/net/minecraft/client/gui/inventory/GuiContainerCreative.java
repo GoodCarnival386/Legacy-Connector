@@ -87,6 +87,9 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
                                      NonNullList<ItemStack> items) {
             this.mcc$modernMenu = menu;
             this.itemList = items;
+            // the view's slots are the modern window's: the list and the hotbar, or the whole inventory on its tab
+            inventorySlots.clear();
+            inventoryItemStacks.clear();
         }
 
         public ContainerCreative(EntityPlayer player) {

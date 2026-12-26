@@ -176,6 +176,8 @@ public final class ModernViews1710 {
             this.ySize = modern.getYSize();
             this.guiLeft = modern.getGuiLeft();
             this.guiTop = modern.getGuiTop();
+            // the slots of this window: the survival inventory's stand elsewhere, and a mod that looks for the slot under the mouse found another item
+            this.inventorySlots = org.kylebeep.legacyconnector.v1_7_10.gui.ModernContainers1710.of(modern.getMenu());
         }
 
         /** {@code getSelectedTabIndex}: the 1.7.10 tab of the modern tab selected now, or an index of its own for a tab 1.7.10 has none for (asked each frame by the buttons that show only on one tab). */
