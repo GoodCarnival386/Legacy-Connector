@@ -210,6 +210,27 @@ class InPlaceStructureGuardTest {
         assertTrue(region.getBlockState(new BlockPos(10, 10, 3)).is(Blocks.STONE), "kept");
     }
 
+    /** Walls the layer had held back are placed after the generator's last line: its run is over, and what it left in its fields stays. */
+    @Test
+    void whatTheLayerPlacesAfterTheRunStopsNothing() {
+        class Notes {
+            boolean built;
+        }
+        var notes = new Notes();
+        int[] settled = {0};
+        InPlaceStructureGuard.run(region, notes, () -> InPlaceStructureGuard.generating(notes, () -> {
+            notes.built = true;
+            InPlaceStructureGuard.settling(() -> {
+                for (int y = 10; y < 40; y++) place(10, y, 3, Blocks.STONE.defaultBlockState());
+                for (int y = 10; y < 40; y++) place(0, y, 3, Blocks.STONE.defaultBlockState());
+                settled[0]++;
+            });
+        }));
+        assertEquals(1, settled[0]);
+        assertTrue(notes.built);
+        assertTrue(region.getBlockState(new BlockPos(10, 10, 3)).isAir(), "undone all the same");
+    }
+
     @Test
     void theStopOfARunAroundAnotherLeavesNothingBehind() {
         var stop = new StoppedRun("a run around it");

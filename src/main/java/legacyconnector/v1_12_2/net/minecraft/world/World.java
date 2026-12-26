@@ -426,14 +426,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             int refuses = s[1];
             s[1] = 0;
             try {
-                walls.decide(k -> mcc$solidFar(net.minecraft.core.BlockPos.of(k)), false, (p, what, wall) -> {
+                org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.settling(() -> walls.decide(k -> mcc$solidFar(net.minecraft.core.BlockPos.of(k)), false, (p, what, wall) -> {
                     BlockState now = acc().getBlockState(p);
                     if (what instanceof LeftOut o) {
                         if (now.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) o.write().run();
                     } else if (what instanceof PlacedDeep d && now.is(d.written().getBlock())) { // the kind of block: a neighbour written since may have connected to it
                         acc().setBlock(p, d.before(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
                     }
-                });
+                }));
             } finally {
                 s[1] = refuses;
             }

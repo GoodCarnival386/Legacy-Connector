@@ -677,7 +677,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         } finally {
             if (outer == null) WALLS.remove();
             else WALLS.set(outer);
-            mcc$settleWalls(walls, deep);
+            org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.settling(() -> mcc$settleWalls(walls, deep));
         }
     }
 

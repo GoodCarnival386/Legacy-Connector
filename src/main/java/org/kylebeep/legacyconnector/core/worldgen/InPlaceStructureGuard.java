@@ -146,6 +146,25 @@ public final class InPlaceStructureGuard {
     }
 
     /**
+     * What the layer places itself once the mod's code is through ({@code World.mcc$building}: walls it had held back), inside {@link #generating}. It
+     * counts like the mod's writes and may settle that the call is undone, but nothing is stopped by it: the mod's run came to its end, and its fields
+     * are as it left them.
+     */
+    public static void settling(Runnable writes) {
+        Journal j = JOURNAL.get();
+        Object picture = PICTURE.get();
+        boolean stoppable = j != null && j.stoppable;
+        if (j != null) j.stoppable = false;
+        if (picture != null) PICTURE.remove();
+        try {
+            writes.run();
+        } finally {
+            if (j != null) j.stoppable = stoppable;
+            if (picture != null) PICTURE.set(picture);
+        }
+    }
+
+    /**
      * The mod's call this thread runs for a picture of far land ({@link RegionChunks#preview}). It ends at the first block with a tile entity: a mod that
      * notes down what it builds does so once that block is set up, and its list would name a building the world does not have (ChromatiCraft's pylon
      * compass). What the call built up to there stays in the picture.
