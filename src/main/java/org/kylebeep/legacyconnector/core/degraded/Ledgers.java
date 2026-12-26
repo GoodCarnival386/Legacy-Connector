@@ -15,7 +15,8 @@ import org.kylebeep.legacyconnector.core.degraded.Degraded.Category;
  *       exception's first mod frame.</li>
  *   <li>{@link #sampled} (stub and miss census): called from hot paths where a stack walk per call is too dear. Every call is counted on
  *       the key; the calling mod is read from the stack at the 1st, 2nd, 4th, 8th ... and every 65536th call and the calls since the last
- *       sample are charged to it. Attribution is therefore approximate for keys several mods hit; the total per key is exact.</li>
+ *       sample are charged to it. Attribution is therefore approximate for keys several mods hit; the total per key is exact. A key whose
+ *       mod has too many to keep it is only counted from then on, without a look at the stack.</li>
  *   <li>{@link #count}: plain counters the caller attributes itself (world generation, spawn and render audits).</li>
  * </ul>
  */
@@ -29,6 +30,8 @@ public final class Ledgers {
         final AtomicLong charged = new AtomicLong();
         volatile String lastOwner = Degraded.OTHER;
         volatile Supplier<String> message;
+        /** Its mod has more keys than are kept, this is one of the others: who calls it again does not matter any more. */
+        volatile boolean notKept;
     }
 
     @SuppressWarnings("unchecked")
@@ -37,6 +40,9 @@ public final class Ledgers {
     static {
         for (int i = 0; i < SAMPLERS.length; i++) SAMPLERS[i] = new ConcurrentHashMap<>();
     }
+
+    /** Looks at the stack so far, for the tests. */
+    static volatile int walks;
 
     private Ledgers() {}
 
@@ -101,12 +107,14 @@ public final class Ledgers {
                 }
             }
             long n = s.total.incrementAndGet();
-            if ((n & (n - 1)) == 0 || (n & 0xFFFF) == 0) {
+            if (!s.notKept && ((n & (n - 1)) == 0 || (n & 0xFFFF) == 0)) {
+                walks++;
                 String owner = ownerFromStack();
                 s.lastOwner = owner;
                 if (message != null && s.message == null) s.message = message;
                 long weight = n - s.charged.getAndSet(n);
-                Degraded.add(category, owner, key, weight, message != null ? message : () -> "");
+                // the calls past the sampler's own limit are any mod's, so those are still looked at now and then
+                if (!Degraded.add(category, owner, key, weight, message != null ? message : () -> "") && !key.equals(OVERFLOW_KEY)) s.notKept = true;
             }
         } catch (RuntimeException | LinkageError ignored) {
             // the ledger never breaks the caller

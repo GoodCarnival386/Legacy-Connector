@@ -27,7 +27,7 @@ import org.slf4j.LoggerFactory;
  * {@link #summaryLines} groups by owner and category; it is printed once the server has started and once when the client joins a
  * world ({@link #finish}) and also written to {@code logs/legacyconnector-degraded.txt}.
  *
- * <p>Bounded: at most {@link #MAX_KEYS_PER_OWNER} distinct keys are kept per owner and category (more only increment an overflow count),
+ * <p>Bounded: at most {@link #MAX_KEYS_PER_OWNER} distinct keys are kept per owner and category (more only count their calls),
  * and {@link #MAX_OWNERS} owners per category.
  */
 public final class Degraded {
@@ -130,7 +130,13 @@ public final class Degraded {
 
     private static final class Cell {
         final ConcurrentHashMap<String, Entry> entries = new ConcurrentHashMap<>();
+        /** Calls with keys that are not kept. How many different ones they were nobody knows: remembering that is what the limit saves. */
         final AtomicLong overflow = new AtomicLong();
+
+        /** The keys kept, and one more for all that are not. */
+        int keys() {
+            return entries.size() + (overflow.get() > 0 ? 1 : 0);
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -194,12 +200,12 @@ public final class Degraded {
 
     /**
      * The one write path. {@code weight} occurrences are added; {@code thrown} (may be null) gives the first-occurrence stack, otherwise a
-     * ledger category captures the caller's stack (first occurrence only).
+     * ledger category captures the caller's stack (first occurrence only). False when the owner has too many keys and this one is only counted.
      */
-    private static void record(Category category, String owner, String key, Supplier<String> message, boolean warn, long weight, Throwable thrown) {
+    private static boolean record(Category category, String owner, String key, Supplier<String> message, boolean warn, long weight, Throwable thrown) {
         try {
-            if (category == null || key == null) return;
-            if (category.ledger != null && !LedgerSwitches.enabled(category.ledger)) return;
+            if (category == null || key == null) return true;
+            if (category.ledger != null && !LedgerSwitches.enabled(category.ledger)) return true;
             if (owner == null) owner = OTHER;
             ConcurrentHashMap<String, Cell> owners = BY_CATEGORY[category.ordinal()];
             Cell cell = owners.get(owner);
@@ -210,11 +216,11 @@ public final class Degraded {
             Entry e = cell.entries.get(key);
             if (e != null) {
                 e.count.addAndGet(weight);
-                return;
+                return true;
             }
             if (cell.entries.size() >= MAX_KEYS_PER_OWNER) {
                 cell.overflow.addAndGet(weight);
-                return;
+                return false;
             }
             String text = message == null ? "" : message.get();
             Entry fresh = new Entry(key, text == null ? "" : text);
@@ -222,7 +228,7 @@ public final class Degraded {
             Entry prior = cell.entries.putIfAbsent(key, fresh);
             if (prior != null) {
                 prior.count.addAndGet(weight);
-                return;
+                return true;
             }
             fresh.count.addAndGet(weight);
             if (!quiet && category.logLimit > 0 && (category.ledger == null || category.logged.incrementAndGet() <= category.logLimit)) {
@@ -235,6 +241,7 @@ public final class Degraded {
         } catch (RuntimeException ignored) {
             // the reporting channel must never break the caller
         }
+        return true;
     }
 
     /** Frames kept of the first occurrence's stack. */
@@ -300,9 +307,9 @@ public final class Degraded {
         }
     }
 
-    /** Adds {@code n} occurrences (counters of the audits); the message is built on the first occurrence only. */
-    public static void add(Category category, String owner, String key, long n, Supplier<String> message) {
-        record(category, owner, key, message, false, n, null);
+    /** Adds {@code n} occurrences (counters of the audits); the message is built on the first occurrence only. False when the key itself is not kept. */
+    public static boolean add(Category category, String owner, String key, long n, Supplier<String> message) {
+        return record(category, owner, key, message, false, n, null);
     }
 
     /** Every entry's count, keyed {@code category | owner | key} (the probe's rolling window compares two of these). */
@@ -337,7 +344,7 @@ public final class Degraded {
 
     /**
      * {distinct keys, occurrences} of a category over every owner, counting only keys the filter accepts (null: all); keys past the
-     * per-owner cap count as one key and one occurrence each. The self-test summary ({@link LedgerSummary}) reads these.
+     * per-owner cap count as one key together, and with every call. The self-test summary ({@link LedgerSummary}) reads these.
      */
     public static long[] totals(Category category, java.util.function.Predicate<String> keyFilter) {
         long keys = 0, n = 0;
@@ -348,7 +355,7 @@ public final class Degraded {
                 n += e.count();
             }
             if (keyFilter == null) {
-                keys += c.overflow.get();
+                if (c.overflow.get() > 0) keys++;
                 n += c.overflow.get();
             }
         }
@@ -363,10 +370,10 @@ public final class Degraded {
         return all.stream().limit(n).map(e -> e.getValue().count() + "x " + e.getKey() + ": " + e.getValue().key).toList();
     }
 
-    /** Distinct events plus overflowed ones over everything. */
+    /** Distinct events over everything; an owner's keys past the limit count as one. */
     public static long totalEvents() {
         long t = 0;
-        for (var owners : BY_CATEGORY) for (Cell c : owners.values()) t += c.entries.size() + c.overflow.get();
+        for (var owners : BY_CATEGORY) for (Cell c : owners.values()) t += c.keys();
         return t;
     }
 
@@ -412,7 +419,7 @@ public final class Degraded {
                 Cell cell = cat.getValue();
                 long total = cell.overflow.get();
                 for (Entry e : cell.entries.values()) total += e.count();
-                out.add("    " + cat.getKey().label + ": " + (cell.entries.size() + cell.overflow.get()) + " distinct, " + total + " time(s)");
+                out.add("    " + cat.getKey().label + ": " + (cell.overflow.get() > 0 ? "more than " : "") + cell.entries.size() + " distinct, " + total + " time(s)");
                 List<Entry> sorted = new ArrayList<>(cell.entries.values());
                 sorted.sort((a, b) -> Long.compare(b.count(), a.count()) != 0 ? Long.compare(b.count(), a.count()) : a.key.compareTo(b.key));
                 int shown = 0;
@@ -421,8 +428,9 @@ public final class Degraded {
                     out.add("      " + e.key + " x" + e.count() + (e.message.isEmpty() ? "" : ": " + oneLine(e.message)));
                     if (detail && !e.detail.isEmpty()) for (String d : e.detail.split("\n")) out.add("          " + d);
                 }
-                long more = (long) sorted.size() - Math.min(perCategory, sorted.size()) + cell.overflow.get();
+                int more = sorted.size() - Math.min(perCategory, sorted.size());
                 if (more > 0) out.add("      ...(+" + more + " more)");
+                if (cell.overflow.get() > 0) out.add("      ...(others, not kept: " + cell.overflow.get() + " time(s))");
             }
         }
         return out;
@@ -451,6 +459,7 @@ public final class Degraded {
     /** Logs the summary (INFO: header, then one line per owner and category) and rewrites the file. Never throws. */
     public static synchronized void finish(String phase) {
         try {
+            Ledgers.flush();
             List<String> lines = summaryLines(5);
             if (lines.isEmpty()) {
                 LOG.info("Legacy Connector degraded behaviour ({}): none noted", phase);
