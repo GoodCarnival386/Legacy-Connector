@@ -132,7 +132,7 @@ public final class LegacyDimensionStructures {
         s.paused = null;
         LegacyGeneratorStructures.observe(s.rest);
         s.calls.clear();
-        if (LegacyGeneratorStructures.isStructure(s.building.builds, s.building.made, s.building.solid)) s.built.add(s.building);
+        if (LegacyGeneratorStructures.isStructure(s.building.builds, s.building.made, s.building.solid, true)) s.built.add(s.building);
         s.building = null;
     }
 

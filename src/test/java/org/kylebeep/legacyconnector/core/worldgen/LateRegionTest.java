@@ -45,4 +45,31 @@ class LateRegionTest {
         });
         assertNull(DeferredGenWrites.pendingState(held.getLevel(), beyond));
     }
+
+    /** A chunk that was finished before the populated one takes no block of it, as when the generators ran in their own chunk's step; one finished since does. */
+    @Test
+    void aBlockForLandThatStoodBeforeIsDropped() throws Exception {
+        var held = GenRegionForTests.empty();
+        for (boolean stood : new boolean[] {true, false}) {
+            var region = Allocated.of(LateRegion.class);
+            Allocated.set(region, LateRegion.class, "held", held);
+            Allocated.set(region, WorldGenRegion.class, "cache", held.cache);
+            Allocated.set(region, WorldGenRegion.class, "generatingStep", held.generatingStep);
+            if (stood) Allocated.set(region, LateRegion.class, "stood", LatePopulation.stood(-1, 0, (x, z) -> x == -2 && z == 0));
+            Allocated.set(region, WorldGenRegion.class, "center", held.getChunk(-1, 0));
+            Allocated.set(region, WorldGenRegion.class, "level", held.getLevel());
+            BlockPos inside = new BlockPos(-20, 70, 5), beside = new BlockPos(-20, 70, 20), modern = new BlockPos(-21, 70, 5), other = new BlockPos(-22, 70, 5);
+            DeferredGenWrites.dropped(() -> {
+                assertTrue(region.setBlock(modern, Blocks.BRICKS.defaultBlockState(), 2) != stood);
+                legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(region).setBlock(-20, 70, 5, legacyconnector.v1_7_10.net.minecraft.init.Blocks.grass, 0, 2);
+                org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(region).setBlockState(
+                        new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(-22, 70, 5), legacyconnector.v1_12_2.net.minecraft.init.Blocks.GRASS.getDefaultState(), 2);
+                for (BlockPos at : new BlockPos[] {inside, modern, other}) {
+                    assertTrue((DeferredGenWrites.pendingState(held.getLevel(), at) == null) == stood, "stood " + stood + ": " + at);
+                }
+                region.setBlock(beside, Blocks.BRICKS.defaultBlockState(), 2);
+                assertSame(Blocks.BRICKS, DeferredGenWrites.pendingState(held.getLevel(), beside).getBlock(), "the chunk next to it was not finished");
+            });
+        }
+    }
 }
