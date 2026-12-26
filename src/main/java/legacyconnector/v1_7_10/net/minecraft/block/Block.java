@@ -706,7 +706,13 @@ public class Block {
     }
 
     public boolean isWood(IBlockAccess world, int x, int y, int z) {
-        return false;
+        return mcc$shellTagged(world, x, y, z, net.minecraft.tags.BlockTags.LOGS); // the logs that came after 1.7.10
+    }
+
+    /** Whether this wraps a block of the game (none of 1.7.10's own classes for it) that has the tag at the position. */
+    private boolean mcc$shellTagged(IBlockAccess world, int x, int y, int z, net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> tag) {
+        var state = mcc$shellState(world, x, y, z);
+        return state != null && state.is(tag);
     }
 
     // ---- Forge hooks 1.7.10 mods override or call (defaults as Forge had them)
@@ -771,7 +777,10 @@ public class Block {
      * engine reaches it from the 1.7.10 shaped method above; the default is the vanilla rule.
      */
     public boolean isFireSource(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int metadata, ForgeDirection side) {
-        return this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.netherrack && side == ForgeDirection.UP;
+        if (side != ForgeDirection.UP) return false;
+        if (this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.netherrack) return true;
+        return this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock && world != null && world.mcc$levelObject() != null
+                && world.mcc$levelObject().dimension() == net.minecraft.world.level.Level.END;
     }
 
     public boolean isFertile(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
@@ -1262,7 +1271,7 @@ public class Block {
 
     /** Forge: whether entities can climb this block. */
     public boolean isLadder(IBlockAccess world, int x, int y, int z, EntityLivingBase entity) {
-        return false;
+        return mcc$shellTagged(world, x, y, z, net.minecraft.tags.BlockTags.CLIMBABLE);
     }
 
     /** Forge: whether the plant can grow on this block from the given side (the default rules of 1.7.10 Forge). */
@@ -1340,13 +1349,15 @@ public class Block {
 
     /** Forge: how much this block adds to an enchanting table's power (bookshelves: 1). */
     public float getEnchantPowerBonus(World world, int x, int y, int z) {
-        return this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.bookshelf ? 1.0F : 0.0F;
+        return this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.bookshelf
+                || mcc$shellTagged(world, x, y, z, net.minecraft.tags.BlockTags.ENCHANTMENT_POWER_PROVIDER) ? 1.0F : 0.0F;
     }
 
     /** Forge: whether the block can be part of a beacon pyramid (vanilla: emerald, gold, diamond and iron blocks). */
     public boolean isBeaconBase(IBlockAccess world, int x, int y, int z, int beaconX, int beaconY, int beaconZ) {
         return this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.emerald_block || this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.gold_block
-                || this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.diamond_block || this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.iron_block;
+                || this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.diamond_block || this == legacyconnector.v1_7_10.net.minecraft.init.Blocks.iron_block
+                || mcc$shellTagged(world, x, y, z, net.minecraft.tags.BlockTags.BEACON_BASE_BLOCKS);
     }
 
     public boolean isFoliage(IBlockAccess world, int x, int y, int z) {
@@ -1360,7 +1371,7 @@ public class Block {
     }
 
     public boolean canSustainLeaves(IBlockAccess world, int x, int y, int z) {
-        return false;
+        return mcc$shellTagged(world, x, y, z, net.minecraft.tags.BlockTags.LOGS);
     }
 
     /** Vanilla: whether the block at the position (a neighbour, as liquids ask) is of a solid material. */

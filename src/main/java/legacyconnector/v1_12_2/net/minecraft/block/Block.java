@@ -1157,7 +1157,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public float getEnchantPowerBonus(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        return 0.0F;
+        return mcc$vanillaTagged(net.minecraft.tags.BlockTags.ENCHANTMENT_POWER_PROVIDER) ? 1.0F : 0.0F;
     }
 
     // ------------------------------------------------------------------ more 1.12.2 block rules
@@ -1789,20 +1789,24 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     public boolean isFireSource(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
         return side == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.UP && (this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.NETHERRACK
-                || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.MAGMA);
+                || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.MAGMA || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.BEDROCK
+                && world != null && world.mcc$level() != null && world.mcc$level().dimensionType().effectsLocation().equals(
+                        net.minecraft.world.level.dimension.BuiltinDimensionTypes.END_EFFECTS));
     }
 
     /** Forge: whether the block is a ladder for an entity (BlockLadder and vines are). */
     public boolean isLadder(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity) {
-        return this instanceof BlockLadder || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.LADDER || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.VINE;
+        return this instanceof BlockLadder || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.LADDER || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.VINE
+                || mcc$vanillaTagged(net.minecraft.tags.BlockTags.CLIMBABLE);
     }
 
     /** Forge: whether a beacon pyramid may be built of it (iron, gold, diamond and emerald blocks). */
     public boolean isBeaconBase(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos beacon) {
         return this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.EMERALD_BLOCK || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.GOLD_BLOCK
-                || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.DIAMOND_BLOCK || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.IRON_BLOCK;
+                || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.DIAMOND_BLOCK || this == legacyconnector.v1_12_2.net.minecraft.init.Blocks.IRON_BLOCK
+                || mcc$vanillaTagged(net.minecraft.tags.BlockTags.BEACON_BASE_BLOCKS);
     }
 
     /** Whether the block is the vanilla block of one of these 1.12 registry paths (vanilla blocks are wrappers, compared by name). */
