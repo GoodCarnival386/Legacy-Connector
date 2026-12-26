@@ -133,6 +133,41 @@ class RetypedShadows1201Test {
         }
     }
 
+    /** What reads {@code this.name} and then runs {@code after}; the field takes the game's type when all of it holds for the wider class. */
+    private static boolean widened(String target, String name, String was, String now, org.objectweb.asm.tree.AbstractInsnNode... after) {
+        ClassNode n = new ClassNode();
+        n.name = "mod/WidenedMixin";
+        FieldNode f = new FieldNode(Opcodes.ACC_PRIVATE, name, "L" + was + ";", null, null);
+        n.fields.add(f);
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "hook", "()V", null, null);
+        m.maxLocals = 1;
+        m.maxStack = 2;
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        FieldInsnNode read = new FieldInsnNode(Opcodes.GETFIELD, n.name, name, f.desc);
+        m.instructions.add(read);
+        for (var in : after) m.instructions.add(in);
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        boolean done = Mixin1201.shadowOfReplacedClass(n, f, NM + target, new Mc1201Hierarchy());
+        assertEquals("L" + (done ? now : was) + ";", f.desc);
+        assertEquals(f.desc, read.desc);
+        return done;
+    }
+
+    /** RangedCrossbowAttackGoal.mob was a Monster and is a Mob, ChorusFlowerBlock.plant was a ChorusPlantBlock and is a Block. */
+    @Test
+    void aShadowOfAFieldWithAWiderTypeNowReadsItWhenTheHookNeedsNoMore() {
+        String goal = "world/entity/ai/goal/RangedCrossbowAttackGoal", monster = NM + "world/entity/monster/Monster", mob = NM + "world/entity/Mob";
+        assertTrue(widened(goal, "mob", monster, mob, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, "mod/StandUser")));
+        assertTrue(widened(goal, "mob", monster, mob, new MethodInsnNode(Opcodes.INVOKESTATIC, "mod/Powers", "of", "(L" + mob + ";)Ljava/lang/Object;", false)));
+        assertTrue(!widened(goal, "mob", monster, mob, new MethodInsnNode(Opcodes.INVOKESTATIC, "mod/Powers", "of", "(L" + monster + ";)Ljava/lang/Object;", false)));
+        String plant = NM + "world/level/block/ChorusPlantBlock", block = NM + "world/level/block/Block";
+        MethodInsnNode state = new MethodInsnNode(Opcodes.INVOKEVIRTUAL, plant, "defaultBlockState", "()L" + NM + "world/level/block/state/BlockState;", false);
+        assertTrue(widened("world/level/block/ChorusFlowerBlock", "plant", plant, block, state));
+        assertEquals(block, state.owner);
+    }
+
     private static MethodNode shadow(ClassNode n, String name, String desc) {
         MethodNode s = new MethodNode(Opcodes.ACC_PROTECTED | Opcodes.ACC_ABSTRACT, name, desc, null, null);
         s.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));

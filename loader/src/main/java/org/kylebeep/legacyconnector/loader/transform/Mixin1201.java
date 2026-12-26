@@ -3858,22 +3858,35 @@ final class Mixin1201 {
      * A {@code @Shadow} field of a game class that mods get a stand-in for, where the stand-in extends that class (AbstractSkeleton.meleeGoal, a
      * {@code MeleeAttackGoal}): the target's own field holds the game's object, which is no stand-in. When the mixin only reads it, and only as what the
      * game's class is too ({@link #usesOnlyAs}), the shadow and its reads take the field's real type. Returns whether it did (nothing changed otherwise).
+     * The same for a field whose type 1.21.1 widened to a class above the old one (RangedCrossbowAttackGoal.mob, a Monster and now a Mob;
+     * ChorusFlowerBlock.plant, a ChorusPlantBlock and now a Block): no cast is put in, since the wider field may hold what the old type is not.
      */
     static boolean shadowOfReplacedClass(ClassNode node, FieldNode f, String target, Mc1201Hierarchy h) {
-        if (!f.desc.startsWith("Lorg/kylebeep/legacyconnector/") && !f.desc.startsWith("Llegacyconnector/")) return false;
+        if (!f.desc.startsWith("Lorg/kylebeep/legacyconnector/") && !f.desc.startsWith("Llegacyconnector/") && !f.desc.startsWith("Lnet/minecraft/")) return false;
         McMembers1201.Members own = McMembers1201.get(target);
         String prefix = f.name + ":", now = own == null ? null : own.fields().stream().filter(x -> x.startsWith(prefix)).findFirst().map(x -> x.substring(prefix.length())).orElse(null);
         if (now == null || !now.startsWith("L")) return false;
         String type = now.substring(1, now.length() - 1);
         if (!h.isSubclassOf(f.desc.substring(1, f.desc.length() - 1), type)) return false;
         List<org.objectweb.asm.tree.FieldInsnNode> reads = new ArrayList<>();
+        List<org.objectweb.asm.tree.MethodInsnNode> calls = new ArrayList<>();
         for (MethodNode m : node.methods) {
             Set<org.objectweb.asm.tree.AbstractInsnNode> from = new HashSet<>();
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
                 if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !fi.owner.equals(node.name) || !fi.name.equals(f.name) || !fi.desc.equals(f.desc)) continue;
                 if (fi.getOpcode() != org.objectweb.asm.Opcodes.GETFIELD && fi.getOpcode() != org.objectweb.asm.Opcodes.GETSTATIC) return false;
-                from.add(fi);
                 reads.add(fi);
+                org.objectweb.asm.tree.AbstractInsnNode next = fi.getNext();
+                while (next != null && next.getOpcode() < 0) next = next.getNext();
+                // a cast or a check of its own right after the read asks the object, whatever the field's type is
+                if (next != null && (next.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST || next.getOpcode() == org.objectweb.asm.Opcodes.INSTANCEOF)) continue;
+                // a call without arguments of a method the wider class has too (plant.defaultBlockState()) is made on that class
+                if (next instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL && mi.desc.startsWith("()")
+                        && mi.owner.equals(f.desc.substring(1, f.desc.length() - 1)) && Boolean.TRUE.equals(hasMember(type, mi.name + mi.desc, true, h, new HashSet<>()))) {
+                    calls.add(mi);
+                    continue;
+                }
+                from.add(fi);
             }
             if (from.isEmpty()) continue;
             try {
@@ -3883,6 +3896,7 @@ final class Mixin1201 {
             }
         }
         for (org.objectweb.asm.tree.FieldInsnNode fi : reads) fi.desc = now;
+        for (org.objectweb.asm.tree.MethodInsnNode mi : calls) mi.owner = type;
         f.desc = now;
         f.signature = null;
         return true;
