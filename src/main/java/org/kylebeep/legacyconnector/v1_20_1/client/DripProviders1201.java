@@ -42,12 +42,6 @@ public final class DripProviders1201 {
         }
     }
 
-    public static class WaterFallProvider extends Provider {
-        public WaterFallProvider(SpriteSet sprite) {
-            super(sprite, DripParticle::createWaterFallParticle);
-        }
-    }
-
     public static class LavaHangProvider extends Provider {
         public LavaHangProvider(SpriteSet sprite) {
             super(sprite, DripParticle::createLavaHangParticle);
