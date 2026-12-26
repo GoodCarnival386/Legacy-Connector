@@ -34,6 +34,10 @@ The most used gaps of the 110 corpus mods:
 - `ItemFood` as a stand-in class (`Food1132`), recipe serializers that know their name (`Recipes1132`).
 - Client: numbered buttons, sliders and text fields, list entries, mouse wheel, `zLevel`, textured rectangles (`Gui1132`), model angles (`Model1132`), `LayerRenderer`, an interface until 1.14 (`Layer1132`),
   sprites registered in the stitch event.
+- Recipe conditions as Forge 25 registered them (`Conditions1132`), loading bars (`StartupProgress1132`), `GuiIngameForge`'s heights, the search trees of the recipe book and the creative menu
+  (`ReloadableSearchTree1182`, shared with the versions up to 1.18.2).
+- The game's own containers with 1.13's constructors, for mods that open or extend them (furnace, chest, anvil, crafting table, enchanting table; `Menus1132`).
+- Conditional loot functions and their serializers (`Loot1132`), the fields of the target goals (`Goals1132`, `TargetSorter1132`), particle types that know their id. Unit tests only, no game yet.
 
 Measured offline over the 110 real jars (`gap1132`, 2026-12-22; no game was run for this survey):
 
