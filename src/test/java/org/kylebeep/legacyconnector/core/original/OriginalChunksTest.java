@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.core.original;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -421,6 +422,107 @@ class OriginalChunksTest {
         assertEquals(103, inventory.getCompound(1).getByte("Slot"));
         assertIngot(inventory.getCompound(1), 1);
         assertIngot(loaded.getList("EnderItems", Tag.TAG_COMPOUND).getCompound(0), 4);
+    }
+
+    /** The game's own entities of a 1.7.10 chunk come through its upgrade as it does them, with the mods' stacks they carry hosted. */
+    @Test
+    void vanillaMobsFramesAndChestMinecartsKeepWhatTheyHad() {
+        table();
+        CompoundTag saved = chunk();
+        ListTag entities = new ListTag();
+        CompoundTag sheep = entity("Sheep");
+        sheep.putByte("Color", (byte) 14);
+        sheep.putBoolean("Sheared", true);
+        entities.add(sheep);
+        CompoundTag wolf = entity("Wolf");
+        wolf.putString("OwnerUUID", "0a0b0c0d-0000-0000-0000-000000000001");
+        wolf.putByte("CollarColor", (byte) 4);
+        entities.add(wolf);
+        CompoundTag skeleton = entity("Skeleton");
+        skeleton.putByte("SkeletonType", (byte) 1);
+        entities.add(skeleton);
+        CompoundTag cart = entity("MinecartChest");
+        ListTag items = new ListTag();
+        items.add(stack(1, 7, 0, 0));
+        items.add(ingot(5, 13));
+        cart.put("Items", items);
+        entities.add(cart);
+        CompoundTag frame = entity("ItemFrame");
+        frame.put("Item", ingot(1, null));
+        frame.putByte("ItemRotation", (byte) 3);
+        entities.add(frame);
+        saved.getCompound("Level").put("Entities", entities);
+
+        ListTag out = OriginalChunks.upgrade(saved, GAME, world.resolve("kept"), registries()).getList("entities", Tag.TAG_COMPOUND);
+        assertEquals(5, out.size(), out.toString());
+        assertEquals(14, named(out, "id", "minecraft:sheep").getByte("Color"));
+        assertEquals(11, named(out, "id", "minecraft:wolf").getByte("CollarColor"), "the game turns the old dye number round: 15 - 4");
+        assertNotNull(named(out, "id", "minecraft:wither_skeleton"), out.toString());
+        ListTag carried = named(out, "id", "minecraft:chest_minecart").getList("Items", Tag.TAG_COMPOUND);
+        assertEquals("minecraft:stone", carried.getCompound(0).getString("id"));
+        assertIngot(carried.getCompound(1), 5);
+        assertEquals(13, carried.getCompound(1).getByte("Slot"));
+        CompoundTag hung = named(out, "id", "minecraft:item_frame");
+        assertIngot(hung.getCompound("Item"), 1);
+        assertEquals(3, hung.getByte("ItemRotation"), "as the game's upgrade leaves it");
+    }
+
+    @Test
+    void aPlayerKeepsExperienceSpawnAndEnderChest() {
+        table();
+        CompoundTag player = player();
+        player.putInt("XpLevel", 30);
+        player.putInt("XpTotal", 1395);
+        player.putFloat("XpP", 0.5f);
+        player.putInt("SpawnX", 100);
+        player.putInt("SpawnY", 70);
+        player.putInt("SpawnZ", -40);
+        player.putInt("foodLevel", 11);
+        CompoundTag loaded = PLAYER.apply(OriginalPlayers.read(player));
+        OriginalPlayers.load(loaded, registries());
+        assertEquals(30, loaded.getInt("XpLevel"));
+        assertEquals(1395, loaded.getInt("XpTotal"));
+        assertEquals(0.5f, loaded.getFloat("XpP"));
+        assertEquals(100, loaded.getInt("SpawnX"));
+        assertEquals(-40, loaded.getInt("SpawnZ"));
+        assertEquals(11, loaded.getInt("foodLevel"));
+        assertIngot(loaded.getList("EnderItems", Tag.TAG_COMPOUND).getCompound(0), 4);
+        assertEquals(5, loaded.getList("EnderItems", Tag.TAG_COMPOUND).getCompound(0).getByte("Slot"));
+    }
+
+    /** 1.12.2: stacks are saved by name, and a shulker box carries its content with it; the game moves that into a component. */
+    @Test
+    void aModsStackInsideAShulkerBoxInTheInventoryComesOver() {
+        table();
+        CompoundTag inside = new CompoundTag();
+        inside.putByte("Slot", (byte) 0);
+        inside.putString("id", "somemod:ingot");
+        inside.putByte("Count", (byte) 3);
+        inside.putShort("Damage", (short) 2);
+        ListTag content = new ListTag();
+        content.add(inside);
+        CompoundTag entityTag = new CompoundTag(), tag = new CompoundTag(), box = new CompoundTag();
+        entityTag.put("Items", content);
+        tag.put("BlockEntityTag", entityTag);
+        box.putByte("Slot", (byte) 0);
+        box.putString("id", "minecraft:purple_shulker_box");
+        box.putByte("Count", (byte) 1);
+        box.putShort("Damage", (short) 0);
+        box.put("tag", tag);
+        ListTag inventory = new ListTag();
+        inventory.add(box);
+        CompoundTag player = new CompoundTag();
+        player.putInt("DataVersion", 1343);
+        player.put("Inventory", inventory);
+
+        CompoundTag loaded = PLAYER.apply(OriginalPlayers.read(player));
+        OriginalPlayers.load(loaded, registries());
+        String after = loaded.getList("Inventory", Tag.TAG_COMPOUND).getCompound(0).toString();
+        ListTag held = loaded.getList("Inventory", Tag.TAG_COMPOUND).getCompound(0).getCompound("components").getList("minecraft:container", Tag.TAG_COMPOUND);
+        CompoundTag item = held.getCompound(0).getCompound("item");
+        assertEquals("minecraft:diamond", item.getString("id"), after);
+        assertEquals(3, item.getInt("count"), after);
+        assertTrue(!after.contains(OriginalStacks.STAND_IN), after);
     }
 
     @Test
