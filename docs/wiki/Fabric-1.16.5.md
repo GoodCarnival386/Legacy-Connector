@@ -119,8 +119,15 @@ invoker in Forgified Fabric API (a static check: whether the hook behind that ca
 class is gone (the old `ServerTickCallback`, `WorldTickCallback`, `ItemTooltipCallback`, the packet type callbacks, ...) are used by none of them.
 
 A client scenario, `fabric1165-armor` (`tools/dev/verify/scenarios`), covers a GeckoLib 3 armour set and the config screen of a mod with a
-bundled old Cloth Config beside NeoForge's. It has not been run. GeckoLib 3 draws armour from its own mixin written for 1.16.5's armour layer;
-whether that applies is one of the things it shows.
+bundled old Cloth Config beside NeoForge's. Its first run (before the change below) loaded all four mods, wore the set and opened the config screen, and found the
+armour drawn as plain armour.
+
+GeckoLib 3 for Fabric draws armour from its own mixin into the armour layer. In 1.21.1 that mixin asks a Fabric API 1.16 item interface that no
+longer exists about every piece of armour anybody wears, vanilla armour included, and the texture method it hooks is gone. The loader takes its
+injections off (`FabricGeckoArmorMixin`) and the runtime gives each of GeckoLib's armour items a Fabric API armour renderer that asks the item for its
+model and texture (`compat/fabric/GeckoArmor`). Read from the code and unit tested; the drawing is not seen in a game yet. The Forge 1.16.5 build of GeckoLib 3
+has no such mixin: its items override Forge's armour methods, which the layer bridges. The Fabric builds for 1.18.2 and 1.19.2 (3.0.80, 3.1.40) have
+the same mixin but their armour renderers are Fabric API `ArmorRenderer`s, which draw without it.
 
 ## Next
 
