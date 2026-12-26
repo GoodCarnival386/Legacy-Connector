@@ -361,6 +361,7 @@ public class LegacyEntityHost extends net.minecraft.world.entity.Entity implemen
 
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction callback) {
+        if (org.kylebeep.legacyconnector.core.host.PartRiding.place(this, passenger)) return;
         if (legacy != null && LegacyHookState.customRider(legacy)) legacy.updateRiderPosition();
         else super.positionRider(passenger, callback);
     }

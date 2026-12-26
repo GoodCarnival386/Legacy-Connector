@@ -150,12 +150,6 @@ public final class CoremodSites {
             new Class<?>[] {PLAYER, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class},
             "net/minecraft/entity/player/EntityPlayer.func_70665_d(Lnet/minecraft/util/DamageSource;F)V#after:fload 2");
 
-    /** EntityPlayer.damageEntity: the damage armour, enchantments and absorption left, just before it is taken off the health. Values: player, source, amount. */
-    public static final Site PLAYER_DAMAGE_LEFT = site("player damage after armour and absorption",
-            new Class<?>[] {PLAYER, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class},
-            "net/minecraft/entity/player/EntityPlayer.func_70665_d(Lnet/minecraft/util/DamageSource;F)V"
-                    + "#after:invokevirtual net/minecraft/entity/player/EntityPlayer.func_110149_m(F)V");
-
     /**
      * NetHandlerPlayServer.processVanilla250Packet, first thing: true leaves the packet out. FML 7.10 handed this method only the payloads of channels no mod
      * registered with it ({@code FmlChannelBridge.deliver} calls the place there, before the game's own {@code MC|} channels). Values: packet, net handler.
@@ -2017,16 +2011,6 @@ public final class CoremodSites {
                 float amount = e.getAmount();
                 float changed = ((Number) PLAYER_DAMAGE.modify(2, EntityBridge.wrap(player), EventBridge1710.legacySource(e.getSource()), amount)).floatValue();
                 if (changed != amount) e.setAmount(changed);
-            });
-        }
-        if (PLAYER_DAMAGE_LEFT.listed()) {
-            // last, so the other mods' changes are in; the game takes the absorption off after this event, so that share is kept out of what the hook sees
-            gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre e) -> {
-                if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player player) || !PLAYER_DAMAGE_LEFT.active()) return;
-                float absorbed = Math.min(player.getAbsorptionAmount(), e.getNewDamage());
-                float left = Math.max(0.0F, e.getNewDamage() - absorbed);
-                float changed = ((Number) PLAYER_DAMAGE_LEFT.modify(2, EntityBridge.wrap(player), EventBridge1710.legacySource(e.getSource()), left)).floatValue();
-                if (changed != left) e.setNewDamage(absorbed + changed);
             });
         }
         if (XP_ORB_TICK.listed()) {

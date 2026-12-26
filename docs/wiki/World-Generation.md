@@ -123,6 +123,9 @@ Biome registry ids are unchanged (`thaumcraft:magical_forest`, ...), so existing
 New chunks of worlds made with older versions use the new placement, so biome borders can show where old and new chunks meet.
 "Biome sample around spawn (mode): N of M points are legacy biomes {...}" in the server log samples the overworld source.
 
+**Limit:** a 1.12.2 mod's biome registered without the mod's id (`new ResourceLocation("mybiome")`, which is `minecraft:mybiome`) counts as one of the game's and does
+not generate. Entities, potions and enchantments named that way do exist ([Entities](Entities.md#names-without-the-mods-id)).
+
 ### Vanilla biomes a legacy mod changes
 
 Mods of 1.12.2 and older change a vanilla biome's climate by writing its fields (`BiomeGenBase.birchForest.temperature = 0F`,

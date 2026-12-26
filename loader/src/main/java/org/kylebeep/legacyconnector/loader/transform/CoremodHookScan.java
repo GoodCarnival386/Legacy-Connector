@@ -50,48 +50,38 @@ public final class CoremodHookScan {
      * patch of that class.
      */
     public static List<Change> changes(LegacyCoreModTransformers transformers, Path vanillaJar, String mc, ForgeBinPatches forge) throws IOException {
-        return changes(transformers, oldClasses(vanillaJar, mc, forge), mc, name -> {});
-    }
-
-    /** The same over classes already read; {@code next} hears the name of each class before it is shown (the offline reports). */
-    public static List<Change> changes(LegacyCoreModTransformers transformers, OldClasses old, String mc, java.util.function.Consumer<String> next) {
+        OldClasses old = oldClasses(vanillaJar, mc, forge);
         Map<String, byte[]> vanilla = old.classes();
         Remapper srg = old.srg();
         List<Change> out = new ArrayList<>();
-        transformers.obfuscatedClasses(old);
-        try {
-            for (var e : vanilla.entrySet()) {
-                String obf = e.getKey();
-                String deobf = srg.map(obf);
-                next.accept(deobf);
-                byte[] original = e.getValue();
-                byte[] originalSrg = remap(original, srg);
-                java.util.Set<String> seen = new java.util.HashSet<>();
-                transformers.applyToVanilla(obf.replace('/', '.'), deobf.replace('/', '.'), original, false, mc, true, (name, result) -> {
-                    seen.add(name);
-                    out.add(new Change(name, deobf, true, node(originalSrg), node(remap(result, srg))));
-                });
-                transformers.applyToVanilla(deobf.replace('/', '.'), deobf.replace('/', '.'), originalSrg, false, mc, false, java.util.Set.copyOf(seen), (name, result) -> {
-                    if (seen.add(name)) out.add(new Change(name, deobf, false, node(originalSrg), node(result)));
-                });
-                // a plugin without a sorting index whose transformer still expects the deobfuscated class under its obfuscated name
-                if (!obf.equals(deobf)) transformers.applyToVanilla(obf.replace('/', '.'), deobf.replace('/', '.'), originalSrg, false, mc, false, java.util.Set.copyOf(seen), (name, result) -> {
-                    if (seen.add(name)) out.add(new Change(name, deobf, false, node(originalSrg), node(result)));
-                });
-                // sorted after the deobfuscation: once, the class in SRG names under the name it has in the jar (some run only once per class)
-                byte[] forgeSrg = Forge1122ScanOverlay.apply(mc, deobf, originalSrg);
-                transformers.applyToVanilla(obf.replace('/', '.'), deobf.replace('/', '.'), forgeSrg, true, mc, false, (name, result) -> {
-                    out.add(new Change(name, deobf, false, node(forgeSrg), node(result)));
-                });
-            }
-        } finally {
-            transformers.obfuscatedClasses(null);
+        for (var e : vanilla.entrySet()) {
+            String obf = e.getKey();
+            String deobf = srg.map(obf);
+            byte[] original = e.getValue();
+            byte[] originalSrg = remap(original, srg);
+            Map<String, Boolean> seen = new HashMap<>();
+            transformers.applyToVanilla(obf.replace('/', '.'), deobf.replace('/', '.'), original, false, mc, true, (name, result) -> {
+                seen.put(name, true);
+                out.add(new Change(name, deobf, true, node(originalSrg), node(remap(result, srg))));
+            });
+            transformers.applyToVanilla(deobf.replace('/', '.'), deobf.replace('/', '.'), originalSrg, false, mc, false, (name, result) -> {
+                if (seen.put(name, true) == null) out.add(new Change(name, deobf, false, node(originalSrg), node(result)));
+            });
+            // a plugin without a sorting index whose transformer still expects the deobfuscated class under its obfuscated name
+            if (!obf.equals(deobf)) transformers.applyToVanilla(obf.replace('/', '.'), deobf.replace('/', '.'), originalSrg, false, mc, false, (name, result) -> {
+                if (seen.put(name, true) == null) out.add(new Change(name, deobf, false, node(originalSrg), node(result)));
+            });
+            // sorted after the deobfuscation: once, the class in SRG names under the name it has in the jar (some run only once per class)
+            byte[] forgeSrg = Forge1122ScanOverlay.apply(mc, deobf, originalSrg);
+            transformers.applyToVanilla(obf.replace('/', '.'), deobf.replace('/', '.'), forgeSrg, true, mc, false, (name, result) -> {
+                out.add(new Change(name, deobf, false, node(forgeSrg), node(result)));
+            });
         }
         return out;
     }
 
-    /** The classes of an old client jar as Forge patched them ({@code obfuscated name -> bytes}), the names FML's deobfuscation gave them, and that jar. */
-    public record OldClasses(Map<String, byte[]> classes, Remapper srg, Path jar) {}
+    /** The classes of an old client jar as Forge patched them ({@code obfuscated name -> bytes}) and the names FML's deobfuscation gave them. */
+    public record OldClasses(Map<String, byte[]> classes, Remapper srg) {}
 
     /** Reads {@code vanillaJar} with the patches of {@code forge} applied; also what the offline copy survey ({@code tools/copysurvey}) reads. */
     public static OldClasses oldClasses(Path vanillaJar, String mc, ForgeBinPatches forge) throws IOException {
@@ -143,7 +133,7 @@ public final class CoremodHookScan {
                 return s != null ? s : name;
             }
         };
-        return new OldClasses(vanilla, srg, vanillaJar);
+        return new OldClasses(vanilla, srg);
     }
 
     /** The hooks of every change, each once. */

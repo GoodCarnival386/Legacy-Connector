@@ -39,13 +39,6 @@ public class EnchantmentHelper {
 
     public static int getEnchantmentLevel(Enchantment enchantment, ItemStack stack) {
         if (stack.isEmpty() || enchantment == null) return 0;
-        int level = mcc$ownLevel(enchantment, stack);
-        // coremod hook site (no-op unless listed)
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesResults1122.ENCHANTMENT_LEVEL.listed()
-                ? org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesResults1122.legacyLevel(level, enchantment, stack) : level;
-    }
-
-    private static int mcc$ownLevel(Enchantment enchantment, ItemStack stack) {
         NBTTagCompound tag = isBook(stack) ? stack.getTagCompound() : null;
         boolean storedList = tag != null && tag.hasKey("StoredEnchantments", 9);
         if (!storedList) {
@@ -71,8 +64,6 @@ public class EnchantmentHelper {
             Enchantment enchantment = Enchantment.getEnchantmentByID(e.getShort("id"));
             if (enchantment != null) out.put(enchantment, (int) e.getShort("lvl"));
         }
-        // coremod hook site (no-op unless listed)
-        if (org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesResults1122.ENCHANTMENT_MAP.listed()) return org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesResults1122.legacyMap(out, stack);
         return out;
     }
 

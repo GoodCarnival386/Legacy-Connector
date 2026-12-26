@@ -580,7 +580,6 @@ public final class CoremodSitesMore1122 {
         CoremodSitesR8C1122.touch();
         CoremodSitesR9E1122.touch();
         CoremodSitesR9D1122.touch();
-        CoremodSitesResults1122.register(gameBus);
     }
 
     /** The client places (their class is initialised on the client only). */

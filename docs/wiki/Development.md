@@ -1237,6 +1237,13 @@ $env:LEGACYCONNECTOR_TMP = 'H:\legacyconnector-temp'      # PowerShell, or: expo
   use, is listed apart and as a `@NOCALL` line (Mixin finds no point there; calls the layer's own mixins add to that method also show up). The report ends with `@JAR`/`@MISS` lines that `tools/compat/mixin_check_summary.py`
   turns into the table on the estimate pages. Tests: `Mixin1201TriageTest`, `python -I tools/compat/test_mixin_check_summary.py`. For untranslated 1.20.1 jars use
   `mixinSurvey1201` (runs the target proof itself).
+- **Which dropped hooks matter (`tools/dev/mixin_census_1201.py`)**: ranks what `mixinSurvey1201` reports over a corpus of untranslated Forge jars, by the number of mods that lose
+  a hook in the same method, per lane: [Mixin-Dropped-Hooks](Mixin-Dropped-Hooks.md) and `docs/data/mixin-drops.tsv`. Run it on folders of jars
+  (`mixin_census_1201.py 1.19.2=<folder> 1.20.1=<folder>`), or with `--from-report` on reports that exist. Close a target with a row of `forward/1.20.1/mixin-targets.tsv` and a
+  loader test, then run it again.
+- **Hooks that apply and never run (`tools/dev/mixin_lost_callers_1201.py`)**: 1.21.1 kept some methods and stopped calling them (`LivingEntity.eat(level, stack)`,
+  `Enchantment.canEnchant`); the proof calls a hook there exact. This compares which classes call each hooked method in the 1.20.1 and the 1.21.1 jar, in plain Python
+  (`docs/data/mixin-lost-callers.tsv`). A row with the flag `uncalled` moves such hooks to the method the game calls.
 
 ## Migrating item IDs in scripts and quest books
 
@@ -1295,6 +1302,11 @@ levels and anything caching a result computed from them are world-dependent. Do 
   thread still holds it and with it the whole left world.
 - A generator or biome source that holds its level is a `core/worldgen/LevelBoundGenerator`: it lets the level go when that is unloaded or the server
   has stopped (not when the levels of a stopping server unload: their chunks may still be finished then).
+- Loading-time `MapGenStructure` registrations (1.7.10 and 1.12.2) also outlive a server. At server stop the bridges clear the shim's world, saved
+  structure data reference and chunk-start map on each tracked generator, without discarding the registration or changing its key. State kept in a mod's
+  own fields is not implicitly cleared. Biome colour listeners are likewise process-wide, but their biome identity index drops both dynamic registries
+  and its entries at server stop or client logout. The 1.7.10 lighting provider, 1.12.2 tooltip cache and Beta client portal, frame, inventory and
+  player presentation state are released at client logout, even if no subsequent gameplay tick or draw runs.
 - Reset on stop/logout, not on server start: the data pack reload of an integrated server runs before `ServerAboutToStartEvent`, so state remembered
   there belongs to the new world and a start-time clear would erase it.
 

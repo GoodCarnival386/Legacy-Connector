@@ -30,6 +30,18 @@ public final class Enchantments1122 {
 
     private Enchantments1122() {}
 
+    /** The game's enchantments since 1.13, and those with another name today. */
+    private static final Set<String> LATER = Set.of("sweeping_edge", "impaling", "riptide", "loyalty", "channeling", "multishot", "piercing", "quick_charge",
+            "soul_speed", "swift_sneak", "density", "breach", "wind_burst");
+
+    /**
+     * Whether a name is one of the game's own enchantments. A mod's registered as {@code new ResourceLocation("tb.tainted")} is in the game's namespace too
+     * (Thaumic Bases' three are): {@code minecraft:} alone does not tell.
+     */
+    static boolean ofGame(String namespace, String path) {
+        return "minecraft".equals(namespace) && (Registries1122.ENCHANTMENTS.mcc$gameHas(path) || LATER.contains(path));
+    }
+
     /** The modern id of a legacy enchantment's registry name (vanilla ones keep theirs). */
     public static ResourceLocation modernId(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
         if (name == null) return null;
@@ -41,7 +53,7 @@ public final class Enchantments1122 {
         int n = 0;
         for (Enchantment enchantment : Registries1122.ENCHANTMENTS.getValues()) {
             var name = enchantment == null ? null : enchantment.getRegistryName();
-            if (name == null || "minecraft".equals(name.getNamespace())) continue;
+            if (name == null || ofGame(name.getNamespace(), name.getPath())) continue;
             ResourceLocation id = modernId(name);
             if (id == null) continue;
             try {
@@ -200,7 +212,7 @@ public final class Enchantments1122 {
         legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureAttribute kind = null;
         for (var e : tool.getTagEnchantments().entrySet()) {
             var key = e.getKey().unwrapKey().orElse(null);
-            if (key == null || "minecraft".equals(key.location().getNamespace())) continue;
+            if (key == null || ofGame(key.location().getNamespace(), key.location().getPath())) continue;
             try {
                 Enchantment legacy = org.kylebeep.legacyconnector.v1_12_2.adapter.ItemCallbacks1122.legacyEnchantment(e.getKey());
                 if (legacy == null) continue;
@@ -264,7 +276,7 @@ public final class Enchantments1122 {
     /** One enchantment's hook in the engine's call: vanilla's have their data effects, and a failure is told once and stays with that enchantment. */
     public static void engineCall(Enchantment enchantment, Runnable hook) {
         var name = enchantment.getRegistryName();
-        if (name == null || "minecraft".equals(name.getNamespace())) return;
+        if (name == null || ofGame(name.getNamespace(), name.getPath())) return;
         try {
             hook.run();
         } catch (RuntimeException | LinkageError ex) {

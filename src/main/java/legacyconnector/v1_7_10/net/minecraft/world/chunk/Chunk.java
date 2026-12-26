@@ -646,6 +646,19 @@ public class Chunk {
         }
     }
 
+    /** Adds to {@code out} the other entities inside the box that stand in this chunk and pass the selector (null accepts all). */
+    public void getEntitiesWithinAABBForEntity(legacyconnector.v1_7_10.net.minecraft.entity.Entity except,
+            legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB box, List out, legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {
+        if (worldObj == null || out == null) return;
+        for (Object o : worldObj.getEntitiesWithinAABBExcludingEntity(except, box, selector)) {
+            legacyconnector.v1_7_10.net.minecraft.entity.Entity e = (legacyconnector.v1_7_10.net.minecraft.entity.Entity) o;
+            if (legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(e)) >> 4 == xPosition
+                    && legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(e)) >> 4 == zPosition) {
+                out.add(e);
+            }
+        }
+    }
+
     /** Whether the chunk is fully generated: populated and lit. */
     public boolean func_150802_k() {
         return isTerrainPopulated && isLightPopulated;
@@ -789,7 +802,13 @@ public class Chunk {
         return new BlockPos(wx(x), y, wz(z));
     }
 
+    /** Takes the entity out of the chunk's legacy lists; the world keeps it (mods move one between chunks this way). */
     public void removeEntity(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        for (List<Object> list : entityLists) list.remove(entity);
+    }
+
+    public void removeEntityAtIndex(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, int section) {
+        entityLists[Math.max(0, Math.min(entityLists.length - 1, section))].remove(entity);
     }
 
     /** How much light the block at local coordinates absorbs ({@code func_150808_b}). */

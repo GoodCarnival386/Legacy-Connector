@@ -1339,13 +1339,22 @@ public abstract class Entity implements ICommandSender {
     }
 
     public static Entity mcc$get$riddenByEntity(Entity e) {
+        if (e.mcc$partOwner != null && e.mcc$partOwner.mcc$entity != null) {
+            var rider = org.kylebeep.legacyconnector.core.host.PartRiding.riderOf(e.mcc$partOwner.mcc$entity, e.mcc$partIndex);
+            if (rider != null) return EntityBridge.wrap(rider);
+        }
         var m = e.mcc$entity;
-        return m != null ? EntityBridge.wrap(m.getFirstPassenger()) : null;
+        return m != null ? EntityBridge.wrap(org.kylebeep.legacyconnector.core.host.PartRiding.firstOwnRider(m)) : null;
     }
 
     public static Entity mcc$get$ridingEntity(Entity e) {
         var m = e.mcc$entity;
-        return m != null ? EntityBridge.wrap(m.getVehicle()) : null;
+        if (m == null) return null;
+        Entity vehicle = EntityBridge.wrap(m.getVehicle());
+        int seat = org.kylebeep.legacyconnector.core.host.PartRiding.seat(m);
+        if (seat < 0 || vehicle == null) return vehicle;
+        var parts = vehicle.mcc$boundParts();
+        return seat < parts.size() ? parts.get(seat) : vehicle;
     }
 
     public static java.util.UUID mcc$get$entityUniqueID(Entity e) {
@@ -1378,7 +1387,29 @@ public abstract class Entity implements ICommandSender {
     // ------------------------------------------------------------------ API
 
     public int getEntityId() {
+        // a part the mod did not put into the level (its own number would differ between client and server) has the number
+        // today's game gives its hit box, the same on both sides (FML renumbered the client's parts to the server's)
+        if (mcc$partOwner != null && mcc$partOwner.mcc$entity != null && (mcc$entity == null || !mcc$entity.isAddedToLevel()))
+            return org.kylebeep.legacyconnector.core.host.LegacyPartEntity.partId(mcc$partOwner.mcc$entity.getId(), mcc$partIndex);
         return mcc$entity == null ? mcc$localId : mcc$entity.getId();
+    }
+
+    /** The multi-part entity this is a part of, once {@link #mcc$boundParts} has run for it. */
+    public Entity mcc$partOwner;
+    public int mcc$partIndex;
+
+    /** {@link #getParts} without gaps and without this entity, in the order of the hosted hit boxes; each part learns its owner and number. */
+    public java.util.List<Entity> mcc$boundParts() {
+        Entity[] parts = getParts();
+        if (parts == null || parts.length == 0) return java.util.List.of();
+        java.util.List<Entity> out = new java.util.ArrayList<>(parts.length);
+        for (Entity part : parts) {
+            if (part == null || part == this) continue;
+            part.mcc$partOwner = this;
+            part.mcc$partIndex = out.size();
+            out.add(part);
+        }
+        return out;
     }
 
     /** What the entity holds and wears (held item, boots, leggings, chestplate, helmet): none for entities that carry nothing (living ones override). */
@@ -1996,7 +2027,15 @@ public abstract class Entity implements ICommandSender {
             try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.DISMOUNT)) {
                 mcc$entity.stopRiding();
             }
+            org.kylebeep.legacyconnector.core.host.PartRiding.unseat(mcc$entity);
+        } else if (vehicle.mcc$partOwner != null && vehicle.mcc$partOwner.mcc$entity != null
+                // a part the mod put into the level as an entity of its own is ridden as that entity; the client's copy of one is not
+                && (vehicle.mcc$entity == null || !vehicle.mcc$entity.isAddedToLevel() || mcc$entity.level().isClientSide())) {
+            try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOUNT)) {
+                org.kylebeep.legacyconnector.core.host.PartRiding.mount(mcc$entity, vehicle.mcc$partOwner.mcc$entity, vehicle.mcc$partIndex);
+            }
         } else if (vehicle.mcc$entity != null) {
+            org.kylebeep.legacyconnector.core.host.PartRiding.unseat(mcc$entity);
             try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(mcc$entity, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOUNT)) {
                 mcc$entity.startRiding(vehicle.mcc$entity, true);
             }
@@ -2514,7 +2553,12 @@ public abstract class Entity implements ICommandSender {
      */
     public void updateRiderPosition() {
         Entity rider = mcc$get$riddenByEntity(this);
-        if (rider == null || rider.mcc$entity == null || mcc$entity == null) return;
+        if (rider == null || rider.mcc$entity == null) return;
+        if (mcc$partOwner != null) { // a part: 1.7.10's placement, no modern seat of its own
+            rider.mcc$entity.setPos(mcc$get$posX(this), mcc$get$posY(this) + getMountedYOffset() + rider.getYOffset() - rider.mcc$yShift(), mcc$get$posZ(this));
+            return;
+        }
+        if (mcc$entity == null) return;
         if (mcc$host() != null && this instanceof EntityLivingBase
                 || org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(getClass(), "getMountedYOffset")) {
             rider.mcc$entity.setPos(mcc$entity.getX(), mcc$get$posY(this) + getMountedYOffset() + rider.getYOffset() - rider.mcc$yShift(), mcc$entity.getZ());

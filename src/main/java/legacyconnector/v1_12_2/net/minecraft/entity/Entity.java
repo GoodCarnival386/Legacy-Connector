@@ -1394,7 +1394,36 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     private NBTTagCompound mcc$entityData;
 
     public int getEntityId() {
+        // a part the mod did not put into the level (its own number would differ between client and server) has the number
+        // today's game gives its hit box, the same on both sides (FML renumbered the client's parts to the server's)
+        if (mcc$partOwner != null && mcc$partOwner.mcc$entity != null && (mcc$entity == null || !mcc$entity.isAddedToLevel()))
+            return org.kylebeep.legacyconnector.core.host.LegacyPartEntity.partId(mcc$partOwner.mcc$entity.getId(), mcc$partIndex);
         return mcc$entity == null ? mcc$localId : mcc$entity.getId();
+    }
+
+    /** The multi-part entity this is a part of, once {@link #mcc$boundParts} has run for it. */
+    public Entity mcc$partOwner;
+    public int mcc$partIndex;
+
+    /** {@link #getParts} without gaps and without this entity, in the order of the hosted hit boxes; each part learns its owner and number. */
+    public java.util.List<Entity> mcc$boundParts() {
+        Entity[] parts = getParts();
+        if (parts == null || parts.length == 0) return java.util.List.of();
+        java.util.List<Entity> out = new java.util.ArrayList<>(parts.length);
+        for (Entity part : parts) {
+            if (part == null || part == this) continue;
+            part.mcc$partOwner = this;
+            part.mcc$partIndex = out.size();
+            out.add(part);
+        }
+        return out;
+    }
+
+    /** Whether a ride on {@code vehicle} is a ride on a part of another entity (see PartRiding). */
+    private boolean mcc$ridesAsPart(Entity vehicle) {
+        return vehicle.mcc$partOwner != null && vehicle.mcc$partOwner.mcc$entity != null
+                // a part the mod put into the level as an entity of its own is ridden as that entity; the client's copy of one is not
+                && (vehicle.mcc$entity == null || !vehicle.mcc$entity.isAddedToLevel() || mcc$entity.level().isClientSide());
     }
 
     private int mcc$localId = -1;
@@ -2743,7 +2772,12 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public Entity getRidingEntity() {
         var m = mcc$entity;
-        return m == null ? null : EntityBridge1122.wrap(m.getVehicle());
+        if (m == null) return null;
+        Entity vehicle = EntityBridge1122.wrap(m.getVehicle());
+        int seat = org.kylebeep.legacyconnector.core.host.PartRiding.seat(m);
+        if (seat < 0 || vehicle == null) return vehicle;
+        var parts = vehicle.mcc$boundParts();
+        return seat < parts.size() ? parts.get(seat) : vehicle;
     }
 
     /** Phantom: the vehicle ({@link #mcc$get$ridingEntity}; the 1.8-1.12 field mods read and write directly). */
@@ -2757,8 +2791,15 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public static void mcc$set$ridingEntity(Entity e, Entity vehicle) {
         var m = e.mcc$entity;
         if (m == null) return;
-        if (vehicle == null) m.stopRiding();
-        else if (vehicle.mcc$entity != null && m.getVehicle() != vehicle.mcc$entity) m.startRiding(vehicle.mcc$entity, true);
+        if (vehicle == null) {
+            m.stopRiding();
+            org.kylebeep.legacyconnector.core.host.PartRiding.unseat(m);
+        } else if (e.mcc$ridesAsPart(vehicle)) {
+            org.kylebeep.legacyconnector.core.host.PartRiding.mount(m, vehicle.mcc$partOwner.mcc$entity, vehicle.mcc$partIndex);
+        } else if (vehicle.mcc$entity != null) {
+            org.kylebeep.legacyconnector.core.host.PartRiding.unseat(m);
+            if (m.getVehicle() != vehicle.mcc$entity) m.startRiding(vehicle.mcc$entity, true);
+        }
     }
 
     /** Phantom: 1.8's single rider ({@link #mcc$get$riddenByEntity}; 1.9 made it a passenger list). */
@@ -2766,10 +2807,8 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public Entity riddenByEntity;
 
     public static Entity mcc$get$riddenByEntity(Entity e) {
-        var m = e.mcc$entity;
-        if (m == null) return null;
-        var passengers = m.getPassengers();
-        return passengers.isEmpty() ? null : EntityBridge1122.wrap(passengers.get(0));
+        var passengers = e.getPassengers();
+        return passengers.isEmpty() ? null : passengers.get(0);
     }
 
     public static void mcc$set$riddenByEntity(Entity e, Entity rider) {
@@ -2785,13 +2824,17 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public boolean isBeingRidden() {
-        return mcc$entity != null && mcc$entity.isVehicle();
+        return !getPassengers().isEmpty();
     }
 
     public java.util.List<Entity> getPassengers() {
         java.util.List<Entity> out = new java.util.ArrayList<>();
+        if (mcc$partOwner != null && mcc$partOwner.mcc$entity != null) {
+            var rider = org.kylebeep.legacyconnector.core.host.PartRiding.riderOf(mcc$partOwner.mcc$entity, mcc$partIndex);
+            if (rider != null) out.add(EntityBridge1122.wrap(rider));
+        }
         var m = mcc$entity;
-        if (m != null) for (var p : m.getPassengers()) out.add(EntityBridge1122.wrap(p));
+        if (m != null) for (var p : m.getPassengers()) if (org.kylebeep.legacyconnector.core.host.PartRiding.seat(p) < 0) out.add(EntityBridge1122.wrap(p));
         return out;
     }
 
@@ -2809,7 +2852,10 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public boolean isPassenger(Entity entity) {
-        return mcc$entity != null && entity != null && entity.mcc$entity != null && mcc$entity.hasPassenger(entity.mcc$entity);
+        if (entity == null || entity.mcc$entity == null) return false;
+        if (mcc$partOwner != null && mcc$partOwner.mcc$entity != null && entity.mcc$entity.getVehicle() == mcc$partOwner.mcc$entity
+                && org.kylebeep.legacyconnector.core.host.PartRiding.seat(entity.mcc$entity) == mcc$partIndex) return true;
+        return mcc$entity != null && mcc$entity.hasPassenger(entity.mcc$entity);
     }
 
     public boolean isRidingSameEntity(Entity other) {
@@ -2844,7 +2890,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     public boolean startRiding(Entity vehicle, boolean force) {
         var m = mcc$entity;
-        if (m == null || vehicle == null || vehicle.mcc$entity == null) return false;
+        if (m == null || vehicle == null) return false;
+        if (mcc$ridesAsPart(vehicle)) {
+            try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(m, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOUNT)) {
+                return org.kylebeep.legacyconnector.core.host.PartRiding.mount(m, vehicle.mcc$partOwner.mcc$entity, vehicle.mcc$partIndex);
+            }
+        }
+        if (vehicle.mcc$entity == null) return false;
+        org.kylebeep.legacyconnector.core.host.PartRiding.unseat(m);
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(m, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOUNT)) {
             return m.startRiding(vehicle.mcc$entity, force);
         }
@@ -2876,7 +2929,12 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
 
     /** Places a passenger on this entity. Hosts route the modern positionRider here when a mod changes it. */
     public void updatePassenger(Entity passenger) {
-        if (passenger == null || passenger.mcc$entity == null || mcc$entity == null) return;
+        if (passenger == null || passenger.mcc$entity == null) return;
+        if (mcc$partOwner != null) { // a part: 1.12.2's placement, no modern seat of its own
+            passenger.mcc$entity.setPos(mcc$get$posX(this), mcc$get$posY(this) + getMountedYOffset() + passenger.getYOffset(), mcc$get$posZ(this));
+            return;
+        }
+        if (mcc$entity == null) return;
         if (org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(getClass(), "updateRiderPosition")) {
             updateRiderPosition(); // 1.8: the vehicle places its rider itself
             return;

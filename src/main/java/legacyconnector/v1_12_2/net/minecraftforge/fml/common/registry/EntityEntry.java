@@ -40,6 +40,11 @@ public class EntityEntry extends IForgeRegistryEntry.Impl<EntityEntry> {
         return mcc$concreteVanillaClass;
     }
 
+    /** Whether a mod registered this entry: under its own namespace, or under a name without one, which is {@code minecraft:} (#785). */
+    public boolean mcc$ofMod() {
+        return getRegistryName() != null && !"minecraft".equals(getRegistryName().getNamespace()) || !mcc$concreteVanillaClass && !mcc$standInClass;
+    }
+
     public boolean mcc$hasStandInClass() {
         return mcc$standInClass;
     }

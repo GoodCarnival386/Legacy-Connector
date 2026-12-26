@@ -12,6 +12,17 @@ public final class DimensionClientB173 {
     private static net.minecraft.client.multiplayer.ClientLevel presentationLevel;
     private static int contactTick=Integer.MIN_VALUE,cooldown;
     private static float exposure;
+
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            presentationPlayer = null;
+            presentationLevel = null;
+            contactTick = Integer.MIN_VALUE;
+            cooldown = 0;
+            exposure = 0;
+        });
+    }
+
     private DimensionClientB173() {}
 
     /** Presentation only: an original portal block's local-player collision never creates a native portal process. */

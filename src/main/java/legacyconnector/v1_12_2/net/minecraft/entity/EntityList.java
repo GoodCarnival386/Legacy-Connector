@@ -224,7 +224,7 @@ public class EntityList {
     static EntityEntry findClassEntry(Class<? extends Entity> cls, java.util.List<EntityEntry> values) {
         // Prefer a mod's explicit registration if it uses the same class as a vanilla entry.
         for (EntityEntry e : values) {
-            if (e.getEntityClass() == cls && !"minecraft".equals(e.getRegistryName().getNamespace())) return e;
+            if (e.getEntityClass() == cls && e.mcc$ofMod()) return e;
         }
         for (EntityEntry e : values) {
             // Several vanilla entries without concrete shims share EntityLiving or Entity. Those
@@ -299,7 +299,8 @@ public class EntityList {
         if (name == null || world == null || world.mcc$level() == null) return null;
         var level = world.mcc$level();
         EntityEntry entry = ForgeRegistries.ENTITIES.getValue(name);
-        if (entry != null && !"minecraft".equals(name.getNamespace())) {
+        if (entry != null && (!"minecraft".equals(name.getNamespace())
+                || org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.info(entry.getEntityClass()) != null)) {
             var info = org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.info(entry.getEntityClass());
             if (info != null) {
                 var modern = info.type().create(level);
@@ -323,7 +324,8 @@ public class EntityList {
     public static Entity newEntity(Class<? extends Entity> clazz, legacyconnector.v1_12_2.net.minecraft.world.World world) {
         if (clazz == null) return null;
         for (EntityEntry e : ForgeRegistries.ENTITIES.getValues()) {
-            if (e.getEntityClass() == clazz && !"minecraft".equals(e.getRegistryName().getNamespace())) return createEntityByIDFromName(e.getRegistryName(), world);
+            if (e.getEntityClass() == clazz && (!"minecraft".equals(e.getRegistryName().getNamespace())
+                    || org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.info(clazz) != null)) return createEntityByIDFromName(e.getRegistryName(), world);
         }
         try {
             var ctor = Declared.publicConstructor(clazz, legacyconnector.v1_12_2.net.minecraft.world.World.class);

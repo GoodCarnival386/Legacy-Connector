@@ -1,0 +1,5 @@
+{"suite": "named-entities1122",
+ "jars": [
+  {"line": ["1.12.2", "lctestnamed-1.0"], "file": "lctestnamed-1.0.jar", "generator": "gen_named_entities_mod.py", "sha512": "gen_named_entities_mod.py"}
+ ],
+ "missing": []}

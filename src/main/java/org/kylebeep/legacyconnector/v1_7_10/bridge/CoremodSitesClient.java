@@ -405,6 +405,14 @@ public final class CoremodSitesClient {
     private static net.minecraft.client.multiplayer.ClientLevel providerLevel;
     private static legacyconnector.v1_7_10.net.minecraft.client.multiplayer.ChunkProviderClient provider;
 
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            providerLevel = null;
+            provider = null;
+            lightRanAt = -1L;
+        });
+    }
+
     /** {@link #CLIENT_CHUNK_UPDATES}: runs {@code pass} (the 1.21 light pass) through the hooks. */
     public static void lightUpdates(net.minecraft.client.multiplayer.ClientLevel level, Runnable pass) {
         if (!CLIENT_CHUNK_UPDATES.active() || level == null) {

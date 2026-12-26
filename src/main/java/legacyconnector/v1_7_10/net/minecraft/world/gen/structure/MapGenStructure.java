@@ -23,6 +23,15 @@ public abstract class MapGenStructure extends MapGenBase {
         return gen.structureMap;
     }
 
+    /** A loading-time generator survives the server, but its world and starts do not. */
+    public static void mcc$releaseWorld(MapGenStructure generator) {
+        synchronized (generator) {
+            generator.worldObj = null;
+            generator.field_143029_e = null;
+            generator.structureMap.clear();
+        }
+    }
+
     {
         org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyStructures.track(this);
     }
