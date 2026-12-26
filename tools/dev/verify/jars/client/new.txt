@@ -92,3 +92,4 @@ lost-chest1710-mekanism
 worldfailure1201-screen
 failedmenu1201-stays
 alpha-test
+mips147-odd-sprites
