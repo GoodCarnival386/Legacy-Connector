@@ -202,6 +202,11 @@ public final class MiscCompat {
         return props.attributes(net.minecraft.world.item.SwordItem.createAttributes(tier, damage, speed));
     }
 
+    /** {@code slot.index} of an item handler slot: the menu's slot number, which NeoForge's protected field of the same name (the handler's) hides now. */
+    public static int slotIndex(net.minecraft.world.inventory.Slot slot) {
+        return slot.index;
+    }
+
     /** 1.13 to 1.15 {@code HoeItem(tier, attackSpeed, props)}: a hoe added no attack damage then, so the tier's bonus is taken off again. */
     public static Item.Properties oldHoeProps(net.minecraft.world.item.Tier tier, float speed, Item.Properties props) {
         return props.attributes(net.minecraft.world.item.DiggerItem.createAttributes(tier, -tier.getAttackDamageBonus(), speed));

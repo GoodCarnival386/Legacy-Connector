@@ -240,7 +240,10 @@ public final class AccessCheck {
             ClassNode node = mod.get(at);
             if (node == null) node = game(at);
             ClassInfo peer = node == null ? peers.get(at) : null;
-            at = node != null ? node.superName : peer != null ? peer.superName : null;
+            if (at.startsWith("java/")) return false;
+            // a superclass from a jar outside this check (a library that is not in the set) may well be the game class: not reported
+            if (node == null && peer == null) return true;
+            at = node != null ? node.superName : peer.superName;
         }
         return false;
     }
