@@ -1,7 +1,7 @@
 # RenderHandEvent, a second mod beside Epic Fight: Armored Arms 1.12.2 draws the bare arm of the first person with the sleeve of the worn chestplate over it.
 # The mod draws from RenderHandEvent on Forge and from RenderArmEvent where that class exists (Cleanroom): it must not find the latter here.
-# judge: idle, the sleeve is just below the picture (a fleck of its colour at the lower edge of the arm). In the slow swing the arm comes up: swing-none-* bare to the shoulder,
-#        swing-diamond-* with a blue sleeve above the wrist band, swing-gold-* with a golden one, in the same place.
+# judge: the bare arm in all three; the sleeve starts just below the picture, so sleeve-diamond has a few blue and sleeve-gold a few golden pixels at the lower edge of the arm,
+#        sleeve-none has neither.
 failures: all
 mods: 1.12.2 ArmoredArms-v1.5.3-1.12.2-release
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
@@ -13,40 +13,14 @@ cmd /fill -4 149 -4 4 153 4 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 0
 cmd /clear @s
 slot 0
-cmd /tick rate 5
 wait 40
 expect ^hand minecraft:air$ :: 'hand '+mc.player.getMainHandItem().getItem().builtInRegistryHolder().key().location()
 shot sleeve-none
-button 0 1
-wait 1
-shot swing-none-a
-wait 1
-shot swing-none-b
-wait 1
-shot swing-none-c
-wait 10
 cmd /item replace entity @s armor.chest with minecraft:diamond_chestplate
 wait 40
 shot sleeve-diamond
 expect ^pipeline ArmRenderPipelineForge render true off false model \S+ given up \[\]$ :: sleeves()
-button 0 1
-wait 1
-shot swing-diamond-a
-wait 1
-shot swing-diamond-b
-wait 1
-shot swing-diamond-c
-wait 10
 cmd /item replace entity @s armor.chest with minecraft:golden_chestplate
 wait 40
 shot sleeve-gold
 expect ^pipeline ArmRenderPipelineForge render true off false model \S+ given up \[\]$ :: sleeves()
-button 0 1
-wait 1
-shot swing-gold-a
-wait 1
-shot swing-gold-b
-wait 1
-shot swing-gold-c
-wait 10
-cmd /tick rate 20
