@@ -1,16 +1,28 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
 import java.util.Random;
+import java.util.function.Supplier;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.potion.Potion;
+import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
+import legacyconnector.v1_12_2.net.minecraft.util.EnumHand;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import org.kylebeep.legacyconnector.core.degraded.LegacyCall;
 import org.kylebeep.legacyconnector.core.flatten.VanillaFlattening;
 import org.kylebeep.legacyconnector.util.Declared;
@@ -38,6 +50,7 @@ public final class VanillaSwap1122 {
         final Block replacement;
         final Block original;
         final boolean collision, walk, fallen, landed, tick, randomTick, neighbor, added, broken, display;
+        final boolean activated, clicked, placedBy, event, harvested, destroyed, removed, harvest, dropChance, ownDrops, resistance;
 
         BlockSwap(Block original, Block replacement) {
             this.original = original;
@@ -55,6 +68,18 @@ public final class VanillaSwap1122 {
             added = declared(c, "onBlockAdded", W, P, S);
             broken = declared(c, "breakBlock", W, P, S);
             display = declared(c, "randomDisplayTick", S, W, P, Random.class);
+            Class<?> F = float.class, I = int.class;
+            activated = declared(c, "onBlockActivated", W, P, S, EntityPlayer.class, EnumHand.class, EnumFacing.class, F, F, F);
+            clicked = declared(c, "onBlockClicked", W, P, EntityPlayer.class);
+            placedBy = declared(c, "onBlockPlacedBy", W, P, S, EntityLivingBase.class, ItemStack.class);
+            event = declared(c, "eventReceived", S, W, P, I, I);
+            harvested = declared(c, "onBlockHarvested", W, P, S, EntityPlayer.class);
+            destroyed = declared(c, "onPlayerDestroy", W, P, S) || declared(c, "onBlockDestroyedByPlayer", W, P, S);
+            removed = declared(c, "removedByPlayer", S, W, P, EntityPlayer.class, boolean.class);
+            harvest = declared(c, "harvestBlock", W, EntityPlayer.class, P, S, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity.class, ItemStack.class);
+            dropChance = declared(c, "dropBlockAsItemWithChance", W, P, S, F, I);
+            ownDrops = OWN_DROPS.get(c);
+            resistance = org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.ownResistance(replacement);
         }
 
         public Block replacement() {
@@ -84,6 +109,22 @@ public final class VanillaSwap1122 {
             if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, name, params)) return true;
         }
         return false;
+    }
+
+    /** Whether a block's class says itself what or how much it drops (the vanilla loot table does not answer for it then). */
+    private static final ClassValue<Boolean> OWN_DROPS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> c) {
+            Class<?> S = IBlockState.class, I = int.class, R = Random.class, P = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class,
+                    A = legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class;
+            return declared(c, "getItemDropped", S, R, I) || declared(c, "quantityDropped", R) || declared(c, "quantityDropped", S, I, R)
+                    || declared(c, "quantityDroppedWithBonus", I, R) || declared(c, "damageDropped", S) || declared(c, "getDrops", A, P, S, I)
+                    || declared(c, "getDrops", legacyconnector.v1_12_2.net.minecraft.util.NonNullList.class, A, P, S, I);
+        }
+    };
+
+    public static boolean ownDrops(Block block) {
+        return OWN_DROPS.get(block.getClass());
     }
 
     // ------------------------------------------------------------------ adopting
@@ -262,6 +303,114 @@ public final class VanillaSwap1122 {
         return true;
     }
 
+    /** Whether the block is running a forwarded call whose {@code super} call has not come yet: that one is {@link #superToVanilla}'s. */
+    public static boolean awaitsSuper(Object legacy) {
+        Object[] frame = SUPER.get();
+        return frame != null && frame[0] == legacy && frame[1] != null;
+    }
+
+    /** A forwarded call known by its hook, which may have an answer (a click, a block event), and the vanilla call it stands in for. */
+    static final class Frame {
+        final Object legacy;
+        final String hook;
+        final Supplier<Object> vanilla;
+        boolean ran;
+        Object answer;
+
+        Frame(Object legacy, String hook, Supplier<Object> vanilla) {
+            this.legacy = legacy;
+            this.hook = hook;
+            this.vanilla = vanilla;
+        }
+
+        Object run() {
+            ran = true;
+            return answer = vanilla.get();
+        }
+    }
+
+    private static final ThreadLocal<Frame> HOOK = new ThreadLocal<>();
+
+    /** Whether the world runs that hook of the replacement and its {@code super} call has not come yet: {@link #superToVanilla(Object, String)} would answer it. */
+    public static boolean awaitsSuper(Object legacy, String hook) {
+        Frame f = HOOK.get();
+        return f != null && !f.ran && f.legacy == legacy && f.hook.equals(hook);
+    }
+
+    /**
+     * {@link #superToVanilla(Object)} for the hooks forwarded by name (clicks, placing, block events, breaking by a player): the mod's override of
+     * {@code hook} passed the call on, so the vanilla behaviour of it runs, once.
+     */
+    public static boolean superToVanilla(Object legacy, String hook) {
+        if (!awaitsSuper(legacy, hook)) return false;
+        HOOK.get().run();
+        return true;
+    }
+
+    /** The same for a hook with an answer: vanilla's, or false outside a forwarded call. */
+    public static boolean superAnswer(Object legacy, String hook) {
+        return superToVanilla(legacy, hook) && Boolean.TRUE.equals(HOOK.get().answer);
+    }
+
+    interface Body {
+        Object run() throws Exception;
+    }
+
+    /** Runs the mod's hook. One that throws is logged, and the vanilla behaviour takes its place. */
+    static Frame hook(String hook, BlockSwap swap, Supplier<Object> vanilla, Body body) {
+        Frame outer = HOOK.get(), frame = new Frame(swap.replacement, hook, vanilla);
+        Object[] unnamed = SUPER.get();
+        HOOK.set(frame);
+        SUPER.remove(); // another hook of the block, called by this one, is not the call the world made
+        try {
+            frame.answer = body.run();
+        } catch (Exception | LinkageError e) {
+            LegacyCall.failed(hook, swap.replacement, e, null);
+            if (!frame.ran) frame.run();
+        } finally {
+            if (outer == null) HOOK.remove();
+            else HOOK.set(outer);
+            if (unnamed != null) SUPER.set(unnamed);
+            Stacks1122.flushViews();
+        }
+        return frame;
+    }
+
+    private static Supplier<Object> action(Runnable vanilla) {
+        return () -> {
+            vanilla.run();
+            return null;
+        };
+    }
+
+    private record Plain(Block legacy, String site) {}
+
+    /** The replacement whose next call at that site from the game is vanilla's own: set around a call into the state that must not come back to the mod. */
+    private static final ThreadLocal<Plain> PLAIN = new ThreadLocal<>();
+
+    /** Runs {@code call}, a call into a state of {@code legacy} at {@code site}, with that call's forwarding left out (what it causes elsewhere is forwarded). */
+    public static void plain(Block legacy, String site, Runnable call) {
+        Plain outer = PLAIN.get();
+        PLAIN.set(new Plain(legacy, site));
+        try {
+            call.run();
+        } finally {
+            if (outer == null) PLAIN.remove();
+            else PLAIN.set(outer);
+        }
+    }
+
+    private static boolean isPlain(BlockSwap s, String site) {
+        Plain p = PLAIN.get();
+        return p != null && p.legacy == s.replacement && p.site.equals(site);
+    }
+
+    private static boolean takePlain(BlockSwap s, String site) {
+        if (!isPlain(s, site)) return false;
+        PLAIN.remove();
+        return true;
+    }
+
     interface LegacyCallBody {
         void run() throws Exception;
     }
@@ -293,7 +442,7 @@ public final class VanillaSwap1122 {
     // ------------------------------------------------------------------ forwarded calls (answer whether the call was forwarded)
 
     public static boolean entityInside(BlockSwap s, BlockState state, Level level, BlockPos pos, Entity entity, Runnable vanilla) {
-        if (!s.collision) return false;
+        if (!s.collision || takePlain(s, "entityInside")) return false;
         forward("entityInside", s, vanilla, () -> s.replacement.onEntityCollision(world(level), pos(pos), StatesBridge1122.toLegacy(state), entity(entity)));
         return true;
     }
@@ -317,7 +466,7 @@ public final class VanillaSwap1122 {
     }
 
     public static boolean tick(BlockSwap s, BlockState state, ServerLevel level, BlockPos pos, Runnable vanilla) {
-        if (!s.tick) return false;
+        if (!s.tick || takePlain(s, "tick")) return false;
         forward("tick", s, vanilla, () -> {
             World w = world(level);
             s.replacement.updateTick(w, pos(pos), StatesBridge1122.toLegacy(state), w.rand);
@@ -326,7 +475,7 @@ public final class VanillaSwap1122 {
     }
 
     public static boolean randomTick(BlockSwap s, BlockState state, ServerLevel level, BlockPos pos, Runnable vanilla) {
-        if (!s.randomTick) return false;
+        if (!s.randomTick || takePlain(s, "tick")) return false;
         forward("randomTick", s, vanilla, () -> {
             World w = world(level);
             s.replacement.randomTick(w, pos(pos), StatesBridge1122.toLegacy(state), w.rand);
@@ -336,7 +485,7 @@ public final class VanillaSwap1122 {
 
     public static boolean neighborChanged(BlockSwap s, BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block neighbor,
             BlockPos from, Runnable vanilla) {
-        if (!s.neighbor) return false;
+        if (!s.neighbor || takePlain(s, "neighborChanged")) return false;
         forward("neighborChanged", s, vanilla, () -> s.replacement.neighborChanged(StatesBridge1122.toLegacy(state), world(level), pos(pos),
                 StatesBridge1122.legacyBlock(neighbor.defaultBlockState()), pos(from)));
         return true;
@@ -359,6 +508,158 @@ public final class VanillaSwap1122 {
         forward("animateTick", s, vanilla, () -> s.replacement.randomDisplayTick(StatesBridge1122.toLegacy(state), world(level), pos(pos),
                 new Random(random.nextLong())));
         return true;
+    }
+
+    private static EntityPlayer player(Player p) {
+        return p != null && EntityBridge1122.wrap(p) instanceof EntityPlayer e ? e : null;
+    }
+
+    public static boolean attack(BlockSwap s, Level level, BlockPos pos, Player player, Runnable vanilla) {
+        if (!s.clicked || takePlain(s, "onBlockClicked")) return false;
+        hook("onBlockClicked", s, action(vanilla), () -> {
+            s.replacement.onBlockClicked(world(level), pos(pos), player(player));
+            return null;
+        });
+        return true;
+    }
+
+    public static boolean placedBy(BlockSwap s, BlockState state, Level level, BlockPos pos, LivingEntity placer, net.minecraft.world.item.ItemStack stack,
+            Runnable vanilla) {
+        if (!s.placedBy) return false;
+        hook("onBlockPlacedBy", s, action(vanilla), () -> {
+            s.replacement.onBlockPlacedBy(world(level), pos(pos), StatesBridge1122.toLegacy(state),
+                    placer != null && entity(placer) instanceof EntityLivingBase l ? l : null, Stacks1122.view(stack));
+            return null;
+        });
+        return true;
+    }
+
+    /** The answer of the replacement's block event, or null to ask vanilla's block. */
+    public static Boolean triggerEvent(BlockSwap s, BlockState state, Level level, BlockPos pos, int id, int param, Supplier<Object> vanilla) {
+        if (!s.event || takePlain(s, "eventReceived")) return null;
+        return Boolean.TRUE.equals(hook("eventReceived", s, vanilla,
+                () -> s.replacement.eventReceived(StatesBridge1122.toLegacy(state), world(level), pos(pos), id, param)).answer);
+    }
+
+    /**
+     * A right click, or null when the replacement has no say in it. Its one hook covers both modern ones, so its {@code super} call runs both: the click with
+     * the held item and, of the main hand, the one without where that one leaves it to the block. 1.12.2 asked the block for either hand.
+     */
+    public static ItemInteractionResult useItemOn(BlockSwap s, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit,
+            Supplier<ItemInteractionResult> vanilla) {
+        if (!s.activated || isPlain(s, "onBlockActivated")) return null; // the click without an item that may follow is still part of it
+        ItemInteractionResult[] of = {null};
+        boolean used = activate(s, state, level, pos, player, hand, hit, () -> {
+            of[0] = vanilla.get();
+            if (of[0] == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == InteractionHand.MAIN_HAND) {
+                plain(s.replacement, "onBlockActivated", () -> {
+                    if (state.useWithoutItem(level, player, hit).consumesAction()) of[0] = ItemInteractionResult.sidedSuccess(level.isClientSide);
+                });
+            }
+            return of[0].consumesAction();
+        });
+        if (!used) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        return of[0] != null && of[0].consumesAction() ? of[0] : ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** A right click asked for without an item (code of other mods; the game's own click went through {@link #useItemOn}), or null as there. */
+    public static InteractionResult useWithoutItem(BlockSwap s, BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit,
+            Supplier<InteractionResult> vanilla) {
+        if (!s.activated || takePlain(s, "onBlockActivated")) return null;
+        return activate(s, state, level, pos, player, InteractionHand.MAIN_HAND, hit, () -> vanilla.get().consumesAction())
+                ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.PASS;
+    }
+
+    private static boolean activate(BlockSwap s, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit,
+            Supplier<Object> vanilla) {
+        return Boolean.TRUE.equals(hook("onBlockActivated", s, vanilla, () -> {
+            EntityPlayer p = player(player);
+            return p == null ? HOOK.get().run() : (Object) org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.click(s.replacement,
+                    StatesBridge1122.toLegacy(state), level, pos, player, p, hand, hit);
+        }).answer);
+    }
+
+    /** A player is about to break the block; the game's own part (particles, the other half of a door) always runs too. */
+    public static void harvested(BlockSwap s, BlockState state, Level level, BlockPos pos, Player player) {
+        if (!s.harvested || s.removed) return; // Forge's removedByPlayer called it
+        hook("onBlockHarvested", s, () -> null, () -> {
+            s.replacement.onBlockHarvested(world(level), pos(pos), StatesBridge1122.toLegacy(state), player(player));
+            return null;
+        });
+    }
+
+    /** A player broke the block. */
+    public static void destroyed(BlockSwap s, BlockState state, net.minecraft.world.level.LevelAccessor level, BlockPos pos) {
+        if (!s.destroyed || !(level instanceof Level l)) return;
+        hook("onPlayerDestroy", s, () -> null, () -> {
+            s.replacement.onPlayerDestroy(world(l), pos(pos), StatesBridge1122.toLegacy(state));
+            return null;
+        });
+    }
+
+    /** The player's break takes the block away: the replacement's answer whether it did, or null to let the game do it. */
+    public static Boolean removed(BlockSwap s, BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, Supplier<Object> vanilla) {
+        if (!s.removed) return null;
+        return Boolean.TRUE.equals(hook("removedByPlayer", s, vanilla,
+                () -> s.replacement.removedByPlayer(StatesBridge1122.toLegacy(state), world(level), pos(pos), player(player), willHarvest)).answer);
+    }
+
+    /** A player harvests the block: whether the replacement did it itself. Its {@code super} call is the vanilla block's harvest, with the replacement's drops. */
+    public static boolean harvest(BlockSwap s, BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.level.block.entity.BlockEntity tile,
+            net.minecraft.world.item.ItemStack tool) {
+        if (!s.harvest || !(level instanceof ServerLevel)) return false;
+        try {
+            World w = world(level);
+            s.replacement.harvestBlock(w, player(player), pos(pos), StatesBridge1122.toLegacy(state), TileViews1122.view(w, tile), Stacks1122.view(tool));
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("harvestBlock", s.replacement, e, null);
+            return false;
+        } finally {
+            Stacks1122.flushViews();
+        }
+    }
+
+    /** The replacement being asked for its drops: what of its code asks the vanilla block again gets the loot table's. */
+    private static final ThreadLocal<Block> DROPS = new ThreadLocal<>();
+
+    /** What the block drops as the replacement says, or null to ask the vanilla loot table. An explosion left each stack with the chance 1 / size. */
+    public static java.util.List<net.minecraft.world.item.ItemStack> drops(BlockSwap s, BlockState state,
+            net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+        if (!s.ownDrops && !s.dropChance || DROPS.get() == s.replacement) return null;
+        Block outer = DROPS.get();
+        DROPS.set(s.replacement);
+        try {
+            IBlockState old = StatesBridge1122.toLegacy(state);
+            Float blast = params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS);
+            var origin = params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN);
+            if (blast == null || blast <= 1.0F || origin == null) {
+                return org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.drops(s.replacement, old, params, s.dropChance, s.replacement::getDrops);
+            }
+            World w = world(params.getLevel());
+            var out = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
+            for (ItemStack stack : Block.mcc$captureSpawns(() -> s.replacement.dropBlockAsItemWithChance(w, pos(BlockPos.containing(origin)), old, 1.0F / blast, 0))) {
+                if (!stack.isEmpty()) out.add(Stacks1122.toModern(stack));
+            }
+            return out;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getDrops", s.replacement, e, null);
+            return null;
+        } finally {
+            if (outer == null) DROPS.remove();
+            else DROPS.set(outer);
+        }
+    }
+
+    /** How well the block resists the explosion as the replacement says, or null for the vanilla block's value. */
+    public static Float resistance(BlockSwap s, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!s.resistance || !(level instanceof Level l)) return null;
+        try {
+            return org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.resistance(s.replacement, l, pos, explosion);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getExplosionResistance", s.replacement, e, null);
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------ effects

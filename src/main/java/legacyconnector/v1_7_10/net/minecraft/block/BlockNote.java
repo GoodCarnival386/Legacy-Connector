@@ -72,7 +72,8 @@ public class BlockNote extends BlockContainer {
     /** Sounds the note: {@code id} is the instrument, {@code param} the pitch (0 to 24). */
     @Override
     public boolean onBlockEventReceived(World world, int x, int y, int z, int id, int param) {
-        if (mcc$vanilla != null) return super.onBlockEventReceived(world, x, y, z, id, param);
+        // the world's own event reaches the modern block; a mod that calls this names the instrument and the note, which the modern one takes from its state
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.awaitsSuper(this, "onBlockEventReceived")) return super.onBlockEventReceived(world, x, y, z, id, param);
         var play = new NoteBlockEvent.Play(world, x, y, z, world.getBlockMetadata(x, y, z), param, id);
         if (MinecraftForge.EVENT_BUS.post(play)) return false;
         int note = play.getVanillaNoteId();

@@ -36,7 +36,7 @@ class IsbrhDescribeSheetTest {
             tessellator.draw();
 
             assertEquals(1, capture.size());
-            assertEquals(72, IsbrhQuads.sheetTileIndex(capture, 0));
+            assertEquals(72, IsbrhQuads.sheetTileIndex(capture.sheet(0), capture, 0));
             String text = IsbrhQuads.describe(capture);
             assertTrue(text.contains("on 1.4.7 sheet /somemod/sheet.png, tile 72 -> "), text);
             assertFalse(text.contains("OUTSIDE every sprite"), text);

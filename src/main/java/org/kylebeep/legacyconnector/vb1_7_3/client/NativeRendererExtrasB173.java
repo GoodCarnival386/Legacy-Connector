@@ -86,6 +86,7 @@ final class NativeRendererExtrasB173 {
         RenderContext.setTexture2d(style.texture2d());RenderContext.setLighting(style.lighting());
         RenderContext.setDepthTest(style.depthTest());RenderContext.setDepthWrite(style.depthWrite());RenderContext.setDepthFunc(style.depthFunc());
         RenderContext.setBlend(style.blend());RenderContext.setBlendFunc(style.blendSrc(),style.blendDst());
+        RenderContext.setAlphaTest(style.alphaTest());RenderContext.setAlphaFunc(style.alphaFunc(),style.alphaRef());
         RenderContext.matrixMode(5890);RenderContext.loadMatrix(style.textureMatrix());RenderContext.matrixMode(5888);
     }
 

@@ -45,3 +45,5 @@ net/minecraft/client/resources/model/UnbakedModel	bake	(Ljava/util/function/Func
 net/minecraft/client/model/EntityModel	func_78086_a	(Lnet/minecraft/world/entity/LivingEntity;FFF)V	prepareMobModel	(Lnet/minecraft/world/entity/Entity;FFF)V	-	self:org/kylebeep/legacyconnector/v1_13_2/migrate/Model1132.prepareMobModel:org/kylebeep/legacyconnector/v1_13_2/migrate/Model1132$OldLivingAnimations	-
 # IEntityOwnable.getOwnerId of a mod's own entity
 net/minecraft/world/entity/OwnableEntity	func_184753_b	()Ljava/util/UUID;	getOwnerUUID	()Ljava/util/UUID;	-	-	-
+# onBlockAdded: 1.14 renamed it onPlace and added the piston flag; a 1.13 block's override was never called
+net/minecraft/world/level/block/Block	func_196259_b	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	onPlace	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V	0,1,2,3	-	-

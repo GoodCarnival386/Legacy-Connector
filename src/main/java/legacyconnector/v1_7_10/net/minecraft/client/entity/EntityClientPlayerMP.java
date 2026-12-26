@@ -54,4 +54,9 @@ public class EntityClientPlayerMP extends EntityPlayerSP {
     public void respawnPlayer() {
         if (mcc$player() instanceof net.minecraft.client.player.LocalPlayer local) local.respawn();
     }
+
+    /** Asks the server to open the inventory of the animal this player rides (1.7.10's inventory key did while riding a horse). */
+    public void sendHorseInteraction() {
+        if (mcc$player() instanceof net.minecraft.client.player.LocalPlayer local) local.sendOpenInventory();
+    }
 }

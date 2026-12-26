@@ -7,6 +7,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import org.kylebeep.legacyconnector.core.WorldLocal;
 
 /**
  * What 1.20.1 code could reach from anywhere and 1.21.1 hands over as a parameter: the registry access ({@code HolderLookup.Provider}) of
@@ -14,18 +15,13 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
  * Entity data construction has its own scoped context, shared by translated overrides and injection handlers.
  */
 public final class MigrateContext {
-    /** A remembered provider and the world generation it belongs to (a ThreadLocal of another thread cannot be cleared from here). */
-    private record Stamped(HolderLookup.Provider provider, int generation) {}
-
-    private static final ThreadLocal<Stamped> PROVIDER = new ThreadLocal<>();
-    /** The random state a bridged chunk generator method was last called with on this thread, and its world generation. */
-    private record StampedState(net.minecraft.world.level.levelgen.RandomState state, int generation) {}
-    private static final ThreadLocal<StampedState> RANDOM_STATE = new ThreadLocal<>();
-    /** Bumped when a world is left: what was remembered before belongs to the registries of that world (issue 113's class of defect). */
-    private static volatile int generation;
+    /** The provider remembered on this thread; emptied on every thread when a world is left, whose registries it belongs to (issue 113's class of defect). */
+    private static final WorldLocal<HolderLookup.Provider> PROVIDER = new WorldLocal<>();
+    /** The random state a bridged chunk generator method was last called with on this thread. */
+    private static final WorldLocal<net.minecraft.world.level.levelgen.RandomState> RANDOM_STATE = new WorldLocal<>();
     private static final ThreadLocal<EntityDataScope> ENTITY_DATA = new ThreadLocal<>();
     /** The transition a bridged {@code changeDimension(ServerLevel)} override was entered with (its super call travels with it). */
-    private static final ThreadLocal<net.minecraft.world.level.portal.DimensionTransition> TRANSITION = new ThreadLocal<>();
+    private static final WorldLocal<net.minecraft.world.level.portal.DimensionTransition> TRANSITION = new WorldLocal<>();
 
     /**
      * The transition for a legacy super call {@code super.changeDimension(level)}: the one the bridge was entered with (the portal's own destination,
@@ -67,23 +63,20 @@ public final class MigrateContext {
 
     /** Forgets the registry access of the world that was just left, on every thread (the next world remembers its own). */
     public static void reset() {
-        generation++;
+        PROVIDER.dropAll();
+        RANDOM_STATE.dropAll();
+        TRANSITION.dropAll();
+        SERVER_ENTITY.dropAll();
         last = null;
         lastAccess = null;
     }
 
     private static HolderLookup.Provider current() {
-        Stamped s = PROVIDER.get();
-        if (s == null) return null;
-        if (s.generation() != generation) {
-            PROVIDER.remove();
-            return null;
-        }
-        return s.provider();
+        return PROVIDER.get();
     }
 
     /** The tracker entry a bridged getAddEntityPacket of this thread was last called with (see {@link #serverEntity}). */
-    private static final ThreadLocal<net.minecraft.server.level.ServerEntity> SERVER_ENTITY = new ThreadLocal<>();
+    private static final WorldLocal<net.minecraft.server.level.ServerEntity> SERVER_ENTITY = new WorldLocal<>();
 
     /**
      * The tracker entry ({@code ServerEntity}) a bridged {@code getAddEntityPacket} of this thread was last called with: 1.21.1 passes it to the method
@@ -103,15 +96,15 @@ public final class MigrateContext {
             // back to a bridged method): remembered on the render thread before the first world, it hid the client's registries in that world, and a
             // mod's data-driven enchantment then had "no registry yet" (a client recipe-sync handler that builds an entry per enchantment)
             if (p instanceof RegistryAccess ra && worldless(ra)) return;
-            PROVIDER.set(new Stamped(p, generation));
+            PROVIDER.set(p);
             last = p;
             if (p instanceof RegistryAccess ra) lastAccess = ra;
         } else if (o instanceof net.minecraft.world.level.portal.DimensionTransition transition) {
             TRANSITION.set(transition);
         } else if (o instanceof net.minecraft.world.level.levelgen.RandomState state) {
-            RANDOM_STATE.set(new StampedState(state, generation));
+            RANDOM_STATE.set(state);
         } else if (o instanceof net.minecraft.world.level.chunk.ChunkGeneratorStructureState state) {
-            RANDOM_STATE.set(new StampedState(state.randomState(), generation));
+            RANDOM_STATE.set(state.randomState());
         } else if (o instanceof net.minecraft.server.level.ServerEntity serverEntity) {
             SERVER_ENTITY.set(serverEntity);
         } else if (o instanceof SynchedEntityData.Builder builder) {
@@ -135,13 +128,7 @@ public final class MigrateContext {
      * calls in the old form find the one the world gave the wrapper here.
      */
     public static net.minecraft.world.level.levelgen.RandomState randomState() {
-        StampedState s = RANDOM_STATE.get();
-        if (s == null) return null;
-        if (s.generation() != generation) {
-            RANDOM_STATE.remove();
-            return null;
-        }
-        return s.state();
+        return RANDOM_STATE.get();
     }
 
     /** The registry access to use for NBT and component conversion. Never null once a server or a client level exists; a vanilla-only empty one before. */
@@ -179,6 +166,13 @@ public final class MigrateContext {
         RegistryAccess remembered = lastAccess;
         // no world yet (a mod parsing JSON while it loads): the built-in registries (items, blocks, entity types...), which exist from the start
         return remembered != null ? remembered : STATIC;
+    }
+
+    /** The data-driven registry of the world this client has joined, or null: no client, no world, or the server does not send it. */
+    public static <T> net.minecraft.core.Registry<T> joinedRegistry(net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<T>> key) {
+        if (FMLEnvironment.dist == null || !FMLEnvironment.dist.isClient()) return null;
+        RegistryAccess ra = Client.registries();
+        return ra == null ? null : ra.registry(key).orElse(null);
     }
 
     /**

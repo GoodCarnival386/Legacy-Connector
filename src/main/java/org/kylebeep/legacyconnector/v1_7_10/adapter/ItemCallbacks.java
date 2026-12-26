@@ -134,6 +134,25 @@ public final class ItemCallbacks {
         return result == null ? net.minecraft.world.item.ItemStack.EMPTY : result.mcc$modern();
     }
 
+    /**
+     * Whether the stack shimmers: 1.7.10 asked {@code hasEffect(stack, pass)} after each pass of the icon, and drew the shimmer over everything the icon
+     * showed so far. An item may shimmer from its second pass on only.
+     */
+    static boolean foil(Item legacy, net.minecraft.world.item.ItemStack stack) {
+        ItemStack view = ItemStack.mcc$wrap(stack);
+        return view != null && foil(legacy, view);
+    }
+
+    static boolean foil(Item legacy, ItemStack view) {
+        if (legacy.hasEffect(view, 0)) return true;
+        if (!legacy.requiresMultipleRenderPasses()) return false;
+        int passes = Math.min(8, legacy.getRenderPasses(view.getItemDamage()));
+        for (int pass = 1; pass < passes; pass++) {
+            if (legacy.hasEffect(view, pass)) return true;
+        }
+        return false;
+    }
+
     /** Forge's showDurabilityBar (1.7.10 default: damageable and damaged). */
     static boolean barVisible(Item legacy, net.minecraft.world.item.ItemStack stack) {
         ItemStack view = ItemStack.mcc$wrap(stack);
@@ -141,6 +160,46 @@ public final class ItemCallbacks {
     }
 
     /** The bar's width (13 = full) from Forge's getDurabilityForDisplay (0 = full, 1 = empty). */
+    /** Item classes whose maximum depends on the stack ({@code Item.getMaxDamage(ItemStack)} of a mod class). */
+    private static final ClassValue<Boolean> OWN_MAX = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+                try {
+                    c.getDeclaredMethod("getMaxDamage", ItemStack.class);
+                    return true;
+                } catch (NoSuchMethodException ignored) {
+                    // the next class up
+                } catch (LinkageError e) {
+                    return false;
+                }
+            }
+            return false;
+        }
+    };
+    /** Reading a stack's maximum can read its damage, which asks for the maximum again: the nested read gets the item's own. */
+    private static final ThreadLocal<Boolean> READING_MAX = new ThreadLocal<>();
+
+    /**
+     * The modern maximum of a stack: {@code fallback} (the item's component), or for an item that answers per stack its answer plus the one use a
+     * modern stack needs more ({@link org.kylebeep.legacyconnector.core.LegacyDurability}). Without it the modern stack clamped the damage at the
+     * item's own maximum, so a stack with a higher one never broke, and the game's own wear ended a stack with a lower one too late.
+     */
+    static int maxDamage(Item legacy, net.minecraft.world.item.ItemStack stack, int fallback) {
+        if (fallback <= 0 || !OWN_MAX.get(legacy.getClass()) || READING_MAX.get() != null) return fallback;
+        READING_MAX.set(Boolean.TRUE);
+        try {
+            ItemStack view = ItemStack.mcc$wrap(stack);
+            int own = view == null ? 0 : legacy.getMaxDamage(view);
+            return own > 0 ? org.kylebeep.legacyconnector.core.LegacyDurability.modern(own) : fallback;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getMaxDamage", legacy, e, null);
+            return fallback;
+        } finally {
+            READING_MAX.remove();
+        }
+    }
+
     static int barWidth(Item legacy, net.minecraft.world.item.ItemStack stack) {
         return Math.round(13.0F - (float) barFraction(legacy, stack) * 13.0F);
     }
@@ -278,6 +337,31 @@ public final class ItemCallbacks {
     static boolean mineBlock(Item legacy, net.minecraft.world.item.ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
         return legacy.onBlockDestroyed(ItemStack.mcc$wrap(stack), World.mcc$wrap(level), BlockBridge.legacyBlock(state), pos.getX(), pos.getY(), pos.getZ(),
                 (EntityLivingBase) EntityBridge.wrap(miner));
+    }
+
+    /**
+     * The stack was taken from a result slot of the game's own (crafting table, player grid, furnace, trades): 1.7.10's {@code ItemStack.onCrafting} asked the item,
+     * which writes its first data there. The shim's result slots call {@code onCreated} themselves.
+     */
+    static void created(Item legacy, net.minecraft.world.item.ItemStack stack, Level level, Player player) {
+        if (stack.isEmpty()) return;
+        try {
+            legacy.onCreated(ItemStack.mcc$wrap(stack), World.mcc$wrap(level), player(player));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("onCreated", legacy, e, null);
+        }
+    }
+
+    /** {@code Item.isItemTool}, for items that override it: the enchanting table takes a single one that says yes, worn down by use or not; null for the game's own rule. */
+    static Boolean enchantable(LegacyItemBinding binding, net.minecraft.world.item.ItemStack stack) {
+        if (!binding.customTool() || stack.isEmpty()) return null;
+        try {
+            ItemStack view = ItemStack.mcc$wrap(stack);
+            return binding.legacy().getItemStackLimit(view) == 1 && binding.legacy().isItemTool(view);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isItemTool", binding.legacy(), e, null);
+            return null;
+        }
     }
 
     static InteractionResult interactLiving(Item legacy, net.minecraft.world.item.ItemStack stack, Player player, LivingEntity target) {

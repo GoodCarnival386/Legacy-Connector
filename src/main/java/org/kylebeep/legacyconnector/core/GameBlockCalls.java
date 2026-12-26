@@ -50,6 +50,12 @@ public final class GameBlockCalls {
         if (entity != null) level.getBlockState(pos).entityInside(level, pos, entity);
     }
 
+    /** An entity walks on the block. */
+    public static void step(Level level, BlockPos pos, Entity entity) {
+        var state = level.getBlockState(pos);
+        if (entity != null) state.getBlock().stepOn(level, pos, state, entity);
+    }
+
     /** The old single update: the random tick of a block that has one (growth, which the callers want), else the scheduled one. */
     public static void tick(Level level, BlockPos pos) {
         if (!(level instanceof ServerLevel server)) return;
@@ -63,6 +69,11 @@ public final class GameBlockCalls {
         if (!level.isClientSide) return;
         var state = level.getBlockState(pos);
         state.getBlock().animateTick(state, level, pos, level.random);
+    }
+
+    /** A block event: the piston moves, the chest's lid opens. Whether the block took it. */
+    public static boolean event(Level level, BlockPos pos, int id, int param) {
+        return level.getBlockState(pos).triggerEvent(level, pos, id, param);
     }
 
     /** What the game does to a block just placed (the other half of a tall plant). */

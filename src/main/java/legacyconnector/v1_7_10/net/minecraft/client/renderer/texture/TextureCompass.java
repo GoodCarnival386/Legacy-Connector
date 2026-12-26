@@ -77,9 +77,11 @@ public class TextureCompass extends TextureAtlasSprite {
             if (atlas == null) return;
             var sprite = atlas.getSprite(rl);
             var contents = sprite.contents();
-            if (contents.width() != width || contents.height() != height || frame[0].length < width * height) return;
+            if (width <= 0 || height <= 0 || frame[0].length < width * height) return;
+            int w = contents.width(), h = contents.height(); // the atlas may hold the sprite larger (EvenSprites)
+            int[] pixels = org.kylebeep.legacyconnector.client.EvenSprites.resized(frame[0], width, height, w, h);
             com.mojang.blaze3d.platform.GlStateManager._bindTexture(atlas.getId());
-            TextureUtil.uploadTextureMipmap(new int[][] {frame[0]}, width, height, sprite.getX(), sprite.getY(), false, false);
+            TextureUtil.uploadTextureMipmap(new int[][] {pixels}, w, h, sprite.getX(), sprite.getY(), false, false);
         } catch (RuntimeException e) {
             // the atlas is being rebuilt: the next frame change uploads again
         }

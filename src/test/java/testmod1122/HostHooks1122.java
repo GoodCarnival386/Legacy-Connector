@@ -21,6 +21,23 @@ public final class HostHooks1122 {
 
     /** A burning ghost: flames, dry in water, deep drops, and it forgives. */
     public static class Ghost extends legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie {
+        public legacyconnector.v1_12_2.net.minecraft.entity.Entity knockedBy;
+
+        @Override
+        public boolean doesEntityNotTriggerPressurePlate() {
+            return true;
+        }
+
+        @Override
+        public boolean isInvisibleToPlayer(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+            return true;
+        }
+
+        @Override
+        public void knockBack(legacyconnector.v1_12_2.net.minecraft.entity.Entity source, float strength, double dx, double dz) {
+            knockedBy = source;
+        }
+
         public int attackers;
         public int waterAsked;
 

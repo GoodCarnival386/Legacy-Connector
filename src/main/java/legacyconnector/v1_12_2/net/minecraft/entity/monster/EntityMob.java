@@ -35,7 +35,8 @@ public abstract class EntityMob extends EntityCreature implements IMob {
     /** Dark enough to spawn (the modern monster spawn light rule). */
     protected boolean isValidLightLevel() {
         if (mcc$entity == null) return true;
-        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        var region = mcc$region();
+        var level = region != null ? region : mcc$entity.level();
         if (!(level instanceof net.minecraft.world.level.ServerLevelAccessor sla)) return true;
         return net.minecraft.world.entity.monster.Monster.isDarkEnoughToSpawn(sla, mcc$entity.blockPosition(), mcc$entity.getRandom());
     }

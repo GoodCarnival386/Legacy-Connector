@@ -19,6 +19,7 @@ public final class ScreenEvents1710 {
     public static void register() {
         org.kylebeep.legacyconnector.core.client.MouseQueueEvents.register();
         NeoForge.EVENT_BUS.addListener(ScreenEvents1710::onOpening);
+        org.kylebeep.legacyconnector.compat.nei.ContainerHooks.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> {
             if (e.getCurrentScreen() == null) legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$resetMotion();
             ClientGui.leaveAssigned(e.getNewScreen());
@@ -90,6 +91,26 @@ public final class ScreenEvents1710 {
         if (screen instanceof LegacyScreen ls) return ls.legacy();
         if (screen instanceof LegacyContainerScreen lcs) return lcs.legacy();
         return null;
+    }
+
+    /** The legacy window a modern one hosts, else the stand-in legacy mods see for it. */
+    public static legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer windowOf(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+        GuiScreen legacy = hosted(screen);
+        if (legacy == null) legacy = ModernViews1710.of(screen);
+        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer window ? window : null;
+    }
+
+    /** The legacy slot behind one a modern window shows, or null. */
+    public static legacyconnector.v1_7_10.net.minecraft.inventory.Slot slotOf(legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer window,
+            net.minecraft.world.inventory.Slot slot) {
+        if (slot instanceof org.kylebeep.legacyconnector.v1_7_10.gui.LegacySlot ls) return ls.legacy();
+        var shown = window.inventorySlots;
+        return shown != null && slot.index >= 0 && slot.index < shown.inventorySlots.size() ? shown.getSlot(slot.index) : null;
+    }
+
+    /** How far right of its legacy stand-in the modern window's frame lies. */
+    public static int offsetOf(GuiScreen window) {
+        return window instanceof ModernViews1710.View v ? v.mcc$offsetX() : 0;
     }
 
     static boolean wants(Class<? extends legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event> type) {

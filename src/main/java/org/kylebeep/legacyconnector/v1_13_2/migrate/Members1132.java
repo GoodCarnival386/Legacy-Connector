@@ -113,17 +113,17 @@ public final class Members1132 {
 
     /** {@code state.isTopSolid()}: an opaque material in a full cube. */
     public static boolean isTopSolid(BlockState state) {
-        return state.canOcclude() && state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        return BlockQueries1132.isTopSolid(state.getBlock(), state);
     }
 
     /** {@code state.isNormalCube()}: a full cube that conducts redstone. */
     public static boolean isNormalCube(BlockState state) {
-        return state.isRedstoneConductor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        return BlockQueries1132.isNormalCube(state.getBlock(), state);
     }
 
     /** {@code state.isBlockNormalCube()}: a full cube that blocks movement. */
     public static boolean isBlockNormalCube(BlockState state) {
-        return state.blocksMotion() && state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+        return BlockQueries1132.isBlockNormalCube(state.getBlock(), state);
     }
 
     public static void neighborChanged(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block block, BlockPos from) {
@@ -236,5 +236,14 @@ public final class Members1132 {
         static void renderUpdate(BlockPos from, BlockPos to) {
             net.minecraft.client.Minecraft.getInstance().levelRenderer.setBlocksDirty(from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ());
         }
+    }
+
+    /** 1.13.2's {@code BlockPos.getAllInBox}: every position its own object, x running fastest, then y, then z. */
+    public static Iterable<net.minecraft.core.BlockPos> allInBox(net.minecraft.core.BlockPos from, net.minecraft.core.BlockPos to) {
+        return () -> net.minecraft.core.BlockPos.betweenClosedStream(from, to).map(net.minecraft.core.BlockPos::immutable).iterator();
+    }
+
+    public static Iterable<net.minecraft.core.BlockPos> allInBox(int x1, int y1, int z1, int x2, int y2, int z2) {
+        return () -> net.minecraft.core.BlockPos.betweenClosedStream(x1, y1, z1, x2, y2, z2).map(net.minecraft.core.BlockPos::immutable).iterator();
     }
 }

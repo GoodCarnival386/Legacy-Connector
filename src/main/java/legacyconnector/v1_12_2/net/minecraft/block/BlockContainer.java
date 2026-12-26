@@ -69,6 +69,7 @@ public abstract class BlockContainer extends Block implements ITileEntityProvide
     /** Block events go to the tile entity (chest lids, note blocks). */
     @Override
     public boolean eventReceived(IBlockState state, World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int id, int param) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.awaitsSuper(this, "eventReceived")) return org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superAnswer(this, "eventReceived"); // a swapped vanilla block's super call
         TileEntity te = world.getTileEntity(pos);
         return te != null && te.receiveClientEvent(id, param);
     }

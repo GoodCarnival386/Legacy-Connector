@@ -8,6 +8,14 @@ import org.junit.jupiter.api.Test;
 
 /** A renderer that saves GL_LIGHTING, GL_ALPHA_TEST or GL_FOG with glIsEnabled or glGetBoolean and restores it must not leave it off. */
 class FixedFunctionQueries1710Test {
+    /** Before anything asks which side this is: the answer is kept for every test after it. */
+    @org.junit.jupiter.api.BeforeAll
+    static void side() throws Exception {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+    }
+
     private static void remembers(int cap, Consumer<Boolean> track) {
         try {
             for (boolean on : new boolean[] {false, true}) {
@@ -32,5 +40,71 @@ class FixedFunctionQueries1710Test {
         remembers(GL11.GL_ALPHA_TEST, RenderContext::setAlphaTest);
         remembers(GL11.GL_FOG, RenderContext::setFog);
         remembers(GL11.GL_TEXTURE_2D, RenderContext::setUnitTexture2d);
+    }
+
+    @Test
+    void theAlphaFunctionComesBackAfterARenderersOwn() {
+        try {
+            RenderContext.setAlphaFunc(516, 0.1F);
+            int func = GL11.glGetInteger(3009);
+            float ref = GL11.glGetFloat(3010);
+            assertEquals(516F, GL11.glGetFloat(3009));
+            RenderContext.setAlphaFunc(519, 0.0F);
+            assertEquals(519, GL11.glGetInteger(3009));
+            RenderContext.setAlphaFunc(func, ref);
+            assertEquals(516, GL11.glGetInteger(3009));
+            assertEquals(0.1F, GL11.glGetFloat(3010));
+        } finally {
+            RenderContext.setAlphaFunc(516, 0.1F);
+        }
+    }
+
+    @Test
+    void shadeModelRescalingAndFogAnswer() {
+        try {
+            assertEquals(0x1D01, GL11.glGetInteger(2900));
+            RenderContext.setShadeModel(0x1D00);
+            assertEquals(0x1D00, GL11.glGetInteger(2900));
+            RenderContext.setRescaleNormal(true);
+            org.junit.jupiter.api.Assertions.assertTrue(GL11.glIsEnabled(32826));
+            // a test thread is no render thread, as one that builds chunks: GL's defaults, no exception
+            assertEquals(0F, GL11.glGetFloat(2915));
+            assertEquals(1F, GL11.glGetFloat(2916));
+            assertEquals(0x2601, GL11.glGetInteger(2917));
+            GL11.glGetFloat(2918, java.nio.FloatBuffer.allocate(16));
+        } finally {
+            RenderContext.setShadeModel(0x1D01);
+            RenderContext.setRescaleNormal(false);
+        }
+    }
+
+    @Test
+    void blendAndDepthStateAnswerInsideAFrame() {
+        RenderContext.beginWorld(new com.mojang.blaze3d.vertex.PoseStack(), type -> null, 0, 0, RenderContext.KIND_WORLD);
+        try {
+            assertEquals(false, GL11.glIsEnabled(3042));
+            assertEquals(true, GL11.glGetBoolean(2929));
+            RenderContext.setBlend(true);
+            RenderContext.setDepthFunc(514);
+            RenderContext.setDepthWrite(false);
+            assertEquals(true, GL11.glIsEnabled(3042));
+            assertEquals(514, GL11.glGetInteger(2932));
+            assertEquals(false, GL11.glGetBoolean(2930));
+            // culling: on until the renderer switches it, as the old game had it, and unchanged by a renderer that only saves and restores
+            assertEquals(true, GL11.glIsEnabled(2884));
+            RenderContext.startCulled();
+            assertEquals(true, GL11.glGetBoolean(2884));
+            int saved = RenderContext.saveCull();
+            RenderContext.setCull(false);
+            assertEquals(false, GL11.glIsEnabled(2884));
+            RenderContext.restoreCull(saved);
+            assertEquals(true, GL11.glIsEnabled(2884));
+            RenderContext.setCull(true);
+            assertEquals(true, GL11.glIsEnabled(2884));
+            assertEquals(1029, GL11.glGetInteger(2885));
+            assertEquals(2305, GL11.glGetInteger(2886));
+        } finally {
+            RenderContext.end();
+        }
     }
 }

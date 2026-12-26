@@ -135,7 +135,11 @@ public final class RoundCompat {
                         // an unknown id, number or value: the default entry, its id or its number (Forge's ForgeRegistry.getValue, getKey and getID of 1.18.2 to 1.20.1)
                         return switch (method.getName()) {
                             case "getKey" -> value == null ? def : value;
-                            case "getId" -> value instanceof Integer i && i == -1 ? numberOfDefault(real) : value;
+                            case "getId" -> {
+                                if (!(value instanceof Integer i) || i != -1) yield value;
+                                int own = RegistryNumbers1201.of(real, key, args[0]);
+                                yield own == -1 ? numberOfDefault(real) : own;
+                            }
                             case "byId" -> value == null ? defaultEntry(real) : value;
                             case "get" -> value == null && method.getParameterTypes()[0] == net.minecraft.resources.ResourceLocation.class ? defaultEntry(real) : value;
                             default -> value;

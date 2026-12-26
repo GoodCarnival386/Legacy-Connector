@@ -101,9 +101,18 @@ public class BlockSkull extends BlockContainer {
      */
     @Override
     public void onBlockHarvested(World world, int x, int y, int z, int meta, EntityPlayer player) {
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onBlockHarvested")) return; // a mod's block running in a vanilla one: the game drops the head itself
         if (!PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities)) dropBlockAsItem(world, x, y, z, meta, 0);
+        if (mcc$vanilla != null) return; // the game's head has no such bit, see harvestBlock
         world.setBlockMetadataWithNotify(x, y, z, meta | 8, 4);
         super.onBlockHarvested(world, x, y, z, meta, player);
+    }
+
+    /** The game's head dropped before it went ({@link #onBlockHarvested}): without its tile entity nobody knows whose it was, and nothing drops. */
+    @Override
+    public void harvestBlock(World world, EntityPlayer player, int x, int y, int z, int meta) {
+        if (mcc$vanilla != null && world.getBlock(x, y, z) != this) mcc$countHarvest(player, meta);
+        else super.harvestBlock(world, player, x, y, z, meta);
     }
 
     /** Forge: the head as an item, with the owner's profile for a player head; nothing when broken in creative. */

@@ -151,7 +151,8 @@ public final class FmlChannelBridge1122 {
                     else send(reply, FMLOutboundHandler.OutboundTarget.TOSERVER, null);
                 }
             } catch (RuntimeException | LinkageError e) {
-                LOG.error("Legacy event channel {} failed to handle a packet", channelName, e);
+                if (org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.HANDLE, null, null, channelName, e))
+                    LOG.error("Legacy event channel {} failed to handle a packet", channelName, e);
             }
             return;
         }
@@ -169,7 +170,8 @@ public final class FmlChannelBridge1122 {
                 // messages nobody consumed would pile up in the embedded channel
             }
         } catch (RuntimeException | LinkageError e) {
-            LOG.error("Legacy channel {} failed to handle a message", channelName, e);
+            if (org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.HANDLE, null, null, channelName, e))
+                LOG.error("Legacy channel {} failed to handle a message", channelName, e);
         }
     }
 }

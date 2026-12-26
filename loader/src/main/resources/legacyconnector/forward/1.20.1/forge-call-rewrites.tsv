@@ -359,3 +359,4 @@ net/neoforged/neoforge/event/EventHooks.gatherCapabilities(Ljava/lang/Class;Lleg
 net/neoforged/neoforge/common/CommonHooks.onLivingTick(Lnet/minecraft/world/entity/LivingEntity;)Z	Tail.onLivingTick
 # the loading context of the active container's language (Forge up to 1.20.1)
 net/neoforged/fml/ModLoadingContext.extension()Ljava/lang/Object;	org/kylebeep/legacyconnector/v1_20_1/migrate/ForgeMembers1201.contextExtension
+net/neoforged/fml/ModLoadingContext.getContainer()Lnet/neoforged/fml/ModContainer;	Tail.activeContainer

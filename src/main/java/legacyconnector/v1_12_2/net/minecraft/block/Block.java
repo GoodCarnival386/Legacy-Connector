@@ -519,18 +519,24 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public boolean onBlockActivated(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.awaitsSuper(this, "onBlockActivated")) return org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superAnswer(this, "onBlockActivated");
         // a machine or robot of a mod clicks a block of the game: the one in the world answers
         var level = mcc$gameLevel(world, pos);
         if (level == null || player == null || hand != legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND) return false;
         var at = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
-        return org.kylebeep.legacyconnector.core.GameBlockCalls.use(level, at, player.mcc$player(), new net.minecraft.world.phys.BlockHitResult(
-                new net.minecraft.world.phys.Vec3(at.getX() + hitX, at.getY() + hitY, at.getZ() + hitZ),
-                net.minecraft.core.Direction.from3DDataValue(facing == null ? 1 : facing.getIndex()), at, false));
+        var hit = new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(at.getX() + hitX, at.getY() + hitY, at.getZ() + hitZ),
+                net.minecraft.core.Direction.from3DDataValue(facing == null ? 1 : facing.getIndex()), at, false);
+        boolean[] used = {false};
+        org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.plain(this, "onBlockActivated",
+                () -> used[0] = org.kylebeep.legacyconnector.core.GameBlockCalls.use(level, at, player.mcc$player(), hit));
+        return used[0];
     }
 
     public void onBlockClicked(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockClicked")) return; // a swapped vanilla block's super call
         var level = mcc$gameLevel(world, pos);
-        if (level != null && player != null) org.kylebeep.legacyconnector.core.GameBlockCalls.attack(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()), player.mcc$player());
+        if (level != null && player != null) org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.plain(this, "onBlockClicked",
+                () -> org.kylebeep.legacyconnector.core.GameBlockCalls.attack(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()), player.mcc$player()));
     }
 
     public void onBlockAdded(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
@@ -548,15 +554,23 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
      */
     protected final boolean mcc$tellGame(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, Block neighbor,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos from) {
-        return world != null && pos != null && mcc$ofTheGame() && world.mcc$tellGame(pos, this, neighbor, from);
+        if (world == null || pos == null || !mcc$ofTheGame() || org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.awaitsSuper(this)) return false;
+        boolean[] told = {false};
+        org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.plain(this, "neighborChanged", () -> told[0] = world.mcc$tellGame(pos, this, neighbor, from));
+        return told[0];
     }
 
-    /** Whether this is the wrapper of a block of the game, without a mod's code: of its own 1.12.2 class, or the plain stand-in of one the shim has no class for. */
-    private boolean mcc$ofTheGame() {
-        return mcc$modern instanceof net.minecraft.world.level.block.Block && !(mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)
-                && (this instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaBlock
-                        || this instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaStairs
-                        || getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft."));
+    /**
+     * Whether a block of the game stands for this one: its wrapper, or a mod's block that took its place in the registry. A call into the world for the latter
+     * must be {@link org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122#plain plain}, so that it does not come back to the mod's code.
+     */
+    protected final boolean mcc$ofTheGame() {
+        if (!(mcc$modern instanceof net.minecraft.world.level.block.Block modern) || modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) return false;
+        if (this instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaBlock // the stand-ins of blocks without a class of their own here
+                || this instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaStairs
+                || getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft.")) return true;
+        var swap = org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.swapOf(modern);
+        return swap != null && swap.replacement() == this;
     }
 
     /**
@@ -578,7 +592,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
         // growth lamps and watering cans tick a plant of the game that has no code here (chorus flowers, snow)
         var level = mcc$gameLevel(world, pos);
-        if (level != null) org.kylebeep.legacyconnector.core.GameBlockCalls.tick(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
+        if (level != null) org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.plain(this, "tick",
+                () -> org.kylebeep.legacyconnector.core.GameBlockCalls.tick(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ())));
     }
 
     /** A random tick: an update tick unless the block says otherwise. */
@@ -598,6 +613,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public void onBlockPlacedBy(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase placer,
             legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockPlacedBy"); // a swapped vanilla block's super call
     }
 
     public void onBlockHarvested(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
@@ -621,7 +637,9 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.Entity entityIn) {
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
         var level = mcc$gameLevel(worldIn, pos);
-        if (level != null && entityIn != null) org.kylebeep.legacyconnector.core.GameBlockCalls.touch(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()), entityIn.mcc$modern()); // a mod's arrow in a tripwire
+        // a mod's arrow in a tripwire
+        if (level != null && entityIn != null) org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.plain(this, "entityInside",
+                () -> org.kylebeep.legacyconnector.core.GameBlockCalls.touch(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()), entityIn.mcc$modern()));
     }
 
     /** The older MCP name of {@link #onExplosionDestroy}. */
@@ -816,6 +834,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     public void onEntityWalk(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity) {
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
+        var level = mcc$gameLevel(world, pos);
+        if (level != null && entity != null) org.kylebeep.legacyconnector.core.GameBlockCalls.step(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()), entity.mcc$modern());
     }
 
     public void onFallenUpon(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.Entity entity, float fallDistance) {
@@ -830,7 +850,13 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean eventReceived(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int id, int param) {
-        return false;
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.awaitsSuper(this, "eventReceived")) return org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superAnswer(this, "eventReceived");
+        var level = mcc$gameLevel(world, pos); // a mod moves the game's piston itself
+        if (level == null) return false;
+        boolean[] took = {false};
+        org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.plain(this, "eventReceived",
+                () -> took[0] = org.kylebeep.legacyconnector.core.GameBlockCalls.event(level, new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ()), id, param));
+        return took[0];
     }
 
     /**
@@ -926,6 +952,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** The block's drops through the modern block (which asks the mod's getDrops when it overrides it). */
     protected java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> mcc$drops(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, int fortune) {
         if (mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block b) return b.legacyDrops(world, pos, state, fortune);
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.ownDrops(this)) return getDrops(world, pos, state, fortune);
         return mcc$defaultDrops(state, fortune);
     }
 
@@ -1041,7 +1068,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         boolean removed = false;
         try {
             onBlockHarvested(world, pos, state, player);
-            removed = world.setBlockState(pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR.getDefaultState(), world.isRemote ? 11 : 3);
+            // a swapped vanilla block's super call: the game takes its block away
+            removed = org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.awaitsSuper(this, "removedByPlayer")
+                    ? org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superAnswer(this, "removedByPlayer")
+                    : world.setBlockState(pos, legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR.getDefaultState(), world.isRemote ? 11 : 3);
             return removed;
         } finally {
             if (remembered && !removed) world.mcc$takeRemovedBlock(pos, this, player);
@@ -1864,9 +1894,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
                 ? net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getPath() : null;
         for (String p : paths) {
             if (name != null && "minecraft".equals(name.getNamespace()) && p.equals(name.getPath())) return true;
-            if (modern != null && MCC$MODERN_NAMES.getOrDefault(p, java.util.List.of(p)).stream().anyMatch(m -> m.equals(modern)
-                    || m.equals("*_terracotta") && modern.endsWith("_terracotta") && !modern.endsWith("glazed_terracotta"))) {
-                return true;
+            if (modern == null) continue;
+            var names = MCC$MODERN_NAMES.get(p);
+            if (names == null) {
+                if (p.equals(modern)) return true;
+                continue;
+            }
+            for (String m : names) {
+                if (m.equals(modern) || m.equals("*_terracotta") && modern.endsWith("_terracotta") && !modern.endsWith("glazed_terracotta")) return true;
             }
         }
         return false;

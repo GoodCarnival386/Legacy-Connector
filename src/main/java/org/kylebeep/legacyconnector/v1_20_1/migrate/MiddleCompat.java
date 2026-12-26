@@ -94,24 +94,35 @@ public final class MiddleCompat {
 
 
 
-    /** {@code ItemStack.getShareTag()}: the whole NBT-shaped data of the stack. */
+    /** {@code ItemStack.getShareTag()}: the item's share tag of the stack. */
     public static CompoundTag stackShareTag(ItemStack stack) {
-        return ItemStackNbt.getTag(stack);
+        return stack.isEmpty() ? ItemStackNbt.getTag(stack) : ShareTags1201.getShareTag(stack.getItem(), stack);
     }
 
-    /** {@code Item.getShareTag(ItemStack)}. */
+    /** {@code Item.getShareTag(ItemStack)}: the item's own override, else the whole NBT-shaped data of the stack. */
     public static CompoundTag getShareTag(Item item, ItemStack stack) {
+        return ShareTags1201.getShareTag(item, stack);
+    }
+
+    /** {@code super.getShareTag(stack)} that reaches the game's class. */
+    public static CompoundTag superGetShareTag(Item item, ItemStack stack) {
         return ItemStackNbt.getTag(stack);
     }
 
     /** {@code ItemStack.readShareTag(CompoundTag)}. */
     public static void readShareTag(ItemStack stack, CompoundTag tag) {
+        if (stack.isEmpty()) ItemStackNbt.setTag(stack, tag);
+        else ShareTags1201.readShareTag(stack.getItem(), stack, tag);
+    }
+
+    /** {@code super.readShareTag(stack, tag)} that reaches the game's class. */
+    public static void superReadShareTag(Item item, ItemStack stack, CompoundTag tag) {
         ItemStackNbt.setTag(stack, tag);
     }
 
     /** {@code ItemStack.areShareTagsEqual(ItemStack)}. */
     public static boolean areShareTagsEqual(ItemStack a, ItemStack b) {
-        return Objects.equals(ItemStackNbt.getTag(a), ItemStackNbt.getTag(b));
+        return Objects.equals(stackShareTag(a), stackShareTag(b));
     }
 
     /** {@code Item.shouldOverrideMultiplayerNbt()}: the data components always travel. */
@@ -127,8 +138,13 @@ public final class MiddleCompat {
     /** {@code super.verifyTagAfterLoad(tag)}: the game's body was empty. */
     public static void superVerifyTagAfterLoad(Item item, CompoundTag tag) {}
 
-    /** {@code Item.getDefaultTooltipHideFlags(ItemStack)}: no flags (tooltip visibility lives in the components). */
+    /** {@code Item.getDefaultTooltipHideFlags(ItemStack)}: the item's own, else none. */
     public static int getDefaultTooltipHideFlags(Item item, ItemStack stack) {
+        return TooltipHideFlags1201.getDefaultTooltipHideFlags(item, stack);
+    }
+
+    /** {@code super.getDefaultTooltipHideFlags(stack)} that reaches the game's class. */
+    public static int superGetDefaultTooltipHideFlags(Item item, ItemStack stack) {
         return 0;
     }
 

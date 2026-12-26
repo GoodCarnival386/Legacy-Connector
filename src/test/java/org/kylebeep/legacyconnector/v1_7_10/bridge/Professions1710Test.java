@@ -3,7 +3,6 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -14,19 +13,17 @@ import legacyconnector.v1_7_10.net.minecraft.init.Items;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipe;
+import legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.npc.VillagerProfession;
-import net.minecraft.world.entity.npc.VillagerTrades;
-import net.neoforged.neoforge.event.village.VillagerTradesEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.core.entity.LegacyProfessions;
 import org.kylebeep.legacyconnector.core.pack.GeneratedTranslations;
 
-/** Professions by number of 1.7.10 (and older) mods: the modern profession, its trades, its skin; also of an id whose skin never came. */
+/** Professions by number of 1.7.10 (and older) mods: the modern profession, its trade handlers, its skin; also of an id whose skin never came. */
 class Professions1710Test {
     private static final int WIZARD = 190, PLAIN = 191, LATE = 192;
     private static final List<Integer> asked = new ArrayList<>();
@@ -42,18 +39,9 @@ class Professions1710Test {
         registry.registerVillagerId(LATE);
         registry.registerVillagerSkin(LATE, new ResourceLocation("magic", "textures/models/moon_golem.png"));
         registry.registerVillageTradeHandler(WIZARD, (villager, list, random) -> {
-            asked.add(villager.getProfession());
-            if (villager.getProfession() == WIZARD) list.add(new MerchantRecipe(new ItemStack(Items.emerald, 3), new ItemStack(Items.book, 1), new ItemStack(Items.diamond, 2)));
+            asked.add(WIZARD);
+            list.add(new MerchantRecipe(new ItemStack(Items.emerald, 3), new ItemStack(Items.book, 1), new ItemStack(Items.diamond, 2)));
         });
-    }
-
-    private static Int2ObjectOpenHashMap<List<VillagerTrades.ItemListing>> trades(VillagerProfession profession) throws Exception {
-        var levels = new Int2ObjectOpenHashMap<List<VillagerTrades.ItemListing>>();
-        for (int level = 1; level <= 5; level++) levels.put(level, new ArrayList<>());
-        var onTrades = VillagerBridge.class.getDeclaredMethod("onTrades", VillagerTradesEvent.class);
-        onTrades.setAccessible(true);
-        onTrades.invoke(null, new VillagerTradesEvent(levels, profession));
-        return levels;
     }
 
     private static Map<String, Supplier<byte[]>> files() throws Exception {
@@ -75,20 +63,16 @@ class Professions1710Test {
     }
 
     @Test
-    void theHandlersTradesAreOfferedByTheirOwnProfessionOnly() throws Exception {
+    void theHandlersAreThoseOfTheirOwnProfessionOnly() {
         asked.clear();
-        var levels = trades(VillagerBridge.professionOf(WIZARD));
-        assertEquals(List.of(WIZARD), asked);
-        assertEquals(1, levels.get(1).size());
-        var offer = levels.get(1).get(0).getOffer(null, RandomSource.create(1));
-        assertEquals(net.minecraft.world.item.Items.EMERALD, offer.getBaseCostA().getItem());
-        assertEquals(3, offer.getBaseCostA().getCount());
-        assertEquals(net.minecraft.world.item.Items.BOOK, offer.getCostB().getItem());
-        assertEquals(net.minecraft.world.item.Items.DIAMOND, offer.getResult().getItem());
-        assertEquals(2, offer.getResult().getCount());
-        for (var other : List.of(VillagerBridge.professionOf(PLAIN), VillagerProfession.FARMER, VillagerProfession.NONE, VillagerProfession.CARTOGRAPHER)) {
-            assertTrue(trades(other).values().stream().allMatch(List::isEmpty), other.name());
-        }
+        var list = new MerchantRecipeList();
+        VillagerBridge.applyHandlers(WIZARD, null, list, new java.util.Random(1));
+        assertEquals(1, asked.size());
+        var offer = (MerchantRecipe) list.get(0);
+        assertEquals(3, ItemStack.mcc$toModern(offer.getItemToBuy()).getCount());
+        assertEquals(net.minecraft.world.item.Items.DIAMOND, ItemStack.mcc$toModern(offer.getItemToSell()).getItem());
+        for (int other : new int[] {PLAIN, LATE, 0}) VillagerBridge.applyHandlers(other, null, list, new java.util.Random(1));
+        assertEquals(1, list.size());
     }
 
     @Test

@@ -14,6 +14,9 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 public final class Hands1122 {
     private static Method renderPlayerArm, renderMapHand, renderArmWithItem;
     private static Field mainHandItem, offHandItem;
+    /** Main hand then off hand: the last tick's height, this tick's, and whether the pair of held items shows the hand (a drawn bow hides the other). */
+    private static final Field[] OLD_HEIGHT = new Field[2], HEIGHT = new Field[2], SHOWN = new Field[2];
+    private static Method whichHands;
     private static boolean reflected;
 
     private Hands1122() {
@@ -53,6 +56,19 @@ public final class Hands1122 {
         } catch (ReflectiveOperationException | RuntimeException e) {
             mainHandItem = offHandItem = null;
         }
+        try {
+            String[] old = {"oMainHandHeight", "oOffHandHeight"}, now = {"mainHandHeight", "offHandHeight"}, shown = {"renderMainHand", "renderOffHand"};
+            Method which = c.getDeclaredMethod("evaluateWhichHandsToRender", net.minecraft.client.player.LocalPlayer.class);
+            which.setAccessible(true);
+            for (int i = 0; i < 2; i++) {
+                (OLD_HEIGHT[i] = c.getDeclaredField(old[i])).setAccessible(true);
+                (HEIGHT[i] = c.getDeclaredField(now[i])).setAccessible(true);
+                (SHOWN[i] = which.getReturnType().getDeclaredField(shown[i])).setAccessible(true);
+            }
+            whichHands = which;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            whichHands = null;
+        }
     }
 
     private static int light() {
@@ -91,6 +107,44 @@ public final class Hands1122 {
         } catch (ReflectiveOperationException | RuntimeException e) {
             RenderErrors1122.report("drawing a first-person hand", e);
         }
+    }
+
+    /**
+     * 1.12's {@code renderItemInFirstPerson(partialTicks)}: each hand the held items show, after its {@code RenderSpecificHandEvent}, at the current
+     * matrix. Called from a {@code RenderHandEvent}, whose matrix has the arm's sway already. That event is posted once per frame, so the events of
+     * the hands drawn here do not start it again.
+     */
+    public static void renderHands(float partialTicks) {
+        var pose = RenderContext.pose();
+        var mc = Minecraft.getInstance();
+        if (pose == null || mc.player == null || mc.gameRenderer == null) return;
+        reflect();
+        if (whichHands == null || renderArmWithItem == null) return;
+        var renderer = mc.gameRenderer.itemInHandRenderer;
+        var player = mc.player;
+        float pitch = net.minecraft.util.Mth.lerp(partialTicks, player.xRotO, player.getXRot());
+        var swinging = player.swingingArm == null ? net.minecraft.world.InteractionHand.MAIN_HAND : player.swingingArm;
+        try {
+            Object which = whichHands.invoke(null, player);
+            for (var hand : net.minecraft.world.InteractionHand.values()) {
+                int i = hand.ordinal();
+                if (!SHOWN[i].getBoolean(which)) continue;
+                float swing = swinging == hand ? player.getAttackAnim(partialTicks) : 0.0F;
+                float equip = 1.0F - net.minecraft.util.Mth.lerp(partialTicks, OLD_HEIGHT[i].getFloat(renderer), HEIGHT[i].getFloat(renderer));
+                var stack = shownStack(i == 1);
+                if (net.neoforged.neoforge.client.ClientHooks.renderSpecificFirstPersonHand(hand, pose, RenderContext.buffers(), light(), partialTicks, pitch,
+                        swing, equip, stack)) continue;
+                renderHand(partialTicks, pitch, hand, swing, stack, equip);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            RenderErrors1122.report("drawing the first-person hands", e);
+        }
+    }
+
+    /** What {@link #renderHands} needs of the modern hand renderer is there (tested). */
+    static boolean handsFound() {
+        reflect();
+        return whichHands != null && renderArmWithItem != null && mainHandItem != null;
     }
 
     /** Both arms holding a map (1.12's {@code renderArms}): turned to face the map, unless the player is invisible. */

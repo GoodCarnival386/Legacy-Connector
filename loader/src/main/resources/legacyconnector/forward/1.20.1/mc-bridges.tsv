@@ -354,3 +354,11 @@ net/minecraft/world/entity/animal/horse/AbstractHorse	canWearArmor	()Z	canUseSlo
 # overrides of renamed methods: horse armour test, the movement hook of a mod vehicle
 net/minecraft/world/entity/animal/horse/AbstractHorse	isArmor	(Lnet/minecraft/world/item/ItemStack;)Z	isBodyArmorItem	(Lnet/minecraft/world/item/ItemStack;)Z	-	-	-
 net/minecraft/world/entity/Entity	setOnGroundWithKnownMovement	(ZLnet/minecraft/world/phys/Vec3;)V	setOnGroundWithMovement	(ZLnet/minecraft/world/phys/Vec3;)V	-	-	-
+# overrides nothing called any more (mods in the jar corpora, 2026-12-26): a container's own save and load (they take the registries now), Forge's
+# isBed with any entity (NeoForge asks with the living one), a tamed animal's reassessTameGoals (applyTamingSideEffects)
+net/minecraft/world/SimpleContainer	createTag	()Lnet/minecraft/nbt/ListTag;	createTag	(Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/nbt/ListTag;	-	-	-
+net/minecraft/world/SimpleContainer	fromTag	(Lnet/minecraft/nbt/ListTag;)V	fromTag	(Lnet/minecraft/nbt/ListTag;Lnet/minecraft/core/HolderLookup$Provider;)V	-	-	-
+net/minecraft/world/level/block/Block	isBed	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;)Z	isBed	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/LivingEntity;)Z	-	-	-
+net/minecraft/world/entity/TamableAnimal	reassessTameGoals	()V	applyTamingSideEffects	()V	-	-	-
+# a brain of a mod's own that overrides addActivity (renamed; the calls row renames the callers)
+net/minecraft/world/entity/ai/Brain	addActivity	(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;Ljava/util/Set;)V	addActivityWithConditions	(Lnet/minecraft/world/entity/schedule/Activity;Lcom/google/common/collect/ImmutableList;Ljava/util/Set;)V	-	-	-

@@ -95,8 +95,28 @@ public final class LegacyBlockCore {
     public net.minecraft.world.level.pathfinder.PathType getBlockPathType(net.minecraft.world.level.block.state.BlockState state,
             net.minecraft.world.level.BlockGetter level, BlockPos pos, @javax.annotation.Nullable net.minecraft.world.entity.Mob mob) {
         var type = org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyPathing.pathType(legacy, state, level, pos);
+        if (type == null && bound.ownWalkable) type = PlacedAnswers1710.walkable(legacy, level, pos);
         return type != null ? type : host.mcc$super$getBlockPathType(state, level, pos, mob);
     }
+
+    /** A block placed against or into this one takes its place when the block says so for the place. */
+    @HostOverride
+    protected boolean canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context) {
+        Boolean own = bound.ownReplaceable ? PlacedAnswers1710.replaceable(legacy, context.getLevel(), context.getClickedPos()) : null;
+        return own != null ? own : host.mcc$super$canBeReplaced(state, context);
+    }
+
+    @HostOverride
+    public boolean isFertile(BlockState state, BlockGetter level, BlockPos pos) {
+        Boolean own = bound.ownFertile && level instanceof Level world ? PlacedAnswers1710.fertile(legacy, world, pos) : null;
+        return own != null ? own : host.mcc$super$isFertile(state, level, pos);
+    }
+
+    /** Whether the block belongs to a beacon's pyramid at this place, or null where the block tag decides (asked by the mixin of the beacon's base scan). */
+    public Boolean mcc$beaconBase(BlockGetter level, BlockPos pos, BlockPos beacon) {
+        return bound.ownBeaconBase ? PlacedAnswers1710.beaconBase(legacy, level, pos, beacon) : null;
+    }
+
     /** The deepslate twin of an ore block (same legacy block, deepslate texture), or null; set by BlockBridge. */
     private LegacyBlockAdapter deepVariant;
     private LegacyBlockAdapter deepBase;
@@ -167,11 +187,15 @@ public final class LegacyBlockCore {
         final boolean customRemoval;
         final boolean sustainsPlants;
         final boolean customExplosion;
+        /** The mod overrides {@code isReplaceable}, {@code isBeaconBase}, {@code getBlocksMovement} (see {@link PlacedAnswers1710}). */
+        final boolean ownReplaceable, ownBeaconBase, ownWalkable;
+        /** The mod overrides Forge's {@code isFertile(world, x, y, z)}: crops on its soil grow as on wet farmland. */
+        final boolean ownFertile;
         /** The mod overrides {@code canConnectRedstone(world, x, y, z, side)}: it decides whether redstone dust connects to it. */
         final boolean redstoneConnect;
         /** The mod overrides {@code shouldCheckWeakPower(world, x, y, z, side)}: it decides whether the block passes on strong power. */
         final boolean checkWeakPower;
-        /** The mod overrides the position and exploder aware {@code getExplosionResistance(entity, world, x, y, z, ex, ey, ez)}. */
+        /** The mod overrides {@code getExplosionResistance(entity, world, x, y, z, ex, ey, ez)} or the game's {@code getExplosionResistance(entity)}. */
         final boolean explosionResistance;
         /** The mod overrides {@code canDropFromExplosion(explosion)}. */
         final boolean explosionDrops;
@@ -240,15 +264,18 @@ public final class LegacyBlockCore {
             this.sustainsPlants = overrides(legacy, "canSustainPlant", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
                     int.class, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class,
                     legacyconnector.v1_7_10.net.minecraftforge.common.IPlantable.class);
+            this.ownReplaceable = overrides(legacy, "isReplaceable", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
+            this.ownFertile = overrides(legacy, "isFertile", World.class, int.class, int.class, int.class);
+            this.ownBeaconBase = overrides(legacy, "isBeaconBase", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class,
+                    int.class, int.class, int.class);
+            this.ownWalkable = overrides(legacy, "getBlocksMovement", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
             this.customExplosion = overrides(legacy, "onBlockExploded", World.class, int.class, int.class, int.class,
                     legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
             this.redstoneConnect = overrides(legacy, "canConnectRedstone", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
                     int.class, int.class);
             this.checkWeakPower = overrides(legacy, "shouldCheckWeakPower", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
                     int.class, int.class);
-            this.explosionResistance = overrides(legacy, "getExplosionResistance", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class, World.class, int.class,
-                    int.class, int.class, double.class, double.class, double.class)
-                    || legacy instanceof legacyconnector.v1_6_4.net.minecraft.src.forge.ISpecialResistance;
+            this.explosionResistance = ownResistance(legacy);
             this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
             // an ore or a spawner built on the vanilla ones inherits their experience
             this.expDrop = declaresBelowBlock(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
@@ -419,7 +446,7 @@ public final class LegacyBlockCore {
         }
         float hardness = legacy.mcc$hardness();
         float destroy = hardness < 0 ? -1.0F : hardness;
-        float resistance = hardness < 0 ? 3600000.0F : Math.max(0.0F, legacy.getExplosionResistance(null));
+        float resistance = hardness < 0 ? 3600000.0F : Math.max(0.0F, restingResistance(legacy));
         if (resistance != block.explosionResistance) {
             block.explosionResistance = resistance;
             properties.explosionResistance = resistance;
@@ -512,7 +539,7 @@ public final class LegacyBlockCore {
         BlockBehaviour.Properties p = org.kylebeep.legacyconnector.core.host.HostProperties.block().mapColor(legacyColor == null
                 ? net.minecraft.world.level.material.MapColor.STONE : legacyColor.mcc$modern());
         float hardness = legacy.mcc$hardness();
-        float resistance = legacy.getExplosionResistance(null);
+        float resistance = restingResistance(legacy);
         if (hardness < 0) p.strength(-1.0F, 3600000.0F);
         else p.strength(hardness, resistance);
         p.sound(sound(legacy.stepSound));
@@ -641,9 +668,32 @@ public final class LegacyBlockCore {
     /** As BlockBreakable.shouldSideBeRendered: two neighbouring glass-like blocks of the same kind draw no faces between them. */
     @HostOverride
     protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
-        return sameFamily(adjacent) && legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockBreakable bb && bb.mcc$hidesSimilarNeighbours()
-                && metaOf(adjacent) == metaIn(state);
+        return sameFamily(adjacent) && metaOf(adjacent) == metaIn(state)
+                && (legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockBreakable bb && bb.mcc$hidesSimilarNeighbours() || hidesOwnKind());
     }
+
+    /**
+     * A full see-through cube of a 1.6.4 or older mod. Its {@code shouldSideBeRendered} may well ask for the faces between two of them: the game did not
+     * show them behind the outer ones, see {@link org.kylebeep.legacyconnector.core.client.FrontmostLayer} (#721).
+     */
+    private boolean hidesOwnKind() {
+        Boolean known = hidesOwnKind;
+        if (known == null) {
+            try {
+                known = legacy.getRenderBlockPass() == 1 && !legacy.isOpaqueCube() && legacy.renderAsNormalBlock()
+                        && legacy.getBlockBoundsMinX() <= 0.0D && legacy.getBlockBoundsMinY() <= 0.0D && legacy.getBlockBoundsMinZ() <= 0.0D
+                        && legacy.getBlockBoundsMaxX() >= 1.0D && legacy.getBlockBoundsMaxY() >= 1.0D && legacy.getBlockBoundsMaxZ() >= 1.0D
+                        && org.kylebeep.legacyconnector.core.LegacyMods.isPre17(org.kylebeep.legacyconnector.core.LegacyMods.find(
+                                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace()));
+            } catch (RuntimeException | LinkageError e) {
+                known = false;
+            }
+            hidesOwnKind = known;
+        }
+        return known;
+    }
+
+    private Boolean hidesOwnKind;
 
     /**
      * 1.7.10 asked the block being drawn ({@code shouldSideBeRendered(world, x, y, z, side)} with the neighbour's coordinates and the
@@ -1327,6 +1377,11 @@ public final class LegacyBlockCore {
     @HostOverride
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (legacy.getMaterial().isLiquid()) liquidMotion(level, pos, entity);
+        try {
+            if (!level.isClientSide && legacy.isBurning(world(level), pos.getX(), pos.getY(), pos.getZ())) org.kylebeep.legacyconnector.core.BurningBlocks.touch(entity);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isBurning", legacy, e, null);
+        }
         try {
             legacy.onEntityCollidedWithBlock(world(level), pos.getX(), pos.getY(), pos.getZ(), EntityBridge.wrap(entity));
         } catch (RuntimeException | LinkageError e) {
@@ -2065,6 +2120,30 @@ public final class LegacyBlockCore {
                 explosion.radius());
     }
 
+    /** Whether the mod says how well the block resists an explosion by the place or by who exploded (Forge's form asks the game's). */
+    public static boolean ownResistance(Block legacy) {
+        Class<?> E = legacyconnector.v1_7_10.net.minecraft.entity.Entity.class;
+        return overrides(legacy, "getExplosionResistance", E, World.class, int.class, int.class, int.class, double.class, double.class, double.class)
+                || overrides(legacy, "getExplosionResistance", E) || legacy instanceof legacyconnector.v1_6_4.net.minecraft.src.forge.ISpecialResistance;
+    }
+
+    /** The resistance with nobody exploding, for the block's fixed value: a mod that looks at the exploder may not expect that. */
+    private static float restingResistance(Block legacy) {
+        try {
+            return legacy.getExplosionResistance(null);
+        } catch (RuntimeException | LinkageError e) {
+            return legacy.mcc$resistance() / 5.0F;
+        }
+    }
+
+    /** The legacy block's answer for this explosion. */
+    public static float resistance(Block legacy, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        var center = explosion.center();
+        var source = explosion.getDirectSourceEntity();
+        return Math.max(0.0F, legacy.getExplosionResistance(source == null ? null : EntityBridge.wrap(source), World.mcc$wrap(level),
+                pos.getX(), pos.getY(), pos.getZ(), center.x, center.y, center.z));
+    }
+
     /**
      * Forge's {@code Block.getExplosionResistance(exploder, world, x, y, z, explosionX, explosionY, explosionZ)}, asked once per block an explosion's
      * ray passes (the modern damage calculator asks this per block too): the mod's answer for the exploder and the place, not the static value
@@ -2074,10 +2153,7 @@ public final class LegacyBlockCore {
     public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
         if (!bound.explosionResistance || !(level instanceof Level l) || legacy.mcc$hardness() < 0) return host.mcc$super$getExplosionResistance(state, level, pos, explosion);
         try {
-            var center = explosion.center();
-            var source = explosion.getDirectSourceEntity();
-            return Math.max(0.0F, legacy.getExplosionResistance(source == null ? null : EntityBridge.wrap(source), World.mcc$wrap(l),
-                    pos.getX(), pos.getY(), pos.getZ(), center.x, center.y, center.z));
+            return resistance(legacy, l, pos, explosion);
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getExplosionResistance", legacy, e, null);
             return host.mcc$super$getExplosionResistance(state, level, pos, explosion);

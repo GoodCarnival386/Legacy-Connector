@@ -295,6 +295,10 @@ public final class LegacyConnector {
         // every legacy version: one recipe the network codec cannot write disconnected every joining player (was registered by the 1.7.10 platform only)
         org.kylebeep.legacyconnector.core.RecipeSyncGuard.register();
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.client.ScriptTooltipsClient.register();
+        if (FMLEnvironment.dist.isClient()) { // GeckoLib 3 armour of Fabric 1.16.5 mods
+            modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) ->
+                    event.enqueueWork(() -> org.kylebeep.legacyconnector.compat.fabric.GeckoArmor.register()));
+        }
         modBus.addListener(org.kylebeep.legacyconnector.core.emulation.LegacyEmulation::onBuildTab);
         // messages NeoForge (1.20.1) mods send to legacy mods, delivered at NeoForge's IMC phase
         modBus.addListener(org.kylebeep.legacyconnector.core.crossversion.CrossImc::deliverModern);

@@ -19,6 +19,23 @@ public final class HostHooks1710 {
 
     /** A burning ghost: flames, no lead, no pushing, dry in water, deep drops, and it forgives. */
     public static class Ghost extends Plain {
+        public legacyconnector.v1_7_10.net.minecraft.entity.Entity knockedBy;
+
+        @Override
+        public boolean doesEntityNotTriggerPressurePlate() {
+            return true;
+        }
+
+        @Override
+        public boolean isInvisibleToPlayer(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+            return true;
+        }
+
+        @Override
+        public void knockBack(legacyconnector.v1_7_10.net.minecraft.entity.Entity source, float strength, double dx, double dz) {
+            knockedBy = source;
+        }
+
         public int waterAsked;
         public int pushes;
         public int attackers;

@@ -141,6 +141,8 @@ A ledger is a table keyed by (category, mod, key) with a count, the first occurr
 
 `latest.log` gets at most 3 lines per ledger heading ("[stub_hit] mod: ... [further stub_hit entries only in legacyconnector-degraded.txt]"); the swallowed-failure ledger adds no log line (the site that swallowed the failure logs its own throttled one).
 
+Packets of translated mods have a heading of their own, "mod packet that could not be written, read or handled" (`packet_failed`, `core/network/PacketFailures`): one entry per mod, packet class, step (write, read, handle) and cause, for both directions and every lane with a legacy channel (Forge 1.16.5 to 1.20.1, Fabric, 1.12.2, 1.7.10, 1.6.4, Beta 1.7.3). The first occurrence is one line in `latest.log` with mod, packet class, channel and cause, and a `runtime_error` of the mod in the report; the repeats are only counted.
+
 Switches (config keys in `config/legacyconnector.properties`, default on): `diag.ledgers` (all), `diag.swallowed`, `diag.census`, `diag.worldgen`, `diag.render`; see [Diagnostic switches](Diagnostic-Switches.md).
 
 ### 1. Swallowed failures (`diag.swallowed`)

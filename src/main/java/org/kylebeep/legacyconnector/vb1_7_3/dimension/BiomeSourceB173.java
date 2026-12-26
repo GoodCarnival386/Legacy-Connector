@@ -18,7 +18,7 @@ import org.kylebeep.legacyconnector.vb1_7_3.DimensionsB173;
 import org.slf4j.LoggerFactory;
 
 /** Samples the original provider's biome manager, preserving registered custom biome identities. */
-public final class BiomeSourceB173 extends BiomeSource {
+public final class BiomeSourceB173 extends BiomeSource implements org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator {
  public static final MapCodec<BiomeSourceB173> CODEC=RecordCodecBuilder.mapCodec(i->i.group(
   Codec.INT.fieldOf("dimension").forGetter(s->s.dimension),
   Biome.LIST_CODEC.fieldOf("biomes").forGetter(s->s.biomes)).apply(i,BiomeSourceB173::new));
@@ -49,6 +49,7 @@ public final class BiomeSourceB173 extends BiomeSource {
    var sampled=sample(provider,x,z,fallback);columns[slot]=new Column(key,provider,sampled);return sampled;
   }catch(RuntimeException|LinkageError error){failure(()->error);return fallback;}
  }
+ @Override public void releaseLevel(net.minecraft.server.level.ServerLevel level){java.util.Arrays.fill(columns,null);}
  private Holder<Biome> sample(legacyconnector.vb1_7_3.net.minecraft.world.dimension.Dimension provider,int x,int z,Holder<Biome> fallback){
   {
    var result=new java.util.concurrent.atomic.AtomicReference<Holder<Biome>>(fallback);

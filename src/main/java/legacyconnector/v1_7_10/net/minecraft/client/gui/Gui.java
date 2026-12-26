@@ -144,7 +144,8 @@ public class Gui {
             for (int px = u; px < u + width; ) {
                 int cellU = px >> 4, offU = px & 15, w = Math.min(16 - offU, u + width - px);
                 int index = cellV * 16 + cellU;
-                if (index < 256) {
+                // past the sheet's sixteen rows lie the virtual tiles (ModLoader's, and those of items newer than the sheet)
+                if (org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.drawnTile(sheet, index) == index) {
                     IIcon icon = org.kylebeep.legacyconnector.v1_6_4.bridge.SpriteSheets147.icon(sheet, index, terrain);
                     if (icon != null) {
                         var sprite = atlas.apply(net.minecraft.resources.ResourceLocation.parse(icon.mcc$modernName()));

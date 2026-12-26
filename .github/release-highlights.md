@@ -1,6 +1,7 @@
 <!-- The biggest changes since the last stable release, as bullets. Both the nightly and the Release workflow print this file at the top of the release notes, -->
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
 
+- **Worlds of the original 1.7.10 and 1.12.2 Forge can be opened with their mods:** land, the mods' blocks and creatures, chests, machines and inventories come over, after a backup. Dimensions and biomes of mods do not yet, and worlds made with an ID extender stay closed.
 - **Creatures and lit TNT that carry a mod's block no longer throw you out of the world** (1.13.2 to 1.19.2, XPlosives for example), and a world that could not be opened because of one can be opened again.
 - **Tools and other items of 1.7.10 and older mods wear out and stack as their mod says,** also when it sets that late; some never wore out and stacked to 64.
 - **Block breakers and similar machines of 1.7.10 and older mods get the drops** of stone and ore again (TubeStuff for example).
@@ -46,7 +47,7 @@
 - **Machine slots of 1.13.2 to 1.20.1 mods take full stacks again** instead of one item per click (by maxgamer134).
 - **Worlds with C2ME close, save and unload dimensions without hanging,** and old mods keep their chunk data beside it (by maxgamer134).
 - **MineFactory Reloaded's harvester no longer locks up the server** beside a generator that claims to have free slots but takes nothing, and the moving pictures of 1.4.7 mods (conveyor belts, computer screens) are no longer painted over the game's own items.
-- **A question before a world of the original 1.7.10 or 1.12.2 Forge is opened,** with a backup: the blocks of its mods cannot be converted. Extra data that Forge mods kept on players and on the game's own mobs stays.
+- **Extra data that Forge mods kept on players and on the game's own mobs stays** when a world of the original 1.7.10 or 1.12.2 is opened.
 - **1.12.2 observers notice what mods change, and 1.7.10 mods that listen to the world hear block changes, sounds and particles of old mods;** item counts are drawn in a mod's own font.
 - **Potion effects, attributes and biome sounds** are found again by 1.16.5 to 1.20.1 mods that look them up themselves, such as Vampirism.
 - **Items can be put into Storage Drawers of 1.8.9 to 1.10.2 again,** and other mods of those versions that remember an item without having one.
@@ -57,4 +58,26 @@
 - **Biomes of 1.16.5 and older mods are placed beside other biome mods,** ores of old mods come in amounts closer to the original, and see-through armor and shapes are drawn in the right order (by maxgamer134).
 - **Large redraws of the world no longer make the game stutter as much** with old mods (by maxgamer134).
 - **Biome Makeover (1.20.1) creates its worlds,** and 1.13.2 to 1.15.2 mods such as Botania hear of new worlds.
-- **Nothing of one world shows up in the next one:** every value of the layer that outlives a world was reviewed.
+- **Nothing of one world shows up in the next one,** and a world you left no longer stays in memory while you play another.
+- **Mods that add their own dimension to TerraBlender open worlds again** (Deep Aether for 1.20.1, also together with Aether: Lost Content), and a server that fails while it starts closes the game with its crash report instead of freezing it.
+- **1.12.2 mods that reach into private parts of the old game** (GregTech, Quark, LittleTiles and others) no longer fail when such a part does not exist today.
+- **Add-ons say which version they need** when the 1.21.1 build of the mod they extend is installed instead of the 1.20.1 one.
+- **Furnaces give the experience of what old mods let you smelt,** burning blocks of mods hurt whoever stands in them, and dimensions of mods get as dark as their own sun says (1.7.10 and 1.12.2).
+- **Villagers of 1.7.10 offer the trades of every mod,** chosen anew for each villager as in the original game.
+- **Faint effects and dashed lines of old mods are drawn:** glows and fading shapes that were cut away, and outlines made of dashes.
+- **Textures of old mods stay sharp in the distance** when one mod brings a small or oddly sized picture.
+- **Corail Tombstone (1.13.2) sets its grave and keeps your items in it,** and blocks of 1.13.2 mods notice when they are placed.
+- **Fabric 1.16.5 mods can add their own structures and overworld biomes.**
+- **Armor made with GeckoLib 3 has its own shape** in Fabric 1.16.5 mods, instead of a plain set in its colors.
+- **1.17.1 mods with a world generator of their own** (Skyblock Builder for example) can create worlds.
+- **LittleTiles, Colossal Chests, Pixelmon and Just Enough Dimensions** (1.12.2) and other mods that read private parts of the old game get its current values, and many spawn attempts of 1.12.2 mods cost less server time.
+- **Machines of 1.4.7 and older mods show newer items with their own picture,** such as netherite tools in a block breaker.
+- **Glass of 1.6.4 and older mods connects as it did,** such as Thaumcraft 3's warded glass with one frame around the whole area.
+- **When a mod is left out, the chat says which one and why** in more cases, for example when another mod held it back.
+- **Tinkers' Construct 1.20.1 works on servers:** every player's game gets the tools' modifiers, so tools show their stats and their tooltip no longer crashes the game.
+- **NEI add-ons of 1.3.2 to 1.7.10 mods work in item windows:** their extra tooltips, keys and clicks are used again.
+- **Skies that 1.7.10 mods draw themselves are shown** in the game's own dimensions too, such as those of HBM's Nuclear Tech Mod.
+- **Marked text in the text boxes of 1.7.10 and 1.12.2 mods can be read again:** blue letters on a light ground, as it was.
+- **Things dropped by creatures and machines of 1.7.10 mods wait a moment before they are picked up,** sounds no longer play twice, and items with a durability of their own wear out.
+- **SRPMixins and other FermiumBooter mods load with the mod they patch** (1.12.2): only the changes meant for the installed versions are applied.
+- **Items show what the server knows about them** (1.13.2 to 1.20.1), such as the arrows in a quiver.

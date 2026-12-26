@@ -190,7 +190,7 @@ public final class RecipeBridge1122 {
                 }
                 o.add("ingredient", ing);
                 o.add("result", result((ItemStack) s[1]));
-                o.addProperty("experience", (Float) s[2]);
+                o.addProperty("experience", legacyconnector.v1_12_2.net.minecraft.item.crafting.FurnaceRecipes.mcc$experience((ItemStack) s[1], (Float) s[2]));
                 o.addProperty("cookingtime", 200);
                 byte[] bytes = GSON.toJson(o).getBytes(StandardCharsets.UTF_8);
                 var outId = BuiltInRegistries.ITEM.getKey(Stacks1122.toModern((ItemStack) s[1]).getItem());

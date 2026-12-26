@@ -133,6 +133,13 @@ public class ModuleRegistrar implements IWailaRegistrar, IWailaConfigHandler {
         entityOverride.add(new Registration<>(provider, entity));
     }
 
+    /** The entity Waila showed for the one it hit: what the first override provider of its class says (null shows none), else that entity. */
+    public legacyconnector.v1_12_2.net.minecraft.entity.Entity mcc$shownFor(legacyconnector.v1_12_2.net.minecraft.entity.Entity hit,
+            legacyconnector.v1_12_2.mcp.mobius.waila.api.IWailaEntityAccessor accessor) {
+        for (var r : entityOverride) if (r.target().isInstance(hit)) return r.provider().getWailaOverride(accessor, this);
+        return hit;
+    }
+
     @Override
     public void registerNBTProvider(IWailaEntityProvider provider, Class<?> entity) {
         entityNbt.add(new Registration<>(provider, entity));

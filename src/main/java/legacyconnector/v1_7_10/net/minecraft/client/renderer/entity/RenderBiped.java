@@ -22,7 +22,7 @@ public class RenderBiped extends RenderLiving {
         func_82421_b();
     }
 
-    /** Moves the origin down to the hand for the held item (the offset the arm model's rotation point sits at). */
+    /** Moves the origin down to the hand for a held tool (the offset the arm model's rotation point sits at). */
     protected void func_82422_c() {
         RenderContext.translate(0.0F, 0.1875F, 0.0F);
     }
@@ -163,7 +163,18 @@ public class RenderBiped extends RenderLiving {
      */
     protected void renderEquippedItems(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, float partialTicks) {
         mcc$renderHeadItem(modelBipedMain, entity);
-        if (modelBipedMain != null) mcc$renderHeldItem(entity, modelBipedMain.bipedRightArm);
+        if (modelBipedMain == null) return;
+        RenderContext.push();
+        try {
+            if (mainModel != null && mainModel.isChild) {
+                RenderContext.translate(0.0F, 0.625F, 0.0F);
+                RenderContext.rotate(-20.0F, -1.0F, 0.0F, 0.0F);
+                RenderContext.scale(0.5F, 0.5F, 0.5F);
+            }
+            mcc$renderHeldItem(entity, modelBipedMain.bipedRightArm, mcc$heldAsTool(entity.getHeldItem()) ? this::func_82422_c : null);
+        } finally {
+            RenderContext.pop();
+        }
     }
 
     /** The head item of a biped drawn with {@code model} (also the player renderer's, {@link RenderPlayer#renderEquippedItems}). */
@@ -213,6 +224,30 @@ public class RenderBiped extends RenderLiving {
      */
     static void mcc$renderHeldItem(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity,
             legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer rightArm) {
+        mcc$renderHeldItem(entity, rightArm, null);
+    }
+
+    /** What {@code grip} does beyond the base method's step down the arm, which the modern hand transform has; nothing for the base method itself. */
+    static void mcc$grip(Runnable grip) {
+        RenderContext.translate(-0.0625F, 0.4375F, 0.0625F);
+        grip.run();
+        RenderContext.translate(0.0625F, -0.4375F - 0.1875F, -0.0625F);
+    }
+
+    /** Whether 1.7.10 drew the stack as a tool, the one branch that asked {@link #func_82422_c} (not a bow, a block, or an item renderer's own block). */
+    private static boolean mcc$heldAsTool(legacyconnector.v1_7_10.net.minecraft.item.ItemStack held) {
+        if (held == null || held.getItem() == null || held.getItem() == legacyconnector.v1_7_10.net.minecraft.init.Items.bow || !held.getItem().isFull3D()) return false;
+        var type = legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.EQUIPPED;
+        var own = legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.getItemRenderer(held, type);
+        return own == null || !own.shouldUseRenderHelper(type, held, legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRendererHelper.BLOCK_3D);
+    }
+
+    /**
+     * {@code grip}: a mob renderer's {@link #func_82422_c}, which moved a tool to where its model's hand is (longer or thinner arms). The modern
+     * transform holds the item where the base method put it, so what an override does differently is added, in the space it was called in.
+     */
+    private static void mcc$renderHeldItem(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity,
+            legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer rightArm, Runnable grip) {
         legacyconnector.v1_7_10.net.minecraft.item.ItemStack held = entity.getHeldItem();
         var pose = RenderContext.pose();
         if (rightArm == null || held == null || pose == null || entity.isInvisible()) return;
@@ -222,6 +257,7 @@ public class RenderBiped extends RenderLiving {
         RenderContext.push();
         try {
             rightArm.postRender(0.0625F);
+            if (grip != null) mcc$grip(grip);
             RenderContext.rotate(-90.0F, 1.0F, 0.0F, 0.0F);
             RenderContext.rotate(180.0F, 0.0F, 1.0F, 0.0F);
             RenderContext.translate(1.0F / 16.0F, 0.125F, -0.625F);

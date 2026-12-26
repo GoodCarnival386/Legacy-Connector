@@ -221,4 +221,20 @@ class HostHookForwards1710Test {
         assertTrue(host.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION));
         assertFalse(host.checkSpawnRules(level, net.minecraft.world.entity.MobSpawnType.NATURAL));
     }
+
+    @Test
+    void platesSightAndPushesAskTheMod() throws ReflectiveOperationException {
+        var ghost = (HostHooks1710.Ghost) unsafe.allocateInstance(HostHooks1710.Ghost.class);
+        var host = host(ghost);
+        var other = (HostHooks1710.Ghost) unsafe.allocateInstance(HostHooks1710.Ghost.class);
+        assertTrue(host.isIgnoringBlockTriggers());
+        assertTrue(host.isInvisibleTo(null));
+        assertFalse(HostForwards1710.knockBack(ghost, null, 4.0F, 1.0D, 0.0D)); // a push nobody gave
+        assertTrue(HostForwards1710.pushed(ghost, other, 4.0F, 1.0D, 0.0D));
+        org.junit.jupiter.api.Assertions.assertSame(other, ghost.knockedBy);
+        var silent = (HostHooks1710.SaysWet) unsafe.allocateInstance(HostHooks1710.SaysWet.class);
+        assertNull(HostForwards1710.ignoresTriggers(silent));
+        assertNull(HostForwards1710.invisibleTo(silent, null));
+        assertFalse(HostForwards1710.pushed(silent, other, 4.0F, 1.0D, 0.0D));
+    }
 }

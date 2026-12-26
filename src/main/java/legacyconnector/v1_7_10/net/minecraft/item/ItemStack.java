@@ -141,12 +141,7 @@ public final class ItemStack {
      * hash): the stacks a HUD overlay, tooltip or renderer wraps every frame get the view they got last frame instead of a new one.
      */
     private static final int RECENT_SIZE = 64;
-    private static final ThreadLocal<Object[]> RECENT = ThreadLocal.withInitial(() -> new Object[RECENT_SIZE * 2]);
-
-    static {
-        // the client's thread outlives the world, and a stack that was drawn as an item entity knows its level
-        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(RECENT::remove);
-    }
+    private static final ThreadLocal<Object[]> RECENT = new org.kylebeep.legacyconnector.core.WorldLocal<>(() -> new Object[RECENT_SIZE * 2], true);
 
     /**
      * Wraps a modern stack without copying. Returns null for empty stacks (legacy code expects null), except for a stack legacy code
@@ -413,7 +408,9 @@ public final class ItemStack {
     }
 
     public boolean isItemStackDamageable() {
-        return mcc$item != null && mcc$item.getMaxDamage() > 0 && !mcc$item.getHasSubtypes() && !mcc$stack.has(DataComponents.UNBREAKABLE);
+        // the maximum of this stack (Forge: an item may keep it in the stack's tag and set none for itself); subtypes only where metadata counts damage
+        return mcc$item != null && !mcc$stack.has(DataComponents.UNBREAKABLE) && (!mcc$item.getHasSubtypes() || mcc$item.mcc$damageCounter)
+                && mcc$item.getMaxDamage(this) > 0;
     }
 
     public boolean isItemDamaged() {

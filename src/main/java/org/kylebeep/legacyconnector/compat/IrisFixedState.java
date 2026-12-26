@@ -47,8 +47,11 @@ public final class IrisFixedState {
         public int fogMode = FOG_NONE;
         public float fogStart, fogEnd, fogDensity = 1.0F;
         public float fogR, fogG, fogB;
+        /** Only the alpha test is the legacy state's: the program keeps the fog the pack gave it. */
+        public boolean keepFog;
 
         void reset() {
+            keepFog = false;
             alphaFunc = GL_ALWAYS;
             alphaRef = 0.0F;
             fogMode = FOG_NONE;
@@ -152,7 +155,7 @@ public final class IrisFixedState {
         java.util.Arrays.fill(WRITTEN, false);
         State s = STATE;
         alpha(s, shader);
-        fog(s);
+        if (!s.keepFog) fog(s);
     }
 
     /** After the draw, before the program's {@code clear()}: the program's own values back. */

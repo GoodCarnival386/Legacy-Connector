@@ -20,6 +20,8 @@ public interface IAttribute {
     /** The modern attribute for a 1.12 attribute name (the keys of items' attribute modifier maps), or null. */
     static net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> mcc$modernByName(String name) {
         if (name == null) return null;
+        var known = Known.HOLDERS.get(name);
+        if (known != null) return known;
         String modern = switch (name) {
             case "generic.maxHealth" -> "generic.max_health";
             case "generic.followRange" -> "generic.follow_range";
@@ -39,7 +41,17 @@ public interface IAttribute {
         };
         if (modern == null) return null;
         var id = modern.indexOf(':') >= 0 ? net.minecraft.resources.ResourceLocation.parse(modern) : net.minecraft.resources.ResourceLocation.withDefaultNamespace(modern);
-        return net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getHolder(id).map(h -> (net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>) h).orElse(null);
+        var holder = net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getHolder(id).orElse(null);
+        if (holder != null) Known.HOLDERS.put(name, holder);
+        return holder;
+    }
+
+    /** The modern attributes found so far, by 1.12 name: every mob made asks for each of its attributes. */
+    final class Known {
+        private Known() {}
+
+        private static final java.util.Map<String, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>> HOLDERS =
+                new java.util.concurrent.ConcurrentHashMap<>();
     }
 
     /** The vanilla attribute constants (SharedMonsterAttributes.MAX_HEALTH, ...) for the synthesized classes declaring them, by "owner.field". */

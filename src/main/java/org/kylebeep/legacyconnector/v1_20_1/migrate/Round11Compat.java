@@ -166,6 +166,36 @@ public final class Round11Compat {
         return pool.conditions.toArray(new LootItemCondition[0]);
     }
 
+    /** {@code CompositeEntryBase.children} was an array. */
+    public static LootPoolEntryContainer[] compositeChildren(net.minecraft.world.level.storage.loot.entries.CompositeEntryBase entry) {
+        return entry.children.toArray(new LootPoolEntryContainer[0]);
+    }
+
+    /** Forge's {@code builder.pool(pool)}: a pool that is already built. */
+    public static net.minecraft.world.level.storage.loot.LootTable.Builder tablePool(net.minecraft.world.level.storage.loot.LootTable.Builder builder,
+            LootPool pool) {
+        builder.pools.add(pool);
+        return builder;
+    }
+
+    /** 1.20.1's {@code FollowOwnerGoal.canTeleportTo(pos)}: the check moved to the tamed animal. */
+    public static boolean canTeleportTo(net.minecraft.world.entity.ai.goal.FollowOwnerGoal goal, net.minecraft.core.BlockPos pos) {
+        return goal.tamable.canTeleportTo(pos);
+    }
+
+    /** {@code LootPool.functions} was an array. */
+    public static LootItemFunction[] poolFunctions(LootPool pool) {
+        return pool.functions.toArray(new LootItemFunction[0]);
+    }
+
+    /** {@code new LootPool(entries, conditions, functions, rolls, bonusRolls, name)}: arrays and a name that may be null up to 1.20.1. */
+    public static LootPool newPool(LootPoolEntryContainer[] entries, LootItemCondition[] conditions, LootItemFunction[] functions,
+            net.minecraft.world.level.storage.loot.providers.number.NumberProvider rolls,
+            net.minecraft.world.level.storage.loot.providers.number.NumberProvider bonusRolls, String name) {
+        return new LootPool(java.util.List.of(entries), java.util.List.of(conditions), java.util.List.of(functions), rolls, bonusRolls,
+                java.util.Optional.ofNullable(name));
+    }
+
     /** {@code LootPoolEntryContainer.conditions} (read through any entry class) was an array. */
     public static LootItemCondition[] entryConditions(LootPoolEntryContainer entry) {
         return entry.conditions.toArray(new LootItemCondition[0]);

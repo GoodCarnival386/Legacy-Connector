@@ -946,7 +946,11 @@ class DataConverter1201Test {
                 }
                 """, "data/palladium/worldgen/structure/example.json");
 
-        JsonArray conditions = migrated.getAsJsonObject().getAsJsonArray("neoforge:conditions");
+        // a mod's own type behind another condition: both in the condition that reads them in order
+        JsonArray outer = migrated.getAsJsonObject().getAsJsonArray("neoforge:conditions");
+        assertEquals(1, outer.size());
+        assertEquals("legacyconnector:in_order", outer.get(0).getAsJsonObject().get("type").getAsString());
+        JsonArray conditions = outer.get(0).getAsJsonObject().getAsJsonArray("conditions");
         assertEquals(2, conditions.size());
         assertEquals("neoforge:mod_loaded", conditions.get(0).getAsJsonObject().get("type").getAsString());
         assertEquals("palladium:feature_flag_enabled", conditions.get(1).getAsJsonObject().get("type").getAsString());
@@ -1596,5 +1600,40 @@ class DataConverter1201Test {
         assertTrue(tag.contains("#minecraft:wool_carpets") && tag.contains("minecraft:zombified_piglin_spawn_egg"), tag);
         assertTrue(new String(out.get("data/minecraft/tags/item/wool_carpets.json"), StandardCharsets.UTF_8).contains("m:rug"));
         assertTrue(out.containsKey("data/minecraft/loot_table/chests/village/village_weaponsmith.json"), out.keySet().toString());
+    }
+
+    /** Values 1.20.1 read leniently and 1.21.1 refuses with the whole file: a state range in numbers, one game mode, an air icon, an effect listed twice. */
+    @Test
+    void lenientValuesOfLootAndPredicates() {
+        String loot = one("data/m/loot_tables/a.json", """
+                {"pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"m:stew","functions":[{"function":"minecraft:set_stew_effect","effects":[
+                  {"type":"minecraft:speed","duration":5},{"type":"speed","duration":7}]}]}],"conditions":[
+                  {"condition":"minecraft:block_state_property","block":"m:crop","properties":{"age":{"min":0,"max":6},"lit":true}},
+                  {"condition":"minecraft:location_check","predicate":{"block":{"state":{"age":7}}}},
+                  {"condition":"minecraft:entity_properties","entity":"this","predicate":{"type_specific":{"type":"player","gamemode":"survival"}}}]}]}
+                """, "data/m/loot_table/a.json").toString();
+        assertTrue(loot.contains("\"properties\":{\"age\":{\"min\":\"0\",\"max\":\"6\"},\"lit\":\"true\"}"), loot);
+        assertTrue(loot.contains("\"state\":{\"age\":\"7\"}"), loot);
+        assertTrue(loot.contains("\"gamemode\":[\"survival\"]"), loot);
+        assertTrue(loot.contains("\"effects\":[{\"type\":\"speed\",\"duration\":7}]"), loot);
+        JsonElement hidden = one("data/m/advancements/h.json", """
+                {"display":{"icon":{"item":"minecraft:air"},"title":"","description":"","hidden":true},"criteria":{"a":{"trigger":"minecraft:impossible"}}}
+                """, "data/m/advancement/h.json");
+        same("{\"id\":\"minecraft:structure_void\"}", hidden.getAsJsonObject().getAsJsonObject("display").get("icon"));
+    }
+
+    /** A condition type of another mod behind mod_loaded: the list is read in order at run time; lists of Forge's types alone stay as they are. */
+    @Test
+    void conditionsOfAnotherModAreReadInOrder() {
+        String list = "[{\"type\":\"forge:mod_loaded\",\"modid\":\"other\"},{\"type\":\"other:module\",\"module\":\"village\"}]";
+        String expected = "[{\"type\":\"legacyconnector:in_order\",\"conditions\":[{\"type\":\"neoforge:mod_loaded\",\"modid\":\"other\"},{\"type\":\"other:module\",\"module\":\"village\"}]}]";
+        same(expected, one("data/m/recipes/a.json", "{\"type\":\"other:x\",\"conditions\":" + list + "}", "data/m/recipe/a.json").getAsJsonObject().get("neoforge:conditions"));
+        same(expected, one("data/m/recipes/b.json", "{\"type\":\"forge:conditional\",\"recipes\":[{\"conditions\":" + list + ",\"recipe\":{\"type\":\"minecraft:stonecutting\","
+                + "\"ingredient\":{\"item\":\"m:a\"},\"result\":\"m:b\",\"count\":1}}]}", "data/m/recipe/b.json").getAsJsonObject().get("neoforge:conditions"));
+        same(expected, one("data/m/advancements/a.json", "{\"conditions\":" + list + ",\"criteria\":{\"a\":{\"trigger\":\"minecraft:impossible\"}}}", "data/m/advancement/a.json")
+                .getAsJsonObject().get("neoforge:conditions"));
+        same(expected, one("data/m/loot_tables/a.json", "{\"forge:conditions\":" + list + ",\"pools\":[]}", "data/m/loot_table/a.json").getAsJsonObject().get("neoforge:conditions"));
+        String forge = "[{\"type\":\"forge:mod_loaded\",\"modid\":\"a\"},{\"type\":\"forge:not\",\"value\":{\"type\":\"forge:tag_empty\",\"tag\":\"m:t\"}}]";
+        same(forge.replace("forge:", "neoforge:"), one("data/m/recipes/c.json", "{\"type\":\"other:x\",\"conditions\":" + forge + "}", "data/m/recipe/c.json").getAsJsonObject().get("neoforge:conditions"));
     }
 }

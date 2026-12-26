@@ -387,7 +387,9 @@ public final class LegacyConfig {
             # Off by default; set to true to skip broken mods automatically on subsequent launches.
             quarantine.enabled = false
             """;
-    private static Properties values;
+    private static volatile Properties values;
+    /** {@link #deepWorld1122}, which every block 1.12.2 code reads asks for; null until read, and again after a change. */
+    private static volatile Boolean deepWorld1122;
     private static volatile long modAliasRevision;
 
     /** Changes whenever a live config edit changes a mod dependency alias. */
@@ -452,12 +454,18 @@ public final class LegacyConfig {
             }
             if (!done) lines.add(key + " = " + change.getValue());
             Object previous = values().setProperty(key, change.getValue());
+            deepWorld1122 = null;
             if (key.startsWith("mods.alias.") && !java.util.Objects.equals(previous, change.getValue())) modAliasRevision++;
         }
         Files.write(file, lines);
     }
 
-    private static synchronized Properties values() {
+    private static Properties values() {
+        Properties read = values;
+        return read != null ? read : read();
+    }
+
+    private static synchronized Properties read() {
         if (values != null) return values;
         Properties p = new Properties();
         try {
@@ -487,7 +495,9 @@ public final class LegacyConfig {
 
     /** {@code legacy.deepWorld1122} (on): 1.12.2 code can access blocks below y=0 (see World.isOutsideBuildHeight). */
     public static boolean deepWorld1122() {
-        return bool("legacy.deepWorld1122", true);
+        Boolean known = deepWorld1122;
+        if (known == null) deepWorld1122 = known = bool("legacy.deepWorld1122", true);
+        return known;
     }
 
     /** {@code permissions.native.enabled} (on): legacy commands and 1.12.2 permission nodes are NeoForge permission nodes (LuckPerms, FTB Ranks). */

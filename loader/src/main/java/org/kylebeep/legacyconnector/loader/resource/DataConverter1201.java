@@ -1327,6 +1327,7 @@ public final class DataConverter1201 {
                     }
                 }
             }
+            if (!model) conditionsInOrder(o, c);
             wrapIngredientArrays(o, c);
             if (o.has("forge_data")) {
                 JsonElement v = o.remove("forge_data");
@@ -1577,6 +1578,39 @@ public final class DataConverter1201 {
             }
         }
         c.hit("fabric_conditions");
+    }
+
+    /**
+     * Forge tested the conditions of a file one after the other and stopped at the first that did not hold, so a list may name, behind {@code mod_loaded},
+     * a condition type of that other mod. NeoForge reads the whole list first and fails the file on a type nobody registered. Such a list (a type that is
+     * neither Forge's nor the first) becomes the layer's one condition that reads them in order (runtime: {@code ConditionsInOrder1201}).
+     */
+    private static void conditionsInOrder(JsonObject o, Ctx c) {
+        if (!(o.get("neoforge:conditions") instanceof JsonArray list) || list.size() < 2) return;
+        boolean foreign = false;
+        for (int i = 1; i < list.size() && !foreign; i++) foreign = foreignCondition(list.get(i));
+        if (!foreign) return;
+        JsonObject inOrder = new JsonObject();
+        inOrder.addProperty("type", "legacyconnector:in_order");
+        inOrder.add("conditions", list);
+        JsonArray one = new JsonArray();
+        one.add(inOrder);
+        o.add("neoforge:conditions", one);
+        c.hit("conditions_in_order");
+    }
+
+    /** Whether a condition, or one inside it, is of a mod's own type. */
+    private static boolean foreignCondition(JsonElement e) {
+        if (e instanceof JsonArray list) {
+            for (JsonElement x : list) if (foreignCondition(x)) return true;
+            return false;
+        }
+        if (!(e instanceof JsonObject o)) return false;
+        if (isString(o.get("type"))) {
+            String type = o.get("type").getAsString();
+            if (type.indexOf(':') > 0 && !type.startsWith("neoforge:") && !type.startsWith("forge:")) return true;
+        }
+        return foreignCondition(o.get("value")) || foreignCondition(o.get("values"));
     }
 
     /** A top-level list of condition objects under {@code key} joins {@code neoforge:conditions} (all must pass). */
@@ -2131,6 +2165,12 @@ public final class DataConverter1201 {
             for (String k : new String[] {"title", "description"}) if (d.has(k) && invalidTextColors(d.get(k))) c.hit("text_color_invalid");
             if (d.has("icon") && d.get("icon").isJsonObject()) {
                 JsonObject icon = d.getAsJsonObject("icon");
+                // no picture (air, for a hidden advancement): 1.21.1 refuses it, and with it the advancement and all below it
+                if (isString(icon.get("item")) && id(icon.get("item").getAsString()).equals("minecraft:air")) {
+                    icon.addProperty("item", "minecraft:structure_void");
+                    icon.remove("nbt");
+                    c.hit("adv_icon");
+                }
                 if (icon.has("item") || icon.has("nbt")) {
                     d.add("icon", stack(icon, c, "adv_icon"));
                 }
@@ -2158,16 +2198,32 @@ public final class DataConverter1201 {
         JsonObject o = e.getAsJsonObject();
         for (String key : new String[] {"state", "properties"}) {
             if (!o.has(key) || !o.get(key).isJsonObject()) continue;
-            JsonObject state = o.getAsJsonObject(key);
-            for (String property : new ArrayList<>(state.keySet())) {
-                JsonElement value = state.get(property);
-                if (value.isJsonPrimitive() && !value.getAsJsonPrimitive().isString()) {
-                    state.addProperty(property, value.getAsString());
-                    c.hit("state_predicate_value");
+            if (stateValues(o.getAsJsonObject(key))) c.hit("state_predicate_value");
+        }
+        for (JsonElement v : new ArrayList<>(o.asMap().values())) statePredicateValues(v, c);
+    }
+
+    /** The values of a state predicate as text, also the bounds of a range ({@code "age": {"min": 0, "max": 6}}). True when one was not. */
+    private static boolean stateValues(JsonObject state) {
+        boolean changed = false;
+        for (String property : new ArrayList<>(state.keySet())) {
+            JsonElement value = state.get(property);
+            if (value.isJsonPrimitive() && !value.getAsJsonPrimitive().isString()) {
+                state.addProperty(property, value.getAsString());
+                changed = true;
+            } else if (value.isJsonObject()) {
+                JsonObject range = value.getAsJsonObject();
+                for (String bound : new String[] {"min", "max"}) {
+                    JsonElement b = range.get(bound);
+                    if (b == null || isString(b)) continue;
+                    if (b.isJsonPrimitive()) range.addProperty(bound, b.getAsString());
+                    else if (b.isJsonNull()) range.remove(bound); // an open end
+                    else continue;
+                    changed = true;
                 }
             }
         }
-        for (JsonElement v : new ArrayList<>(o.asMap().values())) statePredicateValues(v, c);
+        return changed;
     }
 
     /** Trigger conditions of an advancement are loot conditions ({@code match_tool}, {@code random_chance_with_looting}...): the same renames apply. */
@@ -2334,11 +2390,6 @@ public final class DataConverter1201 {
             if (o.has("player") && o.get("player").isJsonObject()) {
                 specific = o.remove("player").getAsJsonObject();
                 specific.addProperty("type", "minecraft:player");
-                if (isString(specific.get("gamemode"))) {
-                    JsonArray modes = new JsonArray();
-                    modes.add(specific.remove("gamemode"));
-                    specific.add("gamemode", modes);
-                }
             } else if (o.has("fishing_hook") && o.get("fishing_hook").isJsonObject()) {
                 specific = o.remove("fishing_hook").getAsJsonObject();
                 specific.addProperty("type", "minecraft:fishing_hook");
@@ -2353,6 +2404,12 @@ public final class DataConverter1201 {
                 o.add("type_specific", specific);
                 c.hit("legacy_predicate_entity");
             }
+        }
+        if (o.get("type_specific") instanceof JsonObject specific && isString(specific.get("gamemode"))) { // one game mode up to 1.20.4, a list since
+            JsonArray modes = new JsonArray();
+            modes.add(specific.remove("gamemode"));
+            specific.add("gamemode", modes);
+            c.hit("legacy_predicate_entity");
         }
         for (String k : new String[] {"location", "stepping_on", "movement_affected_by"}) locationPredicate(o.get(k), c);
         for (String k : new String[] {"vehicle", "passenger", "targeted_entity"}) entityPredicate(o.get(k), c);
@@ -2579,15 +2636,10 @@ public final class DataConverter1201 {
     private static void lootObject(JsonObject o, Ctx c) {
         // block state predicates: 1.20.1 accepted a boolean or a number for a property value, 1.21 wants the string ("ropelogged": false)
         if (o.has("properties") && o.get("properties").isJsonObject() && o.has("block")) {
-            JsonObject props = o.getAsJsonObject("properties");
-            for (String key : new ArrayList<>(props.keySet())) {
-                JsonElement v = props.get(key);
-                if (v.isJsonPrimitive() && !v.getAsJsonPrimitive().isString()) {
-                    props.addProperty(key, v.getAsString());
-                    c.hit("loot_function");
-                }
-            }
+            if (stateValues(o.getAsJsonObject("properties"))) c.hit("loot_function");
         }
+        // the same in a location's block or fluid ("block": {"state": {...}})
+        if (o.has("state") && o.get("state").isJsonObject() && stateValues(o.getAsJsonObject("state"))) c.hit("loot_function");
         if (o.has("function") && o.get("function").isJsonPrimitive()) {
             renameEntityTarget(o, ENTITY_TARGET_FUNCTIONS.get(id(o.get("function").getAsString())), c);
             lootFunction(o, c);
@@ -2831,6 +2883,23 @@ public final class DataConverter1201 {
                         o.add("options", fixed);
                     } else if (options.isJsonPrimitive() && options.getAsJsonPrimitive().isString()) {
                         o.addProperty("options", enchantId(options.getAsString(), c));
+                    }
+                }
+            }
+            case "minecraft:set_stew_effect" -> {
+                // an effect listed twice: 1.20.1 kept the last duration, 1.21.1 refuses the loot table
+                if (o.get("effects") instanceof JsonArray effects) {
+                    java.util.LinkedHashMap<String, JsonElement> last = new java.util.LinkedHashMap<>();
+                    int n = 0;
+                    for (JsonElement el : effects) {
+                        n++;
+                        last.put(el.isJsonObject() && isString(el.getAsJsonObject().get("type")) ? id(el.getAsJsonObject().get("type").getAsString()) : "#" + n, el);
+                    }
+                    if (last.size() < n) {
+                        JsonArray once = new JsonArray();
+                        last.values().forEach(once::add);
+                        o.add("effects", once);
+                        c.hit("loot_function");
                     }
                 }
             }

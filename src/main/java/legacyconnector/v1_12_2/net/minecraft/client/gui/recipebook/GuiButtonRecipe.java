@@ -13,7 +13,7 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 /** 1.12.2 recipe book button: one recipe list, cycling through its recipes' results every 30 ticks; red when nothing can be crafted. */
 public class GuiButtonRecipe extends GuiButton {
-    private static final ResourceLocation RECIPE_BOOK = new ResourceLocation("textures/gui/recipe_book.png");
+    private static final ResourceLocation RECIPE_BOOK = new ResourceLocation("textures/gui/legacy_recipe_book.png");
     private RecipeBook book;
     private RecipeList list;
     private float time;

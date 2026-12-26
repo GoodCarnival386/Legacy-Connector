@@ -49,6 +49,16 @@ class VanillaBlockStatesB173Test {
             assertEquals(DoorHingeSide.RIGHT,base.getValue(DoorBlock.HINGE));assertTrue(base.getValue(DoorBlock.POWERED));
         }
     }
+    @Test void whatFacesThePlacerKeepsItsMetadata(){
+        java.util.Map<Integer,net.minecraft.world.level.block.Block> blocks=java.util.Map.of(86,Blocks.CARVED_PUMPKIN,91,Blocks.JACK_O_LANTERN,93,Blocks.REPEATER,96,Blocks.OAK_TRAPDOOR);
+        blocks.forEach((id,block)->{
+            for(int meta=0;meta<(id==93?16:id==96?8:4);meta++)
+                assertEquals(meta,VanillaBlockStatesB173.legacyMeta(VanillaBlockStatesB173.modernState(id,meta,block.defaultBlockState())),id+":"+meta);
+        });
+        for(int meta=2;meta<6;meta++)assertEquals(meta,VanillaBlockStatesB173.legacyMeta(VanillaBlockStatesB173.modernState(61,meta,Blocks.FURNACE.defaultBlockState())));
+        assertEquals(Direction.SOUTH,VanillaBlockStatesB173.modernState(86,0,Blocks.CARVED_PUMPKIN.defaultBlockState()).getValue(net.minecraft.world.level.block.CarvedPumpkinBlock.FACING));
+        assertTrue(VanillaBlockStatesB173.modernState(61,4,Blocks.FURNACE.defaultBlockState().setValue(net.minecraft.world.level.block.FurnaceBlock.LIT,true)).getValue(net.minecraft.world.level.block.FurnaceBlock.LIT));
+    }
     @Test void unsupportedBlocksAndWrongBaseTypesRemainOutsideTheMapping(){
         assertNull(VanillaBlockStatesB173.modernState(1,7,Blocks.STONE.defaultBlockState()));
         assertNull(VanillaBlockStatesB173.legacyMeta(Blocks.STONE.defaultBlockState()));

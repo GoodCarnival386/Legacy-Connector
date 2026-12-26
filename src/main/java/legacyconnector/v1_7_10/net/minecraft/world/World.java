@@ -1231,11 +1231,12 @@ public class World implements IBlockAccess {
     private BlockState mcc$plainState(int x, int y, int z) {
         if (!(lvl() instanceof ServerLevel level) || MCC_OWN_ACTIVE.get() != 0 || inDeepPass() || x == 0 && y == 0 && z == 0) return null;
         if (y < level.getMinBuildHeight() || !level.getServer().isSameThread()) return null;
-        if (!mcc$chunkReady(level, x >> 4, z >> 4)) {
+        var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.now(level, x >> 4, z >> 4); // looked up once: the level's own read would ask for it again
+        if (chunk == null) {
             boolean loads = MCC_LOAD_ON_READ.get() == Boolean.TRUE || org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.waits(level, x >> 4, z >> 4);
             return loads ? null : Blocks.AIR.defaultBlockState();
         }
-        return level.getBlockState(mcc$readPos(x, y, z));
+        return y >= level.getMaxBuildHeight() ? Blocks.VOID_AIR.defaultBlockState() : chunk.getBlockState(mcc$readPos(x, y, z));
     }
 
     private static BlockState ownState(int x, int y, int z) {
@@ -2423,7 +2424,7 @@ public class World implements IBlockAccess {
         if (state.isAir()) return;
         var from = neighbor == null ? state.getBlock() : BlockBridge.modernBlock(neighbor);
         // plain: a mod's block that took the place of the game's passed the call on, which must not come back to it
-        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.plain(seen, () -> org.kylebeep.legacyconnector.core.NeighbourUpdates.tell(level, p, state, from, p));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.plain(seen, "onNeighborBlockChange", () -> org.kylebeep.legacyconnector.core.NeighbourUpdates.tell(level, p, state, from, p));
     }
 
     @Override
@@ -3673,7 +3674,7 @@ public class World implements IBlockAccess {
     }
 
     public int calculateSkylightSubtracted(float partial) {
-        return (int) ((1.0F - getSunBrightnessFactor(partial)) * 11.0F);
+        return (int) ((1.0F - mcc$get$provider(this).getSunBrightnessFactor(partial)) * 11.0F); // Forge asks the provider
     }
 
     /** The height the sky's horizon is drawn at (the provider's: 63, or 0 in flat worlds). */
@@ -3750,7 +3751,7 @@ public class World implements IBlockAccess {
         }
     }
 
-    /** Whether the biome here is humid (rainfall above 0.85: jungles and swamps). */
+    /** Whether the biome here is humid (rainfall above 0.85: jungles and swamps); Forge asks the provider. */
     public boolean isBlockHighHumidity(int x, int y, int z) {
         // Forge: the dimension's provider answers (by default from the biome)
         var provider = mcc$get$provider(this);
@@ -4504,9 +4505,22 @@ public class World implements IBlockAccess {
         if (lvl() instanceof net.minecraft.world.level.Level level) level.createFireworks(x, y, z, motionX, motionY, motionZ, explosions);
     }
 
-    /** Whether any fluid block is inside the box (vanilla's func_147470_e). */
+    /** Whether something in the box sets on fire ({@code func_147470_e}): fire, lava or a block that says it burns; water does not. */
     public boolean func_147470_e(legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB box) {
-        return isAnyLiquid(box);
+        int x1 = (int) Math.floor(box.minX), x2 = (int) Math.floor(box.maxX + 1.0);
+        int y1 = (int) Math.floor(box.minY), y2 = (int) Math.floor(box.maxY + 1.0);
+        int z1 = (int) Math.floor(box.minZ), z2 = (int) Math.floor(box.maxZ + 1.0);
+        for (int x = x1; x < x2; x++) {
+            for (int y = Math.max(mcc$buildBottom(), y1); y < y2; y++) {
+                for (int z = z1; z < z2; z++) {
+                    var block = getBlock(x, y, z);
+                    if (block == null) continue;
+                    if (block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.fire || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.lava
+                            || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.flowing_lava || block.isBurning(this, x, y, z)) return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** The modern light engine computes light itself; a written block light has it look at the block again ({@code LightRecheck.written}). */

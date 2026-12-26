@@ -93,6 +93,17 @@ public class NetHandlerPlayClient implements legacyconnector.v1_7_10.net.minecra
     public void handleRespawn(legacyconnector.v1_7_10.net.minecraft.network.play.server.S07PacketRespawn packet) {
     }
 
+    /** A tile's description packet: mods hand their own to the handler (the game's reach the tile by themselves). */
+    public void handleUpdateTileEntity(legacyconnector.v1_7_10.net.minecraft.network.play.server.S35PacketUpdateTileEntity packet) {
+        var world = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$theWorld(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
+        if (packet == null || world == null || !world.blockExists(packet.getX(), packet.getY(), packet.getZ())) return;
+        var tile = world.getTileEntity(packet.getX(), packet.getY(), packet.getZ());
+        if (tile == null) return;
+        // 1.7.10 read the numbered types of its own tiles straight from the tag and gave every other packet to the tile
+        if (packet.getTileEntityType() > 0 && packet.getNbtCompound() != null && tile.getClass().getName().startsWith("legacyconnector.")) tile.readFromNBT(packet.getNbtCompound());
+        else tile.onDataPacket(getNetworkManager(), packet);
+    }
+
     /** The modern connection behind the legacy network manager calls. */
     private static final class ClientConnection extends legacyconnector.v1_7_10.net.minecraft.network.NetworkManager {
         final net.minecraft.network.Connection modern;

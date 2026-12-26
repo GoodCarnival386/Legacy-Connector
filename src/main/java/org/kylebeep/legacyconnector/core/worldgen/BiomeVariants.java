@@ -74,8 +74,47 @@ public final class BiomeVariants {
 
     private BiomeVariants() {}
 
-    public static void setSource(Source s) {
-        source = s;
+    /** Adds what the layers of a version answer; several (Forge 1.16's layer hooks, Fabric API's lists) answer together. */
+    public static synchronized void setSource(Source s) {
+        source = source == null || source == s ? s : new Both(source, s);
+    }
+
+    /** Two sources as one: each place gets what either makes of it. */
+    record Both(Source first, Source second) implements Source {
+        @Override
+        public boolean hooked() {
+            boolean a = first.hooked(), b = second.hooked(); // both asked: a source reads its lists again here
+            return a || b;
+        }
+
+        @Override
+        public List<Variant> inside(ResourceKey<Biome> biome) {
+            return join(first.inside(biome), second.inside(biome));
+        }
+
+        @Override
+        public List<Variant> beside(ResourceKey<Biome> biome, ResourceKey<Biome> north, ResourceKey<Biome> east, ResourceKey<Biome> south,
+                ResourceKey<Biome> west) {
+            return join(first.beside(biome, north, east, south, west), second.beside(biome, north, east, south, west));
+        }
+
+        @Override
+        public boolean submerged(ResourceKey<Biome> biome) {
+            return first.submerged(biome) || second.submerged(biome);
+        }
+
+        @Override
+        public List<Variant> river(ResourceKey<Biome> biome) {
+            return join(first.river(biome), second.river(biome));
+        }
+
+        private static List<Variant> join(List<Variant> a, List<Variant> b) {
+            if (a.isEmpty()) return b;
+            if (b.isEmpty()) return a;
+            List<Variant> out = new ArrayList<>(a);
+            out.addAll(b);
+            return out;
+        }
     }
 
     /** What is known of one biome. {@code islands}: land that an ocean biome may become. */
@@ -279,7 +318,7 @@ public final class BiomeVariants {
         final Holder<?>[] made = new Holder<?>[SIZE];
     }
 
-    private static final ThreadLocal<Columns> COLUMNS = ThreadLocal.withInitial(Columns::new);
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Columns> COLUMNS = new org.kylebeep.legacyconnector.core.WorldLocal<>(Columns::new);
 
     private record Placement(List<MultiNoiseBiomeSource> sources, Rules rules, Registry<Biome> biomes, Map<Holder<Biome>, Kind> concerned) {}
 

@@ -90,9 +90,14 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
   the terrain (ChromatiCraft's crystalline stone under pylons and rune shrines).
 - **Full-bright parts:** corners a block renderer drew with its own full block light (`setBrightness(240)`, the 1.7.10 idiom for glowing overlays) keep
   that light in the baked quad; the modern pipeline uses the larger of baked and world light, so they glow in the dark.
-- **Sky renderers of vanilla dimensions:** a legacy `WorldProvider.setSkyRenderer` on a vanilla dimension (ChromatiCraft's
-  `EndOverhaulManager` sets its End tendril sky, `Chroma_EndTendrils`) is only stored: legacy sky renderers are drawn only for legacy
-  dimensions (`LegacyDimensionEffects.renderSky`, in the sky pass, logged as "Sky of dimension ..."), so the End keeps its modern sky.
+- **Shadowed text has one depth:** the modern font puts letters 0.03 above their shadow; in 1.7.10 and 1.12.2 screens that step is scaled below the depth
+  buffer's (`RenderContext.mcc$drawLevel`), so what a screen draws over a text afterwards covers the letters too.
+- **Shimmer of icons the layer draws (1.7.10):** an item whose `IItemRenderer` declines a slot or a hand is drawn as its icon by `LegacyItemRenderer`, which adds
+  1.7.10's shimmer for every pass `hasEffect(stack, pass)` names; the game adds none to an item that draws itself.
+- **Sky, cloud and weather renderers of vanilla dimensions:** `WorldProvider.setSkyRenderer`, `setCloudRenderer` and `setWeatherRenderer` on the Overworld, the
+  Nether or the End draw instead of the game's (1.7.10, 1.12.2 and the versions hosted on them: `LevelRendererProviderHandlersMixin`, one flag test while no
+  mod set one; 1.13.2 to 1.15.2: `RenderHandlers1152.changed`, sky and clouds, only in the level they were set for). Mods' own dimensions ask their provider in
+  `LegacyDimensionEffects`. A renderer that calls `RenderGlobal.renderSky` gets the game's sky at its own matrix (`VanillaSky`), also while it is still set.
 - **Not ours, End in ATM10:** the green/purple band with vertical streaks drawn across the terrain is the Auroras mod (`config/auroras/the_end.json`):
   with Iris's `enableShaders` on it draws at the end of `LevelRenderer.renderLevel` with the depth test off, which covered the terrain when no
   shader pack was actually in use (fixed by the optional pack compat `compat.auroras.irisPackCheck`, see [Configuration](Configuration.md)).
@@ -179,7 +184,8 @@ game's lightmap) and gives vertex elements the format lacks their fixed-function
 or unit-texture change while geometry of that program is pending draws that geometry first, as immediate-mode GL drew at once. `gl_Vertex`
 is the vertex after the legacy matrix stack (camera relative, as the layer builds its buffers), `gl_ModelViewMatrix` the game's view matrix.
 The fixed-function alpha test ran after a mod's fragment shader, so it is kept: `GlslTranslator.withAlphaTest` discards what is not above the legacy
-reference (`glAlphaFunc` `GL_GREATER`/`GL_GEQUAL`). `glGetInteger(GL_CURRENT_PROGRAM)` answers the bound legacy program.
+reference (`glAlphaFunc` `GL_GREATER`; `GL_GEQUAL` the same half an alpha step lower, so a reference of 0 passes everything; `GL_LESS`, `GL_LEQUAL`,
+`GL_EQUAL` and `GL_NOTEQUAL` count as off there). `glGetInteger(GL_CURRENT_PROGRAM)` answers the bound legacy program.
 
 **Draws without a render type** (`LegacyProgramDraw`):
 
@@ -360,8 +366,11 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   from the format's attributes, shared with the 1.16.5 render types; the lightmap is sampled per pixel from the interpolated coordinate, as GL's
   lightmap texture unit did, where the core shaders read it per vertex). Untextured
   world geometry with `GL_FOG` on is fogged by the frame's fog. Textured sky geometry drawn with `GL_FOG` on and fog parameters the legacy
-  code set itself is fogged with them as well (the Betweenlands' rift overlay); the sky's own fog is unchanged. Not used under an Iris shader
-  pack; the system property `-Dlegacyconnector.render.fixedFunction=false` turns the programs off.
+  code set itself is fogged with them as well (the Betweenlands' rift overlay); the sky's own fog is unchanged. Textured masks a
+  screen draws into the depth buffer only and armour models take the mod's alpha test the same way, and so does Beta (`RendererContextB173.Style`; its
+  HUD quads drop only alpha 0). Not used under an Iris shader
+  pack (there the pack's program gets the test, also for sky, particles and additive light, whose fog stays the pack's; a faint part survives only
+  where neither the pack nor Iris's compiled cut-off drops it first); the system property `-Dlegacyconnector.render.fixedFunction=false` turns the programs off.
 - *Projective texture coordinates*: when `GL_TEXTURE_GEN_Q` is on or the texture matrix has a projective last row (a texture projected through
   a projection and model-view matrix, as the Betweenlands' rift projects the overworld sky onto a dome around the camera), the texgen planes
   and texture matrix go to the fixed-function program as two matrices and the coordinates are divided by q per fragment, as GL does. Dividing
@@ -382,6 +391,15 @@ set only what differs from the defaults, so a leftover depth or colour mask made
 - *Lines*: a world line whose ends have different texture coordinates is drawn as a rectangle facing the camera, `glLineWidth` window pixels
   wide, with the bound texture (`LineStrip`; Advanced Lightsabers' Fortify shield); every other line goes through the line pipeline in its
   colour, blended additively when the mod's blend function is. Not covered: textured lines in screens and in captured blocks (colour only).
+- *Dashed lines*: with `GL_LINE_STIPPLE` on, a line is cut into the dashes of `glLineStipple`'s factor and pattern before it is drawn
+  (`LineStrip.stipple`: counted in window pixels along the line's longer axis, anew for each `GL_LINES` segment, once along a strip). A display
+  list that switches it on is not baked. Lines drawn while no camera is known (captured blocks) stay whole.
+- *Queries*: `glGet*` and `glIsEnabled` answer the state legacy code set: the alpha function and reference, fog, shade model, matrix mode, and inside a
+  legacy frame blend and depth state, which the render types change in the real context. What a renderer reads and writes back is what was there.
+- *Logic op*: `GL_COLOR_LOGIC_OP` with `glLogicOp` travels with the render type (the game's types switch it off when they are set up): text
+  boxes of mods mark selected text by inverting it.
+- *Texture units of client arrays*: `glClientActiveTexture` and `OpenGlHelper.setClientActiveTexture` choose what `glTexCoordPointer` and
+  `GL_TEXTURE_COORD_ARRAY` mean: the texture's coordinates, or the lightmap's, which each vertex is then lit with. Arrays of other units are ignored.
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
 - *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type, for raw geometry and for model boxes
   (`ModelRenderer`); lines and points are never culled. A hosted screen starts with culling on, as 1.7.10's `renderWorld` left it; a world render
@@ -389,7 +407,9 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   as both games posted it; an item drawn by an `IItemRenderer` or a block handler
   starts with 1.7.10's state (on in slots, first person, dropped and framed; in third person and on the head only for blocks of render pass 1).
   In a tile entity's or entity's renderer that has not set the state, raw geometry is culled as in the old game, and so are blended model boxes and
-  those without thickness: two faces that share one plane flickered through each other. Other model boxes are drawn from both sides there.
+  those without thickness: two faces that share one plane flickered through each other. Other model boxes are drawn from both sides there. An item or a mob drawn
+  inside such a renderer leaves this as it was. `glIsEnabled(GL_CULL_FACE)` answers the old game's state, on, until legacy code sets it, whatever
+  the emulation draws until then.
 - *Lighting off*: with `GL_LIGHTING` off in the world, model boxes (`ModelRenderer`) take the same normal as raw geometry (straight up, or
   the slot's normal for an item), which the entity shader lights fully. With their face normals the shader darkened the faces turned away
   from its lights, though GL drew them unshaded (Advanced Lightsabers' white blade core had a grey side).
@@ -512,6 +532,11 @@ successor). Not tested in a game client.
 - **Blended block items.** 1.12's item renderer blended every item; the game cuts out a block item unless its block is on the translucent layer.
   A block item drawn with the cutout sheet only, whose own textures have half-transparent texels (a stained pane), gets the translucent
   item sheet (`BlendedBlockItems1122`). 1.13.2 and 1.14.4 mods too: the game went over to the block's layer in 1.15.
+- **Small and odd sprites.** The smallest sprite decides how many mip levels the whole block atlas gets, so one 1x1 or 18x18 sprite of an old mod made every distant
+  block flicker. `client/EvenSprites` stitches such sprites larger, their pixels repeated: a coordinate within the sprite shows the same pixel as before.
+- **Only the nearest see-through face (1.6.4 and older).** With fancy graphics those versions drew the see-through layer for the depth first and then in colour,
+  so faces behind a see-through face were not seen; from 1.7 on all are. `FrontmostLayer` leaves out what a 1.6.4 or older (or Beta) mod draws between two equal full
+  blocks: a wall of framed glass shows one frame, not one per block. A see-through wall behind another one is still seen through it.
 - **Half see-through texels in the cut-out layer.** From 1.7 to 1.16 terrain was cut off at alpha 0.5; the modern `cutout` type cuts at 0.1, and with
   Sodium `cutout_mipped` does too. Faces of those versions' cut-out blocks whose texture has texels between the two (stained glass in an oven's door)
   are drawn with a copy of the sprite in which those texels are empty (`client/HoledSprites`, stitched into the block atlas as

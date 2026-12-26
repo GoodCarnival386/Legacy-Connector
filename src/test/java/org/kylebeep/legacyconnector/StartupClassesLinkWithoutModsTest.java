@@ -57,6 +57,8 @@ class StartupClassesLinkWithoutModsTest {
             "compat/forestry/genetics/SpeciesData -> compat/forestry/genetics/BeeRoot",
             // the machine test asks for JEI's categories only behind ModList.isLoaded("jei")
             "compat/nei/MachineAudit -> compat/jei/JeiMachines",
+            // GeckoArmor.register returns before it when GeckoLib 3 for Fabric (which needs Fabric API) is not there
+            "compat/fabric/GeckoArmor -> fabric/v1_16_5/LegacyArmorRenderingRegistry",
             // DroppedItems1201.create runs for an item the installed Iron's Spells lacks, and catches the LinkageError
             "v1_20_1/compat/ironsspells/DroppedItems1201 -> v1_20_1/compat/ironsspells/DroppedItems1201$Own");
 

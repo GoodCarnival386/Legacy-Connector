@@ -62,6 +62,10 @@ class ExtensionInterfaceCalls1165Test {
             goesTo(helper + "removedByPlayer", v, BLOCK, false, "removedByPlayer", REMOVED);
             goesTo(helper + "removedByPlayerDefault", v, BLOCK, true, "removedByPlayer", REMOVED);
         }
+        for (String v : new String[] {"1.18.2", "1.19.2", "1.20.1"}) {
+            goesTo("v1_20_1/migrate/BlockBreaks1201.removed", v, BLOCK, false, "onDestroyedByPlayer", REMOVED);
+            goesTo("v1_20_1/migrate/BlockBreaks1201.removedDefault", v, BLOCK, true, "onDestroyedByPlayer", REMOVED);
+        }
     }
 
     @Test

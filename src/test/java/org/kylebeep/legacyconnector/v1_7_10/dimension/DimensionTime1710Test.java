@@ -67,4 +67,43 @@ class DimensionTime1710Test {
         };
         assertEquals(0.4F, DimensionTime1710.celestialAngle(p, 1L, 0F, 0.4F));
     }
+
+    static class EclipseProvider extends WorldProvider {
+        @Override
+        public float getSunBrightnessFactor(float partialTicks) {
+            return 0.25F;
+        }
+    }
+
+    @Test
+    void aProviderWithASunOfItsOwnIsFound() throws ReflectiveOperationException {
+        assertTrue(DimensionTime1710.declares(EclipseProvider.class, "getSunBrightnessFactor", float.class));
+        assertFalse(DimensionTime1710.declares(VanillaLikeProvider.class, "getSunBrightnessFactor", float.class));
+        net.minecraft.world.level.Level.class.getMethod("updateSkyBrightness"); // the mixin's target
+        org.junit.jupiter.api.Assertions.assertEquals(int.class, net.minecraft.world.level.Level.class.getDeclaredField("skyDarken").getType());
+    }
+
+    /** Snow above 100 only, and no ice at all. */
+    public static class ColdPeaks extends WorldProvider {
+        @Override
+        public boolean canBlockFreeze(int x, int y, int z, boolean flag) {
+            return false;
+        }
+
+        @Override
+        public boolean canSnowAt(int x, int y, int z, boolean flag) {
+            return y > 100;
+        }
+    }
+
+    @Test
+    void theProviderDecidesWhereSnowAndIceForm() {
+        var low = new net.minecraft.core.BlockPos(0, 64, 0);
+        var peaks = new ColdPeaks();
+        assertEquals(false, DimensionTime1710.formsAt(peaks, low, true));
+        assertEquals(false, DimensionTime1710.formsAt(peaks, low, false));
+        assertEquals(true, DimensionTime1710.formsAt(peaks, low.atY(120), false));
+        org.junit.jupiter.api.Assertions.assertNull(DimensionTime1710.formsAt(new VanillaLikeProvider(), low, true));
+        org.junit.jupiter.api.Assertions.assertNull(DimensionTime1710.formsAt(null, low, false));
+    }
 }

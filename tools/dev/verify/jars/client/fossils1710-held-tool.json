@@ -1,0 +1,5 @@
+{"suite": "fossils1710-held-tool",
+ "jars": [
+  {"line": ["1.7.10", "fossilsarcheology-7.3.2"], "file": "fossilsarcheology-7.3.2.jar", "project": "IJY7IqPP", "version": "xrKK0Ej7", "size": 53762663, "sha1": "09f5de5543b400f29238a9712e7f9bcf3da1d1fb", "sha512": "93e99bfde8be79c5b0e68e22c2cbb1af31690be6ecd3c84f1d68bc5ca8055f784b57c57caa1eabc78a75bb4867bcfa6f94fbdd267a922f0c00d654b6d1e12b8b", "url": "https://cdn.modrinth.com/data/IJY7IqPP/versions/xrKK0Ej7/fossilsarcheology-7.3.2.jar"}
+ ],
+ "missing": []}

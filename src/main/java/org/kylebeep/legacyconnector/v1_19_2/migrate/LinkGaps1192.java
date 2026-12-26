@@ -979,6 +979,20 @@ public final class LinkGaps1192 {
         return server.overworld().getSeed();
     }
 
+    /** 1.19.2's private {@code ChunkGenerator.placementsForStructure}: the structures the generator's level places, with their placements (a copy). */
+    public static java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, java.util.List<net.minecraft.world.level.levelgen.structure.placement.StructurePlacement>>
+            placementsByStructure(net.minecraft.world.level.chunk.ChunkGenerator generator) {
+        net.minecraft.server.level.ServerChunkCache source = chunkSourceOf(generator, null);
+        if (source == null) return java.util.Map.of();
+        source.getGeneratorState().ensureStructuresGenerated();
+        return new java.util.HashMap<>(source.getGeneratorState().placementsForStructure);
+    }
+
+    /** 1.19.2's private {@code FolderRepositorySource.folder}, a {@code File} there. */
+    public static File packFolder(net.minecraft.server.packs.repository.FolderRepositorySource source) {
+        return source.folder.toFile();
+    }
+
     private static net.minecraft.server.level.ServerChunkCache chunkSourceOf(net.minecraft.world.level.chunk.ChunkGenerator generator,
             net.minecraft.world.level.levelgen.RandomState randomState) {
         net.minecraft.server.MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();

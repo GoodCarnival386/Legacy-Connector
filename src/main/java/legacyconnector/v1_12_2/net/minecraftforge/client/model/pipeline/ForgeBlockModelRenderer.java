@@ -13,8 +13,16 @@ import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
 
 /** Forge 1.12.2's block model renderer through the quad pipeline; {@link #render} pipes a model's quads through a vertex lighter. */
 public class ForgeBlockModelRenderer extends BlockModelRenderer {
+    /** Private in Forge too; CreativeCore draws LittleTiles' blocks through them, found by reflection. One of each per meshing thread. */
+    private final ThreadLocal<VertexLighterFlat> lighterFlat;
+    private final ThreadLocal<VertexLighterSmoothAo> lighterSmooth;
+    private final ThreadLocal<VertexBufferConsumer> consumerFlat = new ThreadLocal<>();
+    private final ThreadLocal<VertexBufferConsumer> consumerSmooth = new ThreadLocal<>();
+
     public ForgeBlockModelRenderer(BlockColors colors) {
         super(colors);
+        lighterFlat = ThreadLocal.withInitial(() -> new VertexLighterFlat(colors));
+        lighterSmooth = ThreadLocal.withInitial(() -> new VertexLighterSmoothAo(colors));
     }
 
     /**

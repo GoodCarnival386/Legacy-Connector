@@ -64,7 +64,7 @@ public final class SpriteSheets147 {
             SheetWrites147.seen(sheet);
             String id = spriteId(sheet, index, block);
             icon = block && index >= 0 && index < 256 && normalize(sheet).equals(TERRAIN) ? new TerrainTile(id, index) : TextureAtlasSprite.makeAtlasSprite(id);
-            REVERSE.putIfAbsent(id, index > 255 ? drawnTile(sheet, index) : index);
+            if (!MODERN_TILES.contains(normalize(sheet) + "#" + index)) REVERSE.putIfAbsent(id, index > 255 ? drawnTile(sheet, index) : index);
             ICONS.put(key, icon);
         }
         return icon;
@@ -112,16 +112,42 @@ public final class SpriteSheets147 {
 
     /**
      * The sheet index behind an icon (1.4.7 {@code getIconFromDamage}/{@code getBlockTextureFromSide} returned it): the tile a cut-sheet icon came from, the vanilla
-     * tile of a vanilla icon, 0 when it has none.
+     * tile of a vanilla icon, a virtual one for a texture the vanilla sheet never had (see {@link #modernTile}), 0 without an icon.
      */
     public static int indexOf(IIcon icon, boolean block) {
+        return indexOf(icon, block ? TERRAIN : ITEMS);
+    }
+
+    /** {@link #indexOf(IIcon, boolean)} for a caller that will draw the tile from {@code sheet}, the texture file its block or item names. */
+    public static int indexOf(IIcon icon, String sheet) {
         if (icon == null) return 0;
+        boolean block = normalize(sheet).equals(TERRAIN);
         String name = icon.getIconName();
         Integer i = name == null ? null : REVERSE.get(name);
         if (i != null) return i;
         int vanilla = block ? terrainIndexOf(name) : itemsIndexOf(name);
         if (vanilla < 0 && name != null) vanilla = modernIndexOf(name, block);
-        return Math.max(vanilla, 0);
+        return vanilla >= 0 ? vanilla : modernTile(sheet, icon.mcc$modernName());
+    }
+
+    /** {@code sheet#index} of the virtual tiles of {@link #modernTile}: a sprite may have one on several sheets, so {@link #REVERSE} does not hold them. */
+    private static final java.util.Set<String> MODERN_TILES = ConcurrentHashMap.newKeySet();
+    private static final Map<String, Integer> MODERN_TILE_INDEX = new ConcurrentHashMap<>();
+
+    /**
+     * A tile of the sheet for a sprite the sheet has none for (a netherite tool, a trident, another version's mod item): a virtual index as ModLoader's
+     * {@code addOverride} gives, below the sheet's sixteen rows, so a mod that draws the index as a position in the sheet gets the sprite. It drew tile 0, the
+     * leather helmet (#310). 0 for a name that is no sprite.
+     */
+    private static int modernTile(String sheet, String sprite) {
+        if (sprite == null || sprite.indexOf(':') < 0 || sprite.contains("missing") || net.minecraft.resources.ResourceLocation.tryParse(sprite) == null) return 0;
+        String norm = normalize(sheet);
+        return MODERN_TILE_INDEX.computeIfAbsent(norm + "#" + sprite, k -> {
+            int index = uniqueIndex(norm);
+            MODERN_TILES.add(norm + "#" + index);
+            OVERRIDES.put(norm + "#" + index, sprite);
+            return index;
+        });
     }
 
     private static final Map<Boolean, Map<String, Integer>> MODERN_INDEX = new ConcurrentHashMap<>();
@@ -203,7 +229,21 @@ public final class SpriteSheets147 {
         String norm = normalize(sheet);
         int next = NEXT_VIRTUAL.getOrDefault(norm, 256);
         NEXT_VIRTUAL.put(norm, next + 1);
+        virtualEnd = Math.max(virtualEnd, next + 1);
         return next;
+    }
+
+    /** One past the highest virtual index of any sheet. */
+    private static volatile int virtualEnd = 256;
+
+    /** {@code index & 240}, the row of a tile in a mod's face renderer (the loader's SheetIndices147): a virtual index keeps the row it has below the sheet. */
+    public static int rowBits(int index) {
+        return index > 255 && index < virtualEnd ? index & ~15 : index & 240;
+    }
+
+    /** The place of a tile in a mod's own array of the sheet's 256 tiles: a virtual index has none and answers the first, as it had for a mod before. */
+    public static int arrayIndex(int index) {
+        return index > 255 && index < virtualEnd ? 0 : index;
     }
 
     private static final Map<String, Integer> OVERRIDE_INDEX = new ConcurrentHashMap<>();

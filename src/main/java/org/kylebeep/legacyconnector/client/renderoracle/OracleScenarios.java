@@ -945,6 +945,7 @@ final class OracleScenarios {
         }));
         s.add(new Scenario("v7.depth_funcs", WORLD, c -> depthFuncs(c, false)));
         s.add(new Scenario("v7.alpha_funcs", BOTH, c -> alphaFuncs(c, false)));
+        s.add(new Scenario("v7.alpha_faint", BOTH, c -> alphaFaint(c, false)));
         s.add(new Scenario("v7.tess_modes", WORLD, c -> {
             prologue7(c, 0.05F, 0.05F, 0.1F);
             var t = t7();
@@ -1418,6 +1419,7 @@ final class OracleScenarios {
         }));
         s.add(new Scenario("v12.depth_funcs", WORLD, c -> depthFuncs(c, true)));
         s.add(new Scenario("v12.alpha_funcs", BOTH, c -> alphaFuncs(c, true)));
+        s.add(new Scenario("v12.alpha_faint", BOTH, c -> alphaFaint(c, true)));
         s.add(new Scenario("v12.texgen_object", WORLD, c -> {
             prologue12(c, 0.1F, 0.1F, 0.1F);
             GlStateManager.enableTexture2D();
@@ -2211,6 +2213,52 @@ final class OracleScenarios {
     }
 
     /** Rows of the alpha ramp (alpha 8/255 to 248/255 left to right) under each alpha function against 0.5, blending off. */
+    /**
+     * Faint texels, blending off so that one that passes shows at full strength: colour alpha 5/255 left and 0.3 right, with the test off and at
+     * GL_GREATER 0.0039, 0.1 and 0.5 from the top row down.
+     */
+    private static void alphaFaint(Ctx c, boolean v12) {
+        if (v12) {
+            prologue12(c, 0.2F, 0.1F, 0.3F);
+            GlStateManager.enableTexture2D();
+            GlStateManager.bindTexture(c.tex.checker);
+        } else {
+            prologue7(c, 0.2F, 0.1F, 0.3F);
+            GL11.glEnable(TEXTURE_2D);
+            GL11.glBindTexture(TEXTURE_2D, c.tex.checker);
+        }
+        float[] refs = {-1, 0.003921569F, 0.1F, 0.5F};
+        for (int k = 0; k < refs.length; k++) {
+            double y0 = c.h * (0.04 + k * 0.24), y1 = y0 + c.h * 0.2;
+            for (int side = 0; side < 2; side++) {
+                float alpha = side == 0 ? 5 / 255F : 0.3F;
+                double x0 = c.w * (0.05 + side * 0.47), x1 = x0 + c.w * 0.42;
+                if (v12) {
+                    if (refs[k] < 0) GlStateManager.disableAlpha();
+                    else GlStateManager.enableAlpha();
+                    GlStateManager.alphaFunc(GREATER, Math.max(0, refs[k]));
+                    GlStateManager.color(1, 1, 1, alpha);
+                    quadUv12(x0, y0, x1, y1, 0, 0, 0, 1, 1);
+                } else {
+                    if (refs[k] < 0) GL11.glDisable(ALPHA_TEST);
+                    else GL11.glEnable(ALPHA_TEST);
+                    GL11.glAlphaFunc(GREATER, Math.max(0, refs[k]));
+                    GL11.glColor4f(1, 1, 1, alpha);
+                    quadUv7(x0, y0, x1, y1, 0, 0, 0, 1, 1);
+                }
+            }
+        }
+        if (v12) {
+            GlStateManager.alphaFunc(GREATER, 0.1F);
+            GlStateManager.disableAlpha();
+            GlStateManager.color(1, 1, 1, 1);
+        } else {
+            GL11.glAlphaFunc(GREATER, 0.1F);
+            GL11.glDisable(ALPHA_TEST);
+            GL11.glColor4f(1, 1, 1, 1);
+        }
+    }
+
     private static void alphaFuncs(Ctx c, boolean v12) {
         int[] funcs = {NEVER, LESS, LEQUAL, GREATER, GEQUAL, NOTEQUAL, ALWAYS};
         if (v12) {

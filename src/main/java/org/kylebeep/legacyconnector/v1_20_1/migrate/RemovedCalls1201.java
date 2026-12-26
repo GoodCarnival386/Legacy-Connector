@@ -47,6 +47,11 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 public final class RemovedCalls1201 {
     private RemovedCalls1201() {}
 
+    /** {@code EntityEquipmentPredicate.ANY} (up to 1.20.4): a predicate that asks nothing of any slot. */
+    public static net.minecraft.advancements.critereon.EntityEquipmentPredicate anyEquipment() {
+        return net.minecraft.advancements.critereon.EntityEquipmentPredicate.Builder.equipment().build();
+    }
+
     // ---- maps ----------------------------------------------------------------------------------------------------------------------------------
 
     /** {@code ClientboundMapItemDataPacket.getMapId()I}: the map id became a record. */

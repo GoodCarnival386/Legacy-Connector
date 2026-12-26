@@ -19,6 +19,10 @@ import net.minecraft.world.level.portal.PortalShape;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201;
 
 /** Block, level and player members of 1.15 (and Forge 31's block extension) that later versions removed or replaced ({@code forward/1.15.2/mc-calls.tsv}, batch 18). */
 public final class BlockMembers1152 {
@@ -33,9 +37,33 @@ public final class BlockMembers1152 {
         return false;
     }
 
-    /** Forge 31's {@code state.isBeaconBase(level, pos, beacon)}: a tag since 1.16. */
+    private static final Map<Class<?>, Optional<OwnMethods1201.Own>> BEACON_BASE = new ConcurrentHashMap<>();
+
+    /**
+     * Forge 31's {@code state.isBeaconBase(level, pos, beacon)}: the block's own answer where its class wrote one, else the tag the question became in
+     * 1.16. The beacon asks this too ({@code BeaconBaseLegacy1122Mixin}).
+     */
     public static boolean isBeaconBase(BlockState state, LevelReader level, BlockPos pos, BlockPos beacon) {
+        Boolean own = ownBeaconBase(state, level, pos, beacon);
+        return own != null ? own : state.is(BlockTags.BEACON_BASE_BLOCKS);
+    }
+
+    /** {@code block.isBeaconBase(state, level, pos, beacon)}. */
+    public static boolean isBeaconBase(Block block, BlockState state, LevelReader level, BlockPos pos, BlockPos beacon) {
+        return isBeaconBase(state, level, pos, beacon);
+    }
+
+    /** {@code super.isBeaconBase(...)}: what Forge's own answered, without asking the override again. */
+    public static boolean plainBeaconBase(Object block, BlockState state, LevelReader level, BlockPos pos, BlockPos beacon) {
         return state.is(BlockTags.BEACON_BASE_BLOCKS);
+    }
+
+    /** What the block's own {@code isBeaconBase} says, or null when no class below the game's writes one. */
+    public static Boolean ownBeaconBase(BlockState state, LevelReader level, BlockPos pos, BlockPos beacon) {
+        Block block = state.getBlock();
+        OwnMethods1201.Own own = BEACON_BASE.computeIfAbsent(block.getClass(), c -> Optional.ofNullable(OwnMethods1201.nearest(c,
+                OwnMethods1201::belowTheGame, "isBeaconBase", boolean.class, BlockState.class, LevelReader.class, BlockPos.class, BlockPos.class))).orElse(null);
+        return own == null ? null : (Boolean) OwnMethods1201.invoke(own.handle(), block, state, level, pos, beacon);
     }
 
     /** Forge 31's {@code block.isReplaceableOreGen(state, level, pos, target)}. */

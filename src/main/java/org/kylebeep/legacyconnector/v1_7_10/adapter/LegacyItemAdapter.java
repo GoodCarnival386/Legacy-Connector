@@ -99,6 +99,18 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
     }
 
     @Override
+    public boolean isEnchantable(ItemStack stack) {
+        Boolean own = ItemCallbacks.enchantable(binding, stack);
+        return own != null ? own : super.isEnchantable(stack);
+    }
+
+    @Override
+    public void onCraftedBy(ItemStack stack, Level level, Player player) {
+        super.onCraftedBy(stack, level, player);
+        ItemCallbacks.created(binding.legacy(), stack, level, player);
+    }
+
+    @Override
     public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
         return ItemCallbacks.mineBlock(binding.legacy(), stack, level, state, pos, miner);
     }
@@ -152,8 +164,7 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        var view = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(stack);
-        return view != null && binding.legacy().hasEffect(view, 0); // 1.7.10 RenderItem asked the pass form; its default asks hasEffect(stack)
+        return ItemCallbacks.foil(binding.legacy(), stack);
     }
 
     @Override
@@ -311,7 +322,8 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
 
     @Override
     public int getMaxDamage(ItemStack stack) {
-        return org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.currentDefault(stack, net.minecraft.core.component.DataComponents.MAX_DAMAGE, 0);
+        return ItemCallbacks.maxDamage(binding.legacy(), stack,
+                org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.currentDefault(stack, net.minecraft.core.component.DataComponents.MAX_DAMAGE, 0));
     }
 
     /** Runs {@code replacement} from now on (a registry or id-table swap of the legacy item); the modern item and its stacks stay. */

@@ -69,6 +69,10 @@ public final class Misc1182 {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void writeRegistryId(net.minecraft.network.FriendlyByteBuf buf, Object entry) {
+        if (entry instanceof org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantment) { // in no registry of the game: data of the world
+            legacyconnector.v1_20_1.ForgeApi1201.writeRegistryId(buf, legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS, entry);
+            return;
+        }
         net.minecraft.core.Registry registry = REGISTRY_OF.get(entry.getClass());
         // getResourceKey, not getKey: a defaulted registry (game events, items) answers its default name for any object it does not hold
         if (registry == null || registry.getResourceKey(entry).isEmpty()) {
@@ -79,7 +83,13 @@ public final class Misc1182 {
                     break;
                 }
             }
-            if (registry == null) throw new io.netty.handler.codec.EncoderException("Not in any registry: " + entry);
+            if (registry == null) { // a registry of the world (paintings, banner patterns): another one after each join, so not kept
+                registry = org.kylebeep.legacyconnector.v1_20_1.migrate.RegistryNumbers1201.holding(entry);
+                if (registry == null) throw new io.netty.handler.codec.EncoderException("Not in any registry: " + entry);
+                buf.writeResourceLocation(registry.key().location());
+                buf.writeVarInt(org.kylebeep.legacyconnector.v1_20_1.migrate.RegistryNumbers1201.of(registry, registry.key(), entry));
+                return;
+            }
             REGISTRY_OF.put(entry.getClass(), registry);
         }
         buf.writeResourceLocation(registry.key().location());
