@@ -3269,10 +3269,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 checkLight ? acc().getBiome(p).value().shouldSnow(acc(), p) : acc().getBiome(p).value().coldEnoughToSnow(p)); // without the light: the cold alone
     }
 
+    /** One step of the game's own weather. */
     public void updateWeatherBody() {
+        org.kylebeep.legacyconnector.core.WeatherStep.run(mcc$level());
     }
 
+    /** The rain and thunder strength start at the saved weather. */
     public void calculateInitialWeatherBody() {
+        org.kylebeep.legacyconnector.core.WeatherStep.startFromData(mcc$level());
+    }
+
+    protected void updateWeather() {
+        mcc$get$provider(this).updateWeather();
     }
 
     public int getLastLightningBolt() {
@@ -3955,7 +3963,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** 1.12 rolled the first weather of a new world here; the modern level keeps its stored weather, so this only runs the mod hook. */
     public void calculateInitialWeather() {
-        calculateInitialWeatherBody();
+        mcc$get$provider(this).calculateInitialWeather();
     }
 
     /** Phantom: redirected to {@code mcc$get$unloadedEntityList}: entities a mod adds are taken out of the world. */

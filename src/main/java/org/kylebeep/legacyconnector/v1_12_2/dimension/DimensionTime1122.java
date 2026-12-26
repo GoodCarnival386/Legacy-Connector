@@ -33,7 +33,8 @@ public final class DimensionTime1122 {
                     declares(type, "canDoRainSnowIce", legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.class),
                     declares(type, "getSunBrightnessFactor", float.class),
                     declares(type, "canBlockFreeze", legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class, boolean.class),
-                    declares(type, "canSnowAt", legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class, boolean.class)};
+                    declares(type, "canSnowAt", legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class, boolean.class),
+                    declares(type, "calculateInitialWeather")};
         }
     };
 
@@ -162,22 +163,45 @@ public final class DimensionTime1122 {
         }
     }
 
-    /** Start of a level's tick: 1.12.2's {@code World.updateWeather} asked the provider first. */
-    public static void weather(Level level) {
-        if (!legacyDimension(level)) return;
+    /**
+     * {@code updateWeather} of a dimension that declares its own, or with {@code start} its {@code calculateInitialWeather}. 1.12.2's {@code World.updateWeather}
+     * was the provider's on both sides; on the server it is the weather step ({@code WeatherStep}). False when the dimension has none.
+     */
+    public static boolean weather(Level level, boolean start) {
+        if (!legacyDimension(level)) return false;
         WorldProvider provider;
         try {
             provider = provider(WorldBridge1122.wrap(level));
         } catch (RuntimeException | LinkageError e) {
-            return;
+            return false;
         }
-        if (provider == null || !OVERRIDES.get(provider.getClass())[2]) return;
+        if (provider == null || !OVERRIDES.get(provider.getClass())[start ? 9 : 2]) return false;
         try {
-            provider.updateWeather();
+            if (start) {
+                org.kylebeep.legacyconnector.core.WeatherStep.clear(level);
+                provider.calculateInitialWeather();
+            } else {
+                provider.updateWeather();
+            }
+            return true;
         } catch (RuntimeException | LinkageError e) {
             if (WEATHER_FAILURES.add(provider.getClass())) {
-                LoggerFactory.getLogger("LegacyConnector/Dimensions").warn("updateWeather of {} failed (logged once)", provider.getClass().getName(), e);
+                LoggerFactory.getLogger("LegacyConnector/Dimensions").warn("The weather of {} failed (logged once)", provider.getClass().getName(), e);
             }
+            return false;
+        }
+    }
+
+    /** The 1.12.2 dimensions' own weather. */
+    public static final class OwnWeather implements org.kylebeep.legacyconnector.core.WeatherStep.Own {
+        @Override
+        public boolean step(net.minecraft.server.level.ServerLevel level) {
+            return weather(level, false);
+        }
+
+        @Override
+        public void start(net.minecraft.server.level.ServerLevel level) {
+            weather(level, true);
         }
     }
 }

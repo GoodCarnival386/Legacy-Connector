@@ -162,6 +162,7 @@ public final class EventBridge1122 {
                 legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.mcc$restoreEffectiveSide(previousSide);
             }
         });
+        org.kylebeep.legacyconnector.core.WeatherStep.register(bus, new org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.OwnWeather());
         bus.addListener((net.neoforged.neoforge.event.level.LevelEvent.Load e) -> {
             // a world type with its own generator: the mod's generator exists before the mods hear of the world (RTG's onWorldLoad reads it)
             if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel sl) {
@@ -643,8 +644,8 @@ public final class EventBridge1122 {
                 if (WARNED_PROVIDER_TICK.compareAndSet(false, true)) LOG.warn("A world provider's onWorldUpdateEntities failed: {}", e.toString());
             }
         }
-        // both sides: 1.12.2's World.updateWeather asked the provider on the client too
-        if (phase == TickEvent.Phase.START) org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level);
+        // 1.12.2's World.updateWeather asked the provider on the client too (the server: WeatherStep)
+        if (phase == TickEvent.Phase.START && level.isClientSide()) org.kylebeep.legacyconnector.v1_12_2.dimension.DimensionTime1122.weather(level, false);
         if (level.isClientSide() || !wants(TickEvent.WorldTickEvent.class)) return;
         MinecraftForge.EVENT_BUS.mcc$postTick(new TickEvent.WorldTickEvent(Side.SERVER, phase, WorldBridge1122.wrap(level)));
     }

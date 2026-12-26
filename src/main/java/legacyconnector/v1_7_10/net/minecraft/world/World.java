@@ -3826,20 +3826,18 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     // ------------------------------------------------------------------ weather, snow and ice
 
-    /** Weather runs in the modern level; a provider's {@code updateWeather} reaches this and leaves it to the level. */
+    /** One step of the game's own weather. */
     public void updateWeatherBody() {
+        org.kylebeep.legacyconnector.core.WeatherStep.run(mcc$fullLevel());
     }
 
     public void updateWeather() {
         mcc$get$provider(this).updateWeather();
     }
 
-    /** The rain and thunder strength start at the saved weather (the modern level does this when it loads). */
+    /** The rain and thunder strength start at the saved weather. */
     public void calculateInitialWeatherBody() {
-        Level level = mcc$fullLevel();
-        if (level == null) return;
-        level.setRainLevel(level.getLevelData().isRaining() ? 1.0F : 0.0F);
-        level.setThunderLevel(level.getLevelData().isThundering() ? 1.0F : 0.0F);
+        org.kylebeep.legacyconnector.core.WeatherStep.startFromData(mcc$fullLevel());
     }
 
     public void calculateInitialWeather() {
