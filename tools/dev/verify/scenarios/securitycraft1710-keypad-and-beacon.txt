@@ -17,6 +17,7 @@ cmd /clear @s
 wait 20
 use
 expect ^SCREEN GuiSetPassword$ :: (function(){var s=mc.screen;if(s==null)return 'SCREEN none';try{var l=s.legacy?s.legacy():s;return 'SCREEN '+l.getClass().getSimpleName();}catch(e){return 'SCREEN '+s.getClass().getSimpleName();}})()
+js (function(){try{var s=mc.screen;if(s==null)return 'none';var x=Math.floor(s.width/2)+(0),y=Math.floor(s.height/2)+(-41);s.mouseClicked(x,y,0);s.mouseReleased(x,y,0);return 'clicked';}catch(e){return 'error '+e;}})()
 shot sc-setup
 type 1234
 wait 5
