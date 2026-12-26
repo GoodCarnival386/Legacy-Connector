@@ -376,6 +376,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         JSON_FILES.clear();
         JSON_EXTERNAL_FILES.clear();
         STATE_MODELS_BUILDING.clear();
+        LIKE_META_BUILDING.clear();
         STATE_MODELS_USED.set(0);
         STATE_WORK_USED.set(0);
         org.kylebeep.legacyconnector.core.pack.BlockAssetClaims.clear();
@@ -451,6 +452,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         itemFallbackModels(out);
         LOG.info("[LegacyConnector/Perf] 1.12.2 assets: item models {} ms, blockstates {} ms", itemsMs, (System.nanoTime() - t0) / 1_000_000 - itemsMs);
         stateModels = Map.copyOf(STATE_MODELS_BUILDING);
+        likeMeta = java.util.Set.copyOf(LIKE_META_BUILDING);
         if (!stateModels.isEmpty()) LOG.info("1.12.2 state models: {} block state(s) beyond their metadata got a model of their own", stateModels.size());
         if (clientPack) TwinOreAssets1122.contribute(out);
         LOG.info("1.12.2 render types: {} cutout, {} translucent, {} solid", stats.cutout, stats.translucent, stats.solid);
@@ -2050,6 +2052,16 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static final java.util.concurrent.atomic.AtomicInteger STATE_WORK_USED = new java.util.concurrent.atomic.AtomicInteger();
     private static final Map<String, ResourceLocation> STATE_MODELS_BUILDING = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile Map<String, ResourceLocation> stateModels = Map.of();
+    private static final java.util.Set<String> LIKE_META_BUILDING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static volatile java.util.Set<String> likeMeta = java.util.Set.of();
+
+    /**
+     * Whether a legacy model location only states beyond their block's metadata use has the very variant of their metadata's state, so that it got
+     * no model of its own here. In 1.12 it was a model of its own all the same: what a mod put in the metadata state's place did not change it.
+     */
+    public static boolean looksLikeItsMeta(String legacyLocation) {
+        return likeMeta.contains(legacyLocation);
+    }
 
     /**
      * The model generated for a legacy model location that only states beyond their block's metadata use (EnderIO's
@@ -2133,7 +2145,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 List<JsonElement> metaAll = new ArrayList<>();
                 if (metaRes.model != null) metaAll.add(metaRes.model);
                 metaAll.addAll(metaRes.parts);
-                if (GSON.toJson(metaAll).equals(GSON.toJson(all))) continue;
+                if (GSON.toJson(metaAll).equals(GSON.toJson(all))) {
+                    LIKE_META_BUILDING.add(name);
+                    continue;
+                }
             }
             // states with the same variant share one model file
             String content = GSON.toJson(all);
