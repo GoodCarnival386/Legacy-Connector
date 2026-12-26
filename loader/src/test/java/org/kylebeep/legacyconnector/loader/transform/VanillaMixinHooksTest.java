@@ -433,11 +433,48 @@ class VanillaMixinHooksTest implements Opcodes {
         mixin.invisibleAnnotations = new ArrayList<>(List.of(annotation(M + "Mixin;", "value", List.of(Type.getObjectType(target)))));
     }
 
-    /** The place's hook as the game would call it: the copied class, loaded beside Mixin's callback classes. */
+    /** What a hook uses of Mixin's CallbackInfoReturnable, which the loader's tests do not have: given to it under Mixin's name. */
+    public static class Returnable {
+        private Object value;
+        private boolean cancelled;
+
+        public Returnable(String id, boolean cancellable) {}
+
+        public Returnable(String id, boolean cancellable, float value) {
+            this.value = value;
+        }
+
+        public void setReturnValue(Object value) {
+            this.value = value;
+            cancelled = true;
+        }
+
+        public boolean isCancelled() {
+            return cancelled;
+        }
+
+        public Object getReturnValue() {
+            return value;
+        }
+
+        public float getReturnValueF() {
+            return value == null ? 0F : (Float) value;
+        }
+    }
+
+    private static byte[] returnable() throws java.io.IOException {
+        ClassWriter w = new ClassWriter(0);
+        new ClassReader(Returnable.class.getName()).accept(new org.objectweb.asm.commons.ClassRemapper(w,
+                new org.objectweb.asm.commons.SimpleRemapper(Type.getInternalName(Returnable.class), CIR)), 0);
+        return w.toByteArray();
+    }
+
+    /** The place's hook as the game would call it: the copied class, loaded beside the callback class. */
     private Object call(String name, Class<?>[] types, Object... values) throws Exception {
-        byte[] code = bytes(copied());
+        byte[] code = bytes(copied()), callback = returnable();
         Class<?> c = new ClassLoader(getClass().getClassLoader()) {
             Class<?> define() {
+                defineClass(null, callback, 0, callback.length);
                 return defineClass(null, code, 0, code.length);
             }
         }.define();
