@@ -3,6 +3,7 @@
 # Run: py -3 tools/dev/verify/gen_falling_builder_mod.py <dir>; SEARCH_EXTRA=<dir> tools/dev/verify-client.sh falling-builder1122
 # judge: falling-builder: one gold block high in the air on the left, nothing under it; one cyan block on the grass on the right.
 mods: 1.12.2 lctestbuild-1.0
+mods: 1.12.2 lctestnamed-1.0
 world: minecraft:flat
 failures: all
 cmd /gamemode creative @s
