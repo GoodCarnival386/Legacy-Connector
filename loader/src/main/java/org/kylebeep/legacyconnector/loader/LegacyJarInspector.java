@@ -63,6 +63,31 @@ public final class LegacyJarInspector {
             "forge/NetworkMod", "net/minecraft/src/forge/NetworkMod");
 
     /**
+     * The line of 1.4 to 1.6 the folder stands for ({@code NeighbourNames.lineOfFolder}), or null when the jar is plainly of an older game: written in the letters of 1.0 to 1.3.2 or Beta,
+     * or on the Forge API from before 1.3 (older builds of this layer sorted such jars into {@code mods/1.4.7/}).
+     */
+    private static String folderLine(ZipFile zip, String folder) {
+        String line = org.kylebeep.legacyconnector.loader.transform.NeighbourNames.lineOfFolder(zip, folder);
+        if (line == null || Mc125Jars.usesPre13Forge(zip)) return null;
+        double[] shares = NotchFingerprint.scores(zip);
+        if (shares == null) return line; // too few names to speak against the folder
+        double here = shares[line.equals("1.4.7") ? 0 : line.equals("1.5.2") ? 1 : 2];
+        if (here >= 0.85) return line;
+        double older = Math.max(Math.max(Mc125Jars.score(zip), Mc132Jars.score(zip)), BetaJars.betaShare(zip));
+        for (McEarlyJars.Era e : McEarlyJars.Era.values()) older = Math.max(older, McEarlyJars.measure(e, zip)[0]);
+        return org.kylebeep.legacyconnector.loader.transform.NeighbourNames.plainlyElsewhere(here, older) ? null : line;
+    }
+
+    /** Whether a {@code mod_*} class of the default package (or {@code net/minecraft/src}) leaves the jar towards a class in a package that is neither Java's, the game's nor the loader's. */
+    static boolean extendsAnotherModsClass(String modClass, java.util.Map<String, String> supers) {
+        if (modClass.indexOf('/') >= 0 && !modClass.startsWith("net/minecraft/src/")) return false;
+        String c = modClass;
+        for (int hop = 0; hop < 12 && supers.containsKey(c); hop++) c = supers.get(c);
+        return c != null && !supers.containsKey(c) && c.indexOf('/') > 0 && !c.startsWith("java/") && !c.startsWith("javax/") && !c.startsWith("net/minecraft/")
+                && !c.startsWith("cpw/mods/fml/") && !c.startsWith("net/minecraftforge/") && !c.startsWith("forge/") && !c.startsWith("org/lwjgl/");
+    }
+
+    /**
      * Returns null if the jar is not a legacy Forge mod (e.g. it is a modern NeoForge/Forge/Fabric mod).
      */
     /** FML's version file next to its loader class: a Forge or FML release jar, not a mod built against it. */
@@ -246,12 +271,19 @@ public final class LegacyJarInspector {
                     c = supers.get(c);
                 }
             }
-            // mods/1.6.2/ and the other releases next to a supported one: the folder decides, unless the letters are plainly another release's
-            String folderRelease = refs112 > 0 || path.getParent() == null || path.getParent().getFileName() == null ? null
-                    : org.kylebeep.legacyconnector.loader.transform.NeighbourNames.ofFolder(zip, path.getParent().getFileName().toString());
+            // ModLoader takes every mod_* class next to the game's own whose chain ends in BaseMod, also through a base class of another mod's jar (a module extending its core's
+            // base). That jar is not read here, so such a chain counts when nothing else in this one says what the mod is.
+            if (modLoaderMods.isEmpty() && found.isEmpty()) {
+                for (String cand : modClassCandidates) if (extendsAnotherModsClass(cand, supers)) modLoaderMods.add(cand);
+            }
+            // mods/1.4.7/, 1.5.2/, 1.6.4/ and the releases next to them (mods/1.6.2/): the folder decides the line, unless the jar is plainly something else; a neighbour's folder also
+            // names the release, else the letters choose it within the line
+            String folderName = path.getParent() == null || path.getParent().getFileName() == null ? null : path.getParent().getFileName().toString();
+            String folderLine = folderName == null || refs112 > 0 || markers.v17 > 0 || refs17 == 0 && found.isEmpty() && modLoaderMods.isEmpty() && jar.coreModClass == null ? null : folderLine(zip, folderName);
+            String folderRelease = folderLine == null ? null : org.kylebeep.legacyconnector.loader.transform.NeighbourNames.ofFolder(zip, folderName);
             // Minecraft 1.3.2 (obfuscation of its own, fingerprinted by its join table): asked before the 1.2.5 and 1.4.7 paths, which would take or reject such a jar
             String mc132Evidence = null;
-            if (folderRelease == null && (refs17 > 0 || !modLoaderMods.isEmpty() || !found.isEmpty()) && refs112 == 0 && jar.coreModClass == null) {
+            if (folderLine == null && (refs17 > 0 || !modLoaderMods.isEmpty() || !found.isEmpty()) && refs112 == 0 && jar.coreModClass == null) {
                 mc132Evidence = Mc132Jars.evidence(zip, jar, found, path, infoById, () -> NotchFingerprint.scores(zip));
             }
             if (mc132Evidence != null) {
@@ -269,8 +301,7 @@ public final class LegacyJarInspector {
             // 1.2.5 mods that touch FML's optional classes (IC2, Forestry, PortalGun, LogisticsPipes) have cpw/mods/fml references but no @Mod: ModLoader mods of 1.2.5 all the same
             boolean bare = found.isEmpty() && refs17 == 0 && refs112 == 0 && infoById.isEmpty() && jar.coreModClass == null;
             boolean fml125Candidate = !bare && found.isEmpty() && refs112 == 0 && jar.coreModClass == null && !modLoaderMods.isEmpty();
-            if (folderRelease != null && bare && modLoaderMods.isEmpty()) return null;
-            if (folderRelease == null && mc132Evidence == null && (bare || fml125Candidate)) {
+            if (folderLine == null && mc132Evidence == null && (bare || fml125Candidate)) {
                 // no FML at all: a Beta 1.7.3 ModLoader / Forge 1.0 mod (in mods/b1.7.3/, or linking to b1.7.3's names), else a 1.4.7
                 // ModLoader mod (BaseMod subclasses: decided below) or not a legacy mod; mods/1.4.7/ never holds b1.7.3 jars
                 Path folder = path.getParent() == null ? null : path.getParent().getFileName();
@@ -413,11 +444,18 @@ public final class LegacyJarInspector {
                 return jar.mods.isEmpty() ? null : jar;
             }
             jar.version = chooseVersion(zip, jar, infoById, refs17, refs112, markers, !modLoaderMods.isEmpty());
-            if (folderRelease != null) {
-                String base = org.kylebeep.legacyconnector.loader.transform.NeighbourNames.baseOf(folderRelease);
-                jar.version = base.equals("1.4.7") ? LegacyVersion.V1_4_7 : base.equals("1.5.2") ? LegacyVersion.V1_5_2 : LegacyVersion.V1_6_4;
-                jar.versionEvidence = "in mods/" + folderRelease;
+            if (folderLine != null) {
+                LegacyVersion line = folderLine.equals("1.4.7") ? LegacyVersion.V1_4_7 : folderLine.equals("1.5.2") ? LegacyVersion.V1_5_2 : LegacyVersion.V1_6_4;
+                if (jar.version != line || folderRelease != null || jar.otherVersionReason != null) jar.versionEvidence = "in mods/" + folderName;
+                jar.version = line;
                 jar.otherVersionReason = null;
+            } else if ("1.7.10".equals(folderName) && refs17 > 0 && refs112 == 0 && jar.version != null && jar.version != LegacyVersion.V1_7_10 && !markers.old()) {
+                // a declaration or a file name of an older version, but nothing in the code that 1.7.10 lacks
+                double[] shares = markers.fingerprint(zip);
+                if (shares == null || java.util.Arrays.stream(shares).max().orElse(0) < 0.6) {
+                    jar.version = LegacyVersion.V1_7_10;
+                    jar.versionEvidence = "in mods/1.7.10";
+                }
             }
             if (annotated && (jar.version == LegacyVersion.V1_4_7 || jar.version == LegacyVersion.V1_5_2 || jar.version == LegacyVersion.V1_6_4)) {
                 addModLoaderMods(jar, modLoaderMods, infoById);
@@ -1090,6 +1128,12 @@ public final class LegacyJarInspector {
                 "TradeEntry", "EntityRendererProxy", "FMLRenderAccessLibrary");
 
         int v164, v17, v152, v16, v147, v152only, flat;
+
+        /** Uses something 1.7.10 does not have. */
+        boolean old() {
+            return v164 > 0 || v152 > 0 || v16 > 0 || v147 > 0 || v152only > 0 || flat > 0;
+        }
+
         String example164, example17, example152, example16, example147, example152only, exampleFlat;
         private double[] fingerprint;
         private boolean fingerprintRead;

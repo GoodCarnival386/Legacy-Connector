@@ -109,15 +109,40 @@ public final class NeighbourNames {
         Map<String, String[]> supers = new HashMap<>();
         Set<String[]> refs = references(zip, supers);
         double here = own.share(refs, supers);
-        if (here < 0 || here >= MIN_SHARE) return folder;
-        for (var line : NEIGHBOURS.entrySet()) {
-            if (baseShare(NotchNames.get(line.getKey()), refs, supers) >= FULL_SHARE) return null;
-            for (String other : line.getValue()) {
-                NeighbourNames n = get(other, line.getKey());
-                if (n != null && n.share(refs, supers) >= FULL_SHARE) return null;
-            }
-        }
+        if (here < 0) return folder;
+        for (String line : NEIGHBOURS.keySet()) if (plainlyElsewhere(here, lineShare(line, refs, supers))) return null;
         return folder;
+    }
+
+    /**
+     * The line ({@code 1.4.7}, {@code 1.5.2}, {@code 1.6.4}) a version folder stands for, its supported release's or a neighbour's, or null when it is none or the jar's letters are plainly
+     * another line's. Which release of the line the jar is, is then a matter of {@link #ofFolder} and {@link #pick}.
+     */
+    public static String lineOfFolder(ZipFile zip, String folder) {
+        String line = NEIGHBOURS.containsKey(folder) ? folder : baseOf(folder);
+        if (line == null) return null;
+        Map<String, String[]> supers = new HashMap<>();
+        Set<String[]> refs = references(zip, supers);
+        double here = lineShare(line, refs, supers);
+        if (here < 0) return line;
+        for (String other : NEIGHBOURS.keySet()) if (!other.equals(line) && plainlyElsewhere(here, lineShare(other, refs, supers))) return null;
+        return line;
+    }
+
+    /** The highest share of the references a release of the line resolves, or -1 when they are too few. */
+    private static double lineShare(String line, Set<String[]> refs, Map<String, String[]> supers) {
+        double best = baseShare(NotchNames.get(line), refs, supers);
+        if (best < 0 || best >= FULL_SHARE) return best;
+        for (String neighbour : NEIGHBOURS.get(line)) {
+            NeighbourNames n = get(neighbour, line);
+            if (n != null) best = Math.max(best, n.share(refs, supers));
+        }
+        return best;
+    }
+
+    /** Whether a share says that the jar is not in its folder's names but in others: these explain (nearly) all of it, and the folder's clearly less. */
+    public static boolean plainlyElsewhere(double here, double there) {
+        return there >= FULL_SHARE && there > here + CLEAR_LEAD;
     }
 
     /** The highest share of the jar's references a neighbour of {@code baseId} resolves, or -1 (too few references, or no tables in this build). */

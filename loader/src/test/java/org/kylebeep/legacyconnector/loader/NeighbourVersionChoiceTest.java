@@ -80,6 +80,59 @@ class NeighbourVersionChoiceTest {
         }
     }
 
+    /** #792: the folder of a supported version decides the line, whatever few or partly fitting letters suggest; the letters choose the release in it. A .zip like the reporter's. */
+    @Test
+    void theFolderOfALineDecidesTheLine(@TempDir Path dir) throws IOException {
+        String[] lines = {"1.4.7", "1.5.2", "1.6.4"};
+        for (String line : lines) {
+            Files.createDirectories(dir.resolve(line));
+            LegacyJar bare = inspect(dir.resolve(line).resolve("bare.zip"), Map.of("mod_Plain", mod("mod_Plain", List.of())));
+            assertEquals(line, bare.version.id(), bare.versionEvidence);
+            for (String letters : lines) {
+                if (letters.equals(line)) continue;
+                // thirteen references of another line: a hint, no proof
+                LegacyJar slight = inspect(dir.resolve(line).resolve("slight-" + letters + ".zip"), Map.of("mod_Plain", mod("mod_Plain", supportedReferences(letters, line).subList(0, 13))));
+                assertEquals(line, slight.version.id(), letters + " letters: " + slight.versionEvidence);
+                // forty of them, all the jar has: it lies in the wrong folder
+                LegacyJar other = inspect(dir.resolve(line).resolve("other-" + letters + ".zip"), Map.of("mod_Plain", mod("mod_Plain", supportedReferences(letters, line))));
+                assertEquals(letters, other.version.id(), "in mods/" + line + ": " + other.versionEvidence);
+            }
+        }
+        assumeTrue(NeighbourNames.available("1.5.1"));
+        LegacyJar jar = inspect(dir.resolve("1.5.2/1.5.1 Mod v3.0.zip"), Map.of("mod_Plain", mod("mod_Plain", referencesOf("1.5.1", "1.5.2"))));
+        assertEquals(LegacyVersion.V1_5_2, jar.version, jar.versionEvidence);
+        assertEquals("1.5.1", jar.neighbour, jar.versionEvidence);
+    }
+
+    /** Forty void methods of a supported release that {@code without} does not have. */
+    private static List<String[]> supportedReferences(String release, String without) throws IOException {
+        List<String[]> out = new ArrayList<>();
+        for (String[] p : rows("legacyconnector/legacy/" + release + "/notch.txt", " ")) {
+            if (out.size() == 40) break;
+            if (!p[0].equals("M") || p[1].indexOf('/') >= 0 || p[2].length() > 3 || !p[3].endsWith(")V") || NotchNames.get(without).method(p[1], p[2], p[3], null) != null) continue;
+            out.add(p);
+        }
+        assertEquals(40, out.size());
+        return out;
+    }
+
+    /** A module whose mod class extends the base class of its core mod, which is another jar. */
+    @Test
+    void aModClassOnAnotherModsBaseIsAMod(@TempDir Path dir) throws IOException {
+        Files.createDirectories(dir.resolve("1.2.5"));
+        LegacyJar jar = inspect(dir.resolve("1.2.5/module.zip"), Map.of("mod_Module", extending("mod_Module", "some/core/OwnBaseMod")));
+        assertEquals("mod_Module", jar.mods.get(0).mainClass.replace('.', '/'));
+        var supers = Map.of("mod_A", "java/lang/Thread", "mod_B", "net/minecraft/item/Item", "some/mod_C", "some/core/OwnBaseMod", "mod_D", "Mine", "Mine", "some/core/OwnBaseMod");
+        assertEquals(List.of("mod_D"), supers.keySet().stream().filter(c -> c.contains("mod_") && LegacyJarInspector.extendsAnotherModsClass(c, supers)).toList());
+    }
+
+    private static byte[] extending(String name, String base) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, name, null, base, null);
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
     /** Forty void methods the one table has and the other has not. */
     private static List<String[]> calls(Notch125To147.Table table, Notch125To147.Table other) {
         var taken = new java.util.HashSet<>(other.memberNames());
