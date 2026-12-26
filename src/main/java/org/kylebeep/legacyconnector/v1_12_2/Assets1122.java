@@ -103,6 +103,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static final boolean SHARE_MODELS = org.kylebeep.legacyconnector.core.LegacyConfig.perfShareBlockModels();
     private static final Map<String, String> GENERATED_MODELS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** A model's key in {@link #GENERATED_MODELS}: a digest of its text, since the texts of a large pack's models took 30 MB for as long as the game ran. */
+    private static String modelKey(String namespace, String json) {
+        return namespace + "|" + com.google.common.hash.Hashing.sha256().hashString(json, StandardCharsets.UTF_8);
+    }
+
     /** A block variant whose model a mod's own ModelLoader loads ({@code ns:path} is the model below models/, with the block/ folder). */
     /** {@code state} is null for the variant of a metadata state, else the legacy state beyond the metadata whose variant it is (a connection state). */
     /** {@code alternative} is its place in a list of weighted alternatives (one is picked by position), 0 when the variant is no list. */
@@ -3932,7 +3937,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         JsonObject file = transformedModel(model, base, ownsGeometry(model, out));
         String json = GSON.toJson(file);
         String path = "block/lc1122/turned/" + blockId.getPath() + "_" + Ids.normalizePath(key);
-        String same = SHARE_MODELS ? GENERATED_MODELS.putIfAbsent(blockId.getNamespace() + "|" + json, path) : null;
+        String same = SHARE_MODELS ? GENERATED_MODELS.putIfAbsent(modelKey(blockId.getNamespace(), json), path) : null;
         if (same != null) {
             path = same;
         } else {
@@ -4130,7 +4135,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             generated.add("textures", textures);
             String path = "block/lc1122/" + blockId.getPath() + "_" + Ids.normalizePath(key);
             String json = GSON.toJson(generated);
-            String same = SHARE_MODELS ? GENERATED_MODELS.putIfAbsent(blockId.getNamespace() + "|" + json, path) : null;
+            String same = SHARE_MODELS ? GENERATED_MODELS.putIfAbsent(modelKey(blockId.getNamespace(), json), path) : null;
             if (same != null) {
                 path = same;
             } else {
