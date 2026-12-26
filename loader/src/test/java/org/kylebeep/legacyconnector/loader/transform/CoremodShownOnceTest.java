@@ -44,6 +44,18 @@ class CoremodShownOnceTest {
         return w;
     }
 
+    private static final String PLUGIN_AT = "legacyconnector.test.pluginAt";
+
+    /** Puts the location of the running class's code source on the stack, as text. */
+    private static void location(MethodVisitor m) {
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Object", "getClass", "()Ljava/lang/Class;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Class", "getProtectionDomain", "()Ljava/security/ProtectionDomain;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/security/ProtectionDomain", "getCodeSource", "()Ljava/security/CodeSource;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/security/CodeSource", "getLocation", "()Ljava/net/URL;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/net/URL", "toString", "()Ljava/lang/String;", false);
+    }
+
     private static byte[] plugin() {
         ClassWriter w = type("my/Plugin", "net/minecraftforge/fml/relauncher/IFMLLoadingPlugin");
         MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "getASMTransformerClass", "()[Ljava/lang/String;", null, null);
@@ -67,6 +79,10 @@ class CoremodShownOnceTest {
         }
         m = w.visitMethod(Opcodes.ACC_PUBLIC, "injectData", "(Ljava/util/Map;)V", null, null);
         m.visitCode();
+        m.visitLdcInsn(PLUGIN_AT);
+        location(m);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/System", "setProperty", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
+        m.visitInsn(Opcodes.POP);
         m.visitInsn(Opcodes.RETURN);
         m.visitMaxs(0, 0);
         m.visitEnd();
@@ -210,12 +226,7 @@ class CoremodShownOnceTest {
         MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "transform", "(Ljava/lang/String;Ljava/lang/String;[B)[B", null, null);
         m.visitCode();
         m.visitLdcInsn(ASKED);
-        m.visitVarInsn(Opcodes.ALOAD, 0);
-        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Object", "getClass", "()Ljava/lang/Class;", false);
-        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Class", "getProtectionDomain", "()Ljava/security/ProtectionDomain;", false);
-        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/security/ProtectionDomain", "getCodeSource", "()Ljava/security/CodeSource;", false);
-        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/security/CodeSource", "getLocation", "()Ljava/net/URL;", false);
-        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/net/URL", "toString", "()Ljava/lang/String;", false);
+        location(m);
         m.visitFieldInsn(Opcodes.GETSTATIC, "net/minecraft/launchwrapper/Launch", "classLoader", "Lnet/minecraft/launchwrapper/LaunchClassLoader;");
         m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Object", "getClass", "()Ljava/lang/Class;", false);
         m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Class", "getClassLoader", "()Ljava/lang/ClassLoader;", false);
@@ -237,6 +248,7 @@ class CoremodShownOnceTest {
     @Test
     void aCoremodFindsItsJarAndTheMinecraftJar(@TempDir(cleanup = CleanupMode.NEVER) Path dir) throws Exception {
         var transformers = load(dir, locator());
+        assertEquals(dir.resolve("my.jar"), Path.of(java.net.URI.create(System.clearProperty(PLUGIN_AT))), "FML kept plugins from the transformers: the jar itself");
         CoremodHookScan.changes(transformers, oldClasses(), "1.12.2", c -> {});
         String said = System.clearProperty(ASKED);
         assertNotNull(said, "the transformer ran through");
