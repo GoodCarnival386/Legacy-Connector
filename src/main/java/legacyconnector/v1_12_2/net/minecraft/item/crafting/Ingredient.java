@@ -43,8 +43,8 @@ public class Ingredient implements Predicate<ItemStack> {
         }
         for (ItemStack s : matchingStacks) {
             if (s.getItem() == input.getItem()) {
-                int meta = s.mcc$rawDamage();
-                if (meta == 32767 || meta == input.mcc$rawDamage()) return true;
+                int meta = s.getMetadata(); // both ask the item, as in the game
+                if (meta == 32767 || meta == input.getMetadata()) return true;
             }
         }
         return false;
