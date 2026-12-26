@@ -30,5 +30,5 @@ cmd /tp @s 0.5 150 -1.5 0 40
 wait 20
 use
 wait 20
-expect ^GUIGenerator|^LegacyScreen|Generator :: mc.screen==null?'no window':mc.screen.getClass().getSimpleName()+' '+mc.screen.getTitle().getString()
+expect ^WINDOW coal 1[0-5]$ :: tOn(function(p,l){return 'WINDOW '+l.registryAccess().registryOrThrow(tT('net.minecraft.core.registries.Registries').ITEM).getKey(p.containerMenu.getSlot(36).getItem().getItem()).getPath()+' '+p.containerMenu.getSlot(36).getItem().getCount();})
 shot draconic-window

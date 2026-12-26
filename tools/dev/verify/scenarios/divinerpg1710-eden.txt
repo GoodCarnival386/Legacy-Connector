@@ -1,7 +1,8 @@
-# DivineRPG 1.4.2.3 (1.7.10) as it is played: a cyclops is hurt with an Eden blade, Eden has land, trees and its own mobs' ground.
-# judge: divine-cyclops: a one-eyed giant in front of the player, who holds the blade. divine-eden: golden or yellow grass land under the sky of Eden, without holes.
+# DivineRPG 1.4.2.3 (1.7.10) as it is played: a cyclops is hurt with an Eden blade, Eden is islands of its own grass and trees.
+# judge: divine-cyclops: a one-eyed giant in front of the player, who holds the blade. divine-eden: an island of yellow grass and trees under the sky of Eden, not cut off at chunk borders.
 mods: 1.7.10 DivineRPG-1.4.2.3
 failures: all
+cmd /difficulty normal
 cmd /gamerule doMobSpawning false
 cmd /time set 6000
 cmd /fill -6 149 -6 8 149 8 minecraft:stone
@@ -21,7 +22,7 @@ expect ^HURT true$ :: tOn(function(p,l){return 'HURT '+(tMob.getHealth()<tHp-1);
 expect ^EDEN :: tOn(function(p,l){var D=tT('legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager'),ids=D.getStaticDimensionIDs(),n=null;for(var i=0;i<ids.length;i++)if(D.createProviderFor(ids[i]).getDimensionName()=='Eden')n=ids[i];var L=server.getLevel(tT('org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions').levelKey(n));p.teleportTo(L,0.5,200,0.5,0,35);return 'EDEN '+n+' '+L.dimension().location();})
 cmd /gamemode spectator @s
 wait 200
-expect within 120 ^LAND 81 of 81 :: tOn(function(p,l){var n=0,b={};for(var x=-4;x<=4;x++)for(var z=-4;z<=4;z++){var c=l.getChunk(x,z),y=c.getHeight(tT('net.minecraft.world.level.levelgen.Heightmap$Types').MOTION_BLOCKING,8,8);if(y>l.getMinBuildHeight()+5)n++;b[tR.BLOCK.getKey(c.getBlockState(new tBP(x*16+8,y,z*16+8)).getBlock())]=1;}return 'LAND '+n+' of 81 '+Object.keys(b).join(' ');})
-js tOn(function(p,l){var y=l.getHeight(tT('net.minecraft.world.level.levelgen.Heightmap$Types').MOTION_BLOCKING,0,0);p.connection.teleport(0.5,y+20,0.5,0,35);return y;})
+expect within 120 ^LAND [1-8][0-9] of 81 .*edengrass :: tOn(function(p,l){var n=0,b={};for(var x=-4;x<=4;x++)for(var z=-4;z<=4;z++){var c=l.getChunk(x,z),y=c.getHeight(tT('net.minecraft.world.level.levelgen.Heightmap$Types').MOTION_BLOCKING,8,8);if(y>l.getMinBuildHeight()+5)n++;b[tR.BLOCK.getKey(c.getBlockState(new tBP(x*16+8,y,z*16+8)).getBlock())]=1;}return 'LAND '+n+' of 81 '+Object.keys(b).join(' ');})
+js tOn(function(p,l){var T=tT('net.minecraft.world.level.levelgen.Heightmap$Types').MOTION_BLOCKING;for(var r=0;r<=4;r++)for(var x=-r;x<=r;x++)for(var z=-r;z<=r;z++){var X=x*16+8,Z=z*16+8,y=l.getChunk(x,z).getHeight(T,8,8);if(y>l.getMinBuildHeight()+5){p.connection.teleport(X,y+30,Z-30,0,45);return y;}}return 'none';})
 wait 100
 shot divine-eden
