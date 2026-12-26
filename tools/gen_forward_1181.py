@@ -54,7 +54,7 @@ def main(old_path, new_path):
     old, new = mappings(old_path), mappings(new_path)
     # the stand-ins a descriptor of the 1.17.1 stage names, back to the Minecraft class each stands for
     stand_ins = {}
-    for row in rows(os.path.join(SOURCE, "mc-classes.tsv")):
+    for row in rows(os.path.join(SOURCE, "mc-classes.tsv")) + rows(os.path.join(FORWARD, "1.18.2", "mc-classes.tsv")):
         f = row.split("\t")
         if f[1].startswith("org/kylebeep/") and f[0].startswith("net/minecraft/"):
             stand_ins.setdefault(f[1], f[0])
@@ -64,7 +64,11 @@ def main(old_path, new_path):
 
     def gone(owner, name, desc):
         member = (name, original(desc))
-        return member in old.get(owner, ()) and member not in new.get(owner, ())
+        if member in new.get(owner, ()):
+            return False
+        # 1.18.2 takes a TagKey where a tag object was passed or answered: such a row applies to Forge's own additions (createOptional) too, which
+        # Mojang's mappings do not list
+        return member in old.get(owner, ()) or "/Tag1171" in desc
 
     os.makedirs(OUT, exist_ok=True)
     keep = {
