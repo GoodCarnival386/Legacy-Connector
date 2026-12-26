@@ -13,3 +13,4 @@ net/minecraft/village/Village	org/kylebeep/legacyconnector/v1_13_2/migrate/Villa
 net/minecraft/village/VillageCollection	org/kylebeep/legacyconnector/v1_13_2/migrate/Villages1132	hand
 net/minecraft/world/storage/IThreadedFileIO	org/kylebeep/legacyconnector/v1_13_2/migrate/FileTask1132	hand
 net/minecraft/world/storage/ThreadedFileIOBase	org/kylebeep/legacyconnector/v1_13_2/migrate/FileQueue1132	hand
+net/minecraft/entity/ai/EntityAINearestAttackableTarget$Sorter	org/kylebeep/legacyconnector/v1_13_2/migrate/TargetSorter1132	hand

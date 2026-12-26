@@ -16,7 +16,7 @@ import org.objectweb.asm.Type;
  */
 class Rows1132Test {
     private static final java.util.Set<String> HELPERS = java.util.Set.of("Members1132", "ClientMembers1132", "Saved1132", "Entity1132", "Travel1132", "Villages1132",
-            "Loot1132", "Food1132", "BlockQueries1132", "Blocks1132", "SpawnRules1132");
+            "Loot1132", "Food1132", "BlockQueries1132", "Blocks1132", "SpawnRules1132", "Conditions1132", "Features1132", "Draw1144", "RecipeCompat", "LegacySearchRegistry");
 
     @Test
     void everyMemberHelperExists() throws Exception {

@@ -249,4 +249,59 @@ public final class Members1132 {
     public static net.minecraft.world.entity.EntityType<net.minecraft.world.entity.vehicle.Boat> boat() {
         return net.minecraft.world.entity.EntityType.BOAT;
     }
+
+    /** {@code registry.register(id, value)}. */
+    public static void register(net.minecraft.core.Registry<Object> registry, net.minecraft.resources.ResourceLocation id, Object value) {
+        org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(registry, id, value);
+    }
+
+    /** {@code category.setDetail(name, detail)} answered nothing. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void setDetail(net.minecraft.CrashReportCategory category, String name, net.minecraft.CrashReportDetail detail) {
+        category.setDetail(name, detail);
+    }
+
+    /** Forge 25's {@code stack.getLocalizedName()}. */
+    public static String localizedName(net.neoforged.neoforge.fluids.FluidStack stack) {
+        return stack.getHoverName().getString();
+    }
+
+    /** Forge 25's {@code rightClickBlock.getHitVec()}: the point hit. */
+    public static net.minecraft.world.phys.Vec3 hitVec(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        return event.getHitVec().getLocation();
+    }
+
+    /** {@code world.isAreaLoaded(x0, y0, z0, x1, y1, z1, allowEmpty)}: false when it lies wholly above or below the world, then every chunk of it. */
+    public static boolean isAreaLoaded(Level level, int x0, int y0, int z0, int x1, int y1, int z1, boolean allowEmpty) {
+        if (y1 < level.getMinBuildHeight() || y0 >= level.getMaxBuildHeight()) return false;
+        for (int x = x0 >> 4; x <= x1 >> 4; x++) {
+            for (int z = z0 >> 4; z <= z1 >> 4; z++) if (!level.hasChunk(x, z)) return false;
+        }
+        return true;
+    }
+
+    private static final java.util.Map<net.minecraft.core.particles.ParticleType<?>, net.minecraft.resources.ResourceLocation> PARTICLE_IDS =
+            java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    /** {@code new ParticleType(id, alwaysShow, deserializer)}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.core.particles.ParticleType<?> particle(net.minecraft.resources.ResourceLocation id, boolean always,
+            org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyParticleDeserializer deserializer) {
+        net.minecraft.core.particles.ParticleType<?> type = org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyParticle1152.of(always, deserializer);
+        PARTICLE_IDS.put(type, id);
+        return type;
+    }
+
+    /** What a mod's own subclass was made with. */
+    public static void particleMade(net.minecraft.core.particles.ParticleType<?> type, net.minecraft.resources.ResourceLocation id,
+            org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyParticleDeserializer<?> deserializer) {
+        PARTICLE_IDS.put(type, id);
+        org.kylebeep.legacyconnector.v1_20_1.migrate.ApiCompat.rememberParticleDeserializer(type, deserializer);
+    }
+
+    /** {@code type.getId()}. */
+    public static net.minecraft.resources.ResourceLocation particleId(net.minecraft.core.particles.ParticleType<?> type) {
+        net.minecraft.resources.ResourceLocation id = PARTICLE_IDS.get(type);
+        return id != null ? id : net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.getKey(type);
+    }
 }

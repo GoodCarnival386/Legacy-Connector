@@ -357,6 +357,12 @@ public final class Blocks1132 {
         return own != null ? (Boolean) org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own, block) : superSilkHarvest(block);
     }
 
+    /** Forge 25's {@code block.canSilkHarvest(state, level, pos, player)}, which asked the block's own. */
+    public static boolean silkHarvest(net.minecraft.world.level.block.Block block, BlockState state, net.minecraft.world.level.LevelReader level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player) {
+        return silkHarvest(block);
+    }
+
     /** The game's own: a full cube without a tile entity, no slab; glass, panes, webs, snow layers, turtle eggs, ender chests and corals too. */
     public static boolean superSilkHarvest(Object block) {
         if (block instanceof SlabBlock) return false;

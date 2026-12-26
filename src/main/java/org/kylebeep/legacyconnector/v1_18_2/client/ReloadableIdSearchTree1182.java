@@ -47,7 +47,13 @@ public class ReloadableIdSearchTree1182<T> implements SearchTree<T> {
         this.index(value);
     }
 
-    private void index(T value) {
+    /** {@code clear()}: what was added and its order are forgotten; a refresh is due before the next search, as it was. */
+    public synchronized void clear() {
+        this.contents.clear();
+        this.orderT.clear();
+    }
+
+    protected void index(T value) {
         this.idGetter.apply(value).forEach(id -> {
             this.namespaceTree.add(value, id.getNamespace().toLowerCase(Locale.ROOT));
             this.pathTree.add(value, id.getPath().toLowerCase(Locale.ROOT));

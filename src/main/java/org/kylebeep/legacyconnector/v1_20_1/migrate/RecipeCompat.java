@@ -92,16 +92,27 @@ public final class RecipeCompat {
         var replacement = new java.util.ArrayList<RecipeHolder<?>>();
         for (Recipe<?> recipe : recipes) {
             RecipeHolder<?> holder = existing.get(recipe);
-            if (holder == null) {
-                net.minecraft.resources.ResourceLocation id = ownId(recipe);
-                if (id == null) id = LegacyRecipeIds.of(recipe);
-                if (id == null) id = KNOWN_IDS.get(recipe);
-                if (id == null) throw new IllegalArgumentException("Cannot replace recipes with an unregistered recipe without an id: " + recipe);
-                holder = new RecipeHolder<>(id, recipe);
-            }
+            if (holder == null) holder = named(recipe);
             replacement.add(holder);
         }
         manager.replaceRecipes(replacement);
+    }
+
+    private static RecipeHolder<?> named(Recipe<?> recipe) {
+        net.minecraft.resources.ResourceLocation id = ownId(recipe);
+        if (id == null) id = LegacyRecipeIds.of(recipe);
+        if (id == null) id = KNOWN_IDS.get(recipe);
+        if (id == null) throw new IllegalArgumentException("Cannot add an unregistered recipe without an id to the recipe manager: " + recipe);
+        return new RecipeHolder<>(id, recipe);
+    }
+
+    /** 1.13's {@code manager.addRecipe(recipe)}: one more recipe; an id the manager has was refused. */
+    public static void addRecipe(RecipeManager manager, Recipe<?> recipe) {
+        RecipeHolder<?> holder = named(recipe);
+        if (manager.byKey(holder.id()).isPresent()) throw new IllegalStateException("Duplicate recipe ignored with ID " + holder.id());
+        var all = new java.util.ArrayList<RecipeHolder<?>>(manager.getRecipes());
+        all.add(holder);
+        manager.replaceRecipes(all);
     }
 
     /** The id a 1.20.1 recipe class reports itself (its own {@code getId()} method, which 1.21.1's {@code Recipe} no longer declares). */

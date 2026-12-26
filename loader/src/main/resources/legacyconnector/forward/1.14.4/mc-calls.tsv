@@ -627,3 +627,6 @@ net/minecraft/client/renderer/entity/MobRenderer	render	(Lnet/minecraft/world/en
 net/minecraft/client/renderer/entity/LivingEntityRenderer	render	(Lnet/minecraft/world/entity/LivingEntity;DDDFF)V@virtual	org/kylebeep/legacyconnector/v1_14_4/migrate/Renderers1144	render	(Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;Lnet/minecraft/world/entity/LivingEntity;DDDFF)V
 # 1.14.4's list of a world's teleporters (a mod's teleporter adds itself)
 net/minecraft/server/level/ServerLevel	$get$customTeleporters	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_14_4/migrate/Leftovers1144	customTeleporters	(Lnet/minecraft/server/level/ServerLevel;)Ljava/util/List;
+# 1.15 added whether the image is closed after its upload
+com/mojang/blaze3d/platform/NativeImage	upload	(IIIIIIIZ)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Draw1144	upload	-
+com/mojang/blaze3d/platform/NativeImage	upload	(IIIIIIIZZZ)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Draw1144	upload	-

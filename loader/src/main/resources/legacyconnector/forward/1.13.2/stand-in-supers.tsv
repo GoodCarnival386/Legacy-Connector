@@ -18,3 +18,7 @@ org/kylebeep/legacyconnector/v1_13_2/migrate/FileQueue1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/FileTask1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/Village1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/Villages1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/ConditionSerializer1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/StartupProgress1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/StartupProgress1132$Bar	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/TargetSorter1132	java/lang/Object

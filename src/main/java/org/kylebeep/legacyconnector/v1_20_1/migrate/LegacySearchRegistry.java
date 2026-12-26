@@ -84,13 +84,41 @@ public class LegacySearchRegistry {
     @SuppressWarnings("unchecked")
     public <T> SearchTree<T> getTree(Key<T> key) {
         if (key == null) return SearchTree.empty();
-        if (key == RECIPE_COLLECTIONS) {
-            SessionSearchTrees session = session();
-            return session == null ? SearchTree.empty() : (SearchTree<T>) session.recipes();
-        }
+        if (key == RECIPE_COLLECTIONS) return (SearchTree<T>) recipes;
         if (key.vanilla != null) return (SearchTree<T>) creativeTree(key == CREATIVE_TAGS);
         Entry<T> e = (Entry<T>) trees.get(key);
         return e == null ? SearchTree.empty() : e.tree;
+    }
+
+    private final RecipeTree recipes = new RecipeTree();
+
+    /**
+     * The recipe book's tree as 1.13 to 1.18.2 gave it out: a mod that added recipes on the client cleared it, put the book's collections in again and
+     * refreshed it. 1.21.1 builds its tree from the book in one go, so the refresh has the game do that; a search is the game's.
+     */
+    static final class RecipeTree extends org.kylebeep.legacyconnector.v1_18_2.client.ReloadableSearchTree1182<net.minecraft.client.gui.screens.recipebook.RecipeCollection> {
+        RecipeTree() {
+            super(collection -> java.util.stream.Stream.empty(), collection -> java.util.stream.Stream.empty());
+        }
+
+        @Override
+        public void add(net.minecraft.client.gui.screens.recipebook.RecipeCollection collection) {}
+
+        @Override
+        public void clear() {}
+
+        @Override
+        public void refresh() {
+            Minecraft mc = Minecraft.getInstance();
+            ClientPacketListener connection = mc == null ? null : mc.getConnection();
+            if (connection != null && mc.player != null) connection.searchTrees().updateRecipes(mc.player.getRecipeBook(), connection.registryAccess());
+        }
+
+        @Override
+        public List<net.minecraft.client.gui.screens.recipebook.RecipeCollection> search(String query) {
+            SessionSearchTrees session = session();
+            return session == null ? List.of() : session.recipes().search(query);
+        }
     }
 
     private volatile CreativeTree names;
@@ -102,17 +130,32 @@ public class LegacySearchRegistry {
     }
 
     /**
-     * A creative search tree as 1.16 to 1.18.2 gave it out: a {@code ReloadableIdSearchTree} (mods cast it to that and add stacks to it; Pixelmon 9 adds
-     * its poke balls and cards). A search answers the connection's own tree first, then the stacks mods added (found by id once refreshed). The added
+     * A creative search tree as 1.13 to 1.18.2 gave it out: the one of names a {@code ReloadableSearchTree}, the one of tags a {@code ReloadableIdSearchTree}
+     * (mods cast it to that and add stacks to it; Pixelmon 9 adds its poke balls and cards; one class stands for both here). A search answers the
+     * connection's own tree first, then the stacks mods added (found once refreshed, in the names by a line of their tooltip). The added
      * stacks reach the creative screen's own search through {@link #addSearchEntries}: search-only entries of the tab that lists their item, from the
      * next build of the tabs on (joining a world, a change of the operator permission or feature flags).
      */
-    static final class CreativeTree extends org.kylebeep.legacyconnector.v1_18_2.client.ReloadableIdSearchTree1182<ItemStack> {
+    static final class CreativeTree extends org.kylebeep.legacyconnector.v1_18_2.client.ReloadableSearchTree1182<ItemStack> {
         private final boolean byTag;
 
         CreativeTree(boolean byTag) {
-            super(stack -> stack.getItemHolder().unwrapKey().map(k -> k.location()).stream());
+            super(stack -> byTag ? idWords(stack) : lines(stack), stack -> stack.getItemHolder().unwrapKey().map(k -> k.location()).stream());
             this.byTag = byTag;
+        }
+
+        /** The lines of the stack's tooltip without their colours, as {@code Minecraft.createSearchTrees} of 1.14.4 and 1.18.2 took them. */
+        private static java.util.stream.Stream<String> lines(ItemStack stack) {
+            Minecraft mc = Minecraft.getInstance();
+            net.minecraft.world.item.Item.TooltipContext context = mc == null || mc.level == null ? net.minecraft.world.item.Item.TooltipContext.EMPTY
+                    : net.minecraft.world.item.Item.TooltipContext.of(mc.level);
+            return stack.getTooltipLines(context, null, net.minecraft.world.item.TooltipFlag.NORMAL).stream()
+                    .map(line -> net.minecraft.ChatFormatting.stripFormatting(line.getString()).trim()).filter(line -> !line.isEmpty());
+        }
+
+        /** The tree of tags searched the paths of ids for a query without a colon. */
+        private static java.util.stream.Stream<String> idWords(ItemStack stack) {
+            return stack.getItemHolder().unwrapKey().map(k -> k.location().getPath()).stream();
         }
 
         @Override
