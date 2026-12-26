@@ -70,7 +70,10 @@ public class ByteBufUtils {
 
     public static void writeItemStack(ByteBuf to, ItemStack stack) {
         NBTTagCompound tag = new NBTTagCompound();
-        if (stack != null) stack.writeToNBT(tag);
+        if (stack != null) {
+            stack.writeToNBT(tag);
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.ShareTags1710.sentTag(stack) == null) tag.removeTag("tag");
+        }
         writeTag(to, stack == null ? null : tag);
     }
 

@@ -64,6 +64,19 @@ class ShareTags1710Test {
         assertFalse(ShareTags1710.hidesTag(null));
     }
 
+    /** Mods' own packets (Packet.writeItemStack, PacketBuffer) follow the same rule. */
+    @Test
+    void aModsOwnPacketLeavesTheHiddenTagOut() {
+        var tag = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+        tag.setString("owner", "someone");
+        var plain = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(new Plain());
+        plain.setTagCompound(tag);
+        assertEquals("someone", ShareTags1710.sentTag(plain).getString("owner"));
+        var secret = new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(new Secret());
+        secret.setTagCompound(tag);
+        assertNull(ShareTags1710.sentTag(secret));
+    }
+
     @Test
     void theTagComponentsAreLeftOutAndTheRestStays() {
         CompoundTag tag = new CompoundTag();

@@ -221,7 +221,7 @@ public final class Forward164 {
         out.writeShort(legacyconnector.v1_6_4.net.minecraft.util.Ids.itemId(item));
         out.writeByte(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(stack));
         out.writeShort(stack.getItemDamage());
-        NBTTagCompound tag = stack.getTagCompound();
+        NBTTagCompound tag = org.kylebeep.legacyconnector.v1_7_10.bridge.ShareTags1710.sentTag(stack);
         if (tag == null) {
             out.writeShort(-1);
             return;
