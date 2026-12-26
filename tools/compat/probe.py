@@ -527,6 +527,11 @@ def records_1201(jars, detail, out, keep_detail=None, translated=None, mc="1.20.
         with zipfile.ZipFile(j) as z:
             classes = sum(1 for n in z.namelist() if n.endswith(".class"))
         miss = sorted(set(missing.get(j.name, [])))
+        if not fabric:   # a jar that carries its Fabric build too: Forge loads none of it, and never had Fabric's names
+            found = len(miss)
+            miss = [m for m in miss if not fabric_side(m)]
+            if found > len(miss):
+                symbols[j.name] = [(k, s) for k, s in symbols.get(j.name, []) if not fabric_side(s)]
         # the telling ones first: Forge and Minecraft symbols before the other mods' (cause() looks at all of them)
         miss.sort(key=lambda m: (not m.startswith(("net.minecraftforge.", "net.neoforged.", "net.minecraft.", "com.mojang.")), m))
         info = fabric_probe.info(j) if fabric else mod_info(j)
@@ -609,6 +614,12 @@ SHIM_PREFIXES = ("legacyconnector.v1_", "net.minecraft.", "net.minecraftforge.",
 
 
 INTERMEDIARY = re.compile(r"net\.minecraft\.(.*\.)?class_\d+")
+
+
+def fabric_side(symbol):
+    """A reference only Fabric code can hold: an intermediary class name or Fabric's own API (dotted or internal form)."""
+    dotted_name = symbol.replace("/", ".")
+    return bool(INTERMEDIARY.match(dotted_name)) or dotted_name.startswith("net.fabricmc.")
 
 
 def cause(missing, fabric=False):
