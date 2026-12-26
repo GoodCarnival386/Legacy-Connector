@@ -1594,8 +1594,10 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return water || isInFluidType();
     }
 
+    /** The flow of lava carried nobody in the old games. */
     @Override
     public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type) {
+        if (living() != null && type == net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value()) return false;
         return (!waterAnswered || type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) && super.isPushedByFluid(type);
     }
 
