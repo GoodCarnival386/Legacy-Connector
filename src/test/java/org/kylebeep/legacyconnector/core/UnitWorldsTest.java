@@ -78,7 +78,8 @@ class UnitWorldsTest {
         assertEquals("", UnitWorlds.ownerIn(nbt("{" + names + "}"), "magi"));
         String older = "\"1.7.10\":{block:[{K:\"magic:altar\"}]}", newer = "\"1.12.2\":{item:[{K:\"magic:slate\"}]}";
         assertEquals("1.12.2", UnitWorlds.ownerIn(nbt("{legacyconnector_names:{names:{" + older + "," + newer + "}}}"), "magic"), "the newer one, by number");
-        assertEquals("other", UnitWorlds.ownerIn(nbt("{" + names + ",fml:{Registries:{\"minecraft:block\":{ids:[{K:\"magic:altar\",V:3}]}}}}"), "magic"));
+        assertEquals("other", UnitWorlds.ownerIn(nbt("{fml:{Registries:{\"minecraft:block\":{ids:[{K:\"magic:altar\",V:3}]}}}}"), "magic"));
+        assertEquals("other+1.12.2", UnitWorlds.ownerIn(nbt("{" + names + ",fml:{Registries:{\"minecraft:block\":{ids:[{K:\"magic:altar\",V:3}]}}}}"), "magic"));
     }
 
     @Test
@@ -106,6 +107,54 @@ class UnitWorldsTest {
         CompoundTag player = nbt("{Dimension:\"magic:depths\",Inventory:[{Slot:1b,id:\"magic:slate\",count:3}],EnderItems:[{Slot:0b,id:\"minecraft:dirt\",count:1}]}");
         UnitWorlds.player(player, RULE);
         assertEquals(nbt("{Dimension:\"magic_l1122:depths\",Inventory:[{Slot:1b,id:\"magic_l1122:slate\",count:3}],EnderItems:[{Slot:0b,id:\"minecraft:dirt\",count:1}]}"), player);
+    }
+
+    /** A build that gave both copies the plain namespace: what both have is the newer copy's, what only the older one has is the older one's. */
+    @Test
+    void aWorldThatHadBothCopiesUnderOneNamespace() throws Exception {
+        Set<String> newer = Set.of("magic:altar", "magic:scythe");
+        Set<String> aliased = Set.of("magic:slate"); // MissingContent found it already, by the older mod's own name and subtype
+        var entries = new UnitWorlds.Entries() {
+            @Override
+            public boolean has(UnitWorlds.What what, String name) {
+                return HAS.contains(name) || name.equals("magic_l1122:golem_spawn_egg") || newer.contains(name);
+            }
+
+            @Override
+            public boolean taken(UnitWorlds.What what, String name) {
+                return has(what, name) || aliased.contains(name);
+            }
+        };
+        var eras = open(List.of(), "other+1.12.2", "other");
+        assertEquals(List.of("other+1.12.2", "other"), eras.stream().map(e -> e.get("magic")).toList());
+        assertNull(UnitWorlds.rule(eras.get(1), UNITS, Map.of(), entries), "what is saved from now on");
+        assertNull(UnitWorlds.rule(eras.get(0), Map.of(), Map.of(), entries), "the older copy is gone");
+        var rule = UnitWorlds.rule(eras.get(0), UNITS, Map.of(), entries);
+        CompoundTag chunk = nbt("{sections:[{block_states:{palette:[{Name:\"magic:altar\"},{Name:\"magic:scythe\"},{Name:\"magic:gone\"}]},biomes:{palette:[\"magic:moor\"]}}],"
+                + "block_entities:[{id:\"minecraft:chest\",Items:[{Slot:0b,id:\"magic:golem_spawn_egg\",count:1,components:{\"minecraft:enchantments\":{levels:{\"magic:sharp\":2}}}},"
+                + "{Slot:1b,id:\"magic:slate\",count:1},{Slot:2b,id:\"magic:altar\",count:1}]}]}");
+        UnitWorlds.chunk(chunk, rule);
+        assertEquals(nbt("{sections:[{block_states:{palette:[{Name:\"magic:altar\"},{Name:\"magic:scythe\"},{Name:\"magic:gone\"}]},biomes:{palette:[\"magic_l1122:moor\"]}}],"
+                + "block_entities:[{id:\"minecraft:chest\",Items:[{Slot:0b,id:\"magic_l1122:golem_spawn_egg\",count:1,components:{\"minecraft:enchantments\":{levels:{\"magic_l1122:sharp\":2}}}},"
+                + "{Slot:1b,id:\"magic:slate\",count:1},{Slot:2b,id:\"magic:altar\",count:1}]}]}"), chunk);
+        assertEquals("magic_l1122:golem", rule.of(UnitWorlds.What.ENTITY, "magic:golem"));
+        assertEquals("magic_l1122:curse", rule.advancement("magic:curse"));
+        assertEquals("magic:altar", rule.advancement("magic:altar"));
+        assertEquals("magic:depths", rule.anyway("magic:depths"), "a dimension may be either's: Dimensions1122 finds the older one's");
+    }
+
+    /** The 1.20.1 copy is not asked about names that were the 1.12.2 one's: Blood Magic 1.20.1 maps every missing name of its namespace, to air when it has none. */
+    @Test
+    void theNewerCopyIsNotAskedAboutTheOlderOnesNames() throws Exception {
+        CompoundTag root = nbt("{legacyconnector_names:{names:{\"1.12.2\":{item:[{K:\"magic:slate\"}]}}},fml:{Registries:{\"minecraft:item\":{ids:["
+                + "{K:\"magic:slate\",V:1},{K:\"magic:gone\",V:2},{K:\"magic:stick\",V:3},{K:\"minecraft:dirt\",V:4}]},\"minecraft:block\":{ids:[{K:\"magic:slate\",V:1}]}}}}");
+        CompoundTag before = root.copy();
+        // "minecraft" stands in for the older copy's unit id: it has a stick
+        assertEquals(nbt("{Registries:{\"minecraft:item\":{ids:[{K:\"magic:gone\",V:2},{K:\"minecraft:dirt\",V:4}]},\"minecraft:block\":{ids:[{K:\"magic:slate\",V:1}]}}}"),
+                UnitWorlds.newerNames(root, Map.of("magic", "minecraft")));
+        assertEquals(before, root, "level.dat's own tag stays");
+        CompoundTag plain = nbt("{fml:{Registries:{\"minecraft:item\":{ids:[{K:\"magic:slate\",V:1}]}}}}");
+        assertEquals(plain.getCompound("fml"), UnitWorlds.newerNames(plain, Map.of()));
     }
 
     @Test

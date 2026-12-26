@@ -16,9 +16,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.function.BiPredicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -34,7 +34,8 @@ import org.slf4j.LoggerFactory;
  * Worlds in which a namespace changed hands. Of two hosted versions of one mod the newer one has the mod's namespace and the older one its unit id
  * ({@code bloodmagic_l1122}); a mod that is there once has the mod's namespace, whatever its version. So when the second copy is added to a world,
  * {@code bloodmagic:altar} in what was saved before is the older copy's altar, and in what is saved from now on the newer one's. A name only one copy has
- * gets an alias ({@link MissingContent}); one that both have can only be told by when it was saved.
+ * gets an alias ({@link MissingContent}); one that both have can only be told by when it was saved. A world of a build that gave both copies the plain
+ * namespace has the newer copy's things under the names both have ({@link #MIXED}): there only a name the newer copy does not have is the older one's.
  *
  * <p>The world gets a file, {@code data/legacyconnector_units.dat}, with the owner of each such namespace in every era; a new era begins when an owner
  * changes. A chunk is saved with the number of its era ({@link #STAMP}; none: era 0, before there was a file) and its names are changed when it is read
@@ -48,21 +49,47 @@ public final class UnitWorlds {
     static final String STAMP = "legacyconnector_era";
     /** An owner that is no mod of the legacy versions with names in {@link MissingContent}: the 1.20.1 family or a mod of the game's own version. */
     static final String OTHER = "other";
+    /** Before the version of an older copy that had plain names of the namespace at the same time: {@code other+1.12.2}. */
+    static final String MIXED = OTHER + "+";
     private static final Pattern UNIT = Pattern.compile("(.+)_l\\d+");
 
     /** What kind of thing a name stands for. */
-    enum What { BLOCK, ITEM, ENTITY, EFFECT, BLOCK_ENTITY, BIOME, ENCHANTMENT, POTION, FLUID, STAT }
+    enum What { BLOCK, ITEM, ENTITY, EFFECT, BLOCK_ENTITY, BIOME, ENCHANTMENT, POTION, FLUID, STAT, ADVANCEMENT }
 
-    /** Names of the namespaces that changed hands: namespace to unit id, and whether the older copy has the entry now. */
-    record Rule(Map<String, String> units, BiPredicate<What, String> has) {
+    /** What there is now. */
+    interface Entries {
+        boolean has(What what, String name);
+
+        /** Whether a name finds something, itself or by an alias; true when nobody can say. */
+        default boolean taken(What what, String name) {
+            return has(what, name);
+        }
+    }
+
+    /**
+     * Names of the namespaces that changed hands: {@code units} namespace to unit id, {@code only} the same where just the names nobody has now are the
+     * older copy's.
+     */
+    record Rule(Map<String, String> units, Map<String, String> only, Entries entries) {
         /** The older copy's name now, or the name itself. */
         String of(What what, String name) {
             String moved = anyway(name);
-            return moved.equals(name) || !has.test(what, moved) ? name : moved;
+            if (!moved.equals(name)) return entries.has(what, moved) ? moved : name;
+            moved = to(only, name);
+            return moved.equals(name) || !entries.has(what, moved) || entries.taken(what, name) ? name : moved;
         }
 
-        /** The same for a name nobody can be asked about (a dimension, an advancement). */
+        /** The same for a name nobody can be asked about (a dimension: Dimensions1122 finds those of {@code only}). */
         String anyway(String name) {
+            return to(units, name);
+        }
+
+        String advancement(String name) {
+            String moved = anyway(name);
+            return moved.equals(name) ? of(What.ADVANCEMENT, name) : moved;
+        }
+
+        private static String to(Map<String, String> units, String name) {
             int colon = name.indexOf(':');
             String unit = colon <= 0 ? null : units.get(name.substring(0, colon));
             return unit == null ? name : unit + name.substring(colon);
@@ -70,7 +97,7 @@ public final class UnitWorlds {
     }
 
     /** What the open world knows; null without a namespace that has or had two copies. */
-    private record State(Path file, List<Map<String, String>> eras, List<Rule> rules, int done) {
+    private record State(Path file, List<Map<String, String>> eras, List<Rule> rules, int done, Rule level) {
         int era() {
             return eras.size() - 1;
         }
@@ -116,12 +143,13 @@ public final class UnitWorlds {
 
     /**
      * Whose the namespace was when {@code level.dat} was written: {@link MissingContent} saved the names of the legacy versions' content there and
-     * {@code MissingMappings1201} the 1.20.1 family's. Where both have some (a build that registered both copies under one name) the 1.20.1 one had the names both use.
+     * {@code MissingMappings1201} the 1.20.1 family's. Where both have some (a build that registered both copies under one name) it is {@link #MIXED}.
      */
     static String ownerIn(CompoundTag root, String namespace) {
         String start = namespace + ":";
         CompoundTag registries = root.getCompound("fml").getCompound("Registries");
-        for (String registry : registries.getAllKeys()) if (names(registries.getCompound(registry).getList("ids", Tag.TAG_COMPOUND), start)) return OTHER;
+        boolean other = false;
+        for (String registry : registries.getAllKeys()) other |= names(registries.getCompound(registry).getList("ids", Tag.TAG_COMPOUND), start);
         CompoundTag versions = root.getCompound(MissingContent.KEY).getCompound("names");
         String owner = "";
         List<String> oldestFirst = new ArrayList<>(versions.getAllKeys());
@@ -130,7 +158,59 @@ public final class UnitWorlds {
             CompoundTag kinds = versions.getCompound(version);
             for (MissingContent.Kind kind : MissingContent.Kind.values()) if (names(kinds.getList(kind.key, Tag.TAG_COMPOUND), start)) owner = version; // the newest one
         }
-        return owner;
+        return !other ? owner : owner.isEmpty() ? OTHER : MIXED + owner;
+    }
+
+    /**
+     * The {@code fml} part of {@code level.dat} (what {@code MissingMappings1201} asks the 1.20.1 mods about), without the names that were an older copy's in a
+     * {@link #MIXED} world. The newer copy never had them, and it may answer for every missing name of its namespace: Forge's {@code getValue} of a name that
+     * does not exist is air, so a mod that maps a name by a rule turned the older copy's things into air.
+     */
+    public static CompoundTag newerNames(CompoundTag root) {
+        CompoundTag fml = root.getCompound("fml");
+        if (!fml.contains("Registries", Tag.TAG_COMPOUND)) return fml;
+        try {
+            Map<String, String> mixed = new HashMap<>();
+            units().forEach((namespace, units) -> {
+                String owner = ownerIn(root, namespace);
+                String unit = owner.startsWith(MIXED) ? units.get(owner.substring(MIXED.length())) : null;
+                if (unit != null) mixed.put(namespace, unit);
+            });
+            return newerNames(root, mixed);
+        } catch (RuntimeException | LinkageError e) {
+            LOG.error("Cannot tell which names of this world were an older version's of a mod", e);
+            return fml;
+        }
+    }
+
+    /** {@code mixed}: namespace to the older copy's unit id. */
+    static CompoundTag newerNames(CompoundTag root, Map<String, String> mixed) {
+        Map<ResourceLocation, Set<String>> older = new HashMap<>();
+        CompoundTag versions = root.getCompound(MissingContent.KEY).getCompound("names");
+        for (String version : versions.getAllKeys()) {
+            for (MissingContent.Kind kind : MissingContent.Kind.values()) {
+                ListTag list = versions.getCompound(version).getList(kind.key, Tag.TAG_COMPOUND);
+                for (int i = 0; i < list.size(); i++) older.computeIfAbsent(kind.registry().key().location(), k -> new HashSet<>()).add(list.getCompound(i).getString("K"));
+            }
+        }
+        CompoundTag fml = root.getCompound("fml");
+        if (older.isEmpty() && mixed.isEmpty()) return fml;
+        fml = fml.copy();
+        CompoundTag registries = fml.getCompound("Registries");
+        for (String name : registries.getAllKeys()) {
+            ResourceLocation key = ResourceLocation.tryParse(name);
+            Registry<?> registry = key == null ? null : BuiltInRegistries.REGISTRY.get(key);
+            if (registry == null) continue;
+            Set<String> listed = older.getOrDefault(key, Set.of());
+            // what the layer itself made for the older copy (spawn eggs, buckets, fluids) is on no list
+            registries.getCompound(name).getList("ids", Tag.TAG_COMPOUND).removeIf(t -> {
+                ResourceLocation id = ResourceLocation.tryParse(((CompoundTag) t).getString("K"));
+                if (id == null || registry.containsKey(id)) return false;
+                String unit = mixed.get(id.getNamespace());
+                return listed.contains(id.toString()) || unit != null && registry.containsKey(ResourceLocation.fromNamespaceAndPath(unit, id.getPath()));
+            });
+        }
+        return fml;
     }
 
     private static boolean names(ListTag list, String start) {
@@ -150,10 +230,10 @@ public final class UnitWorlds {
             CompoundTag saved = Files.exists(file) ? NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()) : new CompoundTag();
             List<Map<String, String>> eras = eras(saved, units.keySet(), namespace -> ownerIn(root, namespace), UnitWorlds::ownerNow);
             List<Rule> rules = new ArrayList<>();
-            BiPredicate<What, String> has = has();
+            Entries entries = entries();
             Map<String, String> back = back();
-            for (Map<String, String> era : eras) rules.add(rule(era, units, back, has));
-            state = new State(file, eras, rules, saved.getInt("Done"));
+            for (Map<String, String> era : eras) rules.add(rule(era, units, back, entries));
+            state = new State(file, eras, rules, saved.getInt("Done"), rule(erasOf(root, units), units, back, entries));
         } catch (IOException | RuntimeException | LinkageError e) {
             LOG.error("Cannot tell which of a mod's two versions the names in this world belong to; names both have are read as the newer version's", e);
         }
@@ -182,34 +262,67 @@ public final class UnitWorlds {
         return eras;
     }
 
-    /** What changes in something saved in {@code era}; null for nothing. {@code back}: {@link #back()}. */
-    static Rule rule(Map<String, String> era, Map<String, Map<String, String>> units, Map<String, String> back, BiPredicate<What, String> has) {
-        Map<String, String> moved = new HashMap<>(back);
-        era.forEach((namespace, owner) -> {
-            String unit = units.getOrDefault(namespace, Map.of()).get(owner);
-            if (unit != null) moved.put(namespace, unit);
-        });
-        return moved.isEmpty() ? null : new Rule(moved, has);
+    /** Whose the namespaces were when {@code level.dat} was written. */
+    private static Map<String, String> erasOf(CompoundTag root, Map<String, Map<String, String>> units) {
+        Map<String, String> era = new HashMap<>();
+        for (String namespace : units.keySet()) era.put(namespace, ownerIn(root, namespace));
+        return era;
     }
 
-    /** Whether there is an entry of a name now. The registries that come with a world are asked while a server has them. */
-    private static BiPredicate<What, String> has() {
-        return (what, name) -> {
-            ResourceLocation id = ResourceLocation.tryParse(name);
-            if (id == null) return false;
-            var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-            return switch (what) {
-                case BLOCK -> BuiltInRegistries.BLOCK.containsKey(id);
-                case ITEM -> BuiltInRegistries.ITEM.containsKey(id);
-                case ENTITY -> BuiltInRegistries.ENTITY_TYPE.containsKey(id);
-                case EFFECT -> BuiltInRegistries.MOB_EFFECT.containsKey(id);
-                case BLOCK_ENTITY -> BuiltInRegistries.BLOCK_ENTITY_TYPE.containsKey(id);
-                case POTION -> BuiltInRegistries.POTION.containsKey(id);
-                case FLUID -> BuiltInRegistries.FLUID.containsKey(id);
-                case STAT -> BuiltInRegistries.CUSTOM_STAT.containsKey(id);
-                case BIOME -> server != null && server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).containsKey(id);
-                case ENCHANTMENT -> server != null && server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).containsKey(id);
-            };
+    /** What changes in something saved in {@code era}; null for nothing. {@code back}: {@link #back()}. */
+    static Rule rule(Map<String, String> era, Map<String, Map<String, String>> units, Map<String, String> back, Entries entries) {
+        Map<String, String> moved = new HashMap<>(back), only = new HashMap<>();
+        era.forEach((namespace, owner) -> {
+            boolean mixed = owner.startsWith(MIXED);
+            String unit = units.getOrDefault(namespace, Map.of()).get(mixed ? owner.substring(MIXED.length()) : owner);
+            if (unit != null) (mixed ? only : moved).put(namespace, unit);
+        });
+        return moved.isEmpty() && only.isEmpty() ? null : new Rule(moved, only, entries);
+    }
+
+    /** The entries of the game now. The registries that come with a world are asked while a server has them. */
+    private static Entries entries() {
+        return new Entries() {
+            @Override
+            public boolean has(What what, String name) {
+                ResourceLocation id = ResourceLocation.tryParse(name);
+                if (id == null) return false;
+                if (what == What.ADVANCEMENT) return advancement(id);
+                Registry<?> registry = registry(what);
+                return registry != null && registry.containsKey(id);
+            }
+
+            @Override
+            public boolean taken(What what, String name) {
+                ResourceLocation id = ResourceLocation.tryParse(name);
+                if (id == null) return true;
+                if (what == What.ADVANCEMENT) return advancement(id);
+                Registry<?> registry = registry(what);
+                return registry == null || registry.containsKey(registry.resolve(id));
+            }
+        };
+    }
+
+    private static boolean advancement(ResourceLocation id) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server != null && server.getAdvancements().get(id) != null;
+    }
+
+    /** Null for one that comes with a world, without a server. */
+    private static Registry<?> registry(What what) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return switch (what) {
+            case BLOCK -> BuiltInRegistries.BLOCK;
+            case ITEM -> BuiltInRegistries.ITEM;
+            case ENTITY -> BuiltInRegistries.ENTITY_TYPE;
+            case EFFECT -> BuiltInRegistries.MOB_EFFECT;
+            case BLOCK_ENTITY -> BuiltInRegistries.BLOCK_ENTITY_TYPE;
+            case POTION -> BuiltInRegistries.POTION;
+            case FLUID -> BuiltInRegistries.FLUID;
+            case STAT -> BuiltInRegistries.CUSTOM_STAT;
+            case BIOME -> server == null ? null : server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+            case ENCHANTMENT -> server == null ? null : server.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+            case ADVANCEMENT -> null;
         };
     }
 
@@ -217,6 +330,10 @@ public final class UnitWorlds {
     public static void onServerStarting() {
         State now = state;
         if (now == null) return;
+        // the single player: read before there were enchantments (level)
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        CompoundTag single = server == null ? null : server.getWorldData().getLoadedPlayerTag();
+        if (single != null && now.level != null) player(single, now.level);
         if (now.done < now.era()) {
             Path world = now.file.getParent().getParent();
             Rule rule = now.rules.get(now.era() - 1);
@@ -347,9 +464,7 @@ public final class UnitWorlds {
             Map<String, Map<String, String>> units = units();
             Map<String, String> back = back();
             if (units.isEmpty() && back.isEmpty()) return root;
-            Map<String, String> era = new HashMap<>();
-            for (String namespace : units.keySet()) era.put(namespace, ownerIn(root, namespace));
-            Rule rule = rule(era, units, back, has());
+            Rule rule = rule(erasOf(root, units), units, back, entries());
             if (rule != null) player(data.getCompound("Player"), rule);
         } catch (RuntimeException | LinkageError e) {
             LOG.error("The names in level.dat's player could not be changed", e);
@@ -378,7 +493,7 @@ public final class UnitWorlds {
             }
         }
         for (Path file : files(world.resolve("stats"), ".json")) json(file, json -> stats(json, rule));
-        for (Path file : files(world.resolve("advancements"), ".json")) json(file, json -> rekey(json, rule::anyway));
+        for (Path file : files(world.resolve("advancements"), ".json")) json(file, json -> rekey(json, rule::advancement));
         return changed;
     }
 

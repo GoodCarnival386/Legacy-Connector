@@ -230,6 +230,7 @@ public final class Dimensions1122 {
         Integer id = plainIdOf(key.location());
         if (id == null && !NAMESPACE.equals(key.location().getNamespace()) && !"minecraft".equals(key.location().getNamespace()) && !LATER.isEmpty()
                 && idOf(key.location()) == null) id = FormerKeys1122.idOf(key.location());
+        if (id == null) id = idBeforeUnit(key.location());
         if (id == null) return null;
         try {
             if (DimensionManager.getProviderType(id) == null) return null;
@@ -240,12 +241,31 @@ public final class Dimensions1122 {
         return current.equals(key.location()) ? null : ResourceKey.create(Registries.DIMENSION, current);
     }
 
-    /** The folder a named 1.12.2 dimension had in a world saved before it had a name: its plain key. */
+    /** The dimension that had {@code key} in a world saved before its mod got a namespace of its own beside a newer copy (UnitIds1122), or null. */
+    private static Integer idBeforeUnit(ResourceLocation key) {
+        String own = org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(key.getNamespace());
+        return own.equals(key.getNamespace()) || !free(key) ? null : idOf(ResourceLocation.fromNamespaceAndPath(own, key.getPath()));
+    }
+
+    /** Whether the running world has no dimension of that key; false when nobody can say. */
+    private static boolean free(ResourceLocation key) {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server != null && server.registryAccess().registry(Registries.LEVEL_STEM).map(stems -> !stems.containsKey(key)).orElse(false);
+    }
+
+    /** The folders a named 1.12.2 dimension had in a world saved before: of its plain key, and of its name before its mod got a namespace of its own. */
     public static java.util.List<ResourceLocation> otherKeys(ResourceLocation current) {
         Integer id = IDS.get(current);
         if (id == null) return java.util.List.of();
+        java.util.List<ResourceLocation> out = new java.util.ArrayList<>(2);
         ResourceLocation old = plain(id);
-        return old.equals(current) ? java.util.List.of() : java.util.List.of(old);
+        if (!old.equals(current)) out.add(old);
+        String legacy = org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.legacy(current.getNamespace());
+        if (!legacy.equals(current.getNamespace())) {
+            ResourceLocation before = ResourceLocation.fromNamespaceAndPath(legacy, current.getPath());
+            if (free(before)) out.add(before);
+        }
+        return out;
     }
 
     /** The mod dimensions: registered ids whose type has a provider class of a mod. */

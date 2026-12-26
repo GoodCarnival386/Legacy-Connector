@@ -249,6 +249,9 @@ A mod that is alone keeps its plain names. For the two groups:
   - *Worlds of both groups:* a world made while the older copy was alone keeps its blocks, items, entities, effects, statistics and advancements: `core/UnitWorlds` notes in
     `data/legacyconnector_units.dat` whose names the plain ones were and changes them to the unit id, players at the start and each chunk when it loads.
     Names the newer copy owned stay the newer copy's, also in a world where the mods came and went. A world that never had both copies is not touched.
+    In a world an older build of the layer saved with both copies (it gave both the plain names, so the newer copy had every name both use), only the
+    names the newer copy does not have become the older copy's.
+    Not renamed: items other mods keep in data files of their own (`data/*.dat`, network storages) under a name both copies have; they turn into the newer copy's.
   - *Saved data:* both copies may name a file alike (`BloodMagic-SoulNetworks.dat`). `core/SavedDataFiles` keeps the legacy one as `legacy_<name>.dat`, and moves a file
     the legacy mod wrote before the newer copy came to that name, so the newer copy does not read it as its own.
 
