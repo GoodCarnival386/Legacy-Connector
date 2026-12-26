@@ -64,4 +64,19 @@ class PrivateAccess1201Test {
         assertTrue(PrivateAccess1201.lines(List.of(model), h).contains("public net.minecraft.client.model.HumanoidModel "
                 + "getAttackArm(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/entity/HumanoidArm;"));
     }
+
+    /** The Endergetic Expansion 1.14.4 makes map colours of its own: the constructor is private in 1.21.1. */
+    @Test
+    void aPrivateGameConstructorTheModCallsIsOpened() {
+        ClassNode colours = new ClassNode();
+        colours.version = Opcodes.V17;
+        colours.name = "mod/Colours";
+        colours.superName = "java/lang/Object";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, "net/minecraft/world/level/material/MapColor", "<init>", "(II)V", false));
+        colours.methods.add(m);
+
+        assertTrue(PrivateAccess1201.lines(List.of(colours), new Mc1201Hierarchy().add(colours))
+                .contains("public net.minecraft.world.level.material.MapColor <init>(II)V"));
+    }
 }

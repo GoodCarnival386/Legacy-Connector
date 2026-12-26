@@ -45,6 +45,11 @@ final class PrivateAccess1201 {
                         if (!isHidden && !isHiddenFinal) continue;
                         boolean write = f.getOpcode() == Opcodes.PUTFIELD || f.getOpcode() == Opcodes.PUTSTATIC;
                         out.add((write && isHiddenFinal ? "public-f " : "public ") + declaring.replace('/', '.') + " " + f.name);
+                    } else if (in instanceof MethodInsnNode mi && mi.name.equals("<init>")) {
+                        // a constructor is not inherited: only the named class's own one counts (1.14.4's new MaterialColor(id, colour), private now)
+                        if (!mi.owner.startsWith("net/minecraft/") || own.contains(mi.owner)) continue;
+                        McMembers1201.Members hidden = McMembers1201.hidden(mi.owner);
+                        if (hidden != null && hidden.methods().contains(mi.name + mi.desc)) out.add("public " + mi.owner.replace('/', '.') + " <init>" + mi.desc);
                     } else if (in instanceof MethodInsnNode mi && (mi.owner.startsWith("net/minecraft/") || own.contains(mi.owner))
                             && mi.getOpcode() != Opcodes.INVOKEINTERFACE && !mi.name.startsWith("<")) {
                         // called through a class of the jar that inherits it (a model subclass's this.getAttackArm(e)): a private method is not inherited, so
