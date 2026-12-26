@@ -143,7 +143,7 @@ public final class WorldEvents1122 {
             if (e.getLevel() instanceof Level ul) EARLY.consume(ul, e.getChunk().getPos().toLong());
             if (!listens(ChunkEvent.Unload.class) || !(e.getLevel() instanceof Level l)) return;
             var chunk = legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk());
-            TerrainEvents1122.exclusive(() -> post(new ChunkEvent.Unload(chunk)));
+            org.kylebeep.legacyconnector.core.UnloadingChunk.during(l, e.getChunk(), false, () -> TerrainEvents1122.exclusive(() -> post(new ChunkEvent.Unload(chunk))));
         });
         // the colours of biomes: a lookup asks the legacy mods only once one of them listens
         bus().mcc$whenListened(legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.GetGrassColor.class,
@@ -164,9 +164,10 @@ public final class WorldEvents1122 {
         bus().mcc$whenListened(ChunkDataEvent.Save.class, org.kylebeep.legacyconnector.core.UnchangedChunkSaves::listen);
         bus().mcc$whenListened(ChunkDataEvent.Save.class, () -> b.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Save e) -> {
             if (!listens(ChunkDataEvent.Save.class) || !(e.getLevel() instanceof Level l)) return;
-            org.kylebeep.legacyconnector.core.UnchangedChunkSaves.saving(e.getChunk(), () -> org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(),
-                    data -> post(new ChunkDataEvent.Save(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()),
-                            new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data)))));
+            org.kylebeep.legacyconnector.core.UnchangedChunkSaves.saving(e.getChunk(), () -> org.kylebeep.legacyconnector.core.UnloadingChunk.during(l, e.getChunk(), true,
+                    () -> org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(),
+                            data -> post(new ChunkDataEvent.Save(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()),
+                                    new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data))))));
         }));
         // which hand a placement comes from (the second hand's click follows the first's in the same tick)
         b.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> org.kylebeep.legacyconnector.core.ClickHand.clicked(

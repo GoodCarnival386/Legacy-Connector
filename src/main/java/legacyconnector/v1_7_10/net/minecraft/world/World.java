@@ -1415,7 +1415,7 @@ public class World implements IBlockAccess {
 
     /** The flags of a block change; while {@link #editingBlocks} is set no neighbour hears of it (nor checks its own shape). */
     private int mcc$flags(int flags) {
-        return mcc$flags(flags, editingBlocks);
+        return mcc$flags(flags, editingBlocks || org.kylebeep.legacyconnector.core.UnloadingChunk.inEvent());
     }
 
     static int mcc$flags(int flags, boolean editing) {

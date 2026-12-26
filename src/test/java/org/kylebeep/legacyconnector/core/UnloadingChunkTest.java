@@ -135,6 +135,51 @@ class UnloadingChunkTest {
     }
 
     @Test
+    void aModsHandlerOfTheUnloadEventGetsTheChunkThatGoes() {
+        Chunk chunk = new Chunk();
+        UnloadingChunk.during("overworld", 5, chunk, false, () -> {
+            assertEquals(chunk, UnloadingChunk.at("overworld", 5));
+            assertNull(UnloadingChunk.at("overworld", 6));
+            assertNull(UnloadingChunk.at("nether", 5));
+            assertTrue(UnloadingChunk.inEvent());
+            UnloadingChunk.asking(false, () -> {
+                assertFalse(UnloadingChunk.inEvent(), "others have their turn while the server waits");
+                return null;
+            });
+            chunk.blocks.put("a", "dirt");
+            chunk.unsaved = true;
+        });
+        assertNull(UnloadingChunk.at("overworld", 5));
+        assertFalse(UnloadingChunk.inEvent());
+        assertTrue(chunk.unsaved, "the game saves it after the event");
+        assertEquals("{a=dirt}[lower]", chunk.write(() -> {
+            assertFalse(UnloadingChunk.inEvent());
+            return null;
+        }));
+    }
+
+    @Test
+    void readingInTheEventsMarksNothing() {
+        Chunk chunk = new Chunk();
+        for (boolean saved : new boolean[] {false, true}) UnloadingChunk.during("overworld", 5, chunk, saved, () -> assertEquals(chunk, UnloadingChunk.at("overworld", 5)));
+        assertFalse(chunk.unsaved);
+        assertEquals(0, chunk.writes);
+    }
+
+    @Test
+    void theEventIsPostedOnceAndAFailureEndsTheTurn() {
+        Chunk chunk = new Chunk();
+        int[] posted = {0};
+        assertThrows(IllegalStateException.class, () -> UnloadingChunk.during("overworld", 5, chunk, true, () -> {
+            posted[0]++;
+            throw new IllegalStateException();
+        }));
+        assertEquals(1, posted[0]);
+        assertFalse(UnloadingChunk.writing());
+        assertFalse(UnloadingChunk.inEvent());
+    }
+
+    @Test
     void theGameWritesTheTicksBehindTheTileEntities() throws Exception {
         ClassNode game = new ClassNode();
         try (var in = UnloadingChunkTest.class.getClassLoader().getResourceAsStream("net/minecraft/world/level/chunk/storage/ChunkSerializer.class")) {
