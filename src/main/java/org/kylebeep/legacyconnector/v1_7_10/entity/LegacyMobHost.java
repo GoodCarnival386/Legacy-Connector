@@ -586,6 +586,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     private boolean inTravel;
+
+    /** {@code moveEntityWithHeading} in water: 0.04 for a mob with the new AI, 0.02 for the others. */
+    @Override
+    public void moveRelative(float amount, net.minecraft.world.phys.Vec3 input) {
+        super.moveRelative(inTravel && isInWater() ? org.kylebeep.legacyconnector.core.LegacyMobRules.paddle(amount, living() != null && living().isAIEnabled()) : amount, input);
+    }
+
     private boolean limbTouched;
 
     @Override
