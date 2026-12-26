@@ -8,3 +8,7 @@ net/fabricmc/fabric/api/event/client/ClientSpriteRegistryCallback$Registry	org/k
 net/fabricmc/fabric/api/client/screenhandler/v1/ScreenRegistry$Factory	net/minecraft/client/gui/screens/MenuScreens$ScreenConstructor	hand
 # Fabric API's internal cast that grows the array of item groups
 net/fabricmc/fabric/impl/item/group/ItemGroupExtensions	org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyItemGroupExtensions	hand
+# the accessor of SpawnRestriction.register (gone from Fabric API for 1.21.1)
+net/fabricmc/fabric/mixin/object/builder/SpawnRestrictionAccessor	net/minecraft/world/entity/SpawnPlacements	hand
+# Fabric API's accessor of the block settings, which mods used themselves
+net/fabricmc/fabric/mixin/object/builder/AbstractBlockSettingsAccessor	net/minecraft/world/level/block/state/BlockBehaviour$Properties	hand

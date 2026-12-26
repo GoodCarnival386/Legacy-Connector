@@ -211,7 +211,8 @@ class ConnectorCodeTest {
     void aVariableOrConstantThatIsNowhereTakesTheInjectorOff(@TempDir Path temp) throws Exception {
         try (GameCode game = new GameCode(game(temp.resolve("clean.jar"), "is"), game(temp.resolve("patched.jar"), "is"))) {
             // hurtCurrentlyUsedShield(float) has a float to change and no int
-            for (String desc : new String[] {"(I)I", "(F)F"}) {
+            // an ordinal among locals of a type the method has none of finds none either
+            for (String desc : new String[] {"(I)I", "(F)F", "(I)I ordinal"}) {
                 ClassNode n = mixin(PLAYER, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", "hurtCurrentlyUsedShield", null);
                 MethodNode h = n.methods.get(0);
                 h.desc = desc;
@@ -220,6 +221,10 @@ class ConnectorCodeTest {
                 h.visitInsn(desc.startsWith("(I") ? Opcodes.IRETURN : Opcodes.FRETURN);
                 h.visitMaxs(1, 2);
                 ((AnnotationNode) ((List<?>) h.visibleAnnotations.get(0).values.get(3)).get(0)).values = new ArrayList<>(List.of("value", "HEAD"));
+                if (desc.endsWith("ordinal")) {
+                    h.desc = "(I)I";
+                    h.visibleAnnotations.get(0).values.addAll(List.of("ordinal", 0));
+                }
                 List<String> notes = new ArrayList<>();
                 MethodNode out = method(node(ConnectorMixins.fit(bytes(n), Set.of(), game, notes)), "handler");
                 assertEquals(desc.startsWith("(I"), out.visibleAnnotations == null || out.visibleAnnotations.isEmpty(), desc + notes);
