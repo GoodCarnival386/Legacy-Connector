@@ -55,6 +55,9 @@ animation hooks) are in `Members1132`/`ClientMembers1132`; not run in a game.
   `GameSettings.Options` (4 jars), a fixed enum the later option objects do not answer to.
 - An ore feature's target predicate cannot be written to data; `field` values of vanilla inventories answer 0.
 - World generation, villages and chunk internals are not started (estimate, section 3).
+- Elytra flight from a mod's own chestplate does not work: Colytra's chestplate is crafted and worn, but the player does not glide. Colytra relies on
+  Caelus 1.13.2, which makes its flight attribute only when first used (after attributes are registered, so it is neither saved nor sent to the client)
+  and hooks the game's flight with a JavaScript coremod written for 1.13's methods.
 
 ## Testing
 
