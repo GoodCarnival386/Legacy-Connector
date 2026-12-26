@@ -366,6 +366,13 @@ public final class EventBridge1710 {
             forge().post(new PlayerInteractEvent(player(e.getEntity()), PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
                     p.getX(), p.getY(), p.getZ(), -1, World.mcc$wrap(e.getLevel())));
         });
+        // and after an empty hand on a block that took nothing (the server heard nothing of it: nothing was sent for an empty hand in the air)
+        org.kylebeep.legacyconnector.core.EmptyHandClicks.add(player -> {
+            if (!wants(forge(), PlayerInteractEvent.class)) return;
+            var p = player.blockPosition();
+            forge().post(new PlayerInteractEvent(player(player), PlayerInteractEvent.Action.RIGHT_CLICK_AIR,
+                    p.getX(), p.getY(), p.getZ(), -1, World.mcc$wrap(player.level())));
+        });
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, org.kylebeep.legacyconnector.v1_7_10.entity.AnimalItems1710::rightClick);
         // 1.7.10's ItemBucket posted FillBucketEvent for every bucket use (Aether II lights its portal with a water bucket on glowstone);
         // 1.21.1 has no such event, so a vanilla bucket's right click asks the legacy handlers with the block the bucket would hit

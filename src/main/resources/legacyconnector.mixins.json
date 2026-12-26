@@ -666,6 +666,7 @@
     "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
+    "EmptyHandClickMixin",
     "ClientPayloadHandlerIdMapping1201Mixin",
     "MinecraftLeaveIdMapping1201Mixin",
     "WorldOpenFlowsMissingContentMixin",
