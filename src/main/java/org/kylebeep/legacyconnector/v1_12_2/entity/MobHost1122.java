@@ -586,6 +586,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         boolean lava = type == net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value();
         String own = lava ? "handleJumpLava" : type == net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value() ? "handleJumpWater" : null;
         if (l != null && own != null && (Hosts1122.overrides(legacy.getClass(), own) || legacy.mcc$answers(own))) l.mcc$handleJump(lava);
+        else if (l != null) org.kylebeep.legacyconnector.core.LegacySwim.rise(this, type);
         else super.jumpInFluid(type);
     }
 

@@ -276,6 +276,8 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
 
     @Override public void aiStep(){if(legacy==null||level().isClientSide){super.aiStep();return;}syncView();autonomous(()->legacy.tickMovement());}
     public void baseMovement(){if(inMovement)throw new IllegalStateException("Recursive Beta base movement");inMovement=true;movements++;try{flushView();super.aiStep();syncView();}finally{inMovement=false;}}
+    /** Beta's LivingEntity rose in a liquid by the same step whatever moves the mob. */
+    @Override public void jumpInFluid(net.neoforged.neoforge.fluids.FluidType type){if(legacy==null)super.jumpInFluid(type);else org.kylebeep.legacyconnector.core.LegacySwim.rise(this,type);}
     @Override public void jumpFromGround(){
         if(legacy==null||level().isClientSide){super.jumpFromGround();return;}
         syncView();physical(legacy::mcc$jump);

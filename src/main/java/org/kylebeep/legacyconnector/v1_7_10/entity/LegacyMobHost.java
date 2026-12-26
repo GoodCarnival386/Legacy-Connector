@@ -596,6 +596,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         super.calculateEntityAnimation(flying);
     }
 
+    /** A mob rose in a liquid by the same step whatever its navigation is ({@link org.kylebeep.legacyconnector.core.LegacySwim}). */
+    @Override
+    public void jumpInFluid(net.neoforged.neoforge.fluids.FluidType type) {
+        if (living() == null) super.jumpInFluid(type);
+        else org.kylebeep.legacyconnector.core.LegacySwim.rise(this, type);
+    }
+
     /** The game's own jump: what {@code super.jump()} of a mod's class does. */
     public void mcc$jump() {
         super.jumpFromGround();
