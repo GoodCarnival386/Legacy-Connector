@@ -1238,7 +1238,9 @@ item (`VanillaSwap1710Test`). When a second mod replaces the same block, its obj
 hears `onBlockAdded` before `onBlockPlacedBy` (and, without a tile entity, once more after it, as Forge replayed it); in an explosion one that says its own drops is asked with the chance 1 / size, both as in 1.7.10. Two
 small differences stay: `setBlock` with the same block and another metadata does not call the breaking and adding hooks (it looks like
 `setBlockMetadata`; mods' own blocks have the same), and harvesting a replacement without harvest code of its own costs the game's present 0.005
-exhaustion, one with it 1.7.10's 0.025.
+exhaustion, one with it 1.7.10's 0.025. 1.12.2's (`VanillaSwap1122`) run the same way: `removedByPlayer`, `harvestBlock`, the drops (`getDrops` and what its default asks,
+`dropBlockAsItemWithChance`) and `getExplosionResistance` included, `onBlockHarvested` from within `removedByPlayer` as Forge had it. In both, either form of
+`getExplosionResistance` (by the exploding entity, or with place and explosion) decides per explosion, for a mod's own blocks too.
 
 **Swaps of the numeric-id versions (1.2.5 to 1.6.4).** These mods replaced a block through `Block.blocksList`: they cleared the id
 (`blocksList[id] = null`) and constructed their own block on it (Timber's logs, ChiselRetro's carvable stone; an offline scan of the 1.2.5 to 1.6.4

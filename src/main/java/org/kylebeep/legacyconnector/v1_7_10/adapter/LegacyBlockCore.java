@@ -171,7 +171,7 @@ public final class LegacyBlockCore {
         final boolean redstoneConnect;
         /** The mod overrides {@code shouldCheckWeakPower(world, x, y, z, side)}: it decides whether the block passes on strong power. */
         final boolean checkWeakPower;
-        /** The mod overrides the position and exploder aware {@code getExplosionResistance(entity, world, x, y, z, ex, ey, ez)}. */
+        /** The mod overrides {@code getExplosionResistance(entity, world, x, y, z, ex, ey, ez)} or the game's {@code getExplosionResistance(entity)}. */
         final boolean explosionResistance;
         /** The mod overrides {@code canDropFromExplosion(explosion)}. */
         final boolean explosionDrops;
@@ -246,9 +246,7 @@ public final class LegacyBlockCore {
                     int.class, int.class);
             this.checkWeakPower = overrides(legacy, "shouldCheckWeakPower", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
                     int.class, int.class);
-            this.explosionResistance = overrides(legacy, "getExplosionResistance", legacyconnector.v1_7_10.net.minecraft.entity.Entity.class, World.class, int.class,
-                    int.class, int.class, double.class, double.class, double.class)
-                    || legacy instanceof legacyconnector.v1_6_4.net.minecraft.src.forge.ISpecialResistance;
+            this.explosionResistance = ownResistance(legacy);
             this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
             // an ore or a spawner built on the vanilla ones inherits their experience
             this.expDrop = declaresBelowBlock(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
@@ -419,7 +417,7 @@ public final class LegacyBlockCore {
         }
         float hardness = legacy.mcc$hardness();
         float destroy = hardness < 0 ? -1.0F : hardness;
-        float resistance = hardness < 0 ? 3600000.0F : Math.max(0.0F, legacy.getExplosionResistance(null));
+        float resistance = hardness < 0 ? 3600000.0F : Math.max(0.0F, restingResistance(legacy));
         if (resistance != block.explosionResistance) {
             block.explosionResistance = resistance;
             properties.explosionResistance = resistance;
@@ -512,7 +510,7 @@ public final class LegacyBlockCore {
         BlockBehaviour.Properties p = org.kylebeep.legacyconnector.core.host.HostProperties.block().mapColor(legacyColor == null
                 ? net.minecraft.world.level.material.MapColor.STONE : legacyColor.mcc$modern());
         float hardness = legacy.mcc$hardness();
-        float resistance = legacy.getExplosionResistance(null);
+        float resistance = restingResistance(legacy);
         if (hardness < 0) p.strength(-1.0F, 3600000.0F);
         else p.strength(hardness, resistance);
         p.sound(sound(legacy.stepSound));
@@ -2093,6 +2091,30 @@ public final class LegacyBlockCore {
                 explosion.radius());
     }
 
+    /** Whether the mod says how well the block resists an explosion by the place or by who exploded (Forge's form asks the game's). */
+    public static boolean ownResistance(Block legacy) {
+        Class<?> E = legacyconnector.v1_7_10.net.minecraft.entity.Entity.class;
+        return overrides(legacy, "getExplosionResistance", E, World.class, int.class, int.class, int.class, double.class, double.class, double.class)
+                || overrides(legacy, "getExplosionResistance", E) || legacy instanceof legacyconnector.v1_6_4.net.minecraft.src.forge.ISpecialResistance;
+    }
+
+    /** The resistance with nobody exploding, for the block's fixed value: a mod that looks at the exploder may not expect that. */
+    private static float restingResistance(Block legacy) {
+        try {
+            return legacy.getExplosionResistance(null);
+        } catch (RuntimeException | LinkageError e) {
+            return legacy.mcc$resistance() / 5.0F;
+        }
+    }
+
+    /** The legacy block's answer for this explosion. */
+    public static float resistance(Block legacy, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        var center = explosion.center();
+        var source = explosion.getDirectSourceEntity();
+        return Math.max(0.0F, legacy.getExplosionResistance(source == null ? null : EntityBridge.wrap(source), World.mcc$wrap(level),
+                pos.getX(), pos.getY(), pos.getZ(), center.x, center.y, center.z));
+    }
+
     /**
      * Forge's {@code Block.getExplosionResistance(exploder, world, x, y, z, explosionX, explosionY, explosionZ)}, asked once per block an explosion's
      * ray passes (the modern damage calculator asks this per block too): the mod's answer for the exploder and the place, not the static value
@@ -2102,10 +2124,7 @@ public final class LegacyBlockCore {
     public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
         if (!bound.explosionResistance || !(level instanceof Level l) || legacy.mcc$hardness() < 0) return host.mcc$super$getExplosionResistance(state, level, pos, explosion);
         try {
-            var center = explosion.center();
-            var source = explosion.getDirectSourceEntity();
-            return Math.max(0.0F, legacy.getExplosionResistance(source == null ? null : EntityBridge.wrap(source), World.mcc$wrap(l),
-                    pos.getX(), pos.getY(), pos.getZ(), center.x, center.y, center.z));
+            return resistance(legacy, l, pos, explosion);
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getExplosionResistance", legacy, e, null);
             return host.mcc$super$getExplosionResistance(state, level, pos, explosion);

@@ -50,7 +50,7 @@ public final class VanillaSwap1122 {
         final Block replacement;
         final Block original;
         final boolean collision, walk, fallen, landed, tick, randomTick, neighbor, added, broken, display;
-        final boolean activated, clicked, placedBy, event, harvested, destroyed;
+        final boolean activated, clicked, placedBy, event, harvested, destroyed, removed, harvest, dropChance, ownDrops, resistance;
 
         BlockSwap(Block original, Block replacement) {
             this.original = original;
@@ -75,6 +75,11 @@ public final class VanillaSwap1122 {
             event = declared(c, "eventReceived", S, W, P, I, I);
             harvested = declared(c, "onBlockHarvested", W, P, S, EntityPlayer.class);
             destroyed = declared(c, "onPlayerDestroy", W, P, S) || declared(c, "onBlockDestroyedByPlayer", W, P, S);
+            removed = declared(c, "removedByPlayer", S, W, P, EntityPlayer.class, boolean.class);
+            harvest = declared(c, "harvestBlock", W, EntityPlayer.class, P, S, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity.class, ItemStack.class);
+            dropChance = declared(c, "dropBlockAsItemWithChance", W, P, S, F, I);
+            ownDrops = OWN_DROPS.get(c);
+            resistance = org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.ownResistance(replacement);
         }
 
         public Block replacement() {
@@ -104,6 +109,22 @@ public final class VanillaSwap1122 {
             if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, name, params)) return true;
         }
         return false;
+    }
+
+    /** Whether a block's class says itself what or how much it drops (the vanilla loot table does not answer for it then). */
+    private static final ClassValue<Boolean> OWN_DROPS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> c) {
+            Class<?> S = IBlockState.class, I = int.class, R = Random.class, P = legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class,
+                    A = legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class;
+            return declared(c, "getItemDropped", S, R, I) || declared(c, "quantityDropped", R) || declared(c, "quantityDropped", S, I, R)
+                    || declared(c, "quantityDroppedWithBonus", I, R) || declared(c, "damageDropped", S) || declared(c, "getDrops", A, P, S, I)
+                    || declared(c, "getDrops", legacyconnector.v1_12_2.net.minecraft.util.NonNullList.class, A, P, S, I);
+        }
+    };
+
+    public static boolean ownDrops(Block block) {
+        return OWN_DROPS.get(block.getClass());
     }
 
     // ------------------------------------------------------------------ adopting
@@ -560,7 +581,7 @@ public final class VanillaSwap1122 {
 
     /** A player is about to break the block; the game's own part (particles, the other half of a door) always runs too. */
     public static void harvested(BlockSwap s, BlockState state, Level level, BlockPos pos, Player player) {
-        if (!s.harvested) return;
+        if (!s.harvested || s.removed) return; // Forge's removedByPlayer called it
         hook("onBlockHarvested", s, () -> null, () -> {
             s.replacement.onBlockHarvested(world(level), pos(pos), StatesBridge1122.toLegacy(state), player(player));
             return null;
@@ -574,6 +595,71 @@ public final class VanillaSwap1122 {
             s.replacement.onPlayerDestroy(world(l), pos(pos), StatesBridge1122.toLegacy(state));
             return null;
         });
+    }
+
+    /** The player's break takes the block away: the replacement's answer whether it did, or null to let the game do it. */
+    public static Boolean removed(BlockSwap s, BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, Supplier<Object> vanilla) {
+        if (!s.removed) return null;
+        return Boolean.TRUE.equals(hook("removedByPlayer", s, vanilla,
+                () -> s.replacement.removedByPlayer(StatesBridge1122.toLegacy(state), world(level), pos(pos), player(player), willHarvest)).answer);
+    }
+
+    /** A player harvests the block: whether the replacement did it itself. Its {@code super} call is the vanilla block's harvest, with the replacement's drops. */
+    public static boolean harvest(BlockSwap s, BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.level.block.entity.BlockEntity tile,
+            net.minecraft.world.item.ItemStack tool) {
+        if (!s.harvest || !(level instanceof ServerLevel)) return false;
+        try {
+            World w = world(level);
+            s.replacement.harvestBlock(w, player(player), pos(pos), StatesBridge1122.toLegacy(state), TileViews1122.view(w, tile), Stacks1122.view(tool));
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("harvestBlock", s.replacement, e, null);
+            return false;
+        } finally {
+            Stacks1122.flushViews();
+        }
+    }
+
+    /** The replacement being asked for its drops: what of its code asks the vanilla block again gets the loot table's. */
+    private static final ThreadLocal<Block> DROPS = new ThreadLocal<>();
+
+    /** What the block drops as the replacement says, or null to ask the vanilla loot table. An explosion left each stack with the chance 1 / size. */
+    public static java.util.List<net.minecraft.world.item.ItemStack> drops(BlockSwap s, BlockState state,
+            net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+        if (!s.ownDrops && !s.dropChance || DROPS.get() == s.replacement) return null;
+        Block outer = DROPS.get();
+        DROPS.set(s.replacement);
+        try {
+            IBlockState old = StatesBridge1122.toLegacy(state);
+            Float blast = params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.EXPLOSION_RADIUS);
+            var origin = params.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN);
+            if (blast == null || blast <= 1.0F || origin == null) {
+                return org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.drops(s.replacement, old, params, s.dropChance, s.replacement::getDrops);
+            }
+            World w = world(params.getLevel());
+            var out = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
+            for (ItemStack stack : Block.mcc$captureSpawns(() -> s.replacement.dropBlockAsItemWithChance(w, pos(BlockPos.containing(origin)), old, 1.0F / blast, 0))) {
+                if (!stack.isEmpty()) out.add(Stacks1122.toModern(stack));
+            }
+            return out;
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getDrops", s.replacement, e, null);
+            return null;
+        } finally {
+            if (outer == null) DROPS.remove();
+            else DROPS.set(outer);
+        }
+    }
+
+    /** How well the block resists the explosion as the replacement says, or null for the vanilla block's value. */
+    public static Float resistance(BlockSwap s, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!s.resistance || !(level instanceof Level l)) return null;
+        try {
+            return org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.resistance(s.replacement, l, pos, explosion);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getExplosionResistance", s.replacement, e, null);
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------ effects

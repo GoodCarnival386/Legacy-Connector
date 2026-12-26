@@ -631,6 +631,7 @@
     "VanillaSwapState1710Mixin",
     "VanillaSwapPlace1710Mixin",
     "VanillaSwapBreak1710Mixin",
+    "VanillaSwapResistanceMixin",
     "OwnRemovalTells1201Mixin",
     "ServerMainFailedStartMixin",
     "MinecraftServerSpinMixin",
