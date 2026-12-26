@@ -674,6 +674,9 @@ public class GameSettings {
     public KeyBinding keyBindFullscreen = vanilla("key.fullscreen", m -> m.keyFullscreen);
     public KeyBinding[] keyBindsHotbar = hotbar();
 
+    private final org.kylebeep.legacyconnector.core.client.KeyArray<KeyBinding> mcc$keyBindings =
+            new org.kylebeep.legacyconnector.core.client.KeyArray<>(mcc$gameKeys(this), KeyBinding::mcc$registeredCount, KeyBinding::mcc$registered);
+
     // Phantoms: the four keys of the Twitch stream. There is no stream, so the key list leaves them out; each is made when a mod asks for it.
     @Deprecated
     public KeyBinding keyBindStreamStartStop;
@@ -732,20 +735,18 @@ public class GameSettings {
     public KeyBinding[] keyBindings;
 
     public static KeyBinding[] mcc$get$keyBindings(GameSettings s) {
-        java.util.List<KeyBinding> all = new java.util.ArrayList<>(java.util.Arrays.asList(
-                s.keyBindAttack, s.keyBindUseItem, s.keyBindForward, s.keyBindLeft, s.keyBindBack, s.keyBindRight, s.keyBindJump, s.keyBindSneak, s.keyBindDrop,
-                s.keyBindInventory, s.keyBindChat, s.keyBindPlayerList, s.keyBindPickBlock, s.keyBindCommand, s.keyBindScreenshot, s.keyBindTogglePerspective, s.keyBindSmoothCamera, s.keyBindSprint, s.keyBindFullscreen));
-        java.util.Collections.addAll(all, s.keyBindsHotbar);
-        for (KeyBinding key : KeyBinding.mcc$registered()) if (!all.contains(key)) all.add(key);
-        return all.toArray(new KeyBinding[0]);
+        return s.mcc$keyBindings.get();
     }
 
     /** Mods add their keys to the array themselves, the way before ClientRegistry: the new ones are registered. */
     public static void mcc$set$keyBindings(GameSettings s, KeyBinding[] keys) {
-        if (keys == null) return;
-        java.util.Set<KeyBinding> known = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        java.util.Collections.addAll(known, mcc$get$keyBindings(s));
-        for (KeyBinding key : keys) if (key != null && known.add(key)) KeyBinding.mcc$register(key);
+        if (keys != null) s.mcc$keyBindings.set(keys, KeyBinding::mcc$register);
+    }
+
+    private static KeyBinding[] mcc$gameKeys(GameSettings s) {
+        return org.apache.commons.lang3.ArrayUtils.addAll(new KeyBinding[] {
+                s.keyBindAttack, s.keyBindUseItem, s.keyBindForward, s.keyBindLeft, s.keyBindBack, s.keyBindRight, s.keyBindJump, s.keyBindSneak, s.keyBindDrop,
+                s.keyBindInventory, s.keyBindChat, s.keyBindPlayerList, s.keyBindPickBlock, s.keyBindCommand, s.keyBindScreenshot, s.keyBindTogglePerspective, s.keyBindSmoothCamera, s.keyBindSprint, s.keyBindFullscreen}, s.keyBindsHotbar);
     }
 
     public static boolean isKeyDown(KeyBinding key) {

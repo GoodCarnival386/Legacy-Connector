@@ -153,6 +153,10 @@ public class KeyBinding implements Comparable<KeyBinding> {
         return new ArrayList<>(REGISTERED);
     }
 
+    public static synchronized int mcc$registeredCount() {
+        return REGISTERED.size();
+    }
+
     /** Called from the key mapping registration event: the mappings of the bindings registered so far. */
     public static synchronized List<Object> mcc$modernMappings() {
         modernRegistered = true;

@@ -124,6 +124,10 @@ public class KeyBinding implements Comparable<KeyBinding> {
         return new ArrayList<>(ALL);
     }
 
+    public static synchronized int mcc$registeredCount() {
+        return ALL.size();
+    }
+
     public static synchronized void mcc$register(KeyBinding key) {
         // a game binding registered again was written to options.txt twice, which the early loading window cannot read (#393)
         if (key.mcc$fromGame || ALL.contains(key)) return;

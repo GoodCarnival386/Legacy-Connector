@@ -150,6 +150,9 @@ public class GameSettings {
     public KeyBinding keyBindSaveToolbar = key(o -> o.keySaveHotbarActivator);
     public KeyBinding keyBindLoadToolbar = key(o -> o.keyLoadHotbarActivator);
     public KeyBinding[] keyBindsHotbar = hotbar();
+
+    private final org.kylebeep.legacyconnector.core.client.KeyArray<KeyBinding> mcc$keyBindings =
+            new org.kylebeep.legacyconnector.core.client.KeyArray<>(mcc$gameKeys(this), KeyBinding::mcc$registeredCount, KeyBinding::mcc$registered);
     // Phantoms: 1.8.9's four keys of the Twitch stream. There is no stream, so the controls screen does not list them (they are not in
     // keyBindings either); each is made when a mod asks for it.
     private KeyBinding mcc$keyBindStreamStartStop, mcc$keyBindStreamPauseUnpause, mcc$keyBindStreamCommercials, mcc$keyBindStreamToggleMic;
@@ -965,19 +968,21 @@ public class GameSettings {
     }
 
     public static KeyBinding[] mcc$get$keyBindings(GameSettings s) {
-        java.util.List<KeyBinding> all = new java.util.ArrayList<>();
-        for (var f : new KeyBinding[] {s.keyBindForward, s.keyBindLeft, s.keyBindBack, s.keyBindRight, s.keyBindJump, s.keyBindSneak, s.keyBindSprint,
-                s.keyBindInventory, s.keyBindSwapHands, s.keyBindDrop, s.keyBindUseItem, s.keyBindAttack, s.keyBindPickBlock, s.keyBindChat,
-                s.keyBindPlayerList, s.keyBindCommand, s.keyBindScreenshot, s.keyBindTogglePerspective, s.keyBindSmoothCamera, s.keyBindFullscreen,
-                s.keyBindSpectatorOutlines, s.keyBindAdvancements, s.keyBindSaveToolbar, s.keyBindLoadToolbar}) all.add(f);
-        java.util.Collections.addAll(all, s.keyBindsHotbar);
-        all.addAll(KeyBinding.mcc$registered());
-        return all.toArray(new KeyBinding[0]);
+        return s.mcc$keyBindings.get();
     }
 
-    public static void mcc$set$keyBindings(GameSettings s, KeyBinding[] v) {
-        // mods append their bindings to the array (pre-ClientRegistry style): register the new ones
-        if (v != null) for (KeyBinding k : v) if (k != null) KeyBinding.mcc$register(k);
+    /** Mods add their keys to the array themselves, the way before ClientRegistry: the new ones are registered. */
+    public static void mcc$set$keyBindings(GameSettings s, KeyBinding[] keys) {
+        if (keys != null) s.mcc$keyBindings.set(keys, KeyBinding::mcc$register);
+    }
+
+    /** The game's keys in the order of 1.12.2's constructor. */
+    private static KeyBinding[] mcc$gameKeys(GameSettings s) {
+        return org.apache.commons.lang3.ArrayUtils.addAll(new KeyBinding[] {
+                s.keyBindAttack, s.keyBindUseItem, s.keyBindForward, s.keyBindLeft, s.keyBindBack, s.keyBindRight, s.keyBindJump, s.keyBindSneak, s.keyBindSprint,
+                s.keyBindDrop, s.keyBindInventory, s.keyBindChat, s.keyBindPlayerList, s.keyBindPickBlock, s.keyBindCommand, s.keyBindScreenshot,
+                s.keyBindTogglePerspective, s.keyBindSmoothCamera, s.keyBindFullscreen, s.keyBindSpectatorOutlines, s.keyBindSwapHands,
+                s.keyBindSaveToolbar, s.keyBindLoadToolbar, s.keyBindAdvancements}, s.keyBindsHotbar);
     }
 
     /** Whether the binding's key (or mouse button) is held right now. */
