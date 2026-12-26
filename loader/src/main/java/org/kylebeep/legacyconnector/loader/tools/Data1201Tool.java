@@ -54,7 +54,7 @@ public final class Data1201Tool {
             return;
         }
         DataConverter1201.Stats stats = new DataConverter1201.Stats();
-        Map<String, byte[]> converted = DataConverter1201.convertAll(entries, stats);
+        Map<String, byte[]> converted = DataConverter1201.convertJar(entries, stats);
         // the mod metadata the transformer rewrites: only its presence matters to the checker
         if (converted.containsKey("META-INF/mods.toml")) converted.put("META-INF/neoforge.mods.toml", converted.remove("META-INF/mods.toml"));
         try (OutputStream o = Files.newOutputStream(out.resolve(jar.getFileName().toString())); ZipOutputStream z = new ZipOutputStream(o)) {

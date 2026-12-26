@@ -2645,32 +2645,33 @@ public final class Forge1201Transformer {
         if (AlienEvoResourceCompat1201.ensureAddonResourceRootMarker(outResources)) {
             result.notes.add("AlienEvo: added the 1.21.1 addon resource-root marker for its nonstandard addon/ asset tree");
         }
+        // every data conversion below runs over the jar's own pack and over each pack inside it (JarPacks: the mod adds those through a pack finder)
         // a 1.14.4 jar (forward stage Z0): Forge's own blockstate format, and .obj files named by a blockstate, as vanilla blockstates and model files
         if (ForwardStage.chainFrom(source).contains(ForwardStage.Z0_1144)) {
             DataConverter1201.Stats stats1144 = new DataConverter1201.Stats();
-            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.ForgeBlockstates1144.convertAll(outResources, stats1144));
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.ForgeBlockstates1144.convertAll(m, stats1144)));
             if (stats1144.total() > 0) result.notes.add("1.14.4 blockstates converted: " + stats1144);
         }
         // a 1.19.2 or older jar (forward stage C): model files that name the options of Forge's model loaders as those did up to 1.18.2
         if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) {
             DataConverter1201.Stats options = new DataConverter1201.Stats();
-            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.ForgeModelOptions.convertAll(outResources, options,
-                    ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)));
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.ForgeModelOptions.convertAll(m, options,
+                    ForwardStage.chainFrom(source).contains(ForwardStage.B_1182))));
             if (options.total() > 0) result.notes.add("model loader options in today's names: " + options);
         }
         // a 1.17.1 or older jar (forward stage A2): the explorer maps in its loot name a structure, not a structure tag
         if (ForwardStage.chainFrom(source).contains(ForwardStage.A2_1171)) {
             DataConverter1201.Stats stats1171 = new DataConverter1201.Stats();
-            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.OldMaps1171.convertAll(outResources,
-                    ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152), stats1171));
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.OldMaps1171.convertAll(m,
+                    ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152), stats1171)));
             if (stats1171.total() > 0) result.notes.add("1.17.1 loot kept as it was: " + stats1171);
         }
         // a 1.18.2 jar (forward stage B): its world generation data to 1.19.2's formats first (Data1182: configured structure features are structures)
         if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) {
             DataConverter1201.Stats stats1182 = new DataConverter1201.Stats();
-            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.Data1182.convertAll(outResources, stats1182));
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.Data1182.convertAll(m, stats1182)));
             // advancements granted at a place: the place was the trigger's own condition until 1.19 (OldLocationTriggers1182)
-            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.OldLocationTriggers1182.convertAll(outResources, source, stats1182));
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.OldLocationTriggers1182.convertAll(m, source, stats1182)));
             if (stats1182.total() > 0) result.notes.add("1.18.2 data converted to the 1.19.2 formats: " + stats1182);
             // the entry classes of the registries the jar builds (DeferredRegister.create(Class, modid) is answered from them)
             byte[] registryTypes = RegistryTypes1182.scan(outClasses.values());
@@ -2691,12 +2692,12 @@ public final class Forge1201Transformer {
         // a 1.19.2 jar (forward stage C; per jar, sourceOf/useSourceOf): its data and resource formats to 1.20.1's first (Data1192), then the 1.20.1 conversion below
         if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) {
             DataConverter1201.Stats stats1192 = new DataConverter1201.Stats();
-            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.Data1192.convertAll(outResources, outClasses.values(), stats1192));
+            outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.Data1192.convertAll(m, outClasses.values(), stats1192)));
             if (stats1192.total() > 0) result.notes.add("1.19.2 data and resources converted to the 1.20.1 formats: " + stats1192);
         }
         // the data and resource packs: 1.21 folder names, recipe/loot/advancement/tag/model formats, forge: ids, pack.mcmeta (DataConverter1201)
         DataConverter1201.Stats dataStats = new DataConverter1201.Stats();
-        outResources = new LinkedHashMap<>(DataConverter1201.convertAll(outResources, dataStats));
+        outResources = new LinkedHashMap<>(DataConverter1201.convertJar(outResources, dataStats));
         if (dataStats.total() > 0) result.notes.add("Data and resources converted to the 1.21.1 formats: " + dataStats);
         Integer approximated = dataStats.counts.get("noise_settings_approximated");
         if (approximated != null) {
@@ -2713,10 +2714,10 @@ public final class Forge1201Transformer {
         }
         if (!worldgenLost.isEmpty()) result.notes.add("Not carried from the 1.16 worldgen data: " + worldgenLost);
         int[] shaderFiles = {0};
-        outResources = new LinkedHashMap<>(Shaders1201.convertAll(outResources, shaderFiles));
+        outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> Shaders1201.convertAll(m, shaderFiles)));
         if (shaderFiles[0] > 0) result.notes.add("Core shaders given the 1.20.1 fog_distance overload or blend entry: " + shaderFiles[0] + " file(s)");
         FunctionConverter1201.Stats functionStats = new FunctionConverter1201.Stats();
-        outResources = new LinkedHashMap<>(FunctionConverter1201.convertAll(outResources, functionStats));
+        outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> FunctionConverter1201.convertAll(m, functionStats)));
         if (functionStats.changedFiles > 0) {
             String functionNote = "Legacy 1.20.1 command functions migrated: " + functionStats.changedFiles
                     + " function file(s), " + functionStats.rewrittenCommands + " command line(s)";

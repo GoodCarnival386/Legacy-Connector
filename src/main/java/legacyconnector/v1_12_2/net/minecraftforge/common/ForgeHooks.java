@@ -273,8 +273,13 @@ public class ForgeHooks {
         var sp = entityPlayer == null ? null : entityPlayer.mcc$serverPlayer();
         if (level == null || sp == null || pos == null) return 0;
         var p = pos(pos);
-        var event = CommonHooks.fireBlockBreak(level, gameType == null ? sp.gameMode.getGameModeForPlayer() : gameType.mcc$modern(), sp, p, level.getBlockState(p));
-        return event.isCanceled() ? -1 : 0;
+        var state = level.getBlockState(p);
+        var event = CommonHooks.fireBlockBreak(level, gameType == null ? sp.gameMode.getGameModeForPlayer() : gameType.mcc$modern(), sp, p, state);
+        if (event.isCanceled()) return -1;
+        return org.kylebeep.legacyconnector.core.BreakExperience.toCaller(
+                state.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockHostBase,
+                org.kylebeep.legacyconnector.core.BreakExperience.take(level, p, level.getGameTime()),
+                () -> org.kylebeep.legacyconnector.core.BreakExperience.of(sp, level, p, state));
     }
 
     /** Whether the player can harvest the block at {@code pos} (right tool, or no tool needed; mods' harvest check events decide too). */

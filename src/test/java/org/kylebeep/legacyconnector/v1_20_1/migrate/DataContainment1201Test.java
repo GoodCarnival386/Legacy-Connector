@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -62,5 +63,22 @@ class DataContainment1201Test {
         assertTrue(DataContainment1201.legacyPack("legacyconnector_legacy_data"));
         assertTrue(!DataContainment1201.legacyPack("vanilla"));
         assertTrue(!DataContainment1201.legacyPack(null));
+    }
+
+    /** A mod's own data pack (#774: builtin/..._overrides) counts as legacy whatever namespace its files have; the player's and other mods' packs do not. */
+    @Test
+    void aPackAModAddsItselfIsContained() {
+        assertFalse(DataContainment1201.legacyPack("builtin/test_overrides"));
+        var pack = org.kylebeep.legacyconnector.v1_19_2.migrate.Packs1192.newPack("builtin/test_overrides", true, () -> null,
+                net.minecraft.network.chat.Component.literal("t"), net.minecraft.network.chat.Component.literal("d"),
+                net.minecraft.server.packs.repository.PackCompatibility.COMPATIBLE, net.minecraft.server.packs.repository.Pack.Position.TOP, false,
+                net.minecraft.server.packs.repository.PackSource.BUILT_IN);
+        assertEquals("builtin/test_overrides", pack.getId());
+        assertTrue(DataContainment1201.legacyPack("builtin/test_overrides"));
+        assertFalse(DataContainment1201.legacyPack("builtin/of_another"));
+        for (String notOwn : List.of("vanilla", "mod/native", "file/players.zip")) {
+            assertEquals(notOwn, DataContainment1201.ownPack(notOwn));
+            assertFalse(DataContainment1201.legacyPack(notOwn), notOwn);
+        }
     }
 }
