@@ -110,5 +110,17 @@ class ItemVariantModels1122Test {
         assertEquals(java.util.Set.of(flat), ModelLoader.mcc$itemVariants(item));
         assertEquals(solid, ModelLoader.mcc$registeredLocations(item.delegate).get(0));
         assertTrue(ModelLoader.mcc$allItemVariantModels().containsKey(flat.toString()));
+
+        // without a model file its model is the blockstate file's, whose "inventory" variant only names itself: all is in the defaults
+        var file = com.google.gson.JsonParser.parseString("""
+                {"forge_marker": 1, "defaults": {"model": "builtin/generated", "textures": {"layer0": "variantmod:item/katana"}},
+                 "variants": {"normal": [{}], "inventory": [{}]}}""").getAsJsonObject();
+        var out = new java.util.HashMap<String, java.util.function.Supplier<byte[]>>();
+        assertEquals("variantmod:item/lc1122/mesh/katana_flat_inventory", Assets1122.variantItemModel(flat, out, file));
+        var model = com.google.gson.JsonParser.parseString(new String(out.get("assets/variantmod/models/item/lc1122/mesh/katana_flat_inventory.json").get(),
+                java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        assertEquals("minecraft:item/generated", model.get("parent").getAsString());
+        assertEquals("variantmod:item/katana", model.getAsJsonObject("textures").get("layer0").getAsString());
+        assertEquals("variantmod:item/lc1122/mesh/katana_flat_inventory", ModelLoader.mcc$allItemVariantModels().get(flat.toString()).toString());
     }
 }
