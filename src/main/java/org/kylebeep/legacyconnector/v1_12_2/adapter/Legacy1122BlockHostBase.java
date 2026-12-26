@@ -182,6 +182,8 @@ public interface Legacy1122BlockHostBase {
 
     net.minecraft.world.item.ItemStack mcc$super$getCloneItemStack(BlockState state, net.minecraft.world.phys.HitResult target, LevelReader level, BlockPos pos, Player player);
 
+    boolean mcc$super$isFertile(BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos);
+
     boolean mcc$super$canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context);
 
     net.minecraft.world.level.block.RenderShape mcc$super$getRenderShape(BlockState state);

@@ -661,4 +661,10 @@ public class EntityHost1122 extends net.minecraft.world.entity.Entity implements
     protected void doWaterSplashEffect() {
         if (!waterAnswered) super.doWaterSplashEffect();
     }
+
+    @Override
+    public boolean isIgnoringBlockTriggers() {
+        Boolean own = HostForwards1122.ignoresTriggers(legacy);
+        return own != null ? own : super.isIgnoringBlockTriggers();
+    }
 }

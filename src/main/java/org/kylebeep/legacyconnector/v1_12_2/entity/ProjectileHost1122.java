@@ -669,4 +669,10 @@ public class ProjectileHost1122 extends net.minecraft.world.entity.projectile.Pr
     protected void doWaterSplashEffect() {
         if (!waterAnswered) super.doWaterSplashEffect();
     }
+
+    @Override
+    public boolean isIgnoringBlockTriggers() {
+        Boolean own = HostForwards1122.ignoresTriggers(legacy);
+        return own != null ? own : super.isIgnoringBlockTriggers();
+    }
 }

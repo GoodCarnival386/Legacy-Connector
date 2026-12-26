@@ -694,4 +694,10 @@ public class LegacyProjectileHost extends net.minecraft.world.entity.projectile.
         Boolean own = HostForwards1710.inRenderRange(legacy, distanceSq);
         return own != null ? own : super.shouldRenderAtSqrDistance(distanceSq);
     }
+
+    @Override
+    public boolean isIgnoringBlockTriggers() {
+        Boolean own = HostForwards1710.ignoresTriggers(legacy);
+        return own != null ? own : super.isIgnoringBlockTriggers();
+    }
 }

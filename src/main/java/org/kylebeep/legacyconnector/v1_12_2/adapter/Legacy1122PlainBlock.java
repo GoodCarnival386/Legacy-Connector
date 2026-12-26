@@ -477,6 +477,12 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     }
 
     @Override
+    public boolean isFertile(BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.isFertile(state, level, pos) : c.isFertile(state, level, pos);
+    }
+
+    @Override
     protected boolean canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context) {
         Legacy1122BlockCore c = core;
         return c == null ? super.canBeReplaced(state, context) : c.canBeReplaced(state, context);
@@ -871,6 +877,11 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     @Override
     public net.minecraft.world.item.ItemStack mcc$super$getCloneItemStack(BlockState state, net.minecraft.world.phys.HitResult target, LevelReader level, BlockPos pos, Player player) {
         return super.getCloneItemStack(state, target, level, pos, player);
+    }
+
+    @Override
+    public boolean mcc$super$isFertile(BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+        return super.isFertile(state, level, pos);
     }
 
     @Override

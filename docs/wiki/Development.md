@@ -369,6 +369,10 @@ ranked by the mod jars that call them. A finding is a question, not a defect: th
 `python tools/compat/forward_gaps.py 1.7.10|1.12.2 <jar dir> --names <mappings>/<version> --index <folder with shim-index.txt and shim-liveness.txt>` ranks by jars what mods of these
 versions use or override that the shim lacks, leaves empty or never calls. Leads, not verdicts: a method a mod overrides for itself is listed too.
 
+`python tools/compat/hook_callers.py 1.7.10 <jar dir> --names ... --index ... --runtime <runtime.jar or classes folder>` lists, per shim method that mods override, how many jars
+do and which classes of the layer call it (those of the shim marked with a dash). It is for the hooks the list above misses because one place calls them: a method only
+shim classes call never runs where the modern game took the old class's place. Compare with where the old game called it.
+
 `python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
 count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects.
 It is also the first step of the `check` job on GitHub (a pull request fails on a finding, a push only gets a warning):
