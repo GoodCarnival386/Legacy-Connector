@@ -2618,9 +2618,15 @@ public final class RenderContext {
         return (long) x[5];
     }
 
+    private static boolean inSky(State s) {
+        Frame f = s.frames.peek();
+        return f != null && f.kind == KIND_SKY;
+    }
+
     private static void emitCorner(State s, VertexConsumer buffer, PoseStack.Pose last, boolean entity, int overlay, double[] x, float nx, float ny, float nz) {
         int argb = (int) (s.flat ? s.flatColor : color(s, x));
-        if (entity && s.lighting && LitTint.tinted(argb) && gui(s) == null && s.slotLight == null) {
+        // the sky types have the entity format but no light: nothing was cut off that the colour would have to make up for
+        if (entity && s.lighting && !inSky(s) && LitTint.tinted(argb) && gui(s) == null && s.slotLight == null) {
             org.joml.Vector3f[] lights = tintLights(s);
             if (lights != null) {
                 org.joml.Vector3f n = last.transformNormal(nx, ny, nz, new org.joml.Vector3f());
