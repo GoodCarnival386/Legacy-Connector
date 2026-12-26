@@ -13,7 +13,8 @@ import sys
 import tempfile
 import zipfile
 
-from gen_dimension_swap_mod import tool
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # it is run with -I (suite_jars.download)
+from gen_dimension_swap_mod import tool  # noqa: E402
 
 STUBS = {
     # pb Block, agy BlockContainer, acn Material, kw TileEntity, aar TileEntitySpecialRenderer, aan ItemStack, adz Tessellator, vl RenderBlocks
