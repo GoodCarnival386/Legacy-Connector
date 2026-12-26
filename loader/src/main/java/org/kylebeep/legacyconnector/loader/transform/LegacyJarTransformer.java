@@ -1059,7 +1059,6 @@ public final class LegacyJarTransformer {
             if (org.kylebeep.legacyconnector.loader.transform.compat.Ic2MinerDepth.apply(node, version) > 0) result.notes.add("The mining machine digs down to the bottom of the world, not only to y=0");
             org.kylebeep.legacyconnector.loader.transform.compat.AtumKilnRecipeIds.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.HeeEndReset1710.apply(node, version);
-            org.kylebeep.legacyconnector.loader.transform.compat.TownWallGround1710.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.TinkersTraitHooks1710.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.TinkersStationHooks1710.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.TinkersProjectileHooks1710.apply(node, version);
