@@ -2288,3 +2288,5 @@ net/minecraft/network/protocol/game/ClientboundOpenSignEditorPacket	<init>	(Lnet
 net/minecraft/network/chat/PlayerChatMessage	system	(Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyChatMessageContent1192;)Lnet/minecraft/network/chat/PlayerChatMessage;	org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyChatMessageContent1192	system	-
 net/minecraft/world/item/ItemStack	getEquipSound	()Lnet/minecraft/sounds/SoundEvent;	org/kylebeep/legacyconnector/v1_19_2/migrate/RemovedCalls1192	getEquipSound	-
 net/minecraft/world/item/Item	getEquipSound	()Lnet/minecraft/sounds/SoundEvent;	org/kylebeep/legacyconnector/v1_19_2/migrate/RemovedCalls1192	getEquipSound	-
+# a cube named its faces since 1.20: all six, as every cube had
+net/minecraft/client/model/geom/builders/CubeDefinition	<init>	(Ljava/lang/String;FFFFFFFFLnet/minecraft/client/model/geom/builders/CubeDeformation;ZFF)V	=args	0,1,2,3,4,5,6,7,8,9,10,11,12,org/kylebeep/legacyconnector/v1_20_1/migrate/MiscCompat.allFaces@	(Ljava/lang/String;FFFFFFFFLnet/minecraft/client/model/geom/builders/CubeDeformation;ZFFLjava/util/Set;)V

@@ -2003,4 +2003,20 @@ public final class MiscCompat {
         return !border.isInsideCloseToBorder(entity, box) || !net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(border.getCollisionShape(),
                 net.minecraft.world.phys.shapes.Shapes.create(box), net.minecraft.world.phys.shapes.BooleanOp.AND);
     }
+
+    /** Forge's {@code potion.isFoil(stack)}: a potion with effects glints, the rule of 1.20.1's potion item. */
+    public static boolean potionFoil(net.minecraft.world.item.alchemy.Potion potion, ItemStack stack) {
+        return !potion.getEffects().isEmpty();
+    }
+
+    /** 1.20.1's {@code preset.possibleBiomes()}. */
+    public static java.util.stream.Stream<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>> presetBiomes(
+            net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset preset) {
+        return preset.usedBiomes();
+    }
+
+    /** The faces of a cube that does not say which: all of them. */
+    public static java.util.Set<net.minecraft.core.Direction> allFaces() {
+        return java.util.EnumSet.allOf(net.minecraft.core.Direction.class);
+    }
 }
