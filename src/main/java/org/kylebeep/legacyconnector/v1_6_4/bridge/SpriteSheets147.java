@@ -229,7 +229,21 @@ public final class SpriteSheets147 {
         String norm = normalize(sheet);
         int next = NEXT_VIRTUAL.getOrDefault(norm, 256);
         NEXT_VIRTUAL.put(norm, next + 1);
+        virtualEnd = Math.max(virtualEnd, next + 1);
         return next;
+    }
+
+    /** One past the highest virtual index of any sheet. */
+    private static volatile int virtualEnd = 256;
+
+    /** {@code index & 240}, the row of a tile in a mod's face renderer (the loader's SheetIndices147): a virtual index keeps the row it has below the sheet. */
+    public static int rowBits(int index) {
+        return index > 255 && index < virtualEnd ? index & ~15 : index & 240;
+    }
+
+    /** The place of a tile in a mod's own array of the sheet's 256 tiles: a virtual index has none and answers the first, as it had for a mod before. */
+    public static int arrayIndex(int index) {
+        return index > 255 && index < virtualEnd ? 0 : index;
     }
 
     private static final Map<String, Integer> OVERRIDE_INDEX = new ConcurrentHashMap<>();
