@@ -74,8 +74,8 @@ public final class ModernTerrain1710 {
         }
     };
 
-    private static final ThreadLocal<MapGenCaves> CAVES = ThreadLocal.withInitial(MapGenCaves::new);
-    private static final ThreadLocal<Ravine> RAVINES = ThreadLocal.withInitial(Ravine::new);
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<MapGenCaves> CAVES = new org.kylebeep.legacyconnector.core.WorldLocal<>(MapGenCaves::new);
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Ravine> RAVINES = new org.kylebeep.legacyconnector.core.WorldLocal<>(Ravine::new);
 
     /** A vanilla ravine generator reading the biomes of the chunk being generated, never the world (worker threads). */
     private static final class Ravine extends MapGenRavine {

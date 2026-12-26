@@ -30,12 +30,12 @@ public final class WorldStateReset {
 
     /** Runs {@code action} after every server stop (dedicated or integrated). */
     public static void onServerStopped(Runnable action) {
-        ON_SERVER_STOPPED.add(action);
+        ((CopyOnWriteArrayList<Runnable>) ON_SERVER_STOPPED).addIfAbsent(action);
     }
 
     /** Runs {@code action} when the client leaves its world (logout of the local player; also fires for the integrated server's own player). */
     public static void onClientLogout(Runnable action) {
-        ON_CLIENT_LOGOUT.add(action);
+        ((CopyOnWriteArrayList<Runnable>) ON_CLIENT_LOGOUT).addIfAbsent(action);
     }
 
     /** Both: a static that is filled on either side. */
