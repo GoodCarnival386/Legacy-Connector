@@ -1362,6 +1362,25 @@ public abstract class Entity implements ICommandSender {
     public net.minecraft.world.level.LevelAccessor mcc$worldOverride;
 
     /**
+     * The generation region to read blocks, light and biomes through: {@link #mcc$worldOverride}, or the one this thread generates in the entity's level (a
+     * mod's own spawner in its populate event makes mobs and asks them whether they may stand there); null: the entity's own level.
+     */
+    public final net.minecraft.world.level.LevelAccessor mcc$region() {
+        if (mcc$worldOverride != null) return mcc$worldOverride;
+        var m = mcc$entity;
+        if (m == null || !World.mcc$inRegion()) return null;
+        World world = World.mcc$wrap(m.level());
+        var access = world == null ? null : world.mcc$access();
+        return access instanceof net.minecraft.world.level.Level ? null : access;
+    }
+
+    /** {@link #mcc$region}, or the entity's own level. */
+    protected final net.minecraft.world.level.LevelAccessor mcc$around() {
+        var region = mcc$region();
+        return region != null ? region : mcc$entity.level();
+    }
+
+    /**
      * A world object a mod assigned to {@code worldObj} that is not the entity's own world: a proxy world (MineFactory's grinder moves the mob
      * into its own WorldServer subclass so the drops and experience of its death arrive at the machine). Reads answer it, entity drops
      * go through it ({@link #entityDropItem}) and the modern death drops and experience of the entity are handed to it
