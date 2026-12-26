@@ -193,13 +193,75 @@ def install(mc, forge):
     return folder, server_jar()
 
 
-def fill(command, ids):
-    """<modid:name> becomes the number this world gave the name."""
+# 1.7.10 to 1.12.2 biome numbers, as the present game names them
+BIOMES = dict(enumerate((
+    "ocean plains desert windswept_hills forest taiga swamp river nether_wastes the_end frozen_ocean frozen_river snowy_plains snowy_plains "
+    "mushroom_fields mushroom_fields beach desert forest taiga windswept_hills jungle jungle sparse_jungle deep_ocean stony_shore snowy_beach "
+    "birch_forest birch_forest dark_forest snowy_taiga snowy_taiga old_growth_pine_taiga old_growth_pine_taiga windswept_forest savanna "
+    "savanna_plateau badlands wooded_badlands badlands").split()))
+BIOMES.update({129: "sunflower_plains", 130: "desert", 131: "windswept_gravelly_hills", 132: "flower_forest", 133: "taiga", 134: "swamp",
+               140: "ice_spikes", 149: "jungle", 151: "sparse_jungle", 155: "old_growth_birch_forest", 156: "old_growth_birch_forest",
+               157: "dark_forest", 158: "snowy_taiga", 160: "old_growth_spruce_taiga", 161: "old_growth_spruce_taiga",
+               162: "windswept_gravelly_hills", 163: "windswept_savanna", 164: "windswept_savanna", 165: "eroded_badlands",
+               166: "wooded_badlands", 167: "badlands"})
+
+
+def nibble(array, i):
+    return array[i >> 1] >> (4 * (i & 1)) & 15
+
+
+def columns(level):
+    """[x, z, top y, block number, metadata, biome name] of the columns x, z = 2, 6, 10, 14 of a chunk (the points its biomes are taken at)."""
+    sections = {s["Y"]: s for s in level.get("Sections", [])}
+    biomes, out = level.get("Biomes"), []
+    for z in (2, 6, 10, 14):
+        for x in (2, 6, 10, 14):
+            for y in range(255, -1, -1):
+                section = sections.get(y >> 4)
+                if section is None:
+                    continue
+                i = (y & 15) << 8 | z << 4 | x
+                number = section["Blocks"][i] | (nibble(section["Add"], i) << 8 if "Add" in section else 0)
+                if number:
+                    biome = biomes[z << 4 | x] if biomes else -1
+                    out.append([level["xPos"] * 16 + x, level["zPos"] * 16 + z, y, number, nibble(section["Data"], i), BIOMES.get(biome, "")])
+                    break
+    return out
+
+
+def saved_chunks(world):
+    """The chunk positions the region files hold."""
+    for name in sorted(os.listdir(os.path.join(world, "region"))):
+        match = re.match(r"r\.(-?\d+)\.(-?\d+)\.mca$", name)
+        if not match:
+            continue
+        with open(os.path.join(world, "region", name), "rb") as f:
+            table = f.read(4096)
+        for i in range(len(table) // 4):
+            if any(table[4 * i:4 * i + 4]):
+                yield int(match.group(1)) * 32 + i % 32, int(match.group(2)) * 32 + i // 32
+
+
+def survey(world, base, radius):
+    """What the original game saved of the chunks around the spawn, and how far the saved world goes in +x at the spawn."""
+    cx, cz = base[0] >> 4, base[1] >> 4
+    present = set(saved_chunks(world))
+    out = []
+    for z in range(cz - radius, cz + radius + 1):
+        for x in range(cx - radius, cx + radius + 1):
+            if (x, z) in present:
+                out += columns(chunk(world, x, z))
+    return {"columns": out, "border": max(x for x, z in present if z == cz), "base": base}
+
+
+def fill(command, ids, base):
+    """<modid:name> becomes the number this world gave the name, <x+n> and <z+n> a place counted from the spawn chunk's corner."""
     def number(match):
         if match.group(1) not in ids:
             raise SystemExit("original_world: the world has no %s; it has %s" % (match.group(1), sorted(ids)[:80]))
         return str(ids[match.group(1)])
 
+    command = re.sub(r"<([xz])\+(\d+)>", lambda m: str(base[m.group(1) == "z"] + int(m.group(2))), command)
     return re.sub(r"<(\w+:\w+)>", number, command)
 
 
@@ -225,8 +287,10 @@ def build(spec, destination, jars):
         server.wait(r"Done \(", 600)
         server.save()
         ids = item_ids(world) if plan["mc"].startswith("1.7") else {}
+        data = level_dat(world)["Data"]
+        base = [data["SpawnX"] >> 4 << 4, data["SpawnZ"] >> 4 << 4]
         for command in plan["commands"]:
-            server.send(fill(command, ids))
+            server.send(fill(command, ids, base))
             time.sleep(1)
         time.sleep(10)
         server.save()
@@ -241,15 +305,17 @@ def build(spec, destination, jars):
             server.log.append(line)
     said = [line for line in server.log if re.search(r"Block placed|placed|summoned|Unable|Cannot|Invalid|Usage|[Ee]rror|Exception", line)]
     print("original_world: the original server said:\n%s" % "\n".join(said[-60:]))
-    positions = [tuple(p) for p in plan["tiles"]]
+    positions = [tuple(p) for p in plan.get("tiles", [])]
     tiles = saved_at(world, positions)
     missing = [p for p in positions if "%d,%d,%d" % p not in tiles]
     if missing:
         raise SystemExit("original_world: the original server saved no tile entity at %s" % missing)
+    extra = survey(world, base, plan["sample"]) if "sample" in plan else {}
+    extra["blocks"] = [[base[0] + x, y, base[1] + z, name, states] for x, y, z, name, states in plan.get("blocks", [])]
     shutil.rmtree(destination, ignore_errors=True)
     shutil.copytree(world, destination, ignore=shutil.ignore_patterns("session.lock"))
     with open(os.path.join(destination, "expected.json"), "w", encoding="utf-8") as f:
-        json.dump({"tiles": tiles, "ids": {str(v): k for k, v in ids.items()}}, f)
+        json.dump(dict(extra, tiles=tiles, ids={str(v): k for k, v in ids.items()}), f)
     print("original_world: %s written, the original server's tile entities: %s" % (destination, json.dumps(tiles)[:3000]))
 
 
