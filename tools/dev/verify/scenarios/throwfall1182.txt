@@ -14,8 +14,7 @@ wait 10
 shot throw-hand
 look 0 -60
 wait 5
-button 1
-release 1
+button 1 2
 wait 3
 expect within 5 ^BALL server lctestthrow:thrower hand minecraft:air$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var P=Java.type('net.minecraft.core.BlockPos'),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries');var lv=server.overworld();try{function balls(it){var o=[];while(it.hasNext()){var e=it.next();if(''+BR.ENTITY_TYPE.getKey(e.getType())=='minecraft:snowball')o.push(''+BR.ITEM.getKey(e.getItem().getItem()));}return o.join(',');}var p=server.getPlayerList().getPlayers().get(0);return 'BALL server '+balls(lv.getAllEntities().iterator())+' hand '+BR.ITEM.getKey(p.getMainHandItem().getItem());}catch(x){var e=x;while(e.getCause&&e.getCause()!=null)e=e.getCause();return 'err '+e;}}})).get()
 expect ^BALL client lctestthrow:thrower$ :: (function(){var BR=Java.type('net.minecraft.core.registries.BuiltInRegistries');function balls(it){var o=[];while(it.hasNext()){var e=it.next();if(''+BR.ENTITY_TYPE.getKey(e.getType())=='minecraft:snowball')o.push(''+BR.ITEM.getKey(e.getItem().getItem()));}return o.join(',');}return 'BALL client '+balls(mc.level.entitiesForRendering().iterator());})()
@@ -23,8 +22,7 @@ wait 80
 cmd /item replace entity @a weapon.mainhand with lctestthrow:lob
 look 0 -35
 wait 10
-button 1
-release 1
+button 1 2
 wait 6
 shot throw-lob-in-flight
 expect within 5 ^BALL server lctestthrow:lob hand minecraft:air$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var P=Java.type('net.minecraft.core.BlockPos'),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries');var lv=server.overworld();try{function balls(it){var o=[];while(it.hasNext()){var e=it.next();if(''+BR.ENTITY_TYPE.getKey(e.getType())=='minecraft:snowball')o.push(''+BR.ITEM.getKey(e.getItem().getItem()));}return o.join(',');}var p=server.getPlayerList().getPlayers().get(0);return 'BALL server '+balls(lv.getAllEntities().iterator())+' hand '+BR.ITEM.getKey(p.getMainHandItem().getItem());}catch(x){var e=x;while(e.getCause&&e.getCause()!=null)e=e.getCause();return 'err '+e;}}})).get()
