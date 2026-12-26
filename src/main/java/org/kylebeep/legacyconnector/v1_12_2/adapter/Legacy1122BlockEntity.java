@@ -50,6 +50,20 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
         return level != null ? level.registryAccess() : net.minecraft.core.RegistryAccess.EMPTY;
     }
     private CompoundTag pending;
+    /** The turns of the structures this block entity was placed with, for a tile entity not made yet ({@code TileTurns1122}). */
+    private String turns;
+
+    /** A structure of the game placed this block entity turned, and has loaded its data: the tile entity turns now, or when it is made. */
+    public void mcc$turned(net.minecraft.world.level.block.Mirror mirror, net.minecraft.world.level.block.Rotation rotation) {
+        turns = org.kylebeep.legacyconnector.v1_12_2.bridge.TileTurns1122.add(turns, mirror, rotation);
+        if (legacy() != null) turnTile();
+    }
+
+    private void turnTile() {
+        String now = turns;
+        turns = null;
+        org.kylebeep.legacyconnector.v1_12_2.bridge.TileTurns1122.apply(legacy, now);
+    }
     private boolean failed;
     /** The chunk unloads: 1.12.2 told the tile entity only {@code onChunkUnload}, {@code invalidate} meant that it left the world for good. */
     private boolean chunkUnloading;
@@ -203,6 +217,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
                 placedState = null;
                 if (legacy != null) {
                     bind(legacy, world);
+                    turnTile();
                     adoptHybrid();
                     // 1.12's Chunk.setBlockState told a newly placed tile entity about its block (RedstoneControl's gates take their
                     // orientation there); a loaded one restores that from its data
@@ -447,6 +462,7 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
             if (lastGood != null) tag.put("legacy", lastGood);
         } else if (pending != null) {
             tag.put("legacy", pending);
+            if (turns != null) tag.putString(org.kylebeep.legacyconnector.v1_12_2.bridge.TileTurns1122.KEY, turns);
         }
     }
 
@@ -590,8 +606,11 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
                 pending.putInt("z", worldPosition.getZ());
             }
             lastGood = pending;
+            String kept = tag.getString(org.kylebeep.legacyconnector.v1_12_2.bridge.TileTurns1122.KEY);
+            turns = kept.isEmpty() ? null : kept;
             if (readInPlace(pending)) {
                 pending = null;
+                turnTile();
                 return;
             }
             legacy = null;

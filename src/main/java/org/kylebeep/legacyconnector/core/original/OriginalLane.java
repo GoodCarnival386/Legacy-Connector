@@ -31,6 +31,16 @@ public interface OriginalLane {
         return null;
     }
 
+    /** The level key, as text, of the installed mod dimension the old game numbered {@code id}; null when no installed mod has that number. */
+    default String dimensionKey(int id) {
+        return null;
+    }
+
+    /** The folder in the world's root where the old game kept the mod dimension of that key; null when it is not one of this platform's. */
+    default String dimensionFolder(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        return null;
+    }
+
     /** The name the platform knows the block or item by, which may differ in case from the world's. */
     default String currentName(boolean block, String name) {
         return name;

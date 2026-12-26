@@ -30,4 +30,14 @@ public final class OwnMetaItems {
             return super.getMetadata(stack) * 2;
         }
     }
+
+    /** Two subtypes, listed by the item itself. */
+    public static class TwoKinds extends Item {
+        @Override
+        public void getSubItems(legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs tab,
+                legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> items) {
+            items.add(new ItemStack(this, 1, 0));
+            items.add(new ItemStack(this, 1, 1));
+        }
+    }
 }

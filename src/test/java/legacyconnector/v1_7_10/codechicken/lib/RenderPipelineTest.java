@@ -191,4 +191,19 @@ class RenderPipelineTest {
         assertEquals(0.75F, LightMatrix.interpAO(1, 1, 1, 0));
         assertEquals(6, PlanarLightModel.standardLightModel.colours.length);
     }
+
+    /** A matrix is a transformation as well: mods hand CCModelLibrary's render matrix straight to a model. */
+    @Test
+    void aMatrixMovesTheVertices() {
+        legacyconnector.v1_7_10.codechicken.lib.vec.Matrix4 m = new legacyconnector.v1_7_10.codechicken.lib.vec.Matrix4().translate(1, 2, 3).scale(2);
+        CCRenderState.IVertexOperation[] operations = new CCRenderState.IVertexOperation[1];
+        operations[0] = m;
+        assertEquals(legacyconnector.v1_7_10.codechicken.lib.vec.Transformation.operationIndex, operations[0].operationID());
+        legacyconnector.v1_7_10.codechicken.lib.vec.Vector3 v = new legacyconnector.v1_7_10.codechicken.lib.vec.Vector3(1, 1, 1);
+        ((legacyconnector.v1_7_10.codechicken.lib.vec.Transformation) m).with(m).apply(v);
+        assertEquals(7, v.x, 1e-9);
+        assertEquals(10, v.y, 1e-9);
+        assertEquals(13, v.z, 1e-9);
+        assertEquals(2, m.copy().transpose().m31, 1e-9);
+    }
 }

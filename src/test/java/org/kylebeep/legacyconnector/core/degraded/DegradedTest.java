@@ -82,10 +82,14 @@ class DegradedTest {
     void keysPerOwnerAreBoundedAndOverflowIsCounted() {
         for (int i = 0; i < Degraded.MAX_KEYS_PER_OWNER + 30; i++) Degraded.note(Category.ASSET_CAP, "big", "k" + i, "m");
         assertEquals(Degraded.MAX_KEYS_PER_OWNER, Degraded.distinct(Category.ASSET_CAP, "big"));
-        assertEquals(Degraded.MAX_KEYS_PER_OWNER + 30, Degraded.totalEvents());
+        // one key 1000 times more: nobody knows how many different ones there were, but every call counts
+        for (int i = 0; i < 1000; i++) Degraded.note(Category.ASSET_CAP, "big", "k210", "m");
+        assertEquals(Degraded.MAX_KEYS_PER_OWNER + 1, Degraded.totalEvents());
+        assertArrayEquals(new long[] {201, 1230}, Degraded.totals(Category.ASSET_CAP, null));
         List<String> lines = Degraded.summaryLines(3);
-        assertTrue(lines.stream().anyMatch(l -> l.contains("230 distinct")), lines.toString());
-        assertTrue(lines.stream().anyMatch(l -> l.contains("(+227 more)")), lines.toString());
+        assertTrue(lines.stream().anyMatch(l -> l.endsWith(": more than 200 distinct, 1230 time(s)")), lines.toString());
+        assertTrue(lines.stream().anyMatch(l -> l.contains("(+197 more)")), lines.toString());
+        assertTrue(lines.stream().anyMatch(l -> l.contains("(others, not kept: 1030 time(s))")), lines.toString());
     }
 
     @Test

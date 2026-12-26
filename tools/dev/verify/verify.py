@@ -59,7 +59,7 @@ LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "mi
 # its event_never_posted key count moves between identical runs (85, 91, 97 on one mod set), while the final file lists the same pairs every
 # time. Both are measured; a suite's baseline compares the keys it holds, and "--update" stores the pairs without the summary count, so
 # old baselines keep comparing the summary count until their next update.
-NEVER_POSTED_HEADING = re.compile(r"^    legacy event with subscribers that the layer never posted: (\d+) distinct")
+NEVER_POSTED_HEADING = re.compile(r"^    legacy event with subscribers that the layer never posted: (?:more than )?(\d+) distinct")
 COLUMNS = ["b173_mods_constructed", "b173_blocks", "b173_callbacks_failed", "b173_tests_failed", "mods_failed", "mods_failed_1201", "mods_loaded_1201", "mods_loaded_fabric", "mods_failed_fabric", "mods_left_out_fabric", "stand_ins", "blocks_placed", "blocks_ok", "blocks_fell", "blocks_flowed", "blocks_unsupported", "blocks_lost", "blocks_problems", "entities_alive", "entities_failed", "entities_not_spawned",
            "inplace_blocks_placed", "inplace_blocks_problems", "inplace_entities_alive", "inplace_entities_problems", "silent_failed", "placement_placed", "placement_total", "dimensions_ok", "dimensions_total", "dimensions_empty", "content_items", "content_blocks", "content_entities",
            "crash_reports", "out_of_memory", "jars_not_located", "discovery_failed", "verify_errors", "real_level_sites", "mixins_applied", "mixins_not_applied", "launcher_fatal", "server_done", "reached_selftest",

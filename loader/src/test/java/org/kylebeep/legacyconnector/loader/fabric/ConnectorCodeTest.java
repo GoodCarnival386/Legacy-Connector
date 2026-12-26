@@ -131,7 +131,7 @@ class ConnectorCodeTest {
         MethodNode out = node(FabricAsmEnums.fit("my/mod/Uses.class", bytes(n))).methods.get(0);
         List<String> calls = java.util.stream.StreamSupport.stream(out.instructions.spliterator(), false)
                 .filter(in -> in instanceof MethodInsnNode).map(in -> ((MethodInsnNode) in).owner.replaceAll(".*/", "") + "." + ((MethodInsnNode) in).name).toList();
-        assertEquals(List.of("GoneEnums.get", "ClassTinkerers.getEnum"), calls);
+        assertEquals(List.of("GoneEnums.lookup", "GoneEnums.lookup"), calls);
         new Analyzer<>(new BasicVerifier()).analyze("my/mod/Uses", out);
     }
 

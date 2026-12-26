@@ -99,7 +99,8 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   layers, at 16,384 places far apart, and places what they added on the modern biome of what it replaced, with the share it took
   (`core/worldgen/BiomeMapEdits`, 1.7.10 and 1.12.2 families). A coremod may add to the special places of the vanilla layer (DragonAPI's list;
   ChromatiCraft's Luminous Cliffs): those are rare, as they were. Not covered: a layer that only moves vanilla biomes about, or changes its mind
-  while the world runs.
+  while the world runs. The reading
+  starts when the old mods are loaded, on a thread of its own (`BiomeMapReader`), and is done again if the layers, biomes or lists changed after that.
 - `legacyBiomeFrequency` (config, default 1.0) scales the weights either way. Biomes in no `BiomeManager` list and not on the map (Thaumcraft's Eerie and Eldritch) never
   generated in the 1.7.10 overworld and are not placed.
 - **Hills, edges, shores and islands (1.16.5).** 1.16 placed only a mod's main biomes from its biome list. Its hills, edges, beaches, rivers and islands

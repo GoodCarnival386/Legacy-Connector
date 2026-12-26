@@ -97,6 +97,19 @@ class EntityMembers1152Test {
         }
     }
 
+    /** Forge's isBurning burnt who stood in the block up to 1.15; in 1.16 it only told mobs what to avoid. */
+    @Test
+    void burningBlocks() {
+        String marker = "org/kylebeep/legacyconnector/v1_15_2/migrate/Fire1152$BurningBlock";
+        for (String source : List.of("1.13.2", "1.14.4", "1.15.2", "1.16.5")) {
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "isBurning",
+                    "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z", null, null);
+            m.instructions.add(new InsnNode(Opcodes.ICONST_1));
+            m.instructions.add(new InsnNode(Opcodes.IRETURN));
+            assertEquals(!source.equals("1.16.5"), migrate(source, MC + "world/level/block/Block", m).interfaces.contains(marker), source);
+        }
+    }
+
     private static ClassNode marked(String source, String marker, String name, String desc, String superHelper) {
         MethodNode m = new MethodNode(Opcodes.ACC_PROTECTED, name, desc, null, null);
         m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, ENTITY + "Mob", name, desc, false));

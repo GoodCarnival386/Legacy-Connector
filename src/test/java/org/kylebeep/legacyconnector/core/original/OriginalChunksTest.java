@@ -103,7 +103,7 @@ class OriginalChunksTest {
         ListTag ids = new ListTag();
         for (var e : List.of("\u0001minecraft:stone=1", "\u0001somemod:low=200", "\u0001somemod:high=700", "\u0001gone:block=701", "\u0002minecraft:stone=1", "\u0002somemod:ingot=4500",
                 "\u0002gone:thing=4501",
-                "\u0001minecraft:red_flower=38", "\u0002minecraft:red_flower=38")) {
+                "\u0001minecraft:red_flower=38", "\u0001somemod:high=5000", "\u0002minecraft:red_flower=38")) {
             CompoundTag one = new CompoundTag();
             one.putString("K", e.substring(0, e.indexOf('=')));
             one.putInt("V", Integer.parseInt(e.substring(e.indexOf('=') + 1)));
@@ -169,6 +169,129 @@ class OriginalChunksTest {
                     .parse(NbtOps.INSTANCE, s.getCompound("block_states")).getOrThrow().get(x, y & 15, z);
         }
         return Blocks.AIR.defaultBlockState();
+    }
+
+    /** The same chunk as each ID extender saves it, with one block of a number only it can hold. */
+    @Test
+    void theSectionsOfIdExtendersAreRead() {
+        table();
+        CompoundTag plain = OriginalChunks.upgrade(chunk(), GAME, world.resolve("kept"), registries());
+        for (String format : new String[] {"Blocks16", "Blocks16 old", "BlocksB2Hi", "Palette", "Add2"}) {
+            CompoundTag saved = chunk();
+            ListTag sections = saved.getCompound("Level").getList("Sections", Tag.TAG_COMPOUND);
+            for (int s = 0; s < sections.size(); s++) extend(sections.getCompound(s), format, s == 0);
+            saved.getCompound("Level").putIntArray("Biomes", new int[256]);
+            CompoundTag out = OriginalChunks.upgrade(saved, GAME, world.resolve("kept"), registries());
+            for (int[] at : new int[][] {{0, 0, 0}, {1, 1, 2}, {2, 1, 2}, {3, 1, 2}, {4, 53, 6}}) {
+                assertEquals(at(plain, at[0], at[1], at[2]), at(out, at[0], at[1], at[2]), format);
+            }
+            // block number 5000, the same mod's block as 700
+            assertEquals(at(plain, 2, 1, 2), at(out, 9, 1, 2), format);
+            assertEquals(Blocks.STONE.defaultBlockState(), at(out, 15, 0, 15), format);
+        }
+    }
+
+    /** Rewrites a section of the game's format; {@code extra}: with number 5000 and metadata 5 at 9, 1, 2. */
+    private static void extend(CompoundTag section, String format, boolean extra) {
+        byte[] blocks = section.getByteArray("Blocks"), add = section.getByteArray("Add"), data = section.getByteArray("Data");
+        int[] numbers = new int[4096], meta = new int[4096];
+        for (int i = 0; i < 4096; i++) {
+            numbers[i] = blocks[i] & 0xFF | (add[i >> 1] >> ((i & 1) * 4) & 15) << 8;
+            meta[i] = data[i >> 1] >> ((i & 1) * 4) & 15;
+        }
+        if (extra) {
+            numbers[1 << 8 | 2 << 4 | 9] = 5000;
+            meta[1 << 8 | 2 << 4 | 9] = 5;
+        }
+        section.remove("Add");
+        if (format.startsWith("Blocks16")) {
+            section.remove("Blocks");
+            var wide = java.nio.ByteBuffer.allocate(8192);
+            var wideMeta = java.nio.ByteBuffer.allocate(8192);
+            for (int i = 0; i < 4096; i++) {
+                wide.putShort((short) numbers[i]);
+                wideMeta.putShort((short) meta[i]);
+            }
+            section.putByteArray("Blocks16", wide.array());
+            if (format.equals("Blocks16")) {
+                section.remove("Data");
+                section.putByteArray("Data16", wideMeta.array());
+            } else {
+                section.putByteArray("Data", nibbles(meta, 0));
+            }
+        } else if (format.equals("Palette")) {
+            var palette = new java.util.LinkedHashMap<Integer, Integer>();
+            byte[] low = new byte[4096];
+            int[] at = new int[4096];
+            for (int i = 0; i < 4096; i++) {
+                at[i] = palette.computeIfAbsent(numbers[i] << 4 | meta[i], k -> palette.size());
+                low[i] = (byte) (at[i] >> 4);
+            }
+            section.putByteArray("Blocks", low);
+            section.putByteArray("Data", nibbles(at, 0));
+            section.putIntArray("Palette", palette.keySet().stream().mapToInt(Integer::intValue).toArray());
+        } else {
+            byte[] low = new byte[4096];
+            for (int i = 0; i < 4096; i++) low[i] = (byte) numbers[i];
+            section.putByteArray("Blocks", low);
+            section.putByteArray("Add", nibbles(numbers, 8));
+            section.putByteArray(format, nibbles(numbers, 12));
+            section.putByteArray("Data", nibbles(meta, 0));
+        }
+    }
+
+    private static byte[] nibbles(int[] values, int shift) {
+        byte[] out = new byte[2048];
+        for (int i = 0; i < 4096; i++) out[i >> 1] |= (byte) ((values[i] >> shift & 15) << ((i & 1) * 4));
+        return out;
+    }
+
+    @Test
+    void theOldFolderOfAModsDimensionIsUsedAndItsPlayerStandsThereAgain() throws java.io.IOException {
+        table();
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("somemod", "moon"));
+        OriginalChunks.lanes = () -> List.of(new OriginalLane() {
+            @Override
+            public net.minecraft.world.level.block.state.BlockState block(String name, int meta) {
+                return null;
+            }
+
+            @Override
+            public CompoundTag item(String name, CompoundTag stack, net.minecraft.core.HolderLookup.Provider registries) {
+                return null;
+            }
+
+            @Override
+            public CompoundTag blockEntity(net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos, CompoundTag tile) {
+                return null;
+            }
+
+            @Override
+            public String dimensionKey(int id) {
+                return id == 7 ? "somemod:moon" : null;
+            }
+
+            @Override
+            public String dimensionFolder(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+                return dimension == key ? "DIM7" : null;
+            }
+        });
+        Path modern = world.resolve("dimensions/somemod/moon");
+        assertEquals(modern, OriginalDimensions.folder(key, world, modern)); // the old game never made it
+        java.nio.file.Files.createDirectories(world.resolve("DIM7/region"));
+        assertEquals(world.resolve("DIM7"), OriginalDimensions.folder(key, world, modern));
+        java.nio.file.Files.createDirectories(modern.resolve("region"));
+        assertEquals(modern, OriginalDimensions.folder(key, world, modern)); // chunks the game wrote itself are never left behind
+
+        for (int[] id : new int[][] {{7, 1}, {-1, 0}, {8, 0}}) {
+            CompoundTag player = new CompoundTag();
+            player.putInt("Dimension", id[0]);
+            OriginalPlayers.read(player);
+            OriginalDimensions.apply(player);
+            assertEquals(id[1] == 1 ? "somemod:moon" : null, player.contains("Dimension", Tag.TAG_STRING) ? player.getString("Dimension") : null);
+            assertEquals(1, player.getAllKeys().size(), player.toString());
+        }
     }
 
     @Test

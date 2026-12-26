@@ -91,6 +91,7 @@ public final class OriginalChunks {
             OriginalStacks.unwrap(read.get("block_entities"), ids, stack -> OriginalStacks.host(stack, ids, registries));
             return read;
         }
+        OriginalIds.converted();
         CompoundTag stripped;
         Parts parts = new Parts();
         try {
@@ -132,27 +133,35 @@ public final class OriginalChunks {
 
     private static void take(CompoundTag level, OriginalIds ids, Parts parts) {
         ListTag sections = level.getList("Sections", Tag.TAG_COMPOUND);
+        int repairs = 0;
         for (int s = 0; s < sections.size(); s++) {
             CompoundTag section = sections.getCompound(s);
-            byte[] blocks = section.getByteArray("Blocks"), data = section.getByteArray("Data"), add = section.getByteArray("Add");
-            // an ID extender's section (NotEnoughIDs, JustEnoughIDs): the bytes are not FML's numbers
-            if (section.contains("Palette") || blocks.length != 4096 || data.length != 2048 || add.length != 0 && add.length != 2048) continue;
-            int y = section.getByte("Y");
+            OriginalSections read = OriginalSections.read(section);
+            if (read == null) continue;
+            int y = section.getByte("Y"), taken = parts.blocks.size();
             for (int i = 0; i < 4096; i++) {
-                int number = (blocks[i] & 0xFF) | (add.length == 0 ? 0 : nibble(add, i) << 8);
-                String name = ids.blocks().get(number);
+                String name = ids.blocks().get(read.numbers[i]);
                 if (!OriginalIds.ofMod(name)) continue;
-                parts.blocks.add(new Taken(y, i, name, nibble(data, i)));
-                blocks[i] = 0;
-                clear(data, i);
-                if (add.length != 0) clear(add, i);
+                parts.blocks.add(new Taken(y, i, name, read.meta[i]));
+                read.numbers[i] = 0;
+                read.meta[i] = 0;
             }
+            if (read.extended) repairs++;
+            if (read.extended || parts.blocks.size() > taken) read.write(section);
+        }
+        // an ID extender's biomes are numbers of four bytes
+        if (level.contains("Biomes", Tag.TAG_INT_ARRAY)) {
+            int[] wide = level.getIntArray("Biomes");
+            byte[] biomes = new byte[wide.length];
+            for (int i = 0; i < wide.length; i++) biomes[i] = (byte) wide[i];
+            level.putByteArray("Biomes", biomes);
+            repairs++;
         }
         Set<BlockPos> modded = new java.util.HashSet<>();
         for (Taken t : parts.blocks) modded.add(t.pos(level.getInt("xPos"), level.getInt("zPos")));
         takeOut(level, "TileEntities", e -> modded.contains(pos(e)), parts.blockEntities);
         takeEntities(level, parts.entities);
-        parts.repairs = OriginalRepairs.apply(level.getList("TileEntities", Tag.TAG_COMPOUND), ids)
+        parts.repairs = repairs + OriginalRepairs.apply(level.getList("TileEntities", Tag.TAG_COMPOUND), ids)
                 + OriginalRepairs.apply(level.getList("Entities", Tag.TAG_COMPOUND), ids);
         parts.stacks = OriginalStacks.wrap(level.getList("TileEntities", Tag.TAG_COMPOUND), ids)
                 + OriginalStacks.wrap(level.getList("Entities", Tag.TAG_COMPOUND), ids);
@@ -223,14 +232,6 @@ public final class OriginalChunks {
     /** 1.7.10 saved a mod's entity as {@code modid.name}, later versions as {@code modid:name}; the game's own have neither. */
     private static boolean modEntity(String id) {
         return id.indexOf(':') >= 0 ? OriginalIds.ofMod(id) : id.indexOf('.') >= 0;
-    }
-
-    private static int nibble(byte[] array, int i) {
-        return array[i >> 1] >> ((i & 1) * 4) & 15;
-    }
-
-    private static void clear(byte[] array, int i) {
-        array[i >> 1] &= (byte) (0xF0 >> ((i & 1) * 4));
     }
 
     private static BlockState hosted(OriginalIds ids, String name, int meta) {
@@ -317,7 +318,7 @@ public final class OriginalChunks {
         for (int i = 0; i < kept.size(); i++) {
             CompoundTag e = kept.getCompound(i);
             int x = e.getInt("x") & 15, y = e.getInt("y"), z = e.getInt("z") & 15;
-            taken.add(new Taken(y >> 4, (y & 15) << 8 | z << 4 | x, e.getString("name"), e.getByte("meta")));
+            taken.add(new Taken(y >> 4, (y & 15) << 8 | z << 4 | x, e.getString("name"), e.getInt("meta")));
         }
         return place(chunk, ids, taken, chunkX, chunkZ, new ListTag(), true);
     }
@@ -345,7 +346,7 @@ public final class OriginalChunks {
                     e.putInt("y", pos.getY());
                     e.putInt("z", pos.getZ());
                     e.putString("name", t.name);
-                    e.putByte("meta", (byte) t.meta);
+                    e.putInt("meta", t.meta);
                     unplaced.add(e);
                     continue;
                 }

@@ -87,6 +87,13 @@ public abstract class GenLayer {
         return event.newSize;
     }
 
+    /** The kinds of the layers from this one up, to tell whether a map is still made the same way. */
+    public java.util.List<Class<?>> mcc$layers() {
+        java.util.List<Class<?>> out = new java.util.ArrayList<>();
+        for (GenLayer layer = this; layer != null && out.size() < 1000; layer = layer.parent) out.add(layer.getClass());
+        return out;
+    }
+
     public void initWorldGenSeed(long seed) {
         this.worldGenSeed = seed;
         if (parent != null) parent.initWorldGenSeed(seed);

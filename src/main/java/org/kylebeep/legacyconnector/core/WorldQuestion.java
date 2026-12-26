@@ -168,7 +168,7 @@ public final class WorldQuestion {
     }
 
     private Component original(net.minecraft.network.chat.MutableComponent out, boolean backup) {
-        if (unreadable) return out.append(text("original.unreadable", "This world was saved with an ID extender, whose way of storing blocks cannot be read: converted, its land would be empty. It cannot be opened. Nothing in it was changed."));
+        if (unreadable) return out.append(text("original.unreadable", "This world stores its blocks in a way that cannot be read, as some mods that extend the block numbers do: converted, its land would be empty. It cannot be opened. Nothing in it was changed."));
         boolean converts = converts();
         if (converts) out.append(text("original.converts", "This world was saved by the original Minecraft (1.12.2 or older) with Forge. Legacy Connector converts it: the blocks, block entities (chests, machines), creatures and other entities and items of the mods installed here come over, also the items players carry. Land nobody has visited yet is made by today's game, so it need not fit the old land at its edges."));
         else out.append(text("original.lost", "This world was saved by the original Minecraft with Forge, 1.6.4 or older. It does not say which number meant which block, so the content of its mods cannot be carried over: their blocks and items are lost from it."));
@@ -320,6 +320,15 @@ public final class WorldQuestion {
         return c < 0 && out.size() == 0 ? null : out.toString(java.nio.charset.StandardCharsets.UTF_8);
     }
 
+    private static volatile Path backedUp;
+
+    /** The backup made since this was last asked, or null. */
+    public static Path takeBackup() {
+        Path made = backedUp;
+        backedUp = null;
+        return made;
+    }
+
     /** {@code <world>-yyyyMMdd-HHmmss.zip} beside the world, as FML's {@code ZipperUtil.backupWorld} made it. */
     static Path zip(Path world, Path into) throws IOException {
         String folder = world.toAbsolutePath().normalize().getFileName().toString();
@@ -339,7 +348,7 @@ public final class WorldQuestion {
             Files.deleteIfExists(file); // half a backup is none
             throw e;
         }
-        return file.toAbsolutePath().normalize();
+        return backedUp = file.toAbsolutePath().normalize();
     }
 
     /** For tests: the names by their mods' answer. */
