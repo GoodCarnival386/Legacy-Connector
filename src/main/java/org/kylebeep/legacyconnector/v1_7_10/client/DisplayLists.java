@@ -51,6 +51,8 @@ public final class DisplayLists {
         volatile KeptDraw.Store<RenderContext.SlotState, Entry> slots;
         /** Such a copy: what it was made under. */
         RenderContext.SlotState slot;
+        /** Copies per state of a list that is called under several, null until {@link BakedLists} finds that out; render thread only. */
+        KeptDraw.Store<RenderContext.BakeState, Entry> kept;
 
         Entry(Runnable[] actions) {
             this.actions = actions;
@@ -108,6 +110,7 @@ public final class DisplayLists {
         if (old.baked != null) BakedLists.release(old);
         KeptDraw.Store<RenderContext.SlotState, Entry> slots = old.slots;
         if (slots != null) slots.release();
+        if (old.kept != null) BakedLists.releaseKept(old);
     }
 
     /**
@@ -187,6 +190,7 @@ public final class DisplayLists {
         depth[0]++;
         try {
             if (bake && depth[0] == 1 && !e.off && BakedLists.tryCall(e)) return;
+            if (e.kept != null && depth[0] == 1 && BakedLists.drawKept(e.kept)) return;
             for (Runnable a : e.actions) a.run();
         } finally {
             depth[0]--;

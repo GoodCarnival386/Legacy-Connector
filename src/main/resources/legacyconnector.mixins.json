@@ -956,7 +956,7 @@
     "GameRendererPickHookMixin",
     "ArmorLayerHiddenHookMixin",
     "ClientLevelViewHookMixin",
-    "LightTextureBrightnessHookMixin",
+    "LightTextureBrightnessHookMixin", "LightTextureProviderTableMixin",
     "GameRendererViewHookMixin",
     "PlayerRendererHookMixin",
     "InventoryScreenEntityHookMixin",
