@@ -27,6 +27,7 @@ holduse 50
 wait 10
 expect ^effects 0$ :: 'effects '+mc.player.getActiveEffects().size()
 cmd /gamemode creative @s
+expect splash_milk_bottle :: (function(){var s=mc.getSingleplayerServer();var r='';s.executeBlocking(function(){var I=Java.type('net.minecraft.core.registries.BuiltInRegistries').ITEM;var RL=Java.type('net.minecraft.resources.ResourceLocation');var St=Java.type('net.minecraft.world.item.ItemStack');var Items=Java.type('net.minecraft.world.item.Items');r=''+s.potionBrewing().mix(new St(Items.GUNPOWDER),new St(I.get(RL.parse('milk:milk_bottle'))));});return 'brewed '+r;})()
 cmd /setblock 0 149 4 minecraft:cauldron
 cmd /setblock 0 152 4 minecraft:dripstone_block
 cmd /setblock 0 151 4 minecraft:pointed_dripstone[vertical_direction=down]
