@@ -21,7 +21,7 @@ STUBS = {
     "BaseMod": "public abstract class BaseMod { public abstract String getVersion(); public abstract void load(); }",
     "ModLoader": "public class ModLoader { public static void registerBlock(pb b) {} public static void registerTileEntity(Class c, String n, aar r) {} }",
     "acn": "public class acn {}",
-    "pb": "public class pb { public static pb[] m; public int bN; public acn cd; }",
+    "pb": "public class pb { public static pb[] m; public int bN; public acn cd; public boolean a() { return true; } }",
     "agy": "public abstract class agy extends pb { protected agy(int id, int icon, acn material) {} public abstract kw u_(); }",
     "kw": "public class kw {}",
     "aar": "public abstract class aar { public abstract void a(kw t, double x, double y, double z, float part); protected void a(String texture) {} }",
@@ -45,6 +45,8 @@ MOD = {
     "BlockLcShelf": """public class BlockLcShelf extends agy {
     public BlockLcShelf(int id, int icon, acn material) { super(id, icon, material); }
     public kw u_() { return new TileLcShelf(); }
+    // no opaque cube (isOpaqueCube), as a shelf: a tile entity renderer is lit by its own position, which is dark inside a solid block
+    public boolean a() { return false; }
 }""",
     "TileLcShelf": """public class TileLcShelf extends kw {
     public aan[] items = new aan[2];
