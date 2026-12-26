@@ -189,7 +189,9 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
                     : parts -> names.contains(String.join("/", parts)) ? file.getFile().findResource(parts) : null, ns, raw, lower);
             if (p != null) {
                 Path meta = p.resolveSibling(p.getFileName() + ".mcmeta");
-                out.add(new Resource(location, org.kylebeep.legacyconnector.v1_12_2.Assets1122.ownModelRead(ns, lower, Files.readAllBytes(p)), Files.isRegularFile(meta) ? Files.readAllBytes(meta) : null, file.getFile().getFileName()));
+                byte[] stored = Files.readAllBytes(p);
+                if (ns.equals("minecraft") && file.getMods().stream().anyMatch(m -> m.getModId().equals("minecraft"))) stored = org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(stored);
+                out.add(new Resource(location, org.kylebeep.legacyconnector.v1_12_2.Assets1122.ownModelRead(ns, lower, stored), Files.isRegularFile(meta) ? Files.readAllBytes(meta) : null, file.getFile().getFileName()));
                 if (first) return out;
             }
         }
@@ -311,6 +313,7 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
                 try (var in = r.open()) {
                     bytes = in.readAllBytes();
                 }
+                if (id.getNamespace().equals("minecraft")) bytes = org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(bytes);
                 byte[] meta = null;
                 var metaResource = manager.getResource(id.withPath(id.getPath() + ".mcmeta"));
                 if (metaResource.isPresent()) {
@@ -328,7 +331,7 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
                         .getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES, id);
                 if (supplier != null) {
                     try (var in = supplier.get()) {
-                        out.add(new Resource(location, in.readAllBytes(), null, "vanilla"));
+                        out.add(new Resource(location, org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(in.readAllBytes()), null, "vanilla"));
                     }
                 } else if (location.getNamespace().equals("minecraft") && path.equals("textures/painting/paintings_kristoffer_zetterstrand.png")) {
                     // 1.12's sheet of all paintings, split into a file per painting since: composed, as it is for binding

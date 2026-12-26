@@ -132,7 +132,9 @@ public final class LegacySprites {
                 Path p = file.getFile().findResource("assets", ns, rawPath);
                 if (p == null || !Files.isRegularFile(p)) p = file.getFile().findResource("assets", ns, path);
                 if (p != null && Files.isRegularFile(p)) {
-                    byte[] bytes = legacyFontPixels(ns, path, Files.readAllBytes(p));
+                    byte[] stored = Files.readAllBytes(p);
+                    if (ns.equals("minecraft") && file.getMods().stream().anyMatch(m -> m.getModId().equals("minecraft"))) stored = org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(stored);
+                    byte[] bytes = legacyFontPixels(ns, path, stored);
                     String name = file.getFile().getFileName();
                     Path metaPath = p.resolveSibling(p.getFileName() + ".mcmeta");
                     byte[] meta = Files.isRegularFile(metaPath) ? Files.readAllBytes(metaPath) : null;
@@ -170,7 +172,7 @@ public final class LegacySprites {
             if (!once.equals(rawPath)) return getResource(new ResourceLocation(location.getResourceDomain(), once));
             byte[] fallback = modernResource(ns, path);
             if (fallback != null) {
-                byte[] bytes = legacyFontPixels(ns, path, fallback);
+                byte[] bytes = legacyFontPixels(ns, path, org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(fallback));
                 return new IResource() {
                     @Override
                     public InputStream getInputStream() {
@@ -252,7 +254,7 @@ public final class LegacySprites {
         /** The game's own file at its 1.7.10 place under {@code assets/minecraft/}, as that version had it; null when there is none (or not this early). */
         public static byte[] vanilla(String path) {
             byte[] found = modernResource("minecraft", path);
-            return found == null ? null : legacyFontPixels("minecraft", path, found);
+            return found == null ? null : legacyFontPixels("minecraft", path, org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(found));
         }
 
         /** Assets of the running game (vanilla textures and the like); 1.7.10's glyph widths, which 1.21 no longer ships. */
