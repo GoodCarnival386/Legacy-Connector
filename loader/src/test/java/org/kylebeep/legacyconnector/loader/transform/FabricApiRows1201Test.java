@@ -87,7 +87,9 @@ class FabricApiRows1201Test {
             init.instructions.add(lambda);
             init.instructions.add(new InsnNode(Opcodes.ARETURN));
             migrate(chain, n);
-            assertEquals(Type.getMethodType(row[3]), lambda.bsmArgs[0], row[0]);
+            int shape = row[3].indexOf('(');   // "newName(desc)": the interface's method got another name too
+            assertEquals(Type.getMethodType(row[3].substring(shape)), lambda.bsmArgs[0], row[0]);
+            assertEquals(shape > 0 ? row[3].substring(0, shape) : row[1], lambda.name, row[0]);
             Handle adapter = (Handle) lambda.bsmArgs[1];
             MethodNode made = n.methods.stream().filter(m -> m.name.equals(adapter.getName()) && m.desc.equals(adapter.getDesc())).findFirst().orElse(null);
             assertNotNull(made, row[0]);

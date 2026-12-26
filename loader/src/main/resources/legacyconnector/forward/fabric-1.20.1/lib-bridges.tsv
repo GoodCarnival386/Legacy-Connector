@@ -10,3 +10,5 @@ org/ladysnake/cca/api/v3/entity/RespawnCopyStrategy	copyForRespawn	(Lorg/ladysna
 org/ladysnake/cca/api/v3/entity/RespawnableComponent	copyForRespawn	(Lorg/ladysnake/cca/api/v3/component/Component;ZZ)V	copyForRespawn	(Lorg/ladysnake/cca/api/v3/component/Component;Lnet/minecraft/core/HolderLookup$Provider;ZZZ)V	0,2,3	-	1
 org/ladysnake/cca/api/v3/entity/RespawnableComponent	copyForRespawn	(Lorg/ladysnake/cca/api/v3/component/Component;ZZZ)V	copyForRespawn	(Lorg/ladysnake/cca/api/v3/component/Component;Lnet/minecraft/core/HolderLookup$Provider;ZZZ)V	0,2,3,4	-	1
 org/ladysnake/cca/api/v3/entity/RespawnableComponent	shouldCopyForRespawn	(ZZ)Z	shouldCopyForRespawn	(ZZZ)Z	0,1	-	-
+# a class that implements the old entity component factory: the one method of 6 asks its createForEntity
+org/ladysnake/cca/api/v3/component/ComponentFactory	createForEntity	(Lnet/minecraft/world/entity/Entity;)Lorg/ladysnake/cca/api/v3/component/Component;	createComponent	(Ljava/lang/Object;)Lorg/ladysnake/cca/api/v3/component/Component;	-	-	-
