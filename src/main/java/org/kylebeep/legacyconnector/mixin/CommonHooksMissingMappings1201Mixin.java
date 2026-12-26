@@ -21,6 +21,7 @@ public abstract class CommonHooksMissingMappings1201Mixin {
     private static void legacyconnector$missingMappings(CompoundTag rootTag, LevelStorageSource.LevelDirectory levelDirectory, CallbackInfo ci) {
         org.kylebeep.legacyconnector.core.WorldQuestion.begin();
         org.kylebeep.legacyconnector.core.OriginalWorld.onLevelRead(rootTag);
+        org.kylebeep.legacyconnector.core.original.OriginalIds.onLevelRead(rootTag, levelDirectory.dataFile());
         MissingMappings1201.onLevelRead(rootTag);
         // Forge's id mapping event, posted at the end of the same step
         org.kylebeep.legacyconnector.v1_20_1.migrate.IdMappings1201.onLevelRead();
