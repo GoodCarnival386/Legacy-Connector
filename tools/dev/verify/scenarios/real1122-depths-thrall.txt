@@ -1,0 +1,131 @@
+# The Depths of Madness (1.12.2, with GeckoLib 3), #741: the thrall is a swimmer with a move helper and a travel of its own. In a deep pool it must dive to a player at the
+# bottom and come up again to one at the top.
+# judge: thrall-dive: under water, the thrall (a pale, human-like figure) close to the player at the bottom; thrall-rise: it near the surface again.
+failures: all
+mods: 1.12.2 The Depths of Madness - 0.1
+mods: 1.12.2 geckolib-forge-1.12.2-3.0.31
+js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
+expect ^function$ :: typeof R.client
+cmd /gamerule doDaylightCycle false
+cmd /gamerule doMobSpawning false
+cmd /gamerule naturalRegeneration true
+cmd /time set 6000
+cmd /weather clear
+cmd /fill -9 148 -9 9 172 9 minecraft:glass
+cmd /fill -8 149 -8 8 172 8 minecraft:water
+cmd /tp @s 0.5 149 -5.5 0 -30
+cmd /clear @s
+wait 20
+cmd /difficulty normal
+cmd /effect give @s minecraft:water_breathing infinite 0 true
+cmd /effect give @s minecraft:night_vision infinite 0 true
+cmd /effect give @s minecraft:resistance infinite 4 true
+cmd /gamemode survival @s
+js function FOE(p){var it=p.serverLevel().getAllEntities().iterator();while(it.hasNext()){var e=it.next();if(e.getTags().contains('thrall'))return e;}return null;} 'find'
+js var TRACE=[]; function SAMPLE(){return R.onServer(function(p){var e=FOE(p);if(!e)return 'no thrall';var n=e.getNavigation(),q=n.getPath(),l=e.mcc$legacy(),s='t'+e.tickCount+' y'+e.getY().toFixed(2)+' dy'+e.getDeltaMovement().y.toFixed(3)+' away'+e.distanceTo(p).toFixed(1)+' target '+(e.getTarget()!=null)+' summon '+l.isSummon()+' water '+e.isInWater()+' path '+(n.isDone()?'none':q.getNextNodeIndex()+'/'+q.getNodeCount()+' node y'+q.getNextNode().y)+' speed'+e.getSpeed().toFixed(2);TRACE.push(s);return s;});} 'trace'
+cmd /summon db:thrall 0.5 168 3.5 {PersistenceRequired:1b,Tags:["thrall"]}
+wait 45
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+shot thrall-dive
+expect ^DIVE y1(49|50|51)\. :: R.onServer(function(p){return 'DIVE y'+FOE(p).getY().toFixed(2)+' || '+TRACE.join(' | ');})
+js TRACE=[]; 'again'
+cmd /fill -1 169 -7 1 169 -5 minecraft:glass
+cmd /tp @s 0.5 170 -5.5 0 30
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+wait 5
+js SAMPLE()
+shot thrall-rise
+expect ^RISE y1(6[6-9]|7\d)\. :: R.onServer(function(p){return 'RISE y'+FOE(p).getY().toFixed(2)+' || '+TRACE.join(' | ');})
+logabsent (?i)(exception|failed).{0,80}com\.unseen
