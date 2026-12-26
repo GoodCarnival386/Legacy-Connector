@@ -9,3 +9,6 @@ dev/architectury/event/events/client/ClientTextureStitchEvent$Post	org/kylebeep/
 # Sodium 0.2 (1.16) world renderer, as mods that load chunks into the client level themselves call it (getInstance().onChunkAdded/Removed(x, z)):
 # a stand-in (up to 1.19.2; a 1.20.1 jar means Sodium 0.5's class, forward/1.20.1) that feeds the chunk tracker of the Sodium that runs here
 me/jellysquid/mods/sodium/client/render/SodiumWorldRenderer	org/kylebeep/legacyconnector/v1_20_1/migrate/SodiumWorldRenderer02
+# Patchouli moved its config types to its API after 1.19.2 (same members)
+vazkii/patchouli/common/base/PatchouliConfig$ConfigAccess	vazkii/patchouli/api/PatchouliConfigAccess
+vazkii/patchouli/common/base/PatchouliConfig$TextOverflowMode	vazkii/patchouli/api/PatchouliConfigAccess$TextOverflowMode
