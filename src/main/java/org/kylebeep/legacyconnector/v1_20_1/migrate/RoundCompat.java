@@ -910,6 +910,8 @@ public final class RoundCompat {
             EnumBind.set(declared, "spawnsPerWaveBeforeBonus", counts);
             return declared;
         }
+        net.minecraft.world.entity.raid.Raid.RaiderType made = RaiderTypes1201.create(name, type, counts);
+        if (made != null) return made;
         return EnumBind.undeclared(net.minecraft.world.entity.raid.Raid.RaiderType.class, name, net.minecraft.world.entity.raid.Raid.RaiderType.VINDICATOR);
     }
 

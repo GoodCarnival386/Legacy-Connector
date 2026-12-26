@@ -40,6 +40,8 @@ import org.objectweb.asm.Type;
 public final class SynthJarBuilder {
     static final String RT = "org/kylebeep/legacyconnector/core/synth/Synth";
     static final String IMPL_SUFFIX = "$$Impl";
+    /** Runtime annotation of a class the legacy game never had; {@code ReflectionCompat.forName} reports it as absent. */
+    static final String NEVER_IN_GAME = "Lorg/kylebeep/legacyconnector/core/synth/NeverInGame;";
 
     private final LegacyVersion version;
     private final ShimIndex shim;
@@ -188,6 +190,23 @@ public final class SynthJarBuilder {
 
     // ------------------------------------------------------------------ synthesized classes
 
+    /**
+     * Whether no game this API hosts had the class. 1.4.7's API also hosts 1.0-1.3.2 jars and Beta's table lists the game alone, so nothing is claimed
+     * there. 1.12.2's also hosts 1.8.9 jars, whose own table is asked too; it lists Forge's classes only, so nothing is
+     * claimed for Minecraft's (1.9.4-1.11.2 have no table). 1.5.2 and 1.6.4 classes may carry their 1.7.10 name.
+     */
+    private boolean neverInGame(String name) {
+        LegacyVersion other = switch (version) {
+            case V1_7_10 -> version;
+            case V1_5_2, V1_6_4 -> LegacyVersion.V1_7_10;
+            case V1_12_2 -> LegacyVersion.V1_8_9;
+            default -> null;
+        };
+        String legacyName = name.substring(version.synthPrefix().length());
+        if (version == LegacyVersion.V1_12_2 && legacyName.startsWith("net/minecraft/")) return false;
+        return other != null && hierarchy.legacyEntry(name) == null && LegacyHierarchyData.forVersion(other).get(legacyName) == null;
+    }
+
     private byte[] synthClass(String name) {
         boolean itf = isInterface(name);
         boolean enumType = !itf && isEnum(name);
@@ -204,6 +223,7 @@ public final class SynthJarBuilder {
 
         ClassWriter cw = writer();
         cw.visit(Opcodes.V1_8, access, name, null, sup, ifaces.toArray(new String[0]));
+        if (neverInGame(name)) cw.visitAnnotation(NEVER_IN_GAME, true).visitEnd();
         Set<Member> members = demand.members.getOrDefault(name, Set.of());
         // Everything vanilla declared on the class it stands in for (not only what mods call): reflection finds it.
         List<LegacyMethods.Method> vanillaMethods = LegacyMethods.of(version, legacyName(name).replace('.', '/'));
