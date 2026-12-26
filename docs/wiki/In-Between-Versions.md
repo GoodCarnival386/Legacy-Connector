@@ -27,7 +27,7 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.19.4 | refused, or 1.20.1 when the mod allows it | 13 of 58 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
 | **1.18** | 1.18 | 1.18.2 | 32 of 51 | 27 of 30 | partly: 1.18.2 changed tags and world generation; a step is in work |
 | | 1.18.1 | 1.18.2 | 28 of 46 | 27 of 30 | partly, same reason |
-| **1.17** | 1.17 | 1.17.1 | not measured yet | | taken |
+| **1.17.x** | 1.17 | 1.17.1 | 5 of 5 | 36 of 37 | works like 1.17.1 (Forge was never made for 1.17 itself, so there are hardly any such mods) |
 | **1.16** | 1.16.4 | 1.16.5 | 60 of 60 | 36 of 37 | works like 1.16.5 |
 | | 1.16.3 | 1.16.5 | not measured yet | | taken |
 | | 1.16.2 | 1.16.5 | 53 of 54 | 36 of 37 | works like 1.16.5 |
@@ -35,7 +35,10 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.16 | 1.16.5 | not measured yet | | taken |
 | **1.15.x** | 1.15 | 1.15.2 | 29 of 31 | 37 of 41 | works like 1.15.2 |
 | | 1.15.1 | 1.15.2 | 45 of 51 | 37 of 41 | works like 1.15.2 |
-| **1.13, 1.14** | all others | 1.13.2, 1.14.4 | not measured yet | | taken |
+| **1.14** | 1.14.3 | 1.14.4 | 22 of 32 | 30 of 43 | like 1.14.4, which itself still misses a lot |
+| | 1.14.2 | 1.14.4 | 17 of 32 | 30 of 43 | behind 1.14.4: some names were changed in 1.14.4 |
+| | 1.14, 1.14.1 | 1.14.4 | too few mods to tell | 30 of 43 | taken |
+| **1.13** | 1.13, 1.13.1 | 1.13.2 | 0 of 4 | 23 of 41 | does not work yet; 1.13.2 itself still misses a lot |
 | **1.8 to 1.11** | all others | 1.8.9, 1.9.4, 1.10.2, 1.11.2 | not measured yet | | taken |
 | **1.7** | 1.7.3 to 1.7.9 | 1.7.10 | not measured yet | | taken |
 | **1.6** | 1.6.1, 1.6.2 | 1.6.4, with a name table of their own | not measured yet | | taken |
