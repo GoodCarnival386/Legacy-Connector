@@ -1,0 +1,8 @@
+# aperture1165-light with Sodium and Iris (no shader pack). The mod has no hook into Sodium's block renderer (1.16.5 had none into Rubidium's either).
+mods: 1.16.5 apertureprops-1.2.1.1
+mods: 1.16.5 portalmod-1.3.2
+mods: . sodium-neoforge-0.8.15
+mods: . iris-neoforge
+world: minecraft:flat
+failures: all
+steps: aperture1165-light
