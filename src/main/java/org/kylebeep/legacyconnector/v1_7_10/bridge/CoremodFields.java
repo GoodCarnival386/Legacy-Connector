@@ -278,6 +278,8 @@ public final class CoremodFields {
      * static), as the fields coremods added; it reads as its type's default until then.
      */
     public static Field standIn(Class<?> owner, String name, String desc, boolean isStatic) {
+        Field live = virtual(owner, name);
+        if (live != null) return live;
         String legacy = legacyName(owner);
         String internal = legacy != null ? legacy : owner.getName().replace('.', '/');
         int access = java.lang.reflect.Modifier.PUBLIC | (isStatic ? java.lang.reflect.Modifier.STATIC : 0);
@@ -293,6 +295,99 @@ public final class CoremodFields {
         });
     }
 
+    /**
+     * The way to a field the shim has only as accessors ({@code mcc$get$<name>}/{@code mcc$set$<name>}), which mods' direct reads and writes are redirected
+     * to: the class it belongs to, whether it is static, the getter and the setter (either may be null).
+     */
+    private record Live(Class<?> owner, boolean isStatic, java.lang.reflect.Method getter, java.lang.reflect.Method setter) {}
+
+    private static final Map<Field, Live> LIVE = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** The stand-ins of a shim class's accessor-only fields, by name. */
+    private static final ClassValue<Map<String, Field>> VIRTUAL_FIELDS = new ClassValue<>() {
+        @Override
+        protected Map<String, Field> computeValue(Class<?> owner) {
+            Map<String, java.lang.reflect.Method[]> found = new HashMap<>();
+            java.lang.reflect.Method[] methods;
+            try {
+                methods = Declared.methods(owner);
+            } catch (LinkageError e) {
+                return Map.of(); // a type of the other side in some signature
+            }
+            for (java.lang.reflect.Method m : methods) {
+                boolean get = m.getName().startsWith("mcc$get$");
+                if (!get && !m.getName().startsWith("mcc$set$") || !java.lang.reflect.Modifier.isStatic(m.getModifiers()) || m.isSynthetic()) continue;
+                int own = m.getParameterCount() - (get ? 0 : 1);
+                if (own != 0 && (own != 1 || !m.getParameterTypes()[0].isAssignableFrom(owner))) continue;
+                found.computeIfAbsent(m.getName().substring("mcc$get$".length()), k -> new java.lang.reflect.Method[2])[get ? 0 : 1] = m;
+            }
+            Map<String, Field> out = new HashMap<>();
+            found.forEach((name, m) -> {
+                try {
+                    owner.getDeclaredField(name);
+                    return; // declared as well: reflection has a field to go by
+                } catch (NoSuchFieldException e) {
+                    // only the accessors
+                } catch (LinkageError e) {
+                    return;
+                }
+                java.lang.reflect.Method any = m[0] != null ? m[0] : m[1];
+                boolean isStatic = any.getParameterCount() == (m[0] != null ? 0 : 1);
+                Class<?> type = m[0] != null ? m[0].getReturnType() : m[1].getParameterTypes()[isStatic ? 0 : 1];
+                String legacy = legacyName(owner);
+                Spec spec = new Spec(legacy != null ? legacy : owner.getName().replace('.', '/'), name, type.isPrimitive() ? type.descriptorString() : "Ljava/lang/Object;",
+                        java.lang.reflect.Modifier.PUBLIC | (isStatic ? java.lang.reflect.Modifier.STATIC : 0), null, null);
+                try {
+                    Field f = Slot.class.getDeclaredField(slot(spec.desc()));
+                    for (java.lang.reflect.Method a : m) if (a != null) a.setAccessible(true);
+                    PLACEHOLDERS.put(f, spec);
+                    LIVE.put(f, new Live(owner, isStatic, m[0], m[1]));
+                    out.put(name, f);
+                } catch (NoSuchFieldException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            return out;
+        }
+    };
+
+    /**
+     * The stand-in for a field of the legacy class that the shim {@code owner} has only as accessors, or null: what a mod reads and writes through it is the
+     * live value, as with the fields the shim declares beside their accessors ({@code ReflectionCompat}).
+     */
+    public static Field virtual(Class<?> owner, String name) {
+        return owner == null || name == null || legacyName(owner) == null ? null : VIRTUAL_FIELDS.get(owner).get(name);
+    }
+
+    /** The class a stand-in's field belongs to and whether it is static, for method handles: the parameters of its getter. */
+    public static Class<?>[] holderTypes(Field field) {
+        Live live = LIVE.get(field);
+        if (live != null) return live.isStatic() ? new Class<?>[0] : new Class<?>[] {live.owner()};
+        Spec spec = PLACEHOLDERS.get(field);
+        return spec != null && (spec.access() & java.lang.reflect.Modifier.STATIC) != 0 ? new Class<?>[0] : new Class<?>[] {Object.class};
+    }
+
+    private static Object call(java.lang.reflect.Method accessor, Object... args) {
+        try {
+            return accessor.invoke(null, args);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            throw new IllegalStateException("virtual field accessor " + accessor, e.getCause());
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException("virtual field accessor " + accessor, e);
+        }
+    }
+
+    private static Object as(Class<?> type, Object value) {
+        if (!type.isPrimitive() || value == null) return value;
+        if (type == boolean.class) return asInt(value) != 0;
+        if (type == char.class) return (char) asInt(value);
+        if (type == byte.class) return (byte) asInt(value);
+        if (type == short.class) return (short) asInt(value);
+        if (type == int.class) return asInt(value);
+        Number n = value instanceof Number number ? number : asInt(value);
+        return type == long.class ? (Object) n.longValue() : type == float.class ? (Object) n.floatValue() : (Object) n.doubleValue();
+    }
+
     /** The object a stand-in's value is kept on: the target, or for a static stand-in one holder per field. */
     private static Object holderOf(Spec spec, Object target, String verb) {
         if (target != null) return target;
@@ -306,7 +401,10 @@ public final class CoremodFields {
     public static Object reflectGet(Field field, Object target) throws IllegalAccessException {
         Spec spec = PLACEHOLDERS.get(field);
         if (spec == null) return field.get(target);
+        Object asked = target;
         target = holderOf(spec, target, "read");
+        Live live = LIVE.get(field);
+        if (live != null && live.getter() != null) return live.isStatic() ? call(live.getter()) : call(live.getter(), asked);
         String key = spec.key();
         return switch (spec.sort()) {
             case 'Z' -> Boolean.valueOf(getInt(target, key) != 0);
@@ -329,7 +427,17 @@ public final class CoremodFields {
             field.set(target, value);
             return;
         }
+        Object asked = target;
         target = holderOf(spec, target, "write");
+        Live live = LIVE.get(field);
+        if (live != null && live.setter() != null) {
+            Class<?>[] types = live.setter().getParameterTypes();
+            Object converted = as(types[types.length - 1], value);
+            if (live.isStatic()) call(live.setter(), converted);
+            else call(live.setter(), asked, converted);
+            return;
+        }
+        if (live != null) org.kylebeep.legacyconnector.core.degraded.Ledgers.missReflection("write of field " + spec.owner().replace('/', '.') + "." + spec.name());
         String key = spec.key();
         char sort = spec.sort();
         if (sort == 'L' || sort == '[') {

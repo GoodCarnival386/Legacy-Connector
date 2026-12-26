@@ -821,9 +821,16 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
 
         /** A new entity of the entry's class, made with its (World) constructor as 1.12 did (Forge's factory hook). */
         public legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving newInstance(legacyconnector.v1_12_2.net.minecraft.world.World world) throws Exception {
-            return (legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving) Declared.publicConstructor(entityClass, legacyconnector.v1_12_2.net.minecraft.world.World.class)
-                    .newInstance(world);
+            var make = mcc$constructor;
+            // a mod may put another class into the entry
+            if (make == null || make.getDeclaringClass() != entityClass) {
+                mcc$constructor = make = Declared.publicConstructor(entityClass, legacyconnector.v1_12_2.net.minecraft.world.World.class);
+            }
+            return (legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving) make.newInstance(world);
         }
+
+        /** Found once: a spawner makes a mob for every position it tries. */
+        private java.lang.reflect.Constructor<?> mcc$constructor;
 
         @Override
         public String toString() {

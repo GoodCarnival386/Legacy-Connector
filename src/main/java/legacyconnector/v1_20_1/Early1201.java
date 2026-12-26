@@ -177,6 +177,7 @@ public final class Early1201 {
             Object value = org.kylebeep.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(field, target);
             if (value instanceof Number n) return n.intValue();
             if (value instanceof Character c) return c;
+            if (value == null && field.getName().equals("legacy$absent")) return 0; // a field nothing answers
             throw new IllegalArgumentException("Legacy Connector: the field is not an int (" + (value == null ? "null" : value.getClass().getName()) + ")");
         }
         try {
