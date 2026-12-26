@@ -23,8 +23,10 @@ var HAND = (function () {
         var mesh = R.field(Models.LOGICAL_CLIENT.ENTITY_BIPED_FIRST_PERSON, "mesh");
         var pos = R.field(mesh, "positionList"), counts = R.field(mesh, "weightCountList"), weights = R.field(mesh, "weightList"), ids = R.field(mesh, "jointIdList");
         var pitch = mc.player.getXRot(), down = pitch > 0 ? pitch / 90 : 0, action = String(p.getClientAnimator().getPlayer().getPlay().getClass().getName()).indexOf("Attack") >= 0;
+        var h = j[9], hz = h.m12 * mc.player.getEyeHeight() + h.m32, r0 = action ? 0 : j[0].m32, back = Math.min(hz - r0, 0); // render's own offset for the head
+        if (hz > j[0].m32) back += j[0].m32 - hz;
         var m = new M4(RS.getProjectionMatrix()).mul(RS.getModelViewMatrix()).mul(e.getPoseStack().last().pose()).rotateX(pitch * Math.PI / 180)
-            .translate(0, -mc.player.getEyeHeight() - 0.1 - 0.2 * down, 0.1 + 0.7 * down);
+            .translate(0, -mc.player.getEyeHeight() - 0.1 - 0.2 * down, 0.1 + 0.7 * down - back);
         var on = 0, w = 0, v = new V4();
         for (var i = 0; i < counts.length; i++) {
             var x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], sx = 0, sy = 0, sz = 0;
