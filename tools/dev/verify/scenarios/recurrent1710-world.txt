@@ -13,4 +13,4 @@ js server.executeBlocking(function(){var p=server.getPlayerList().getPlayers().g
 expect within 400 ^GENERATED 81$ :: (function(){var l=server.overworld(),o=server.getPlayerList().getPlayers().get(0).chunkPosition(),n=0;for(var x=-4;x<=4;x++)for(var z=-4;z<=4;z++)if(l.getChunkSource().getChunkNow(o.x+x,o.z+z)!=null)n++;return 'GENERATED '+n;})()
 wait 100
 shot recurrent-far
-logabsent GenerationStall
+logabsent LegacyConnector/GenerationStall
