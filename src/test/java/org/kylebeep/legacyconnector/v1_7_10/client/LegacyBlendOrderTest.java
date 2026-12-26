@@ -24,7 +24,7 @@ class LegacyBlendOrderTest {
     void blendedTypesKeepTheOrder() {
         for (RenderType type : List.of(LegacyRenderTypes.translucent(TEXTURE, false), LegacyRenderTypes.translucent(TEXTURE, true),
                 LegacyRenderTypes.translucentNoDepth(TEXTURE), LegacyRenderTypes.translucentUnlitNoDepth(TEXTURE),
-                LegacyRenderTypes.untextured(), LegacyRenderTypes.untexturedNoDepth())) {
+                LegacyRenderTypes.armorTranslucent(TEXTURE), LegacyRenderTypes.untextured(), LegacyRenderTypes.untexturedNoDepth())) {
             assertFalse(type.sortOnUpload(), type.toString());
         }
     }

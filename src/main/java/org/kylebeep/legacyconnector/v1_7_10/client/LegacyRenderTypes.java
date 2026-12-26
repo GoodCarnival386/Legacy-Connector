@@ -209,9 +209,12 @@ public final class LegacyRenderTypes extends RenderType {
         return UNTEXTURED;
     }
 
-    /** See-through armour: blended, and in front of the body it lies on like the game's own armour type. */
+    /**
+     * See-through armour: blended, and in front of the body it lies on like the game's own armour type. Not sorted by distance: the old game drew the
+     * faces in the model's order, and they write depth.
+     */
     private static final Function<ResourceLocation, RenderType> ARMOR_TRANSLUCENT = Util.memoize(texture -> create(
-            "legacyconnector_armor_translucent", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true,
+            "legacyconnector_armor_translucent", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, false,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
                     .setTextureState(textured(texture))
