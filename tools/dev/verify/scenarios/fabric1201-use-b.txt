@@ -82,6 +82,17 @@ shot fabric1201-use-b-wall
 cmd /effect give @s spelunker:spelunker 120 0
 wait 60
 shot fabric1201-use-b-spelunker
+wait 200
+shot fabric1201-use-b-spelunker-later
+# the blocks changed while the effect runs (the server tells the client)
+cmd /setblock 1 151 4 minecraft:emerald_ore
+cmd /setblock -1 151 4 minecraft:redstone_ore
+wait 60
+shot fabric1201-use-b-spelunker-changed
+# control: a vanilla glowing outline behind the same wall
+cmd /summon minecraft:pig 1.5 149 6.5 {Glowing:1b,NoAI:1b}
+wait 40
+shot fabric1201-use-b-spelunker-pig
 logabsent NoSuchMethodError
 logabsent NoSuchFieldError
 logabsent AbstractMethodError
