@@ -9,10 +9,12 @@ cmd /tp @s 0.5 149 0.5 0 10
 cmd /gamerule doMobSpawning false
 wait 40
 expect ^CUBES holystone=true/true/true glass=false/false/false$ :: lcOn(function(l,p){var r="CUBES",n=[["holystone","BlockHolystone",-3],["glass","BlockQuicksoilGlass",3]];for(var i=0;i<2;i++){var b=lcPos(n[i][2],149,6),s=lcState(n[i][1]);l.setBlock(b,s,3);r+=" "+n[i][0]+"="+s.isRedstoneConductor(l,b)+"/"+s.isSuffocating(l,b)+"/"+lcWorld(l).shouldSuffocate(n[i][2],149,6);}return r;})
-cmd /setblock -3 150 6 minecraft:lever[face=floor,powered=true]
-cmd /setblock 3 150 6 minecraft:lever[face=floor,powered=true]
 cmd /setblock -2 149 6 minecraft:redstone_lamp
 cmd /setblock 4 149 6 minecraft:redstone_lamp
+cmd /setblock -3 150 6 minecraft:lever[face=floor]
+cmd /setblock 3 150 6 minecraft:lever[face=floor]
+wait 10
+expect ^PULLED$ :: lcOn(function(l,p){[-3,3].forEach(function(x){var b=lcPos(x,150,6),s=l.getBlockState(b);s.getBlock().pull(s,l,b,null);});return "PULLED";})
 wait 20
 expect ^LAMPS holystone=true glass=false$ :: lcOn(function(l,p){var L=Java.type("net.minecraft.world.level.block.RedstoneLampBlock").LIT;return "LAMPS holystone="+l.getBlockState(lcPos(-2,149,6)).getValue(L)+" glass="+l.getBlockState(lcPos(4,149,6)).getValue(L);})
 shot lamps
