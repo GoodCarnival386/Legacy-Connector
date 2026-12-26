@@ -205,6 +205,10 @@ public final class Forge1201Runtime {
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onLevelTickPost);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onPlayerTickPre);
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onPlayerTickPost);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.GatherSkippedAttributeTooltipsEvent e) -> {
+            if (org.kylebeep.legacyconnector.v1_20_1.migrate.TooltipHideFlags1201.hides(e.getStack(),
+                    org.kylebeep.legacyconnector.v1_20_1.migrate.TooltipHideFlags1201.MODIFIERS)) e.setSkipAll(true);
+        });
         NeoForge.EVENT_BUS.addListener(Forge1201Runtime::onEntityJoin);
         LegacyQueries1201.enable(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.HorseInventory1201::onArmour);
@@ -408,6 +412,7 @@ public final class Forge1201Runtime {
     }
 
     private static void onPlayerTickPost(PlayerTickEvent.Post e) {
+        org.kylebeep.legacyconnector.v1_20_1.migrate.InventoryTicks1201.tick(e.getEntity());
         NeoForge.EVENT_BUS.post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, e.getEntity()));
     }
 

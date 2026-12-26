@@ -411,6 +411,7 @@
     "EntityTypeUnreadMixin",
     "BlockEntityTileData1122Mixin",
     "ItemStackForgeCapsMixin",
+    "ItemStackDefaultHideFlags1201Mixin",
     "ItemStackLegacyViewMixin",
     "ItemStackStreamCodecCapsMixin",
     "LevelChunkForgeCapsMixin",
