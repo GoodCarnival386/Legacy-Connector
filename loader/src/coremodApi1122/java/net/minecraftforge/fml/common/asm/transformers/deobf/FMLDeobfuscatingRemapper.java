@@ -27,8 +27,18 @@ public class FMLDeobfuscatingRemapper extends Remapper {
 
     @Override
     public String map(String typeName) {
+        Remapper srg = mcc$srg;
+        String mapped = srg == null ? null : srg.map(typeName);
+        if (mapped != null && !mapped.equals(typeName)) return mapped;
         return mapClass(typeName, classNameBiMap);
     }
+
+    /**
+     * Set by the loader while Minecraft's classes are shown to the transformers in their obfuscated form: the names behind these, as FML's remapper knew them. A
+     * transformer asks for the SRG name of each method it is shown (OpenModsLib, CoFH Core, OpenComputers, CodeChickenLib). Null for everything else: those classes
+     * already have SRG names.
+     */
+    public static volatile Remapper mcc$srg;
 
     /**
      * Set by the loader (class name in SRG form to its notch name, or null): FML's real remapper unmaps to the obfuscated names, and a transformer that
@@ -54,12 +64,16 @@ public class FMLDeobfuscatingRemapper extends Remapper {
 
     @Override
     public String mapMethodName(String owner, String name, String desc) {
-        return name;
+        Remapper srg = mcc$srg;
+        String mapped = srg == null ? null : srg.mapMethodName(owner, name, desc);
+        return mapped == null ? name : mapped;
     }
 
     @Override
     public String mapFieldName(String owner, String name, String desc) {
-        return name;
+        Remapper srg = mcc$srg;
+        String mapped = srg == null ? null : srg.mapFieldName(owner, name, desc);
+        return mapped == null ? name : mapped;
     }
 
     public String getStaticFieldType(String oldType, String oldName, String newType, String newName) {

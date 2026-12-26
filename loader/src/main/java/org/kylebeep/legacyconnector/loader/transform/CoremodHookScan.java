@@ -58,7 +58,7 @@ public final class CoremodHookScan {
         Map<String, byte[]> vanilla = old.classes();
         Remapper srg = old.srg();
         List<Change> out = new ArrayList<>();
-        transformers.obfuscatedClasses(vanilla);
+        transformers.obfuscatedClasses(old);
         try {
             for (var e : vanilla.entrySet()) {
                 String obf = e.getKey();

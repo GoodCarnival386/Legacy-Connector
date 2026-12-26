@@ -164,6 +164,41 @@ class CoremodShownOnceTest {
         assertEquals("false", System.clearProperty(ASKED), "only while they are shown");
     }
 
+    /** Notes what FML's remapper calls the method {@code a} of the obfuscated class {@code qa}, and its class. */
+    private static byte[] asker() {
+        String remapper = "net/minecraftforge/fml/common/asm/transformers/deobf/FMLDeobfuscatingRemapper";
+        ClassWriter w = type("my/Transformer", "net/minecraft/launchwrapper/IClassTransformer");
+        MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "transform", "(Ljava/lang/String;Ljava/lang/String;[B)[B", null, null);
+        m.visitCode();
+        m.visitLdcInsn(ASKED);
+        m.visitFieldInsn(Opcodes.GETSTATIC, remapper, "INSTANCE", "L" + remapper + ";");
+        m.visitLdcInsn("qa");
+        m.visitLdcInsn("a");
+        m.visitLdcInsn("(Lqb;)V");
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, remapper, "mapMethodName", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
+        m.visitFieldInsn(Opcodes.GETSTATIC, remapper, "INSTANCE", "L" + remapper + ";");
+        m.visitLdcInsn("(Lqb;)V");
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, remapper, "mapMethodDesc", "(Ljava/lang/String;)Ljava/lang/String;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "concat", "(Ljava/lang/String;)Ljava/lang/String;", false);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/System", "setProperty", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
+        m.visitInsn(Opcodes.POP);
+        m.visitVarInsn(Opcodes.ALOAD, 3);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    @Test
+    void fmlsRemapperKnowsTheNamesBehindTheObfuscatedOnes(@TempDir(cleanup = CleanupMode.NEVER) Path dir) throws Exception {
+        var transformers = load(dir, asker());
+        CoremodHookScan.changes(transformers, oldClasses(), "1.12.2", c -> {});
+        assertEquals("func_1_a(Lnet/minecraft/test/Other;)V", System.clearProperty(ASKED));
+        transformers.applyToVanilla("qa", "net.minecraft.test.Patched", oldClasses().classes().get("qa"), false, "1.12.2", true, (name, result) -> {});
+        assertEquals("a(Lqb;)V", System.clearProperty(ASKED), "a mod's own classes have SRG names already");
+    }
+
     private static LegacyCoreModTransformers load(Path dir, byte[] transformer) throws Exception {
         Path file = dir.resolve("my.jar");
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
@@ -190,6 +225,11 @@ class CoremodShownOnceTest {
             @Override
             public String map(String name) {
                 return name.equals("qa") ? "net/minecraft/test/Patched" : name.equals("qb") ? "net/minecraft/test/Other" : name;
+            }
+
+            @Override
+            public String mapMethodName(String owner, String name, String desc) {
+                return owner.equals("qa") && name.equals("a") && desc.equals("(Lqb;)V") ? "func_1_a" : name;
             }
         };
         return new CoremodHookScan.OldClasses(classes, srg);

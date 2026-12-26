@@ -161,9 +161,18 @@ public final class LegacyCoreModTransformers {
      * class path, and a library that follows the superclasses of the class it is shown reads them ({@code squeek.asmhelper}: BiomeTweaker failed on every one of
      * Minecraft's classes that has a superclass of Minecraft's).
      */
-    void obfuscatedClasses(Map<String, byte[]> classes) {
-        if (shimClasses != null) shimClasses.obfuscated = classes == null ? Map.of() : classes;
+    void obfuscatedClasses(CoremodHookScan.OldClasses classes) {
+        if (shimClasses != null) shimClasses.obfuscated = classes == null ? Map.of() : classes.classes();
+        if (fmlRemapper == null) return;
+        try {
+            fmlRemapper.getField("mcc$srg").set(null, classes == null ? null : classes.srg());
+        } catch (ReflectiveOperationException e) {
+            LOG.debug("Legacy Connector: the coremod remapper has no SRG names: {}", e.toString());
+        }
     }
+
+    /** The stand-in for FML's remapper: also asked for the names behind the obfuscated ones while the classes are shown. */
+    private Class<?> fmlRemapper;
 
     /** The class names of the transformers, in their order. */
     public List<String> names() {
@@ -533,6 +542,7 @@ public final class LegacyCoreModTransformers {
             LegacyCoreModTransformers result = new LegacyCoreModTransformers(out, exclusions, transform);
             result.mixinRequests = List.copyOf(requests);
             result.frames = frames;
+            result.fmlRemapper = apiLoader.loadClass(remapperClass(api));
             result.shimClasses = fml instanceof ShimLoader shim ? shim : null;
             if (api == LegacyVersion.V1_12_2) {
                 @SuppressWarnings("unchecked")
@@ -549,13 +559,16 @@ public final class LegacyCoreModTransformers {
         }
     }
 
+    private static String remapperClass(LegacyVersion api) {
+        return (api == LegacyVersion.V1_12_2 ? "net.minecraftforge.fml" : "cpw.mods.fml") + ".common.asm.transformers.deobf.FMLDeobfuscatingRemapper";
+    }
+
     /** FML's remapper unmaps SRG class names to the obfuscated ones; the stand-in does so for the version's notch table (see {@code FMLDeobfuscatingRemapper.mcc$unmapper}). */
     private static void installUnmapper(ClassLoader apiLoader, LegacyVersion api, String mc, Set<String> handedOut) {
         try {
             var notch = org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(mc);
             if (notch.isEmpty()) return;
-            String cls = (api == LegacyVersion.V1_12_2 ? "net.minecraftforge.fml" : "cpw.mods.fml") + ".common.asm.transformers.deobf.FMLDeobfuscatingRemapper";
-            apiLoader.loadClass(cls).getField("mcc$unmapper").set(null, (UnaryOperator<String>) name -> {
+            apiLoader.loadClass(remapperClass(api)).getField("mcc$unmapper").set(null, (UnaryOperator<String>) name -> {
                 String obf = notch.notchClass(name);
                 if (obf != null) handedOut.add(obf);
                 return obf;
