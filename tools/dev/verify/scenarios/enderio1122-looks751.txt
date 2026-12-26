@@ -5,6 +5,7 @@
 #        -painted: the same shapes in the world, the fences and walls joined; -conduits: three kinds beside each other in one line of blocks, arms into the
 #        machine and the tank at its ends, none into the air; -glass: quartz and capacitor banks without inner borders;
 #        -items-1 and -items-1-turned are a quarter turn of the obelisks' floating pieces apart (0.05 a tick): a flat one seen edge-on in one shows in the other;
+#        -items-parts: the three wireless charging antennas and reinforced obsidian in one row, none purple and black, also after the reload;
 #        every -again picture, after the resources were loaded again (F3+T): the same as before.
 # The painted blocks are taken from the registry: the creative tab does not list every one of them unpainted.
 # MISSING is a lookup of the models; the pictures decide.
@@ -70,6 +71,18 @@ mouse 2 2
 wait 20
 shot enderio1122-looks751-painted-items
 js L751.keep("painted-items")
+expect ^DRAWN .* ALL$ :: L751.drawn()
+close
+cmd /gamemode creative @s
+# parts: items of several parts, drawn from their blockstate file's inventory variant
+expect ^PAGE 0 HAS 4 OF 4 :: L751.fill(L751.find("enderio", /:block_(normal_wireless_charger|enhanced_wireless_charger|wireless_charger_extension|reinforced_obsidian)[|]/), 0)
+cmd /gamemode survival @s
+wait 20
+inv
+mouse 2 2
+wait 20
+shot enderio1122-looks751-items-parts
+js L751.keep("items-parts")
 expect ^DRAWN .* ALL$ :: L751.drawn()
 close
 cmd /gamemode creative @s
@@ -160,6 +173,17 @@ mouse 2 2
 wait 20
 shot enderio1122-looks751-painted-items-again
 expect ^CHANGED [0-5]$ :: L751.changed("painted-items")
+expect ^DRAWN .* ALL$ :: L751.drawn()
+close
+cmd /gamemode creative @s
+expect ^PAGE 0 HAS 4 OF 4 :: L751.fill(L751.find("enderio", /:block_(normal_wireless_charger|enhanced_wireless_charger|wireless_charger_extension|reinforced_obsidian)[|]/), 0)
+cmd /gamemode survival @s
+wait 20
+inv
+mouse 2 2
+wait 20
+shot enderio1122-looks751-items-parts-again
+expect ^CHANGED [0-5]$ :: L751.changed("items-parts")
 expect ^DRAWN .* ALL$ :: L751.drawn()
 close
 cmd /gamemode creative @s
