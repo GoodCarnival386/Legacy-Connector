@@ -61,3 +61,9 @@
 - **Mods that add their own dimension to TerraBlender open worlds again** (Deep Aether for 1.20.1, also together with Aether: Lost Content), and a server that fails while it starts closes the game with its crash report instead of freezing it.
 - **1.12.2 mods that reach into private parts of the old game** (GregTech, Quark, LittleTiles and others) no longer fail when such a part does not exist today.
 - **Add-ons say which version they need** when the 1.21.1 build of the mod they extend is installed instead of the 1.20.1 one.
+- **Furnaces give the experience of what old mods let you smelt,** burning blocks of mods hurt whoever stands in them, and dimensions of mods get as dark as their own sun says (1.7.10 and 1.12.2).
+- **Villagers of 1.7.10 offer the trades of every mod,** chosen anew for each villager as in the original game.
+- **Faint effects and dashed lines of old mods are drawn:** glows and fading shapes that were cut away, and outlines made of dashes.
+- **Textures of old mods stay sharp in the distance** when one mod brings a small or oddly sized picture.
+- **Corail Tombstone (1.13.2) sets its grave and keeps your items in it,** and blocks of 1.13.2 mods notice when they are placed.
+- **Fabric 1.16.5 mods can add their own structures and overworld biomes.**
