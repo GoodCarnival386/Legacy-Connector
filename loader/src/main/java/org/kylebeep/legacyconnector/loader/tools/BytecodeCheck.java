@@ -169,12 +169,18 @@ public final class BytecodeCheck {
     }
 
     public static BytecodeCheck runClasses(Collection<byte[]> classFiles, Hierarchy hierarchy, Set<String> unfinal) {
-        List<ClassNode> nodes = new ArrayList<>();
+        List<ClassNode> nodes = new ArrayList<>(), broken = new ArrayList<>();
         for (byte[] bytes : classFiles) {
             try {
                 ClassNode node = new ClassNode();
                 new ClassReader(bytes).accept(node, ClassReader.SKIP_FRAMES);
                 nodes.add(node);
+                // the game reads the stack map frames: a pass that left them wrong for a changed method (mixins too) makes the class unreadable
+                try {
+                    new ClassReader(bytes).accept(new ClassNode(), ClassReader.EXPAND_FRAMES);
+                } catch (RuntimeException e) {
+                    broken.add(node);
+                }
             } catch (RuntimeException e) {
                 // unreadable class: the loader reports it elsewhere
             }
@@ -198,6 +204,7 @@ public final class BytecodeCheck {
         // a mixin class is never loaded itself: its code is merged into its target, where "this" is the target (a mixin on a vanilla class reads
         // the vanilla fields through this), so it is not verified on its own
         for (ClassNode n : nodes) if (!isMixin(n)) check.check(n);
+        for (ClassNode n : broken) check.structure(n, "the stack map frames cannot be read");
         return check;
     }
 

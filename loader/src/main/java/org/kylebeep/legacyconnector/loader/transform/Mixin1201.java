@@ -4596,6 +4596,7 @@ final class Mixin1201 {
             else if (in instanceof org.objectweb.asm.tree.IincInsnNode v && v.var >= slot) v.var++;
         }
         if (m.localVariables != null) for (org.objectweb.asm.tree.LocalVariableNode lv : m.localVariables) if (lv.index >= slot) lv.index++;
+        org.kylebeep.legacyconnector.loader.transform.mixin1201.FrameLocals.insert(m, slot, org.objectweb.asm.Type.getType(BUILDER).getInternalName());
         m.desc = "(" + BUILDER + CALLBACK + ")V";
         m.signature = null;
         org.objectweb.asm.tree.InsnList head = new org.objectweb.asm.tree.InsnList();
