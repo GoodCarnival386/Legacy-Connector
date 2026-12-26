@@ -27,3 +27,6 @@ opencomputers1710-boots
 naturescompass1710-finds-forest
 enderstorage1710-shared
 bloodmagic1710-first-orb
+draconic1710-generator
+chickenchunks1710-loader
+divinerpg1710-eden

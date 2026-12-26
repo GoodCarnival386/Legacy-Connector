@@ -1,6 +1,6 @@
-# Inventory Pets 1.5.2 (1.7.10) as it is played: the chicken pet in the hotbar drops a feather when its clock runs out (set close to that here; it takes minutes),
+# Inventory Pets 1.5.2 (1.7.10) as it is played: the chicken pet in the hotbar lays an egg when its clock runs out (set close to that here; it takes minutes),
 # the crafting table pet opens a crafting grid.
-# judge: pets-hotbar: two pets with their own icons and a feather in the hotbar. pets-grid: a crafting window with a 3 x 3 grid.
+# judge: pets-hotbar: two pets with their own icons and an egg in the hotbar. pets-grid: a crafting window with a 3 x 3 grid.
 mods: 1.7.10 inventorypets-1.7.10-1.5.2
 failures: all
 cmd /gamerule doMobSpawning false
@@ -23,7 +23,7 @@ js tOn(function(p,l){tField(tClock,'ticktime').setInt(tClock,20);return 'set';})
 wait 25
 js tOn(function(p,l){tField(tClock,'ticktime').setInt(tClock,21);return 'set';})
 wait 25
-expect within 58 ^FEATHERS [1-9] :: tOn(function(p,l){return 'FEATHERS '+p.getInventory().countItem(tT('net.minecraft.world.item.Items').FEATHER);})
+expect within 58 ^EGGS [1-9] :: tOn(function(p,l){return 'EGGS '+p.getInventory().countItem(tT('net.minecraft.world.item.Items').EGG);})
 wait 20
 shot pets-hotbar
 useitem
