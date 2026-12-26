@@ -259,6 +259,10 @@ method; obfuscated names are not. `SourceCoremodNames` reads the string constant
   the old name a dispatch to the mods, which is swapped in place on the shim's `ModelPlayer` (see "In-place swaps"). From one that loses a body only the members it adds are.
   The modern player renderer runs the swapped `setRotationAngles` and `render` around its own (`CoremodSitesRender1122.playerPosed`, `playerBody`); the shim's `RenderPlayer`
   is not asked, so a mod's `RenderPlayerBase` and its pose of the first-person arm are not reached yet.
+  **Correction (2026-12-26):** commit 65fd17b9b7 says this worked from 2026-12-25 on. It did not: such a coremod was still shown the obfuscated class first, the
+  additions it made there were kept in place of the right patch, and no method was swapped (the player of the Skateboarding Mod went on sitting, #704). Fixed by
+  no longer showing it that class; covered by a unit test with a made-up coremod (`SourceCoremodSrgNamesTest.replacedMethodIsFoundUnderItsMcpName`), not
+  confirmed in a game with Render Player API itself: its jars cannot be fetched for the client scenarios.
 
 Both kinds see the class names of their own version (`VertexBuffer`, `ServerConfigurationManager`) and the old SRG id of a method that only got a new one
 (`forward/1.11.2/coremod-methods.tsv`); the result is read back into 1.12.2's names (`SourceCoremodView`).
