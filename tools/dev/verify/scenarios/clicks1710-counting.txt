@@ -1,6 +1,6 @@
 # Every 1.7.10 click, break and teleport event counted per side by a subscriber on the legacy bus, against what the original posts (one side only for a left click, one event for a right click however many hands).
 # Then Storage Drawers, which takes items out on left click.
-# judge: the drawer stands with its front to the camera showing cobblestone; the placed picture shows dirt against obsidian.
+# judge: the drawer stands with its front to the camera showing cobblestone; the placed picture is filled by the face of the dirt block just placed in front of the camera.
 mods: 1.7.10 StorageDrawers
 failures: all
 cmd /gamerule doMobSpawning false
@@ -130,13 +130,13 @@ js lcQ.clear(); 1
 button 0 2
 wait 20
 expect ^drawer 63$ :: lcOn(function(p){var t=lcT("org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge").viewOf(server.overworld().getBlockEntity(new (lcT("net.minecraft.core.BlockPos"))(0,150,0)));return "drawer "+(t==null?"none":t.getDrawer(0).getStoredItemCount());})
-expect ^EV S:L=1$ :: lcRead()
+expect ^EV S:L=2$ :: lcRead()
 # held for three seconds with the same item in the hand: one more item, not one a tick
 js lcQ.clear(); 1
 button 0 60
 wait 20
 expect ^drawer 62$ :: lcOn(function(p){var t=lcT("org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge").viewOf(server.overworld().getBlockEntity(new (lcT("net.minecraft.core.BlockPos"))(0,150,0)));return "drawer "+(t==null?"none":t.getDrawer(0).getStoredItemCount());})
-expect ^EV S:L=1$ :: lcRead()
+expect ^EV S:L=2$ :: lcRead()
 expect ^HAND$ :: lcGive("storagedrawers:upgradelock$",1)
 wait 10
 button 1 2

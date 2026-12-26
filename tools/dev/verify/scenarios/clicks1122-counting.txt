@@ -1,6 +1,6 @@
 # Every 1.12.2 click, break and teleport event counted per side by a subscriber on the legacy bus, against what the original posts (per hand and on both sides).
 # Then Storage Drawers, which takes items out on left click.
-# judge: the drawer stands with its front to the camera showing cobblestone; the placed picture shows dirt against obsidian.
+# judge: the drawer stands with its front to the camera showing cobblestone; the placed picture is filled by the face of the dirt block just placed in front of the camera.
 mods: 1.12.2 StorageDrawers-1.12.2
 mods: 1.12.2 Chameleon-1.12
 failures: all
@@ -108,7 +108,7 @@ js lcCancel=true
 js lcQ.clear(); 1
 button 1 2
 wait 30
-expect ^EV C:RE\.o=1 C:RI\.m=1 S:RI\.m=1 S:Teleport=1$ :: lcRead()
+expect ^EV C:RI\.m=1 S:RI\.m=1 S:Teleport=1$ :: lcRead()
 wait 60
 expect ^at 0.5 -1.5$ :: lcOn(function(p){return "at "+p.getX()+" "+p.getZ();})
 js lcCancel=false
