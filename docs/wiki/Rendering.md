@@ -321,13 +321,14 @@ uniforms OptiFine packs read: after the program's `apply()` the layer reads back
 writes the program's own values back right after the draw, so nothing reaches the frame's other draws with that program (Iris uploads `fogColor`
 once per frame). Alpha goes to `alphaTestRef` (Iris also names it `iris_currentAlphaTest`), which a pack uses as "discard below": `GL_GEQUAL r`
 is `r`, `GL_GREATER r` the next float above `r`, `GL_ALWAYS` 0, and `GL_NEVER` skips the draw, all exact for a pack that reads it; `GL_LESS`,
-`GL_LEQUAL`, `GL_EQUAL` and `GL_NOTEQUAL` have no such form and keep the pack's test (partial, in the degraded report). Iris also compiles a
-cut-off of its own into each program (`ExtendedShader.apply` sets `alphaTestRef` to its `ShaderKey`'s 1e-4 or 0.1): where that is stricter
-than the legacy test the fragments between the two are lost (reported). Fog goes to `fogMode` as GL's own value (`GL_LINEAR`, `GL_EXP`,
+`GL_LEQUAL`, `GL_EQUAL` and `GL_NOTEQUAL` have no such form and keep the pack's test (partial, in the degraded report). Iris also adds a test
+of its own to each program, `alpha > iris_currentAlphaTest`, and sets that uniform to its `ShaderKey`'s 1e-4 or 0.1: the legacy reference is
+written over it too, so particles of 6% strength are drawn under a pack (scenario `particles-faint-pack`). Only a program without that uniform
+keeps its own cut-off (reported). Fog goes to `fogMode` as GL's own value (`GL_LINEAR`, `GL_EXP`,
 `GL_EXP2`; 0 for no fog, as Iris writes it), `fogStart`, `fogEnd`, `fogDensity` and `fogColor`, and to Iris's `iris_FogStart/End/Color`;
 `iris_FogDensity` knows only linear and EXP2, so GL_EXP of density k goes there as EXP2 of k / sqrt(ln 2), equal where both are 1/2
 (d = ln 2 / k) and different away from it (reported). A pack that declares none of these hardcodes its own discards and fog: Complementary
-Reimagined r5.10.1 reads none of `alphaTestRef`, `fogMode`, `fogStart`, `fogEnd`, `fogDensity`, so there the legacy state cannot reach it (a
+Reimagined r5.10.1 reads none of `alphaTestRef`, `fogMode`, `fogStart`, `fogEnd`, `fogDensity`, so there the legacy state reaches only the alpha test Iris adds (a
 shader-pack limit, listed as "shader pack does not read the state", not as a loss). Seen in a client, scenario `fixed1165-pack`: exact (upper quad
 of alpha 0.3 dropped by GL_GREATER 0.5, a wall fogged to the type's own colour, the next wall drawn by the same program unfogged) plain, with
 Sodium and with Iris and the test pack `tools/dev/verify/shaderpacks/lc-fixed-state-probe` (reads the OptiFine uniforms); with Complementary no
@@ -343,6 +344,7 @@ Iris and the test pack; with Complementary no crash.
 | ... additive (glows, halos, beams: `GL_SRC_ALPHA, GL_ONE` or `GL_ONE, GL_ONE`) | `additiveAlpha` / `eyes` | `glow`: the beacon beam shader → gbuffers_beaconbeam (falls back to gbuffers_textured; the same in every phase, while the eyes shader becomes the lit gbuffers_block while block entities draw) |
 | ... without a depth test (overlays through walls) | `cutoutNoDepth`, `translucentNoDepth`, `untexturedNoDepth`, `additiveAlpha` no-depth | same programs; Iris's batched rendering draws them last (the class of vanilla's no-depth types) |
 | ... untextured | `debugQuads` / `lightning` | gbuffers_basic / gbuffers_lightning (falls back to gbuffers_entities) |
+| Additive light, and untextured unlit parts, of an item in the world (held, dropped, framed) | as above | light: `itemGlow`, the glowing eyes shader → gbuffers_spidereyes, drawn after the pack's deferred passes, which would paint sky and clouds over it (`LateItemGlow`; while Iris draws block entities: the beacon beam type); unlit parts: plain colour → gbuffers_basic, model boxes too. The beacon beam program cuts faint light into dots and the hand program shades it as a surface |
 | GL_LINES | `lines` | gbuffers_line, drawn with the other lines |
 | Legacy particles (`AFTER_PARTICLES`) | entity types | `particle`: the particle shader → gbuffers_particles (falls back to gbuffers_textured_lit; gbuffers_weather in the rain phase); additive ones `glow` |
 | Legacy sky renderers (`LegacyDimensionEffects.renderSky`, custom sky phase) | entity types | `skyTextured` / `skyUntextured`: position_tex_color / position_color → gbuffers_skytextured / skybasic, no depth writes |

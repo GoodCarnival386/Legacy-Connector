@@ -216,6 +216,25 @@ public final class CrossVersion1710 {
 
     private static final int WILDCARD = legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE;
 
+    private record Foreign(java.util.List<CrossOreDict.Entry> of, java.util.List<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> stacks) {}
+
+    /**
+     * The other versions' registrations as 1.7.10 stacks, by ore name: made once as long as the registrations are the same, and every lookup gets the
+     * same stacks, as 1.7.10's dictionary handed out its own (a mod's recipe asks sixteen dye names for each item it looks at).
+     */
+    private static final java.util.Map<String, Foreign> FOREIGN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static java.util.List<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> foreignStacks(java.util.List<CrossOreDict.Entry> entries) {
+        java.util.List<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> out = new java.util.ArrayList<>();
+        for (var e : entries) {
+            var s = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(e.stack().copy());
+            if (s == null || s.getItem() == null) continue;
+            if (e.wildcard()) s.setItemDamage(WILDCARD);
+            out.add(s);
+        }
+        return out;
+    }
+
     /** Adds what other versions registered under {@code name} to a 1.7.10 lookup result (as 1.7.10 stacks, none twice). */
     public static void addForeignOres(String name, java.util.List<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> out) {
         if (name == null || !CrossOreDict.shared(F)) return;
@@ -223,10 +242,13 @@ public final class CrossVersion1710 {
         if (entries.isEmpty()) return;
         java.util.Set<Object> have = new java.util.HashSet<>();
         for (var s : out) if (s != null && s.getItem() != null) have.add(java.util.List.of(s.getItem(), s.getItemDamage()));
-        for (var e : entries) {
-            var s = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(e.stack().copy());
-            if (s == null || s.getItem() == null) continue;
-            if (e.wildcard()) s.setItemDamage(WILDCARD);
+        Foreign known = FOREIGN.get(name);
+        if (known == null || !known.of.equals(entries)) {
+            known = new Foreign(entries, foreignStacks(entries));
+            if (known.stacks.size() == entries.size()) FOREIGN.put(name, known); // else one has no 1.7.10 item yet: asked again
+        }
+        for (var s : known.stacks) {
+            if (s.getItem() == null) continue;
             if (have.add(java.util.List.of(s.getItem(), s.getItemDamage()))) out.add(s);
         }
     }

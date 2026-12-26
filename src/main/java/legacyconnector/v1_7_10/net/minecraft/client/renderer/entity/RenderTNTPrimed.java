@@ -6,6 +6,10 @@ import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 
 /** 1.7.10's primed TNT renderer (a mod's explosive extends it and draws its own block): the modern renderer draws vanilla TNT. */
 public class RenderTNTPrimed extends Render {
+    public RenderTNTPrimed() {
+        this.shadowSize = 0.5F;
+    }
+
     public void doRender(EntityTNTPrimed tnt, double x, double y, double z, float yaw, float partialTicks) {
         if (HostedVanillaDraw.applies(tnt)) HostedVanillaDraw.primedTnt(tnt.fuse, x, y - tnt.mcc$yShift(), z, partialTicks);
         else RenderModernEntity.INSTANCE.doRender(tnt, x, y, z, yaw, partialTicks);
@@ -17,8 +21,12 @@ public class RenderTNTPrimed extends Render {
         else RenderModernEntity.INSTANCE.doRender(entity, x, y, z, yaw, partialTicks);
     }
 
+    protected ResourceLocation getEntityTexture(EntityTNTPrimed tnt) {
+        return legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap.locationBlocksTexture;
+    }
+
     @Override
     protected ResourceLocation getEntityTexture(Entity entity) {
-        return null;
+        return entity instanceof EntityTNTPrimed tnt ? getEntityTexture(tnt) : legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMap.locationBlocksTexture;
     }
 }

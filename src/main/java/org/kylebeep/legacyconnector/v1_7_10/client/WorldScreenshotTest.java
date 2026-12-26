@@ -273,10 +273,28 @@ public final class WorldScreenshotTest {
         return a::tick;
     }
 
+    /** A 1.12.2 mod shows a notice of its own before the create-world screen (Realistic Terrain Generation, once): its one button leads on, as for a player. */
+    private static void pressOnlyButton(org.kylebeep.legacyconnector.v1_12_2.client.LegacyScreen1122 notice) {
+        try {
+            var field = legacyconnector.v1_12_2.net.minecraft.client.gui.GuiScreen.class.getDeclaredField("buttonList");
+            field.setAccessible(true);
+            var buttons = (List<?>) field.get(notice.legacy());
+            LOG.info("Notice before the create-world screen: {}, {} button(s)", notice.legacy().getClass().getName(), buttons.size());
+            if (buttons.size() != 1) return;
+            var button = (legacyconnector.v1_12_2.net.minecraft.client.gui.GuiButton) buttons.get(0);
+            double x = button.x + button.width / 2.0, y = button.y + button.height / 2.0;
+            notice.mouseClicked(x, y, 0);
+            notice.mouseReleased(x, y, 0);
+        } catch (ReflectiveOperationException e) {
+            LOG.error("The notice before the create-world screen could not be answered", e);
+        }
+    }
+
     private static Action createWorld(String type, String seed, String worldName) {
         int[] waited = {0};
         return mc -> {
             if (!(mc.screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen screen)) {
+                if (waited[0] == 100 && mc.screen instanceof org.kylebeep.legacyconnector.v1_12_2.client.LegacyScreen1122 notice) pressOnlyButton(notice);
                 if (++waited[0] == 600) LOG.error("The create-world screen never showed (screen: {}); use -Dlegacyconnector.shotLoadWorld=<save>",
                         mc.screen == null ? "none" : mc.screen.getClass().getName());
                 return waited[0] > 600;

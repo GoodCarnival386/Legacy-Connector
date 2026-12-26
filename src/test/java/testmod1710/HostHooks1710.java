@@ -177,6 +177,19 @@ public final class HostHooks1710 {
     }
 
     /** Eternal day over one biome of its own. */
+    /** A dimension that is always under a half moon. */
+    public static class HalfMoonProvider extends legacyconnector.v1_7_10.net.minecraft.world.WorldProviderHell {
+        @Override
+        public float getCurrentMoonPhaseFactor() {
+            return 0.5F;
+        }
+
+        public float darkest() {
+            generateLightBrightnessTable();
+            return lightBrightnessTable[0];
+        }
+    }
+
     public static class SunnyProvider extends legacyconnector.v1_7_10.net.minecraft.world.WorldProviderSurface {
         public BiomeGenBase biome;
 

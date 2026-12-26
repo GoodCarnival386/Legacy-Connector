@@ -20,6 +20,9 @@ class GenerationChunkWaitTest {
         var error = assertTimeoutPreemptively(Duration.ofSeconds(10),
                 () -> assertThrows(IllegalStateException.class, () -> GenerationChunkWait.await(never, 3, -4, true, 50)));
         assertTrue(error.getMessage().contains("[3, -4]"), error.getMessage());
+        assertTrue(GenerationChunkWait.inVain);
+        org.kylebeep.legacyconnector.core.WorldStateReset.serverStopped();
+        org.junit.jupiter.api.Assertions.assertFalse(GenerationChunkWait.inVain, "the next world waits the full time again");
     }
 
     @Test

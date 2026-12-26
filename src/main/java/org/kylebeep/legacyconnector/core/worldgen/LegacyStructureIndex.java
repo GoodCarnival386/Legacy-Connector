@@ -35,13 +35,15 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 /**
  * Where the structures of legacy world generators were recorded ({@link LegacyGeneratorStructures}), kept per dimension in saved data, and
  * {@code /locate structure} answering from it. The game's own locate asks each chunk (the structure set is a spacing-1 grid, so it walks up
- * to 100 rings of chunks, loading every one to the structure-start status); with the index the nearest recorded structure is found at once,
+ * to 100 rings of chunks, loading every one to the structure-start status); in a mod's own dimension no chunk has a start of them, so the index alone
+ * answers and the walk is left out; with the index the nearest recorded structure is found at once,
  * at any distance, without loading chunks. A structure with nothing recorded yet, and every other structure or tag, goes to the game's own
  * command (registered by merging a handler into the existing {@code locate structure <structure>} node, as an addon command would).
  */
 public final class LegacyStructureIndex extends SavedData {
     private static final String NAME = "legacyconnector_structures";
     private static final DynamicCommandExceptionType INVALID = new DynamicCommandExceptionType(o -> Component.translatable("commands.locate.structure.invalid", o));
+    private static final DynamicCommandExceptionType NOT_FOUND = new DynamicCommandExceptionType(o -> Component.translatableEscape("commands.locate.structure.not_found", o));
     private static boolean registered;
 
     /** Structure id to the block positions (x and z, y 0) of the middle of each recorded build. */
@@ -51,8 +53,21 @@ public final class LegacyStructureIndex extends SavedData {
         return new SavedData.Factory<>(LegacyStructureIndex::new, LegacyStructureIndex::load, null);
     }
 
+    /** The index of each open level: the level's saved data may be asked for by the server thread only, builds are recorded by the generation workers. */
+    private static final Map<ServerLevel, LegacyStructureIndex> OPEN = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** The index of a level, on the server thread. */
     static LegacyStructureIndex of(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(factory(), NAME);
+        LegacyStructureIndex known = OPEN.get(level);
+        if (known != null) return known;
+        LegacyStructureIndex read = level.getDataStorage().computeIfAbsent(factory(), NAME);
+        OPEN.put(level, read);
+        return read;
+    }
+
+    /** For tests: a level whose index is {@code index}. */
+    static void open(ServerLevel level, LegacyStructureIndex index) {
+        OPEN.put(level, index);
     }
 
     private static LegacyStructureIndex load(CompoundTag tag, HolderLookup.Provider registries) {
@@ -79,7 +94,15 @@ public final class LegacyStructureIndex extends SavedData {
     /** A build of {@code structure} was recorded around this block position. */
     static void record(ServerLevel level, ResourceLocation structure, int x, int z) {
         try {
-            LegacyStructureIndex index = of(level);
+            LegacyStructureIndex index = OPEN.get(level);
+            if (index == null) {
+                var server = level.getServer();
+                if (!server.isSameThread()) {
+                    server.execute(() -> record(level, structure, x, z));
+                    return;
+                }
+                index = of(level);
+            }
             synchronized (index) {
                 if (index.origins.computeIfAbsent(structure, k -> new HashSet<>()).add(BlockPos.asLong(x, 0, z))) index.setDirty();
             }
@@ -88,7 +111,7 @@ public final class LegacyStructureIndex extends SavedData {
         }
     }
 
-    private synchronized long nearest(ResourceLocation structure, int x, int z) {
+    synchronized long nearest(ResourceLocation structure, int x, int z) {
         Set<Long> set = origins.get(structure);
         if (set == null || set.isEmpty()) return Long.MIN_VALUE;
         long best = Long.MIN_VALUE;
@@ -107,11 +130,14 @@ public final class LegacyStructureIndex extends SavedData {
     public static synchronized void register() {
         if (registered) return;
         registered = true;
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Load e) -> {
+            if (e.getLevel() instanceof ServerLevel level) of(level);
+        });
         // after the game registered its own locate command
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, (RegisterCommandsEvent e) -> wrap(e.getDispatcher()));
     }
 
-    private static void wrap(CommandDispatcher<CommandSourceStack> dispatcher) {
+    static void wrap(CommandDispatcher<CommandSourceStack> dispatcher) {
         var locate = dispatcher.getRoot().getChild("locate");
         var structure = locate == null ? null : locate.getChild("structure");
         var argument = structure == null ? null : structure.getChild("structure");
@@ -121,15 +147,20 @@ public final class LegacyStructureIndex extends SavedData {
                 .then(Commands.argument("structure", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.STRUCTURE)).executes(ctx -> run(ctx, original)))));
     }
 
+    /** Whether this index knows all there are of a structure: what old generators build, and in a mod's own dimension also what the game starts elsewhere. */
+    static boolean allRecorded(Structure structure, boolean modDimension) {
+        return structure instanceof LegacyGeneratorStructure || modDimension && structure instanceof LegacyStructure;
+    }
+
     /** The structures asked for when this index can answer for all of them: one id, or a tag of recorded structures only. */
-    private static Set<ResourceLocation> asked(CommandSourceStack source, ResourceOrTagKeyArgument.Result<Structure> arg) {
+    private static Set<ResourceLocation> asked(CommandSourceStack source, ResourceOrTagKeyArgument.Result<Structure> arg, boolean modDimension) {
         var key = arg.unwrap();
         if (key.left().isPresent()) return Set.of(LegacyStructureNames.current(key.left().get().location()));
         var tag = source.registryAccess().registryOrThrow(Registries.STRUCTURE).getTag(key.right().orElseThrow());
         Set<ResourceLocation> ids = new HashSet<>();
         if (tag.isPresent()) {
             for (var holder : tag.get()) {
-                if (!(holder.value() instanceof LegacyGeneratorStructure)) return Set.of();
+                if (!allRecorded(holder.value(), modDimension)) return Set.of();
                 holder.unwrapKey().ifPresent(k -> ids.add(k.location()));
             }
         }
@@ -144,7 +175,9 @@ public final class LegacyStructureIndex extends SavedData {
         long found = Long.MIN_VALUE;
         double nearest = Double.MAX_VALUE;
         ResourceLocation which = null;
-        for (ResourceLocation id : asked(source, arg)) {
+        boolean modDimension = LegacyStructureRegistry.runsOldGenerator(source.getLevel());
+        Set<ResourceLocation> asked = asked(source, arg, modDimension);
+        for (ResourceLocation id : asked) {
             long at = index.nearest(id, here.getX(), here.getZ());
             if (at == Long.MIN_VALUE) continue;
             double dx = BlockPos.getX(at) - (double) here.getX(), dz = BlockPos.getZ(at) - (double) here.getZ();
@@ -162,6 +195,13 @@ public final class LegacyStructureIndex extends SavedData {
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("chat.coordinates.tooltip"))));
             source.sendSuccess(() -> Component.translatable("commands.locate.structure.success", name, coords, distance), false);
             return distance;
+        }
+        if (modDimension && !asked.isEmpty()) {
+            // no chunk of this dimension has a start of these: the game would read forty thousand of them to say so
+            var structures = source.registryAccess().registryOrThrow(Registries.STRUCTURE);
+            boolean all = true;
+            for (ResourceLocation id : asked) all &= allRecorded(structures.get(id), true);
+            if (all) throw NOT_FOUND.create(arg.asPrintable());
         }
         return original.run(ctx);
     }

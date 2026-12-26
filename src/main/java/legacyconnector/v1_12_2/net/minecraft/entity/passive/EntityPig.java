@@ -22,7 +22,7 @@ public class EntityPig extends EntityAnimal {
 
     public EntityPig(World world) {
         super(world);
-        setSize(0.9F, 0.9F);
+        mcc$kindSize(0.9F, 0.9F);
     }
 
     protected EntityPig(net.minecraft.world.entity.LivingEntity modern) {

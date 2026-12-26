@@ -105,7 +105,7 @@ class LegacyStructureNamesTest {
         assertEquals(id("m:pit1"), buildings.get(id("m:pit1")), "the name is another structure's");
         assertEquals(id("m:has_structure/a_house"), LegacyStructureNames.biomes(buildings.get(id("m:a_house2"))));
         Map<String, Supplier<byte[]>> out = new HashMap<>();
-        LegacyStructureNames.tags(buildings, out);
+        LegacyStructureNames.tags(buildings, o -> o.equals(id("m:pit")), out);
         assertEquals("{\"values\":[\"m:a_house1\",\"m:a_house2\"]}", new String(out.get("data/m/tags/worldgen/structure/a_house.json").get()));
         assertEquals(5, out.size());
     }
@@ -118,5 +118,31 @@ class LegacyStructureNamesTest {
         assertEquals("aby_stronghold_pieces_chest_corridor", LegacyStructureClasses.name("abyssalcraft", "x.StructureAbyStrongholdPieces$ChestCorridor"));
         assertEquals("witch_hut", LegacyStructureClasses.name("witchery", "x.ComponentWitchHut"));
         assertEquals("mound", LegacyStructureClasses.name("thaumcraft", "x.WorldGenMound"));
+    }
+
+    @Test
+    void theModsNameInFrontOfTheKindGoesToo() {
+        assertEquals("angmar_tower", LegacyStructureClasses.name("lotr", "x.LOTRWorldGenAngmarTower"));
+        assertEquals("world_gen_angmar_tower", LegacyStructureClasses.formerName("lotr", "x.LOTRWorldGenAngmarTower"), "what worlds hold");
+        LegacyStructureNames.formerly("lotr", "world_gen_angmar_tower", id("lotr:angmar_tower"));
+        assertEquals(id("lotr:angmar_tower"), LegacyStructureNames.current(id("lotr:world_gen_angmar_tower")));
+        assertEquals(List.of(id("lotr:world_gen_angmar_tower")), LegacyStructureNames.former(id("lotr:angmar_tower")));
+    }
+
+    @Test
+    void structuresThatShareAWordAreAGroup() {
+        var ids = List.of(id("m:angmar_tower"), id("m:angmar_camp"), id("m:angmar_shrine"), id("m:mordor_tower"), id("m:gondor_tower"),
+                id("m:blue_mountains_house"), id("m:blue_mountains_smithy"), id("m:blue_mountains_stronghold"), id("n:angmar_gate"));
+        var groups = LegacyStructureNames.groups(ids);
+        assertEquals(java.util.Set.of(id("m:angmar"), id("m:tower"), id("m:blue_mountains")), groups.keySet());
+        assertEquals(3, groups.get(id("m:angmar")).size(), "another mod's is not in it");
+        Map<ResourceLocation, ResourceLocation> own = new HashMap<>();
+        ids.forEach(i -> own.put(i, i));
+        Map<String, Supplier<byte[]>> out = new HashMap<>();
+        LegacyStructureNames.tags(own, o -> o.equals(id("m:tower")), out);
+        assertEquals("{\"values\":[\"m:angmar_camp\",\"m:angmar_shrine\",\"m:angmar_tower\"]}", new String(out.get("data/m/tags/worldgen/structure/angmar.json").get()));
+        assertEquals("{\"values\":[\"#m:has_structure/angmar_camp\",\"#m:has_structure/angmar_shrine\",\"#m:has_structure/angmar_tower\"]}",
+                new String(out.get("data/m/tags/worldgen/biome/has_structure/angmar.json").get()));
+        assertNull(out.get("data/m/tags/worldgen/structure/tower.json"), "another structure's name");
     }
 }

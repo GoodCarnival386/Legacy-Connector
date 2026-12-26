@@ -162,6 +162,10 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
         if (itemAbility == net.neoforged.neoforge.common.ItemAbilities.FISHING_ROD_CAST && legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemFishingRod) {
             return true;
         }
+        // the sweep attack: 1.12.2 asked for an ItemSword in the main hand (attackTargetEntityWithCurrentItem), whatever tool class an item declares
+        if (itemAbility == net.neoforged.neoforge.common.ItemAbilities.SWORD_SWEEP) {
+            return legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemSword && !OldCombat189.fights(legacy) || super.canPerformAction(stack, itemAbility);
+        }
         // legacy tools as modern tools: the shim's tool classes or a declared Forge tool class answer the matching abilities
         String toolClass = toolClassOf(itemAbility);
         if (toolClass != null && hasToolClass(toolClass, stack)) return true;
@@ -254,6 +258,8 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
             var view = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(stack);
             var builder = net.minecraft.world.item.component.ItemAttributeModifiers.builder();
             boolean any = false;
+            boolean oldCombat = OldCombat189.fights(legacy);
+            boolean hurts = false;
             for (var slot : legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.values()) {
                 var map = legacy.getAttributeModifiers(slot, view);
                 if (map == null || map.isEmpty()) continue;
@@ -276,10 +282,16 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
                     net.minecraft.resources.ResourceLocation modId = raw.endsWith("cb3f55d3-645c-4f38-a497-9c13a33db5cf") ? BASE_ATTACK_DAMAGE_ID
                             : raw.endsWith("fa233e1c-4180-4865-b01b-bcce9785aca3") ? BASE_ATTACK_SPEED_ID
                             : modifier.id().withSuffix("/" + slot.getName());
+                    if (oldCombat && modId.equals(BASE_ATTACK_SPEED_ID)) continue; // 1.12.2's class says it, 1.8.9's had none
+                    hurts |= modId.equals(BASE_ATTACK_DAMAGE_ID) && modifier.amount() > 0;
                     modifier = new net.minecraft.world.entity.ai.attributes.AttributeModifier(modId, modifier.amount(), modifier.operation());
                     builder.add(attribute, modifier, group);
                     any = true;
                 }
+            }
+            if (oldCombat && hurts && org.kylebeep.legacyconnector.core.LegacyConfig.legacyAttacks()) {
+                builder.add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED, org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyCombat1710.noCooldown(),
+                        net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND);
             }
             return any ? builder.build() : base;
         } catch (RuntimeException | LinkageError e) {

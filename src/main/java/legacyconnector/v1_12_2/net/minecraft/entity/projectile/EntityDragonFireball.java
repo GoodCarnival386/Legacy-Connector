@@ -8,17 +8,17 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 public class EntityDragonFireball extends EntityFireball {
     public EntityDragonFireball(World world) {
         super(world);
-        setSize(1.0F, 1.0F);
+        mcc$kindSize(1.0F, 1.0F);
     }
 
     public EntityDragonFireball(World world, EntityLivingBase shooter, double accelX, double accelY, double accelZ) {
         super(world, shooter, accelX, accelY, accelZ);
-        setSize(1.0F, 1.0F);
+        mcc$kindSize(1.0F, 1.0F);
     }
 
     public EntityDragonFireball(World world, double x, double y, double z, double accelX, double accelY, double accelZ) {
         super(world, x, y, z, accelX, accelY, accelZ);
-        setSize(1.0F, 1.0F);
+        mcc$kindSize(1.0F, 1.0F);
     }
 
     protected EntityDragonFireball(net.minecraft.world.entity.Entity modern) {

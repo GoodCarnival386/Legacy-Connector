@@ -23,7 +23,7 @@ public class EntityEnderCrystal extends Entity {
     public EntityEnderCrystal(World world) {
         super(world);
         mcc$set$preventEntitySpawning(this, true);
-        setSize(2.0F, 2.0F);
+        mcc$kindSize(2.0F, 2.0F);
         yOffset = mcc$get$height(this) / 2.0F;
         mcc$posYShift = yOffset;
         health = 5;

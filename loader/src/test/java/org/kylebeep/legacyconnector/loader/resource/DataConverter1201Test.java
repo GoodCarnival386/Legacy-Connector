@@ -269,6 +269,17 @@ class DataConverter1201Test {
                 one("data/m/recipes/s.json", "{\"type\":\"minecraft:stonecutting\",\"ingredient\":{\"item\":\"a:b\"},\"result\":\"c:d\",\"count\":2}", "data/m/recipe/s.json"));
     }
 
+    /** Forge read an array inside an ingredient as more alternatives; the list of a shapeless recipe stays a list of ingredients. */
+    @Test
+    void anArrayInsideAnIngredientIsMoreAlternatives() {
+        String alternatives = "[{\"item\":\"a:a\"},[{\"item\":\"a:b\"},[{\"item\":\"a:c\"}]]]", flat = "[{\"item\":\"a:a\"},{\"item\":\"a:b\"},{\"item\":\"a:c\"}]";
+        same("{\"type\":\"minecraft:smelting\",\"ingredient\":" + flat + ",\"result\":{\"id\":\"c:d\"}}", one("data/m/recipes/s.json",
+                "{\"type\":\"minecraft:smelting\",\"ingredient\":" + alternatives + ",\"result\":{\"item\":\"c:d\"}}", "data/m/recipe/s.json"));
+        same("{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[" + flat + ",{\"item\":\"a:d\"},[{\"item\":\"a:e\"}]],\"result\":{\"id\":\"c:d\"}}",
+                one("data/m/recipes/l.json", "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[" + alternatives
+                        + ",{\"item\":\"a:d\"},[{\"item\":\"a:e\"}]],\"result\":{\"item\":\"c:d\"}}", "data/m/recipe/l.json"));
+    }
+
     @Test
     void nbtInResultsBecomesComponentsWhereKnown() {
         JsonElement r = one("data/m/recipes/p.json", """
@@ -1600,6 +1611,16 @@ class DataConverter1201Test {
         assertTrue(tag.contains("#minecraft:wool_carpets") && tag.contains("minecraft:zombified_piglin_spawn_egg"), tag);
         assertTrue(new String(out.get("data/minecraft/tags/item/wool_carpets.json"), StandardCharsets.UTF_8).contains("m:rug"));
         assertTrue(out.containsKey("data/minecraft/loot_table/chests/village/village_weaponsmith.json"), out.keySet().toString());
+    }
+
+    /** 1.19.2's cooking serializer took any registered item as the result, air too: the campfire uses the item up. */
+    @Test
+    void aCampfireRecipeThatLeavesNothing() {
+        JsonElement r = one("data/m/recipes/dye.json", """
+                {"type":"minecraft:campfire_cooking","ingredient":{"item":"m:dye"},"result":"minecraft:air","experience":0.1,"cookingtime":20}""", "data/m/recipe/dye.json");
+        assertEquals("legacyconnector:campfire_nothing", r.getAsJsonObject().get("type").getAsString());
+        assertFalse(r.getAsJsonObject().has("result"));
+        assertEquals(20, r.getAsJsonObject().get("cookingtime").getAsInt());
     }
 
     /** Values 1.20.1 read leniently and 1.21.1 refuses with the whole file: a state range in numbers, one game mode, an air icon, an effect listed twice. */

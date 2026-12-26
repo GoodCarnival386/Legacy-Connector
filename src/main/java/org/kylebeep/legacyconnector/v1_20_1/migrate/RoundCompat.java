@@ -1302,11 +1302,11 @@ public final class RoundCompat {
     }
 
     public static boolean hasBindingCurse(ItemStack stack) {
-        return EnchantmentHelper.getItemEnchantmentLevel(ench(Enchantments.BINDING_CURSE), stack) > 0;
+        return EnchantmentHelper.has(stack, net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE);
     }
 
     public static boolean hasVanishingCurse(ItemStack stack) {
-        return EnchantmentHelper.getItemEnchantmentLevel(ench(Enchantments.VANISHING_CURSE), stack) > 0;
+        return EnchantmentHelper.has(stack, net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP);
     }
 
     /**

@@ -138,7 +138,7 @@ final class ReplacedTargets {
     }
 
     /** Whether Mixin puts the method into the class: not a handler, a shadow, an accessor or a constructor. */
-    private static boolean merged(MethodNode m) {
+    static boolean merged(MethodNode m) {
         if (m.name.startsWith("<") || (m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_SYNTHETIC)) != 0) return false;
         for (AnnotationNode a : HandlerAnnotations.of(m)) {
             if (NOT_MERGED.contains(a.desc) || !selectors(a).isEmpty() || value(a, "target") != null) return false; // an injector may name its target by @Desc

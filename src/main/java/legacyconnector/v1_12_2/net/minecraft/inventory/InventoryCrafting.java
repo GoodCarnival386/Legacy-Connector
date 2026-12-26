@@ -122,6 +122,11 @@ public class InventoryCrafting implements IInventory {
         return false;
     }
 
+    /** Tells the recipe book what lies in the grid. */
+    public void fillStackedContents(legacyconnector.v1_12_2.net.minecraft.client.util.RecipeItemHelper helper) {
+        for (ItemStack stack : stackList) helper.accountStack(stack);
+    }
+
     public int getHeight() {
         return inventoryHeight;
     }

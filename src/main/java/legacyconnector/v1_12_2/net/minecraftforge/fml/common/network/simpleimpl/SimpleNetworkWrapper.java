@@ -15,6 +15,7 @@ public class SimpleNetworkWrapper {
     public SimpleNetworkWrapper(String channelName) {
         this.channel = NetworkBridge1122.channel(channelName);
         this.mcc$name = channelName;
+        if (getClass() != SimpleNetworkWrapper.class) channel.ownCodec();
     }
 
     // ---- Forge's own insides, private there: a subclass that builds on them (Pixelmon swaps the codec in the pipelines and adds its handlers after it)
@@ -23,16 +24,62 @@ public class SimpleNetworkWrapper {
     private record Registered(IMessageHandler<?, ?> handler, Class<? extends IMessage> type, int discriminator, Side side) {}
 
     private final java.util.List<Registered> mcc$registered = new java.util.ArrayList<>();
-    private java.util.EnumMap<Side, FMLEmbeddedChannel> mcc$channels;
+    private final java.util.EnumMap<Side, FMLEmbeddedChannel> mcc$channels = new Pipelines();
+    private boolean mcc$made;
     private SimpleIndexedCodec mcc$codec;
 
     private synchronized java.util.EnumMap<Side, FMLEmbeddedChannel> mcc$pipelines() {
-        if (mcc$channels == null) {
+        if (!mcc$made) {
+            mcc$made = true;
             mcc$codec = new SimpleIndexedCodec();
-            mcc$channels = NetworkRegistry.INSTANCE.newChannel(mcc$name, mcc$codec);
+            mcc$channels.putAll(NetworkRegistry.INSTANCE.newChannel(mcc$name, mcc$codec));
             mcc$registered.forEach(this::mcc$pipe);
         }
         return mcc$channels;
+    }
+
+    /** The pipelines, made when someone first looks into them: a mod finds the field by its type and reads it without {@link #mcc$get$channels}. */
+    @SuppressWarnings("serial")
+    private final class Pipelines extends java.util.EnumMap<Side, FMLEmbeddedChannel> {
+        Pipelines() {
+            super(Side.class);
+        }
+
+        @Override
+        public FMLEmbeddedChannel get(Object side) {
+            mcc$pipelines();
+            return super.get(side);
+        }
+
+        @Override
+        public boolean containsKey(Object side) {
+            mcc$pipelines();
+            return super.containsKey(side);
+        }
+
+        @Override
+        public int size() {
+            mcc$pipelines();
+            return super.size();
+        }
+
+        @Override
+        public java.util.Set<Side> keySet() {
+            mcc$pipelines();
+            return super.keySet();
+        }
+
+        @Override
+        public java.util.Collection<FMLEmbeddedChannel> values() {
+            mcc$pipelines();
+            return super.values();
+        }
+
+        @Override
+        public java.util.Set<java.util.Map.Entry<Side, FMLEmbeddedChannel>> entrySet() {
+            mcc$pipelines();
+            return super.entrySet();
+        }
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -45,7 +92,7 @@ public class SimpleNetworkWrapper {
 
     /** Whether the messages go through the pipelines: those of a subclass that asked for them. Someone who only looks at a channel changes nothing. */
     private boolean mcc$piped() {
-        return mcc$channels != null && getClass() != SimpleNetworkWrapper.class;
+        return mcc$made && getClass() != SimpleNetworkWrapper.class;
     }
 
     private void mcc$write(Side from, FMLOutboundHandler.OutboundTarget target, Object args, IMessage message) {
@@ -100,7 +147,7 @@ public class SimpleNetworkWrapper {
         synchronized (this) {
             Registered r = new Registered(handler, messageType, discriminator, side);
             mcc$registered.add(r);
-            if (mcc$channels != null) mcc$pipe(r);
+            if (mcc$made) mcc$pipe(r);
         }
     }
 

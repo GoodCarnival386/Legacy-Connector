@@ -342,6 +342,47 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         return mcc$player() != null && mcc$player().isUsingItem();
     }
 
+    /**
+     * The local player's own rule (1.12.2's {@code EntityPlayerSP}): 0.1 towards the nearest side that is open for the whole player, and only when solid blocks fill
+     * the place it stands in. {@code Entity}'s version, a push of random strength at any contact, set a player class that calls this from its own living update
+     * adrift where nothing brakes (Galacticraft's space station).
+     */
+    @Override
+    public boolean pushOutOfBlocks(double x, double y, double z) {
+        var m = mcc$player();
+        if (m == null || m.noPhysics) return false;
+        var level = m.level();
+        var pos = net.minecraft.core.BlockPos.containing(x, y, z);
+        var side = mcc$wayOut(p -> level.getBlockState(p).isRedstoneConductor(level, p), pos, x - pos.getX(), z - pos.getZ(), Math.max((int) Math.ceil(m.getBbHeight()), 1));
+        if (side == null) return false;
+        var v = m.getDeltaMovement();
+        if (side.getAxis() == net.minecraft.core.Direction.Axis.X) m.setDeltaMovement(0.1F * side.getStepX(), v.y, v.z);
+        else m.setDeltaMovement(v.x, v.y, 0.1F * side.getStepZ());
+        return false;
+    }
+
+    /** The nearest side with {@code height} blocks of room, null when the place itself has room or no side has. */
+    static net.minecraft.core.Direction mcc$wayOut(java.util.function.Predicate<net.minecraft.core.BlockPos> solid, net.minecraft.core.BlockPos pos, double inX, double inZ, int height) {
+        if (mcc$room(solid, pos, height)) return null;
+        net.minecraft.core.Direction best = null;
+        double nearest = 9999.0D;
+        for (var side : new net.minecraft.core.Direction[] {net.minecraft.core.Direction.WEST, net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.NORTH,
+                net.minecraft.core.Direction.SOUTH}) {
+            double along = side.getAxis() == net.minecraft.core.Direction.Axis.X ? inX : inZ;
+            double distance = side.getAxisDirection() == net.minecraft.core.Direction.AxisDirection.POSITIVE ? 1.0D - along : along;
+            if (distance < nearest && mcc$room(solid, pos.relative(side), height)) {
+                nearest = distance;
+                best = side;
+            }
+        }
+        return best;
+    }
+
+    private static boolean mcc$room(java.util.function.Predicate<net.minecraft.core.BlockPos> solid, net.minecraft.core.BlockPos pos, int height) {
+        for (int up = 0; up < height; up++) if (solid.test(pos.above(up))) return false;
+        return true;
+    }
+
     /** Whether the player rides something they can make jump (a horse). */
     public boolean isRidingHorse() {
         return mcc$local().jumpableVehicle() != null;
@@ -355,7 +396,9 @@ public class EntityPlayerSP extends AbstractClientPlayer {
     /** Whether the player is paddling the boat they ride (steering it, which keeps the hands busy). */
     public boolean isRowingBoat() {
         var p = mcc$local();
-        return p.getControlledVehicle() instanceof net.minecraft.world.entity.vehicle.Boat && p.isHandsBusy();
+        return (p.getControlledVehicle() instanceof net.minecraft.world.entity.vehicle.Boat
+                || p.getVehicle() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 host
+                && host.mcc$legacy() instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat) && p.isHandsBusy();
     }
 
     // ------------------------------------------------------------------ the charge of a mount's jump, and the sprint count

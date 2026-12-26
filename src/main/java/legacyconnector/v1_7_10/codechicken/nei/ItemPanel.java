@@ -19,6 +19,9 @@ public class ItemPanel extends Widget {
         }
     }
 
+    /** The items the panel lists (all of them: the viewer filters its own list). */
+    public static java.util.ArrayList<ItemStack> items = new java.util.ArrayList<>();
+
     public ItemStack draggedStack;
     /** NEI's private count of the slots of a page; mods read it by reflection before they go through the slots. */
     private int itemsPerPage = 0;

@@ -42,7 +42,7 @@ public class EntityItem extends Entity {
 
     public EntityItem(World world, double x, double y, double z) {
         super(world);
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
         setPosition(x, y, z);
         mcc$set$rotationYaw(this, (float) (Math.random() * 360.0D));
         if (mcc$entity == null) {
@@ -62,7 +62,7 @@ public class EntityItem extends Entity {
 
     public EntityItem(World world) {
         super(world);
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
         setItem(ItemStack.EMPTY);
     }
 

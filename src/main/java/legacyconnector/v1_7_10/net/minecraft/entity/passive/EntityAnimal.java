@@ -289,4 +289,11 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
         if (mcc$entity instanceof net.minecraft.world.entity.animal.Animal a && !mcc$hosted()) a.setInLoveTime(tag.getInteger("InLove"));
         else inLove = tag.getInteger("InLove");
     }
+
+    /** A young one, or one that has just bred, is in love no more. */
+    @Override
+    protected void updateAITick() {
+        if (getGrowingAge() != 0) inLove = 0;
+        super.updateAITick();
+    }
 }

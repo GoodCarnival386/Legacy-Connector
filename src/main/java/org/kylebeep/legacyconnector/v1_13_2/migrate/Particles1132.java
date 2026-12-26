@@ -16,9 +16,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import org.kylebeep.legacyconnector.v1_13_2.client.Particle1132;
 
 /**
- * A 1.13 particle that extends {@code Particle} itself: the game drew it from the sprite given to {@code setParticleTexture}, on the sheet its
+ * A 1.13 particle that has no drawing of its own and is not on the layer's {@link Particle1132}: the game drew it from the sprite given to {@code setParticleTexture}, on the sheet its
  * {@code getFXLayer} numbered (0 particle atlas, 1 block atlas). 1.21.1 leaves both to the particle. A particle that drew itself in its own
  * {@code renderParticle} gets the plain sprite instead; one on a sheet of its own (3) is not drawn.
  */
@@ -29,8 +30,10 @@ public final class Particles1132 {
 
     private Particles1132() {}
 
+    /** A mod's particle on the layer's {@link Particle1132} has 1.13's method and draws by itself; the others are drawn here. */
     public static void setSprite(Particle particle, TextureAtlasSprite sprite) {
-        if (sprite != null) SPRITES.put(particle, sprite);
+        if (particle instanceof Particle1132 own) own.func_187117_a(sprite);
+        else if (sprite != null) SPRITES.put(particle, sprite);
     }
 
     public static ParticleRenderType renderType(Object particle) {

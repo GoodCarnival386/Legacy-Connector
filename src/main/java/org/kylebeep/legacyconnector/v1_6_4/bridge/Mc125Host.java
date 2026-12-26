@@ -26,14 +26,14 @@ public final class Mc125Host {
         return cls.getModule().isNamed() ? cls.getModule() : cls.getClassLoader();
     }
 
-    /** Whether a class is from a 1.2.5 or older mod. */
-    static boolean singleWorldType(Class<?> cls) {
-        return singleWorldClass(cls);
-    }
-
     private static boolean singleWorldClass(Class<?> cls) {
         Object key = key(cls);
         return key != null && SINGLE_WORLD.contains(key);
+    }
+
+    /** Whether a class is from a 1.2.5 or older mod. */
+    static boolean singleWorldType(Class<?> cls) {
+        return singleWorldClass(cls);
     }
 
     /** Whether the mod code that called the layer is a 1.2.5 mod's: the nearest class on the stack that is neither the layer's nor the JDK's. */
@@ -56,12 +56,19 @@ public final class Mc125Host {
     /**
      * {@code world.isRemote} as a 1.2.5 mod sees it (the loader rewrites the field reads of 1.2.5 jars to this): Minecraft 1.2.5 single player had one
      * world and it was not remote. The single-player client world reads as local while the integrated server's thread runs the mod (item, block and
-     * tile entity callbacks that reach the world through {@code Minecraft.theWorld}).
+     * tile entity callbacks that reach the world through {@code Minecraft.theWorld}), and while a GUI of such a mod runs, which holds the server's objects
+     * ({@link SingleWorldGuis}): IndustrialCraft 2's machines show their charge and progress only in a world that is not remote.
      */
     public static boolean isRemote(legacyconnector.v1_7_10.net.minecraft.world.World world) {
+        if (world == null && onServerThread()) return false; // the server ticks before the client has its world: in 1.2.5 there was the one, local world
         if (!world.isRemote) return false;
         if (!(world instanceof legacyconnector.v1_7_10.net.minecraft.client.multiplayer.WorldClient)) return true;
-        return !onServerThread();
+        return !onServerThread() && !(SingleWorldUse.inGui() && singlePlayer());
+    }
+
+    private static boolean singlePlayer() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server != null && !server.isDedicatedServer();
     }
 
     private static boolean onServerThread() {

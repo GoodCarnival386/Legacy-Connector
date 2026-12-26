@@ -37,4 +37,48 @@ public class BlockEnchantmentTable extends BlockContainer {
             }
         }
     }
+
+    /** {@code field_149950_a} and {@code field_149949_b}. */
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon mcc$top, mcc$bottom;
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity createNewTileEntity(legacyconnector.v1_7_10.net.minecraft.world.World world, int meta) {
+        legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity own = super.createNewTileEntity(world, meta); // an older mod's factory without the metadata
+        return own != null || mcc$vanilla != null ? own : new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityEnchantmentTable();
+    }
+
+    @Override
+    public boolean onBlockActivated(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int side,
+            float hitX, float hitY, float hitZ) {
+        if (mcc$vanilla != null) return super.onBlockActivated(world, x, y, z, player, side, hitX, hitY, hitZ);
+        if (!world.isRemote && world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityEnchantmentTable tile) {
+            player.displayGUIEnchantment(x, y, z, tile.func_145921_b() ? tile.func_145919_a() : null);
+        }
+        return true;
+    }
+
+    /** A renamed table hands its name to the tile entity. */
+    @Override
+    public void onBlockPlacedBy(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase placer, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
+        super.onBlockPlacedBy(world, x, y, z, placer, stack);
+        if (mcc$vanilla == null && stack != null && stack.hasDisplayName()
+                && world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityEnchantmentTable tile) tile.func_145920_a(stack.getDisplayName());
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        if (mcc$vanilla != null || blockIndexInTexture >= 0 || mcc$top == null) return super.getIcon(side, meta);
+        return side == 0 ? mcc$bottom : side == 1 ? mcc$top : blockIcon;
+    }
+
+    @Override
+    public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        if (mcc$vanilla != null) {
+            super.registerBlockIcons(register);
+            return;
+        }
+        blockIcon = register.registerIcon(getTextureName() + "_side");
+        mcc$top = register.registerIcon(getTextureName() + "_top");
+        mcc$bottom = register.registerIcon(getTextureName() + "_bottom");
+    }
 }

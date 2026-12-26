@@ -52,6 +52,7 @@ public final class Platform1710 implements LegacyPlatform {
         // FML constructed the coremods' mod containers before the mods: a library's mod (Immibis Core) checks whether its container already set it up
         if (!coreModsConstructed) {
             coreModsConstructed = true;
+            containersFirst(LegacyMods.all());
             coreModPhase("construct");
         }
         legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$loadApiPackages(loader);
@@ -65,7 +66,7 @@ public final class Platform1710 implements LegacyPlatform {
         }
         mod.mainClass = scalaModule != null ? scalaModule : Class.forName(mod.mainClassName, true, loader);
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodHooks.afterConstruct(loader);
-        LegacyModContainer1710 container = new LegacyModContainer1710(mod);
+        LegacyModContainer1710 container = mod.platformData instanceof LegacyModContainer1710 c ? c : new LegacyModContainer1710(mod);
         mod.platformData = container;
         LegacyModContainer1710.setActive(container);
         try {
@@ -92,6 +93,13 @@ public final class Platform1710 implements LegacyPlatform {
         dispatch(mod, new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLConstructionEvent());
         // the mod list's Config button opens the mod's @Mod(guiFactory) screen
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.v1_7_10.client.LegacyConfigScreens.register(mod);
+    }
+
+    /** FML's discovery had made every mod's container before it constructed the first one: a coremod's container asks there which mod an annotated class is of. */
+    static void containersFirst(Iterable<LegacyModRecord> mods) {
+        for (LegacyModRecord m : mods) {
+            if (m.platformData == null && "1.7.10".equals(LegacyMods.family(m.version))) m.platformData = new LegacyModContainer1710(m);
+        }
     }
 
     private static boolean languagesInjected;
@@ -542,6 +550,11 @@ public final class Platform1710 implements LegacyPlatform {
         step("the messages between mods", () -> org.kylebeep.legacyconnector.v1_7_10.bridge.ImcHooks.runAfterLoad());
         LOG.info("1.7.10: {} block(s), {} item(s), {} recipe(s) translated", adapters.size(),
                 org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.modItems().size(), org.kylebeep.legacyconnector.v1_7_10.bridge.RecipeBridge.count());
+    }
+
+    @Override
+    public void loaded() {
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyBiomeClimate.readAhead();
     }
 
     @Override

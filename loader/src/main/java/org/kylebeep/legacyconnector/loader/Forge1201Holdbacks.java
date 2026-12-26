@@ -255,6 +255,7 @@ final class Forge1201Holdbacks {
             return engine.names().get(0) + " (" + id + ") is an engine mod not loaded on 1.21.1"
                     + (engine.replacement() == null || engine.replacement().isBlank() ? "" : "; 1.21.1 counterpart: " + engine.replacement());
         }
+        if (id.equals("connectormod")) return "Install Sinytra Connector and Forgified Fabric API for Minecraft 1.21.1";
         NativeLibraries1201.Library lib = NativeLibraries1201.table().get(id);
         if (lib != null) {
             return "Install the NeoForge 1.21.1 build of " + lib.name() + " (" + lib.url() + ")";
@@ -269,6 +270,10 @@ final class Forge1201Holdbacks {
             return "not loaded: it requires " + engine.names().get(0) + " (" + id + "), an engine mod that is not loaded on 1.21.1"
                     + (engine.replacement() == null || engine.replacement().isBlank() ? "" : " (its 1.21.1 counterpart is " + engine.replacement() + ")")
                     + "; NeoForge would stop the whole game on the missing dependency";
+        }
+        if (id.equals("connectormod")) {
+            return "not loaded: it requires Sinytra Connector, which is not installed; install its build for Minecraft 1.21.1 and Forgified Fabric API"
+                    + ". NeoForge would stop the whole game on the missing dependency";
         }
         NativeLibraries1201.Library lib = NativeLibraries1201.table().get(id);
         if (lib != null) {

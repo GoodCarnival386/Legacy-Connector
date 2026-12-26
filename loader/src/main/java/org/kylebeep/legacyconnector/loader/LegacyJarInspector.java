@@ -81,6 +81,7 @@ public final class LegacyJarInspector {
         LegacyJar jar = inspect(path);
         if (jar != null) return jar;
         try (ZipFile zip = new ZipFile(path.toFile())) {
+            if (ConnectorPlaceholder.is(zip)) return null;
             ZipEntry toml = zip.getEntry("META-INF/mods.toml");
             if (toml == null || zip.getEntry("META-INF/neoforge.mods.toml") != null) return null;
             ZipEntry manifest = zip.getEntry("META-INF/MANIFEST.MF");
@@ -128,6 +129,8 @@ public final class LegacyJarInspector {
             // can carry (they are NeoForge 20.2+ interfaces). It is loaded as it is, never translated (The Impossible Library ships its NeoForge 1.21
             // code beside its 1.12 and 1.16 code).
             if (neoForgeSpiServices(zip)) return null;
+            // a Fabric mod whose mods.toml only asks for Sinytra Connector: the Fabric lane's, or Connector's own
+            if (ConnectorPlaceholder.is(zip)) return null;
             // A ModLauncher transformation service with no mod metadata (Forge 1.17 to 1.20.1 ran it from mods/): a 1.20.1 game library whose service
             // the runtime runs before the game reads its options (LegacyServices1201)
             List<String> services = org.kylebeep.legacyconnector.loader.transform.LegacyServices1201.services(zip);
@@ -1297,7 +1300,8 @@ public final class LegacyJarInspector {
             jar.versionEvidence = "links against cpw.mods.fml (" + refs17 + " classes), file name names Minecraft 1.4";
             return LegacyVersion.V1_4_7;
         }
-        if (modLoader && refs17 == 0) {
+        // a ModLoader mod that says a later version: its few references cannot show it (chooseVersion takes the declaration)
+        if (modLoader && refs17 == 0 && !declaresVersion(jar, infos, LegacyVersion.V1_5_2) && !declaresVersion(jar, infos, LegacyVersion.V1_6_4)) {
             // BaseMod exists up to 1.5.2; without any other evidence a bare ModLoader mod is taken for the oldest supported version
             // ... unless its obfuscated names fit none of the supported versions (a 1.6.2/1.6.3 jar): then it is reported, not guessed. Only here: Minecraft 1.2.5 and Beta jars were
             // decided before this point (they never reach it), and a jar with any other evidence (declared version, markers, file name) keeps its version.

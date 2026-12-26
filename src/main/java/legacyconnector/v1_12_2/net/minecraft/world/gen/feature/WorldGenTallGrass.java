@@ -28,23 +28,30 @@ public class WorldGenTallGrass extends WorldGenerator {
         return this;
     }
 
+    private static boolean mcc$stays(World world, net.minecraft.world.level.block.state.BlockState plant, net.minecraft.core.BlockPos at) {
+        var access = world.mcc$access();
+        if (!org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(access, at.getX(), at.getZ())) return plant.canSurvive(access, at);
+        var ground = world.mcc$state(at.below());
+        return plant.is(net.minecraft.world.level.block.Blocks.DEAD_BUSH) ? ground.is(net.minecraft.tags.BlockTags.DEAD_BUSH_MAY_PLACE_ON)
+                : ground.is(net.minecraft.tags.BlockTags.DIRT) || ground.is(net.minecraft.world.level.block.Blocks.FARMLAND);
+    }
+
     @Override
     public boolean generate(World worldIn, Random rand, BlockPos position) {
         var access = worldIn == null ? null : worldIn.mcc$access();
         if (access == null || position == null) return false;
         try {
             var p = position.mcc$modern();
-            while (p.getY() > access.getMinBuildHeight() && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(access, p.getX(), p.getZ())) {
-                var s = access.getBlockState(p);
+            while (p.getY() > 0) {
+                var s = worldIn.mcc$state(p);
                 if (!s.isAir() && !s.is(net.minecraft.tags.BlockTags.LEAVES)) break;
                 p = p.below();
             }
             var state = mcc$plant.defaultBlockState();
             for (int i = 0; i < 128; ++i) {
                 var q = p.offset(rand.nextInt(8) - rand.nextInt(8), rand.nextInt(4) - rand.nextInt(4), rand.nextInt(8) - rand.nextInt(8));
-                // one try past the region is one plant less: the others, and the random numbers after them, go on
-                if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(access, q.getX(), q.getZ())) continue;
-                if (access.isEmptyBlock(q) && state.canSurvive(access, q)) access.setBlock(q, state, 2);
+                // past the region the plant is kept for its chunk, which 1.12 made on the spot
+                if (worldIn.mcc$state(q).isAir() && mcc$stays(worldIn, state, q)) worldIn.mcc$setModernState(new BlockPos(q.getX(), q.getY(), q.getZ()), state, 2);
             }
         } catch (RuntimeException e) {
             // a position outside the generation region

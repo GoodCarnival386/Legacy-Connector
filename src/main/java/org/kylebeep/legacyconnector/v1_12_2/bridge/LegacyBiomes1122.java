@@ -54,6 +54,19 @@ public final class LegacyBiomes1122 {
         return out;
     }
 
+    /** The mod biomes registered by now, in their data pack form (LateBiomes). */
+    public static Map<ResourceLocation, Supplier<JsonObject>> registered() {
+        Map<ResourceLocation, Supplier<JsonObject>> out = new java.util.LinkedHashMap<>();
+        for (Biome b : modBiomes()) out.putIfAbsent(BiomeBridge1122.modernId(b), () -> biomeJson(b));
+        return out;
+    }
+
+    /** These ids stand for new biome objects. */
+    public static void forget(java.util.Set<ResourceLocation> ids) {
+        byId = null;
+        BiomeBridge1122.forget(ids);
+    }
+
     private static boolean validId(ResourceLocation id) {
         return id != null && ResourceLocation.isValidNamespace(id.getNamespace()) && ResourceLocation.isValidPath(id.getPath());
     }
@@ -70,6 +83,7 @@ public final class LegacyBiomes1122 {
         for (Biome b : modBiomes()) {
             try {
                 ResourceLocation id = BiomeBridge1122.modernId(b);
+                if (org.kylebeep.legacyconnector.core.worldgen.LateBiomes.isLate(id)) continue; // its mod makes it again with its world
                 JsonObject biome = biomeJson(b);
                 if (placed.containsKey(id)) inheritAnalog(biome, placed.get(id), b.decorator == null || b.decorator.generateFalls);
                 byte[] bytes = biome.toString().getBytes(StandardCharsets.UTF_8);
@@ -86,10 +100,6 @@ public final class LegacyBiomes1122 {
         placed.forEach((id, analog) -> templates.put(id.toString(), "minecraft:" + analog));
         if (!templates.isEmpty()) org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyBiomes.contributeTags(out, templates);
     }
-
-    /** Parts of the names of vanilla plant features that stand for what 1.12.2's decorator grows by itself. */
-    private static final List<String> DECORATOR_PLANTS = List.of("tree", "grass", "bamboo", "vines", "flower", "mushroom", "sugar_cane", "pumpkin", "cactus",
-            "dead_bush", "waterlily");
 
     /**
      * A mod biome that generates in the default overworld: the vanilla analog's features (ores, caves' carvers, plants) with its
@@ -119,7 +129,7 @@ public final class LegacyBiomes1122 {
         JsonArray vegetation = new JsonArray();
         for (var f : steps.get(9).getAsJsonArray()) {
             String id = f.isJsonPrimitive() ? f.getAsString() : "";
-            if (DECORATOR_PLANTS.stream().noneMatch(id::contains)) vegetation.add(f);
+            if (!org.kylebeep.legacyconnector.core.worldgen.LegacyBiomeFeature.decoratorMakes(id)) vegetation.add(f);
         }
         vegetation.add("legacyconnector:legacy_biome");
         steps.set(9, vegetation);

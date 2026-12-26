@@ -19,6 +19,56 @@ public final class LegacyWidgets {
     public interface Added {
         /** Whether the legacy button is shown now. */
         boolean mcc$shown();
+
+        /** The legacy button. */
+        Object mcc$button();
+
+        /** The legacy view of the screen whose button list holds it. */
+        Object mcc$view();
+    }
+
+    /**
+     * Before every frame: the widgets of a screen follow the button list of its legacy view. The old games drew and clicked whatever that list held at
+     * the time, so a mod may add its buttons from a tick handler once the screen is open, and take them out again, with no init event at all.
+     *
+     * @param widgetOf the widget for a legacy button that has none, or null for one that needs none (the screen's own)
+     */
+    public static void follow(Screen screen, Object view, List<?> buttons, java.util.function.Function<Object, AbstractWidget> widgetOf) {
+        follow(screen.children, screen.renderables, screen.narratables, view, buttons, widgetOf);
+    }
+
+    static void follow(List<GuiEventListener> children, List<net.minecraft.client.gui.components.Renderable> renderables,
+            List<net.minecraft.client.gui.narration.NarratableEntry> narratables, Object view, List<?> buttons, java.util.function.Function<Object, AbstractWidget> widgetOf) {
+        for (int i = children.size() - 1; i >= 0; i--) {
+            GuiEventListener child = children.get(i);
+            if (!(child instanceof Added a) || a.mcc$view() != view || holds(buttons, a.mcc$button())) continue;
+            children.remove(i);
+            renderables.remove(child);
+            narratables.remove(child);
+        }
+        for (int i = 0; i < buttons.size(); i++) {
+            Object button = buttons.get(i);
+            if (button == null || hasWidget(children, view, button)) continue;
+            AbstractWidget made = widgetOf.apply(button);
+            if (made == null) continue;
+            children.add(made);
+            renderables.add(made);
+            narratables.add(made);
+        }
+    }
+
+    private static boolean holds(List<?> buttons, Object button) {
+        for (int i = 0; i < buttons.size(); i++) {
+            if (buttons.get(i) == button) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasWidget(List<GuiEventListener> children, Object view, Object button) {
+        for (int i = 0; i < children.size(); i++) {
+            if (children.get(i) instanceof Added a && a.mcc$view() == view && a.mcc$button() == button) return true;
+        }
+        return false;
     }
 
     /** The areas (x, y, width, height) of the legacy widgets currently shown on a screen. */

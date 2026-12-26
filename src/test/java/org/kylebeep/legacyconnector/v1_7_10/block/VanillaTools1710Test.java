@@ -44,6 +44,32 @@ class VanillaTools1710Test {
     }
 
     @Test
+    void theGamesToolsNameTheirClass() {
+        var pickaxe = legacyconnector.v1_7_10.net.minecraft.init.Items.iron_pickaxe;
+        assertEquals(java.util.Set.of("pickaxe"), pickaxe.getToolClasses(null));
+        assertEquals(2, pickaxe.getHarvestLevel(null, "pickaxe"));
+        assertEquals(-1, pickaxe.getHarvestLevel(null, "axe"));
+    }
+
+    @Test
+    void aModsToolKeepsItsClassAndTheLevelTheModSet() {
+        var pickaxe = new testmod1710.OwnTools1710.Pickaxe();
+        assertEquals(2, pickaxe.getHarvestLevel(null, "pickaxe"), "its material's");
+        pickaxe.setHarvestLevel("pickaxe", 5);
+        pickaxe.setHarvestLevel("axe", 1);
+        assertEquals(5, pickaxe.getHarvestLevel(null, "pickaxe"));
+        assertEquals(1, pickaxe.getHarvestLevel(null, "axe"));
+        assertEquals(java.util.Set.of("pickaxe"), pickaxe.getToolClasses(null));
+        var hammer = new testmod1710.OwnTools1710.Hammer();
+        hammer.setHarvestLevel("pickaxe", 1);
+        hammer.setHarvestLevel("shovel", 3);
+        assertEquals(java.util.Set.of("pickaxe", "shovel"), hammer.getToolClasses(null));
+        assertEquals(1, hammer.getHarvestLevel(null, "pickaxe"), "not its material's");
+        assertTrue(hammer.getStrVsBlock(null, Blocks.dirt) > 1.0F);
+        assertTrue(hammer.getStrVsBlock(null, Blocks.stone) > 1.0F, "each of its classes");
+    }
+
+    @Test
     void aModsBlockNamesNone() {
         assertNull(new BareKinds1710.Ore().getHarvestTool(0));
         assertEquals(-1, new BareKinds1710.Ore().getHarvestLevel(0));

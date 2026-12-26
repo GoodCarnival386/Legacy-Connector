@@ -47,9 +47,7 @@ public class FlatLayerInfo {
 
     @Override
     public String toString() {
-        String name = Block.blockRegistry.getNameForObject(layerBlock);
-        if (name == null) name = String.valueOf(Block.getIdFromBlock(layerBlock));
-        String out = (layerCount > 1 ? layerCount + "*" : "") + name;
+        String out = (layerCount > 1 ? layerCount + "x" : "") + Block.getIdFromBlock(layerBlock);
         return layerMeta > 0 ? out + ":" + layerMeta : out;
     }
 }

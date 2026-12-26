@@ -3,9 +3,6 @@ package legacyconnector.v1_7_10.net.minecraft.world.gen.feature;
 import java.util.Random;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
-import net.minecraft.core.BlockPos;
-import net.minecraft.tags.BlockTags;
-import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
 
 /** Scatters a plant (tall grass, ferns, mod plants) on the ground around a position. */
 public class WorldGenTallGrass extends WorldGenerator {
@@ -29,17 +26,12 @@ public class WorldGenTallGrass extends WorldGenerator {
     public boolean generate(World world, Random random, int x, int y, int z) {
         if (block == null && mcc$byId != null) block = mcc$byId.get();
         if (block == null) return false;
-        var level = world.mcc$level();
-        // Down through air and leaves to the ground.
-        while (y > level.getMinBuildHeight()) {
-            var s = level.getBlockState(new BlockPos(x, y, z));
-            if (!s.isAir() && !s.is(BlockTags.LEAVES)) break;
-            y--;
-        }
-        var state = BlockBridge.toModern(block, meta);
+        while (y > 0 && LegacyFeatures.airOrLeaves(world, x, y, z)) y--;
         for (int i = 0; i < 128; i++) {
-            BlockPos p = new BlockPos(x + random.nextInt(8) - random.nextInt(8), y + random.nextInt(4) - random.nextInt(4), z + random.nextInt(8) - random.nextInt(8));
-            if (level.getBlockState(p).isAir() && state.canSurvive(level, p)) level.setBlock(p, state, 2);
+            int px = x + random.nextInt(8) - random.nextInt(8);
+            int py = y + random.nextInt(4) - random.nextInt(4);
+            int pz = z + random.nextInt(8) - random.nextInt(8);
+            if (world.isAirBlock(px, py, pz) && block.canBlockStay(world, px, py, pz)) world.setBlock(px, py, pz, block, meta, 2);
         }
         return true;
     }

@@ -132,6 +132,11 @@ public final class RegistryOps1192 {
 
     /** The world stem a mod last asked for its registries (a server-constructor mixin reads the stem's registries, then its world data). */
     private static volatile net.minecraft.server.WorldStem lastStem;
+
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> lastStem = null); // its registries, recipes and tags
+    }
+
     /** World generation settings handed out by {@link #worldGenSettings}, with the live dimension registry they stand for. */
     private static final java.util.Map<net.minecraft.world.level.levelgen.WorldGenSettings, Registry<net.minecraft.world.level.dimension.LevelStem>> LIVE_DIMENSIONS =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());

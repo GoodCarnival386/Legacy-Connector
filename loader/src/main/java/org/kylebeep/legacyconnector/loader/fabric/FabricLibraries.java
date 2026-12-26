@@ -53,7 +53,8 @@ final class FabricLibraries {
     /** A Fabric mod without a NeoForge part, which Connector loads. */
     static boolean is(Path jar) {
         try (ZipFile zip = new ZipFile(jar.toFile())) {
-            return zip.getEntry(FabricMetadata.FILE) != null && zip.getEntry("META-INF/neoforge.mods.toml") == null && zip.getEntry("META-INF/mods.toml") == null;
+            return zip.getEntry(FabricMetadata.FILE) != null && (zip.getEntry("META-INF/neoforge.mods.toml") == null && zip.getEntry("META-INF/mods.toml") == null
+                    || org.kylebeep.legacyconnector.loader.ConnectorPlaceholder.is(zip));
         } catch (IOException | RuntimeException e) {
             return false;
         }

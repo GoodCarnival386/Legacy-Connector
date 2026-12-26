@@ -21,16 +21,17 @@ import org.lwjgl.opengl.GL20;
  * <p>Alpha: a pack discards {@code alpha < alphaTestRef}, so {@code GL_GEQUAL r} is {@code r}, {@code GL_GREATER r} is the next float above
  * {@code r} (exact in float arithmetic), {@code GL_ALWAYS} is 0 and {@code GL_NEVER} skips the draw: exact for a pack that reads
  * {@code alphaTestRef}. {@code GL_LESS / LEQUAL / EQUAL / NOTEQUAL} have no form there (the pack's discard is fixed-form) and stay the pack's: noted
- * in the degraded report. Iris 1.8.14 also compiles a cut-off of its own into each program (per {@code ShaderKey}: {@code alpha > 1e-4} or
- * {@code > 0.1}, {@code ExtendedShader.apply} setting {@code alphaTestRef} to it); where that cut-off is stricter than the legacy test, fragments
- * between the two are lost, noted as well. Fog: the legacy equation goes to {@code fogMode} as GL's own value ({@code GL_LINEAR}, {@code GL_EXP},
+ * in the degraded report. Iris 1.8.14 also adds a test of its own to each program, {@code alpha > iris_currentAlphaTest}
+ * ({@code AlphaTest.toExpression}), and {@code ExtendedShader.apply} sets that uniform to the {@code ShaderKey}'s 1e-4 or 0.1: written over like the
+ * pack's, so the legacy reference holds there too. Only a program without that uniform keeps its own cut-off; where it is stricter than the legacy
+ * test, fragments between the two are lost, noted as well. Fog: the legacy equation goes to {@code fogMode} as GL's own value ({@code GL_LINEAR}, {@code GL_EXP},
  * {@code GL_EXP2}; 0 = no fog, as Iris writes it), with its range, density and colour. Iris's {@code iris_FogDensity} knows only linear (below 0) and
  * {@code EXP2}: legacy {@code EXP} fog of density {@code k} goes there as {@code EXP2} of density {@code k / sqrt(ln 2)}, so both reach 1/2 at
  * {@code d = ln 2 / k}; the curves differ away from that distance (noted).
  *
  * <p>A pack that declares none of these uniforms hardcodes its own discards and fog (Complementary Reimagined r5.10.1 reads none of
  * {@code alphaTestRef}, {@code fogStart}, {@code fogEnd}, {@code fogDensity}, {@code fogMode}; it reads {@code fogColor}): there the legacy state
- * cannot reach it, which the report lists as "shader pack does not read the state", not as a loss of the layer.
+ * reaches only Iris's added alpha test, which the report lists as "shader pack does not read the state", not as a loss of the layer.
  */
 public final class IrisFixedState {
     private IrisFixedState() {}
@@ -189,12 +190,12 @@ public final class IrisFixedState {
         } else if (packRef > 0.0F) {
             Degraded.info(Degraded.Category.GL_EMULATION, "shader pack", "shader pack does not read the state: alphaTestRef",
                     () -> "The shader pack " + IrisState.packName() + " declares no alphaTestRef: it hardcodes its own discards (as Complementary Reimagined "
-                            + "r5.10.1 does), so a legacy alpha test reaches it only through Iris's compiled cut-off (a shader-pack limit, not a layer loss)");
+                            + "r5.10.1 does), so a legacy alpha test reaches it only through the test Iris adds (a shader-pack limit, not a layer loss)");
         }
-        float own = IrisState.programAlphaTest(); // the cut-off Iris compiled into the program; MAX_VALUE: the per-vertex test
-        if (!Float.isNaN(own) && own > 0.0F && own < 1.0F && own >= packRef) {
+        float own = IrisState.programAlphaTest(); // the program's own cut-off, in force unless its uniform was written over; MAX_VALUE: the per-vertex test
+        if (locations[IRIS_ALPHA] < 0 && !Float.isNaN(own) && own > 0.0F && own < 1.0F && own >= packRef) {
             Degraded.note(Degraded.Category.GL_EMULATION, "shader pack", "Iris program cut-off stricter than the legacy alpha test",
-                    () -> "Iris 1.8.14 compiles a cut-off into each program (ExtendedShader.apply sets alphaTestRef to its ShaderKey's " + own
+                    () -> "This program of the shader pack has a cut-off of its own and no uniform for it (its ShaderKey's " + own
                             + "); a legacy " + funcName(func) + " " + ref + " drawn by it loses the fragments between the two (partial)");
         }
     }

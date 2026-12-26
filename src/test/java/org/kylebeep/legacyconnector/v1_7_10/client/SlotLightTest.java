@@ -94,4 +94,44 @@ class SlotLightTest {
         assertNull(SlotLight.of(new Vector3f(0, 1, 0), new Vector3f(0, -1, 0)));
         assertNotNull(SlotLight.of(new Vector3f(0, 1, 0), new Vector3f(0, 1, 0)));
     }
+
+    /**
+     * Ender IO's Slice'n'Splice switches GL lighting on for its ghost tools and off again only when it greys one out: with both tools in, every icon of the
+     * screen was dimmed. The old game switched lighting for each icon itself.
+     */
+    @Test
+    void whatAScreenLeftSwitchedDoesNotReachTheGamesOwnIcons() throws Exception {
+        var side = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        side.setAccessible(true);
+        side.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        var none = new SlotLight.Scope(null, null, false, false, SlotLight.OLD);
+        Last buffer = new Last();
+        RenderContext.beginWorld(new com.mojang.blaze3d.vertex.PoseStack(), type -> buffer, 0, 0);
+        try {
+            RenderContext.setLighting(false);
+            SlotLight.exit(none);
+            org.junit.jupiter.api.Assertions.assertNotSame(buffer, drawnTo(buffer), "outside of slots the mod's own switch counts");
+            SlotLight.exit(new SlotLight.Scope(SlotLight.FLAT, null, false, false, SlotLight.OLD));
+            org.junit.jupiter.api.Assertions.assertSame(buffer, drawnTo(buffer), "an icon in a slot is the game's");
+            SlotLight.exit(new SlotLight.Scope(SlotLight.FLAT, null, false, true, SlotLight.OLD));
+            org.junit.jupiter.api.Assertions.assertNotSame(buffer, drawnTo(buffer), "a mod's renderer inside the slot has its own switch");
+        } finally {
+            SlotLight.exit(none);
+            RenderContext.setLighting(true);
+            RenderContext.end();
+        }
+    }
+
+    /** The render thread is only this one for the question itself: everything else would call the graphics driver. */
+    private static VertexConsumer drawnTo(VertexConsumer buffer) throws Exception {
+        var thread = com.mojang.blaze3d.systems.RenderSystem.class.getDeclaredField("renderThread");
+        thread.setAccessible(true);
+        Object before = thread.get(null);
+        thread.set(null, Thread.currentThread());
+        try {
+            return SlotLight.quads(buffer);
+        } finally {
+            thread.set(null, before);
+        }
+    }
 }

@@ -1,11 +1,9 @@
 package legacyconnector.v1_7_10.net.minecraft.world.gen;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
-import java.util.Set;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
@@ -14,15 +12,17 @@ import legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk;
 import legacyconnector.v1_7_10.net.minecraft.world.chunk.IChunkProvider;
 import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenDungeons;
 import legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenLakes;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenMineshaft;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenScatteredFeature;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenStronghold;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenStructure;
+import legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenVillage;
 
 /**
- * The superflat generator, for mod dimensions built from a flat preset ({@code "2;7,2x3,2;1;village"} or the 1.7.10
- * {@code "3;minecraft:bedrock,2*minecraft:dirt,minecraft:grass;1;village"} form): the preset's layers in every chunk, and
- * its lakes, dungeons and biome decoration when populating. Structures are the modern game's, so {@link #structureGenerators} stays empty.
+ * The superflat generator, for mod dimensions built from a flat preset ({@code "2;7,2x3,2;1;village"}, see {@link FlatGeneratorInfo}): the preset's
+ * layers in every chunk, the structures it names, and its lakes, dungeons and biome decoration when populating.
  */
 public class ChunkProviderFlat implements IChunkProvider {
-    private static final String DEFAULT_PRESET = "3;minecraft:bedrock,2*minecraft:dirt,minecraft:grass;1;village";
-
     public World worldObj;
     public Random random;
     public Block[] cachedBlockIDs = new Block[256];
@@ -32,7 +32,6 @@ public class ChunkProviderFlat implements IChunkProvider {
     public boolean hasDungeons;
     public WorldGenLakes waterLakeGenerator;
     public WorldGenLakes lavaLakeGenerator;
-    private int mcc$biomeId = 1;
     /** The parsed preset (layers, biome, features) the generator was made from. */
     public FlatGeneratorInfo flatWorldGenInfo;
 
@@ -40,83 +39,27 @@ public class ChunkProviderFlat implements IChunkProvider {
         this.worldObj = world;
         this.flatWorldGenInfo = FlatGeneratorInfo.createFlatGeneratorFromString(preset);
         this.random = new Random(seed);
-        Set<String> features = new HashSet<>();
-        if (!mcc$parse(preset, features)) {
-            java.util.Arrays.fill(cachedBlockIDs, null);
-            java.util.Arrays.fill(cachedBlockMetadata, (byte) 0);
-            features.clear();
-            mcc$parse(DEFAULT_PRESET, features);
+        Map<String, Map<String, String>> features = this.flatWorldGenInfo.getWorldFeatures();
+        if (mapFeatures) {
+            if (features.containsKey("village")) {
+                Map<String, String> village = features.get("village");
+                if (!village.containsKey("size")) village.put("size", "1");
+                structureGenerators.add(new MapGenVillage(village));
+            }
+            if (features.containsKey("biome_1")) structureGenerators.add(new MapGenScatteredFeature(features.get("biome_1")));
+            if (features.containsKey("mineshaft")) structureGenerators.add(new MapGenMineshaft(features.get("mineshaft")));
+            if (features.containsKey("stronghold")) structureGenerators.add(new MapGenStronghold(features.get("stronghold")));
         }
-        if (features.contains("lake")) waterLakeGenerator = new WorldGenLakes(Blocks.water);
-        if (features.contains("lava_lake")) lavaLakeGenerator = new WorldGenLakes(Blocks.lava);
-        this.hasDungeons = features.contains("dungeon");
-        this.hasDecoration = features.contains("decoration");
-    }
-
-    /** Reads the layers, biome and feature names of a preset (FlatGeneratorInfo's format, versions 0 to 3); false if it is malformed. */
-    private boolean mcc$parse(String preset, Set<String> features) {
-        if (preset == null || preset.isEmpty()) return false;
-        String[] parts = preset.split(";", -1);
-        int version = parts.length == 1 ? 0 : parseInt(parts[0], 0);
-        if (version < 0 || version > 3) return false;
-        int at = parts.length == 1 ? 0 : 1;
-        int y = 0;
-        boolean any = false;
-        for (String layer : parts[at++].split(",")) {
-            String[] count = version >= 3 ? layer.split("\\*", 2) : layer.split("x", 2);
-            int thickness = 1;
-            int meta = 0;
-            Block block;
-            try {
-                if (count.length == 2) thickness = Math.max(0, Math.min(Integer.parseInt(count[0].trim()), 256 - y));
-                String id = count[count.length - 1].trim();
-                if (version < 3) {
-                    String[] p = id.split(":", 2);
-                    if (p.length > 1) meta = Integer.parseInt(p[1]);
-                    block = Block.getBlockById(Integer.parseInt(p[0]));
-                } else {
-                    String[] p = id.split(":", 3);
-                    block = p.length > 1 ? Block.getBlockFromName(p[0] + ":" + p[1]) : null;
-                    if (block != null) {
-                        meta = p.length > 2 ? Integer.parseInt(p[2]) : 0;
-                    } else {
-                        block = Block.getBlockFromName(p[0]);
-                        if (block != null) meta = p.length == 2 ? Integer.parseInt(p[1]) : 0;
-                    }
-                    if (block == null) return false;
-                }
-            } catch (RuntimeException e) {
-                return false;
+        this.hasDecoration = features.containsKey("decoration");
+        if (features.containsKey("lake")) waterLakeGenerator = new WorldGenLakes(Blocks.water);
+        if (features.containsKey("lava_lake")) lavaLakeGenerator = new WorldGenLakes(Blocks.lava);
+        this.hasDungeons = features.containsKey("dungeon");
+        for (Object o : this.flatWorldGenInfo.getFlatLayers()) {
+            FlatLayerInfo layer = (FlatLayerInfo) o;
+            for (int y = layer.getMinY(); y < layer.getMinY() + layer.getLayerCount() && y < 256; y++) {
+                cachedBlockIDs[y] = layer.func_151536_b();
+                cachedBlockMetadata[y] = (byte) layer.getFillBlockMeta();
             }
-            if (block == null || block == Blocks.air) {
-                block = null;
-                meta = 0;
-            }
-            if (meta < 0 || meta > 15) meta = 0;
-            for (int i = 0; i < thickness && y < 256; i++, y++) {
-                cachedBlockIDs[y] = block;
-                cachedBlockMetadata[y] = (byte) meta;
-            }
-            any = true;
-        }
-        if (!any) return false;
-        if (version > 0 && parts.length > at) mcc$biomeId = parseInt(parts[at++], mcc$biomeId);
-        if (version > 0 && parts.length > at) {
-            for (String feature : parts[at].toLowerCase(Locale.ROOT).split(",")) {
-                String name = feature.split("\\(", 2)[0];
-                if (!name.isEmpty()) features.add(name);
-            }
-        } else {
-            features.add("village");
-        }
-        return true;
-    }
-
-    private static int parseInt(String s, int fallback) {
-        try {
-            return Integer.parseInt(s.trim());
-        } catch (RuntimeException e) {
-            return fallback;
         }
     }
 
@@ -126,7 +69,7 @@ public class ChunkProviderFlat implements IChunkProvider {
         byte[] meta = new byte[65536];
         for (int y = 0; y < 256; y++) {
             Block block = cachedBlockIDs[y];
-            if (block == null) continue;
+            if (block == null || block == Blocks.air) continue;
             for (int column = 0; column < 256; column++) {
                 blocks[column * 256 + y] = block;
                 meta[column * 256 + y] = cachedBlockMetadata[y];
@@ -141,11 +84,12 @@ public class ChunkProviderFlat implements IChunkProvider {
             // the preset's biome below
         }
         for (int i = 0; i < 256; i++) {
-            biomes[i] = (byte) (generated != null && i < generated.length && generated[i] != null ? generated[i].biomeID : mcc$biomeId);
+            biomes[i] = (byte) (generated != null && i < generated.length && generated[i] != null ? generated[i].biomeID : flatWorldGenInfo.getBiome());
         }
         chunk.setBiomeArray(biomes);
         // a coremod place: 1.7.10 ran it here, before the structure generators, on the filled chunk (CoremodSitesGen.FLAT_CHUNK)
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesGen.flatChunk(this, worldObj, cx, cz, chunk);
+        recreateStructures(cx, cz);
         chunk.generateSkylightMap();
         return chunk;
     }
@@ -169,10 +113,15 @@ public class ChunkProviderFlat implements IChunkProvider {
         long a = random.nextLong() / 2L * 2L + 1L;
         long b = random.nextLong() / 2L * 2L + 1L;
         random.setSeed(cx * a + cz * b ^ worldObj.getSeed());
-        if (waterLakeGenerator != null && random.nextInt(4) == 0) {
+        boolean village = false;
+        for (Object o : structureGenerators) {
+            boolean built = ((MapGenStructure) o).generateStructuresInChunk(worldObj, random, cx, cz);
+            if (o instanceof MapGenVillage) village |= built;
+        }
+        if (waterLakeGenerator != null && !village && random.nextInt(4) == 0) {
             waterLakeGenerator.generate(worldObj, random, x + random.nextInt(16) + 8, random.nextInt(256), z + random.nextInt(16) + 8);
         }
-        if (lavaLakeGenerator != null && random.nextInt(8) == 0) {
+        if (lavaLakeGenerator != null && !village && random.nextInt(8) == 0) {
             int lx = x + random.nextInt(16) + 8;
             int ly = random.nextInt(random.nextInt(248) + 8);
             int lz = z + random.nextInt(16) + 8;
@@ -207,7 +156,26 @@ public class ChunkProviderFlat implements IChunkProvider {
     }
 
     @Override
+    public List getPossibleCreatures(legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType type, int x, int y, int z) {
+        BiomeGenBase biome = worldObj.getBiomeGenForCoords(x, z);
+        return biome == null ? List.of() : biome.getSpawnableList(type);
+    }
+
+    /** The structures that reach into a chunk are laid out ({@code provideChunk}, and again for a chunk that was read from disk). */
+    @Override
     public void recreateStructures(int x, int z) {
+        if (worldObj == null) return;
+        for (Object o : structureGenerators) ((MapGenStructure) o).generate(this, worldObj, x, z, (Block[]) null);
+    }
+
+    /** Eyes of ender: the strongholds this generator places (none in an overworld the modern game generates, which places its own). */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition findClosestStructure(World world, String name, int x, int y, int z) {
+        var provider = "Stronghold".equals(name) && worldObj != null ? World.mcc$get$provider(worldObj) : null;
+        if (provider != null && (provider.dimensionId != 0 || org.kylebeep.legacyconnector.core.worldgen.OldStructures.in(worldObj.mcc$levelObject()))) {
+            for (Object o : structureGenerators) if (o instanceof MapGenStronghold stronghold) return stronghold.mcc$nearestKnown(x, y, z);
+        }
+        return IChunkProvider.super.findClosestStructure(world, name, x, y, z);
     }
 
     @Override

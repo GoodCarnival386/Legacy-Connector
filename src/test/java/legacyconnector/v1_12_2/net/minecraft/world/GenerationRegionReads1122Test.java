@@ -82,7 +82,7 @@ class GenerationRegionReads1122Test {
         var pending = (java.util.Map<java.util.UUID, Object>) field.get(null);
         var type = Class.forName(World.class.getName() + "$Pending").getDeclaredConstructors()[0];
         type.setAccessible(true);
-        pending.put(new java.util.UUID(7, 7), type.newInstance(null, null, null, 0L));
+        pending.put(new java.util.UUID(7, 7), type.newInstance(null, null, null, null, 0L));
         org.kylebeep.legacyconnector.core.WorldStateReset.serverStopped();
         assertTrue(pending.isEmpty());
     }

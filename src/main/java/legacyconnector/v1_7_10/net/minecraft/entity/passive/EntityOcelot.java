@@ -23,7 +23,7 @@ public class EntityOcelot extends EntityTameable {
 
     public EntityOcelot(legacyconnector.v1_7_10.net.minecraft.world.World world) {
         super(world);
-        setSize(0.6F, 0.8F);
+        mcc$kindSize(0.6F, 0.8F);
         mcc$avoidWater();
         // The vanilla task list, in vanilla order: mod subclasses remove and replace entries by index.
         tasks.addTask(1, new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAISwimming(this));

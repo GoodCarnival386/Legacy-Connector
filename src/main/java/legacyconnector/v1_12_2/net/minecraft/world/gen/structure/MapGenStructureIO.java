@@ -15,7 +15,15 @@ public class MapGenStructureIO {
 
     static {
         // vanilla's pieces the shim builds (as 1.12's MapGenStructureIO registered them), so saved structures read back
+        registerStructure(StructureMineshaftStart.class, "Mineshaft");
+        registerStructure(MapGenNetherBridge.Start.class, "Fortress");
+        registerStructure(MapGenVillage.Start.class, "Village");
+        registerStructure(MapGenStronghold.Start.class, "Stronghold");
+        registerStructure(MapGenScatteredFeature.Start.class, "Temple");
         registerStructure(StructureOceanMonument.StartMonument.class, "Monument");
+        registerStructure(WoodlandMansion.Start.class, "Mansion");
+        StructureMineshaftPieces.registerStructurePieces();
+        StructureNetherBridgePieces.registerNetherFortressPieces();
         ComponentScatteredFeaturePieces.registerScatteredFeaturePieces();
         StructureOceanMonumentPieces.registerOceanMonumentPieces();
         StructureVillagePieces.registerVillagePieces();

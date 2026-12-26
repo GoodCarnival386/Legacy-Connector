@@ -173,4 +173,9 @@ public class TileEntityCommandBlock extends TileEntity {
     public enum Mode {
         SEQUENCE, AUTO, REDSTONE
     }
+
+    @Override
+    public boolean mcc$loadsPacket(int type) {
+        return type == 2;
+    }
 }

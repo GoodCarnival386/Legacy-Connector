@@ -41,7 +41,7 @@ public class EntityEnderman extends EntityMob {
 
     public EntityEnderman(World world) {
         super(world);
-        setSize(0.6F, 2.9F);
+        mcc$kindSize(0.6F, 2.9F);
         mcc$set$stepHeight(this, 1.0F);
     }
 

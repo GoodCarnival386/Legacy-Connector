@@ -95,9 +95,49 @@ public final class Parts1165 {
     private static final Map<Model, List<java.lang.ref.WeakReference<ModelPart>>> MADE = Collections.synchronizedMap(new WeakHashMap<>());
 
     private static ModelPart listed(Model model, ModelPart part) {
-        if (model != null) MADE.computeIfAbsent(model, m -> new ArrayList<>()).add(new java.lang.ref.WeakReference<>(part));
+        if (model != null) {
+            MADE.computeIfAbsent(model, m -> new ArrayList<>()).add(new java.lang.ref.WeakReference<>(part));
+            tell(model, part);
+        }
         return part;
     }
+
+    /**
+     * Up to 1.16 every part told its model: the {@code ModelRenderer} constructor called {@code model.accept(part)}. The game's own models ignored it, but a
+     * mod's model may collect its parts there, and without them its {@code resetToDefaultPose} resets nothing: offsets an animation adds each frame pile up
+     * until the model is off the picture (Ice and Fire 1.15.2's dread mobs, amphithere and hippocampus).
+     */
+    private static void tell(Model model, ModelPart part) {
+        java.lang.invoke.MethodHandle accept = ACCEPT.get(model.getClass()).orElse(null);
+        if (accept == null) return;
+        try {
+            accept.invoke(model, part);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** A mod's own {@code accept(part)} of a model class, if it has one. */
+    private static final ClassValue<java.util.Optional<java.lang.invoke.MethodHandle>> ACCEPT = new ClassValue<>() {
+        @Override
+        protected java.util.Optional<java.lang.invoke.MethodHandle> computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && !c.getName().startsWith("net.minecraft."); c = c.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method m = c.getDeclaredMethod("accept", ModelPart.class);
+                    if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) || java.lang.reflect.Modifier.isAbstract(m.getModifiers())) continue;
+                    m.setAccessible(true);
+                    return java.util.Optional.of(java.lang.invoke.MethodHandles.lookup().unreflect(m));
+                } catch (NoSuchMethodException e) {
+                    // the superclass may have it
+                } catch (IllegalAccessException | RuntimeException e) {
+                    break;
+                }
+            }
+            return java.util.Optional.empty();
+        }
+    };
 
     /** 1.14's {@code model.cubes}: the parts made for the model; for one of the game's own the parts in its fields. */
     public static List<ModelPart> partsOf(Model model) {
@@ -280,7 +320,7 @@ public final class Parts1165 {
         size(model)[1] = height;
     }
 
-    /** {@code Model.accept(part)}: 1.16 models were part consumers that ignored the parts (vanilla's accept did nothing). */
+    /** {@code Model.accept(part)}: 1.16 models were part consumers that ignored the parts (vanilla's accept did nothing; a mod's own is called by {@link #tell}). */
     public static void accept(Object model, Object part) {
     }
 

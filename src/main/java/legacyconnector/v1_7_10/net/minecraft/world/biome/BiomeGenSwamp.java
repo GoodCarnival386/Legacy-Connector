@@ -1,5 +1,9 @@
 package legacyconnector.v1_7_10.net.minecraft.world.biome;
 
+import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
+import legacyconnector.v1_7_10.net.minecraft.world.World;
+
 /** The swamp (1.7.10 {@code BiomeGenSwamp}): few trees, lily pads, reeds, clay, mushrooms, murky water, slimes at night (mods extend it for their own bogs). */
 public class BiomeGenSwamp extends BiomeGenBase {
     public BiomeGenSwamp(int id) {
@@ -16,6 +20,8 @@ public class BiomeGenSwamp extends BiomeGenBase {
         this.theBiomeDecorator.grassPerChunk = 5;
         this.waterColorMultiplier = 14745518;
         this.spawnableMonsterList.add(new SpawnListEntry(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySlime.class, 1, 1, 1));
+        this.flowers.clear();
+        addFlower(legacyconnector.v1_7_10.net.minecraft.init.Blocks.red_flower, 1, 10);
     }
 
     static final int mcc$FOLIAGE = 6975545;
@@ -49,5 +55,33 @@ public class BiomeGenSwamp extends BiomeGenBase {
     @Override
     public legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenAbstractTree func_150567_a(java.util.Random rand) {
         return worldGeneratorSwamp;
+    }
+
+    /** Blue orchids. */
+    @Override
+    public String func_150572_a(java.util.Random rand, int x, int y, int z) {
+        return legacyconnector.v1_7_10.net.minecraft.block.BlockFlower.field_149859_a[1];
+    }
+
+    /**
+     * Pools with lily pads by the plant noise. 1.7.10 stopped at the first empty place from the top as well, so its own chunk arrays, which hold null for air,
+     * got none; a generator that fills in air blocks does.
+     */
+    @Override
+    public void genTerrainBlocks(World world, java.util.Random rand, Block[] blocks, byte[] meta, int x, int z, double noise) {
+        double wet = plantNoise.func_151601_a(x * 0.25D, z * 0.25D);
+        if (wet > 0.0D) {
+            int height = blocks.length / 256, column = ((z & 15) * 16 + (x & 15)) * height;
+            for (int y = Math.min(255, height - 1); y >= 0; y--) {
+                Block b = blocks[column + y];
+                if (b != null && b.getMaterial() == legacyconnector.v1_7_10.net.minecraft.block.material.Material.air) continue;
+                if (y == 62 && b != Blocks.water) {
+                    blocks[column + y] = Blocks.water;
+                    if (wet < 0.12D) blocks[column + y + 1] = Blocks.waterlily;
+                }
+                break;
+            }
+        }
+        genBiomeTerrain(world, rand, blocks, meta, x, z, noise);
     }
 }
