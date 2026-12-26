@@ -165,6 +165,19 @@ public final class Hosts1122 {
     }
 
     /**
+     * The modern type hosting the entity a world saved under {@code name}: {@code modid:name} since 1.11, {@code modid.name} before; null when no
+     * installed mod registered it.
+     */
+    public static ResourceLocation hostedType(String name) {
+        Object[] target = EGG_TARGETS.get(name);
+        String wanted = name.indexOf(':') < 0 ? name.replaceFirst("\\.", ":") : name;
+        if (target == null) {
+            for (var e : EGG_TARGETS.entrySet()) if (e.getKey().equalsIgnoreCase(wanted)) target = e.getValue();
+        }
+        return target == null ? null : (ResourceLocation) target[0];
+    }
+
+    /**
      * A registry override (Forge 1.12's ForgeRegistry): {@code replacement} was registered under the name of {@code original}. The modern
      * entity type made for the original now creates the replacement's class, when both are hosted by the same kind of modern entity;
      * otherwise the type keeps creating the original's class (the registry and legacy lookups still answer the replacement).

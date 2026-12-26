@@ -67,6 +67,13 @@ class OriginalChunksTest {
         }
 
         @Override
+        public CompoundTag entity(CompoundTag entity) {
+            if (!entity.getString("id").equals("somemod.Walker")) return null;
+            entity.putString("id", "somemod:walker");
+            return entity;
+        }
+
+        @Override
         public CompoundTag blockEntity(BlockState state, BlockPos pos, CompoundTag tile) {
             if (!tile.getString("id").equals("SomeMachine")) return null;
             CompoundTag out = new CompoundTag();
@@ -311,6 +318,13 @@ class OriginalChunksTest {
         zombie.put("Equipment", worn);
         entities.add(zombie);
         entities.add(entity("somemod.Beast"));
+        CompoundTag walker = entity("somemod.Walker");
+        walker.putLong("UUIDMost", 11);
+        walker.putLong("UUIDLeast", 12);
+        walker.putString("Mood", "calm");
+        CompoundTag pig = entity("Pig");
+        pig.put("Riding", walker);
+        entities.add(pig);
         level.put("Entities", entities);
         CompoundTag before = saved.copy();
 
@@ -331,7 +345,11 @@ class OriginalChunksTest {
         // where the game's own upgrade puts a 1.7.10 mob's equipment is its business; the stack in it is the hosted one
         String mob = named(upEntities, "id", "minecraft:zombie").toString();
         assertTrue(mob.contains("minecraft:diamond") && !mob.contains(OriginalStacks.STAND_IN), mob);
-        assertEquals(3, upEntities.size(), "the mod's entity is not in the chunk");
+        CompoundTag hosted = named(upEntities, "id", "somemod:walker");
+        assertEquals("calm", hosted.getString("Mood"), "the mod's own data, unchanged");
+        assertEquals(new java.util.UUID(11, 12), hosted.getUUID("UUID"));
+        assertTrue(!named(upEntities, "id", "minecraft:pig").isEmpty(), "what rode it stands beside it");
+        assertEquals(5, upEntities.size(), "the entity no mod has here is not in the chunk");
 
         CompoundTag kept = NbtIo.readCompressed(world.resolve("kept/c.2.-1.nbt"), NbtAccounter.unlimitedHeap());
         assertEquals("GoneThing", kept.getList("blockEntities", Tag.TAG_COMPOUND).getCompound(0).getString("id"));
@@ -415,7 +433,7 @@ class OriginalChunksTest {
     void theQuestionBacksUpAlways() {
         table();
         org.kylebeep.legacyconnector.core.WorldQuestion.begin();
-        org.kylebeep.legacyconnector.core.OriginalWorld.onLevelRead(originalLevel());
+        org.kylebeep.legacyconnector.core.OriginalWorld.onLevelRead(originalLevel(), world);
         var question = org.kylebeep.legacyconnector.core.WorldQuestion.take();
         System.setProperty("fml.doNotBackup", "true");
         try {

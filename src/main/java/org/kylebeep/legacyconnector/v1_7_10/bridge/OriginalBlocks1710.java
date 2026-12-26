@@ -8,8 +8,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.kylebeep.legacyconnector.core.SavedName;
 import org.kylebeep.legacyconnector.core.original.OriginalLane;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockEntity;
+import org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts;
 
 /** The 1.7.10 mods' content of a world the original game wrote, by the names the mods registered. */
 public final class OriginalBlocks1710 implements OriginalLane {
@@ -44,6 +46,17 @@ public final class OriginalBlocks1710 implements OriginalLane {
         out.putInt("z", pos.getZ());
         out.put("legacy", tileEntity);
         return out;
+    }
+
+    @Override
+    public CompoundTag entity(CompoundTag entity) {
+        Class<?> type = legacyconnector.v1_7_10.net.minecraft.entity.EntityList.stringToClassMapping.get(entity.getString("id"));
+        var info = type == null ? null : LegacyHosts.info(type);
+        if (info == null) return null; // no mod's, or one that is not installed
+        entity.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(info.type()).toString());
+        // 1.7.10 saved a name as plain text, which the host's legacy reading has to be told
+        if (entity.contains("CustomName", 8) && !entity.getString("CustomName").isEmpty()) SavedName.plain(entity);
+        return entity;
     }
 
     @Override

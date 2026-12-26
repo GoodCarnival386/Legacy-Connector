@@ -23,6 +23,14 @@ public interface OriginalLane {
      */
     CompoundTag blockEntity(BlockState state, BlockPos pos, CompoundTag tileEntity);
 
+    /**
+     * The saved form of the host entity for a mod's old entity: the old tag, so the mod's own {@code readEntityFromNBT} reads it, with the host
+     * type as its {@code id}; null when no installed mod has the entity. May change the tag given.
+     */
+    default CompoundTag entity(CompoundTag entity) {
+        return null;
+    }
+
     /** The name the platform knows the block or item by, which may differ in case from the world's. */
     default String currentName(boolean block, String name) {
         return name;

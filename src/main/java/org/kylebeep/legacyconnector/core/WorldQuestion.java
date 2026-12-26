@@ -65,6 +65,8 @@ public final class WorldQuestion {
     private final Set<String> didNotLoad = new java.util.HashSet<>();
     /** Set for a world the original game wrote: mod id to the number of its blocks and items ({@link OriginalWorld}). */
     private Map<String, Integer> original;
+    /** Of that world, what a conversion does not bring over. */
+    private List<OriginalWorld.Loss> lost = List.of();
     /** What is asked after a yes to this one, or null. */
     private WorldQuestion next;
 
@@ -94,8 +96,9 @@ public final class WorldQuestion {
     }
 
     /** The world was written by the original game, whose mod content cannot be carried over. */
-    static synchronized void original(Map<String, Integer> mods) {
+    static synchronized void original(Map<String, Integer> mods, List<OriginalWorld.Loss> lost) {
         pending.original = mods;
+        pending.lost = lost;
     }
 
     /** For the in-place versions, whose registries are named. */
@@ -162,8 +165,12 @@ public final class WorldQuestion {
 
     private Component original(net.minecraft.network.chat.MutableComponent out, boolean backup) {
         boolean converts = converts();
-        if (converts) out.append(text("original.converts", "This world was saved by the original Minecraft (1.12.2 or older) with Forge. Legacy Connector converts it: the blocks, items and block entities (chests, machines) of the mods installed here come over. It does not convert the mods' entities, dimensions and biomes, what mods saved on players, or what they saved for the whole world."));
+        if (converts) out.append(text("original.converts", "This world was saved by the original Minecraft (1.12.2 or older) with Forge. Legacy Connector converts it: the blocks, items, block entities (chests, machines) and creatures and other entities of the mods installed here come over."));
         else out.append(text("original.lost", "This world was saved by the original Minecraft with Forge, 1.6.4 or older. It does not say which number meant which block, so the content of its mods cannot be carried over: their blocks and items are lost from it."));
+        if (converts && !lost.isEmpty()) {
+            out.append("\n").append(text("original.not", "Not converted, so it will be missing in the game:"));
+            lost.forEach(l -> out.append("\n- ").append(text("original.not." + l.kind().key, l.kind().text, l.detail())));
+        }
         if (backup) out.append("\n").append(text("backup", "A backup of the world is made first."));
         // with a conversion the others come over, so only what is not here is named
         List<String> mods = original.keySet().stream().filter(mod -> !converts || why(mod) == Why.REMOVED || why(mod) == Why.FAILED).toList();

@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylebeep.legacyconnector.core.original.OriginalLane;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockEntity;
+import org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122;
 
 /** The 1.12.2 mods' content of a world the original game wrote: the metadata means what the block's own {@code getStateFromMeta} says. */
 public final class OriginalBlocks1122 implements OriginalLane {
@@ -38,5 +39,13 @@ public final class OriginalBlocks1122 implements OriginalLane {
         out.putInt("z", pos.getZ());
         out.put("legacy", tileEntity);
         return out;
+    }
+
+    @Override
+    public CompoundTag entity(CompoundTag entity) {
+        var type = Hosts1122.hostedType(entity.getString("id"));
+        if (type == null) return null;
+        entity.putString("id", type.toString());
+        return entity;
     }
 }

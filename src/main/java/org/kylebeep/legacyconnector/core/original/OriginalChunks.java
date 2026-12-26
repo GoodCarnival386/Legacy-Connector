@@ -143,7 +143,7 @@ public final class OriginalChunks {
         Set<BlockPos> modded = new java.util.HashSet<>();
         for (Taken t : parts.blocks) modded.add(t.pos(level.getInt("xPos"), level.getInt("zPos")));
         takeOut(level, "TileEntities", e -> modded.contains(pos(e)), parts.blockEntities);
-        takeOut(level, "Entities", e -> modEntity(e.getString("id")), parts.entities);
+        takeEntities(level, parts.entities);
         parts.stacks = OriginalStacks.wrap(level.getList("TileEntities", Tag.TAG_COMPOUND), ids)
                 + OriginalStacks.wrap(level.getList("Entities", Tag.TAG_COMPOUND), ids);
     }
@@ -155,6 +155,55 @@ public final class OriginalChunks {
             into.add(list.getCompound(i));
             list.remove(i);
         }
+    }
+
+    /**
+     * Takes the mods' entities out. A stack of riders with one of them in it is taken apart first, each to stand on its own: the game's upgrade and
+     * its loading drop a vehicle they do not know together with its riders, and the other way round.
+     */
+    private static void takeEntities(CompoundTag level, List<CompoundTag> into) {
+        ListTag list = level.getList("Entities", Tag.TAG_COMPOUND);
+        ListTag alone = new ListTag();
+        for (int i = list.size() - 1; i >= 0; i--) {
+            List<CompoundTag> stack = new ArrayList<>();
+            unstack(list.getCompound(i), stack);
+            List<CompoundTag> mods = stack.stream().filter(e -> modEntity(e.getString("id")) || hostedEntity(e) != null).toList();
+            if (mods.isEmpty()) continue;
+            list.remove(i);
+            for (CompoundTag e : stack) {
+                e.remove("Riding");
+                e.remove("Passengers");
+                if (mods.contains(e)) into.add(e);
+                else alone.add(e);
+            }
+        }
+        list.addAll(alone);
+    }
+
+    /** Up to 1.8 the rider's tag held its vehicle ({@code Riding}); since 1.9 the vehicle's holds its riders ({@code Passengers}). */
+    private static void unstack(CompoundTag entity, List<CompoundTag> into) {
+        into.add(entity);
+        if (entity.contains("Riding", Tag.TAG_COMPOUND)) unstack(entity.getCompound("Riding"), into);
+        ListTag riders = entity.getList("Passengers", Tag.TAG_COMPOUND);
+        for (int i = 0; i < riders.size(); i++) unstack(riders.getCompound(i), into);
+    }
+
+    /** The mod's old entity as the game saves its host, or null. */
+    private static CompoundTag hostedEntity(CompoundTag entity) {
+        for (OriginalLane lane : lanes.get()) {
+            try {
+                CompoundTag copy = entity.copy();
+                // up to 1.15 an entity's UUID was two longs
+                if (copy.contains("UUIDMost", Tag.TAG_ANY_NUMERIC) && copy.contains("UUIDLeast", Tag.TAG_ANY_NUMERIC)) {
+                    copy.putUUID("UUID", new java.util.UUID(copy.getLong("UUIDMost"), copy.getLong("UUIDLeast")));
+                }
+                CompoundTag hosted = lane.entity(copy);
+                if (hosted != null) return hosted;
+            } catch (RuntimeException | LinkageError e) {
+                LOG.warn("The entity {} of the original world cannot be made", entity.getString("id"), e);
+            }
+        }
+        return null;
     }
 
     private static BlockPos pos(CompoundTag tag) {
@@ -214,7 +263,18 @@ public final class OriginalChunks {
         if (parts.stacks > 0) {
             unplacedStacks.addAll(OriginalStacks.unwrap(upgraded, ids, stack -> OriginalStacks.host(stack, ids, registries)));
         }
-        parts.entities.forEach(e -> entities.add(e.copy()));
+        ListTag placedEntities = upgraded.getList("entities", Tag.TAG_COMPOUND);
+        for (CompoundTag entity : parts.entities) {
+            CompoundTag hosted = hostedEntity(entity);
+            if (hosted != null) {
+                placedEntities.add(hosted);
+                continue;
+            }
+            LOG.warn("The entity {} at {} of the original world has no host here; its data is kept", entity.getString("id"),
+                    entity.getList("Pos", Tag.TAG_DOUBLE));
+            entities.add(entity.copy());
+        }
+        if (!placedEntities.isEmpty()) upgraded.put("entities", placedEntities);
         CompoundTag kept = new CompoundTag();
         add(kept, "blocks", unplacedBlocks);
         add(kept, "blockEntities", unplacedTiles);
