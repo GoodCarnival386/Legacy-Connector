@@ -382,7 +382,7 @@ public final class LegacyRecipes1122 {
                 if (r != null) for (var in : r.getIngredients()) {
                     if (in == null) continue;
                     List<ItemStack> shown = new ArrayList<>();
-                    for (var stack : in.getMatchingStacks()) {
+                    for (var stack : in.mcc$listedStacks()) {
                         ItemStack modern = Stacks1122.toModern(stack);
                         if (!modern.isEmpty()) shown.add(modern.copy());
                     }

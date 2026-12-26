@@ -35,7 +35,7 @@ public final class Brewing1122 {
         // containers mods added to PotionHelper.POTION_ITEMS (the vanilla bottles are the modern defaults)
         for (var ingredient : java.util.List.copyOf(PotionHelper.POTION_ITEMS)) {
             try {
-                for (ItemStack s : ingredient.getMatchingStacks()) {
+                for (ItemStack s : ingredient.mcc$listedStacks()) {
                     var item = Stacks1122.toModern(s).getItem();
                     if (item != net.minecraft.world.item.Items.AIR && item != net.minecraft.world.item.Items.POTION && item != net.minecraft.world.item.Items.SPLASH_POTION
                             && item != net.minecraft.world.item.Items.LINGERING_POTION) {
@@ -50,7 +50,7 @@ public final class Brewing1122 {
             try {
                 var from = mix.mcc$input() == null ? null : mix.mcc$input().mcc$modern();
                 var to = mix.mcc$output() == null ? null : mix.mcc$output().mcc$modern();
-                ItemStack[] reagents = mix.reagent.getMatchingStacks();
+                ItemStack[] reagents = mix.reagent.mcc$listedStacks();
                 if (from != null && to != null && reagents.length > 0) {
                     java.util.Set<net.minecraft.world.item.Item> done = new java.util.HashSet<>();
                     for (ItemStack r : reagents) {
