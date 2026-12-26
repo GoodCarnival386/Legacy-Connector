@@ -166,6 +166,11 @@ public final class Round11Compat {
         return pool.conditions.toArray(new LootItemCondition[0]);
     }
 
+    /** {@code CompositeEntryBase.children} was an array. */
+    public static LootPoolEntryContainer[] compositeChildren(net.minecraft.world.level.storage.loot.entries.CompositeEntryBase entry) {
+        return entry.children.toArray(new LootPoolEntryContainer[0]);
+    }
+
     /** {@code LootPool.functions} was an array. */
     public static LootItemFunction[] poolFunctions(LootPool pool) {
         return pool.functions.toArray(new LootItemFunction[0]);

@@ -3220,3 +3220,6 @@ net/minecraft/nbt/NbtIo	parse	(Ljava/io/DataInput;Lnet/minecraft/nbt/StreamTagVi
 net/minecraft/world/scores/Scoreboard	getDisplaySlotNames	()[Ljava/lang/String;	MiscCompat	displaySlotNames	-
 net/minecraft/world/entity/ai/behavior/AnimalPanic	<init>	(FLjava/util/function/Predicate;)V	MiscCompat	animalPanic	(FLjava/util/function/Predicate;)Lnet/minecraft/world/entity/ai/behavior/AnimalPanic;
 net/minecraft/world/level/LevelAccessor	noCollision	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Z	MiscCompat	noCollision	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Z
+# composite entries held their children as an array; Forge's Potion.isFoil is PotionItem's own rule
+net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	$get$children	()[Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;	Round11Compat	compositeChildren	-
+net/minecraft/world/item/alchemy/Potion	isFoil	(Lnet/minecraft/world/item/ItemStack;)Z	MiscCompat	potionFoil	-

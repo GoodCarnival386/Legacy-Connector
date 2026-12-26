@@ -2003,4 +2003,9 @@ public final class MiscCompat {
         return !border.isInsideCloseToBorder(entity, box) || !net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(border.getCollisionShape(),
                 net.minecraft.world.phys.shapes.Shapes.create(box), net.minecraft.world.phys.shapes.BooleanOp.AND);
     }
+
+    /** Forge's {@code potion.isFoil(stack)}: a potion with effects glints, the rule of 1.20.1's potion item. */
+    public static boolean potionFoil(net.minecraft.world.item.alchemy.Potion potion, ItemStack stack) {
+        return !potion.getEffects().isEmpty();
+    }
 }

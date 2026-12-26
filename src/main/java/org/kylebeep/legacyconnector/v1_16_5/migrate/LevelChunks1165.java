@@ -331,6 +331,13 @@ public final class LevelChunks1165 {
         fillBiomes(chunk, biomes);
     }
 
+    /** 1.17's form of the same call: the section mask is a BitSet. */
+    public static void replaceWithPacketData(net.minecraft.world.level.chunk.LevelChunk chunk,
+            org.kylebeep.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 biomes, net.minecraft.network.FriendlyByteBuf buf,
+            net.minecraft.nbt.CompoundTag tag, java.util.BitSet sectionMask) {
+        replaceWithPacketData(chunk, biomes, buf, tag, allSections());
+    }
+
     /** 1.16's chunk packet carried a biome container; 1.21.1's carries the biomes in the sections' data (an injection into 1.16's client chunk read gets none). */
     public static org.kylebeep.legacyconnector.v1_16_5.world.ChunkBiomeContainer1165 noBiomes() {
         return null;
