@@ -399,6 +399,72 @@ def join(server, mc, plan, ids, base):
     time.sleep(5)
 
 
+MOB = {"y": r"Pos:\[(?:0:)?[^,]+,(?:1:)?(-?[\d.E-]+)d?", "vy": r"Motion:\[(?:0:)?[^,]+,(?:1:)?(-?[\d.E-]+)d?", "air": r"\bAir:(-?\d+)", "health": r"\bHealth:([\d.]+)",
+       "fire": r"\bFire:(-?\d+)", "ground": r"\bOnGround:(\d)"}
+
+
+def seen_by_command(server, tag):
+    """1.9 and later: what /entitydata says of the tagged mob, with the world's time (typed together, both are answered in one tick)."""
+    server.send("time query gametime\nentitydata @e[tag=%s] {}" % tag)
+    time_line = server.wait(r"Time is \d+", 20)
+    line = server.wait(r"data tag did not change|cannot be found|not found|Entity .* does not", 20)
+    if "did not change" not in line:
+        return None
+    # riders and the mod's own data come after or inside; the mob's own values are the ones outside of nested tags
+    flat, depth = [], 0
+    for c in line[line.index("{") + 1:]:
+        depth += c == "{"
+        if not depth:
+            flat.append(c)
+        depth -= c == "}"
+    text = "".join(flat)
+    found = {key: re.search(pattern, text) for key, pattern in MOB.items()}
+    return dict({key: float(m.group(1)) for key, m in found.items() if m}, t=int(re.search(r"Time is (\d+)", time_line).group(1)))
+
+
+def seen_by_saving(server, world, base, tag):
+    """Older versions have no such command: what a save writes of the mob whose custom name is the tag."""
+    server.save()
+    now = level_dat(world)["Data"]["Time"]
+    for entity in chunk(world, base[0] >> 4, base[1] >> 4).get("Entities", []):
+        while entity is not None:  # a rider is saved with its mount inside
+            if entity.get("CustomName") == tag:
+                return {"y": entity["Pos"][1], "vy": entity["Motion"][1], "air": entity.get("Air"), "health": entity.get("HealF", entity.get("Health")),
+                        "fire": entity.get("Fire"), "ground": entity.get("OnGround"), "t": now}
+            entity = entity.get("Riding")
+    return None
+
+
+def watch(server, world, plan, ids, base):
+    """Mobs of the mods in the original game: for each watch its commands, then what its mob is like, again and again for some seconds."""
+    out = {}
+    player = original_player.Player(plan["mc"], PORT, "Watcher")  # a world without a player stops its entities after 300 ticks
+    try:
+        if not player.joined.wait(120) or player.failed:
+            raise SystemExit("original_world: the player did not get into the original server: %s" % player.failed)
+        time.sleep(3)
+        for w in plan["watch"]:
+            for command in w.get("commands", []):
+                server.send(fill(command, ids, base))
+                time.sleep(0.02)
+            end = time.time() + w["seconds"]
+            samples = []
+            while time.time() < end:
+                seen = seen_by_saving(server, world, base, w["mob"]) if plan["mc"].startswith("1.7") else seen_by_command(server, w["mob"])
+                if seen:
+                    samples.append(seen)
+                time.sleep(w.get("every", 0.05))
+            out[w["name"]] = samples
+            print("original_world: watched %s: %d samples, first %s last %s" % (w["name"], len(samples), samples[:3], samples[-3:]))
+            if not samples:
+                raise SystemExit("original_world: nothing was seen of the mob %s (%s)" % (w["mob"], w["name"]))
+        if player.failed:
+            raise SystemExit("original_world: the player was put out of the original server: %s" % player.failed)
+    finally:
+        player.leave()
+    return out
+
+
 def build(spec, destination, jars):
     if os.environ.get("MINECRAFT_EULA") != "true":
         raise SystemExit("original_world: the original server needs MINECRAFT_EULA=true (https://aka.ms/MinecraftEULA)")
@@ -436,6 +502,7 @@ def build(spec, destination, jars):
             server.send(fill(command, ids, base))
             time.sleep(1)
         time.sleep(10)
+        watched = watch(server, world, plan, ids, base) if "watch" in plan else None
         if "player" in plan:
             join(server, plan["mc"], plan["player"], ids, base)
         server.save()
@@ -467,6 +534,8 @@ def build(spec, destination, jars):
               % (len(counted["chunks"]), sum(len(c[2]) for c in counted["chunks"]), len(counted["names"]), len(counted["tiles"]),
                  dict(counted["entities"])))
         print("original_world: %d cells of mods' biomes" % len(counted["biomes"]))
+    if watched is not None:
+        extra["watched"] = watched
     extra["blocks"] = [[base[0] + x, y, base[1] + z, name, states] for x, y, z, name, states in plan.get("blocks", [])]
     shutil.rmtree(destination, ignore_errors=True)
     shutil.copytree(world, destination, ignore=shutil.ignore_patterns("session.lock"))
