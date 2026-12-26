@@ -286,8 +286,8 @@ def heap_paths(name, sc, folder, dest):
 
 
 def name_tables(doc):
-    """A development build has no name tables of 1.0 to 1.3.2 and leaves the mods of those versions out; verify.sh asks for them the same way."""
-    return {"VERIFY_EXTRA": "-Pmappings125"} if {e["line"][0] for e in doc["jars"]} & {"1.0", "1.1", "1.2.5", "1.3.2"} else {}
+    """A development build has no name tables of 1.0 to 1.3.2 and of the releases next to 1.4.7, 1.5.2 and 1.6.4, and leaves the mods of those versions out; verify.sh asks for them the same way."""
+    return {"VERIFY_EXTRA": "-Pmappings125"} if {e["line"][0] for e in doc["jars"]} & ({"1.0", "1.1", "1.2.5", "1.3.2"} | set(suite_jars.picker.NEIGHBOURS)) else {}
 
 
 def run(names, scs):

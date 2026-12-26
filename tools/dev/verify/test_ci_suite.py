@@ -202,6 +202,19 @@ class Manifests(unittest.TestCase):
                 suite_jars.fetch("mc189", d)
             self.assertEqual([], [f for _, _, files in os.walk(d) for f in files])
 
+    def test_two_sources_and_no_other(self):
+        sha = "ab" * 32
+        old = {"line": ["1.3.1", "Timber"], "file": "[1.3.1] Timber.zip", "project": "mcarchive", "version": sha, "sha512": "0" * 128, "size": 1,
+               "url": "https://b2.mcarchive.net/file/mcarchive/" + sha + "/%5B1.3.1%5D%20Timber.zip"}
+        new = dict(old, project="p", version="v", url=suite_jars.CDN + "p/versions/v/t.zip")
+        self.assertEqual([], suite_jars.bad_entries("s", {"jars": [old]}))
+        self.assertEqual([], suite_jars.bad_entries("s", {"jars": [new]}))
+        for entry, url in ((old, old["url"].replace("https:", "http:")), (old, old["url"].replace("b2.mcarchive.net", "b2.mcarchive.net.example.org")),
+                           (old, old["url"].replace("b2.mcarchive.net", "example.org")), (old, old["url"].replace(sha, "cd" * 32)), (old, old["url"] + "?x"),
+                           (old, "https://b2.mcarchive.net/file/other/" + sha + "/%5B1.3.1%5D%20Timber.zip"), (new, old["url"]), (old, new["url"]),
+                           (new, "https://www.dropbox.com/s/x/Timber.zip?dl=1")):
+            self.assertEqual(1, len(suite_jars.bad_entries("s", {"jars": [dict(entry, url=url)]})), url)
+
     def test_a_name_inside_a_longer_word_is_another_mod(self):
         self.assertTrue(suite_jars.other_mod("Botania", "aiotbotania-1.14.4-1.1.1.jar"))
         for fragment, file in (("Botania", "Botania+r1.9-341.jar"), ("SecurityCraft", "[1.12.2] SecurityCraft v1.10.jar"), ("[1.12.2] SecurityCraft", "[1.12.2] SecurityCraft v1.jar"),

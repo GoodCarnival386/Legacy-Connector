@@ -89,6 +89,15 @@ public final class Notch125To147 {
 
         private Set<String> loose;
 
+        public Set<String> classNames() {
+            return classes.keySet();
+        }
+
+        /** Every member of the release, {@code owner.name desc} in its own letters. */
+        public List<String> memberNames() {
+            return members.keySet().stream().map(k -> k.substring(2)).toList();
+        }
+
         /** True when the table has the member (any row kind: joined, unjoined, bridged) under the table's own obfuscated owner, name and descriptor. */
         public boolean knows(String owner, String name, String desc) {
             String tail = " " + owner + "." + name + " " + desc;
@@ -190,10 +199,22 @@ public final class Notch125To147 {
 
     /** The join table of a source version (1.3.2, which has client rows only, 1.2.5, 1.1 or 1.0: {@code mappings/<version>/notch-to-147.tsv}), or null when this build was made without it. */
     public static synchronized Table[] fromResource(org.kylebeep.legacyconnector.loader.LegacyVersion source) {
+        return fromResource(source.id());
+    }
+
+    /**
+     * The releases next to 1.2.5 and 1.3.2 with letters of their own, to the source version they are hosted as: a jar of one has it as its {@code neighbour} and is renamed with its
+     * table. 1.2.1 and 1.2.2 have the letters of 1.2.3; 1.2.4 has 1.2.5's but for some thirty members and is read as 1.2.5.
+     */
+    public static final Map<String, org.kylebeep.legacyconnector.loader.LegacyVersion> NEIGHBOURS =
+            Map.of("1.2.3", org.kylebeep.legacyconnector.loader.LegacyVersion.V1_2_5, "1.3.1", org.kylebeep.legacyconnector.loader.LegacyVersion.V1_3_2);
+
+    /** The join table of a release by its id ({@link #NEIGHBOURS} too), or null when this build was made without it. */
+    public static synchronized Table[] fromResource(String source) {
         if (hidden) return null;
         Table[] cached = resources.get(source);
         if (cached != null) return cached;
-        String path = source == org.kylebeep.legacyconnector.loader.LegacyVersion.V1_2_5 ? RESOURCE : "legacyconnector/mappings/" + source.id() + "/notch-to-147.tsv";
+        String path = "legacyconnector/mappings/" + source + "/notch-to-147.tsv";
         try (InputStream raw = Notch125To147.class.getClassLoader().getResourceAsStream(path)) {
             if (raw == null) return null;
             Table[] t = parse(new BufferedReader(new InputStreamReader(raw, StandardCharsets.UTF_8)));
@@ -204,7 +225,7 @@ public final class Notch125To147 {
         }
     }
 
-    private static final Map<org.kylebeep.legacyconnector.loader.LegacyVersion, Table[]> resources = new HashMap<>();
+    private static final Map<String, Table[]> resources = new HashMap<>();
 
     private static boolean hidden;
 
@@ -233,14 +254,14 @@ public final class Notch125To147 {
     private record Local(String superName, String[] interfaces, Set<String> methods) {}
 
     /** Per source version (each has an obfuscation of its own): the classes of the OTHER jars of that version in the mod set (a mod class extending a class of another jar: BuildCraft's tile entities in the addons), see {@link #registerSet}. */
-    private static volatile Map<org.kylebeep.legacyconnector.loader.LegacyVersion, Map<String, Map<String, Local>>> setClasses = Map.of();
+    private static volatile Map<String, Map<String, Map<String, Local>>> setClasses = Map.of();
 
     /**
      * Tells the renamer about the hierarchy of every 1.2.5 jar of the set: a method a mod declares on top of a class of another jar that itself extends a game class is an override of a game
      * method too, and a reference to it has to be named like it (else the obfuscated letter survives and the 1.4.7 stage renames it a second time).
      */
     public static synchronized void registerSet(java.util.Collection<LegacyJar> jars) {
-        Map<org.kylebeep.legacyconnector.loader.LegacyVersion, Map<String, Map<String, Local>>> all = new HashMap<>();
+        Map<String, Map<String, Map<String, Local>>> all = new HashMap<>();
         for (LegacyJar jar : jars) {
             if (jar.sourceVersion == null || !jar.sourceVersion.isNotchSource()) continue;
             Map<String, Local> mine = new HashMap<>();
@@ -267,14 +288,21 @@ public final class Notch125To147 {
             } catch (IOException | RuntimeException e) {
                 // an unreadable jar adds nothing
             }
-            all.computeIfAbsent(jar.sourceVersion, k -> new HashMap<>()).put(jar.fileName(), mine);
+            all.computeIfAbsent(release(jar), k -> new HashMap<>()).put(jar.fileName(), mine);
         }
         setClasses = all;
     }
 
+    /** The release whose letters the jar has. */
+    private static String release(LegacyJar jar) {
+        if (jar == null) return "1.2.5";
+        if (jar.neighbour != null && NEIGHBOURS.containsKey(jar.neighbour)) return jar.neighbour;
+        return jar.sourceVersion == null || !jar.sourceVersion.isNotchSource() ? "1.2.5" : jar.sourceVersion.id();
+    }
+
     /** This jar's classes over those of the other jars of the set. */
     private static Map<String, Local> withPeers(LegacyJar jar, Map<String, Local> own, Table table) {
-        Map<String, Map<String, Local>> peers = setClasses.getOrDefault(jar == null || jar.sourceVersion == null ? org.kylebeep.legacyconnector.loader.LegacyVersion.V1_2_5 : jar.sourceVersion, Map.of());
+        Map<String, Map<String, Local>> peers = setClasses.getOrDefault(release(jar), Map.of());
         if (peers.isEmpty()) return own;
         Map<String, Local> all = new HashMap<>();
         for (var e : peers.entrySet()) if (jar == null || !e.getKey().equals(jar.fileName())) for (var c : e.getValue().entrySet()) if (!table.classes.containsKey(c.getKey()) && !org.kylebeep.legacyconnector.loader.Mc125Jars.MODLOADER_API.contains(c.getKey())
@@ -287,8 +315,8 @@ public final class Notch125To147 {
     public static List<String> apply(LegacyJar jar, Map<String, byte[]> classes) {
         org.kylebeep.legacyconnector.loader.LegacyVersion source = jar.sourceVersion != null && jar.sourceVersion.isNotchSource() ? jar.sourceVersion
                 : org.kylebeep.legacyconnector.loader.LegacyVersion.V1_2_5;
-        Table[] t = fromResource(source);
-        if (t == null) throw new IllegalStateException("this build has no " + source.id() + " table (build with -Pmappings125)");
+        Table[] t = fromResource(release(jar));
+        if (t == null) throw new IllegalStateException("this build has no " + release(jar) + " table (build with -Pmappings125)");
         // 1.3.2 is one merged game: its table has client rows only, whatever side the jar is for
         List<String> notes = apply(source.isPre13() && jar.notchSide == 's' ? t[1] : t[0], NotchNames.get("1.4.7"), classes, jar);
         String dump = LoaderFlags.MC125_UNRESOLVED.get();
@@ -320,7 +348,7 @@ public final class Notch125To147 {
         Set<String> entryPoints = new HashSet<>();
         if (jar != null) {
             for (var mod : jar.mods) if (mod.mainClass != null) entryPoints.add(mod.mainClass.replace('.', '/'));
-            for (var peer : setClasses.getOrDefault(jar.sourceVersion, Map.of()).entrySet()) {
+            for (var peer : setClasses.getOrDefault(release(jar), Map.of()).entrySet()) {
                 if (peer.getKey().equals(jar.fileName())) continue;
                 for (Local l : peer.getValue().values()) {
                     if (l.superName() != null) entryPoints.add(l.superName());
@@ -482,7 +510,7 @@ public final class Notch125To147 {
         LAST_CALLS.set(new Map[] {adaptedCalls, unadaptedCalls});
         notes.add(LAST_BRIDGES.get()[0] + " override(s) of game methods whose signature changed in 1.3, " + LAST_BRIDGES.get()[1] + " bridged to the 1.4.7 signature"
                 + (unbridged.isEmpty() ? "" : " (not bridged, e.g. " + unbridged.stream().limit(3).toList() + ")"));
-        notes.add("Minecraft " + (jar != null && jar.sourceVersion != null ? jar.sourceVersion.id() : "1.2.5") + " names rewritten to 1.4.7's in " + renamed + " class(es) (" + resolver.unresolved.size() + " unresolved game reference(s)"
+        notes.add("Minecraft " + release(jar) + " names rewritten to 1.4.7's in " + renamed + " class(es) (" + resolver.unresolved.size() + " unresolved game reference(s)"
                 + (resolver.unresolved.isEmpty() ? "" : ", e.g. " + resolver.unresolved.stream().limit(5).toList()) + ")");
         return notes;
     }
