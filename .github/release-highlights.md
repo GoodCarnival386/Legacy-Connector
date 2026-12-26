@@ -26,6 +26,7 @@
 - **Worlds with old mods are safer:** when a mod cannot read its saved data, a copy is kept before anything replaces it, and a mod that fails while saving keeps what it saved last and no longer stops the rest (1.7.10, 1.12.2 and the versions that run on them; data on players, creatures and machines up to 1.20.1, also when the mod cannot read it).
 - **Machines of 1.12.2 mods keep what is in them:** a change the mod never announced to the game was lost when you left the world (1.8.9 to 1.12.2 and Beta 1.7.3).
 - **Take a mod out for a while without losing your progress in it:** what it stored on your player is kept, also through a death, and comes back with the mod (1.6.4 to 1.20.1).
+- **Dimensions of 1.16.5 and 1.17.1 mods have their original land:** hills, islands and caverns are where and how the old game made them, instead of a broken-up lookalike (Ancient Realms for example). Only newly generated land changes, so an existing world shows a step where the new land begins.
 - **Many 1.14.4 to 1.16.5 mods made with MCreator work much better:** worlds no longer hang while they are created, and the mods' ores, dimensions and villager jobs are there. Dimensions that were nothing but ocean have their own biomes.
 - **Resource packs:** 1.7.10 textures of another resolution and special 1.12.2 models follow a pack change at once, without a restart.
 - **Empty machine slots of 1.13.2 to 1.20.1 mods take a whole stack again** instead of one item at a time.
