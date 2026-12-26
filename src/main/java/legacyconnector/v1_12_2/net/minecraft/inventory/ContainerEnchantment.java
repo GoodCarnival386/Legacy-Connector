@@ -65,7 +65,7 @@ public class ContainerEnchantment extends Container {
         addSlotToContainer(new Slot(tableInventory, 1, 35, 47) {
             @Override
             public boolean isItemValid(ItemStack stack) {
-                return stack.getItem() == Items.DYE && EnumDyeColor.byDyeDamage(stack.getMetadata()) == EnumDyeColor.BLUE;
+                return stack.getItem() == Items.DYE && EnumDyeColor.byDyeDamage(stack.mcc$rawDamage()) == EnumDyeColor.BLUE;
             }
         });
         for (int i = 0; i < 3; ++i) {
@@ -258,7 +258,7 @@ public class ContainerEnchantment extends Container {
                 if (!mergeItemStack(itemstack1, 2, 38, true)) return ItemStack.EMPTY;
             } else if (index == 1) {
                 if (!mergeItemStack(itemstack1, 2, 38, true)) return ItemStack.EMPTY;
-            } else if (itemstack1.getItem() == Items.DYE && EnumDyeColor.byDyeDamage(itemstack1.getMetadata()) == EnumDyeColor.BLUE) {
+            } else if (itemstack1.getItem() == Items.DYE && EnumDyeColor.byDyeDamage(itemstack1.mcc$rawDamage()) == EnumDyeColor.BLUE) {
                 if (!mergeItemStack(itemstack1, 1, 2, true)) return ItemStack.EMPTY;
             } else {
                 if (inventorySlots.get(0).getHasStack() || !inventorySlots.get(0).isItemValid(itemstack1)) return ItemStack.EMPTY;

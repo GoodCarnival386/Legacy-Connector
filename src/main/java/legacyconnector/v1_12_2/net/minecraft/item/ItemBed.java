@@ -21,7 +21,7 @@ public class ItemBed extends Item {
     public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
         if (worldIn.isRemote) return EnumActionResult.SUCCESS;
         if (facing != EnumFacing.UP) return EnumActionResult.FAIL;
-        int meta = player.getHeldItem(hand).getMetadata();
+        int meta = player.getHeldItem(hand).mcc$rawDamage();
         var color = net.minecraft.world.item.DyeColor.byId(EnumDyeColor.byMetadata(meta).getMetadata());
         var bed = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(color.getName() + "_bed"));
         return mcc$useOnModern(bed, player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
@@ -29,7 +29,7 @@ public class ItemBed extends Item {
 
     @Override
     protected String defaultKey(ItemStack stack) {
-        return super.getUnlocalizedName() + "." + EnumDyeColor.byMetadata(stack.getMetadata()).getTranslationKey();
+        return super.getUnlocalizedName() + "." + EnumDyeColor.byMetadata(stack.mcc$rawDamage()).getTranslationKey();
     }
 
     @Override

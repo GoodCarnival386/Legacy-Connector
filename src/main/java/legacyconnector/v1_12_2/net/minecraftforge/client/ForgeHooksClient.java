@@ -388,7 +388,7 @@ public class ForgeHooksClient {
 
     public static boolean shouldCauseBlockBreakReset(legacyconnector.v1_12_2.net.minecraft.item.ItemStack from, legacyconnector.v1_12_2.net.minecraft.item.ItemStack to) {
         if (from == null || to == null || from.isEmpty() || to.isEmpty()) return from != to;
-        return from.getItem() != to.getItem() || from.getMetadata() != to.getMetadata();
+        return from.getItem() != to.getItem() || from.mcc$rawDamage() != to.mcc$rawDamage();
     }
 
     // ------------------------------------------------------------------ area R2b: hooks that post Forge's client events

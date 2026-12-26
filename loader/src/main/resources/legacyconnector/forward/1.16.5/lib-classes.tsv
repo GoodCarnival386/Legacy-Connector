@@ -1,0 +1,29 @@
+# Library bridges for mods up to 1.16.5: class renames (old TAB new), applied like mc-classes.tsv; skipped when the library runs translated.
+# Waila (HWYLA 1.10 and Jade 2 share this API from 1.13.2 to 1.16.5): the layer's own copy, shown by the native Jade (compat/jade/HwylaJade). Never the
+# package itself: the native WTHIT has classes of the same names with another API.
+mcp/mobius/waila/api/ICommonAccessor	org/kylebeep/legacyconnector/compat/hwyla/ICommonAccessor
+mcp/mobius/waila/api/IDataAccessor	org/kylebeep/legacyconnector/compat/hwyla/IDataAccessor
+mcp/mobius/waila/api/IEntityAccessor	org/kylebeep/legacyconnector/compat/hwyla/IEntityAccessor
+mcp/mobius/waila/api/IComponentProvider	org/kylebeep/legacyconnector/compat/hwyla/IComponentProvider
+mcp/mobius/waila/api/IEntityComponentProvider	org/kylebeep/legacyconnector/compat/hwyla/IEntityComponentProvider
+mcp/mobius/waila/api/IServerDataProvider	org/kylebeep/legacyconnector/compat/hwyla/IServerDataProvider
+mcp/mobius/waila/api/IBlockDecorator	org/kylebeep/legacyconnector/compat/hwyla/IBlockDecorator
+mcp/mobius/waila/api/ITooltipRenderer	org/kylebeep/legacyconnector/compat/hwyla/ITooltipRenderer
+mcp/mobius/waila/api/IPluginConfig	org/kylebeep/legacyconnector/compat/hwyla/IPluginConfig
+mcp/mobius/waila/api/IRegistrar	org/kylebeep/legacyconnector/compat/hwyla/IRegistrar
+mcp/mobius/waila/api/IWailaPlugin	org/kylebeep/legacyconnector/compat/hwyla/IWailaPlugin
+mcp/mobius/waila/api/WailaPlugin	org/kylebeep/legacyconnector/compat/hwyla/WailaPlugin
+mcp/mobius/waila/api/TooltipPosition	org/kylebeep/legacyconnector/compat/hwyla/TooltipPosition
+mcp/mobius/waila/api/ITaggableList	org/kylebeep/legacyconnector/compat/hwyla/ITaggableList
+mcp/mobius/waila/api/RenderContext	org/kylebeep/legacyconnector/compat/hwyla/RenderContext
+mcp/mobius/waila/api/RenderableTextComponent	org/kylebeep/legacyconnector/compat/hwyla/RenderableTextComponent
+mcp/mobius/waila/api/RenderableTextComponent$RenderContainer	org/kylebeep/legacyconnector/compat/hwyla/RenderableTextComponent$RenderContainer
+mcp/mobius/waila/api/event/WailaTooltipEvent	org/kylebeep/legacyconnector/compat/hwyla/WailaTooltipEvent
+mcp/mobius/waila/api/event/WailaRenderEvent	org/kylebeep/legacyconnector/compat/hwyla/WailaRenderEvent
+mcp/mobius/waila/api/event/WailaRenderEvent$Pre	org/kylebeep/legacyconnector/compat/hwyla/WailaRenderEvent$Pre
+mcp/mobius/waila/api/event/WailaRenderEvent$Post	org/kylebeep/legacyconnector/compat/hwyla/WailaRenderEvent$Post
+mcp/mobius/waila/api/impl/TaggableList	org/kylebeep/legacyconnector/compat/hwyla/TaggableList
+mcp/mobius/waila/Waila	org/kylebeep/legacyconnector/compat/hwyla/Waila
+mcp/mobius/waila/utils/JsonConfig	org/kylebeep/legacyconnector/compat/hwyla/Waila$JsonConfig
+mcp/mobius/waila/api/impl/config/WailaConfig	org/kylebeep/legacyconnector/compat/hwyla/Waila$WailaConfig
+mcp/mobius/waila/api/impl/config/WailaConfig$ConfigGeneral	org/kylebeep/legacyconnector/compat/hwyla/Waila$ConfigGeneral

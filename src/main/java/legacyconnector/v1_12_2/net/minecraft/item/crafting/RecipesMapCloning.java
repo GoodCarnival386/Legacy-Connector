@@ -30,7 +30,7 @@ public class RecipesMapCloning extends legacyconnector.v1_12_2.net.minecraftforg
             }
         }
         if (filled.isEmpty() || empty < 1) return ItemStack.EMPTY;
-        ItemStack copy = new ItemStack(Items.FILLED_MAP, empty + 1, filled.getMetadata());
+        ItemStack copy = new ItemStack(Items.FILLED_MAP, empty + 1, filled.mcc$rawDamage());
         if (filled.hasDisplayName()) copy.setStackDisplayName(filled.getDisplayName());
         if (filled.hasTagCompound()) copy.setTagCompound(filled.getTagCompound().copy());
         return copy;

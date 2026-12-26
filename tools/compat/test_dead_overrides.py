@@ -54,6 +54,19 @@ class Scan(unittest.TestCase):
                 mod("b", (PUBLIC, "m_1_", "()V"), sup="other/Base")]
         self.assertEqual([], listed(jars, named=1))
 
+    def test_a_base_class_of_another_jar_is_followed(self):
+        jars = [mod("a", (PUBLIC, "m_1_", "()V"), sup="lib/Base")]
+        library = {"lib/Base": ("lib/Base", "old/Item", [], [])}
+        self.assertEqual([], listed(jars))
+        self.assertEqual([("oldHook", "()V", "m_1_", 1)], sorted((m, d, old, len(w)) for (m, d, old), w in dead.dead(jars, game(), 0, [library]).items()))
+
+    def test_a_default_method_of_a_mod_interface_counts_for_its_implementers(self):
+        hook = {"a/Hook": ("a/Hook", "java/lang/Object", [], [(PUBLIC, "m_1_", "()V"), (PUBLIC | 0x0400, "m_1_", "(I)V")])}
+        thing = {"a/Thing": ("a/Thing", "old/Item", ["a/Hook"], [])}
+        found = dead.dead([("a", {**thing, **hook})], game())
+        self.assertEqual({("oldHook", "()V", "m_1_")}, set(found))
+        self.assertEqual({("a", "Hook", "net/minecraft/Item")}, found["oldHook", "()V", "m_1_"])
+
     def test_mod_names_and_descriptors(self):
         self.assertEqual(dead.mod_name("create-mc1.16.5_v0.3.2g.jar"), dead.mod_name("create-1.20.1-6.0.8.jar"))
         self.assertEqual(["I", "[Lx/Y;", "J"], dead.arguments("(I[Lx/Y;J)V"))

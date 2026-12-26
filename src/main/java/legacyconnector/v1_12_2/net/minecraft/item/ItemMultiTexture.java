@@ -17,7 +17,7 @@ public class ItemMultiTexture extends ItemBlock {
 
     public ItemMultiTexture(Block block, Block block2, String[] namesByMeta) {
         this(block, block2, stack -> {
-            int i = stack.getMetadata();
+            int i = stack.mcc$rawDamage();
             if (i < 0 || i >= namesByMeta.length) i = 0;
             return namesByMeta[i];
         });

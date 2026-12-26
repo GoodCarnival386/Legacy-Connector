@@ -366,6 +366,13 @@ the shim methods that return a constant or never read a parameter although the o
 ranked by the mod jars that call them. A finding is a question, not a defect: the layer may do the work elsewhere. Those answered that way are in
 `tools/dev/shim-answers-cleared.tsv` (version, `Class.method`, one line of reason) and hidden, so a run shows what is still open; `--all` prints them too.
 
+`python -I tools/dev/shim_bodies.py 1.7.10|1.12.2 --vanilla <run dir>/.legacyconnector/vanilla --mappings <mappings> --mods <jars> --classes World,Entity,...`
+goes one step further: it ranks the members of those classes by the mod jars that call them and prints each original body as a short listing with MCP
+names, followed by the shim's source for it (`--list` for the ranking alone, `--show Class.method` for single ones, `--top`/`--skip` to page). Read the
+pairs for what no script sees: a value asked without the stack or the provider, a missing delay, who hears a sound, side checks, the order of events.
+Members already compared are in `tools/dev/shim-bodies-reviewed.tsv` (version, `Class.method/parameters`, `ok`, `differs` or `fixed`, a note) and left
+out; add a line for each one you read. The mappings are the `legacyconnector/mappings` folder of the loader jar.
+
 `python tools/compat/forward_gaps.py 1.7.10|1.12.2 <jar dir> --names <mappings>/<version> --index <folder with shim-index.txt and shim-liveness.txt>` ranks by jars what mods of these
 versions use or override that the shim lacks, leaves empty or never calls. Leads, not verdicts: a method a mod overrides for itself is listed too.
 
@@ -1334,7 +1341,7 @@ under a plain name that at least MODS mods declare (default 3), which is where F
 Columns: mods, classes, method, old id or `named`, the game classes below, one example.
 
 A listed method may be handled already: by a loader pass (`BlockEntity1165Pass`), a mixin or event that finds it by signature (`ShareTags1201`), or the Forge facade. Read
-before adding a row. Tested by `tools/compat/test_dead_overrides.py`.
+before adding a row. A super class of another jar is followed (`--deps` names a library that is not in the set), and so are the default methods of mods' interfaces. Tested by `tools/compat/test_dead_overrides.py`.
 
 `python3 tools/compat/abstract_gaps.py --jars <dir with 1.14.4.jar ...> --host <neoforge-...-merged.jar> --mods 1.14.4=<jar dir>` lists the other side: abstract methods of 1.21.1 that a class of an older mod lacks
 (an `AbstractMethodError` when the game calls them). Loader passes written in Java (`codec()`, recipe serializers) are not known to it. For both tools a `mc-members.tsv` row does not carry an override; `mc-overrides.tsv` does.

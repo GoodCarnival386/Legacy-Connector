@@ -174,15 +174,25 @@ public final class Entity1132 {
         return bad ? MobEffectCategory.HARMFUL : MobEffectCategory.BENEFICIAL;
     }
 
-    /** {@code stack.damageItem(amount, entity)}: 1.13 played the break effect itself. */
+    /** Forge 25's {@code stack.getHorseArmorType()}. */
+    public static HorseArmorType1132 horseArmorType(ItemStack stack) {
+        return HorseArmorType1132.func_188580_a(stack);
+    }
+
+    /**
+     * {@code stack.damageItem(amount, entity)}: 1.13 played the break effect itself, for whatever stack it was. A worn or held stack breaks in its
+     * slot; any other stack (one in the inventory, a tool a mod keeps) is damaged without one and only the break sound plays.
+     */
     public static void damageItem(ItemStack stack, int amount, LivingEntity entity) {
-        EquipmentSlot slot = EquipmentSlot.MAINHAND;
         for (EquipmentSlot s : EquipmentSlot.values()) {
             if (entity.getItemBySlot(s) == stack) {
-                slot = s;
-                break;
+                stack.hurtAndBreak(amount, entity, s);
+                return;
             }
         }
-        stack.hurtAndBreak(amount, entity, slot);
+        if (entity.level() instanceof net.minecraft.server.level.ServerLevel level) {
+            stack.hurtAndBreak(amount, level, entity, item -> level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
+                    net.minecraft.sounds.SoundEvents.ITEM_BREAK, entity.getSoundSource(), 0.8F, 0.8F + level.random.nextFloat() * 0.4F));
+        }
     }
 }

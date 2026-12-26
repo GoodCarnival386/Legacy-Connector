@@ -101,7 +101,10 @@ public class FluidStack {
     }
 
     public boolean isFluidEqual(ItemStack other) {
-        return other != null && isFluidEqual(FluidContainerRegistry.getFluidForFilledItem(other));
+        if (other == null) return false;
+        // Forge: a container item that keeps its fluid itself (a tank item, a canister) is asked before the registry of filled containers
+        if (other.getItem() instanceof IFluidContainerItem container) return isFluidEqual(container.getFluid(other));
+        return isFluidEqual(FluidContainerRegistry.getFluidForFilledItem(other));
     }
 
     @Override

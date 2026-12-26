@@ -75,7 +75,7 @@ public class ItemDye extends Item {
     /** Dyes the fleece of an unshorn sheep; whether the target was a sheep at all (the click is used up then). */
     public static boolean mcc$dye(ItemStack stack, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase target) {
         if (!(target instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.EntitySheep sheep)) return false;
-        var color = EnumDyeColor.byDyeDamage(stack.getMetadata());
+        var color = EnumDyeColor.byDyeDamage(stack.mcc$rawDamage());
         if (!sheep.getSheared() && sheep.getFleeceColor() != color) {
             sheep.setFleeceColor(color);
             stack.shrink(1);

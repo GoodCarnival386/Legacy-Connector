@@ -37,7 +37,7 @@ public class BrewingRecipeWrapper implements legacyconnector.v1_12_2.mezz.jei.ap
         }
         this.inputs = List.of(List.of(potionInput), List.of(potionInput), List.of(potionInput), ingredients);
         ItemStack first = ingredients.get(0);
-        this.hashCode = Objects.hash(potionInput.getItem(), type(potionInput), potionOutput.getItem(), type(potionOutput), first.getItem(), first.getMetadata());
+        this.hashCode = Objects.hash(potionInput.getItem(), type(potionInput), potionOutput.getItem(), type(potionOutput), first.getItem(), first.mcc$rawDamage());
     }
 
     private static Object type(ItemStack potion) {

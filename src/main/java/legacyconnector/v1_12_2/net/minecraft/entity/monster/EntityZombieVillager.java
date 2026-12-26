@@ -228,7 +228,7 @@ public class EntityZombieVillager extends EntityZombie {
     protected boolean processInteract(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
         if (!mcc$hosted()) return super.processInteract(player, hand);
         var held = player.getHeldItem(hand);
-        if (held.getItem() != legacyconnector.v1_12_2.net.minecraft.init.Items.GOLDEN_APPLE || held.getMetadata() != 0 || !isPotionActive(legacyconnector.v1_12_2.net.minecraft.init.MobEffects.WEAKNESS)) return false;
+        if (held.getItem() != legacyconnector.v1_12_2.net.minecraft.init.Items.GOLDEN_APPLE || held.mcc$rawDamage() != 0 || !isPotionActive(legacyconnector.v1_12_2.net.minecraft.init.MobEffects.WEAKNESS)) return false;
         if (!legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$capabilities(player))) held.shrink(1);
         if (!mcc$get$world(this).isRemote) startConverting(player.getUniqueID(), rand.nextInt(2401) + 3600);
         return true;

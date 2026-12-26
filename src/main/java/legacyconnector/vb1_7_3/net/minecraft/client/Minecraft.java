@@ -127,12 +127,16 @@ public class Minecraft {
             if(context!=null&&context.focus instanceof legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity player)return player;
             net.minecraft.world.entity.player.Player closest=mcc$contextPlayer(world.mcc$level().players(),
                     ()->world.mcc$level() instanceof net.minecraft.server.level.ServerLevel level
-                            ?level.getServer().getPlayerList().getPlayers():java.util.List.of(),
+                            ?mcc$connected(level.getServer()):java.util.List.of(),
                     player->player.level()==world.mcc$level(),
                     player->context==null||context.focus==null?0:player.distanceToSqr(context.focus.x,context.focus.y,context.focus.z));
             return closest==null?null:(legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity)org.kylebeep.legacyconnector.vb1_7_3.EntityViewsB173.wrap(closest);
         }
         var local=MenusB173.localPlayer();return local==null?null:(legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity)org.kylebeep.legacyconnector.vb1_7_3.EntityViewsB173.wrap(local);
+    }
+    /** The connected players; none while the server has no player list yet. */
+    private static java.util.List<net.minecraft.server.level.ServerPlayer> mcc$connected(net.minecraft.server.MinecraftServer server){
+        var list=server==null?null:server.getPlayerList();return list==null?java.util.List.of():list.getPlayers();
     }
     /** Beta keeps Minecraft.player during the death screen, after level membership ends. */
     static <P> P mcc$contextPlayer(Iterable<? extends P> levelPlayers,

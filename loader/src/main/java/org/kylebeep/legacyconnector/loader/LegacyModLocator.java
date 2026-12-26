@@ -820,7 +820,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             {
                 // a library jar translated as the fallback is the API its callers link against (not the native build's, see Mc1201Tables)
-                Set<String> roots = forge1201Enabled(modsDir) ? NativeLibraries1201.fallbackRoots(legacy, LibraryBridges.installedModernIds()) : Set.of();
+                // (a jar a bridge replaces is not loaded, so its API is not there to link to: Waila of 1.16.5 with the native Jade installed)
+                List<LegacyJar> loading = legacy.stream().filter(j -> LibraryBridges.bridgedBy(j, bridges) == null).toList();
+                Set<String> roots = forge1201Enabled(modsDir) ? NativeLibraries1201.fallbackRoots(loading, LibraryBridges.installedModernIds()) : Set.of();
                 org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.setFallbackRoots(roots);
                 if (!roots.isEmpty()) LOG.info("Legacy Connector: 1.20.1 library jar(s) loaded as the fallback, callers link their own API: {}", roots);
             }

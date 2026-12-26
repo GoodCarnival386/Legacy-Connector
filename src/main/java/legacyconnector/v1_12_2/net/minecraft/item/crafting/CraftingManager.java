@@ -63,7 +63,7 @@ public class CraftingManager {
             ItemStack s = craftMatrix.getStackInSlot(i);
             if (s.isEmpty() || !s.getItem().hasContainerItem(s)) continue;
             ItemStack container = s.getItem().getContainerItem(s);
-            if (!container.isEmpty() && container.isItemStackDamageable() && container.getMetadata() > container.getMaxDamage()) container = ItemStack.EMPTY;
+            if (!container.isEmpty() && container.isItemStackDamageable() && container.mcc$rawDamage() > container.getMaxDamage()) container = ItemStack.EMPTY;
             list.set(i, container);
         }
         return list;

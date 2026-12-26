@@ -513,6 +513,7 @@ is on for a pack when Jade/JEI/Curios is installed and `bridges.<waila|nei|baubl
 | 1.7.10 | `IMC "Waila" "register"` callbacks; head, body, tail and stack providers; NBT providers (server data synced through Jade); `TipList` as the tooltip list | recipe handlers, hidden items, catalysts (see below) | `baubles.api` |
 | 1.6.4, 1.5.2, 1.4.7 | the 1.7.10 shim, plus `registerXProvider(provider, blockId)` by numeric id (`facade/.../IWailaRegistrar`) | the 1.7.10 shim plus the 1.6.4 `API.hideItem(int)` facade | resolved to the 1.7.10 shim when a mod uses it (no Baubles API existed on CurseForge before 1.7.10; no 1.4.7 / 1.5.2 / 1.6.4 mod of the test sets uses it) |
 | 1.12.2 | `@WailaPlugin` / `IWailaPlugin.register(IWailaRegistrar)` (HWYLA 1.8 API incl. `ModuleRegistrar`, `ConfigHandler`, `ITaggedList`), block and entity providers, NBT providers | `IConfigureNEI` + `API.hideItem` (items hidden in JEI); recipe handlers do not exist on 1.12 NEI | capability API |
+| 1.13.2 to 1.16.5 | `@WailaPlugin` / `IWailaPlugin.register(IRegistrar)` (the API HWYLA 1.10 and Jade 2 share): head, body, tail and item providers of blocks and entities, entity overrides, data providers, options (in Jade's settings), tooltip renderers, `WailaTooltipEvent`, `WailaRenderEvent`. The mods link to the layer's copy of the API (`compat/hwyla`, rows in `forward/1.16.5/lib-classes.tsv`); block decorators are not drawn. 1.17 and 1.18 mods use another API under the same names (Jade 3 to 5, and WTHIT): not bridged | not bridged | native Curios |
 
 Multipart (FMP) providers, block decorators and custom tooltip renderers are accepted and ignored.
 
@@ -609,6 +610,7 @@ TOP is left alone (the legacy providers reach Jade only; feeding a native TOP th
 | Machine recipes (carpenter, centrifuge, squeezer and container, fermenter, moistener, still, fabricator and smelting) | Forestry CE recipes in the generated recipe pack (`data/legacyconnector/recipe/legacy_forestry/...`), Forestry 4 numbers (squeezer remnant percent becomes 0-1) |
 | `FuelManager` | Forestry CE fuel data maps (fermenter, moistener, rainmaker, peat engine, biogas engine); bio generator fuels have no counterpart |
 | Backpacks (`addBackpack`) | real Forestry CE backpacks (T1 normal, T2 woven, APIARIST naturalist) under the defining mod's namespace, tinted with the legacy colours |
+| Hive frames (`IHiveFrame`) | taken by the frame slots of Forestry CE's apiary, with the frame's own modifier and wear; frames built against Forestry 3.x, which were the modifier themselves, too |
 | Apiarist armour (`IArmorApiarist`, helper) | Forestry CE's bee protection capability on legacy armour; the helper counts modern apiarist armour too |
 | Tabs `tabApiculture`, ... | Forestry CE's creative tabs |
 | Forestry 4 item names (`findItem("Forestry", ...)`, `Forestry:sturdyMachine` in recipes) | the Forestry CE items; a name with subtypes (`beeCombs`, `craftingMaterial`, `pollen`, ...) is one legacy item whose metas are the CE items in Forestry 4's order; subtypes CE dropped (pulsating dust, charged/omega drops) read as the first CE item of the name |
@@ -1230,7 +1232,8 @@ swapped (`RegistrySwapRebindTest`; the fixture add-on `LegacyTestSwap` swaps `Le
 
 **Vanilla blocks replaced in 1.7.10 (and older).** A mod's block written over a vanilla name or id in the registry (an End overhaul's dragon egg), or handed to
 `GameRegistry.addSubstitutionAlias` (with FML's checks and its two exceptions), runs in the world's vanilla block: `VanillaSwap1710` forwards the hooks the mod's
-class declares (placing, breaking, ticks, neighbours, clicks, touching, walking, falling, block events, harvest and drops) from the game's call sites
+class declares (placing, breaking, ticks, neighbours, clicks, touching, walking, falling, block events, harvest and drops) from the game's call sites;
+hardness, explosion resistance and light its constructor set are written into the vanilla block (`core/SwappedNumbers`), the hooks run from
 (`mixin/VanillaSwap*`), and a call the mod passes on to `super` runs vanilla's part of the same call. Hooks the class does not declare stay vanilla's. Two limits:
 a replacement with a tile entity of its own class does not run (the vanilla block entity could not hold its data; logged), and a mod that only
 writes the `Blocks` constant changes lookups, not the world, as in 1.7.10. A substituted item answers lookups; its code does not run in the vanilla
@@ -1268,8 +1271,9 @@ vanilla item replaced on its id stays `VanillaReplacements`' case (its recipes m
 
 **Beta 1.7.3.** ModLoader mods replace a block the same two ways through `Block.BLOCKS`. Mods load before the bridge registers anything
 (`BridgeB173.registerAll` runs after `ModsLoaded()`), so the block that holds an id then is the one that becomes the modern block and the replaced
-one is left out (`BridgeB173.holdsItsId`, `BlockSwapB173Test`); a replaced vanilla block stays the vanilla modern block, and mods' reads of the id
-answer the replacement. Constructing on a taken id throws, as in Beta. A replacement made after registration (in game) is not followed; no mod
+one is left out (`BridgeB173.holdsItsId`, `BlockSwapB173Test`); a replaced vanilla block stays the vanilla modern block, mods' reads of the id
+answer the replacement, and the hooks the mod's class has (ticks, clicks, steps, touch, neighbours, placing, removal, breaking, drops) run in place of the
+vanilla ones (`VanillaSwapB173`; its look, light, hardness and explosion resistance stay vanilla). Constructing on a taken id throws, as in Beta. A replacement made after registration (in game) is not followed; no mod
 in the Beta corpus makes one (SinglePlayerCommands only clears ids at run time).
 
 **Not waterlogged.** `BaseRailBlock` is a `SimpleWaterloggedBlock`, whose methods read a `waterlogged` property that legacy tracks do not have

@@ -71,8 +71,8 @@ public final class ItemBridge1122 {
         Map<Integer, NameSample> samples = new LinkedHashMap<>();
         for (var stack : stacks) {
             try {
-                if (stack == null || stack.isEmpty() || stack.getItem() != item || stack.getMetadata() < 0) continue;
-                int meta = stack.getMetadata();
+                if (stack == null || stack.isEmpty() || stack.getItem() != item || stack.mcc$rawDamage() < 0) continue;
+                int meta = stack.mcc$rawDamage();
                 NameSample old = samples.get(meta);
                 if (old != null && (old.stack().hasTagCompound() || !stack.hasTagCompound())) continue;
                 if (old == null && baseCount + samples.size() >= MAX_NAME_SAMPLES) break;
@@ -514,7 +514,7 @@ public final class ItemBridge1122 {
                 // an item without setHasSubtypes whose listed stacks carry NBT (Forestry's cans: meta 1 plus the fluid in the tag) is one item with data, not subtypes
                 boolean tagged = false;
                 if (!subtypes) for (var s : list) if (!s.isEmpty() && s.getItem() == item && s.hasTagCompound()) tagged = true;
-                if (!tagged) for (var s : list) if (!s.isEmpty() && s.getItem() == item && s.getMetadata() >= 0 && !out.contains(s.getMetadata())) out.add(s.getMetadata());
+                if (!tagged) for (var s : list) if (!s.isEmpty() && s.getItem() == item && s.mcc$rawDamage() >= 0 && !out.contains(s.mcc$rawDamage())) out.add(s.mcc$rawDamage());
                 // Empty listings may be waiting for a mod registry; an NBT-only item intentionally has no metadata variants.
                 if (out.isEmpty() && !tagged) DEFERRED_ENUMERATION.add(item);
                 else DEFERRED_ENUMERATION.remove(item);

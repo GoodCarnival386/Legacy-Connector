@@ -92,7 +92,8 @@ public final class EntityRenderers1165 {
         }
     }
 
-    private static synchronized EntityRenderer<?> early(EntityRenderDispatcher dispatcher, EntityType<?> type) {
+    /** The renderer a client setup is given before the first build: layers added to it move onto the game's renderer. */
+    public static synchronized EntityRenderer<?> early(EntityRenderDispatcher dispatcher, EntityType<?> type) {
         EntityRendererProvider<?> provider = providers().get(type);
         if (provider == null) return null;
         Early known = EARLY.get(type);

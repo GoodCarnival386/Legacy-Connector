@@ -15,6 +15,6 @@ public interface KilnIngredient {
 
     private static String key(ItemStack stack) {
         ResourceLocation item = stack.getItem().getRegistryName();
-        return item.getNamespace() + "/" + item.getPath() + "/" + stack.getMetadata();
+        return item.getNamespace() + "/" + item.getPath() + "/" + stack.mcc$rawDamage();
     }
 }

@@ -120,7 +120,7 @@ public final class OracleSelfTest1122 {
         }
         if (v instanceof Block b) return "block:" + blockName(b);
         if (v instanceof Item i) return "item:" + itemName(i);
-        if (v instanceof ItemStack s) return s.isEmpty() ? "empty" : norm(s.getItem(), oracle) + "x" + s.getCount() + "@" + s.getMetadata();
+        if (v instanceof ItemStack s) return s.isEmpty() ? "empty" : norm(s.getItem(), oracle) + "x" + s.getCount() + "@" + s.mcc$rawDamage();
         if (v instanceof IBlockState st) return stateText(st);
         if (v instanceof legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB bb) {
             return String.format(java.util.Locale.ROOT, "[%.3f %.3f %.3f %.3f %.3f %.3f]", bb.minX, bb.minY, bb.minZ, bb.maxX, bb.maxY, bb.maxZ);
@@ -606,7 +606,7 @@ public final class OracleSelfTest1122 {
         var list = legacyconnector.v1_12_2.net.minecraft.util.NonNullList.<ItemStack>create();
         item.getSubItems(legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs.SEARCH, list);
         List<Integer> out = new ArrayList<>();
-        for (ItemStack st : list) out.add(st.getMetadata());
+        for (ItemStack st : list) out.add(st.mcc$rawDamage());
         return out;
     }
 

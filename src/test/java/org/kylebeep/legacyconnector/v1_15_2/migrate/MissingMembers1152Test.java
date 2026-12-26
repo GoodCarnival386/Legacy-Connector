@@ -100,6 +100,13 @@ class MissingMembers1152Test {
         }
     }
 
+    private abstract static class Islands extends Base {
+        @Override
+        public double getClearColorScale() {
+            return 1.0D;
+        }
+    }
+
     private abstract static class Planet extends Base {
         @Override
         public net.minecraft.world.phys.Vec3 getSkyColor(net.minecraft.core.BlockPos pos, float partialTicks) {
@@ -112,6 +119,7 @@ class MissingMembers1152Test {
     void aDimensionsOwnSkyMethods() {
         assertEquals(java.util.Set.of("getStarBrightness", "getSkyColor"), org.kylebeep.legacyconnector.v1_14_4.client.DimensionSky1144.overridden(Planet.class));
         assertEquals(java.util.Set.of(), org.kylebeep.legacyconnector.v1_14_4.client.DimensionSky1144.overridden(LegacyDimension1152.View.class));
+        assertEquals(java.util.Set.of("getStarBrightness", "getClearColorScale"), org.kylebeep.legacyconnector.v1_14_4.client.DimensionSky1144.overridden(Islands.class));
     }
 
     /** The game's registries: the layers read biome numbers from them. */
