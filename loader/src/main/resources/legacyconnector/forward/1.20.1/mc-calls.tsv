@@ -3228,3 +3228,5 @@ net/minecraft/world/item/alchemy/Potion	isFoil	(Lnet/minecraft/world/item/ItemSt
 net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList$Preset	possibleBiomes	()Ljava/util/stream/Stream;	MiscCompat	presetBiomes	-
 net/minecraft/world/level/storage/loot/LootTable$Builder	pool	(Lnet/minecraft/world/level/storage/loot/LootPool;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;	Round11Compat	tablePool	-
 net/minecraft/world/entity/ai/goal/FollowOwnerGoal	canTeleportTo	(Lnet/minecraft/core/BlockPos;)Z	Round11Compat	canTeleportTo	-
+# Forge's default of onInventoryTick did nothing for a slot that is not armour (armour ran onArmorTick, bridged above)
+net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V	MiscCompat	noInventoryTick	-
