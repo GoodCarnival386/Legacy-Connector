@@ -35,7 +35,7 @@ public final class SheetCutter {
 
     private final Set<String> sheets = new TreeSet<>();
     private final Set<String> singles = new TreeSet<>();
-    /** Whether the jar has animated tiles (a TextureFX subclass): they draw into tiles that are blank in the sheet, which are then cut too. */
+    /** Whether the jar has animated tiles (a TextureFX subclass, or tiles written with OpenGL): they draw into tiles that are blank in the sheet, which are then cut too. */
     private boolean animated;
 
     /** Looks for sheet and override paths in the (already remapped) classes. */
@@ -52,6 +52,7 @@ public final class SheetCutter {
                 // the paths of the last png-holding static field read, when that read is more recent than the last png literal
                 Set<String> lastField = null;
                 for (AbstractInsnNode insn = method.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+                    if (insn instanceof MethodInsnNode gl && gl.name.equals("glTexSubImage2D")) animated = true; // paints tiles into its sheet itself
                     if (insn instanceof LdcInsnNode ldc && ldc.cst instanceof String s) {
                         if (s.toLowerCase(Locale.ROOT).endsWith(".png")) {
                             // a literal stored into an array element (TE's Proxy fills String[] with its renderers' textures, then preloads and passes them on)

@@ -114,6 +114,7 @@ public class GL11 extends GL11Guard {
         }
         LegacyPrograms.stateAboutToChange();
         GL11Guard.glTexSubImage2D(target, level, xOffset, yOffset, width, height, format, type, org.kylebeep.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
+        org.kylebeep.legacyconnector.v1_6_4.bridge.SheetWrites147.written(target, level, xOffset, yOffset, width, height, format, type, pixels);
     }
 
     public static void glTexSubImage2D(int target, int level, int xOffset, int yOffset, int width, int height, int format, int type, java.nio.IntBuffer pixels) {
@@ -126,6 +127,7 @@ public class GL11 extends GL11Guard {
         }
         LegacyPrograms.stateAboutToChange();
         GL11Guard.glTexSubImage2D(target, level, xOffset, yOffset, width, height, format, type, org.kylebeep.legacyconnector.v1_7_10.client.GlPixels.safe(pixels, width, height, format, type));
+        org.kylebeep.legacyconnector.v1_6_4.bridge.SheetWrites147.written(target, level, xOffset, yOffset, width, height, format, type, pixels);
     }
 
     // ------------------------------------------------------------------ LWJGL 2 overloads without the "v" suffix
@@ -645,6 +647,7 @@ public class GL11 extends GL11Guard {
             var named = legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$handleLocation(tex);
             if (named != null) {
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.bindTexture(named);
+                legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE.mcc$bindReal(named);
                 return;
             }
             GlStateManager._bindTexture(tex);
