@@ -152,10 +152,11 @@ flower pot, torch, banner, water, lava), and chunks are generated beyond the sav
 
 ### Biome maps
 
-`original-biomes-forge1710` and `-forge1122` compare the biome layers (`GenLayer`) with what the original server without mods puts into its region files
+`original-biomes-forge1710`, `-forge1122`, `-forge189` and `-forge1102` compare the biome layers (`GenLayer`) with what the original server without mods puts into its region files
 (`tools/dev/verify/original_biomes.py`): 15 places a version, three seeds, two of them also with large biomes, each 400 by 400 columns. The numbers are
 printed to the job's log as well. `OriginalBiomesTest` holds every 25th block of these maps, so a change of a layer that moves a biome fails without a
-game. In that offline comparison all columns are equal. These layers draw the mods' old biome map and the mod dimensions built on them; the overworld's
+game. In the game the scenarios compare every third column: all are equal for 1.7.10, 1.8.9 and 1.12.2, and for 1.10.2 all but one mutated birch forest,
+which that version's server numbers 156 instead of 155. These layers draw the mods' old biome map and the mod dimensions built on them; the overworld's
 terrain is the modern game's.
 
 They need Java 8 and `MINECRAFT_EULA=true`; nothing they make is committed. `original-world-1710` (a world written by the scenario itself) has
