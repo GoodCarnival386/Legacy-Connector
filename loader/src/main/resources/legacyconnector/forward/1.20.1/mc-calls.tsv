@@ -3219,3 +3219,5 @@ net/minecraft/world/level/LevelAccessor	noCollision	(Lnet/minecraft/world/entity
 net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	$get$children	()[Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;	Round11Compat	compositeChildren	-
 # the beacon's effects written through a static mixin accessor (1.20.1: arrays of effects, 1.21.1: lists of holders)
 net/minecraft/world/level/block/entity/BeaconBlockEntity	$put$BEACON_EFFECTS	([[Lnet/minecraft/world/effect/MobEffect;)V	Round17Compat	setBeaconEffects	-
+# a mixin into ItemStack that implements Forge's IForgeItemStack asks itself for an enchantment's level
+net/neoforged/neoforge/common/extensions/IItemStackExtension	getEnchantmentLevel	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I	HolderCompat	extensionEnchantmentLevel	(Ljava/lang/Object;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment;)I
