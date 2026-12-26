@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator;
@@ -77,5 +78,25 @@ class TessellatorState1710Test {
         t.startDrawingQuads();
         t.setVertexState(new legacyconnector.v1_7_10.net.minecraft.client.shader.TesselatorVertexState(new int[32], 32, 4, true, false, true, false));
         assertEquals("4 7 10010", state(t));
+    }
+
+    @Test
+    void whatAModWritesIntoTheFieldsCountsLikeTheSetters() {
+        Tessellator set = new Tessellator(), written = new Tessellator();
+        set.startDrawingQuads();
+        written.startDrawingQuads();
+        set.setColorRGBA(10, 20, 30, 40);
+        written.hasColor = true;
+        written.color = 40 << 24 | 30 << 16 | 20 << 8 | 10;
+        quad(set);
+        quad(written);
+        set.setColorRGBA(50, 60, 70, 80);
+        written.color = 80 << 24 | 70 << 16 | 60 << 8 | 50;
+        quad(set);
+        quad(written);
+        var a = set.mcc$take().vertices();
+        var b = written.mcc$take().vertices();
+        assertEquals(8, b.size());
+        for (int i = 0; i < 8; i++) assertArrayEquals(a.get(i), b.get(i), "vertex " + i);
     }
 }
