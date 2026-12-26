@@ -57,6 +57,26 @@ class Blocks1152Test {
         }
     }
 
+    /** A 1.15 block that says for itself that a beacon pyramid may stand on it. */
+    public static class Base extends Block {
+        public Base(BlockBehaviour.Properties properties) {
+            super(properties);
+        }
+
+        public boolean isBeaconBase(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos, BlockPos beacon) {
+            return pos.getY() < beacon.getY() || BlockMembers1152.plainBeaconBase(this, state, level, pos, beacon);
+        }
+    }
+
+    @Test
+    void aBlocksOwnBeaconBaseIsAsked() {
+        BlockState state = Blocks.STONE.defaultBlockState();
+        assertEquals(null, BlockMembers1152.ownBeaconBase(state, null, BlockPos.ZERO, BlockPos.ZERO.above()), "a game block keeps the tag");
+        BlockState own = new Base(BlockBehaviour.Properties.of()).defaultBlockState();
+        assertTrue(BlockMembers1152.isBeaconBase(own, null, BlockPos.ZERO, BlockPos.ZERO.above()));
+        assertFalse(BlockMembers1152.isBeaconBase(own, null, BlockPos.ZERO, BlockPos.ZERO), "its super call answers without asking it again");
+    }
+
     @BeforeAll
     static void boot() {
         GameForTests.boot();

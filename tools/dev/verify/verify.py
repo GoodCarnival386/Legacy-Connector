@@ -51,7 +51,7 @@ FLOORS = ["entities_alive"]
 # the diagnostics ledgers (LEDGER SUMMARY line of core/degraded/LedgerSummary): distinct keys per heading; more keys than the baseline is
 # a regression past a small slack (stub hits and swallowed failures depend a little on tick timing); miss_name and miss_reflection are
 # recorded but not compared (mods probe for absent names on purpose)
-LEDGERS = ["swallowed", "stub_hit", "miss_reflection", "miss_class", "miss_name", "event_never_posted", "packet_dropped", "gen_dropped",
+LEDGERS = ["swallowed", "stub_hit", "miss_reflection", "miss_class", "miss_name", "event_never_posted", "packet_dropped", "packet_failed", "gen_dropped",
            "gen_tile_lost", "gen_entity_rejected", "render_empty", "render_texture", "model_empty", "shader"]
 LEDGER_BAD = ["ledger_" + n for n in LEDGERS if n not in ("miss_reflection", "miss_name")] + ["ledger_event_never_posted_pairs"]
 # ledger_event_never_posted_pairs: the (mod, event) pairs of the end-of-session logs/legacyconnector-degraded.txt, when the run wrote one. The

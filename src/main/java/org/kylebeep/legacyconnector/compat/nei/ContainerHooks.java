@@ -8,22 +8,27 @@ import java.util.function.Predicate;
 import legacyconnector.v1_7_10.codechicken.nei.guihook.GuiContainerManager;
 import legacyconnector.v1_7_10.codechicken.nei.recipe.TemplateRecipeHandler.RecipeTransferRectHandler;
 import legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer;
+import legacyconnector.v1_7_10.net.minecraft.inventory.Slot;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import org.kylebeep.legacyconnector.core.TooltipLines;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyText;
 import org.kylebeep.legacyconnector.v1_7_10.client.LegacyKeys;
+import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 import org.kylebeep.legacyconnector.v1_7_10.client.ScreenEvents1710;
 
 /**
  * The hooks NEI ran in every window with slots, the game's own too: a mod's input handlers (a key over an item, a click or the wheel on something the
- * mod drew) and tooltip handlers ({@code GuiContainerManager.addInputHandler}, {@code addTooltipHandler}), in the shape of 1.7.10
+ * mod drew), tooltip handlers and draw handlers ({@code GuiContainerManager.addInputHandler}, {@code addTooltipHandler}, {@code addDrawHandler}: before the
+ * window, round each slot's item, over the window), in the shape of 1.7.10
  * ({@code codechicken.nei.guihook}) and of 1.6.4 and older ({@code codechicken.nei.forge}). The transfer areas of recipe handlers are {@link TransferAreas}'.
  */
 public final class ContainerHooks {
@@ -33,6 +38,7 @@ public final class ContainerHooks {
     private ContainerHooks() {}
 
     public static void register(IEventBus bus) {
+        registerDrawing(bus);
         bus.addListener((ScreenEvent.KeyPressed.Pre e) -> {
             leftOverAsked = false;
             GuiContainer gui = input(e.getScreen());
@@ -92,6 +98,54 @@ public final class ContainerHooks {
                 own = List.of();
             }
         });
+    }
+
+    /** NEI drew the handlers' objects this far in front of the window: over the slots' items, behind the stack the pointer holds. */
+    private static final float OBJECTS_Z = 250.0F;
+
+    private static void registerDrawing(IEventBus bus) {
+        bus.addListener(EventPriority.LOWEST, (ScreenEvent.Render.Pre e) -> {
+            GuiContainer gui = drawing(e.getScreen());
+            if (gui != null) inFrame(e.getGuiGraphics(), ScreenEvents1710.offsetOf(gui), 0, 0, () -> preDraw(gui));
+        });
+        // posted with the pose at the window's corner, after the slots and the labels and before the held stack
+        bus.addListener(EventPriority.LOWEST, (ContainerScreenEvent.Render.Foreground e) -> {
+            var screen = e.getContainerScreen();
+            GuiContainer gui = drawing(screen);
+            if (gui == null) return;
+            int dx = ScreenEvents1710.offsetOf(gui);
+            inFrame(e.getGuiGraphics(), dx - screen.getGuiLeft(), -screen.getGuiTop(), OBJECTS_Z, () -> objects(gui, e.getMouseX() - dx, e.getMouseY()));
+        });
+    }
+
+    /** The drawing of one slot in a window, in the window's frame: what the handlers put under its item, the slot, what they put over it. */
+    public static void slot(AbstractContainerScreen<?> screen, GuiGraphics graphics, net.minecraft.world.inventory.Slot slot, Runnable draw) {
+        GuiContainer gui = drawing(screen);
+        Slot legacy = gui == null ? null : ScreenEvents1710.slotOf(gui, slot);
+        if (legacy == null) {
+            draw.run();
+            return;
+        }
+        inFrame(graphics, 0, 0, 0, () -> underlay(gui, legacy));
+        draw.run();
+        inFrame(graphics, 0, 0, OBJECTS_Z, () -> overlay(gui, legacy));
+    }
+
+    private static GuiContainer drawing(net.minecraft.client.gui.screens.Screen screen) {
+        boolean any = !GuiContainerManager.drawHandlers.isEmpty() || !legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager.drawHandlers.isEmpty();
+        return any && screen instanceof AbstractContainerScreen<?> s ? ScreenEvents1710.windowOf(s) : null;
+    }
+
+    private static void inFrame(GuiGraphics graphics, float x, float y, float z, Runnable draw) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, z);
+        RenderContext.beginGui(graphics);
+        try {
+            draw.run();
+        } finally {
+            RenderContext.end();
+            graphics.pose().popPose();
+        }
     }
 
     /** The window being drawn while there are tooltip handlers, the pointer in it and the lines the handlers show for the pointer. */
@@ -197,6 +251,29 @@ public final class ContainerHooks {
             lines = through(legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager.tooltipHandlers, lines, (h, l) -> h.handleItemTooltip(gui, stack, l));
         }
         return through(GuiContainerManager.tooltipHandlers, lines, (h, l) -> h.handleItemTooltip(gui, stack, x, y, l));
+    }
+
+    static void preDraw(GuiContainer gui) {
+        all(GuiContainerManager.drawHandlers, h -> h.onPreDraw(gui));
+        all(legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager.drawHandlers, h -> h.onPreDraw(gui));
+    }
+
+    /** Every handler's objects, then what each puts over all of them. */
+    static void objects(GuiContainer gui, int x, int y) {
+        all(GuiContainerManager.drawHandlers, h -> h.renderObjects(gui, x, y));
+        all(legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager.drawHandlers, h -> h.renderObjects(gui, x, y));
+        all(GuiContainerManager.drawHandlers, h -> h.postRenderObjects(gui, x, y));
+        all(legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager.drawHandlers, h -> h.postRenderObjects(gui, x, y));
+    }
+
+    static void underlay(GuiContainer gui, Slot slot) {
+        all(GuiContainerManager.drawHandlers, h -> h.renderSlotUnderlay(gui, slot));
+        all(legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager.drawHandlers, h -> h.renderSlotUnderlay(gui, slot));
+    }
+
+    static void overlay(GuiContainer gui, Slot slot) {
+        all(GuiContainerManager.drawHandlers, h -> h.renderSlotOverlay(gui, slot));
+        all(legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager.drawHandlers, h -> h.renderSlotOverlay(gui, slot));
     }
 
     private interface Change<H> {

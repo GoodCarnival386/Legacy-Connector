@@ -100,6 +100,14 @@ public final class ScreenEvents1710 {
         return legacy instanceof legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer window ? window : null;
     }
 
+    /** The legacy slot behind one a modern window shows, or null. */
+    public static legacyconnector.v1_7_10.net.minecraft.inventory.Slot slotOf(legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer window,
+            net.minecraft.world.inventory.Slot slot) {
+        if (slot instanceof org.kylebeep.legacyconnector.v1_7_10.gui.LegacySlot ls) return ls.legacy();
+        var shown = window.inventorySlots;
+        return shown != null && slot.index >= 0 && slot.index < shown.inventorySlots.size() ? shown.getSlot(slot.index) : null;
+    }
+
     /** How far right of its legacy stand-in the modern window's frame lies. */
     public static int offsetOf(GuiScreen window) {
         return window instanceof ModernViews1710.View v ? v.mcc$offsetX() : 0;

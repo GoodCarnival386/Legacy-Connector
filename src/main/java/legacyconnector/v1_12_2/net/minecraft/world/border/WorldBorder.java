@@ -15,11 +15,17 @@ public class WorldBorder {
         this.modern = modern;
     }
 
-    private static final java.util.Map<net.minecraft.world.level.border.WorldBorder, WorldBorder> VIEWS =
-            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** The views are held weakly too: a view knows its border, which would otherwise keep its own entry (and the closed level listening to it) for good. */
+    private static final java.util.Map<net.minecraft.world.level.border.WorldBorder, java.lang.ref.WeakReference<WorldBorder>> VIEWS = new java.util.WeakHashMap<>();
 
     public static WorldBorder mcc$of(net.minecraft.world.level.border.WorldBorder modern) {
-        return modern == null ? new WorldBorder() : VIEWS.computeIfAbsent(modern, WorldBorder::new);
+        if (modern == null) return new WorldBorder();
+        synchronized (VIEWS) {
+            var ref = VIEWS.get(modern);
+            WorldBorder view = ref == null ? null : ref.get();
+            if (view == null) VIEWS.put(modern, new java.lang.ref.WeakReference<>(view = new WorldBorder(modern)));
+            return view;
+        }
     }
 
     public net.minecraft.world.level.border.WorldBorder mcc$modern() {

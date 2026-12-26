@@ -108,13 +108,13 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         }
         if (renderer == null) {
             if (context != ItemDisplayContext.GUI) {
-                renderIcon(view, pose, buffers, light, overlay);
+                renderIcon(view, pose, buffers, light, overlay, true);
                 return;
             }
             // RenderItem drew a slot's icon with lighting off; lit it took half the light
             Object slot = RenderContext.beginSlotItem(false);
             try {
-                renderIcon(view, pose, buffers, light, overlay);
+                renderIcon(view, pose, buffers, light, overlay, true);
             } finally {
                 RenderContext.endSlotItem(slot);
             }
@@ -247,10 +247,10 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     /** The stack's plain icon in the 0..1 square of an item model (what a slot draws when no renderer is asked), for {@code RenderItem}'s self-draw. */
     public static void drawPlainIcon(ItemStack view, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        renderIcon(view, pose, buffers, light, overlay);
+        renderIcon(view, pose, buffers, light, overlay, false);
     }
 
-    private static void renderIcon(ItemStack view, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+    private static void renderIcon(ItemStack view, PoseStack pose, MultiBufferSource buffers, int light, int overlay, boolean shimmer) {
         var item = view.getItem();
         pose.pushPose();
         RenderContext.beginWorld(pose, buffers, light, overlay);
@@ -280,6 +280,10 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
                 legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, 1F);
                 legacyconnector.v1_7_10.net.minecraft.client.renderer.ItemRenderer.renderItemIn2D(legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator.mcc$get$instance(),
                         icon.getMinU(), icon.getMinV(), icon.getMaxU(), icon.getMaxV(), icon.getIconWidth(), icon.getIconHeight(), 1F / 16F);
+                if (shimmer && item.hasEffect(view, pass) && !Boolean.FALSE.equals(view.mcc$modern().get(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE))) {
+                    shimmer(icon.getIconWidth(), icon.getIconHeight());
+                    textures.bindTexture(textures.getResourceLocation(view.getItemSpriteNumber()));
+                }
             }
         } catch (RuntimeException | LinkageError e) {
             logOnce(item.getClass().getName() + "#icon", e);
@@ -288,6 +292,43 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             RenderContext.end();
             pose.popPose();
         }
+    }
+
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation GLINT =
+            new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/misc/enchanted_item_glint.png");
+
+    /**
+     * 1.7.10's shimmer of an icon with thickness ({@code ItemRenderer.renderItem}): the same faces twice more with the scrolling enchantment texture, additive,
+     * where the icon has pixels (depth EQUAL). The game adds no shimmer to an item that draws itself, and an icon drawn here is one.
+     */
+    private static void shimmer(int width, int height) {
+        legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getTextureManager().bindTexture(GLINT);
+        boolean lighting = RenderContext.isLightingEnabled();
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthFunc(514); // GL_EQUAL
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(false);
+        RenderContext.setLighting(false);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3042);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glBlendFunc(768, 1); // GL_SRC_COLOR, GL_ONE
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glColor4f(0.38F, 0.19F, 0.608F, 1F);
+        long now = net.minecraft.Util.getMillis();
+        for (int k = 0; k < 2; k++) {
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glMatrixMode(5890); // GL_TEXTURE
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glPushMatrix();
+            RenderContext.scale(0.125F, 0.125F, 0.125F);
+            RenderContext.translate(k == 0 ? now % 3000L / 3000F * 8F : -(now % 4873L / 4873F * 8F), 0F, 0F);
+            RenderContext.rotate(k == 0 ? -50F : 10F, 0F, 0F, 1F);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glMatrixMode(5888); // GL_MODELVIEW
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.ItemRenderer.renderItemIn2D(legacyconnector.v1_7_10.net.minecraft.client.renderer.Tessellator.mcc$get$instance(),
+                    0F, 0F, 1F, 1F, width, height, 1F / 16F);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glMatrixMode(5890);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glPopMatrix();
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glMatrixMode(5888);
+        }
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glBlendFunc(770, 771);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDisable(3042);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthMask(true);
+        legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glDepthFunc(515);
+        RenderContext.setLighting(lighting);
     }
 
     /**

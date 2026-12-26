@@ -9,8 +9,10 @@ import java.util.Set;
 import legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLInterModComms;
 import legacyconnector.v1_7_10.mcp.mobius.waila.api.IWailaConfigHandler;
 import legacyconnector.v1_7_10.mcp.mobius.waila.api.IWailaDataProvider;
+import legacyconnector.v1_7_10.mcp.mobius.waila.api.IWailaEntityAccessor;
 import legacyconnector.v1_7_10.mcp.mobius.waila.api.IWailaEntityProvider;
 import legacyconnector.v1_7_10.mcp.mobius.waila.api.IWailaRegistrar;
+import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,6 +37,7 @@ public final class WailaBridge implements IWailaRegistrar, IWailaConfigHandler {
     public final List<Registration<IWailaDataProvider>> tail = new ArrayList<>();
     public final List<Registration<IWailaDataProvider>> nbt = new ArrayList<>();
     public final List<Registration<IWailaEntityProvider>> entityNbt = new ArrayList<>();
+    public final List<Registration<IWailaEntityProvider>> entityOverride = new ArrayList<>();
     public final List<Registration<IWailaEntityProvider>> entityHead = new ArrayList<>();
     public final List<Registration<IWailaEntityProvider>> entityBody = new ArrayList<>();
     public final List<Registration<IWailaEntityProvider>> entityTail = new ArrayList<>();
@@ -166,6 +169,13 @@ public final class WailaBridge implements IWailaRegistrar, IWailaConfigHandler {
 
     @Override
     public void registerOverrideEntityProvider(IWailaEntityProvider provider, Class<?> entity) {
+        entityOverride.add(new Registration<>(provider, entity));
+    }
+
+    /** The entity Waila showed for the one it hit: what the first override provider of its class says (null shows none), else that entity. */
+    public Entity shownFor(Entity hit, IWailaEntityAccessor accessor) {
+        for (var r : entityOverride) if (r.target().isInstance(hit)) return r.provider().getWailaOverride(accessor, this);
+        return hit;
     }
 
     @Override

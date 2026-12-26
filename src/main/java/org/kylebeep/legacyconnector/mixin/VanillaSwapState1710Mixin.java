@@ -88,6 +88,8 @@ public abstract class VanillaSwapState1710Mixin {
     private List<ItemStack> legacyconnector$swapDrops(Block block, BlockState state, LootParams.Builder params, Operation<List<ItemStack>> original) {
         var s = VanillaSwap1710.swapOf(block, state);
         List<ItemStack> answer = s == null ? null : VanillaSwap1710.drops(s, state, params);
+        var later = answer != null ? null : VanillaSwap1122.swapOf(block);
+        if (later != null) answer = VanillaSwap1122.drops(later, state, params);
         return answer != null ? answer : original.call(block, state, params);
     }
 }

@@ -34,6 +34,8 @@ class ContainerHooksTest {
     @AfterEach
     void leaveNothingBehind() {
         GuiContainerManager.tooltipHandlers.removeAll(mine);
+        GuiContainerManager.drawHandlers.removeAll(mine);
+        legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager.drawHandlers.removeAll(mine);
         legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager.tooltipHandlers.removeAll(mine);
         legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager.inputHandlers.removeAll(mine);
     }
@@ -109,6 +111,51 @@ class ContainerHooksTest {
         assertEquals(List.of("no stack"), ContainerHooks.stackLines(null, null, 0, 0, List.of()));
         assertEquals(List.of("gauge"), ContainerHooks.pointerLines(null, 3, 0));
         assertEquals(List.of(), ContainerHooks.pointerLines(null, 4, 0));
+    }
+
+    @Test
+    void bothShapesOfDrawHandlerDrawRoundTheSlotsAndOverTheWindow() {
+        var now = new legacyconnector.v1_7_10.codechicken.nei.guihook.IContainerDrawHandler() {
+            @Override
+            public void onPreDraw(GuiContainer gui) {
+                told.add("new before");
+            }
+
+            @Override
+            public void renderObjects(GuiContainer gui, int mousex, int mousey) {
+                told.add("new objects " + mousex + "," + mousey);
+            }
+
+            @Override
+            public void postRenderObjects(GuiContainer gui, int mousex, int mousey) {
+                told.add("new after");
+            }
+
+            @Override
+            public void renderSlotUnderlay(GuiContainer gui, legacyconnector.v1_7_10.net.minecraft.inventory.Slot slot) {
+                told.add("new under");
+            }
+        };
+        var then = new legacyconnector.v1_7_10.codechicken.nei.forge.IContainerDrawHandler() {
+            @Override
+            public void renderObjects(GuiContainer gui, int mousex, int mousey) {
+                told.add("old objects");
+            }
+
+            @Override
+            public void renderSlotOverlay(GuiContainer gui, legacyconnector.v1_7_10.net.minecraft.inventory.Slot slot) {
+                told.add("old over");
+            }
+        };
+        mine.add(now);
+        mine.add(then);
+        GuiContainerManager.addDrawHandler(now);
+        legacyconnector.v1_7_10.codechicken.nei.forge.GuiContainerManager.addDrawHandler(then);
+        ContainerHooks.preDraw(null);
+        ContainerHooks.underlay(null, null);
+        ContainerHooks.overlay(null, null);
+        ContainerHooks.objects(null, 5, 6);
+        assertEquals(List.of("new before", "new under", "old over", "new objects 5,6", "old objects", "new after"), told);
     }
 
     @Test
