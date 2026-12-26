@@ -622,6 +622,8 @@ for all pinned scenarios with a jar of it, or the groups `default`, `more`, `new
 of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's null device and `NOPERF=1`, five clients at a time. Groups are
 `tools/dev/verify/jars/client/<group>.txt`: `new` holds scenarios of fixes nobody has seen in a game; move one to `more` once it passed, or to `default` (about 130 runner minutes, 28 on the clock) when it covers something that list lacks. `attack` mines there too: a hidden test client counts as focused.
 
+- The original servers of the `original:` scenarios are installed first, with three tries per download, and kept in the Actions cache (key: Forge
+  versions and installer hashes; no mod, no world, never an artifact). "original server could not be downloaded" (result `NO-SERVER`) means nothing was tested.
 - Jars are pinned as for the suites, in `tools/dev/verify/jars/client/<scenario>.json` (`suite_jars.py pin-client <list>`; `ci_client.py --check [<scenario>]` tells offline
   whether they fit and can run there). Up to six scenarios with the same jars and world type share a job and a client, each in a new world (as in "One client per group").
 - Scenarios with `server:` or `script:` lines run there too (the server's EULA line is the one of the server smoke job); those with `data:` do not, their archives have

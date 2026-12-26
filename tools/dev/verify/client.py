@@ -979,6 +979,8 @@ def run_scenarios(scs, out_root, without=()):
                 shutil.copytree(os.path.join(made, first.original), saves)
             else:
                 original_world.build(first.original, saves, [j for line, j in jars if line != "."])
+        except original_world.Unavailable as e:
+            return [("NO-SERVER", str(e))]
         except (Exception, SystemExit) as e:  # whatever goes wrong there is this scenario's failure
             return [("FAIL", "the original world was not made: %s" % e)]
     server = None
@@ -1444,7 +1446,7 @@ def run_named(n, out_root):
         for ref in sc.steps_from:
             print("steps from %s" % ref, file=sys.stderr, flush=True)
         status, detail = run_scenario(sc, out_root)
-        return format_result(n, status, detail), status == "FAIL"
+        return format_result(n, status, detail), status in ("FAIL", "NO-SERVER")
     except ScenarioError as e:
         return format_result(n, "FAIL", str(e)), True
 
@@ -1487,7 +1489,7 @@ def run_unit(unit, out_root):
     print("=== scenario %s (group of %d in one client: %s)" % (unit[0], len(unit), ", ".join(unit)), file=sys.stderr, flush=True)
     for ref in scs[0].steps_from:
         print("steps from %s" % ref, file=sys.stderr, flush=True)
-    return {sc.name: (format_result(sc.name, st, detail), st == "FAIL") for sc, (st, detail) in zip(scs, run_group(scs, out_root))}
+    return {sc.name: (format_result(sc.name, st, detail), st in ("FAIL", "NO-SERVER")) for sc, (st, detail) in zip(scs, run_group(scs, out_root))}
 
 
 def has_server(n):
