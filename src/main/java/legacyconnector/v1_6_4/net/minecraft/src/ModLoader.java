@@ -77,12 +77,31 @@ public class ModLoader {
     }
 
     private static void registerWorldGen(BaseMod mod) {
-        GameRegistry.registerWorldGenerator(new IWorldGenerator() {
-            @Override
-            public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider chunkGenerator, IChunkProvider chunkProvider) {
-                dispatchGenerate(mod, world, random, chunkX, chunkZ);
-            }
-        }, 0);
+        GameRegistry.registerWorldGenerator(new ModGenerator(mod), 0);
+    }
+
+    /** ModLoader's call of a mod's {@code generateSurface}/{@code generateNether}: one per mod, known by the mod's class. */
+    static final class ModGenerator implements IWorldGenerator, org.kylebeep.legacyconnector.core.worldgen.OwnedGenerator {
+        private final BaseMod mod;
+
+        ModGenerator(BaseMod mod) {
+            this.mod = mod;
+        }
+
+        @Override
+        public Class<?> mcc$owner() {
+            return mod.getClass();
+        }
+
+        @Override
+        public String mcc$registryName() {
+            return "mod_loader_1";
+        }
+
+        @Override
+        public void generate(Random random, int chunkX, int chunkZ, World world, IChunkProvider chunkGenerator, IChunkProvider chunkProvider) {
+            dispatchGenerate(mod, world, random, chunkX, chunkZ);
+        }
     }
 
     /** {@code generateSurface} for the overworld's generator, {@code generateNether} for the Nether's (ModLoader chose by the chunk generator's kind). */

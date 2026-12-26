@@ -117,7 +117,7 @@ public final class InPlaceStructureGuard {
      */
     public static void generating(Object generator, Runnable call) {
         if (RegionChunks.inPreview() && PICTURE.get() == null) {
-            if (REMEMBERS.get(generator.getClass())) return;
+            if (REMEMBERS.get(OwnedGenerator.classOf(generator))) return;
             Object run = new Object();
             PICTURE.set(run);
             try {

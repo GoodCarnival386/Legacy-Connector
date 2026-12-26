@@ -40,7 +40,7 @@ public final class DeepLayer1710 {
     /** One registered legacy generator, with the id of its deep feature. */
     public record Generator(IWorldGenerator generator, int weight, ReentrantLock lock, String id) {
         String className() {
-            return generator.getClass().getName();
+            return org.kylebeep.legacyconnector.core.worldgen.OwnedGenerator.classOf(generator).getName();
         }
     }
 
@@ -130,7 +130,7 @@ public final class DeepLayer1710 {
         synchronized (DeepLayer1710.class) {
             for (Generator g : GENERATORS) if (g.generator == generator) return unspread(g);
         }
-        return LegacyConfig.deepUnspread(null, generator.getClass().getName());
+        return LegacyConfig.deepUnspread(null, org.kylebeep.legacyconnector.core.worldgen.OwnedGenerator.classOf(generator).getName());
     }
 
     /** The mode for a registered legacy generator (decided by class when unknown). */
@@ -138,13 +138,13 @@ public final class DeepLayer1710 {
         synchronized (DeepLayer1710.class) {
             for (Generator g : GENERATORS) if (g.generator == generator) return mode(g);
         }
-        return LegacyConfig.deepLayerMode(null, generator.getClass().getName());
+        return LegacyConfig.deepLayerMode(null, org.kylebeep.legacyconnector.core.worldgen.OwnedGenerator.classOf(generator).getName());
     }
 
     /** Whether the generator's deep pass runs at all (config; never one that would use up the generator's one-time flags). */
     public static boolean allowed(Generator g) {
         return LegacyConfig.deepLayerEnabled() && LegacyConfig.deepLayerAllows(g.className())
-                && !org.kylebeep.legacyconnector.core.worldgen.OneTimeFlags.has(g.generator.getClass());
+                && !org.kylebeep.legacyconnector.core.worldgen.OneTimeFlags.has(org.kylebeep.legacyconnector.core.worldgen.OwnedGenerator.classOf(g.generator));
     }
 
     /** Whether the generator's deep pass still runs: the config allows it and it did not turn out to build structures only. */

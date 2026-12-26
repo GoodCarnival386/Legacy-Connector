@@ -110,7 +110,7 @@ public final class WorldGenBridge {
             org.kylebeep.legacyconnector.core.worldgen.OreSpread.running(DeepLayer1710.unspread(e.generator), () ->
                     org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.run(level, e.generator,
                     () -> org.kylebeep.legacyconnector.core.LegacyModLocks.generation(e.lock, level.getLevel(), chunkX, chunkZ,
-                            () -> org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.generating(e.generator, () -> world.mcc$reading(() -> world.mcc$building(e.generator.getClass().getName(), () -> e.generator.generate(fmlRandom, chunkX, chunkZ, world, GeneratorProviders1710.forLevel(level, DUMMY), world.getChunkProvider())))))));
+                            () -> org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.generating(e.generator, () -> world.mcc$reading(() -> world.mcc$building(org.kylebeep.legacyconnector.core.worldgen.OwnedGenerator.classOf(e.generator).getName(), () -> e.generator.generate(fmlRandom, chunkX, chunkZ, world, GeneratorProviders1710.forLevel(level, DUMMY), world.getChunkProvider())))))));
         } finally {
             World.mcc$setOreSplit(false);
         }
@@ -198,7 +198,7 @@ public final class WorldGenBridge {
             var audit = org.kylebeep.legacyconnector.core.worldgen.GenAudit.begin(e.modId(), e.generator, org.kylebeep.legacyconnector.core.worldgen.GenAudit.dimensionOf(level));
             try {
                 Runnable call = () -> org.kylebeep.legacyconnector.core.LegacyModLocks.generation(e.lock, level.getLevel(), chunkX, chunkZ,
-                        () -> org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.generating(e.generator, () -> world.mcc$reading(() -> world.mcc$building(e.generator.getClass().getName(), () -> e.generator.generate(fmlRandom, chunkX, chunkZ, world, provider, chunkProvider)))));
+                        () -> org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.generating(e.generator, () -> world.mcc$reading(() -> world.mcc$building(org.kylebeep.legacyconnector.core.worldgen.OwnedGenerator.classOf(e.generator).getName(), () -> e.generator.generate(fmlRandom, chunkX, chunkZ, world, provider, chunkProvider)))));
                 if (modDimension) call.run();
                 else {
                     World.mcc$setOreMode(oreMode(level, e));
