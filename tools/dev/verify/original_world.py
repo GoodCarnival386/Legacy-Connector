@@ -33,6 +33,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 CACHE = os.path.join(ROOT, "test-mods-ci", "original-server")  # gitignored
 FORGE = "https://maven.minecraftforge.net/net/minecraftforge/forge/%s/forge-%s-installer.jar"
 VERSIONS = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+# Forge 1.7.2 does not start on Java 8 without Forge's own fix for it
+JAVA_FIXER = "https://maven.minecraftforge.net/net/minecraftforge/lex/legacyjavafixer/1.0/legacyjavafixer-1.0.jar"
 PORT = int(os.environ.get("VERIFY_ORIGINAL_PORT", "25791"))
 
 
@@ -316,7 +318,7 @@ def census(world, base, radius, folder=None):
     mods, regions = names(world), os.path.join(world, folder) if folder else world  # a mod's dimension has its own region folder
     present = set(saved_chunks(regions))
     order = sorted(set(mods.values()))
-    chunks, tiles, entities, with_entities, biomes, loose = [], {}, collections.Counter(), [], [], []
+    chunks, tiles, entities, with_entities, biomes, loose, loose_chunks = [], {}, collections.Counter(), [], [], [], []
     for z in range(cz - radius, cz + radius + 1):
         for x in range(cx - radius, cx + radius + 1):
             if (x, z) not in present:
@@ -338,13 +340,15 @@ def census(world, base, radius, folder=None):
                 tiles["%d,%d,%d" % (tile["x"], tile["y"], tile["z"])] = [tile.get("id", ""), stacks(tile)]
             for entity in level.get("Entities", []):
                 name = entity.get("id", "")
-                if name in ("Item", "ItemFrame", "minecraft:item", "minecraft:item_frame") and "Item" in entity:
+                if "Item" in entity and name in ("Item", "ItemFrame", "minecraft:item", "minecraft:item_frame"):
                     loose.append([name, entity["Pos"], stacks(entity["Item"])[0]])
+                    if [x, z] not in loose_chunks:
+                        loose_chunks.append([x, z])
                 if "." in name or ":" in name and not name.startswith("minecraft:"):
                     entities[name] += 1
                     if [x, z] not in with_entities:
                         with_entities.append([x, z])
-    return {"chunks": chunks, "names": order, "tiles": tiles, "entities": entities, "with_entities": with_entities, "biomes": biomes, "loose": loose}
+    return {"chunks": chunks, "names": order, "tiles": tiles, "entities": entities, "with_entities": with_entities, "biomes": biomes, "loose": loose, "loose_chunks": loose_chunks}
 
 
 def fill(command, ids, base):
@@ -408,6 +412,9 @@ def fresh(folder, jars, level_type, seed):
     os.makedirs(os.path.join(folder, "mods"))
     for mod in jars:
         shutil.copy2(mod, os.path.join(folder, "mods"))
+    if plan["mc"] == "1.7.2":
+        shutil.copy2(download(JAVA_FIXER, os.path.join(CACHE, "legacyjavafixer-1.0.jar"), fetch(JAVA_FIXER + ".sha1").decode().strip()),
+                     os.path.join(folder, "mods"))
     with open(os.path.join(folder, "eula.txt"), "w") as f:
         f.write("eula=true\n")
     with open(os.path.join(folder, "server.properties"), "w") as f:
@@ -481,7 +488,8 @@ def build(spec, destination, jars):
     shutil.rmtree(destination, ignore_errors=True)
     shutil.copytree(world, destination, ignore=shutil.ignore_patterns("session.lock"))
     # the chunks as the original server wrote them, for the scenario that compares them with what is made of them
-    for x, z in [] if "dimension" in plan else extra.get("census", {}).get("with_entities", []):
+    counted_chunks = {tuple(c) for key in ("with_entities", "loose_chunks") for c in extra.get("census", {}).get(key, [])}
+    for x, z in [] if "dimension" in plan else sorted(counted_chunks):
         with gzip.open(os.path.join(destination, "original-chunk-%d.%d.nbt" % (x, z)), "wb") as f:
             f.write(chunk_bytes(world, x, z))
     if "player" in plan:
