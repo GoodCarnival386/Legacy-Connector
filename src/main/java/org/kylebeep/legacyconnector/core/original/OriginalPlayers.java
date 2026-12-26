@@ -16,6 +16,7 @@ public final class OriginalPlayers {
     public static CompoundTag read(CompoundTag player) {
         OriginalIds ids = OriginalIds.current();
         if (ids != null && old(player)) {
+            OriginalDimensions.mark(player);
             OriginalRepairs.apply(player, ids);
             OriginalStacks.wrap(player, ids);
         }
@@ -28,6 +29,7 @@ public final class OriginalPlayers {
             OriginalIds ids = OriginalIds.read(root);
             CompoundTag data = root.getCompound("Data");
             if (ids != null && old(data) && data.contains("Player", Tag.TAG_COMPOUND)) {
+                OriginalDimensions.mark(data.getCompound("Player"));
                 OriginalRepairs.apply(data.get("Player"), ids);
                 OriginalStacks.wrap(data.get("Player"), ids);
             }

@@ -247,6 +247,54 @@ class OriginalChunksTest {
     }
 
     @Test
+    void theOldFolderOfAModsDimensionIsUsedAndItsPlayerStandsThereAgain() throws java.io.IOException {
+        table();
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("somemod", "moon"));
+        OriginalChunks.lanes = () -> List.of(new OriginalLane() {
+            @Override
+            public net.minecraft.world.level.block.state.BlockState block(String name, int meta) {
+                return null;
+            }
+
+            @Override
+            public CompoundTag item(String name, CompoundTag stack, net.minecraft.core.HolderLookup.Provider registries) {
+                return null;
+            }
+
+            @Override
+            public CompoundTag blockEntity(net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos, CompoundTag tile) {
+                return null;
+            }
+
+            @Override
+            public String dimensionKey(int id) {
+                return id == 7 ? "somemod:moon" : null;
+            }
+
+            @Override
+            public String dimensionFolder(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+                return dimension == key ? "DIM7" : null;
+            }
+        });
+        Path modern = world.resolve("dimensions/somemod/moon");
+        assertEquals(modern, OriginalDimensions.folder(key, world, modern)); // the old game never made it
+        java.nio.file.Files.createDirectories(world.resolve("DIM7/region"));
+        assertEquals(world.resolve("DIM7"), OriginalDimensions.folder(key, world, modern));
+        java.nio.file.Files.createDirectories(modern.resolve("region"));
+        assertEquals(modern, OriginalDimensions.folder(key, world, modern)); // chunks the game wrote itself are never left behind
+
+        for (int[] id : new int[][] {{7, 1}, {-1, 0}, {8, 0}}) {
+            CompoundTag player = new CompoundTag();
+            player.putInt("Dimension", id[0]);
+            OriginalPlayers.read(player);
+            OriginalDimensions.apply(player);
+            assertEquals(id[1] == 1 ? "somemod:moon" : null, player.contains("Dimension", Tag.TAG_STRING) ? player.getString("Dimension") : null);
+            assertEquals(1, player.getAllKeys().size(), player.toString());
+        }
+    }
+
+    @Test
     void aFlowerPotKeepsItsPlant() {
         table();
         CompoundTag saved = chunk();
