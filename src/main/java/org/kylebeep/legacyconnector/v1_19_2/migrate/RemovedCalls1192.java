@@ -59,4 +59,19 @@ public final class RemovedCalls1192 {
     public static <E> BiPredicate<E, BlockPos> landing(Predicate<BlockPos> test) {
         return (mob, pos) -> test.test(pos);
     }
+
+    public static boolean canStandOnFluid(net.minecraft.world.phys.shapes.CollisionContext context, net.minecraft.world.level.material.FluidState above,
+            net.minecraft.world.level.material.FlowingFluid fluid) {
+        return context.canStandOnFluid(above, fluid.defaultFluidState());
+    }
+
+    public static net.minecraft.world.level.biome.Biome.Precipitation precipitationByName(String name) {
+        for (var p : net.minecraft.world.level.biome.Biome.Precipitation.values()) if (p.name().equalsIgnoreCase(name)) return p;
+        return null;
+    }
+
+    public static net.minecraft.world.level.biome.Biome.TemperatureModifier temperatureModifierByName(String name) {
+        for (var m : net.minecraft.world.level.biome.Biome.TemperatureModifier.values()) if (m.getSerializedName().equals(name)) return m;
+        return null;
+    }
 }
