@@ -1,6 +1,10 @@
 package org.kylebeep.legacyconnector.core;
 
+import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.RandomAccessFile;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,8 +14,12 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.InflaterInputStream;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import org.slf4j.LoggerFactory;
 
@@ -37,7 +45,7 @@ public final class OriginalWorld {
         DIMENSIONS("dimensions", "The dimensions that mods added (%s)."),
         BIOMES("biomes", "The biomes that mods added: their places become other biomes."),
         TICKS("ticks", "Block updates of mods that were still waiting, such as flowing liquids or growing plants. Some may stay still until a block next to them changes."),
-        PLAYERS("players", "What mods saved about players, such as learned research, extra inventories or energy. Items in the normal inventory come over."),
+        PLAYERS("players", "What mods saved about players, such as learned research, extra equipment slots and what is in them, or energy. The inventory, armour and ender chest come over."),
         WORLD_DATA("data", "What mods saved for the whole world, such as networks, teams or quests (%s).");
 
         final String key, text;
@@ -54,7 +62,7 @@ public final class OriginalWorld {
     public static void onLevelRead(CompoundTag root, Path world) {
         try {
             Map<String, Integer> mods = contentByMod(root);
-            if (!mods.isEmpty()) WorldQuestion.original(mods, losses(root, world));
+            if (!mods.isEmpty()) WorldQuestion.original(mods, losses(root, world), unreadable(world));
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/MissingMappings").error("Reading what the original game saved in level.dat failed", e);
         }
@@ -79,6 +87,44 @@ public final class OriginalWorld {
         ListTag old = fml.getList("ModItemData", Tag.TAG_COMPOUND);
         for (int i = 0; i < old.size(); i++) count(out, old.getCompound(i).getString("ModId"));
         return out;
+    }
+
+    /**
+     * Whether the saved chunks are in a format that cannot be read, as an ID extender's are: its sections have no {@code Blocks}, or their bytes are
+     * places in a palette. Reads a few chunks of the overworld and writes nothing.
+     */
+    static boolean unreadable(Path world) {
+        for (Path region : list(world.resolve("region"))) {
+            if (!region.getFileName().toString().endsWith(".mca")) continue;
+            try (var file = new RandomAccessFile(region.toFile(), "r")) {
+                byte[] header = new byte[4096];
+                file.readFully(header);
+                int looked = 0;
+                for (int i = 0; i < 1024 && looked < 4; i++) {
+                    int sector = (header[i * 4] & 0xFF) << 16 | (header[i * 4 + 1] & 0xFF) << 8 | header[i * 4 + 2] & 0xFF;
+                    if (sector == 0) continue;
+                    file.seek(sector * 4096L);
+                    int length = file.readInt(), type = file.readByte();
+                    if (length <= 1 || length > 1 << 22 || type != 1 && type != 2) continue;
+                    byte[] data = new byte[length - 1];
+                    file.readFully(data);
+                    InputStream in = new ByteArrayInputStream(data);
+                    try (var chunk = new DataInputStream(type == 1 ? new GZIPInputStream(in) : new InflaterInputStream(in))) {
+                        ListTag sections = NbtIo.read(chunk, NbtAccounter.unlimitedHeap()).getCompound("Level").getList("Sections", Tag.TAG_COMPOUND);
+                        if (sections.isEmpty()) continue;
+                        looked++;
+                        for (int s = 0; s < sections.size(); s++) {
+                            CompoundTag section = sections.getCompound(s);
+                            if (section.contains("Palette") || !section.contains("Blocks")) return true;
+                        }
+                    }
+                }
+                if (looked > 0) return false;
+            } catch (IOException | RuntimeException e) {
+                LoggerFactory.getLogger("LegacyConnector/MissingMappings").warn("{} cannot be looked into", region, e);
+            }
+        }
+        return false;
     }
 
     /** Looks only at {@code level.dat} and at file names: no chunk or player file is read. */

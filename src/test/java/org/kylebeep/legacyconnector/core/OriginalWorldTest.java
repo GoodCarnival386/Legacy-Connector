@@ -76,6 +76,7 @@ class OriginalWorldTest {
         assertNotNull(q);
         String text = q.message(true).getString();
         assertTrue(text.contains("converts") && text.contains("- somemod"), text);
+        assertTrue(text.contains("zip file"), text);
         assertTrue(text.contains("backup"), text);
         assertNull(q.next());
 
@@ -88,6 +89,58 @@ class OriginalWorldTest {
         assertTrue(text.contains("cannot be carried over") && text.contains("- somemod"), text);
 
         assertNull(asked(world(null, null)));
+    }
+
+    @Test
+    void aWorldOfAnIdExtenderStaysClosed(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        CompoundTag fml = new CompoundTag();
+        fml.put("ItemData", names("\u0001somemod:ore"));
+        region(dir, "Blocks");
+        assertTrue(!OriginalWorld.unreadable(dir));
+        region(dir, "Blocks16");
+        WorldQuestion.begin();
+        OriginalWorld.onLevelRead(world(fml, null), dir);
+        WorldQuestion q = WorldQuestion.take();
+        assertTrue(q.isRefusal());
+        assertTrue(q.message(true).getString().contains("ID extender"), q.message(true).getString());
+    }
+
+    /** A region file with one chunk whose section holds its blocks under this name. */
+    private static void region(java.nio.file.Path world, String blocks) throws Exception {
+        CompoundTag chunk = new CompoundTag(), level = new CompoundTag(), section = new CompoundTag();
+        section.putByteArray(blocks, new byte[4096]);
+        ListTag sections = new ListTag();
+        sections.add(section);
+        level.put("Sections", sections);
+        chunk.put("Level", level);
+        var bytes = new java.io.ByteArrayOutputStream();
+        try (var out = new java.io.DataOutputStream(new java.util.zip.DeflaterOutputStream(bytes))) {
+            net.minecraft.nbt.NbtIo.write(chunk, out);
+        }
+        var file = java.nio.ByteBuffer.allocate(8192 + 4096);
+        file.putInt(0, 2 << 8 | 1);
+        file.position(8192);
+        file.putInt(bytes.size() + 1).put((byte) 2).put(bytes.toByteArray());
+        java.nio.file.Files.createDirectories(world.resolve("region"));
+        java.nio.file.Files.write(world.resolve("region/r.0.0.mca"), file.array());
+    }
+
+    /** A translated question shows the language file, so it has to say what the code says. */
+    @Test
+    void theLanguageFileSaysWhatTheCodeSays() throws Exception {
+        CompoundTag fml = new CompoundTag();
+        fml.put("ItemData", names("\u0001somemod:ore"));
+        var lang = new com.google.gson.Gson().fromJson(java.nio.file.Files.readString(
+                java.nio.file.Path.of("src/main/resources/assets/legacyconnector/lang/en_us.json")), Map.class);
+        WorldQuestion q = asked(world(fml, null));
+        var parts = new java.util.ArrayList<>(q.message(true).getSiblings());
+        parts.add(q.title());
+        for (var part : parts) {
+            if (part.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) {
+                assertEquals(lang.get(t.getKey()), t.getFallback(), t.getKey());
+            }
+        }
+        for (OriginalWorld.Lost lost : OriginalWorld.Lost.values()) assertEquals(lang.get("legacyconnector.missing.original.not." + lost.key), lost.text);
     }
 
     @Test

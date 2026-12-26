@@ -67,6 +67,8 @@ public final class WorldQuestion {
     private Map<String, Integer> original;
     /** Of that world, what a conversion does not bring over. */
     private List<OriginalWorld.Loss> lost = List.of();
+    /** That world's chunks are in a format that cannot be read. */
+    private boolean unreadable;
     /** What is asked after a yes to this one, or null. */
     private WorldQuestion next;
 
@@ -96,9 +98,10 @@ public final class WorldQuestion {
     }
 
     /** The world was written by the original game, whose mod content cannot be carried over. */
-    static synchronized void original(Map<String, Integer> mods, List<OriginalWorld.Loss> lost) {
+    static synchronized void original(Map<String, Integer> mods, List<OriginalWorld.Loss> lost, boolean unreadable) {
         pending.original = mods;
         pending.lost = lost;
+        pending.unreadable = unreadable;
     }
 
     /** For the in-place versions, whose registries are named. */
@@ -132,9 +135,9 @@ public final class WorldQuestion {
         org.kylebeep.legacyconnector.core.numbers.SavedNumbers.onServerStopped();
     }
 
-    /** A mod refused the world: nothing to choose. */
+    /** A mod refused the world, or it cannot be read: nothing to choose. */
     public boolean isRefusal() {
-        return !refused.isEmpty();
+        return !refused.isEmpty() || unreadable;
     }
 
     // ------------------------------------------------------------------ text
@@ -144,6 +147,7 @@ public final class WorldQuestion {
     }
 
     public Component title() {
+        if (unreadable) return text("refused.title", "This world cannot be opened");
         if (original != null) return text("original.title", "World from the original game");
         return isRefusal() ? text("refused.title", "This world cannot be opened") : text("title", "Missing content");
     }
@@ -164,18 +168,22 @@ public final class WorldQuestion {
     }
 
     private Component original(net.minecraft.network.chat.MutableComponent out, boolean backup) {
+        if (unreadable) return out.append(text("original.unreadable", "This world was saved with an ID extender, whose way of storing blocks cannot be read: converted, its land would be empty. It cannot be opened. Nothing in it was changed."));
         boolean converts = converts();
-        if (converts) out.append(text("original.converts", "This world was saved by the original Minecraft (1.12.2 or older) with Forge. Legacy Connector converts it: the blocks, items, block entities (chests, machines) and creatures and other entities of the mods installed here come over."));
+        if (converts) out.append(text("original.converts", "This world was saved by the original Minecraft (1.12.2 or older) with Forge. Legacy Connector converts it: the blocks, block entities (chests, machines), creatures and other entities and items of the mods installed here come over, also the items players carry. Land nobody has visited yet is made by today's game, so it need not fit the old land at its edges."));
         else out.append(text("original.lost", "This world was saved by the original Minecraft with Forge, 1.6.4 or older. It does not say which number meant which block, so the content of its mods cannot be carried over: their blocks and items are lost from it."));
         if (converts && !lost.isEmpty()) {
             out.append("\n").append(text("original.not", "Not converted, so it will be missing in the game:"));
             lost.forEach(l -> out.append("\n- ").append(text("original.not." + l.kind().key, l.kind().text, l.detail())));
         }
-        if (backup) out.append("\n").append(text("backup", "A backup of the world is made first."));
+        if (backup) {
+            out.append("\n").append(converts ? text("original.backup", "A backup is made first, the whole world as a zip file beside it, which needs about as much free space as the world takes. Then the world itself is converted, piece by piece as it is loaded.")
+                    : text("backup", "A backup of the world is made first."));
+        }
         // with a conversion the others come over, so only what is not here is named
         List<String> mods = original.keySet().stream().filter(mod -> !converts || why(mod) == Why.REMOVED || why(mod) == Why.FAILED).toList();
         if (!mods.isEmpty()) {
-            out.append("\n").append(converts ? text("original.missing", "Mods of this world that are not installed; their content does not come over:")
+            out.append("\n").append(converts ? text("original.missing", "Mods of this world that are not installed. Their blocks and entities are set aside and their items stay as placeholders until the mods are installed:")
                     : text("original.mods", "Mods with content in this world:"));
             mods.forEach(mod -> out.append("\n- " + mod));
         }
