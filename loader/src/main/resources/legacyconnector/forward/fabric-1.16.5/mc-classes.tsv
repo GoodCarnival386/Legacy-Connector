@@ -14,3 +14,8 @@ net/fabricmc/fabric/api/client/keybinding/FabricKeyBinding	org/kylebeep/legacyco
 net/fabricmc/fabric/api/client/keybinding/FabricKeyBinding$Builder	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyKeyBinding$Builder	hand
 net/fabricmc/fabric/api/client/keybinding/KeyBindingRegistry	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyKeyBindingRegistry	hand
 net/fabricmc/fabric/api/event/client/ClientTickCallback	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyClientTickCallback	hand
+# armor models and textures per item (ArmorRenderer now); libraries also ask the impl class
+net/fabricmc/fabric/api/client/rendering/v1/ArmorRenderingRegistry	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyArmorRenderingRegistry	hand
+net/fabricmc/fabric/api/client/rendering/v1/ArmorRenderingRegistry$ModelProvider	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyArmorRenderingRegistry$ModelProvider	hand
+net/fabricmc/fabric/api/client/rendering/v1/ArmorRenderingRegistry$TextureProvider	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyArmorRenderingRegistry$TextureProvider	hand
+net/fabricmc/fabric/impl/client/rendering/ArmorRenderingRegistryImpl	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyArmorRenderingRegistry	hand
