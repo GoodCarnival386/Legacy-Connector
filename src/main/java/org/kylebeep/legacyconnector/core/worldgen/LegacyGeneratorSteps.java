@@ -17,10 +17,11 @@ import org.slf4j.LoggerFactory;
 /**
  * The never-throw guard around the steps of chunk generation ({@code ChunkStatusTasksLegacyGuardMixin}): structure starts and references, biomes,
  * noise, surface, carvers, features and the first mobs. An exception that escapes a step leaves the chunk's future unfinished, and 1.21.1 then waits
- * for that chunk for ever: the server freezes on the teleport or the walk that needs it, with every worker idle. So while legacy mods are hosted,
- * no step's exception escapes: the step ends with what it produced and the chunk goes on (logged with its stack the first time per generator and
- * step, then counted). The log names the mod where it can ({@link #legacyMod}); an error of a mod's object can show none of the mod's code (a
- * lambda built for another signature, a value the game trips over later). Without legacy mods every exception stays as the game has it.
+ * for that chunk for ever: the server freezes on the teleport or the walk that needs it, with every worker idle. When a hosted legacy mod is to blame
+ * ({@link #legacyMod}) the step ends with what it produced and the chunk goes on (logged with its stack the first time per generator and step, then
+ * counted). An error of a mod's object can show none of the mod's code (a lambda built for another signature, a value the game trips over later): while
+ * legacy mods are hosted such an unnamed one is passed over too, but only in the steps that add to a finished terrain ({@link #ADDING}). In the others
+ * it stays as the game has it: a modern mod's fault there must not be saved as a half made chunk without anyone noticing.
  */
 public final class LegacyGeneratorSteps {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/GeneratorGuard");
@@ -82,9 +83,17 @@ public final class LegacyGeneratorSteps {
         return error instanceof VirtualMachineError && !(error instanceof StackOverflowError);
     }
 
+    /** The steps a chunk is whole without: what they leave out is a few features or animals. */
+    private static final java.util.Set<String> ADDING = java.util.Set.of("applyBiomeDecoration", "spawnOriginalMobs");
+
+    /** The mod to log when the step's failure is passed over; null when it is to escape. */
+    static String contained(String step, String mod) {
+        return UNNAMED.equals(mod) && !ADDING.contains(step) ? null : mod;
+    }
+
     /** Runs a step that changes the chunk in place. */
     public static void run(Object generator, String step, Runnable call) {
-        run(generator, step, call, e -> legacyMod(generator, e));
+        run(generator, step, call, e -> contained(step, legacyMod(generator, e)));
     }
 
     static void run(Object generator, String step, Runnable call, Function<Throwable, String> mods) {
@@ -100,7 +109,7 @@ public final class LegacyGeneratorSteps {
 
     /** Runs a step that answers a future of the chunk: a throw, or a future that fails, ends with {@code chunk}. */
     public static <T> CompletableFuture<T> future(Object generator, String step, T chunk, Supplier<CompletableFuture<T>> call) {
-        return future(generator, step, chunk, call, e -> legacyMod(generator, e));
+        return future(generator, step, chunk, call, e -> contained(step, legacyMod(generator, e)));
     }
 
     static <T> CompletableFuture<T> future(Object generator, String step, T chunk, Supplier<CompletableFuture<T>> call, Function<Throwable, String> mods) {

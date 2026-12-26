@@ -78,4 +78,14 @@ class LegacyGeneratorStepsTest {
         assertTrue(e.getCause() instanceof IllegalStateException);
         assertEquals("vanilla", e.getCause().getMessage());
     }
+
+    @org.junit.jupiter.api.Test
+    void anUnnamedFailureIsPassedOverOnlyWhereTheTerrainIsWhole() {
+        String unnamed = LegacyGeneratorSteps.UNNAMED;
+        org.junit.jupiter.api.Assertions.assertEquals(unnamed, LegacyGeneratorSteps.contained("spawnOriginalMobs", unnamed));
+        org.junit.jupiter.api.Assertions.assertEquals(unnamed, LegacyGeneratorSteps.contained("applyBiomeDecoration", unnamed));
+        org.junit.jupiter.api.Assertions.assertNull(LegacyGeneratorSteps.contained("fillFromNoise", unnamed));
+        org.junit.jupiter.api.Assertions.assertEquals("somemod", LegacyGeneratorSteps.contained("fillFromNoise", "somemod"));
+        org.junit.jupiter.api.Assertions.assertNull(LegacyGeneratorSteps.contained("spawnOriginalMobs", null));
+    }
 }
