@@ -99,7 +99,7 @@ class PatchouliBridgesTest implements Opcodes {
         MethodNode m = new MethodNode(ACC_PUBLIC | ACC_STATIC, "call", "()V", null, null);
         boolean field = insn instanceof FieldInsnNode;
         if (!field) {
-            m.instructions.add(new InsnNode(ACONST_NULL));
+            if (insn.getOpcode() != INVOKESTATIC) m.instructions.add(new InsnNode(ACONST_NULL));
             for (Type t : Type.getArgumentTypes(((MethodInsnNode) insn).desc)) m.instructions.add(new InsnNode(t.getSort() == Type.INT ? ICONST_0 : ACONST_NULL));
         }
         m.instructions.add(insn);
@@ -122,6 +122,10 @@ class PatchouliBridgesTest implements Opcodes {
         assertEquals("Patchouli1192.api", call("1.15.2", new FieldInsnNode(GETSTATIC, API + "PatchouliAPI", "instance", "L" + API + "PatchouliAPI$IPatchouliAPI;")));
         assertEquals("Patchouli1152.get", call("1.15.2", api("IVariableProvider", "get", "(" + S + ")Ljava/lang/Object;")));
         assertEquals("Patchouli1152.serializeItemStack", call("1.14.4", api("PatchouliAPI$IPatchouliAPI", "serializeItemStack", "(" + STACK + ")" + S)));
+        String book = "Lvazkii/patchouli/common/book/Book;";
+        MethodInsnNode draw = new MethodInsnNode(INVOKESTATIC, "vazkii/patchouli/client/book/gui/GuiBook", "drawFromTexture", "(" + POSE + book + "IIIIII)V", false);
+        assertEquals("Gui1192.graphics", call("1.19.2", draw));
+        assertEquals("(" + GRAPHICS + book + "IIIIII)V", draw.desc);
         String multiblock = "L" + API + "IMultiblock;";
         assertEquals("IMultiblock.setId", call("1.14.4", api("IMultiblock", "setResourceLocation", "(Lnet/minecraft/resources/ResourceLocation;)" + multiblock)));
         assertEquals("PatchouliCompat.get", call("1.19.2", api("IVariableProvider", "get", "(" + S + ")" + V)));
