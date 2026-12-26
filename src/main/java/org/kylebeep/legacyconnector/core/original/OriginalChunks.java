@@ -91,6 +91,7 @@ public final class OriginalChunks {
             OriginalStacks.unwrap(read.get("block_entities"), ids, stack -> OriginalStacks.host(stack, ids, registries));
             return read;
         }
+        OriginalIds.converted();
         CompoundTag stripped;
         Parts parts = new Parts();
         try {
