@@ -498,6 +498,7 @@ public final class EventBridge1122 {
             if (player != null) post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty(player));
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e) -> {
+            if (!org.kylebeep.legacyconnector.core.LeftClicks.posted1122(e.getAction())) return;
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.class)) return;
             EntityPlayer player = player(e.getEntity());
             if (player == null) return;

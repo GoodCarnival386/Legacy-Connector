@@ -355,6 +355,7 @@ public final class EventBridge1710 {
             }
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e) -> {
+            if (!org.kylebeep.legacyconnector.core.LeftClicks.posted1710(e.getAction(), e.getLevel().isClientSide())) return;
             if (!wants(forge(), PlayerInteractEvent.class)) return;
             var p = e.getPos();
             PlayerInteractEvent legacy = new PlayerInteractEvent(player(e.getEntity()), PlayerInteractEvent.Action.LEFT_CLICK_BLOCK,
