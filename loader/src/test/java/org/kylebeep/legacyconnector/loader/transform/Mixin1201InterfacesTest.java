@@ -124,4 +124,42 @@ class Mixin1201InterfacesTest implements Opcodes {
         assertTrue(!Mixin1201.isMixin(n));
         assertEquals(ANIMAL, n.superName);
     }
+
+    @Test
+    void aMixinWithOnlyStaticMembersBecomesAnInterfaceMixin() throws Exception {
+        ClassNode n = new ClassNode();
+        n.visit(V17, ACC_PUBLIC | ACC_SUPER, "m/RegistryMixin", null, "java/lang/Object", null);
+        MethodNode init = new MethodNode(ACC_PUBLIC, "<init>", "()V", null, null);
+        init.visitVarInsn(ALOAD, 0);
+        init.visitMethodInsn(INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        init.visitInsn(RETURN);
+        init.visitMaxs(1, 1);
+        MethodNode handler = new MethodNode(ACC_PROTECTED | ACC_STATIC, "handler", "()V", null, null);
+        handler.visitMethodInsn(INVOKESTATIC, "m/RegistryMixin", "other", "()V", false);
+        handler.visitInsn(RETURN);
+        handler.visitMaxs(0, 0);
+        MethodNode other = new MethodNode(ACC_PRIVATE | ACC_STATIC, "other", "()V", null, null);
+        other.visitInsn(RETURN);
+        other.visitMaxs(0, 0);
+        n.methods.addAll(List.of(init, handler, other));
+        assertTrue(Mixin1201.asInterfaceMixin(n));
+        assertNull(find(n, "<init>"));
+        var writer = new org.objectweb.asm.ClassWriter(0);
+        n.accept(writer);
+        byte[] data = writer.toByteArray();
+        Class<?> loaded = new ClassLoader() {
+            Class<?> define() {
+                return defineClass("m.RegistryMixin", data, 0, data.length);
+            }
+        }.define();
+        assertTrue(loaded.isInterface());
+        var method = loaded.getDeclaredMethod("handler");
+        method.setAccessible(true);
+        method.invoke(null);
+    }
+
+    @Test
+    void aMixinWithInstanceMembersStaysAClass() {
+        assertTrue(!Mixin1201.asInterfaceMixin(mixin(ANIMAL)));
+    }
 }
