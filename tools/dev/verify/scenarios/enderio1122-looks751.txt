@@ -6,6 +6,7 @@
 #        machine and the tank at its ends, none into the air; -glass: quartz and capacitor banks without inner borders;
 #        every -again picture, after the resources were loaded again (F3+T): the same as before.
 # MISSING is a lookup of the models; the pictures decide.
+# Two are missing in the original as well: the models of the enhanced SAG mill and wired charger draw four faces with #frontonoff, which no file of the mod names.
 mods: 1.12.2 EnderCore-1.12.2-0.5.78
 mods: 1.12.2 EnderIO-1.12.2-5.3.72
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/looks751.js").normalize().toAbsolutePath())); "loaded"
@@ -19,7 +20,7 @@ cmd /fill -20 148 -20 20 148 20 minecraft:stone
 cmd /fill -20 149 -20 20 156 20 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 0
 js mc.options.gamma().set(java.lang.Double.valueOf(0)); mc.options.hideGui = false; "ok"
-expect ^MISSING 0 OF [1-9] :: L751.missing("enderio")
+expect ^MISSING 2 OF [1-9]\d* \(own renderer \d+\) enderio:block_enhanced_sag_mill\|Enhanced SAG Mill; enderio:block_enhanced_wired_charger\|Enhanced Wired Charger$ :: L751.missing("enderio")
 js function paint751(re, colour) { var B = Java.type("org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122"), f = L751.find("enderio", re); if (!f.length) throw "no item " + re; var s = B.fromModern(f[0].copy()); Java.type("crazypants.enderio.base.paint.PaintUtil").setSourceBlock(s, Java.type("legacyconnector.v1_12_2.net.minecraft.init.Blocks")[colour].getDefaultState()); return B.toModern(s); } "ok"
 js function painted751() { return [[/:block_painted_fence[|_]/, "BRICK_BLOCK"], [/:block_painted_fence_gate/, "BRICK_BLOCK"], [/:block_painted_wall/, "DIAMOND_BLOCK"], [/:block_painted_stair/, "BRICK_BLOCK"], [/:block_painted_slab/, "GOLD_BLOCK"], [/:block_painted_stone[|]/, "DIAMOND_BLOCK"], [/:block_painted_glowstone/, "GOLD_BLOCK"], [/:block_painted_carpet/, "BRICK_BLOCK"], [/:block_painted_pressure_plate/, "GOLD_BLOCK"]].map(function (a) { return paint751(a[0], a[1]); }); } "ok"
 js function put751(list, x, z, dx) { var n = 0, bad = []; list.forEach(function (s, i) { var r = L751.use(s, x + i * dx, 149, z, 0); if (/minecraft:air|^error/.test(r)) bad.push(L751.label(s) + " " + r); else n++; }); return "PUT " + n + " OF " + list.length + " " + bad.join("; "); } "ok"
@@ -111,7 +112,7 @@ wait 40
 shot enderio1122-looks751-painted-again
 expect ^CHANGED [0-5]$ :: L751.changed("painted")
 expect ^PURPLE \d{1,2}$ :: L751.pink()
-expect ^MISSING 0 OF [1-9] :: L751.missing("enderio")
+expect ^MISSING 2 OF [1-9]\d* \(own renderer \d+\) enderio:block_enhanced_sag_mill\|Enhanced SAG Mill; enderio:block_enhanced_wired_charger\|Enhanced Wired Charger$ :: L751.missing("enderio")
 expect ^PAGE 0 HAS [1-9] :: L751.fill(L751.stacks("enderio"), 0)
 cmd /gamemode survival @s
 wait 20
