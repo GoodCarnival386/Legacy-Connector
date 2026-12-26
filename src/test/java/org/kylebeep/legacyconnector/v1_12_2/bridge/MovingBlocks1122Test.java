@@ -154,6 +154,29 @@ class MovingBlocks1122Test {
         assertTrue(slider.isInvalid());
     }
 
+    /** 1.12.2 saved the tile entity with its chunk: a world left in the middle of a move goes on with the mod's own. */
+    @Test
+    void itComesBackWithTheChunk() {
+        var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+        TileEntityBridge1122.registerClass(Pushers1122.Slider.class, "testmod1122:slider");
+        var at = new net.minecraft.core.BlockPos(0, 64, 0);
+        var there = net.minecraft.world.level.block.Blocks.MOVING_PISTON.defaultBlockState();
+        var slider = new Pushers1122.Slider(Blocks.STONE.getDefaultState(), EnumFacing.EAST);
+        slider.setPos(AT);
+        slider.ticks = 3;
+        var tag = LegacyMovingPiston1122.host(at, there, slider, null).saveWithFullMetadata(registries);
+        var back = assertInstanceOf(LegacyMovingPiston1122.class, org.kylebeep.legacyconnector.core.HostedMovingPiston.load(at, there, tag, registries));
+        var read = assertInstanceOf(Pushers1122.Slider.class, back.legacy());
+        assertEquals(3, read.ticks);
+        assertSame(Blocks.STONE, read.getPistonState().getBlock());
+        assertTrue(back.getMovedState().is(net.minecraft.world.level.block.Blocks.STONE));
+        back.setLevel(BlocksLevel.of(Map.of(at, there)));
+        assertTrue(read.hasWorld());
+        // the game's own moving block has nothing of a mod's in it
+        var game = LegacyMovingPiston1122.host(at, there, new TileEntityPiston(Blocks.STONE.getDefaultState(), EnumFacing.EAST, true, false), null);
+        org.junit.jupiter.api.Assertions.assertNull(org.kylebeep.legacyconnector.core.HostedMovingPiston.load(at, there, game.saveWithFullMetadata(registries), registries));
+    }
+
     /** The game's drawing reads properties a mod's piston has not, and threw. */
     @Test
     void aModsPistonTakesItsHeadBackInSight() {

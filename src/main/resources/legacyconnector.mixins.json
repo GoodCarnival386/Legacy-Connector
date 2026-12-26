@@ -415,6 +415,7 @@
     "BlockEntityOldForgeDataMixin", "BlockEntityTileData1182Mixin",
     "BlockEntityUnreadMixin",
     "DataFixTypesModEntitiesMixin",
+    "HostedMovingPistonLoadMixin",
     "ChunkUnreadMixin",
     "EntityTypeUnreadMixin",
     "BlockEntityTileData1122Mixin",
