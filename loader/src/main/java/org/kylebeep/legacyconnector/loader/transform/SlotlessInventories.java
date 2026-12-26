@@ -42,6 +42,23 @@ public final class SlotlessInventories {
         return 1;
     }
 
+    private static final String CONTAINER = "net/minecraft/world/Container", STACK = "net/minecraft/world/item/ItemStack";
+
+    /**
+     * The same for a mod of 1.13.2 to 1.20.1, whose classes have the game's own names by now. {@code extended}: whether another class of the jar extends the class
+     * (such a class is left alone).
+     */
+    public static int applyInPlace(ClassNode node, java.util.function.BiPredicate<String, String> subclass, java.util.function.Predicate<String> extended) {
+        if ((node.access & Opcodes.ACC_INTERFACE) != 0) return 0;
+        MethodNode size = own(node, "getContainerSize", "()I");
+        if (size == null || slots(size) <= 0) return 0;
+        MethodNode limit = own(node, "getMaxStackSize", "()I"), get = own(node, "getItem", "(I)L" + STACK + ";"), set = own(node, "setItem", "(IL" + STACK + ";)V");
+        if (limit == null || constant(limit) != 0 || get == null || !empty(get, STACK) || set == null || !nothing(set)) return 0;
+        if (!subclass.test(node.name, "net/minecraft/world/level/block/entity/BlockEntity") || !subclass.test(node.name, CONTAINER) || extended.test(node.name)) return 0;
+        none(size);
+        return 1;
+    }
+
     private static MethodNode own(ClassNode node, String name, String desc) {
         for (MethodNode m : node.methods) {
             if (m.name.equals(name) && m.desc.equals(desc)) return (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) == 0 ? m : null;

@@ -229,7 +229,7 @@ public class LegacyMenu extends AbstractContainerMenu {
         if (!overridesRetrySlotClick || slotId < 0 || slotId >= slots.size()) return false;
         var slot = getSlot(slotId);
         if (!slot.mayPickup(player)) return true;
-        var moved = quickMoveStack(player, slotId);
+        var moved = transfer(player, slotId);
         if (!moved.isEmpty() && slot.hasItem() && slot.getItem().getItem() == moved.getItem()) legacy.retrySlotClick(slotId, button, true, legacyPlayer(player));
         return true;
     }
@@ -340,8 +340,13 @@ public class LegacyMenu extends AbstractContainerMenu {
         return (EntityPlayer) EntityBridge.wrap(p);
     }
 
+    /** The game repeats this while it answers the slot's item, so an answer without anything moved counts as "nothing". */
     @Override
     public net.minecraft.world.item.ItemStack quickMoveStack(Player player, int index) {
+        return org.kylebeep.legacyconnector.core.inventory.QuickMoves.moved(slots, index, () -> transfer(player, index));
+    }
+
+    private net.minecraft.world.item.ItemStack transfer(Player player, int index) {
         if (getSlot(index) instanceof LegacySlot slot && slot.isAm2SpellBook()) {
             // AM2's shift-transfer copies the unfinished book without invoking the pickup hook.
             var book = slot.getItem();
