@@ -892,7 +892,7 @@ public class World implements BlockView {
     }
 
     public void playSound(legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity, String sound, float volume, float pitch) {
-        if(entity!=null)playSound(entity.x,entity.y,entity.z,sound,volume,pitch);
+        if(entity!=null)playSound(entity.x,entity.y-entity.standingEyeHeight,entity.z,sound,volume,pitch);
     }
     public void playStreaming(String name,int x,int y,int z){
         org.kylebeep.legacyconnector.vb1_7_3.AudioB173.play(mcc$level,new org.kylebeep.legacyconnector.vb1_7_3.AudioB173.Request(org.kylebeep.legacyconnector.vb1_7_3.AudioB173.Kind.STREAMING,name,x+.5,y+.5,z+.5,4,1,false));
