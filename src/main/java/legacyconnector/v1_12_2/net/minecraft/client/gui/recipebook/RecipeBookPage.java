@@ -13,7 +13,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
  * place. (1.12's right-click overlay of a button's alternative recipes is not drawn; a left click takes the recipe shown.)
  */
 public class RecipeBookPage {
-    private static final ResourceLocation RECIPE_BOOK = new ResourceLocation("textures/gui/recipe_book.png");
+    private static final ResourceLocation RECIPE_BOOK = new ResourceLocation("textures/gui/legacy_recipe_book.png");
     private final List<GuiButtonRecipe> buttons = new ArrayList<>(20);
     private GuiButtonRecipe hoveredButton;
     private Minecraft minecraft;
