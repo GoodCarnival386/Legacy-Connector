@@ -15,6 +15,11 @@ public final class LegacyModRecord {
     public final String version;
     public final String legacyId;
     public final String modernId;
+    /**
+     * The mod id in the legacy names of this mod's blocks and items ({@code <contentId>:<name>}): its own, except for a ModLoader mod beside an
+     * {@code @Mod} in one jar, whose content is named after that {@code @Mod} as in the worlds made before both kinds loaded.
+     */
+    public final String contentId;
     public final String mainClassName;
     public final ModContainer container;
     public final IEventBus modBus;
@@ -31,6 +36,7 @@ public final class LegacyModRecord {
         this.legacyId = legacyId;
         // the registry namespace; the FML id differs when a modern mod uses the same id (witchery -> witchery_legacy)
         this.modernId = metadata != null && metadata.has("modernId") ? metadata.get("modernId").getAsString() : container.getModId();
+        this.contentId = metadata != null && metadata.has("contentId") ? metadata.get("contentId").getAsString() : legacyId;
         this.mainClassName = mainClassName;
         this.container = container;
         this.modBus = modBus;

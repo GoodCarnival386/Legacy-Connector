@@ -256,7 +256,7 @@ public final class ModLoader {
         try {
             Field f = org.kylebeep.legacyconnector.vb1_7_3.ReflectionB173.field(owner, index);
             f.setAccessible(true);
-            return f.get(instance);
+            return org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat.get(f, instance);
         } catch (ReflectiveOperationException | RuntimeException e) {
             LOGGER.throwing("ModLoader", "getPrivateValue", e);
             ThrowException("An impossible error has occured!", e);
@@ -268,7 +268,7 @@ public final class ModLoader {
         try {
             Field f = org.kylebeep.legacyconnector.vb1_7_3.ReflectionB173.field(owner, name);
             f.setAccessible(true);
-            return f.get(instance);
+            return org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat.get(f, instance);
         } catch (IllegalAccessException | RuntimeException e) {
             LOGGER.throwing("ModLoader", "getPrivateValue", e);
             ThrowException("An impossible error has occured!", e);
@@ -277,11 +277,10 @@ public final class ModLoader {
     }
 
     public static void setPrivateValue(Class<?> owner, Object instance, int index, Object value) {
-        if (org.kylebeep.legacyconnector.vb1_7_3.ReflectionB173.vanillaConstantWrite(owner, index, instance, value)) return;
         try {
             Field f = org.kylebeep.legacyconnector.vb1_7_3.ReflectionB173.field(owner, index);
             f.setAccessible(true);
-            f.set(instance, value);
+            org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat.set(f, instance, value);
             org.kylebeep.legacyconnector.vb1_7_3.SpawnCapsB173.afterWrite(f, instance);
             org.kylebeep.legacyconnector.vb1_7_3.TimerB173.afterWrite(f, instance, value);
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -291,11 +290,10 @@ public final class ModLoader {
     }
 
     public static void setPrivateValue(Class<?> owner, Object instance, String name, Object value) throws NoSuchFieldException {
-        if (org.kylebeep.legacyconnector.vb1_7_3.ReflectionB173.vanillaConstantWrite(owner, name, instance, value)) return;
         try {
             Field f = org.kylebeep.legacyconnector.vb1_7_3.ReflectionB173.field(owner, name);
             f.setAccessible(true);
-            f.set(instance, value);
+            org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat.set(f, instance, value);
             org.kylebeep.legacyconnector.vb1_7_3.SpawnCapsB173.afterWrite(f, instance);
             org.kylebeep.legacyconnector.vb1_7_3.TimerB173.afterWrite(f, instance, value);
         } catch (IllegalAccessException | RuntimeException e) {

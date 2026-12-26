@@ -67,6 +67,32 @@ class NotchNamesForwardTest {
         withMods(List.of(), () -> org.junit.jupiter.api.Assertions.assertThrows(NoSuchMethodException.class, () -> ReflectionCompat.getMethod(world, "toggleRain")));
     }
 
+    /** Block.bedrock and Block.dragonEgg moved to Blocks in 1.7: mods replaced them by name (Thaumic Tinkerer) or by going through Block's fields (Dragon Mounts). */
+    @Test
+    void aPre17ModReplacesABlockConstant() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        Class<?> block = legacyconnector.v1_7_10.net.minecraft.block.Block.class;
+        Object egg = legacyconnector.v1_7_10.net.minecraft.init.Blocks.dragon_egg, bedrock = legacyconnector.v1_7_10.net.minecraft.init.Blocks.bedrock;
+        var mine = new legacyconnector.v1_7_10.net.minecraft.block.Block(legacyconnector.v1_7_10.net.minecraft.block.material.Material.rock) {};
+        org.junit.jupiter.api.Assertions.assertNotNull(egg);
+        withA164Mod(() -> {
+            for (String name : new String[] {"bedrock", "field_71986_z"}) assertEquals(bedrock, ReflectionCompat.get(ReflectionCompat.getDeclaredField(block, name), null), name);
+            int replaced = 0;
+            for (Field f : LegacyFieldOrder.declaredFieldsAs(block, "1.4.7")) {
+                int modifiers = ReflectionCompat.getModifiers(f);
+                ReflectionCompat.setAccessible(f, true);
+                if (!java.lang.reflect.Modifier.isStatic(modifiers)) continue;
+                if (ReflectionCompat.get(f, null) != egg) continue;
+                ReflectionCompat.set(f, null, mine);
+                replaced++;
+            }
+            assertEquals(1, replaced);
+            assertEquals(mine, legacyconnector.v1_6_4.facade.net.minecraft.block.Block.mcc$get$dragonEgg());
+            legacyconnector.v1_6_4.facade.net.minecraft.block.Block.mcc$set$dragonEgg((legacyconnector.v1_7_10.net.minecraft.block.Block) egg);
+        });
+        withMods(List.of(), () -> org.junit.jupiter.api.Assertions.assertThrows(NoSuchFieldException.class, () -> ReflectionCompat.getDeclaredField(block, "bedrock")));
+    }
+
     @Test
     void withoutAPre17ModNothingIsTranslated() throws Exception {
         withMods(List.of(), () -> assertNull(NotchNames.forwardField(HANDLER, "ticksForFloatKick")));

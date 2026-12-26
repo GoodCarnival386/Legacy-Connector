@@ -333,7 +333,7 @@ public final class RecipeBridge {
         Set<SmeltingContent.Entry> smelts = SmeltingContent.set(smeltingEntries(smelting));
         Map<Object, ResourceLocation> ids = new IdentityHashMap<>();
         Map<ResourceLocation, JsonObject> jsons = new java.util.HashMap<>();
-        Set<String> used = new HashSet<>();
+        var used = new org.kylebeep.legacyconnector.core.pack.UniqueNames();
         int removed = 0;
         var cooking = org.kylebeep.legacyconnector.compat.backport.BackportCooking.open(); // null without a back-port mod's smoker and blast furnace
         for (Spec spec : RECIPES) {
@@ -391,7 +391,7 @@ public final class RecipeBridge {
     }
 
     /** {@code <kind>/<output item path>} (the output's namespace too when it is another mod's item), unique within {@code ns}. */
-    private static String uniquePath(String ns, Spec spec, Set<String> used) {
+    private static String uniquePath(String ns, Spec spec, org.kylebeep.legacyconnector.core.pack.UniqueNames used) {
         String kind = switch (spec) {
             case Shaped s -> "shaped";
             case Shapeless s -> "shapeless";
@@ -413,10 +413,7 @@ public final class RecipeBridge {
         } catch (RuntimeException | LinkageError ignored) {
             // a custom recipe whose output needs a crafting grid
         }
-        String base = kind + "/" + item;
-        String path = base;
-        for (int n = 2; !used.add(ns + ":" + path); n++) path = base + "_" + n;
-        return path;
+        return used.of(ns, kind + "/" + item);
     }
 
     private static Set<Object> liveCrafting() {

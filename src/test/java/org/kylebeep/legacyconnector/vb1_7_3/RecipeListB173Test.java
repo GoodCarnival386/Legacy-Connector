@@ -103,6 +103,20 @@ class RecipeListB173Test {
         assertTrue(RecipesB173.removedCrafting().isEmpty());
     }
 
+    /** Better Coal writes every order of four plants. */
+    @Test void aShapelessRecipeInEveryOrderIsOneRecipe() {
+        int[] plants = {6, 31, 37, 38, 39, 40, 81, 86, 260, 295, 296, 338};
+        long start = System.nanoTime();
+        for (int a : plants) for (int b : plants) for (int c : plants) for (int d : plants) {
+            ModLoader.AddShapelessRecipe(new ItemStack(263, 2, 1), new ItemStack(a, 1, 0), new ItemStack(b, 1, 0), new ItemStack(c, 1, 0), new ItemStack(d, 1, 0));
+        }
+        long files = pack().stream().filter(s -> s.contains("charcoal")).count();
+        long made = System.nanoTime();
+        assertFalse(RecipesB173.changedSinceGenerate());
+        System.out.println("20736 recipes: " + files + " files, " + (made - start) / 1000000 + " ms, asked for a change in " + (System.nanoTime() - made) / 1000 + " us");
+        assertEquals(1365, files); // 12 kinds, 4 of them, in no order
+    }
+
     @Test void oneOfTheGamesRecipesTakenOutLeavesTheGame() {
         crafting.remove(find(54));
         assertEquals("[minecraft:chest]", RecipesB173.removedCrafting().toString());

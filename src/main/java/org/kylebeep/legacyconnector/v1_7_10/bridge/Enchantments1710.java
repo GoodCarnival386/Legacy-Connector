@@ -48,7 +48,7 @@ public final class Enchantments1710 {
         String namespace = "legacy";
         try {
             var owner = BlockBridge.implicitOwner(e);
-            if (owner != null && owner.legacyId != null) namespace = Ids.modernModId(owner.legacyId);
+            if (owner != null && owner.legacyId != null) namespace = Ids.modernModId(owner.contentId);
         } catch (RuntimeException | LinkageError ex) {
             // no owner: the shared namespace
         }
