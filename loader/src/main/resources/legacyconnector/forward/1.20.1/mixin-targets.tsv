@@ -1268,6 +1268,10 @@ W	net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	(Lnet/minecraft/c
 # put back: breaking a block sends through it (to 1.18.2), an entity changes its chunk section through it (to 1.16.5); only when hooked
 E	net/minecraft/client/multiplayer/MultiPlayerGameMode	sendBlockAction	(Lnet/minecraft/network/protocol/game/ServerboundPlayerActionPacket$Action;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)V	private
 E	net/minecraft/server/level/ServerLevel	updateChunkPos	(Lnet/minecraft/world/entity/Entity;)V	public
+# put back, run only when hooked: 1.16's onEntityRemoved, and the call of it unload(chunk) made for each entity of the chunk (EntityRemoved1165)
+E	net/minecraft/server/level/ServerLevel	onEntityRemoved	(Lnet/minecraft/world/entity/Entity;)V	public
+E	net/minecraft/server/level/ServerLevel	lc$unloadEntity	(Lnet/minecraft/world/entity/Entity;)V	layer
+S	net/minecraft/server/level/ServerLevel	unload	(Lnet/minecraft/world/level/chunk/LevelChunk;)V	lc$unloadEntity	(Lnet/minecraft/world/entity/Entity;)V	Lnet/minecraft/server/level/ServerLevel;onEntityRemoved(Lnet/minecraft/world/entity/Entity;)V	Lnet/minecraft/server/level/ServerLevel;onEntityRemoved(Lnet/minecraft/world/entity/Entity;)V
 E	net/minecraft/client/multiplayer/ClientLevel	updateChunkPos	(Lnet/minecraft/world/entity/Entity;)V	public
 # 1.15-1.16.5: the projection asked getFov itself; its callers do now, right before it (ProjectionArgs1165)
 M	net/minecraft/client/renderer/GameRenderer	getProjectionMatrix	(Lnet/minecraft/client/Camera;FZ)Lorg/joml/Matrix4f;	(D)Lorg/joml/Matrix4f;	org/kylebeep/legacyconnector/v1_16_5/client/ProjectionArgs1165.camera@,org/kylebeep/legacyconnector/v1_16_5/client/ProjectionArgs1165.partialTick@,org/kylebeep/legacyconnector/v1_16_5/client/ProjectionArgs1165.useFovSetting@
