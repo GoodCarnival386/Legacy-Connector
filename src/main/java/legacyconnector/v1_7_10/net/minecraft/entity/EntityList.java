@@ -90,13 +90,28 @@ public class EntityList {
         @Override
         public Object put(Integer id, Object value) {
             Object old = super.put(id, value);
-            if (id != null && value instanceof EntityEggInfo egg) {
+            if (!mcc$filling && id != null && value instanceof EntityEggInfo egg) {
                 Class<?> cls = IDtoClassMapping.get(id);
                 if (cls != null) mcc$egg(cls, egg);
             }
             return old;
         }
     };
+
+    /** The game's own eggs go into the table; the modern game has the items. */
+    private static boolean mcc$filling;
+
+    static {
+        mcc$filling = true;
+        for (int[] egg : new int[][] {{50, 894731, 0}, {51, 12698049, 4802889}, {52, 3419431, 11013646}, {54, 44975, 7969893}, {55, 5349438, 8306542},
+                {56, 16382457, 12369084}, {57, 15373203, 5009705}, {58, 1447446, 0}, {59, 803406, 11013646}, {60, 7237230, 3158064},
+                {61, 16167425, 16775294}, {62, 3407872, 16579584}, {65, 4996656, 986895}, {66, 3407872, 5349438}, {90, 15771042, 14377823},
+                {91, 15198183, 16758197}, {92, 4470310, 10592673}, {93, 10592673, 16711680}, {94, 2243405, 7375001}, {95, 14144467, 13545366},
+                {96, 10489616, 12040119}, {98, 15720061, 5653556}, {100, 12623485, 15656192}, {120, 5651507, 12422002}}) {
+            entityEggs.put(egg[0], new EntityEggInfo(egg[0], egg[1], egg[2]));
+        }
+        mcc$filling = false;
+    }
 
     /** Called when FML registered a mod entity: an egg recorded earlier (the mod wrote the maps first) is created now. */
     public static void mcc$registered(Class<?> cls) {
