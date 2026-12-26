@@ -948,12 +948,15 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         if (l != null && Hosts1122.overrides(legacy.getClass(), "applyArmorCalculations", DAMAGE_PARAMS)) {
             return l.mcc$applyArmorCalculations(legacySource(source), amount);
         }
-        return super.getDamageAfterArmorAbsorb(source, amount);
+        return mcc$superArmorAbsorb(source, amount);
     }
 
+    /** The game's own armour: 1.8 had 1.7.10's, 1.9 brought the modern one. */
     @Override
     public float mcc$superArmorAbsorb(DamageSource source, float amount) {
-        return super.getDamageAfterArmorAbsorb(source, amount);
+        if (living() == null || !upTo189()) return super.getDamageAfterArmorAbsorb(source, amount);
+        return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR) ? amount
+                : org.kylebeep.legacyconnector.core.LegacyMobRules.afterArmour(amount, getArmorValue());
     }
 
     /** 1.12.2 {@code getCollisionBorderSize}: how far beyond its box the crosshair still finds the entity (a fireball: one block). */

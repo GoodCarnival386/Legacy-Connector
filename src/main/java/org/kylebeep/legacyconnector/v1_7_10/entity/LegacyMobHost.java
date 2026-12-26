@@ -465,19 +465,16 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return super.getArmorValue();
     }
 
-    /** 1.7.10 applyArmorCalculations: damage * (25 - armour) / 25, replacing the 1.21 armour/toughness formula for overriding classes. */
+    /** 1.7.10 applyArmorCalculations: damage * (25 - armour) / 25, replacing the 1.21 armour/toughness formula. */
     @Override
     protected float getDamageAfterArmorAbsorb(DamageSource source, float amount) {
         EntityLivingBase l = living();
         if (l != null && LegacyHosts.overrides(legacy.getClass(), "applyArmorCalculations", DAMAGE_PARAMS)) {
             return l.mcc$applyArmorCalculations(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
         }
-        if (!overridesTotalArmor()) return super.getDamageAfterArmorAbsorb(source, amount);
-        if (!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {
-            int armor = Math.min(25, Math.max(0, getArmorValue()));
-            amount = amount * (25 - armor) / 25.0F;
-        }
-        return amount;
+        if (l == null) return super.getDamageAfterArmorAbsorb(source, amount);
+        return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR) ? amount
+                : org.kylebeep.legacyconnector.core.LegacyMobRules.afterArmour(amount, getArmorValue());
     }
 
     @Override
