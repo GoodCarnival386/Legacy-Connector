@@ -67,6 +67,17 @@ Minecraft 1.20.2 and later releases before 1.21.1 are not covered.
 Use the folder of the supported release of the line: a mod for 1.12.1 goes into `mods/1.12.2/`, one for 1.16.4 into `mods/1.16.5/`.
 A folder named after a release in between, such as `mods/1.12.1/`, is read as well.
 
+How the folder and the jar decide together, for Minecraft 1.0 to 1.6.4:
+
+- **The folder decides the line.** A jar in `mods/1.5.2/` is read as a mod for 1.5, 1.5.1 or 1.5.2, whatever else it looks like a little.
+- **The jar's own names decide the release within the line.** A mod for 1.5.1 in `mods/1.5.2/` is read as 1.5.1. When the names fit several
+  releases, the folder's release is taken, then the version the mod declares, then the supported release.
+- **A jar in the wrong folder that is clearly something else goes by its names:** when another line explains at least nine tenths of the game
+  names it uses, and the folder's line clearly fewer. `logs/legacyconnector-report.txt` then says so and names the folder the jar belongs in.
+
+A jar directly in `mods/` is told by its names and what it declares, and is moved into the folder of the supported release. A mod that uses hardly any names
+of the game cannot be told that way: put it into the folder of its version yourself.
+
 ## Why a release in between can fail
 
 - **1.6 and older:** the game's internal names were scrambled anew in each release, so a mod for 1.5.1 names other classes than one for 1.5.2. A
