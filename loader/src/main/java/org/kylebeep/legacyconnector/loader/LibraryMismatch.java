@@ -32,8 +32,8 @@ final class LibraryMismatch {
             "jade", "waila", "plugin", "plugins", "compat", "integration", "datagen");
     private static final String CLASS_LINE = "note: Soft link: class ", METHOD_LINE = "note: Soft link: method ";
 
-    /** Installed native mods: id, version and jar, and the ids each of them requires. */
-    record NativeMod(String id, String version, Path jar, Set<String> requires) {}
+    /** Installed native mods: id, display name, version and jar, and the ids each of them requires. */
+    record NativeMod(String id, String name, String version, Path jar, Set<String> requires) {}
 
     /** @param legacyCopy file name of the library's old copy when the pack has it too (left out for the native build), else null */
     record Finding(String mod, String modVersion, String mcVersion, String library, String installed, String wanted, int classes, int methods, String legacyCopy,
@@ -111,7 +111,8 @@ final class LibraryMismatch {
                         String v = mf == null ? null : new java.util.jar.Manifest(zip.getInputStream(mf)).getMainAttributes().getValue("Implementation-Version");
                         version = v == null ? "" : v;
                     }
-                    out.putIfAbsent(id, new NativeMod(id, version, jar, requires));
+                    String name = t.values().getOrDefault("displayName", "");
+                    out.putIfAbsent(id, new NativeMod(id, name.isBlank() || name.contains("${") ? id : name, version, jar, requires));
                 }
             } catch (IOException | RuntimeException ignored) {
                 // unreadable: FML reports it
@@ -134,7 +135,7 @@ final class LibraryMismatch {
         return high.isEmpty() ? low + " or newer" : low + (r.endsWith("]") ? " to " + high : " or newer, older than " + high);
     }
 
-    /** The findings of one translated mod. */
+    /** The findings of one translated mod: about every mod it requires, a content mod it adds to as well as the libraries of the table. */
     static List<Finding> judge(LegacyJar jar, String report, List<LegacyJar> legacy, Map<String, NativeMod> natives) {
         List<Finding> out = new ArrayList<>();
         if (jar.version != LegacyVersion.V1_20_1 || jar.mods.isEmpty() || !report.contains("note: Soft link: ")) return out;
@@ -142,7 +143,7 @@ final class LibraryMismatch {
             if (!dep.getValue()) continue; // an optional library: the mod was written to run without it
             NativeLibraries1201.Library lib = NativeLibraries1201.table().get(dep.getKey());
             NativeMod installed = natives.get(dep.getKey());
-            if (lib == null || lib.nativeOnly() || installed == null) continue;
+            if (installed == null || lib != null && lib.nativeOnly()) continue;
             Set<String> roots = roots(installed.jar());
             Set<String> own = classNames(jar.existing());
             int[] n = coreMisses(report, c -> roots.contains(root(c)) && !own.contains(c));
@@ -153,7 +154,7 @@ final class LibraryMismatch {
             for (NativeMod m : natives.values()) if (m.requires().contains(dep.getKey())) users.add(m.id());
             LegacyModDecl mod = jar.mods.get(0);
             out.add(new Finding(mod.name == null || mod.name.isBlank() ? mod.legacyId : mod.name, mod.version == null ? "" : mod.version,
-                    (jar.sourceVersion == null ? jar.version : jar.sourceVersion).id(), lib.name(), installed.version(), wanted(range(jar, dep.getKey())), n[0], n[1], copy, users));
+                    (jar.sourceVersion == null ? jar.version : jar.sourceVersion).id(), lib == null ? installed.name() : lib.name(), installed.version(), wanted(range(jar, dep.getKey())), n[0], n[1], copy, users));
         }
         return out;
     }
