@@ -107,6 +107,17 @@ class LibraryMismatchTest {
     }
 
     @Test
+    void leftOutModsAreNamedWithTheReason() {
+        assertNull(LibraryMismatch.leftOut(java.util.Map.of()));
+        String one = LibraryMismatch.leftOut(java.util.Map.of("addon.jar", "not loaded: it needs X"));
+        assertTrue(one.startsWith("Legacy Connector: a mod was left out.\n- addon.jar: it needs X\n"), one);
+        var many = new java.util.HashMap<String, String>();
+        for (int i = 10; i < 23; i++) many.put("m" + i + ".jar", "why");
+        String text = LibraryMismatch.leftOut(many);
+        assertTrue(text.contains("13 mods were left out") && text.contains("- m19.jar: why") && !text.contains("m20.jar") && text.contains("- 3 more"), text);
+    }
+
+    @Test
     void versionRangesInWords() {
         assertEquals("1.11.113 or newer", LibraryMismatch.wanted("[1.11.113,)"));
         assertEquals("1.2", LibraryMismatch.wanted("[1.2]"));

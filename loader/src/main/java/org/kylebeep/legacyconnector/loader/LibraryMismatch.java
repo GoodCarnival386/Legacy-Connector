@@ -193,6 +193,26 @@ final class LibraryMismatch {
         return sb.append("\nShown once for this set of mods; warnings.nativeLibraries = false turns it off.").toString();
     }
 
+    /** At most this many left-out mods are named; the report has all of them. */
+    static final int LEFT_OUT_SHOWN = 10;
+
+    /**
+     * The mods that were left out and that no loading screen names, by file name with the reason; null when there are none. Told with
+     * {@link #message}'s text (one notice, {@link #NOTICE_FILE}): the player otherwise finds a mod missing and the reason only in the log.
+     */
+    static String leftOut(Map<String, String> mods) {
+        if (mods.isEmpty()) return null;
+        StringBuilder sb = new StringBuilder("Legacy Connector: ").append(mods.size() == 1 ? "a mod was" : mods.size() + " mods were").append(" left out.");
+        int shown = 0;
+        for (var e : new TreeMap<>(mods).entrySet()) {
+            if (shown++ == LEFT_OUT_SHOWN) break;
+            String why = e.getValue().startsWith("not loaded: ") ? e.getValue().substring("not loaded: ".length()) : e.getValue();
+            sb.append("\n- ").append(e.getKey()).append(": ").append(why);
+        }
+        if (mods.size() > LEFT_OUT_SHOWN) sb.append("\n- ").append(mods.size() - LEFT_OUT_SHOWN).append(" more, see logs/legacyconnector-report.txt");
+        return sb.append("\nShown once for this set of mods; warnings.nativeLibraries = false turns it off.").toString();
+    }
+
     static String text(Finding f) {
         String installed = f.library() + (f.installed().isEmpty() ? "" : " " + f.installed());
         String wanted = f.library() + " for Minecraft " + f.mcVersion() + (f.wanted().isEmpty() ? "" : " (" + f.wanted() + ")");
