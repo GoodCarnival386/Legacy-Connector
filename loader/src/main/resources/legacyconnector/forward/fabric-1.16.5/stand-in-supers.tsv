@@ -9,3 +9,4 @@ org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyArmorRenderingRegistry	java/la
 org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyArmorRenderingRegistry$ModelProvider	java/lang/Object
 org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyArmorRenderingRegistry$TextureProvider	java/lang/Object
 org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyServerStartCallback	java/lang/Object
+org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyFabricStructureBuilder	java/lang/Object
