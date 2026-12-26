@@ -35,7 +35,7 @@ v1_7_10.bridge.EventBridge1710	HURT_ACTIVE	ok	scratch of one hurt call on the ca
 v1_7_10.entity.EntitySelfTest	*	ok	self test only, cleared on ServerStoppingEvent
 v1_7_10.net.minecraft.world.World	MCC_TEST_PLAYERS	ok	self test only
 v1_7_10.net.minecraft.world.World	REGION	ok	ThreadLocal scratch set and cleared around one generation call
-v1_7_10.net.minecraft.world.World	REGION_VIEW	ok	ThreadLocal scratch set and cleared around one call
+v1_7_10.net.minecraft.world.World	REGION_VIEW	keyed	each thread keeps its last region; emptied for a server once it has stopped
 v1_7_10.net.minecraft.world.World	GENERATION	ok	ThreadLocal scratch set and cleared around one generation call
 v1_12_2.bridge.WorldBridge1122	*	keyed	IDS: dimension key to id (stable per key); views released through LevelReleases
 vb1_7_3.net.minecraft.world.World	CLIENT_MIRROR	ok	function installed by the client; no level held

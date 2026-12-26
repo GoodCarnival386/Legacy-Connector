@@ -156,6 +156,17 @@ public class RenderManager {
         this.viewerPosZ = net.minecraft.util.Mth.lerp(partialTicks, m.zOld, m.getZ());
     }
 
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> instance.mcc$forgetWorld());
+    }
+
+    /** The world was left: until the next frame in a world nothing of it is held. */
+    private void mcc$forgetWorld() {
+        worldObj = null;
+        livingPlayer = null;
+        field_147941_i = null;
+    }
+
     /** The renderer a mod registered for exactly this class, or null. */
     public Render registeredRenderer(Class<?> cls) {
         return ((RenderMap) entityRenderMap).registered(cls);

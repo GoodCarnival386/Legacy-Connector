@@ -425,7 +425,7 @@ public class World implements IBlockAccess {
      * they would never be released, because the view holds its region strongly: every region a legacy generator touched,
      * with all its proto chunks, stayed in memory (gigabytes after a few minutes of exploring).
      */
-    private static final ThreadLocal<org.kylebeep.legacyconnector.core.worldgen.RegionRef.Current<World>> REGION_VIEW = new ThreadLocal<>();
+    private static final org.kylebeep.legacyconnector.core.worldgen.ThreadRegion<World> REGION_VIEW = new org.kylebeep.legacyconnector.core.worldgen.ThreadRegion<>();
 
     public static World mcc$wrap(LevelAccessor level) {
         if (level == null) return null;
@@ -445,11 +445,7 @@ public class World implements IBlockAccess {
 
     private static World mcc$wrapSlow(LevelAccessor level) {
         if (level instanceof net.minecraft.world.level.WorldGenLevel && !(level instanceof Level)) {
-            var cached = REGION_VIEW.get();
-            if (cached != null && cached.region() == level) return cached.view();
-            World view = new WorldServer(level);
-            REGION_VIEW.set(new org.kylebeep.legacyconnector.core.worldgen.RegionRef.Current<>(level, view));
-            return view;
+            return REGION_VIEW.view(level, WorldServer::new);
         }
         if (org.kylebeep.legacyconnector.core.VirtualLevels.isVirtual(level)) {
             synchronized (VIRTUAL_VIEWS) {

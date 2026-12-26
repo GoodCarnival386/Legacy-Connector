@@ -27,6 +27,17 @@ import org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122;
 public class RenderManager {
     private static RenderManager instance;
 
+    static {
+        // the world was left: until the next frame in a world nothing of it is held
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            RenderManager manager = instance;
+            if (manager == null) return;
+            manager.world = null;
+            manager.renderViewEntity = null;
+            manager.pointedEntity = null;
+        });
+    }
+
     public final Map<Class<? extends Entity>, Render<? extends Entity>> entityRenderMap = new RenderMap();
 
     /**
