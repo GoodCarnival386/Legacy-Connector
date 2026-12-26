@@ -86,6 +86,8 @@ wait 10
 expect ^used (SUCCESS|CONSUME) :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var pos=new (Java.type('net.minecraft.core.BlockPos'))(2,149,3);var hit=new (Java.type('net.minecraft.world.phys.BlockHitResult'))(Java.type('net.minecraft.world.phys.Vec3').atCenterOf(pos),Java.type('net.minecraft.core.Direction').NORTH,pos,false);return 'used '+mc.gameMode.useItemOn(mc.player,Java.type('net.minecraft.world.InteractionHand').MAIN_HAND,hit);}catch(e){return 'ERR '+e;}}})).get()
 expect within 10 ^TinkerStationScreen$ :: mc.screen==null?'none':mc.screen.getClass().getSimpleName()
 wait 20
+# the tool buttons beside the window, each once: the panel's own count, and what it draws
+expect ^buttons ([1-9][0-9]*) drawn \1$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var f=mc.screen.getClass().getDeclaredField('buttonsScreen');f.setAccessible(true);var b=f.get(mc.screen),c=b.getClass().getSuperclass().getDeclaredField('buttonCount');c.setAccessible(true);return 'buttons '+c.get(b)+' drawn '+b.renderables.size();}catch(e){return 'ERR '+e;}}})).get()
 shot tinker-station-after-restart
 expect ^closed$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{mc.player.closeContainer();mc.setScreen(null);return 'closed';}catch(e){return 'ERR '+e;}}})).get()
 wait 10
