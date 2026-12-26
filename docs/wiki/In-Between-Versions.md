@@ -8,7 +8,9 @@ This page says what happens with mods made for the other releases of a line, suc
 ## How to read the table
 
 - **Fits** counts mods that find everything they use after translation (the offline link check, see [Development](Development.md)). It is not a
-  test in the game: a mod that fits can still have faults, and none of these sets has been started on a server yet.
+  test in the game: a mod that fits can still have faults.
+- **Server test** means that a small set of mods made only for the releases in between also starts on a dedicated server and registers its content.
+  So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. The other lines follow.
 - The samples are up to about 60 of the most downloaded Forge builds on Modrinth that do **not** also name the supported release.
 - A line gets an **x** (1.12.x) when mods for all its releases fit about as well as those for the supported one.
 
@@ -16,21 +18,27 @@ This page says what happens with mods made for the other releases of a line, suc
 
 | Line | Release | Taken as | Fits | Supported release, for comparison | Verdict |
 |---|---|---|---|---|---|
-| **1.12.x** | 1.12 | 1.12.2 | 58 of 59 | 52 of 53 | works like 1.12.2 |
+| **1.12.x** | 1.12 | 1.12.2 | 58 of 59 | 52 of 53 | works like 1.12.2 (server test passed) |
 | | 1.12.1 | 1.12.2 | 34 of 35 | 52 of 53 | works like 1.12.2 |
 | **1.20** | 1.20 | 1.20.1 | 47 of 48 | 27 of 29 | works like 1.20.1, but a mod that names only 1.20 is refused until the fix is in a nightly |
-| **1.19** | 1.19, 1.19.1 | 1.19.2 | not measured yet | | taken |
+| **1.19** | 1.19 | 1.19.2 | 38 of 47 | 27 of 28 | a bit behind 1.19.2, fixes in work |
+| | 1.19.1 | 1.19.2 | 51 of 56 | 27 of 28 | nearly like 1.19.2 |
 | | 1.19.3 | refused, or 1.20.1 when the mod allows it | 11 of 35 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
 | | 1.19.4 | refused, or 1.20.1 when the mod allows it | 13 of 58 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
 | **1.18** | 1.18 | 1.18.2 | 32 of 51 | 27 of 30 | partly: 1.18.2 changed tags and world generation; a step is in work |
 | | 1.18.1 | 1.18.2 | 28 of 46 | 27 of 30 | partly, same reason |
-| **1.17** | 1.17 | 1.17.1 | not measured yet | | taken |
+| **1.17.x** | 1.17 | 1.17.1 | 5 of 5 | 36 of 37 | works like 1.17.1 (Forge was never made for 1.17 itself, so there are hardly any such mods) |
 | **1.16** | 1.16.4 | 1.16.5 | 60 of 60 | 36 of 37 | works like 1.16.5 |
-| | 1.16.3 | 1.16.5 | not measured yet | | taken |
+| | 1.16.3 | 1.16.5 | 56 of 58 | 36 of 37 | works like 1.16.5 |
 | | 1.16.2 | 1.16.5 | 53 of 54 | 36 of 37 | works like 1.16.5 |
 | | 1.16.1 | 1.16.5 | 28 of 51 | 36 of 37 | partly: 1.16.2 changed biomes, registries and screens; a step is in work |
-| | 1.16 | 1.16.5 | not measured yet | | taken |
-| **1.13 to 1.15** | all others | 1.13.2, 1.14.4, 1.15.2 | not measured yet | | taken |
+| | 1.16 | 1.16.5 | 37 of 45 | 36 of 37 | partly: misses the same things as 1.16.1 |
+| **1.15.x** | 1.15 | 1.15.2 | 29 of 31 | 37 of 41 | works like 1.15.2 |
+| | 1.15.1 | 1.15.2 | 45 of 51 | 37 of 41 | works like 1.15.2 |
+| **1.14** | 1.14.3 | 1.14.4 | 22 of 32 | 30 of 43 | like 1.14.4, which itself still misses a lot |
+| | 1.14.2 | 1.14.4 | 17 of 32 | 30 of 43 | behind 1.14.4: some names were changed in 1.14.4 |
+| | 1.14, 1.14.1 | 1.14.4 | too few mods to tell | 30 of 43 | taken |
+| **1.13** | 1.13, 1.13.1 | 1.13.2 | 0 of 4 | 23 of 41 | does not work yet; 1.13.2 itself still misses a lot |
 | **1.8 to 1.11** | all others | 1.8.9, 1.9.4, 1.10.2, 1.11.2 | not measured yet | | taken |
 | **1.7** | 1.7.3 to 1.7.9 | 1.7.10 | not measured yet | | taken |
 | **1.6** | 1.6.1, 1.6.2 | 1.6.4, with a name table of their own | not measured yet | | taken |
