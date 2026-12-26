@@ -39,6 +39,7 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
         this.shape = shapeOf(legacy);
         this.ownHarvest = overrides(legacy, "afterBreak", World.class, legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity.class,
                 int.class, int.class, int.class, int.class);
+        this.ownBlastResistance = overrides(legacy, "getBlastResistance", legacyconnector.vb1_7_3.net.minecraft.entity.Entity.class);
         this.ownDrops = overrides(legacy, "dropStacks", World.class, int.class, int.class, int.class, int.class, float.class);
         registerDefaultState(stateDefinition.any().setValue(META, 0));
     }
@@ -619,6 +620,24 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
             }
         }
         return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+    }
+
+    /** An explosion took the block: b1.7.3 told it once it was gone (an explosive lights its own charge there, a reactor goes up). */
+    @Override
+    public void wasExploded(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!level.isClientSide) call("onBlockDestroyedByExplosion", () -> legacy.onDestroyedByExplosion(view(level), pos.getX(), pos.getY(), pos.getZ()));
+    }
+
+    private final boolean ownBlastResistance;
+
+    /** A block that answers its resistance by what explodes ({@code getExplosionResistance(entity)}). */
+    @Override
+    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        if (!ownBlastResistance) return super.getExplosionResistance(state, level, pos, explosion);
+        float[] resistance = {super.getExplosionResistance(state, level, pos, explosion)};
+        var source = explosion.getDirectSourceEntity();
+        call("getExplosionResistance", () -> resistance[0] = legacy.getBlastResistance(source == null ? null : EntityViewsB173.wrap(source)));
+        return resistance[0];
     }
 
     /**
