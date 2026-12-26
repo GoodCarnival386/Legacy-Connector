@@ -48,7 +48,7 @@ public final class Packs1192 {
      * The pack consumer a 1.19.2 source is handed: a pack {@link #create} left out (no readable metadata, already logged) is skipped, where the 1.21.1
      * repository would fail on the null and stop the game.
      */
-    static java.util.function.Consumer<Pack> skipNull(java.util.function.Consumer<Pack> consumer) {
+    public static java.util.function.Consumer<Pack> skipNull(java.util.function.Consumer<Pack> consumer) {
         return pack -> {
             if (pack != null) consumer.accept(pack);
         };
