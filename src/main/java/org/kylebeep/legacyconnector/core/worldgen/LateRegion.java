@@ -22,10 +22,19 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.DeferredGenWrites;
  */
 final class LateRegion extends WorldGenRegion {
     private final WorldGenRegion held;
+    private final int stood;
 
-    LateRegion(WorldGenRegion held, ChunkAccess centre) {
+    /** @param stood the chunks beside the centre that were finished before it ({@link LatePopulation.Waiting#stood}) */
+    LateRegion(WorldGenRegion held, ChunkAccess centre, int stood) {
         super(held.getLevel(), held.cache, PopulationOrder.stepAround(held, centre), centre);
         this.held = held;
+        this.stood = stood;
+    }
+
+    /** Whether the chunk lies beside the centre and was finished before the centre had its features: no block may wait for it. */
+    boolean stoodBefore(int cx, int cz) {
+        int dx = cx - getCenter().x, dz = cz - getCenter().z;
+        return Math.abs(dx) <= 1 && Math.abs(dz) <= 1 && (stood & LatePopulation.beside(dx, dz)) != 0;
     }
 
     /** Whether the running step may write into the chunk. */
@@ -44,7 +53,7 @@ final class LateRegion extends WorldGenRegion {
     public boolean setBlock(BlockPos pos, BlockState state, int flags, int limit) {
         int cx = pos.getX() >> 4, cz = pos.getZ() >> 4;
         if (getCenter().getChessboardDistance(cx, cz) > 1 || holds(cx, cz)) return super.setBlock(pos, state, flags, limit);
-        if (isOutsideBuildHeight(pos) || RegionChunks.oldLand(this, pos.getY())) return false;
+        if (isOutsideBuildHeight(pos) || RegionChunks.oldLand(this, pos)) return false;
         DeferredGenWrites.block(getLevel(), pos.immutable(), state);
         return true;
     }

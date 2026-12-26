@@ -1243,6 +1243,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 || !state.hasProperty(net.minecraft.world.level.block.DoorBlock.HALF)) return state;
         var half = state.getValue(net.minecraft.world.level.block.DoorBlock.HALF);
         boolean lower = half == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER;
+        // two lower halves generated on each other are one door, as in the 1.7.10 shim
+        if (lower && acc() instanceof net.minecraft.server.level.WorldGenRegion && !outsideRegion(p.below())) {
+            BlockState under = acc().getBlockState(p.below());
+            if (under.getBlock() == state.getBlock() && under.getValue(net.minecraft.world.level.block.DoorBlock.HALF) == half) {
+                return under.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+            }
+        }
         var np = lower ? p.above() : p.below();
         if (outsideRegion(np)) return state;
         BlockState n = acc().getBlockState(np);
@@ -1293,7 +1300,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private void deferOutsideRegion(net.minecraft.core.BlockPos p, BlockState modernState) {
         if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion r) || shifted()) return;
         if (r instanceof org.kylebeep.legacyconnector.core.worldgen.StructurePreviews.Land land) land.goOn();
-        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.oldLand(r, p.getY())) return; // refused inside the region too
+        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.oldLand(r, p)) return; // refused inside the region too
         // air too: the corridors a maze generator carves into rock it spilled past the region (Erebus' antlion maze) are air writes
         if (modernState == null) return;
         // an ore goes where rock is once the chunk is there: what its generator found was the predicted terrain

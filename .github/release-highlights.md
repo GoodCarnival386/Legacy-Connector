@@ -55,6 +55,11 @@
 - **Creatures of old mods swim, float, drown and are pushed back as in their own version** (Beta 1.7.3 to 1.12.2), measured beside the original 1.7.10 and 1.12.2 servers.
 - **BuildCraft tanks (1.7.10) keep their fluid in single player:** looking at one emptied it. Other 1.7.10 mods that draw from the server's block are helped too.
 - **1.12.2 creatures, potions and enchantments that a mod registered without its own name exist** (GVC for example).
+- **Worlds of 1.13 to 1.20.4 with mods keep their creatures and item data:** upgrading them used to delete mods' creatures, or the names and enchantments of items. You are asked first, and a backup is made.
+- **Bags of 1.7.10 and older mods stay open** instead of closing by themselves (seen with RedPower's Canvas Bag).
+- **You can walk and jump on 1.12.2 space stations** (Galacticraft).
+- **Buildings of old mods stand whole in the rock,** with their walls and doors.
+- **Mods of 1.5.2 and older dress and repaint mobs again:** armor uses the mod's own picture, and a mod that brings a new skin for a zombie or pig gets it (`assets.oldTextureReplacements` turns the skins off).
 - **Blocks no longer disappear when you walk away:** a 1.7.10 mod's block that looks at its neighbor while its part of the world is being saved could be lost with everything in it (seen with the display stands of Fisk's Superheroes).
 - **Seats and other parts of a mod's vehicle can be right-clicked and ridden** (1.7.10 and 1.12.2).
 - **The light in dimensions of 1.7.10 and 1.12.2 mods follows the mod's own sun and brightness.**
