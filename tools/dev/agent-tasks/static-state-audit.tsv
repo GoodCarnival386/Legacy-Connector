@@ -127,7 +127,7 @@ legacyconnector.v1_7_10.net.minecraft.world.GameRules	BY_LEVEL	Map<Level, GameRu
 legacyconnector.v1_7_10.net.minecraft.world.GameRules	CUSTOM_BY_SERVER	Map<Object, Map<String, String>>	server?	weak	 | hooks:LevelReleases
 legacyconnector.v1_7_10.net.minecraft.world.World	MCC_TEST_PLAYERS	java.util.Set<net.minecraft.server.level.ServerPlayer>	player	reviewed-ok	 | hooks:LevelReleases | self test only
 legacyconnector.v1_7_10.net.minecraft.world.World	REGION	ThreadLocal<LevelAccessor>	level	reviewed-ok	World:138;World:146;World:147 | hooks:LevelReleases | ThreadLocal scratch set and cleared around one generation call
-legacyconnector.v1_7_10.net.minecraft.world.World	REGION_VIEW	ThreadLocal<World>	level	reviewed-ok	World:288 | hooks:LevelReleases | ThreadLocal scratch set and cleared around one call
+legacyconnector.v1_7_10.net.minecraft.world.World	REGION_VIEW	ThreadRegion<World>	level	reviewed-keyed	World:428 | hooks:LevelReleases | each thread keeps its last region; emptied for a server once it has stopped (heap dump 2026-12-25: C2ME's workers kept whole servers)
 legacyconnector.v1_7_10.net.minecraft.world.World	STORAGES	Map<Object, legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage>	storage	weak	 | hooks:LevelReleases
 legacyconnector.v1_7_10.net.minecraft.world.World	VIEWS	Map<LevelAccessor, World>	level	weak	 | hooks:LevelReleases
 legacyconnector.v1_7_10.net.minecraft.world.World	VIRTUAL_VIEWS	Map<LevelAccessor, java.lang.ref.WeakReference<World>>	level	weak	 | hooks:LevelReleases
@@ -199,7 +199,7 @@ org.kylebeep.legacyconnector.v1_12_2.bridge.ChunkBiomes1122	VIEWS	Map<LevelChunk
 org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122	IN_WORLD_HOOK	ThreadLocal<Boolean>	level?	cleared	CoremodSites1122:778;CoremodSites1122:782
 org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122b	IN_PLAYER_DAMAGE	ThreadLocal<Boolean>	player?	cleared	CoremodSitesGame1122b:380;CoremodSitesGame1122b:385;CoremodSitesGame1122b:393;CoremodSitesGame1122b:401
 org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesMore1122	IN_WORLD_RULE	ThreadLocal<Boolean>	level?	cleared	CoremodSitesMore1122:212;CoremodSitesMore1122:222
-org.kylebeep.legacyconnector.v1_12_2.bridge.DimensionPhysics1122	cachedLevel	Level	level	reviewed-left	 | identity compare with the level asked next (per tick); keeps one old level until then (memory only)
+org.kylebeep.legacyconnector.v1_12_2.bridge.DimensionPhysics1122	cachedLevel	Level	level	reviewed-keyed	 | hooks:LevelReleases | let go when that level unloads (heap dump 2026-12-25: it kept the last server of a left world)
 org.kylebeep.legacyconnector.v1_12_2.bridge.Dispensers1122	PENDING	Map<Item, IBehaviorDispenseItem>	scheduler?	cleared	Dispensers1122:70
 org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122	ENTITIES	Map<net.minecraft.world.entity.Entity, Entity>	entity	weak	 | hooks:ServerStoppingEvent
 org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122	VIEW_BINDING	ThreadLocal<net.minecraft.world.entity.Entity>	entity	cleared	EntityBridge1122:70;EntityBridge1122:78;EntityBridge1122:79;EntityBridge1122:86;EntityBridge1122:121;EntityBridge1122:141 | hooks:ServerStoppingEvent
@@ -222,7 +222,7 @@ org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122	FACTORIES	java.util.Li
 org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122	VIEWS	Map<BlockEntity, TileEntity>	blockentity	reviewed-ok	 | 2026-12-12 thread check: both weak maps are used under their own lock
 org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaOreGate1122	TYPES	Map<PlacedFeature, Optional<OreGenEvent.GenerateMinable.EventType>>	registry	reviewed-fixed	 | same as VanillaOreGate
 org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122	IDS	Map<net.minecraft.resources.ResourceKey<Level>, Integer>	level	reviewed-ok	 | hooks:LevelReleases | 2026-12-12 thread check: wrap and release are synchronized
-org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122	REGION_VIEW	ThreadLocal<World>	level	reviewed-ok	WorldBridge1122:62;WorldBridge1122:68 | hooks:LevelReleases | 2026-12-12 thread check: wrap and release are synchronized
+org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122	REGION_VIEW	ThreadRegion<World>	level	reviewed-keyed	WorldBridge1122:53 | hooks:LevelReleases | each thread keeps its last region; emptied after a step and for a server once it has stopped
 org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122	VIRTUAL_WORLDS	Map<Level, java.lang.ref.WeakReference<World>>	level	reviewed-ok	 | hooks:LevelReleases | 2026-12-12 thread check: wrap and release are synchronized
 org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122	WORLDS	Map<Level, World>	level	reviewed-ok	 | hooks:LevelReleases | 2026-12-12 thread check: wrap and release are synchronized
 org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122	announcedEntity	net.minecraft.world.entity.Entity	entity	reviewed-left	 | identity compare with the next drawn entity; one reference (memory only)
