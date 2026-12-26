@@ -568,6 +568,12 @@ public final class Render1165 {
      */
     public static net.minecraft.client.model.geom.EntityModelSet entityModels() {
         net.minecraft.client.model.geom.EntityModelSet game = Minecraft.getInstance().getEntityModels();
+        if (game == null) {
+            // A client entrypoint, before the game has made its set: a set of its own, not kept, since mods still register layers.
+            net.minecraft.client.model.geom.EntityModelSet now = new net.minecraft.client.model.geom.EntityModelSet();
+            now.onResourceManagerReload(Minecraft.getInstance().getResourceManager());
+            return now;
+        }
         if (loaded(game)) return game;
         net.minecraft.client.model.geom.EntityModelSet early = earlyModels;
         if (early == null) {
