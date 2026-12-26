@@ -21,7 +21,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  *   <li>a result or field became a holder of the value ({@code DeferredHolder}, any {@code Supplier}): its {@code get()} is read;</li>
  *   <li>a primitive widened ({@code int} to {@code long}, {@code float} to {@code double}, ...);</li>
  *   <li>the registry provider was added as a parameter (1.20.5: saving, loading, codecs);</li>
- *   <li>one parameter was dropped (1.20.2: a recipe's id), or the result became {@code void} where the old one answered the receiver (fluent builders);</li>
+ *   <li>a {@code ResourceLocation} parameter was dropped (1.20.2: a recipe's id; no other type is ever left out: the value would be lost without a
+ *       trace), or the result became {@code void} where the old one answered the receiver (fluent builders);</li>
  *   <li>a registry value became its {@code Holder} or the reverse (1.20.5: effects, attributes, enchantments), a plain buffer became the registry-aware
  *       one (stream codecs), or a boolean result became {@code void} (the call answers false, reported like every reconnection).</li>
  * </ul>
@@ -43,6 +44,7 @@ final class CallAdapter1201 implements Opcodes {
     static final String HOLDER = "net/minecraft/core/Holder";
     static final String HOLDERS = Mc1201Tables.HELPER_PACKAGE + "HolderCompat";
     static final String BUF = "net/minecraft/network/FriendlyByteBuf";
+    private static final String DROPPABLE = "Lnet/minecraft/resources/ResourceLocation;";
     private static final String TAG_MODIFIER = "net/minecraft/world/level/levelgen/structure/templatesystem/rule/blockentity/RuleBlockEntityModifier";
     static final String REGISTRY_BUF = "net/minecraft/network/RegistryFriendlyByteBuf";
 
@@ -137,6 +139,8 @@ final class CallAdapter1201 implements Opcodes {
             Plan only = null;
             int found = 0;
             for (int k = 0; k < o.length; k++) {
+                // any other value left out would change what the call does with nobody told (a hoe's speed, a hit's entity): that stays unresolved
+                if (!o[k].getDescriptor().equals(DROPPABLE)) continue;
                 Plan p = aligned(o, n, -1, k, lookup);
                 if (p == null) continue;
                 found++;
