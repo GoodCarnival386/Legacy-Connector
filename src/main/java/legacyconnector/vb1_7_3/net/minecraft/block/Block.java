@@ -261,6 +261,14 @@ public class Block {
         return 10;
     }
 
+    /**
+     * Whether a block of the game stands for this one: its view, or a mod's block under a vanilla id (the world runs the game's block there, never the mod's
+     * hooks, so a call into the world does not come back).
+     */
+    private boolean mcc$ofTheGame() {
+        return mcc$modern != null && !(mcc$modern instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block);
+    }
+
     /** A block of the game itself, seen through the shim: it has no class of its own that knows its drops. */
     private boolean mcc$vanillaView() {
         return mcc$owner == null && mcc$modern != null && !(mcc$modern instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block);
@@ -347,7 +355,7 @@ public class Block {
      * native block looks around by its own rules. False for a mod's block, on the client and while a chunk is generated.
      */
     final boolean mcc$tellGame(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, int neighborId) {
-        if (!mcc$vanillaView() || world == null || !(world.mcc$access() instanceof net.minecraft.server.level.ServerLevel level) || !level.getServer().isSameThread()
+        if (!mcc$ofTheGame() || world == null || !(world.mcc$access() instanceof net.minecraft.server.level.ServerLevel level) || !level.getServer().isSameThread()
                 || world.getBlockId(x, y, z) != id) return false;
         var pos = new net.minecraft.core.BlockPos(x, y, z);
         var state = level.getBlockState(pos);
@@ -362,7 +370,7 @@ public class Block {
      * Null for a mod's block, another block there, and where the level may not be touched (a chunk being generated).
      */
     private net.minecraft.world.level.Level mcc$gameLevel(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z) {
-        if (!mcc$vanillaView() || world == null || !(world.mcc$access() instanceof net.minecraft.world.level.Level level)) return null;
+        if (!mcc$ofTheGame() || world == null || !(world.mcc$access() instanceof net.minecraft.world.level.Level level)) return null;
         return org.kylebeep.legacyconnector.core.GameBlockCalls.reachable(level) && world.getBlockId(x, y, z) == id ? level : null;
     }
 
