@@ -21,7 +21,7 @@ public final class HalfShapes {
         }
 
         @Override
-        protected boolean canSilkHarvest() {
+        public boolean canSilkHarvest() {
             return true;
         }
 
