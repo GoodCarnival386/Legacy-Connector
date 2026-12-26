@@ -23,12 +23,13 @@ look 0 -30
 wait 5
 holduse 45
 wait 50
-expect ^BREAD food=(9|10) told=false$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0);return 'BREAD food='+p.getFoodData().getFoodLevel()+' told='+p.getTags().contains('lc_ate_apple');}catch(e){return 'ERR '+e;}}})).get()
+expect ^BREAD left=1 told=false$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0);return 'BREAD left='+p.getMainHandItem().getCount()+' told='+p.getTags().contains('lc_ate_apple');}catch(e){return 'ERR '+e;}}})).get()
 cmd /item replace entity @s weapon.mainhand with minecraft:apple 2
+js server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{server.getPlayerList().getPlayers().get(0).getFoodData().setFoodLevel(5);return 'hungry';}catch(e){return 'ERR '+e;}}})).get()
 wait 5
 holduse 45
 wait 50
-expect ^APPLE food=1[34] told=true diamonds=3$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0);return 'APPLE food='+p.getFoodData().getFoodLevel()+' told='+p.getTags().contains('lc_ate_apple')+' diamonds='+p.getInventory().countItem(Java.type('net.minecraft.world.item.Items').DIAMOND);}catch(e){return 'ERR '+e;}}})).get()
+expect ^APPLE left=1 told=true diamonds=3$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0);return 'APPLE left='+p.getMainHandItem().getCount()+' told='+p.getTags().contains('lc_ate_apple')+' diamonds='+p.getInventory().countItem(Java.type('net.minecraft.world.item.Items').DIAMOND);}catch(e){return 'ERR '+e;}}})).get()
 wait 10
 shot eaten
 logabsent An exception was thrown in the code of legacy 1.20.1 mod
