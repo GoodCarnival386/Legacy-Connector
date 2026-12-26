@@ -1056,10 +1056,10 @@ public final class Vanilla1122 {
 
     /** A vanilla biome as a legacy object (named by its field, with its 1.12.2 climate). */
     public static legacyconnector.v1_12_2.net.minecraft.world.biome.Biome biome(String field) {
-        var b = new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome(new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.BiomeProperties(VanillaBiomeNames1122.display(field)));
+        var b = VanillaBiomeClasses1122.create(field, new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.BiomeProperties(VanillaBiomeNames1122.display(field)));
+        b.mcc$ofGame();
         b.setRegistryName("minecraft", VanillaBiomeNames1122.registryPath(field));
         b.mcc$vanillaClimate(VanillaClimates1122.of(field));
-        b.mcc$ownColours(field);
         Registries1122.BIOMES.registerVanilla(b);
         return b;
     }

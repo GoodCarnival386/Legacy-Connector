@@ -10,6 +10,15 @@ public class BiomeHell extends Biome {
 
     public BiomeHell(BiomeProperties properties) {
         super(properties);
+        mcc$ground("netherrack", 0, "netherrack", 0);
+        spawnableMonsterList.clear();
+        spawnableCreatureList.clear();
+        spawnableWaterCreatureList.clear();
+        spawnableCaveCreatureList.clear();
+        spawnableMonsterList.add(new SpawnListEntry(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityGhast.class, 50, 4, 4));
+        spawnableMonsterList.add(new SpawnListEntry(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityPigZombie.class, 100, 4, 4));
+        spawnableMonsterList.add(new SpawnListEntry(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityMagmaCube.class, 2, 4, 4));
+        spawnableMonsterList.add(new SpawnListEntry(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityEnderman.class, 1, 4, 4));
     }
 
     /** The nether's biome decoration is the modern game's. */
