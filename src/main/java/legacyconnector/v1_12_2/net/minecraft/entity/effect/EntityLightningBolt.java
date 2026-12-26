@@ -76,7 +76,8 @@ public class EntityLightningBolt extends EntityWeatherEffect {
         }
         if (effectOnly) return;
         double x = mcc$get$posX(this), y = mcc$get$posY(this), z = mcc$get$posZ(this);
-        for (var struck : world.getEntitiesWithinAABBExcludingEntity(this, new AxisAlignedBB(x - 3.0D, y - 3.0D, z - 3.0D, x + 3.0D, y + 9.0D, z + 3.0D))) {
+        for (Object o : world.getEntitiesWithinAABBExcludingEntity(this, new AxisAlignedBB(x - 3.0D, y - 3.0D, z - 3.0D, x + 3.0D, y + 9.0D, z + 3.0D))) {
+            var struck = (legacyconnector.v1_12_2.net.minecraft.entity.Entity) o;
             if (!legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.onEntityStruckByLightning(struck, this)) struck.onStruckByLightning(this);
         }
     }
