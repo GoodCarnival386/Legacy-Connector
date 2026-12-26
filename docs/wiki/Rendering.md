@@ -386,6 +386,11 @@ set only what differs from the defaults, so a leftover depth or colour mask made
 - *Lines*: a world line whose ends have different texture coordinates is drawn as a rectangle facing the camera, `glLineWidth` window pixels
   wide, with the bound texture (`LineStrip`; Advanced Lightsabers' Fortify shield); every other line goes through the line pipeline in its
   colour, blended additively when the mod's blend function is. Not covered: textured lines in screens and in captured blocks (colour only).
+- *Dashed lines*: with `GL_LINE_STIPPLE` on, a line is cut into the dashes of `glLineStipple`'s factor and pattern before it is drawn
+  (`LineStrip.stipple`: counted in window pixels along the line's longer axis, anew for each `GL_LINES` segment, once along a strip). A display
+  list that switches it on is not baked. Lines drawn while no camera is known (captured blocks) stay whole.
+- *Queries*: `glGet*` and `glIsEnabled` answer the state legacy code set: the alpha function and reference, fog, shade model, matrix mode, and inside a
+  legacy frame blend and depth state, which the render types change in the real context. What a renderer reads and writes back is what was there.
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
 - *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type, for raw geometry and for model boxes
   (`ModelRenderer`); lines and points are never culled. A hosted screen starts with culling on, as 1.7.10's `renderWorld` left it; a world render

@@ -49,6 +49,32 @@ class WorldLines1710Test {
     }
 
     @Test
+    void aStippledLineIsCutIntoItsDashesInWindowPixels() {
+        Matrix4f view = new Matrix4f(), projection = new Matrix4f().perspective(1.2F, (float) W / H, 0.05F, 100);
+        double[] a = vertex(-1, 0, -3, 0), b = vertex(6, 0, -14, 1);
+        double x0 = pixel(view, projection, a)[0];
+        int[] counter = new int[1];
+        List<double[]> dashes = new java.util.ArrayList<>();
+        // factor 2, pattern 0x00FF: 16 pixels on, 16 off
+        new LineStrip(view, projection, 1, W, H).stipple(a, b, 2, 0x00FF, counter, (p, q) -> dashes.add(
+                new double[] {pixel(view, projection, p)[0] - x0, pixel(view, projection, q)[0] - x0}));
+        assertTrue(dashes.size() > 5, "dashes " + dashes.size());
+        for (int i = 0; i < dashes.size() - 1; i++) {
+            assertEquals(32 * i, dashes.get(i)[0], 1.0, "start of dash " + i);
+            assertEquals(32 * i + 16, dashes.get(i)[1], 1.0, "end of dash " + i);
+        }
+        int length = counter[0];
+        assertEquals(pixel(view, projection, b)[0] - x0, length, 1.0);
+        // a strip goes on counting: the next segment starts within the pattern
+        dashes.clear();
+        counter[0] = 8;
+        new LineStrip(view, projection, 1, W, H).stipple(a, b, 2, 0x00FF, counter, (p, q) -> dashes.add(
+                new double[] {pixel(view, projection, p)[0] - x0, pixel(view, projection, q)[0] - x0}));
+        assertEquals(8, dashes.get(0)[1], 1.0);
+        assertEquals(24, dashes.get(1)[0], 1.0);
+    }
+
+    @Test
     void aStripIsAsWideAsTheLineAtBothEndsAndKeepsTheTexture() {
         Matrix4f view = new Matrix4f().rotateY(0.4F).rotateX(0.2F).scale(0.5F), projection = new Matrix4f().perspective(1.2F, (float) W / H, 0.05F, 100);
         double[] a = vertex(0, 0, -3, 0), b = vertex(2, 5, -14, 1);

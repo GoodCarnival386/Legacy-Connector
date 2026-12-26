@@ -120,6 +120,10 @@ public final class RenderContext {
         int lineBufferProgram;
         /** glLineWidth as the mod last set it, 0 if it set none. */
         float lineWidth;
+        /** GL_LINE_STIPPLE with glLineStipple's factor and pattern, and the fragments counted along the running line (see LineStrip.stipple). */
+        boolean lineStipple;
+        int stippleFactor = 1, stipplePattern = 0xFFFF;
+        final int[] stippleCount = new int[1];
         /** glPointSize, in window pixels (GL_POINTS draw as squares that wide, see LegacyVertices.Points). */
         float pointSize = 1.0F;
         final Deque<Frame> frames = new ArrayDeque<>();
@@ -1592,6 +1596,24 @@ public final class RenderContext {
     }
 
     /** What GL answers for GL_LINE_WIDTH: the width the mod set last, 1 where it set none. */
+    /** {@code glEnable(GL_LINE_STIPPLE)}: the dots are window pixels, so a display list that switches it on is not baked. */
+    public static void setLineStipple(boolean on) {
+        State s = st();
+        if (on) s.gl.changes++;
+        s.lineStipple = on;
+    }
+
+    /** {@code glLineStipple}: GL keeps the factor within 1 to 256 and 16 bits of the pattern. */
+    public static void setLineStipple(int factor, int pattern) {
+        State s = st();
+        s.stippleFactor = Math.max(1, Math.min(256, factor));
+        s.stipplePattern = pattern & 0xFFFF;
+    }
+
+    public static boolean lineStipple() {
+        return st().lineStipple;
+    }
+
     public static float lineWidth() {
         float width = st().lineWidth;
         return width <= 0.0F ? 1.0F : width;
@@ -2526,6 +2548,9 @@ public final class RenderContext {
             s.tintOverlay = -1;
         }
         s.lineWidth = 0;
+        s.lineStipple = false;
+        s.stippleFactor = 1;
+        s.stipplePattern = 0xFFFF;
         s.legacyDepthTest = true;
         s.alphaTest = true;
         s.alphaFunc = 516;
@@ -2571,7 +2596,8 @@ public final class RenderContext {
     private record Attribs(int mask, boolean texture2d, boolean blend, int blendSrc, int blendDst, boolean legacyDepthTest,
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
             int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat,
-            boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes, float lineWidth) {}
+            boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes, float lineWidth,
+            boolean lineStipple, int stippleFactor, int stipplePattern) {}
 
     private static final int GL_CURRENT_BIT = 0x1, GL_LINE_BIT = 0x4, GL_POLYGON_BIT = 0x8, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
             GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000, GL_SCISSOR_BIT = 0x80000, GL_VIEWPORT_BIT = 0x800, GL_TRANSFORM_BIT = 0x1000;
@@ -2589,7 +2615,8 @@ public final class RenderContext {
                 gl && (mask & GL_SCISSOR_BIT) != 0 ? scissorBox() : null,
                 gl && (mask & GL_VIEWPORT_BIT) != 0 ? viewport() : null,
                 // user clip planes: their enables are GL_ENABLE_BIT and GL_TRANSFORM_BIT state, the planes GL_TRANSFORM_BIT state
-                s.clipMask, (mask & GL_TRANSFORM_BIT) != 0 ? copyPlanes(s.clipPlanes) : null, s.lineWidth));
+                s.clipMask, (mask & GL_TRANSFORM_BIT) != 0 ? copyPlanes(s.clipPlanes) : null, s.lineWidth,
+                s.lineStipple, s.stippleFactor, s.stipplePattern));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -2647,6 +2674,11 @@ public final class RenderContext {
         }
         if ((m & GL_LIGHTING_BIT) != 0) st.flat = s.flat(); // glShadeModel
         if ((m & GL_LINE_BIT) != 0) st.lineWidth = s.lineWidth();
+        if ((m & (GL_ENABLE_BIT | GL_LINE_BIT)) != 0) st.lineStipple = s.lineStipple();
+        if ((m & GL_LINE_BIT) != 0) {
+            st.stippleFactor = s.stippleFactor();
+            st.stipplePattern = s.stipplePattern();
+        }
         if ((m & (GL_ENABLE_BIT | GL_TRANSFORM_BIT)) != 0) {
             boolean changed = st.clipMask != s.clipMask();
             if (s.clipPlanes() != null) {
@@ -2923,7 +2955,7 @@ public final class RenderContext {
         State s = st();
         Frame f = s.frames.peek();
         int no = f == null ? 1 : f.gui != null ? 2 : f.buffers == null ? 3 : s.capture != null ? 4 : s.projection != null ? 5
-                : s.textureMatrix != null ? 6 : s.texGenMask != 0 ? 7 : s.bounds != null ? 8 : s.matrixMode != GL_MODELVIEW ? 9
+                : s.textureMatrix != null ? 6 : s.texGenMask != 0 || s.lineStipple ? 7 : s.bounds != null ? 8 : s.matrixMode != GL_MODELVIEW ? 9
                 : s.activeUnit != 0 ? 10 : s.immediate.isDrawing() ? 11 : !s.itemBrightness.isEmpty() || s.slotLight != null ? 12 : s.frames.size() > 4 ? 13
                 : IrisState.compatShadowPass() ? 14 : 0;
         if (no != 0) {
