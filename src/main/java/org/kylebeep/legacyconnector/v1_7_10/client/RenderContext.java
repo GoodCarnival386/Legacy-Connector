@@ -148,6 +148,9 @@ public final class RenderContext {
         /** While a display list is baked: 1 until the list sets a colour itself, 2 after; 0 when none is. {@link #bakeColorDep}: it read the colour it was called with first. */
         int bakeColor;
         boolean bakeColorDep;
+        /** While a display list is baked: the light directions in the list's own space, and whether a colour was made for them ({@link LitTint}). */
+        org.joml.Vector3f[] bakeLights;
+        boolean bakeLit;
         /** Matrices pushed by legacy code outside any context (should be rare): count only, so pops stay balanced. */
         int strayPushes;
         boolean texture2d = true;
@@ -2429,6 +2432,13 @@ public final class RenderContext {
 
     private static void emitCorner(State s, VertexConsumer buffer, PoseStack.Pose last, boolean entity, int overlay, double[] x, float nx, float ny, float nz) {
         int argb = (int) (s.flat ? s.flatColor : color(s, x));
+        if (entity && s.lighting && LitTint.tinted(argb) && gui(s) == null && s.slotLight == null) {
+            org.joml.Vector3f[] lights = tintLights(s);
+            if (lights != null) {
+                org.joml.Vector3f n = last.transformNormal(nx, ny, nz, new org.joml.Vector3f());
+                argb = LitTint.apply(argb, n.x, n.y, n.z, lights);
+            }
+        }
         var vc = buffer.addVertex(last, (float) x[0], (float) x[1], (float) x[2]).setColor(argb);
         if (s.texture2d && (!depthOnlyMask(s) || texturedDepthMask(s))) vc.setUv((float) x[3], (float) x[4]);
         if (entity) {
@@ -2692,6 +2702,10 @@ public final class RenderContext {
         SlotLight slot = shaderLight(s);
         if (slot != null) buffer = new SlotNormalConsumer(buffer, slot, s.lighting, oldLights(s));
         else if (!s.lighting && gui(s) == null) buffer = new UnlitNormalConsumer(buffer, unlitNormal(s));
+        else if (gui(s) == null && (s.r < 0.999F || s.g < 0.999F || s.b < 0.999F)) {
+            org.joml.Vector3f[] lights = tintLights(s);
+            if (lights != null) buffer = new LitTint.Consumer(buffer, lights);
+        }
         // while the square skin itself is bound: 64x32 boxes find their parts in its upper half (a part that binds a texture of its own keeps its UVs)
         if (s.squareSkin != null && s.squareSkin.equals(s.texture)) buffer = new TextureMatrixConsumer(buffer, UPPER_HALF);
         // a legacy texture matrix (a model's 0-1 UVs mapped onto an atlas sprite by translate and scale in GL_TEXTURE mode) moves the UVs of the boxes
@@ -2727,6 +2741,27 @@ public final class RenderContext {
         if (s.bakeColor != 0 || !RenderSystem.isOnRenderThread()) return UnlitNormal.UP;
         org.joml.Vector3f[] lights = BakedLists.lights();
         return lights == null ? UnlitNormal.UP : UnlitNormal.of(lights[0], lights[1]);
+    }
+
+    /** The light directions for {@link LitTint} in the space the normals are written in, or null. */
+    private static org.joml.Vector3f[] tintLights(State s) {
+        if (!RenderSystem.isOnRenderThread()) return null;
+        if (s.bakeColor == 0) return BakedLists.lights();
+        s.bakeLit = true;
+        return s.bakeLights;
+    }
+
+    /** The lights as the caller's pose sees them: a baked list whose colours were made for them is only good under the same ones. */
+    static org.joml.Vector3f[] callerLights() {
+        org.joml.Vector3f[] lights = BakedLists.lights();
+        PoseStack.Pose caller = lights == null ? null : callerPose();
+        if (caller == null) return null;
+        return new org.joml.Vector3f[] {caller.normal().transformTranspose(new org.joml.Vector3f(lights[0])), caller.normal().transformTranspose(new org.joml.Vector3f(lights[1]))};
+    }
+
+    /** The lights the list's colours were made for, null when they do not depend on them. */
+    static org.joml.Vector3f[] bakeLights(BakeRun run) {
+        return run.s.bakeLit ? run.s.bakeLights : null;
     }
 
     private static VertexConsumer modelBuffer(State s) {
@@ -2871,6 +2906,8 @@ public final class RenderContext {
         PoseStack pose = new PoseStack();
         Frame f = new Frame(null, pose, recorder, top.light, overlay(s, top), pose.last(), false, top.kind, top.exactDepthState);
         BakeRun r = new BakeRun(s, pose, f);
+        s.bakeLights = callerLights();
+        s.bakeLit = false;
         s.frames.push(f);
         s.bakeColor = 1;
         s.bakeColorDep = false;
@@ -2911,6 +2948,7 @@ public final class RenderContext {
         Frame f = s.frames.peek();
         if (f == run.frame) s.frames.pop();
         s.bakeColor = 0;
+        s.bakeLights = null;
         s.texture = before.texture();
         s.sheet = before.sheet();
         s.texture2d = before.texture2d();

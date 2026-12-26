@@ -9,12 +9,26 @@ import java.util.List;
  * their order and never sorted them, so the copies are not sorted either.
  */
 public final class KeptDraw {
-    /** Copies kept at once; the oldest goes when a further state comes. */
-    static final int MAX_COPIES = 8;
+    /**
+     * Copies kept at once; the one not drawn for the longest time goes when a further state comes. The light is part of the state: under the open sky or
+     * in a tunnel there are sixteen levels of it, and with fewer copies than a frame needs each would be made again every frame.
+     */
+    static final int MAX_COPIES = 32;
     /** Copies made before the draw may be given up, and the draws each of them has to be good for. */
     static final int MIN_BAKES = 6, DRAWS_PER_BAKE = 6;
     /** Draws of data that stays the same after which a draw given up while its data changed all the time gets another chance. */
     static final int RETRY = 120;
+
+    private static long frame;
+
+    /** The number of the frame being drawn. */
+    public static long frame() {
+        return frame;
+    }
+
+    static void nextFrame() {
+        frame++;
+    }
 
     /** Makes and draws the copies; {@link BakedLists} in the game. */
     interface Copies<K, C> {
@@ -48,8 +62,11 @@ public final class KeptDraw {
                 draws = bakes = 0;
             }
             draws++;
-            for (C c : kept) {
-                if (copies.matches(c, state)) return c;
+            for (int i = kept.size() - 1; i >= 0; i--) {
+                C c = kept.get(i);
+                if (!copies.matches(c, state)) continue;
+                if (i < kept.size() - 1) kept.add(kept.remove(i));
+                return c;
             }
             if (sinceChange < 2) return null;
             if (bakes >= MIN_BAKES && bakes * DRAWS_PER_BAKE > draws) {

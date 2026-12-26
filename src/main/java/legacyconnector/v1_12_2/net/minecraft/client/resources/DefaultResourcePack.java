@@ -28,7 +28,7 @@ public class DefaultResourcePack implements IResourcePack {
     public InputStream getInputStream(ResourceLocation location) throws IOException {
         var supplier = vanilla().getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES, modern(location));
         if (supplier == null) throw new FileNotFoundException(location.toString());
-        return supplier.get();
+        return org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(supplier.get(), location.getPath());
     }
 
     @Override

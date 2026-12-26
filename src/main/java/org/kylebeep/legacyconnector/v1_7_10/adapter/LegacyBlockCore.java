@@ -1619,7 +1619,9 @@ public final class LegacyBlockCore {
             // Called by resource reloading and rendering; a throwing legacy block must not abort either.
             return RenderShape.MODEL;
         }
-        if (type == -1 || drawnByNobody(type)) return RenderShape.INVISIBLE;
+        // Drawn by its tile entity only (a model of its own, as rails laid over several blocks are): "nothing here" would hide it from minimaps, which
+        // 1.7.10's drew it on, and take the bits that fly off when it is hit or run over, which 1.7.10 made for every block that is not air.
+        if (type == -1 || drawnByNobody(type)) return movesTileEntity(state) ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.INVISIBLE;
         // 22 = chest: drawn entirely by the tile entity renderer.
         return type == 22 ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL;
     }

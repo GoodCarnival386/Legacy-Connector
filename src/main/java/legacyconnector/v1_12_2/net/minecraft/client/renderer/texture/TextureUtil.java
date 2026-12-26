@@ -44,7 +44,10 @@ public class TextureUtil extends legacyconnector.v1_7_10.net.minecraft.client.re
     public static InputStream open(ResourceLocation location) throws IOException {
         var rl = org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern(location.getNamespace(), location.getPath());
         var resource = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(rl);
-        if (resource.isPresent()) return resource.get().open();
+        if (resource.isPresent()) {
+            InputStream in = resource.get().open();
+            return rl.getNamespace().equals("minecraft") ? org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(in, rl.getPath()) : in;
+        }
         // A mod can read a resource from a pack it just registered, before the next modern resource reload.
         InputStream runtime = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$runtimePackStream(location);
         if (runtime != null) return runtime;
