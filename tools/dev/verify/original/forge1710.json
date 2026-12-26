@@ -5,6 +5,7 @@
  "seed": 1234,
  "commands": [
   "setblock 1 4 1 Mekanism:OreBlock 1",
+  "setblock 13 4 1 Mekanism:BasicBlock 0",
   "setblock 3 4 3 minecraft:chest 0 replace {Items:[{Slot:0,id:1,Count:7,Damage:0},{Slot:1,id:<Mekanism:Ingot>,Count:3,Damage:1,tag:{display:{Name:\"Marked\"}}}]}",
   "setblock 5 4 3 IronChest:BlockIronChest 1 replace {Items:[{Slot:0,id:1,Count:7,Damage:0},{Slot:1,id:<IronChest:BlockIronChest>,Count:3,Damage:1}]}",
   "setblock 7 4 3 Mekanism:MachineBlock 0 replace {operatingTicks:100,Items:[{Slot:0,id:15,Count:5,Damage:0}]}",

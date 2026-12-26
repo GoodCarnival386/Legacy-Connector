@@ -5,6 +5,7 @@
  "seed": 1234,
  "commands": [
   "setblock 1 4 1 mekanism:oreblock 1",
+  "setblock 13 4 1 mekanism:basicblock 0",
   "setblock 3 4 3 minecraft:chest 0 replace {Items:[{Slot:0b,id:\"minecraft:stone\",Count:7b,Damage:0s},{Slot:1b,id:\"mekanism:ingot\",Count:3b,Damage:1s,tag:{display:{Name:\"Marked\"}}}]}",
   "setblock 7 4 3 mekanism:machineblock 0 replace {operatingTicks:100,Items:[{Slot:0b,id:\"minecraft:iron_ore\",Count:5b,Damage:0s}]}",
   "setblock 9 4 3 mekanism:energycube 0 replace {electricityStored:1000.0d}",
