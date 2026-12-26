@@ -27,10 +27,19 @@ class LegacySwimTest {
     }
 
     @Test
+    void aMobSinksInWaterAtTheOldSpeed() {
+        double motion = 0.0D;
+        for (int tick = 0; tick < 100; tick++) motion = LegacySwim.sunk(motion * 0.8D, 0.08D);
+        assertEquals(-0.1D, motion, 1.0E-6D);
+        assertEquals(0.05D, LegacySwim.sunk(0.05D, 0.0D), 0.0D);
+    }
+
+    @Test
     void everyHostOfOldMobsUsesIt() throws Exception {
         for (String host : new String[] {"v1_7_10/entity/LegacyMobHost", "v1_12_2/entity/MobHost1122", "vb1_7_3/LegacyB173Animal"}) {
             String source = Files.readString(Path.of("src/main/java/org/kylebeep/legacyconnector", host + ".java"));
             assertTrue(source.contains("LegacySwim.rise(this"), host);
+            assertTrue(source.contains("LegacySwim.sunk(motion.y"), host);
         }
     }
 }

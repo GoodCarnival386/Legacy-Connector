@@ -15,6 +15,14 @@ public final class LegacySwim {
 
     private LegacySwim() {}
 
+    /**
+     * The motion after one tick of sinking in water: the old travel took 0.02 away, a quarter of a mob's gravity, the modern one takes a sixteenth and lets a
+     * slow mob hover. No gravity, no sinking.
+     */
+    public static double sunk(double motionY, double gravity) {
+        return motionY - gravity / 4.0D;
+    }
+
     /** The motion after one tick of wanting up; the attribute is 1 unless a modern mod or effect changes it. */
     public static double risen(double motionY, double swimSpeed) {
         return motionY + RISE * swimSpeed;

@@ -596,6 +596,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         super.calculateEntityAnimation(flying);
     }
 
+    /** Mobs sank in water four times as fast ({@link org.kylebeep.legacyconnector.core.LegacySwim#sunk}); in lava both games sink alike. */
+    @Override
+    public net.minecraft.world.phys.Vec3 getFluidFallingAdjustedMovement(double gravity, boolean falling, net.minecraft.world.phys.Vec3 motion) {
+        if (living() == null || !isInWater()) return super.getFluidFallingAdjustedMovement(gravity, falling, motion);
+        return new net.minecraft.world.phys.Vec3(motion.x, org.kylebeep.legacyconnector.core.LegacySwim.sunk(motion.y, gravity), motion.z);
+    }
+
     /** A mob rose in a liquid by the same step whatever its navigation is ({@link org.kylebeep.legacyconnector.core.LegacySwim}). */
     @Override
     public void jumpInFluid(net.neoforged.neoforge.fluids.FluidType type) {
