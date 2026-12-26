@@ -553,6 +553,7 @@ public final class ClientEvents1122 {
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         worldFrame(e, partial, (origin, finish) -> {
             RenderContext.disableLightmap(); // as 1.12 had it here (EntityRenderer.disableLightmap after the particles, lighting off after the last entities)
+            RenderContext.setFog(false); // GlStateManager.disableFog after the translucent blocks
             org.kylebeep.legacyconnector.client.WorldLastDepth.draw(() -> {
                 try {
                     RenderShift1122.worldLast = true;
