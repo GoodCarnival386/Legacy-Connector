@@ -222,7 +222,11 @@ public final class VillagerBridge {
     // ------------------------------------------------------------------ trades
 
     public static void applyHandlers(int id, EntityVillager villager, MerchantRecipeList list, Random random) {
-        for (var handler : HANDLERS.getOrDefault(id, List.of())) {
+        applyHandlers(HANDLERS.getOrDefault(id, List.of()), villager, list, random);
+    }
+
+    private static void applyHandlers(List<VillagerRegistry.IVillageTradeHandler> handlers, EntityVillager villager, MerchantRecipeList list, Random random) {
+        for (var handler : handlers) {
             try {
                 handler.manipulateTradesForVillager(villager, list, random);
             } catch (RuntimeException | LinkageError e) {
@@ -279,14 +283,51 @@ public final class VillagerBridge {
         if (event.getType() != VillagerProfession.NONE && id == 0 && event.getType() != VillagerProfession.FARMER) return;
         List<VillagerRegistry.IVillageTradeHandler> handlers = HANDLERS.get(id);
         if (handlers == null || handlers.isEmpty()) return;
-        MerchantRecipeList list = new MerchantRecipeList();
-        applyHandlers(id, placeholder(id), list, new Random(id * 31L + 7));
+        MerchantRecipeList list = askEarly(handlers, placeholder(id), new Random(id * 31L + 7));
         List<VillagerTrades.ItemListing> listings = event.getTrades().computeIfAbsent(1, k -> new ArrayList<>());
         for (Object o : list) {
             MerchantRecipe recipe = (MerchantRecipe) o;
             listings.add(listing(recipe));
         }
         if (!list.isEmpty()) LOG.info("Villager profession {}: {} legacy trade(s)", id, list.size());
+    }
+
+    /** Handlers that could not be asked while the trade pools were made; {@link #offersMade} takes their trades per villager. */
+    private static final java.util.Set<VillagerRegistry.IVillageTradeHandler> PER_VILLAGER = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The handlers' trades for the pool of a profession. NeoForge asks for the pool before any world is loaded, 1.7.10 asked when a villager made
+     * its recipes: a handler that needs the loaded world (lists a mod fills on world load, the villager's world) fails here and is asked later.
+     */
+    static MerchantRecipeList askEarly(List<VillagerRegistry.IVillageTradeHandler> handlers, EntityVillager villager, Random random) {
+        MerchantRecipeList out = new MerchantRecipeList();
+        for (var handler : handlers) {
+            MerchantRecipeList own = new MerchantRecipeList();
+            try {
+                handler.manipulateTradesForVillager(villager, own, random);
+                PER_VILLAGER.remove(handler);
+                for (Object o : own) out.add((MerchantRecipe) o);
+            } catch (RuntimeException | LinkageError e) {
+                PER_VILLAGER.add(handler);
+                LOG.info("Trade handler {} needs a loaded world: its trades are taken from each villager", handler.getClass().getName());
+                LOG.debug("Early ask of {}", handler.getClass().getName(), e);
+            }
+        }
+        return out;
+    }
+
+    /** 1.7.10 picked one recipe of the handlers' list for each set of offers: the pick for the handlers the pool does not hold, or null. */
+    static MerchantRecipe pickPerVillager(List<VillagerRegistry.IVillageTradeHandler> handlers, EntityVillager villager, Random random) {
+        MerchantRecipeList list = new MerchantRecipeList();
+        for (var handler : handlers) {
+            if (!PER_VILLAGER.contains(handler)) continue;
+            try {
+                handler.manipulateTradesForVillager(villager, list, random);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.warn("Trade handler {} failed: {}", handler.getClass().getName(), e.toString());
+            }
+        }
+        return list.isEmpty() ? null : (MerchantRecipe) list.get(random.nextInt(list.size()));
     }
 
     /**
@@ -300,7 +341,17 @@ public final class VillagerBridge {
         int id = idOf(profession);
         if (profession == VillagerProfession.NONE || id == 0 && profession != VillagerProfession.FARMER || !HANDLERS.containsKey(id)) return;
         if (!(EntityBridge.wrap(villager) instanceof EntityVillager view)) return;
-        MerchantRecipeList added = view.mcc$collectTrades(() -> applyHandlers(id, view, new MerchantRecipeList(), new Random(villager.getRandom().nextLong())));
+        List<VillagerRegistry.IVillageTradeHandler> handlers = HANDLERS.get(id);
+        Random random = new Random(villager.getRandom().nextLong());
+        MerchantRecipeList added = view.mcc$collectTrades(() -> {
+            // handlers in the pool run for what they add to the villager's own list; the list they are given is already in the pool
+            applyHandlers(handlers.stream().filter(h -> !PER_VILLAGER.contains(h)).toList(), view, new MerchantRecipeList(), random);
+            MerchantRecipe pick = pickPerVillager(handlers, view, random);
+            if (pick == null) return;
+            MerchantRecipeList own = EntityVillager.mcc$get$buyingList(view);
+            if (own == null) EntityVillager.mcc$set$buyingList(view, own = new MerchantRecipeList());
+            own.add(pick);
+        });
         if (added == null) return;
         var offers = villager.getOffers();
         for (Object o : added) {

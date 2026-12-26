@@ -86,3 +86,4 @@ verdure1182-wallplants
 sapling1201-vanilla
 biomemakeover1201-dark-oak
 creative-slots
+unidict1122-villager-trades

@@ -1240,7 +1240,7 @@ public final class ItemBridge {
         int max, limit;
         try {
             worn = wornByDamage(item);
-            max = item.getMaxDamage();
+            max = org.kylebeep.legacyconnector.core.LegacyDurability.modern(item.getMaxDamage());
             limit = Math.max(1, Math.min(99, item.getItemStackLimit()));
         } catch (RuntimeException | LinkageError e) {
             return;
@@ -1291,7 +1291,7 @@ public final class ItemBridge {
 
     private static net.minecraft.world.item.Item.Properties properties(Item item) {
         var p = org.kylebeep.legacyconnector.core.host.HostProperties.item();
-        if (wornByDamage(item)) p.durability(item.getMaxDamage());
+        if (wornByDamage(item)) p.durability(org.kylebeep.legacyconnector.core.LegacyDurability.modern(item.getMaxDamage()));
         else p.stacksTo(Math.max(1, Math.min(99, item.getItemStackLimit())));
         float damage;
         try {
