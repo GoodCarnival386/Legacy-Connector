@@ -369,6 +369,11 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             super.tick();
             if (keep) host.zza = zza;
         }
+
+        @Override
+        protected float rotlerp(float from, float to, float most) {
+            return super.rotlerp(from, to, org.kylebeep.legacyconnector.core.LegacyMobRules.walkingTurn(most));
+        }
     }
 
     // ------------------------------------------------------------------ damage, death, drops

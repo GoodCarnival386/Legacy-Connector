@@ -10,7 +10,7 @@ all	fall damage	fall 69/23 + updateFallState 45/4	bytecode	ceil(distance - 3 - J
 all	fall damage of 1.21.1 blocks and attributes	fall 69/23	bytecode	only blocks override it	safe_fall_distance, fall_damage_multiplier are 3 and 1	same
 1.8.9-1.12.2	reach and pace of a blow	attackEntityAsMob 53/37	bytecode	(2 * width)^2 + width of the target, 20 ticks	the shim runs the old tasks	same
 all	despawning	canDespawn 79/6 + despawnEntity 17/32	bytecode	beyond 128 blocks at once, beyond 32 after 600 ticks with 1 in 800	the same (category distance 128 and 32); the mod is asked	same
-all	despawning of riders	canDespawn 79/6	bytecode	a riding mob despawns like any other	never while it rides	Open: differs, seldom seen
+all	despawning of riders	canDespawn 79/6	bytecode	a riding mob despawns like any other	never while it rides	kept as in 1.21.1: the old rule would remove a mob parked in a boat or cart once the player is far away
 all	lava	isImmuneToFire 0/64 + isInLava 0/1 + handleLavaMovement 8/30	bytecode	4 damage, 15 s of fire, half the fall distance	the same	same
 all	flowing lava	isImmuneToFire 0/64	bytecode	no push	pushes along	differs, fixed: isPushedByFluid of the hosts
 all	pushing each other	applyEntityCollision 15/14 + collideWithEntity 39/16 + canBePushed 50/10 + collideWithNearbyEntities 18/1	bytecode	0.05 over the distance to both	the same; the methods of the mod are asked	differs, handled
@@ -49,7 +49,7 @@ all	webs	setInWeb 16/3	bytecode	x, z * 0.25, y * 0.05	the same; setInWeb() of th
 all	reach of the push	collideWithNearbyEntities 18/1	bytecode	the box widened by 0.2 up to 1.8.9, not after	the box itself	modern rule kept on purpose: no mob depends on it
 all	flowing water	isPushedByWater 3/1 + handleWaterMovement 12/6	bytecode	0.014 along the flow	the same (at least 0.0045 for a resting mob)	same
 1.8.9-1.12.2	persistence	enablePersistence 0/17	bytecode	persistenceRequired, or a name	the same flag	same
-1.4.7-1.7.10	turning while walking	setAIMoveSpeed 2/15	bytecode	30 degrees a tick (from 1.9 90)	90	Open: MoveControl of the game is used; tighter curves than up to 1.8.9
+1.4.7-1.8.9	turning while walking	setAIMoveSpeed 2/15	bytecode	30 degrees a tick (from 1.9 90)	90	differs, fixed: LegacyMobRules.walkingTurn
 all	breathing in	setAir 1/10 + canBreatheUnderwater 14/2	bytecode	setAir(300) as soon as the head is out	4 a tick	differs, fixed: increaseAirSupply of the hosts
 all	the void	outOfWorld 0/14 + kill 4/8	bytecode	4 damage below y -64	4 damage 64 below the bottom of the world	same
 1.8.9-1.12.2	turning the head	getVerticalFaceSpeed 7/7 + getHorizontalFaceSpeed 3/3	bytecode	40 up and down, 10 sideways	the same; the sideways speed of the mod counts in EntityAIWatchClosest, not when it looks around idly	Open: the idle look of 3 jars
@@ -73,4 +73,4 @@ b1.7.3	way search in the game's own way	-	bytecode	its own PathNodeNavigator	the
 1.13.2-1.15.2	knockback resistance	-	bytecode	rand.nextDouble() < resistance: no push, else the whole	every push * (1 - resistance), as from 1.16	differs, fixed: LegacyKnockback.onKnockBack
 b1.7.3	swimming up in water and lava	-	bytecode, mobrules-b173	jumping = random < 0.8 as the last step of tickLiving	the jump control clears the jump	differs, fixed: LegacyB173Animal.baseAI (the mobs stayed at the bottom)
 b1.7.3	drowning while the hurt callback runs	-	bytecode, mobrules-b173	2 damage every 20 ticks	the callback wrote the old air back: a hit was due every tick	differs, fixed: LegacyB173Animal.setAirSupply
-b1.7.3-1.12.2	how deep a mob floats	-	bytecode, original-mobs-forge1122	in the water when a block of it is in the box without its lowest 0.4: 7.19 in water 8 deep	in the water to its feet: 7.43	differs, fixed: LegacySwim.wet for swimming up and sinking (the drag sideways stays the game's)
+b1.7.3-1.12.2	how deep a mob floats	-	bytecode, original-mobs-forge1122	in the water when a block of it is in the box without its lowest 0.4: 7.19 in water 8 deep	in the water to its feet: 7.43	differs, fixed: LegacySwim.wet for swimming up and sinking, LegacyFloatGoal for the task, which ended at 0.4 of water (the drag sideways stays the game's)

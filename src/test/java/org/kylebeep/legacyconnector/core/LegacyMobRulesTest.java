@@ -57,4 +57,12 @@ class LegacyMobRulesTest {
             for (String rule : new String[] {"LegacyMobRules.pathCost(", "int increaseAirSupply(int air)", "NeoForgeMod.LAVA_TYPE.value()"}) assertTrue(source.contains(rule), host + " " + rule);
         }
     }
+
+    @Test
+    void aWalkingMobTurnsThirtyDegreesATickUpTo189() throws Exception {
+        assertEquals(30.0F, LegacyMobRules.walkingTurn(90.0F));
+        assertEquals(10.0F, LegacyMobRules.walkingTurn(10.0F));
+        for (String host : new String[] {"v1_7_10/entity/LegacyMobHost", "v1_12_2/entity/MobHost1122"})
+            assertTrue(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/org/kylebeep/legacyconnector", host + ".java")).contains("LegacyMobRules.walkingTurn(most)"), host);
+    }
 }

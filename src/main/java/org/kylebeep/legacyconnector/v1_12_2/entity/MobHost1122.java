@@ -79,6 +79,11 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
                     }
                 } else super.tick();
             }
+
+            @Override
+            protected float rotlerp(float from, float to, float most) {
+                return super.rotlerp(from, to, upTo189() ? org.kylebeep.legacyconnector.core.LegacyMobRules.walkingTurn(most) : most);
+            }
         };
         lookControl = new net.minecraft.world.entity.ai.control.LookControl(this) {
             @Override
