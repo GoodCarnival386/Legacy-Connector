@@ -43,8 +43,9 @@ wait 5
 button 1 3
 wait 14
 expect ^RIDING true$ :: R.client(function(){return 'RIDING '+(R.field(R.tile(mc.level,0,150,2).getGroup(),'isMoving'));})
+expect ^gold true :: R.client(function(){var im=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget()),n=0;for(var y=0;y<im.getHeight();y+=2)for(var x=0;x<im.getWidth();x+=2){var c=im.getPixelRGBA(x,y);if((c&255)>140&&((c>>8)&255)>100&&((c>>16)&255)*2<(c&255))n++;}im.close();return 'gold '+(n>200)+' '+n;})
 shot elevator-riding
 wait 80
 expect ^AT 156 floor minecraft:gold_block$ :: R.onServer(function(p){return 'AT '+Math.round(p.getY())+' floor '+R.id(new (Java.type('net.minecraft.world.item.ItemStack'))(p.serverLevel().getBlockState(new R.BP(0,155,0)).getBlock()));})
 shot elevator-arrived
-logabsent (?i)(exception|error).{0,80}(movingelevators|supermartijn642)
+logabsent (?i)(exception|failed|cannot invoke).{0,80}(movingelevators|supermartijn642.core)

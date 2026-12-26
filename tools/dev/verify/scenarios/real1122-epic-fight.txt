@@ -30,7 +30,13 @@ shot epicfight-battle
 button 0 2
 wait 5
 shot epicfight-attack
+wait 40
 js R.camera('FIRST_PERSON')
+wait 5
+button 0 2
+wait 5
+shot epicfight-first-attack
+wait 20
 cmd /summon minecraft:zombie -1.5 149 5.5 {NoAI:1b,Rotation:[180f,0f]}
 cmd /summon minecraft:skeleton 2.5 149 5.5 {NoAI:1b,Rotation:[180f,0f]}
 look 0 10

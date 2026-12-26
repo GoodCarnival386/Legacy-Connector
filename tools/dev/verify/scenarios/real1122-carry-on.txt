@@ -14,12 +14,15 @@ cmd /fill -12 149 -12 12 162 12 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 0
 cmd /clear @s
 wait 20
+js function KEY(p){return R.type('tschipp.carryon.client.keybinds.CarryOnKeybinds').isKeyPressed(Java.type('org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122').wrap(p));} 'key'
 cmd /setblock 0 149 2 minecraft:chest[facing=north]{Items:[{Slot:4b,id:"minecraft:diamond",count:7}]}
 cmd /gamemode survival @s
 slot 0
-look 0 50
+look 0 38
 wait 10
 holdkey carry.desc 40
+wait 6
+expect ^KEY true true$ :: 'KEY '+R.client(function(){return KEY(mc.player);})+' '+R.onServer(function(p){return KEY(p);})
 button 1 3
 wait 45
 expect ^minecraft:air :: R.block(0, 149, 2)
@@ -36,10 +39,12 @@ wait 10
 expect chest.* own$ :: R.block(4, 149, 2)
 expect ^minecraft:air$ :: R.id(mc.player.getMainHandItem())
 expect ^HOLDS 7$ :: R.onServer(function(p){var n=0,b=p.serverLevel().getBlockEntity(new R.BP(4,149,2));for(var i=0;b&&i<b.getContainerSize();i++)n+=b.getItem(i).getCount();return 'HOLDS '+n;})
-cmd /tp @s -4.5 149 0.5 0 35
+cmd /tp @s -4.5 149 0.5 0 30
 cmd /summon minecraft:pig -4.5 149 2.2 {NoAI:1b,Tags:["lift"]}
 wait 20
+expect pig :: String(mc.hitResult.getEntity ? mc.hitResult.getEntity().getType() : mc.hitResult)
 holdkey carry.desc 40
+wait 6
 button 1 3
 wait 45
 expect ^PIGS 0$ :: R.onServer(function(p){var n=0,it=p.serverLevel().getAllEntities().iterator();while(it.hasNext())if(it.next().getTags().contains('lift'))n++;return 'PIGS '+n;})

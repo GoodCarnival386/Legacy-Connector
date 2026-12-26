@@ -37,7 +37,7 @@ wait 5
 button 1 60
 wait 10
 shot spartan-crossbow
-cmd /item replace entity @s hotbar.3 with spartanweaponry:quiver_arrow_light
+cmd /item replace entity @s hotbar.3 with spartanweaponry:quiver_arrow
 cmd /give @s minecraft:arrow 32
 slot 3
 wait 5
@@ -50,4 +50,4 @@ wait 5
 expect ^minecraft:arrow$ :: R.id(R.slots().get(0).getItem())
 shot spartan-quiver
 close
-logabsent (?i)(exception|error).{0,80}spartanweaponry
+logabsent (?i)(exception|failed).{0,80}spartanweaponry

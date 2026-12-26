@@ -3,6 +3,7 @@
 # judge: xaero-minimap has the round or square map top left with the terrain in it (not black, not white) and the coordinates under it; xaero-waypoint shows the waypoint's letter in the
 #        world; xaero-worldmap shows the terrain around the player with the arrow in the middle.
 failures: all
+mods: 1.12.2 xaerolib-forge-1.12.2-1.7.3
 mods: 1.12.2 xaerominimap-forge-1.12.2-26.6.0
 mods: 1.12.2 xaeroworldmap-forge-1.12.2-1.47.0
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
