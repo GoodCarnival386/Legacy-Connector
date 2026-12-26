@@ -424,11 +424,23 @@ def seen_by_command(server, tag):
     return dict({key: float(m.group(1)) for key, m in found.items() if m}, t=int(re.search(r"Time is (\d+)", time_line).group(1)))
 
 
+def entities_near(world, base):
+    """The saved entities of the chunk at the base and the ones around it: a mob walks out of its chunk while it is watched."""
+    out = []
+    for cx in range((base[0] >> 4) - 1, (base[0] >> 4) + 2):
+        for cz in range((base[1] >> 4) - 1, (base[1] >> 4) + 2):
+            try:
+                out += chunk(world, cx, cz).get("Entities", [])
+            except (SystemExit, FileNotFoundError):  # not saved: nothing is in it
+                pass
+    return out
+
+
 def seen_by_saving(server, world, base, tag):
     """Older versions have no such command: what a save writes of the mob whose custom name is the tag."""
     server.save()
     now = level_dat(world)["Data"]["Time"]
-    for entity in chunk(world, base[0] >> 4, base[1] >> 4).get("Entities", []):
+    for entity in entities_near(world, base):
         while entity is not None:  # a rider is saved with its mount inside
             if entity.get("CustomName") == tag:
                 return {"y": entity["Pos"][1], "vy": entity["Motion"][1], "air": entity.get("Air"), "health": entity.get("HealF", entity.get("Health")),
@@ -459,7 +471,11 @@ def watch(server, world, plan, ids, base):
             out[w["name"]] = samples
             print("original_world: watched %s: %d samples, first %s last %s" % (w["name"], len(samples), samples[:3], samples[-3:]))
             if not samples:
-                raise SystemExit("original_world: nothing was seen of the mob %s (%s)" % (w["mob"], w["name"]))
+                near = ""
+                if plan["mc"].startswith("1.7"):
+                    near = "; saved there: " + ", ".join("%s %s at %s%s" % (e.get("id"), e.get("CustomName"), [round(p, 1) for p in e["Pos"]], " riding" if "Riding" in e else "")
+                                                         for e in entities_near(world, base))
+                raise SystemExit("original_world: nothing was seen of the mob %s (%s)%s" % (w["mob"], w["name"], near))
         if player.failed:
             raise SystemExit("original_world: the player was put out of the original server: %s" % player.failed)
     finally:
