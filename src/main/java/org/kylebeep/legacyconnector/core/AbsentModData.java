@@ -93,14 +93,28 @@ public final class AbsentModData {
         return read;
     }
 
-    /** The extended property {@code id} wrote {@code keys}. */
+    /**
+     * The extended property {@code id} is there and saved, writing {@code keys}, which may be none. An older copy put aside under its id is gone with that:
+     * a mod that registers its properties late (on join, at first use) finds the copy made again at every load, and it must never come back over what the
+     * mod has saved since, a reset included.
+     */
     public static void wrote(CompoundTag persistent, String id, Collection<String> keys) {
-        if (keys.isEmpty()) return;
         CompoundTag all = persistent.getCompound(KEY);
+        CompoundTag aside = all.getCompound(EXTENDED);
+        if (aside.contains(id)) {
+            aside.remove(id);
+            store(persistent, all, EXTENDED, aside);
+            all = persistent.getCompound(KEY);
+        }
         CompoundTag owners = all.getCompound(OWNERS);
-        ListTag list = new ListTag();
-        keys.stream().sorted().forEach(k -> list.add(StringTag.valueOf(k)));
-        owners.put(id, list);
+        if (keys.isEmpty() && !owners.contains(id)) return;
+        if (keys.isEmpty()) {
+            owners.remove(id);
+        } else {
+            ListTag list = new ListTag();
+            keys.stream().sorted().forEach(k -> list.add(StringTag.valueOf(k)));
+            owners.put(id, list);
+        }
         store(persistent, all, OWNERS, owners);
     }
 

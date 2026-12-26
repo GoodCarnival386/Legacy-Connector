@@ -63,6 +63,21 @@ class AbsentModDataTest {
     }
 
     @Test
+    void anOldCopyNeverComesBackOverALaterSave() {
+        CompoundTag persistent = new CompoundTag();
+        AbsentModData.wrote(persistent, "magic", List.of("Cursed"));
+        // a property registered on join: not there at the load, so its data is put aside
+        AbsentModData.extended(persistent, tag("Cursed", "yes"), Set.of());
+        assertTrue(AbsentModData.any(persistent));
+        // then there, reset by the mod: it writes nothing any more
+        AbsentModData.wrote(persistent, "magic", List.of());
+        assertFalse(AbsentModData.any(persistent));
+        // another mod version registers it at the load
+        CompoundTag read = AbsentModData.extended(persistent, new CompoundTag(), Set.of("magic"));
+        assertFalse(read.contains("Cursed"));
+    }
+
+    @Test
     void whatThePropertyWritesNowWins() {
         CompoundTag persistent = new CompoundTag();
         AbsentModData.wrote(persistent, "magic", List.of("MagicData"));
