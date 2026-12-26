@@ -316,7 +316,7 @@ def census(world, base, radius, folder=None):
     mods, regions = names(world), os.path.join(world, folder) if folder else world  # a mod's dimension has its own region folder
     present = set(saved_chunks(regions))
     order = sorted(set(mods.values()))
-    chunks, tiles, entities, with_entities, biomes = [], {}, collections.Counter(), [], []
+    chunks, tiles, entities, with_entities, biomes, loose = [], {}, collections.Counter(), [], [], []
     for z in range(cz - radius, cz + radius + 1):
         for x in range(cx - radius, cx + radius + 1):
             if (x, z) not in present:
@@ -338,11 +338,13 @@ def census(world, base, radius, folder=None):
                 tiles["%d,%d,%d" % (tile["x"], tile["y"], tile["z"])] = [tile.get("id", ""), stacks(tile)]
             for entity in level.get("Entities", []):
                 name = entity.get("id", "")
+                if name in ("Item", "ItemFrame", "minecraft:item", "minecraft:item_frame") and "Item" in entity:
+                    loose.append([name, entity["Pos"], stacks(entity["Item"])[0]])
                 if "." in name or ":" in name and not name.startswith("minecraft:"):
                     entities[name] += 1
                     if [x, z] not in with_entities:
                         with_entities.append([x, z])
-    return {"chunks": chunks, "names": order, "tiles": tiles, "entities": entities, "with_entities": with_entities, "biomes": biomes}
+    return {"chunks": chunks, "names": order, "tiles": tiles, "entities": entities, "with_entities": with_entities, "biomes": biomes, "loose": loose}
 
 
 def fill(command, ids, base):
