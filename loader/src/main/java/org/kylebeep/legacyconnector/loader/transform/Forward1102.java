@@ -22,12 +22,12 @@ import org.objectweb.asm.tree.VarInsnNode;
  *
  * <ul>
  * <li>a call that returns an {@code ItemStack} (or an {@code ActionResult}, which carries one) gets {@code Redirects1102.out} after it: shim empties
- * and zero-size stacks become null. Applied to every call, not only calls into the shim: null passes through, and a mod helper that returns an
- * empty stack it got from the shim returns null the way 1.10 code expects.</li>
+ * and zero-size stacks become null. A call between the mod's own methods gets {@code own}: only {@code EMPTY} becomes null, because a stack of size 0
+ * that the mod made is its own (up to 1.10.2 it kept its item). A shim call that returns an {@code Item} gets {@code noAir}: 1.10 had no air item.</li>
  * <li>the {@code ItemStack} arguments of a call <b>into the shim</b> (the callee resolves to a shim class, or the owner is one) get {@code in}: null
  * becomes {@code EMPTY}. Calls between the mod's own classes pass the values as they are.</li>
  * <li>a method of the mod that overrides a shim method (found through the class hierarchy): its {@code ItemStack} parameters are converted with
- * {@code out} on entry and its {@code ItemStack}/{@code ActionResult} result with {@code in} before every return.</li>
+ * {@code out} on entry (an item's own methods: {@code asked}, which keeps size 0) and its {@code ItemStack}/{@code ActionResult} result with {@code in} before every return.</li>
  * <li>reads of shim fields typed {@code ItemStack} get {@code out}, writes {@code in}.</li>
  * </ul>
  *
@@ -40,13 +40,16 @@ public final class Forward1102 {
     static final String HELPERS = "org/kylebeep/legacyconnector/v1_10_2/bridge/Redirects1102";
 
     private static final class Names {
-        final String stack, stackDesc, result, resultDesc;
+        final String stack, stackDesc, result, resultDesc, item, itemDesc, renderers;
 
         Names(Hierarchy h) {
             stack = h.relocate("net/minecraft/item/ItemStack");
             stackDesc = "L" + stack + ";";
             result = h.relocate("net/minecraft/util/ActionResult");
             resultDesc = "L" + result + ";";
+            item = h.relocate("net/minecraft/item/Item");
+            itemDesc = "L" + item + ";";
+            renderers = stack.substring(0, stack.length() - "item/ItemStack".length()) + "client/renderer/";
         }
     }
 
@@ -55,10 +58,11 @@ public final class Forward1102 {
         if (source == null || !source.forwardTableIds().contains(LegacyVersion.V1_10_2.id())) return 0; // 1.10.2 and the older sources chained on it
         Names n = new Names(h);
         int count = 0;
+        String given = isItem(node, h, n) ? "asked" : "out";
         for (MethodNode m : node.methods) {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             boolean override = (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_PRIVATE)) == 0 && !m.name.startsWith("<") && overridesShim(node, m, h);
-            if (override) count += entry(m, n);
+            if (override) count += entry(m, n, given);
             SpillSlots spill = new SpillSlots(m);
             for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
                 if (insn instanceof MethodInsnNode call && !call.owner.startsWith("[")) {
@@ -96,7 +100,7 @@ public final class Forward1102 {
     }
 
     /** Parameters of an override: shim empties become null for the mod's code. */
-    private static int entry(MethodNode m, Names n) {
+    private static int entry(MethodNode m, Names n, String given) {
         Type[] args = Type.getArgumentTypes(m.desc);
         InsnList pre = new InsnList();
         int slot = (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
@@ -104,7 +108,7 @@ public final class Forward1102 {
         for (Type a : args) {
             if (a.getDescriptor().equals(n.stackDesc)) {
                 pre.add(new VarInsnNode(Opcodes.ALOAD, slot));
-                pre.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "out", "(" + n.stackDesc + ")" + n.stackDesc, false));
+                pre.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, given, "(" + n.stackDesc + ")" + n.stackDesc, false));
                 pre.add(new VarInsnNode(Opcodes.ASTORE, slot));
                 count++;
             }
@@ -137,11 +141,13 @@ public final class Forward1102 {
         AbstractInsnNode last = null;
         boolean convertsArgs = false;
         for (Type a : args) convertsArgs |= a.getDescriptor().equals(n.stackDesc);
-        if (convertsArgs && intoShim(call, h)) {
-            argumentsIn(m, call, args, n);
+        boolean shim = intoShim(call, h);
+        if (convertsArgs && shim) {
+            argumentsIn(m, call, args, n, call.owner.startsWith(n.renderers) && !call.name.contains("Overlay") ? "drawn" : "in");
         }
         String rd = ret.getDescriptor();
-        String helper = rd.equals(n.stackDesc) ? "out" : rd.equals(n.resultDesc) ? "outResult" : null;
+        String helper = rd.equals(n.stackDesc) ? shim || call.owner.startsWith("org/kylebeep/legacyconnector/") ? "out" : "own"
+                : rd.equals(n.resultDesc) ? "outResult" : shim && rd.equals(n.itemDesc) ? "noAir" : null;
         if (helper != null) {
             MethodInsnNode out = new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, helper, "(" + rd + ")" + rd, false);
             m.instructions.insert(call, out);
@@ -152,13 +158,13 @@ public final class Forward1102 {
     }
 
     /** {@code in} on every ItemStack argument: the topmost one directly, the others through fresh locals (the receiver stays below). */
-    private static void argumentsIn(MethodNode m, MethodInsnNode call, Type[] args, Names n) {
+    private static void argumentsIn(MethodNode m, MethodInsnNode call, Type[] args, Names n, String helper) {
         String conv = "(" + n.stackDesc + ")" + n.stackDesc;
         int lastIndex = args.length - 1;
         int stackArgs = 0;
         for (Type a : args) if (a.getDescriptor().equals(n.stackDesc)) stackArgs++;
         if (stackArgs == 1 && args[lastIndex].getDescriptor().equals(n.stackDesc)) {
-            m.instructions.insertBefore(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "in", conv, false));
+            m.instructions.insertBefore(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, helper, conv, false));
             m.maxStack = Math.max(m.maxStack, 2);
             return;
         }
@@ -173,12 +179,22 @@ public final class Forward1102 {
         int pushed = 0;
         for (int i = 0; i < args.length; i++) {
             pre.add(new VarInsnNode(args[i].getOpcode(Opcodes.ILOAD), slots[i]));
-            if (args[i].getDescriptor().equals(n.stackDesc)) pre.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "in", conv, false));
+            if (args[i].getDescriptor().equals(n.stackDesc)) pre.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, helper, conv, false));
             pushed += args[i].getSize();
         }
         m.maxLocals = Math.max(m.maxLocals, slot);
         m.maxStack += pushed + 2;
         m.instructions.insertBefore(call, pre);
+    }
+
+    private static boolean isItem(ClassNode node, Hierarchy h, Names n) {
+        String c = node.superName;
+        for (int depth = 0; c != null && depth < 64; depth++) {
+            if (c.equals(n.item)) return true;
+            ClassInfo info = h.find(c);
+            c = info == null ? null : info.superName;
+        }
+        return false;
     }
 
     /** The call reaches a shim method: the owner is a shim class, or the first class up the hierarchy that declares the method is. */
