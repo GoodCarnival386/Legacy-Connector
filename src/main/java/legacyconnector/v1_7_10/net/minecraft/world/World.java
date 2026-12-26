@@ -2206,10 +2206,12 @@ public class World implements IBlockAccess {
     /**
      * The world's height for legacy code: the modern level's top (320 in the overworld, 256 in the nether, end and mod dimensions)
      * where players act, so checks like RotaryCraft's {@code y < world.provider.getHeight() - 1} allow the whole build range.
-     * Generation views keep 1.7.10's 256: generators pick heights with {@code nextInt(world.getHeight())}.
+     * Generation views keep 1.7.10's 256: generators pick heights with {@code nextInt(world.getHeight())}. So does every deep pass of a generator whose ores
+     * are spread (each pass has to draw the same veins); one that is not spread fills the shifted column up to the modern top (CustomOreGen #82).
      */
     @Override
     public int getHeight() {
+        if (shiftedPass() && org.kylebeep.legacyconnector.core.worldgen.OreSpread.enabled()) return 256;
         return mcc$buildTop();
     }
 
