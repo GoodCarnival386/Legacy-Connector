@@ -664,4 +664,10 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
     protected void doWaterSplashEffect() {
         if (!waterAnswered) super.doWaterSplashEffect();
     }
+
+    @Override
+    public boolean isIgnoringBlockTriggers() {
+        Boolean own = HostForwards1122.ignoresTriggers(legacy);
+        return own != null ? own : super.isIgnoringBlockTriggers();
+    }
 }
