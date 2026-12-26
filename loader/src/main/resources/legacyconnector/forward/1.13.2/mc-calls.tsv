@@ -316,3 +316,6 @@ net/minecraft/world/phys/HitResult	<init>	(Lnet/minecraft/world/phys/Vec3;Lnet/m
 net/minecraft/world/phys/HitResult	<init>	(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/core/Direction;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	blockResult	(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/core/Direction;)Lnet/minecraft/world/phys/HitResult;
 net/neoforged/neoforge/fluids/FluidStack	$get$amount	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/OldFields1132	fluidAmount	-
 net/neoforged/neoforge/fluids/FluidStack	$set$amount	(I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/OldFields1132	setFluidAmount	-
+# --- world listeners (IWorldEventListener, dropped by 1.14): the level keeps them and tells them
+net/minecraft/world/level/Level	func_72954_a	(Lorg/kylebeep/legacyconnector/v1_13_2/migrate/WorldListener1132;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/WorldListeners1132	add	-
+net/minecraft/world/level/Level	func_72848_b	(Lorg/kylebeep/legacyconnector/v1_13_2/migrate/WorldListener1132;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/WorldListeners1132	remove	-

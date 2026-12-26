@@ -93,7 +93,7 @@ In 3 jars a renamed method meets one of the mod's own names (`Screen.init()`): t
 |---|---|---|---|
 | Forge 25 to 28 | 74 | 60 | `fml.common.gameevent.TickEvent` and `PlayerEvent` moved (41 and 20 jars), `enqueueWork` answers another future (23), `ExtensionPoint.GUIFACTORY` and `FMLPlayMessages.OpenContainer` (9), the old `Fluid`, `FluidTank` and boolean `doFill` (6), `VillagerRegistry` (2) |
 | GUI | 101 | 43 | `GuiButton` with an id and an overridden `onClick` became `Button` with a press handler (25), `EditBox` constructor (17), `drawScreen`, `mouseScrolled(D)`, scrolling lists |
-| World access | 119 | 38 | ray trace results split into block and entity hits (14), entity lists, game rules by name (11), world event listeners (3), chunk and light access |
+| World access | 119 | 38 | ray trace results split into block and entity hits (14), entity lists, game rules by name (11), world event listeners (3; `WorldListeners1132`), chunk and light access |
 | Entities | 243 | 48 | `motionX/Y/Z` fields became a vector (19), `setSize` became `EntitySize` in the type, `EntityType.Builder.create(Class, ...)` (13), attribute operations as an enum (13) |
 | Blocks and items | 124 | 29 | drops in code (`getItemDropped`, `quantityDropped`) became loot tables, `getShape` without a context (14), `onBlockActivated` with three floats (12), `BlockFaceShape` (11), `ItemFood` (6) |
 | Containers | 38 | 27 | no container types: `IInteractionObject` with a string id (11), `IInventory` fields (11), block entity type builder without blocks (18) |
