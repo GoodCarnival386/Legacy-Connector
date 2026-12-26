@@ -44,7 +44,7 @@ final class OriginalBiomes {
 
     /** The key of the installed mod's biome, or empty. */
     private static String key(int id, OriginalIds ids, HolderLookup.Provider registries) {
-        for (OriginalLane lane : OriginalChunks.lanes.get()) {
+        for (OriginalLane lane : OriginalChunks.lanes()) {
             try {
                 ResourceLocation key = lane.biome(ids.biomes().get(id), id);
                 if (key == null) continue;

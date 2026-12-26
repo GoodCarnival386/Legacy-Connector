@@ -316,7 +316,7 @@ def census(world, base, radius, folder=None):
     mods, regions = names(world), os.path.join(world, folder) if folder else world  # a mod's dimension has its own region folder
     present = set(saved_chunks(regions))
     order = sorted(set(mods.values()))
-    chunks, tiles, entities, with_entities, biomes = [], {}, collections.Counter(), [], []
+    chunks, tiles, entities, with_entities, biomes, loose = [], {}, collections.Counter(), [], [], []
     for z in range(cz - radius, cz + radius + 1):
         for x in range(cx - radius, cx + radius + 1):
             if (x, z) not in present:
@@ -338,11 +338,13 @@ def census(world, base, radius, folder=None):
                 tiles["%d,%d,%d" % (tile["x"], tile["y"], tile["z"])] = [tile.get("id", ""), stacks(tile)]
             for entity in level.get("Entities", []):
                 name = entity.get("id", "")
+                if name in ("Item", "ItemFrame", "minecraft:item", "minecraft:item_frame") and "Item" in entity:
+                    loose.append([name, entity["Pos"], stacks(entity["Item"])[0]])
                 if "." in name or ":" in name and not name.startswith("minecraft:"):
                     entities[name] += 1
                     if [x, z] not in with_entities:
                         with_entities.append([x, z])
-    return {"chunks": chunks, "names": order, "tiles": tiles, "entities": entities, "with_entities": with_entities, "biomes": biomes}
+    return {"chunks": chunks, "names": order, "tiles": tiles, "entities": entities, "with_entities": with_entities, "biomes": biomes, "loose": loose}
 
 
 def fill(command, ids, base):
@@ -353,7 +355,7 @@ def fill(command, ids, base):
         return str(ids[match.group(1)])
 
     command = re.sub(r"<([xz])\+(\d+)>", lambda m: str(base[m.group(1) == "z"] + int(m.group(2))), command)
-    return re.sub(r"<(\w+:\w+)>", number, command)
+    return re.sub(r"<([\w|]+:\w+)>", number, command)
 
 
 def start(folder, jar, before):
@@ -488,6 +490,46 @@ def build(spec, destination, jars):
     with open(os.path.join(destination, "expected.json"), "w", encoding="utf-8") as f:
         json.dump(dict(extra, tiles=tiles, ids={str(v): k for k, v in ids.items()}), f)
     print("original_world: %s written, the original server's tile entities: %s" % (destination, json.dumps(tiles)[:3000]))
+    if "control" in plan:
+        control(folder, jar, server, plan, world, base, extra["census"])
+
+
+def control(folder, jar, before, plan, world, base, counted):
+    """The original game keeps playing the world it saved, a player standing in it: what of the mod blocks it removes by itself in that time."""
+    properties = os.path.join(folder, "server.properties")
+    with open(properties) as f:
+        text = f.read()
+    with open(properties, "w") as f:
+        f.write(text.replace("view-distance=4\n", "view-distance=10\n"))
+    server = start(folder, jar, before)
+    try:
+        player = original_player.Player(plan["mc"], PORT, "Watcher")
+        try:
+            if not player.joined.wait(120) or player.failed:
+                raise SystemExit("original_world: control: the player did not get in: %s" % player.failed)
+            time.sleep(plan["control"])
+            server.save()
+        finally:
+            player.leave()
+        stop(server)
+    except BaseException:
+        server.show()
+        raise
+    finally:
+        if server.process.poll() is None:
+            server.process.kill()
+    later = {(x, z): set(placed) for x, z, placed, _ in census(world, base, plan["census"])["chunks"]}
+    gone, total = collections.Counter(), collections.Counter()
+    for x, z, placed, _ in counted["chunks"]:
+        if (x, z) not in later:
+            continue
+        for code in placed:
+            name = counted["names"][code % 1024]
+            total[name] += 1
+            if code not in later[(x, z)]:
+                gone[name] += 1
+    print("original_world: control: after %d more seconds the original server has removed %d of %d mod blocks: %s"
+          % (plan["control"], sum(gone.values()), sum(total.values()), {n: "%d/%d" % (c, total[n]) for n, c in gone.most_common()}))
 
 
 if __name__ == "__main__":
