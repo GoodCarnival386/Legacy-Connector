@@ -1315,8 +1315,15 @@ chain holds every later stage: put a row in the newest stage whose source still 
 `mc-bridges.tsv` row that keeps an override called; `--jars <dir> --mappings <loader.jar>` shows which of them the jars' classes override.
 `check_forward_tables.py` prints the ones not yet in the reviewed list `tools/compat/renamed-overrides.txt` (`--update`), without failing.
 
-`python3 tools/compat/dead_overrides.py <version> <jar dir>` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load and are
-never called. A loader pass written in Java may still handle one, and a mixin class shows up as a false finding.
+`python3 tools/compat/dead_overrides.py <version> <jar or dir> ...` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load
+and are never called. **Run it on a new source version's jars first.** Offline, no Gradle run; it reads the name tables a build left in `loader/build` (`--build <checkout>` points at
+one, for a worktree). Forge and Fabric jars may be mixed; Fabric jars need `--intermediary <file>` (the jar of `net/fabricmc/intermediary/<version>` from maven.fabricmc.net, or its
+tiny file). Without options only methods under an old id (`func_`, `m_`, `method_`) are listed: those override the game's method for certain. `--named [MODS]` adds public methods
+under a plain name that at least MODS mods declare (default 3), which is where Forge's extension methods show (`getShareTag`, `onInventoryTick`); most others there are mod APIs.
+Columns: mods, classes, method, old id or `named`, the game classes below, one example.
+
+A listed method may be handled already: by a loader pass (`BlockEntity1165Pass`), a mixin or event that finds it by signature (`ShareTags1201`), or the Forge facade. Read
+before adding a row. Tested by `tools/compat/test_dead_overrides.py`.
 
 `python3 tools/compat/abstract_gaps.py --jars <dir with 1.14.4.jar ...> --host <neoforge-...-merged.jar> --mods 1.14.4=<jar dir>` lists the other side: abstract methods of 1.21.1 that a class of an older mod lacks
 (an `AbstractMethodError` when the game calls them). Loader passes written in Java (`codec()`, recipe serializers) are not known to it. For both tools a `mc-members.tsv` row does not carry an override; `mc-overrides.tsv` does.
