@@ -48,6 +48,7 @@ public class EntityMoveHelper {
         Mob m = mob();
         if (m == null) return;
         if (getClass() == EntityMoveHelper.class) {
+            entity.setMoveForward(0.0F); // the first thing the old one did: a mob with nowhere to go stops
             m.getMoveControl().tick();
             entity.mcc$ranHelper(1, false);
             return;
