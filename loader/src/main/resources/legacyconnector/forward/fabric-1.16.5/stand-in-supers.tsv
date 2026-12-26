@@ -10,3 +10,5 @@ org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyArmorRenderingRegistry$ModelPr
 org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyArmorRenderingRegistry$TextureProvider	java/lang/Object
 org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyServerStartCallback	java/lang/Object
 org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyFabricStructureBuilder	java/lang/Object
+org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyOverworldBiomes	java/lang/Object
+org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyOverworldClimate	java/lang/Enum

@@ -26,3 +26,5 @@ net/fabricmc/fabric/api/block/FabricBlockSettings	net/fabricmc/fabric/api/object
 net/fabricmc/fabric/impl/screenhandler/ExtendedScreenHandlerType	net/fabricmc/fabric/api/screenhandler/v1/ExtendedScreenHandlerType	hand
 net/fabricmc/fabric/mixin/object/builder/SpawnRestrictionAccessor	net/minecraft/world/entity/SpawnPlacements	hand
 net/fabricmc/fabric/api/structure/v1/FabricStructureBuilder	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyFabricStructureBuilder	hand
+net/fabricmc/fabric/api/biome/v1/OverworldBiomes	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyOverworldBiomes	hand
+net/fabricmc/fabric/api/biome/v1/OverworldClimate	org/kylebeep/legacyconnector/fabric/v1_16_5/LegacyOverworldClimate	hand
