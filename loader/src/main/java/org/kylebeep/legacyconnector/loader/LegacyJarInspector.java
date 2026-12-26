@@ -631,10 +631,11 @@ public final class LegacyJarInspector {
         if (!rangeContains(mc, new int[] {1, 20, 1}) && !rangeContains(mc, new int[] {1, 20})) {
             // a Forge 1.16 to 1.19 jar that ships its mods.toml a second time as neoforge.mods.toml (same text, an old Minecraft pin): NeoForge rejects
             // the copy, the Forge file is the jar's real metadata
-            if (zip.getEntry("META-INF/mods.toml") != null && pinsForge116To119(mc)) {
+            // (or a Forge jar beside the metadata of another build, for 1.20.6: no class has a NeoForge entry point, so the code is the Forge one)
+            if (zip.getEntry("META-INF/mods.toml") != null && (pinsForge116To119(mc) || !hasNeoForgeEntry(zip))) {
                 LegacyJar jar = inspectForge1201(zip, path);
                 if (jar != null) {
-                    jar.versionEvidence = "neoforge.mods.toml copies mods.toml (minecraft " + mc.strip() + "); " + jar.versionEvidence;
+                    jar.versionEvidence = (pinsForge116To119(mc) ? "neoforge.mods.toml copies mods.toml (minecraft " + mc.strip() + "); " : "neoforge.mods.toml is for minecraft " + mc.strip() + ", the code is Forge's; ") + jar.versionEvidence;
                     return jar;
                 }
             }

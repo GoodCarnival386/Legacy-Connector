@@ -2723,9 +2723,14 @@ public final class InjectionRepair {
         TargetRemap.Entry re = TargetRemap.method(owner, name, o, idx.allSupers(owner));
         if (re == null || re.newName() == null || hasLocalsCapture(a) && !re.keepsLocals()) return null;
         HostIndex.Lookup at = idx.methods(owner, re.newName());
-        if (at == null || !at.declared().contains(re.newDesc()) || !isPrefix(captured, Arrays.asList(Type.getArgumentTypes(o)))
+        if (at == null) return null;
+        // the new method is only inherited: an injection at its edges gets the override that calls it, as in inheritedByRow
+        String from = !at.declared().contains(re.newDesc()) && at.chain().contains(re.newDesc()) && atEdges(a) && !hasLocalsCapture(a)
+                ? idx.overridableFrom(owner, re.newName(), re.newDesc()) : null;
+        if (!at.declared().contains(re.newDesc()) && from == null || !isPrefix(captured, Arrays.asList(Type.getArgumentTypes(o)))
                 || !(re.returnConverted() ? !voidCb && Type.getReturnType(re.newDesc()).getSort() == Type.VOID : callbackFits(voidCb, re.newDesc()))
                 || captured.size() > re.argMap().size()) return null;
+        if (from != null) INHERITED_OVERRIDES.put(a, owner + "." + re.newName() + re.newDesc() + "\t" + from);
         return Outcome.remap(prefix + re.newName() + re.newDesc(), re);
     }
 
