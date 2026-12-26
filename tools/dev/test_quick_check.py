@@ -13,6 +13,13 @@ def names(body, head="class Made"):
     return [x for _, x in quick_check.unknowns(src)]
 
 
+class Nested(unittest.TestCase):
+    def test_a_class_with_a_dollar_in_its_own_name(self):
+        name = "legacyconnector/v1_7_10/net/minecraft/client/renderer/Tessellator$mcc$Recorder"
+        self.assertEqual(name, quick_check.repo.load(name).name)
+        self.assertIsNone(quick_check.repo.load(name + "$Absent"))
+
+
 class Unknown(unittest.TestCase):
     def test_a_renamed_parameter_and_its_forgotten_use(self):
         self.assertEqual(["level"], names("void a(Level world, int x) { world.set(x); level.set(x); }"))

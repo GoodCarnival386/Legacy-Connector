@@ -251,7 +251,10 @@ class Repo:
         if not path: return None
         simple = name.split("/")[-1].split("$")
         ty = self.source(path).types.get(simple[0])
-        for s in simple[1:]: ty = ty and ty.inner.get(s)
+        rest = simple[1:]
+        while ty and rest:  # a class's own name may hold a $ (mcc$Recorder)
+            k = next((k for k in range(1, len(rest) + 1) if "$".join(rest[:k]) in ty.inner), None)
+            ty = ty.inner["$".join(rest[:k])] if k else None; rest = rest[k or 0:]
         return ty
 
     def chain(self, name):
