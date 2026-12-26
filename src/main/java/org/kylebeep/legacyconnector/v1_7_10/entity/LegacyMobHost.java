@@ -849,6 +849,12 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         super.heal(amount);
     }
 
+    /** {@code setAir(300)}: out of the water a mob had all its breath again at once. */
+    @Override
+    protected int increaseAirSupply(int air) {
+        return living() == null ? super.increaseAirSupply(air) : getMaxAirSupply();
+    }
+
     @Override
     protected int decreaseAirSupply(int air) {
         EntityLivingBase l = living();
