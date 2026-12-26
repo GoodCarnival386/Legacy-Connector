@@ -193,6 +193,11 @@ public final class Round12ClientCompat {
         return partialTick((Entity) frame);
     }
 
+    /** {@link #partialTick(Entity)} for a call typed with a player ({@code PlayerRenderer.renderNameTag}). */
+    public static float partialTick(net.minecraft.client.player.AbstractClientPlayer player) {
+        return partialTick((Entity) player);
+    }
+
     /**
      * {@code ItemRenderer.getCompassFoilBufferDirect(source, type, pose)}. APPROXIMATION: 1.21.1 only has the non-direct compass glint; the direct variant (the
      * glint drawn at once, for fabulous graphics) draws through the normal one.
