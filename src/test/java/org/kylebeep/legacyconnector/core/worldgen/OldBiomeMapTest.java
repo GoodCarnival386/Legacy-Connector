@@ -65,24 +65,56 @@ class OldBiomeMapTest {
     private static final Climate.TargetPoint FLAT = climate(0, 0.2F, 0.3F), SLOPING = climate(0, 0.2F, -0.5F);
 
     private static ResourceKey<Biome> choose(Kind kind, Climate.TargetPoint climate, int x) {
-        return OldBiomeMap.choose(List.of(new OldBiomeMap.Laid(SOURCE, 1, (cx, cz) -> OldBiomeMap.WARM)), kind, climate, x, 5);
+        return OldBiomeMap.choose(List.of(new OldBiomeMap.Laid(SOURCE, 1, (cx, cz) -> OldBiomeMap.WARM)), kind, climate, x, 5, false);
     }
 
     @Test
     void aHighBiomeWithItsOwnGroundTakesTheSummit() {
         var cliffs = new Drawn(3, PEAKS, Relief.HIGH, null, null, 1, 0.5F);
         var plain = new Drawn(1, HILLS, Relief.ROLLING, null, null, 0.1F, 0.2F);
-        assertFalse(OldBiomeMap.stands(cliffs, Kind.PEAK, SLOPING), "the game's land stays, a summit does too");
-        OldBiomeMap.ownGround = true;
-        try {
-            assertTrue(OldBiomeMap.stands(cliffs, Kind.PEAK, SLOPING));
-            assertFalse(OldBiomeMap.stands(plain, Kind.PEAK, SLOPING));
-            assertFalse(OldBiomeMap.stands(plain, Kind.SLOPE, SLOPING));
-            assertTrue(OldBiomeMap.stands(new Drawn(2, CITY, Relief.FLAT, null, null, 0.1F, 0.05F), Kind.LAND, SLOPING), "it makes its own flat land");
-            assertFalse(OldBiomeMap.stands(new Drawn(2, CITY, Relief.FLAT, null), Kind.LAND, SLOPING), "no numbers, no ground");
-        } finally {
-            OldBiomeMap.ownGround = false;
-        }
+        assertFalse(OldBiomeMap.stands(cliffs, Kind.PEAK, SLOPING, false), "the game's land stays, a summit does too");
+        assertTrue(OldBiomeMap.stands(cliffs, Kind.PEAK, SLOPING, true));
+        assertFalse(OldBiomeMap.stands(plain, Kind.PEAK, SLOPING, true));
+        assertFalse(OldBiomeMap.stands(plain, Kind.SLOPE, SLOPING, true));
+        assertTrue(OldBiomeMap.stands(new Drawn(2, CITY, Relief.FLAT, null, null, 0.1F, 0.05F), Kind.LAND, SLOPING, true), "it makes its own flat land");
+        assertFalse(OldBiomeMap.stands(new Drawn(2, CITY, Relief.FLAT, null), Kind.LAND, SLOPING, true), "no numbers, no ground");
+    }
+
+    /** Two worlds of one server: one with the old biomes' ground, one whose land is a data pack's own. Each goes by its own rule, whichever was made last. */
+    @Test
+    void eachWorldHasItsOwnRule() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.entities();
+        var sampler = new Climate.Sampler(zero(), zero(), zero(), zero(), zero(), zero(), List.of());
+        var cliffs = new OldBiomeMap.Source() {
+            @Override
+            public String version() {
+                return "cliffs";
+            }
+
+            @Override
+            public int cell() {
+                return 256;
+            }
+
+            @Override
+            public List<Drawn> biomes() {
+                return List.of(new Drawn(3, PEAKS, Relief.HIGH, null, null, 1, 0.5F));
+            }
+
+            @Override
+            public OldBiomeMap.Layers open(long seed, OldBiomeMap.Cells cells) {
+                return (x, z, w, d) -> {
+                    int[] out = new int[w * d];
+                    java.util.Arrays.fill(out, 3);
+                    return out;
+                };
+            }
+        };
+        var with = new OldBiomeMap.Overlay(List.of(cliffs), 1, 1, sampler, OldBiomeShares.NONE, true);
+        var without = new OldBiomeMap.Overlay(List.of(cliffs), 1, 1, sampler, OldBiomeShares.NONE, false);
+        assertEquals(PEAKS, with.at(Kind.PEAK, true, 5, 5, () -> SLOPING));
+        assertNull(without.at(Kind.PEAK, true, 5, 5, () -> SLOPING));
+        assertEquals(PEAKS, without.at(Kind.SLOPE, true, 5, 5, () -> SLOPING));
     }
 
     @Test
@@ -120,7 +152,7 @@ class OldBiomeMapTest {
     }
 
     private static OldBiomeShares shares(OldBiomeShares.Ground... ground) {
-        return OldBiomeShares.of(List.of(SOURCE), List.of(ground));
+        return OldBiomeShares.of(List.of(SOURCE), List.of(ground), false);
     }
 
     private static OldBiomeShares.Ground ground(Kind kind, Climate.TargetPoint climate) {
@@ -176,7 +208,7 @@ class OldBiomeMapTest {
                 };
             }
         };
-        var maps = new OldBiomeMap.Overlay(List.of(second), 1, 1, sampler, few);
+        var maps = new OldBiomeMap.Overlay(List.of(second), 1, 1, sampler, few, false);
         int hills = 0, places = 0;
         for (int x = 0; x < 200000; x += 2048) for (int z = 0; z < 200000; z += 2048) {
             var got = maps.at(Kind.LAND, true, x, z, () -> FLAT);
@@ -185,7 +217,7 @@ class OldBiomeMapTest {
             assertNull(maps.at(Kind.LAND, false, x, z, () -> FLAT), "another mod's land stays");
         }
         assertEquals(1, hills / (double) places, 0.001, "needs more than one further map");
-        assertNull(new OldBiomeMap.Overlay(List.of(second), 1, 1, sampler, OldBiomeShares.NONE).at(Kind.LAND, true, 5, 5, () -> FLAT));
+        assertNull(new OldBiomeMap.Overlay(List.of(second), 1, 1, sampler, OldBiomeShares.NONE, false).at(Kind.LAND, true, 5, 5, () -> FLAT));
     }
 
     private static net.minecraft.world.level.levelgen.DensityFunction zero() {

@@ -87,16 +87,16 @@ public final class BiomeGround {
         var source = side.source();
         var sim = new WorldSim(seed);
         Climate.Sampler points = sim.random.sampler();
-        OldBiomeMap.ownGround = !Boolean.getBoolean("ground.off");
+        boolean ownGround = !Boolean.getBoolean("ground.off");
         var shares = OldBiomeShares.measure(List.of(source), (x, z) -> {
             String own = own(sim, x, z);
             return new OldBiomeShares.Ground(BiomeAmounts.kind(own), points.sample(x, 16, z), !own.contains("ocean") && !own.equals("mushroom_fields"));
-        }, (x, z) -> OldBiomeMap.climate(points.sample(x, 16, z).temperature()));
+        }, (x, z) -> OldBiomeMap.climate(points.sample(x, 16, z).temperature()), ownGround);
         Map<Object, OldGround.Place> places = new java.util.HashMap<>();
         for (var d : source.biomes()) places.put(d.biome(), new OldGround.Place(d.height(), d.variation()));
         var surface = new Climate.Sampler(points.temperature(), points.humidity(), points.continentalness(), points.erosion(), net.minecraft.world.level.levelgen.DensityFunctions.zero(),
                 points.weirdness(), points.spawnTarget());
-        var laid = new OldBiomeMap.Overlay(List.of(source), seed, 1, points, shares);
+        var laid = new OldBiomeMap.Overlay(List.of(source), seed, 1, points, shares, ownGround);
         OldGround.Places there = (x, z) -> {
             var kind = BiomeAmounts.kind(((net.minecraft.world.level.biome.BiomeSource) sim.source).getNoiseBiome(x, 16, z, surface).unwrapKey().orElseThrow().location().getPath());
             var place = places.get(laid.at(kind, true, x, z, () -> points.sample(x, 16, z)));
@@ -136,7 +136,7 @@ public final class BiomeGround {
                 var random = new Random(seed * 31 + t);
                 var layers = side.original(seed, true);
                 var old = new Old(seed);
-                var overlay = new OldBiomeMap.Overlay(List.of(source), seed, 1, points, shares);
+                var overlay = new OldBiomeMap.Overlay(List.of(source), seed, 1, points, shares, ownGround);
                 while (System.nanoTime() < stop) {
                     int rx = random.nextInt(-50000, 50000) & -4, rz = random.nextInt(-50000, 50000) & -4;
                     int[] map = layers.read(rx - 2, rz - 2, REGION + 10, REGION + 10);

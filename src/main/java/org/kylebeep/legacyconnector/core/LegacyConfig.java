@@ -83,7 +83,8 @@ public final class LegacyConfig {
             worldgen.oldLandAhead = true
 
             # The ground under a legacy biome has the height and the relief the biome had in its own version (a swamp half under water, high hills), and passes
-            # into the game's land at the border. false: the biome lies on the land the game makes there.
+            # into the game's land at the border. false: the biome lies on the land the game makes there. Only new chunks: in a world begun without this,
+            # the land goes over from the explored chunks to the biome's own ground within 7 chunks.
             worldgen.oldBiomeGround = true
 
             # A legacy mod's generators run once the trees and plants of all four chunks they build in stand, as up to 1.12 (the generators look for

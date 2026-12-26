@@ -77,7 +77,7 @@ final class OldBiomeShares {
     }
 
     /** {@code climates}: the old climate of a place. */
-    static OldBiomeShares measure(List<Source> sources, Land land, OldBiomeMap.Cells climates) {
+    static OldBiomeShares measure(List<Source> sources, Land land, OldBiomeMap.Cells climates, boolean ownGround) {
         List<Ground> ground = new ArrayList<>();
         for (int x = 0; x < POINTS; x++) for (int z = 0; z < POINTS; z++) {
             Ground g = land.at((x - POINTS / 2) * STEP + STEP / 2, (z - POINTS / 2) * STEP + STEP / 2);
@@ -87,20 +87,20 @@ final class OldBiomeShares {
         for (int x = 0; x < CLIMATE_POINTS; x++) for (int z = 0; z < CLIMATE_POINTS; z++) {
             now[climates.climate((x - CLIMATE_POINTS / 2) * STEP, (z - CLIMATE_POINTS / 2) * STEP)] += 1.0 / (CLIMATE_POINTS * CLIMATE_POINTS);
         }
-        return ground.isEmpty() ? NONE : of(sources, ground, now);
+        return ground.isEmpty() ? NONE : of(sources, ground, now, ownGround);
     }
 
     /** One biome in the count. {@code drawn}: the part of the land the map gives it, 0 for one that is on no list. */
     private record Row(Drawn biome, double drawn, double wanted, List<ClimateList> lists) {}
 
-    static OldBiomeShares of(List<Source> sources, List<Ground> ground) {
+    static OldBiomeShares of(List<Source> sources, List<Ground> ground, boolean ownGround) {
         double[] now = new double[5];
         for (Ground g : ground) now[OldBiomeMap.climate(g.climate.temperature())] += 1.0 / ground.size();
-        return of(sources, ground, now);
+        return of(sources, ground, now, ownGround);
     }
 
     /** {@code now}: the part of each climate, by its number. */
-    private static OldBiomeShares of(List<Source> sources, List<Ground> ground, double[] now) {
+    private static OldBiomeShares of(List<Source> sources, List<Ground> ground, double[] now, boolean ownGround) {
         var out = new OldBiomeShares();
         List<Row> all = new ArrayList<>();
         List<Row> before = new ArrayList<>();
@@ -117,14 +117,14 @@ final class OldBiomeShares {
                 }
                 own.add(new Row(d, drawn, drawn > 0 ? old / drawn : REST, lists));
             }
-            for (Row r : own) stands.put(r, both(r, null, ground) * free(r, before, ground)); // an earlier version's map goes first
+            for (Row r : own) stands.put(r, both(r, null, ground, ownGround) * free(r, before, ground, ownGround)); // an earlier version's map goes first
             all.addAll(own);
             before.addAll(own);
         }
         for (Row r : all) {
             double has = stands.get(r), needs = r.wanted - has;
             if (needs <= 0 || has <= 0) continue;
-            double free = free(r, all, ground);
+            double free = free(r, all, ground, ownGround);
             if (r.biome.relief() == Relief.LOW && r.drawn > 0) {
                 double gain = swampPart(r, sources, ground) * free / r.drawn;
                 if (gain > 0) {
@@ -142,22 +142,22 @@ final class OldBiomeShares {
     }
 
     /** The part of the land where a biome can stand, and another one too. */
-    private static double both(Row a, Row b, List<Ground> ground) {
+    private static double both(Row a, Row b, List<Ground> ground, boolean ownGround) {
         int n = 0;
-        for (Ground g : ground) if (OldBiomeMap.stands(a.biome, g.kind, g.climate) && (b == null || OldBiomeMap.stands(b.biome, g.kind, g.climate))) n++;
+        for (Ground g : ground) if (OldBiomeMap.stands(a.biome, g.kind, g.climate, ownGround) && (b == null || OldBiomeMap.stands(b.biome, g.kind, g.climate, ownGround))) n++;
         return n / (double) ground.size();
     }
 
     /** The part of a biome's ground that these leave free. */
-    private static double free(Row r, List<Row> taken, List<Ground> ground) {
-        double mine = both(r, null, ground), free = 1;
+    private static double free(Row r, List<Row> taken, List<Ground> ground, boolean ownGround) {
+        double mine = both(r, null, ground, ownGround), free = 1;
         if (mine == 0) return 0;
         Map<String, Double> known = new HashMap<>();
         for (Row t : taken) {
             if (t.drawn == 0) continue;
             String like = t.biome.relief() + " " + t.biome.biome().equals(t.biome.river()) + t.biome.biome().equals(t.biome.shore());
             Double part = known.get(like);
-            if (part == null) known.put(like, part = both(r, t, ground) / mine);
+            if (part == null) known.put(like, part = both(r, t, ground, ownGround) / mine);
             free -= t.drawn * part;
         }
         return Math.max(0, free);

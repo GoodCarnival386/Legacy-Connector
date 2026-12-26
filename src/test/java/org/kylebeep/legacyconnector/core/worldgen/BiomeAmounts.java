@@ -90,7 +90,7 @@ public final class BiomeAmounts {
         long asked = System.nanoTime();
         Climate.Sampler points = sim.random.sampler();
         double[] climates = new double[5];
-        OldBiomeMap.ownGround = !Boolean.getBoolean("ground.off");
+        boolean ownGround = !Boolean.getBoolean("ground.off");
         var shares = OldBiomeShares.measure(List.of(source), (x, z) -> {
             String own = game.getNoiseBiome(x, 64, z, points).unwrapKey().orElseThrow().location().getPath();
             return new OldBiomeShares.Ground(kind(own), points.sample(x, 16, z), !own.contains("ocean") && !own.equals("mushroom_fields"));
@@ -98,7 +98,7 @@ public final class BiomeAmounts {
             int climate = OldBiomeMap.climate(points.sample(x, 16, z).temperature());
             climates[climate]++;
             return climate;
-        });
+        }, ownGround);
         double sum = java.util.Arrays.stream(climates).sum();
         System.out.printf(java.util.Locale.ROOT, "AMOUNT measured in %.0f ms, land: hot %.3f, warm %.3f, cool %.3f, icy %.3f%n", (System.nanoTime() - asked) / 1e6, climates[1] / sum, climates[2] / sum, climates[3] / sum, climates[4] / sum);
         for (var d : source.biomes()) System.out.printf(java.util.Locale.ROOT, "AMOUNT needs %s: %.3f further maps, %.3f of its swamps%n", side.name(d.id()), shares.maps(d.biome()), shares.swamps(d.biome()));
@@ -107,7 +107,7 @@ public final class BiomeAmounts {
             var without = side.original(seed, false);
             int cell = source.cell();
             Climate.Sampler sampler = sim.random.sampler();
-            var overlay = new OldBiomeMap.Overlay(List.of(source), seed, 1, sampler, shares);
+            var overlay = new OldBiomeMap.Overlay(List.of(source), seed, 1, sampler, shares, ownGround);
             var map = new OldBiomeMap.Laid(source, seed, (x, z) -> OldBiomeMap.climate(sampler.sample(x * cell + cell / 2, 16, z * cell + cell / 2).temperature()));
             for (int b; (b = next.getAndIncrement()) * band < n; ) {
                 for (int bx = 0; bx < n; bx += band) {
@@ -124,7 +124,7 @@ public final class BiomeAmounts {
                         laid[i] = own.contains("ocean") ? 0 : at == null ? 1 : numbers.get(at.id());
                         // an old biome is asked for at the height of the ground; without its height the climate at the sea's level is the same in all but depth
                         var climate = sampler.sample(qx, 16, qz);
-                        var key = OldBiomeMap.choose(List.of(map), kind, climate, qx, qz);
+                        var key = OldBiomeMap.choose(List.of(map), kind, climate, qx, qz, ownGround);
                         var first = key;
                         if (key == null) key = overlay.at(kind, true, qx, qz, () -> climate);
                         if (laid[i] > 1) {

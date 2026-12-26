@@ -27,7 +27,8 @@ import org.kylebeep.legacyconnector.core.terrain.ModernTerrainShaper;
  * take the place of the game's where an old biome lies. At its border the two meet as two biomes met in the old game (ChunkProviderGenerate of 1.7.10,
  * ChunkGeneratorOverworld of 1.12.2 with its default settings, the same formula): the weighted mean over the 5x5 quarts around, in which the game's own land,
  * its rivers and its seas count with the height and the relief they have. All that follows from the land (caves, water, the height that structures and distant
- * terrain ask for) follows by itself. Land with no old biome within those two quarts is as it was.
+ * terrain ask for) follows by itself. Land with no old biome within those two quarts is as it was, and so is the land beside chunks from before
+ * ({@link ExploredLand}).
  */
 public final class OldGround {
     /** What lies on a place: {@code height} is NaN where the game's own land is. */
@@ -58,11 +59,17 @@ public final class OldGround {
 
     private final Places places;
     private final boolean amplified;
+    private final ExploredLand explored;
     private final PerlinNoise depth;
     private final Map<Long, Place[]> read = new ConcurrentHashMap<>();
     private final Map<Long, Cell[]> tiles = new ConcurrentHashMap<>();
 
     public OldGround(long seed, boolean amplified, Places places) {
+        this(seed, amplified, places, ExploredLand.NONE);
+    }
+
+    OldGround(long seed, boolean amplified, Places places, ExploredLand explored) {
+        this.explored = explored;
         this.places = places;
         this.amplified = amplified;
         depth = PerlinNoise.createLegacyForBlendedNoise(new XoroshiroRandomSource(seed ^ 0x67726F756E64L), IntStream.rangeClosed(-15, 0));
@@ -201,12 +208,13 @@ public final class OldGround {
         public double compute(FunctionContext at) {
             int x = at.blockX() >> 2, z = at.blockZ() >> 2;
             Cell cell = alone ? ground.alone(x, z) : ground.at(x, z);
-            if (cell == null) return own.compute(at);
+            double part = cell == null ? 0 : ground.explored.part(x, z);
+            if (part == 0) return own.compute(at);
             Land land = cell.land != null ? cell.land : cell.with(offset.compute(at), factor.compute(at));
             double mine = own.compute(at);
             // beside chunks of a world from before 1.18 the game leads its land over to theirs
             double alpha = at.getBlender().blendOffsetAndFactor(at.blockX(), at.blockZ()).alpha();
-            return Mth.lerp(alpha, mine, switch (part) {
+            return Mth.lerp(alpha * part, mine, switch (this.part) {
                 case OFFSET -> land.offset;
                 case FACTOR -> land.factor;
                 case JAGGEDNESS -> mine * (1 - land.old);
