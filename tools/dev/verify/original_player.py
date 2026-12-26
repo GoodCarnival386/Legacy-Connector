@@ -179,6 +179,13 @@ class Player:
                 self.failed = e
                 self.joined.set()
 
+    def use(self):
+        """Uses what is in the hand, as a right click into the air does."""
+        if self.old:
+            self.connection.send(0x08, struct.pack(">iBiBhBBB", -1, 255, -1, 255, -1, 0, 0, 0))
+        else:
+            self.connection.send(0x20, varint(0))
+
     def leave(self):
         self.leaving = True
         try:

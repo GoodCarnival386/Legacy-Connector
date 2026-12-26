@@ -12,6 +12,8 @@
  "player": {
   "name": "Alex",
   "commands": [
+   "give Alex aether_legacy:life_shard 2",
+   "use",
    "give Alex aether_legacy:holystone 5",
    "give Alex minecraft:diamond 3",
    "xp 7L Alex",

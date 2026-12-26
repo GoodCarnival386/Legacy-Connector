@@ -384,8 +384,11 @@ def join(server, mc, plan, ids, base):
             raise SystemExit("original_world: the player did not get into the original server: %s" % player.failed)
         time.sleep(5)
         for command in plan["commands"]:
-            server.send(fill(command, ids, base))
-            time.sleep(1)
+            if command == "use":
+                player.use()
+            else:
+                server.send(fill(command, ids, base))
+            time.sleep(2)
         time.sleep(5)
         server.save()
         if player.failed:
