@@ -157,3 +157,12 @@ game's own classes of 1.6.4, 1.7.10, 1.8.9, 1.9.4 and 1.12.2). 1.13 is the first
 mobs of 1.12.2 and older their tries back (`NaturalSpawnerPackSizeMixin`); vanilla's and modern mods' mobs keep the game's rule, and Beta mobs
 have a spawner of their own. The rest of the order is the old one: position check event, the mob's own check, `SpecialSpawn`, `onInitialSpawn` with the
 pack's data, then the spawn.
+
+## Data mods attach to players and entities
+
+Extended properties (1.7.10), capabilities and extended properties (1.8.9 to 1.12.2) and `ForgeCaps` (1.13.2 to 1.20.1) are saved with the entity.
+What a mod's code cannot read or write is kept as it was (`UnreadData`). The data of a mod that is missing for a session is put aside in the entity's
+persistent data (`LegacyConnectorAbsent`, `AbsentModData`), goes with a player through death and the End, and is given back when the capability or
+property is there again; the old loaders dropped it. A capability entry counts as a missing mod's when nothing is attached under its name and no mod of
+its namespace is installed. Extended properties have no namespaced names: the layer notes which keys each id wrote, so data saved before the layer noted
+them is not put aside. Not covered: capabilities of block entities and stacks, and the player hook data of 1.6.4 and older.
