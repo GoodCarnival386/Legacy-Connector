@@ -26,8 +26,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Gives a converted chunk back what had nothing here when it was converted, once a mod for it is installed: blocks (with their block entities) where
  * the place is still air, and entities. They go into the chunk as it is read; the kept file is changed only when that chunk has loaded, and the
- * entries are moved to {@code restored} there, so they come back once and are never lost from the file. Stacks are not given back: where they were is
- * not written down.
+ * entries are moved to {@code restored} there, so they come back once and are never lost from the file. Stacks need no file: their stand-ins stay
+ * in the world ({@link MissingModItem}).
  */
 final class OriginalKept {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/OriginalWorld");

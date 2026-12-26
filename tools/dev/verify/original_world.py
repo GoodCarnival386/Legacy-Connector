@@ -7,6 +7,7 @@ usage: original_world.py <spec> <world folder> <mod jar>...     <spec>: a name u
 
 Java 8 comes from JAVA8_HOME, or JAVA_HOME_8_X64 (GitHub's runners have it). The server only starts with MINECRAFT_EULA=true in the environment.
 """
+import collections
 import gzip
 import hashlib
 import io
@@ -128,7 +129,7 @@ class Server:
     def __init__(self, java, jar, folder):
         self.lines = queue.Queue()
         self.log = []
-        self.process = subprocess.Popen([java, "-Xmx1G", "-Dlog4j2.formatMsgNoLookups=true", "-Dfml.queryResult=confirm", "-jar", jar, "nogui"],
+        self.process = subprocess.Popen([java, "-Xmx2G", "-Dlog4j2.formatMsgNoLookups=true", "-Dfml.queryResult=confirm", "-jar", jar, "nogui"],
                                         cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         threading.Thread(target=self.read, daemon=True).start()
 
@@ -268,6 +269,56 @@ def survey(world, base, radius):
     return {"columns": out, "border": max(x for x, z in present if z == cz), "base": base}
 
 
+def names(world):
+    """The mods' names by the numbers this world gave its blocks: 1.7.x marks them in one list, later versions keep a list a registry."""
+    fml = level_dat(world).get("FML", {})
+    out = {e["V"]: e["K"][1:] for e in fml.get("ItemData", []) if e["K"][:1] == "\x01"}
+    for e in fml.get("Registries", {}).get("minecraft:blocks", {}).get("ids", []):
+        out[e["V"]] = e["K"]
+    return {number: name for number, name in out.items() if not name.startswith("minecraft:")}
+
+
+def stacked(tag):
+    """How many items the stacks anywhere below a saved tag hold."""
+    if isinstance(tag, list):
+        return sum(stacked(e) for e in tag)
+    if not isinstance(tag, dict):
+        return 0
+    own = tag.get("Count", 0) if "id" in tag else 0
+    return own + sum(stacked(e) for e in tag.values())
+
+
+def census(world, base, radius):
+    """Everything countable the original game saved in the populated chunks around the spawn: the mods' blocks by name, every tile entity with the
+    number of items in it, and the mods' entities."""
+    cx, cz = base[0] >> 4, base[1] >> 4
+    present, mods = set(saved_chunks(world)), names(world)
+    chunks, blocks, tiles, entities = [], collections.Counter(), {}, collections.Counter()
+    for z in range(cz - radius, cz + radius + 1):
+        for x in range(cx - radius, cx + radius + 1):
+            if (x, z) not in present:
+                continue
+            level = chunk(world, x, z)
+            if not level.get("TerrainPopulated"):
+                continue  # the game would still decorate it, as it would have done there
+            chunks.append([x, z])
+            for section in level.get("Sections", []):
+                if "Add" in section:
+                    numbers = collections.Counter(b | nibble(section["Add"], i) << 8 for i, b in enumerate(section["Blocks"]))
+                else:
+                    numbers = collections.Counter(section["Blocks"])
+                for number, count in numbers.items():
+                    if number in mods:
+                        blocks[mods[number]] += count
+            for tile in level.get("TileEntities", []):
+                tiles["%d,%d,%d" % (tile["x"], tile["y"], tile["z"])] = [tile.get("id", ""), stacked(tile)]
+            for entity in level.get("Entities", []):
+                name = entity.get("id", "")
+                if "." in name or ":" in name and not name.startswith("minecraft:"):
+                    entities[name] += 1
+    return {"chunks": chunks, "blocks": blocks, "tiles": tiles, "entities": entities}
+
+
 def fill(command, ids, base):
     """<modid:name> becomes the number this world gave the name, <x+n> and <z+n> a place counted from the spawn chunk's corner."""
     def number(match):
@@ -356,6 +407,12 @@ def build(spec, destination, jars):
         server.show()
         raise SystemExit("original_world: the original server saved no tile entity at %s" % missing)
     extra = survey(world, base, plan["sample"]) if "sample" in plan else {}
+    if "census" in plan:
+        extra["census"] = census(world, base, plan["census"])
+        counted = extra["census"]
+        print("original_world: %d chunks, %d mod blocks of %d names, %d tile entities, %d mod entities"
+              % (len(counted["chunks"]), sum(counted["blocks"].values()), len(counted["blocks"]), len(counted["tiles"]),
+                 sum(counted["entities"].values())))
     extra["blocks"] = [[base[0] + x, y, base[1] + z, name, states] for x, y, z, name, states in plan.get("blocks", [])]
     shutil.rmtree(destination, ignore_errors=True)
     shutil.copytree(world, destination, ignore=shutil.ignore_patterns("session.lock"))

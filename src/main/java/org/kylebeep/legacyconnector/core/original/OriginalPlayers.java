@@ -1,6 +1,5 @@
 package org.kylebeep.legacyconnector.core.original;
 
-import java.util.List;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -16,7 +15,10 @@ public final class OriginalPlayers {
     /** A {@code playerdata} file as read. */
     public static CompoundTag read(CompoundTag player) {
         OriginalIds ids = OriginalIds.current();
-        if (ids != null && old(player)) OriginalStacks.wrap(player, ids);
+        if (ids != null && old(player)) {
+            OriginalRepairs.apply(player, ids);
+            OriginalStacks.wrap(player, ids);
+        }
         return player;
     }
 
@@ -25,7 +27,10 @@ public final class OriginalPlayers {
         try {
             OriginalIds ids = OriginalIds.read(root);
             CompoundTag data = root.getCompound("Data");
-            if (ids != null && old(data) && data.contains("Player", Tag.TAG_COMPOUND)) OriginalStacks.wrap(data.get("Player"), ids);
+            if (ids != null && old(data) && data.contains("Player", Tag.TAG_COMPOUND)) {
+                OriginalRepairs.apply(data.get("Player"), ids);
+                OriginalStacks.wrap(data.get("Player"), ids);
+            }
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/OriginalWorld").error("The player in level.dat of the original world cannot be read", e);
         }
@@ -36,13 +41,12 @@ public final class OriginalPlayers {
         return !tag.contains("DataVersion", Tag.TAG_ANY_NUMERIC) || tag.getInt("DataVersion") <= OriginalIds.LAST_VERSION;
     }
 
-    /** A player about to be loaded, upgraded by now: its stand-ins become the hosted stacks, in place. */
+    /**
+     * An entity or a player about to be loaded, upgraded by now: its stand-ins become the hosted stacks, in place. Those of a mod that is not installed
+     * stay ({@link MissingModItem}).
+     */
     public static void load(CompoundTag player, HolderLookup.Provider registries) {
         OriginalIds ids = OriginalIds.current();
-        if (ids == null) return;
-        List<CompoundTag> unplaced = OriginalStacks.unwrap(player, ids, stack -> OriginalStacks.host(stack, ids, registries));
-        if (!unplaced.isEmpty()) {
-            LoggerFactory.getLogger("LegacyConnector/OriginalWorld").warn("{} stacks of a player have no mod here; the world's backup has them: {}", unplaced.size(), unplaced);
-        }
+        if (ids != null) OriginalStacks.unwrap(player, ids, stack -> OriginalStacks.host(stack, ids, registries));
     }
 }

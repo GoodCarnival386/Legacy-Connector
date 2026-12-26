@@ -73,7 +73,7 @@ public final class OriginalChunks {
     private static final class Parts {
         final List<Taken> blocks = new ArrayList<>();
         final List<CompoundTag> blockEntities = new ArrayList<>(), entities = new ArrayList<>();
-        int stacks;
+        int stacks, repairs;
     }
 
     /**
@@ -85,7 +85,12 @@ public final class OriginalChunks {
     public static CompoundTag upgrade(CompoundTag chunk, UnaryOperator<CompoundTag> game, Path keptDir, HolderLookup.Provider registries) {
         OriginalIds ids = OriginalIds.current();
         if (ids == null) return game.apply(chunk);
-        if (!old(chunk)) return OriginalKept.restore(game.apply(chunk), ids, keptDir, registries);
+        if (!old(chunk)) {
+            CompoundTag read = OriginalKept.restore(game.apply(chunk), ids, keptDir, registries);
+            // the stacks in containers whose mod was not installed when the chunk was converted
+            OriginalStacks.unwrap(read.get("block_entities"), ids, stack -> OriginalStacks.host(stack, ids, registries));
+            return read;
+        }
         CompoundTag stripped;
         Parts parts = new Parts();
         try {
@@ -94,7 +99,9 @@ public final class OriginalChunks {
         } catch (RuntimeException e) {
             return leftToTheGame(chunk, game, keptDir, "read", e);
         }
-        if (parts.blocks.isEmpty() && parts.blockEntities.isEmpty() && parts.entities.isEmpty() && parts.stacks == 0) return game.apply(chunk);
+        if (parts.blocks.isEmpty() && parts.blockEntities.isEmpty() && parts.entities.isEmpty() && parts.stacks == 0 && parts.repairs == 0) {
+            return game.apply(chunk);
+        }
         try {
             CompoundTag result = game.apply(stripped).copy();
             put(result, chunk, ids, parts, keptDir, registries);
@@ -145,6 +152,8 @@ public final class OriginalChunks {
         for (Taken t : parts.blocks) modded.add(t.pos(level.getInt("xPos"), level.getInt("zPos")));
         takeOut(level, "TileEntities", e -> modded.contains(pos(e)), parts.blockEntities);
         takeEntities(level, parts.entities);
+        parts.repairs = OriginalRepairs.apply(level.getList("TileEntities", Tag.TAG_COMPOUND), ids)
+                + OriginalRepairs.apply(level.getList("Entities", Tag.TAG_COMPOUND), ids);
         parts.stacks = OriginalStacks.wrap(level.getList("TileEntities", Tag.TAG_COMPOUND), ids)
                 + OriginalStacks.wrap(level.getList("Entities", Tag.TAG_COMPOUND), ids);
     }
