@@ -202,4 +202,27 @@ class RetypedShadows1201Test {
         assertTrue(calls.contains("clearGrid()V"), calls.toString());
         assertTrue(n.methods.containsAll(List.of(clicked, clear)), "the shadows stay, in their new form");
     }
+
+    /** The same for a private static one: ClientRecipeBook.getCategory takes the holder (a mod sorting its own recipes into the book's tabs). */
+    @Test
+    void aStaticShadowTakesTheHolderToo() {
+        ClassNode n = new ClassNode();
+        n.name = "mod/BookMixin";
+        n.superName = "java/lang/Object";
+        String tabs = "Lnet/minecraft/client/RecipeBookCategories;";
+        MethodNode category = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "getCategory", "(" + RECIPE + ")" + tabs, null, null);
+        category.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.methods.add(category);
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "tab", "(" + RECIPE + ")" + tabs, null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, n.name, "getCategory", "(" + RECIPE + ")" + tabs, false));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        n.methods.add(m);
+        Mixin1201.rerouteShadowedCalls(n, List.of(NM + "client/ClientRecipeBook"), new Mc1201Hierarchy(), Mc1201Tables.get());
+        assertEquals("(" + HOLDER + ")" + tabs, category.desc);
+        List<String> calls = new ArrayList<>();
+        for (var in : m.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name + mi.desc);
+        assertEquals("getCategory(" + HOLDER + ")" + tabs, calls.get(calls.size() - 1));
+        assertTrue(calls.get(0).startsWith("recipeHolder("), calls.toString());
+    }
 }
