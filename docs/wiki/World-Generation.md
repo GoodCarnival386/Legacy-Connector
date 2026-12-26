@@ -424,7 +424,9 @@ structures without that knowledge, and without changing their chance per chunk:
   with fewer refused writes stays minus those blocks (a flower or some leaves inside a house's box).
 - Mods also note what they build in lists of their own, which no undo reaches (ChromatiCraft's list of pylons, read by its finder). So
   a generator's run ends at the write that settles that its build is undone (`StoppedRun`), before it can note a structure that never
-  stands; its on/off fields go back to what they were before the run. The deep-layer pass ends the same way at the first refused block
+  stands; its on/off fields go back to what they were before the run, and so do the static fields its code sets for the time of a run, in
+  other classes of its mod too, the lists it clears itself, if they were empty, and `World.scheduledUpdatesAreImmediate` (`GeneratorCode` reads
+  this from the generator's code, once per class; fields of helper objects are not covered). The deep-layer pass ends the same way at the first refused block
   with a block entity, unless the generator is known to place ores. Listeners of the populate events are never stopped.
 - Bare sandstone is no open natural ground, and terracotta only in the badlands: a desert pyramid's roof is part of the pyramid.
 - Pieces of legacy structures made modern go through the same check against the other structures (undone per chunk).

@@ -405,10 +405,31 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private record PlacedDeep(BlockState before, BlockState written) {}
 
     /**
+     * Runs a generator's own code. Many set {@link #scheduledUpdatesAreImmediate} while they let a liquid flow and clear it afterwards, which one that is
+     * stopped ({@link org.kylebeep.legacyconnector.core.worldgen.StoppedRun}) does not come to: this view goes on to the next generator of the chunk.
+     */
+    public boolean mcc$untilStopped(java.util.function.BooleanSupplier generate) {
+        boolean immediate = scheduledUpdatesAreImmediate;
+        try {
+            return generate.getAsBoolean();
+        } catch (org.kylebeep.legacyconnector.core.worldgen.StoppedRun stop) {
+            scheduledUpdatesAreImmediate = immediate;
+            throw stop;
+        }
+    }
+
+    /**
      * Runs a generator and then settles which of its untagged blocks were walls: the normal pass places those it left out, the shifted pass takes back
      * those it kept (the normal pass builds the structure, at its own height). As the 1.7.10 world does.
      */
     public void mcc$building(String owner, Runnable generate) {
+        mcc$untilStopped(() -> {
+            mcc$buildingWalls(owner, generate);
+            return true;
+        });
+    }
+
+    private void mcc$buildingWalls(String owner, Runnable generate) {
         int[] s = SHIFT.get();
         if (s[0] == 0 && s[1] == 0 || !(acc() instanceof net.minecraft.server.level.WorldGenRegion)) {
             generate.run();
