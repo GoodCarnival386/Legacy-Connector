@@ -166,6 +166,19 @@ public final class Round11Compat {
         return pool.conditions.toArray(new LootItemCondition[0]);
     }
 
+    /** {@code LootPool.functions} was an array. */
+    public static LootItemFunction[] poolFunctions(LootPool pool) {
+        return pool.functions.toArray(new LootItemFunction[0]);
+    }
+
+    /** {@code new LootPool(entries, conditions, functions, rolls, bonusRolls, name)}: arrays and a name that may be null up to 1.20.1. */
+    public static LootPool newPool(LootPoolEntryContainer[] entries, LootItemCondition[] conditions, LootItemFunction[] functions,
+            net.minecraft.world.level.storage.loot.providers.number.NumberProvider rolls,
+            net.minecraft.world.level.storage.loot.providers.number.NumberProvider bonusRolls, String name) {
+        return new LootPool(java.util.List.of(entries), java.util.List.of(conditions), java.util.List.of(functions), rolls, bonusRolls,
+                java.util.Optional.ofNullable(name));
+    }
+
     /** {@code LootPoolEntryContainer.conditions} (read through any entry class) was an array. */
     public static LootItemCondition[] entryConditions(LootPoolEntryContainer entry) {
         return entry.conditions.toArray(new LootItemCondition[0]);

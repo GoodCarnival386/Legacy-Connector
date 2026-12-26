@@ -979,6 +979,8 @@ net/minecraft/server/level/ServerLevel	addDuringCommandTeleport	(Lnet/minecraft/
 net/minecraft/world/level/chunk/storage/RegionFileStorage	<init>	(Ljava/nio/file/Path;Z)V	=args	Round6Compat.regionInfo@0,0,1	(Lnet/minecraft/world/level/chunk/storage/RegionStorageInfo;Ljava/nio/file/Path;Z)V
 net/minecraft/advancements/Criterion	<init>	(Lnet/minecraft/advancements/CriterionTriggerInstance;)V	Round6Compat	newCriterion	-
 net/minecraft/server/level/WorldGenRegion	$get$writeRadiusCutoff	()I	Round6Compat	writeRadius	-
+net/minecraft/world/level/storage/loot/LootPool	$get$functions	()[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;	Round11Compat	poolFunctions	-
+net/minecraft/world/level/storage/loot/LootPool	<init>	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;Lnet/minecraft/world/level/storage/loot/providers/number/NumberProvider;Lnet/minecraft/world/level/storage/loot/providers/number/NumberProvider;Ljava/lang/String;)V	Round11Compat	newPool	-
 net/minecraft/world/level/storage/loot/LootPool	$get$entries	()[Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;	Round6Compat	poolEntries	-
 net/minecraft/world/level/storage/loot/LootPool	$set$entries	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;)V	Round6Compat	setPoolEntries	-
 net/minecraft/world/level/block/Block	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/BlockGetter;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	Round6Compat	blockHover	-
