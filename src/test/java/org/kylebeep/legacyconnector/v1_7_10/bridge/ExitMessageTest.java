@@ -22,8 +22,8 @@ class ExitMessageTest {
     @Test
     void theReasonOfTheEnd() throws ReflectiveOperationException {
         Connection connection = new Connection(PacketFlow.CLIENTBOUND);
-        var old = new legacyconnector.v1_7_10.net.minecraft.network.NetworkManager(connection);
-        var newer = new legacyconnector.v1_12_2.net.minecraft.network.NetworkManager(connection);
+        var old = legacyconnector.v1_7_10.net.minecraft.network.NetworkManager.mcc$of(connection);
+        var newer = legacyconnector.v1_12_2.net.minecraft.network.NetworkManager.mcc$of(connection);
         assertNull(old.getExitMessage());
         assertNull(newer.getExitMessage());
         Allocated.set(connection, Connection.class, "disconnectionDetails", new DisconnectionDetails(Component.literal("kicked")));
