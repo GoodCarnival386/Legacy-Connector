@@ -130,6 +130,15 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
      */
     public EntityPlayer(World world, GameProfile profile) {
         this(mcc$fakeFor(world, profile));
+        mcc$madeByMod();
+    }
+
+    /**
+     * A stand-in player a mod constructs itself: the original's Entity constructor posted EntityConstructing for it, where mods attach their data
+     * to every player. The view of a player that exists already (a coremod's class swap) gets the event from the bridge.
+     */
+    protected final void mcc$madeByMod() {
+        if (mcc$entity instanceof net.neoforged.neoforge.common.util.FakePlayer) mcc$fireConstructing();
     }
 
     private static Player mcc$fakeFor(World world, GameProfile profile) {
