@@ -157,3 +157,23 @@ button 1 2
 wait 20
 expect ^locked false$ :: lcOn(function(p){var t=lcT("org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122").wrap(server.overworld()).getTileEntity(new (lcT("legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos"))(0,150,0));var o=t.getDrawerAttributes(),locked=false;var ms=o.getClass().getMethods();for(var i=0;i<ms.length;i++){if(String(ms[i].getName())!=="isItemLocked")continue;var all=ms[i].getParameterTypes()[0].getEnumConstants();for(var j=0;j<all.length;j++)if(ms[i].invoke(o,all[j]))locked=true;break;}return "locked "+locked;})
 logabsent NullPointerException
+# what an explosion takes passes HarvestDropsEvent: the subscriber puts a diamond into those drops
+js lcQ.clear(); 1
+expect ^listening$ :: (function(){try{var bus=lcT("legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge").EVENT_BUS,f=bus.getClass().getDeclaredField("busID");f.setAccessible(true);var id=f.getInt(bus);lcListen("legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler",bus,id,"legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent$HarvestDropsEvent",function(e){var h=e.getHarvester();if(h!=null)return;var d=new (lcT("net.minecraft.world.item.ItemStack"))(lcT("net.minecraft.world.item.Items").DIAMOND);lcQ.add(lcSide()+":Harvest");e.getDrops().add(lcT("org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122").fromModern(d));});return "listening";}catch(e){return "error "+e;}})()
+cmd /summon minecraft:tnt 12 150 -12 {fuse:1}
+wait 60
+expect ^harvest true diamonds true$ :: lcOn(function(p){var n=0;server.overworld().getAllEntities().forEach(function(e){if(String(e.getType()).indexOf("item")>=0&&e.getItem&&String(e.getItem().getItem()).indexOf("diamond")>=0)n++;});return "harvest "+(lcRead().indexOf("S:Harvest")>=0)+" diamonds "+(n>0);})
+# the PlaceEvent of a block placed from the off hand names the off hand
+expect ^listening$ :: (function(){try{var bus=lcT("legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge").EVENT_BUS,f=bus.getClass().getDeclaredField("busID");f.setAccessible(true);var id=f.getInt(bus);lcListen("legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler",bus,id,"legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent$PlaceEvent",function(e){lcQ.add(lcSide()+":Place."+(String(e.getHand()).indexOf("OFF")<0?"m":"o"));});return "listening";}catch(e){return "error "+e;}})()
+cmd /tp @s 0.5 150 -1.5 0 0
+cmd /clear @s
+wait 20
+cmd /setblock 0 151 0 minecraft:obsidian
+wait 10
+cmd /item replace entity @s weapon.mainhand with minecraft:air
+cmd /item replace entity @s weapon.offhand with minecraft:dirt
+wait 10
+js lcQ.clear(); 1
+button 1 2
+wait 30
+expect S:Place\.o=1 :: lcRead()
