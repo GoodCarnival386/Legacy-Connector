@@ -8,7 +8,7 @@ From the first runs of `owed-samegen1122` and `owed-samegen1710`. Nothing here w
 | Aether 1.7.10, 119 chunks | terrain and `populate` seed per chunk. Quicksoil shelves (48 -> 225): `MapGenQuicksoil` overrides `generate` and draws from `MapGenBase.rand`, a `new Random()`. Carved stone (2011 -> 2931): a bronze dungeon more or less, `isBoxSolid` looks at blocks the neighbours may have changed | quicksoil by chance, dungeons by order | nothing |
 | Aether 1.12.2, 118 chunks | seeds per chunk, quicksoil as in 1.7.10; the dungeon keeps pieces over several chunks and places them when `isBlockLoaded` says so. Chest loot from a `new Random()` | by order, quicksoil and loot by chance | nothing |
 | Apalachia, 111 chunks | seeds per chunk; ores and trees without the offset of 8, so into the chunks before | by order | nothing |
-| Slime islands | 1.7.10: size and height from a `new Random()`, whether one comes from FML's chunk random. 1.12.2: all from FML's chunk random | 1.7.10 by chance, 1.12.2 fixed | nothing |
+| Slime islands | 1.7.10: size and height from a `new Random()`, whether one comes from FML's chunk random. 1.12.2: all from FML's chunk random, but a marked island is built only when a neighbour is populated while all nine chunks round it are loaded | 1.7.10 by chance; 1.12.2: place and shape by the seed, whether it is built by order. Here (2026-12-25) it stands in both worlds with a player in place; without one it can be missing | nothing |
 | Overworld, 335 and 334 chunks | open until the control has run, see below | | |
 
 **Overworld.** Read, no cause of ours found: no legacy generator or biome decorator draws from the random vanilla hands a feature (`LegacyGeneratorFeature`,
