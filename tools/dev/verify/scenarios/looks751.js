@@ -157,12 +157,15 @@ var L751 = (function () {
     /** How much of the screen, in percent, differs from the kept one: "CHANGED 12". */
     function changed(name) {
         return picture(function (at, w, h) {
-            var a = kept[name], n = 0, i = 0;
+            // "items" is the open inventory: only its window (176 x 166), the world behind it has other blocks by then
+            var a = kept[name], n = 0, i = 0, all = 0, s = name === "items" ? mc.getWindow().getGuiScale() : 0;
             for (var y = 0; y < h; y += 2) for (var x = 0; x < w; x += 2) {
                 var c = at(x, y), o = a[i++];
+                if (s && (Math.abs(x - w / 2) > 88 * s || Math.abs(y - h / 2) > 83 * s)) continue;
+                all++;
                 if (Math.abs(c[0] - o[0]) + Math.abs(c[1] - o[1]) + Math.abs(c[2] - o[2]) > 30) n++;
             }
-            return "CHANGED " + Math.ceil(100 * n / a.length);
+            return "CHANGED " + Math.ceil(100 * n / all);
         });
     }
     function models() { return Java.type("java.lang.System").identityHashCode(mc.getModelManager().getMissingModel()); }
