@@ -1791,6 +1791,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         return again != null ? again : super.repositionEntityAfterLoad();
     }
 
+    /** Forge's {@code shouldRiderSit}: a vehicle one stands on says false, and the renderers ask the vehicle. */
+    @Override
+    public boolean shouldRiderSit() {
+        Boolean sits = HostForwards1122.riderSits(legacy);
+        return sits != null ? sits : super.shouldRiderSit();
+    }
+
     @Override
     public boolean canRiderInteract() {
         Boolean interact = HostForwards1122.riderInteract(legacy);
