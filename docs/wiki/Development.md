@@ -49,6 +49,7 @@ tools/dev/survey.sh <namespace> <name>         # places every block of a mod on 
 ./gradlew checkLegacyMod -PlegacyJar=/path/a.jar,/path/b.jar   # e.g. every jar in test-mods/
                                 # translate offline as one modset, list unlinkable references,
                                 # generate + JVM-verify the synthesized API (no game launch)
+                                # 1.13.2 to 1.20.1 jars: a game member the mod uses that is not open to it is unresolved too (AccessCheck)
 ```
 
 Local builds use `<base>-snapshot.<UTC timestamp>` for the distributable JAR and the NeoForge mod version, for example

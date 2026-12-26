@@ -395,6 +395,22 @@ public final class Gap1201 {
     /** The part of {@link #SOFT} inside mixin handler bodies (soft-linked since issue 302) and the references still unresolved inside mixin classes, per original jar. */
     /** Per translated jar: the methods ({@code class.name(desc)}, {@code class.<class>}) that refer to each soft-linked symbol (SoftLink1201's sites). */
     private static final Map<String, Map<String, Set<String>>> SOFT_SITES = java.util.Collections.synchronizedMap(new TreeMap<>());
+    /** Offline report of a translated run: the game members each jar uses that are not open to it ({@link AccessCheck}). */
+    private static final Map<String, Set<String>> ACCESS = java.util.Collections.synchronizedMap(new TreeMap<>());
+
+    private static void accessCheck(Path original, Path translated, Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> peers) {
+        try {
+            var access = new AccessCheck(AccessCheck.classpath(Gap1201.class.getClassLoader()), peers);
+            Path layer = Path.of("src/main/resources/META-INF/accesstransformer.cfg");
+            if (Files.isRegularFile(layer)) access.transformer(Files.readString(layer));
+            access.transformerOf(translated);
+            var found = access.check(translated);
+            if (!found.isEmpty()) ACCESS.put(original.getFileName().toString(), new java.util.TreeSet<>(found.keySet()));
+        } catch (IOException | RuntimeException e) {
+            System.out.println("access check failed for " + original.getFileName() + ": " + e);
+        }
+    }
+
     private static final Map<String, Set<String>> SOFT_MIXIN = java.util.Collections.synchronizedMap(new TreeMap<>());
     /** A mixin class's targets and the members it adds to them: its methods and fields that are not {@code @Shadow}, and its interfaces. */
     record MixinAdds(List<String> targets, List<String> methods, List<String> fields, List<String> interfaces) {}
@@ -1210,6 +1226,13 @@ public final class Gap1201 {
             mm.forEach(s -> missingMethods.computeIfAbsent(s, k -> new TreeSet<>()).add(jarName));
             mf.forEach(s -> missingFields.computeIfAbsent(s, k -> new TreeSet<>()).add(jarName));
         }
+        if (!ACCESS.isEmpty()) {
+            out.printf("%nNot accessible (the member or class is not open to a mod), %d jar(s):%n", ACCESS.size());
+            ACCESS.forEach((jar, what) -> {
+                out.println(jar + ": " + what.size());
+                what.forEach(x -> out.println("    " + x));
+            });
+        }
         out.printf("%nTOTAL unresolved Forge-API symbols: %d%nTOTAL unresolved symbols inside mixin classes: %d%n", totalForge, mixinTotal);
         System.out.println("TOTAL mixin-body unresolved: " + mixinTotal);
         out.printf("%nNot counted: references into %d package root(s) of mods or libraries that are not in this set (the code runs only when they are installed)%n", absent.size());
@@ -1366,6 +1389,7 @@ public final class Gap1201 {
                 lj.version = org.kylebeep.legacyconnector.loader.LegacyVersion.V1_20_1;
                 lj.sourceVersion = detectedSource(m);
                 var res = transformer.transform(lj, t, peers);
+                accessCheck(m, t, peers);
                 if (each != null) {
                     each.accept(m, res);
                     return t;
