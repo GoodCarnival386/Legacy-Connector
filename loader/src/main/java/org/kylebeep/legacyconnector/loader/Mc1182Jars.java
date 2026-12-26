@@ -105,7 +105,7 @@ public final class Mc1182Jars {
      * {@code "1.18.1"} for a 1.18.x jar built for 1.18 or 1.18.1 (stage {@code ForwardStage.B0_1181}), else null: the file sits in {@code mods/1.18/} or
      * {@code mods/1.18.1/}, its {@code minecraft} range ends before 1.18.2, or its classes use what 1.18.2 removed (a class, or an SRG id).
      */
-    static String stageSource(ZipFile zip, Path path, String mc) throws IOException {
+    static String release(ZipFile zip, Path path, String mc) throws IOException {
         Path folder = path == null || path.getParent() == null ? null : path.getParent().getFileName();
         if (folder != null && (folder.toString().equals("1.18") || folder.toString().equals("1.18.1"))) return "1.18.1";
         if (mc != null && !mc.contains("${") && names118(mc) && !LegacyJarInspector.rangeContains(mc, new int[] {1, 18, 2}) && mc.indexOf('[') >= 0) return "1.18.1";
