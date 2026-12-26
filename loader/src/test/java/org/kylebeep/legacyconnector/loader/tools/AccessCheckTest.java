@@ -21,7 +21,7 @@ class AccessCheckTest implements Opcodes {
 
     private static byte[] game() {
         ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_MAXS);
-        w.visit(V21, ACC_PUBLIC, GAME, null, "java/lang/Object", null);
+        w.visit(V21, ACC_PUBLIC | ACC_ABSTRACT, GAME, null, "java/lang/Object", null);
         w.visitMethod(ACC_PRIVATE | ACC_ABSTRACT, "hidden", "()V", null, null).visitEnd();
         w.visitMethod(ACC_PROTECTED | ACC_ABSTRACT, "family", "()V", null, null).visitEnd();
         w.visitMethod(ACC_ABSTRACT, "local", "()V", null, null).visitEnd();
@@ -40,6 +40,8 @@ class AccessCheckTest implements Opcodes {
             m.visitVarInsn(ALOAD, 0);
             m.visitMethodInsn(INVOKEVIRTUAL, GAME, name, "()V", false);
         }
+        m.visitTypeInsn(NEW, GAME);
+        m.visitInsn(POP);
         m.visitInsn(RETURN);
         m.visitMaxs(0, 0);
         m.visitEnd();
@@ -60,17 +62,18 @@ class AccessCheckTest implements Opcodes {
 
     @Test
     void reportsWhatIsClosedToTheCaller(@TempDir Path dir) throws IOException {
-        assertEquals(Set.of("method " + GAME + ".family()V (protected)", "method " + GAME + ".hidden()V (private)",
+        assertEquals(Set.of("class " + GAME + " (abstract, instantiated)", "method " + GAME + ".family()V (protected)", "method " + GAME + ".hidden()V (private)",
                 "method " + GAME + ".local()V (package-private)"), check(dir, "java/lang/Object", ""));
     }
 
     @Test
     void subclassMayUseProtectedMembers(@TempDir Path dir) throws IOException {
-        assertEquals(Set.of("method " + GAME + ".hidden()V (private)", "method " + GAME + ".local()V (package-private)"), check(dir, GAME, ""));
+        assertEquals(Set.of("class " + GAME + " (abstract, instantiated)", "method " + GAME + ".hidden()V (private)",
+                "method " + GAME + ".local()V (package-private)"), check(dir, GAME, ""));
     }
 
     @Test
     void accessTransformerOpens(@TempDir Path dir) throws IOException {
-        assertEquals(Set.of(), check(dir, GAME, "public net.minecraft.Thing hidden()V # reason\npublic net.minecraft.Thing local()V\n"));
+        assertEquals(Set.of("class " + GAME + " (abstract, instantiated)"), check(dir, GAME, "public net.minecraft.Thing hidden()V # reason\npublic net.minecraft.Thing local()V\n"));
     }
 }

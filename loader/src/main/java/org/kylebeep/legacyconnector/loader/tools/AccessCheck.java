@@ -34,7 +34,8 @@ import java.util.zip.ZipFile;
  * Offline access check of translated classes: a game member or class a mod uses that exists but is not open to it (private, package-private, or
  * protected seen from a class that is no subclass) fails with {@code IllegalAccessError} when the code runs, which a check that only asks whether the
  * symbol exists cannot see. Access transformers (the layer's and the mods') are applied before the question. Mixin classes are skipped: their code is
- * merged into the target. Mod classes are not the game's: access among them is the original's own.
+ * merged into the target. Mod classes are not the game's: access among them is the original's own. A {@code new} of a game class that is abstract
+ * now ({@code InstantiationError}) is reported with them.
  */
 public final class AccessCheck {
     private static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
@@ -116,7 +117,10 @@ public final class AccessCheck {
                 for (AbstractInsnNode in : m.instructions) {
                     if (in instanceof FieldInsnNode f) member(mod, node.name, f.owner, f.name, f.desc, true, out);
                     else if (in instanceof MethodInsnNode c) member(mod, node.name, c.owner, c.name, c.desc, false, out);
-                    else if (in instanceof TypeInsnNode t) type(mod, t.desc, node.name, out);
+                    else if (in instanceof TypeInsnNode t) {
+                        type(mod, t.desc, node.name, out);
+                        if (t.getOpcode() == Opcodes.NEW) instantiated(mod, t.desc, node.name, out);
+                    }
                     else if (in instanceof LdcInsnNode l && l.cst instanceof Type t && t.getSort() == Type.OBJECT) type(mod, t.getInternalName(), node.name, out);
                     else if (in instanceof InvokeDynamicInsnNode d) {
                         for (Object arg : d.bsmArgs) {
@@ -171,6 +175,14 @@ public final class AccessCheck {
         ClassNode node = game(name);
         if (node != null && (node.access & Opcodes.ACC_PUBLIC) == 0 && !openClasses.contains(name)) {
             out.computeIfAbsent("class " + name, k -> new TreeSet<>()).add(from);
+        }
+    }
+
+    private void instantiated(Map<String, ClassNode> mod, String name, String from, Map<String, TreeSet<String>> out) {
+        if (mod.containsKey(name) || !gameName(name)) return;
+        ClassNode node = game(name);
+        if (node != null && (node.access & Opcodes.ACC_ABSTRACT) != 0) {
+            out.computeIfAbsent("class " + name + " (abstract, instantiated)", k -> new TreeSet<>()).add(from);
         }
     }
 
