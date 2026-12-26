@@ -485,7 +485,15 @@ public class Block {
         return this.lightValue;
     }
 
+    /**
+     * Forge: the light of the block at the position, which is asked when it is another one. The game asks a block about its own state only, often
+     * through a view that is no world (the light engine's threads), so only a world is read.
+     */
     public int getLightValue(IBlockAccess world, int x, int y, int z) {
+        if (world instanceof World w) {
+            Block there = w.getBlock(x, y, z);
+            if (there != null && there != this) return there.getLightValue(world, x, y, z);
+        }
         return getLightValue();
     }
 

@@ -96,7 +96,9 @@ class VanillaKindParticles1710Test {
         assertEquals(13, block.getLightValue(world, 0, 64, 0));
         world.setBlock(0, 64, 0, block, 6, 3);
         assertEquals(1, block.getLightValue(world, 0, 64, 0));
-        assertEquals(0, new BlockFluidClassic(new Fluid("dull"), Material.water).getLightValue(world, 0, 64, 0));
+        var dull = new BlockFluidClassic(new Fluid("dull"), Material.water);
+        assertEquals(1, dull.getLightValue(world, 0, 64, 0), "the block that is there answers");
+        assertEquals(0, dull.getLightValue(world, 0, 70, 0));
     }
 
     @Test
