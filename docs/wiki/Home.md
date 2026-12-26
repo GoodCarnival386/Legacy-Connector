@@ -14,6 +14,7 @@ technical documentation; the [README](../../README.md) has installation and the 
 | [Bridges](Bridges.md) | Outdated dependencies replaced by modern mods, and every engine bridge with its state |
 | [Library candidates](Library-Candidates.md) | Modern libraries that could replace hand-rolled code |
 | [World generation](World-Generation.md) | Biomes, world types, structures, fluids and input |
+| [Original worlds](Original-Worlds.md) | Converting a world saved by 1.7.10 or 1.12.2 Forge (in progress) |
 | [Mod dimensions](Mod-Dimensions.md) | Dimensions registered by legacy mods, runtime dimensions, mixed 1.7.10/1.12.2 packs |
 | [Name mappings](Name-Mappings.md) | Readable names for numbered dimensions, biomes and unreadable block/item ids; the resolved table |
 | [Entities](Entities.md) | Entity hosts, AI, attributes, renderers and models |
