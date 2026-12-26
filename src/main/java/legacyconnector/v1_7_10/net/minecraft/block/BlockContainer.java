@@ -31,7 +31,7 @@ public abstract class BlockContainer extends Block implements ITileEntityProvide
     @Override
     public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
         super.breakBlock(world, x, y, z, block, meta);
-        world.removeTileEntity(x, y, z);
+        if (mcc$vanilla == null) world.removeTileEntity(x, y, z); // the game's own keeps it until the block goes, and drops its contents then
     }
 
     @Override

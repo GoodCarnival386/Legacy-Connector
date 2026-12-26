@@ -191,7 +191,9 @@ public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.bloc
     @Override
     public void onBlockPlacedBy(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase placer, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
         if (mcc$vanilla != null) {
-            super.onBlockPlacedBy(world, x, y, z, placer, stack);
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onBlockPlacedBy")) return; // a mod's block running in a vanilla one
+            var level = mcc$gameLevel(world, x, y, z);
+            if (level != null) org.kylebeep.legacyconnector.core.GameBlockCalls.placed(level, new net.minecraft.core.BlockPos(x, y, z), null);
             return;
         }
         int facing = (((int) Math.floor(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$rotationYaw(placer) * 4.0F / 360.0F + 0.5D) & 3) + 2) % 4;
