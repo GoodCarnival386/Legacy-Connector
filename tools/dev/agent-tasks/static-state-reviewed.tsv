@@ -302,3 +302,40 @@ v1_8_9.bridge.Enchantments189	enchantmentsBookList	ok	filled by mods (or the lay
 v1_8_9.bridge.Redirects189	BIOME_ID_MAP	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
 vb1_7_3.RecipesB173	gameSmelting	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
 vb1_7_3.VanillaMobsB173	TYPES	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_12_2.net.minecraft.world.World	PENDING	fixed	2026-12-25 (#744): entities spawned by a generator until their chunk joins; an entry holds the level and the generation region, and those of a preview or of a chunk that never finished stayed for good. A preview's are no longer remembered, a level's go when it unloads, all when the server stops
+v1_12_2.net.minecraftforge.common.ForgeChunkManager	STORES	keyed	per ServerLevel, removed by mcc$unloadWorld on level unload (WorldEvents1122)
+v1_6_4.net.minecraft.src.ModLoader	OPENING	ok	holds a player only during the openGui call that put it there (finally)
+v1_7_10.codechicken.lib.world.WorldExtensionManager	WORLDS	keyed	per World, removed on WorldEvent.Unload
+v1_12_2.bridge.TwinOres1122	REMOVED	fixed	2026-12-25: the last mined variants held their level until 256 more were mined; cleared when the server stops
+v1_7_10.bridge.TwinOreItems1710	BROKEN	fixed	2026-12-25: the last mined variants held their level until 256 more were mined; cleared when the server stops
+v1_12_2.net.minecraft.world.World	GENERATOR_BIOMES	ok	the level is held weakly; legacy biomes by cell
+v1_12_2.bridge.MapGenStructures1122	BY_GENERATOR	left	structure generators of mods, made while they load; a generator remembers its last legacy world, which holds its level weakly
+v1_7_10.bridge.MapGenStructures1710	BY_GENERATOR	left	structure generators of mods, made while they load; a generator remembers its last legacy world
+core.client.DescriptionRemesh	WAITING	keyed	emptied by the next client ticks: a tile whose level is not the client's level any more is dropped
+core.worldgen.LegacyBiomeColors	known	left	the biome registries of the last server and client world, replaced by the next one's
+v1_17_1.world.structure.StructureFeatures1171	VIEWS	ok	one view per structure type of the built-in registry; the server is asked for at each call
+core.EntityLegacyData	keepers	ok	callbacks registered once
+vb1_7_3.SpawnSchedulerB173	OBSERVERS	ok	callbacks of the self tests, which remove themselves
+v1_12_2.entity.Hosts1122	*	ok	entity classes and types registered at load
+v1_7_10.bridge.NetworkBridge	CHANNELS	ok	channels by name, registered at load
+v1_12_2.bridge.NetworkBridge1122	CHANNELS	ok	channels by name, registered at load
+v1_20_1.migrate.LegacyLibChannel	*	ok	message types by id and class, registered at load
+v1_7_10.codechicken.lib.packet.PacketCustom	DISPATCHERS	ok	packet handlers by channel, registered at load
+api.LegacySupport	MATRIX	ok	constant table
+v1_12_2.bridge.PlacedData1122	IDS	ok	names of blocks of the built-in registry
+v1_20_1.migrate.LegacyEnchantment	BY_ID	ok	views by registry name
+core.ModernSmelting	ENTRIES	ok	the game's furnace recipes read once from its own data
+v1_12_2.bridge.CrossVersion1122	FOREIGN	ok	ore dictionary stacks of the other version by name, compared with the current entries at each call
+v1_12_2.bridge.ModernOres1122	LEGACY	ok	legacy stacks by ore name, compared with the current stacks at each call
+v1_20_1.net.minecraftforge.common.BiomeManager	BIOMES	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_16_5.migrate.BiomeManager1165	BIOMES	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_7_10.net.minecraftforge.common.ForgeHooks	seedList	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_7_10.net.minecraftforge.fluids.FluidContainerRegistry	DATA	ok	filled while mods load (or from what they registered), nothing of a world in it
+compat.mods.redpower.RedPowerMicroblocksNei	entries	ok	filled while mods load (or from what they registered), nothing of a world in it
+compat.nei.LegacyCraftingManagers	SPECS	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_12_2.bridge.GrassSeeds1122	SEEDS	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_7_10.bridge.GrassSeeds1710	SEEDS	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_16_5.migrate.BannerData1165	MADE	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_18_2.world.BiomeDictionary1182	BY_NAME	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_19_2.migrate.WorldgenData1192	OTHER	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_20_1.migrate.DataDrivenEntries1201	RECORDED	ok	filled while mods load (or from what they registered), nothing of a world in it

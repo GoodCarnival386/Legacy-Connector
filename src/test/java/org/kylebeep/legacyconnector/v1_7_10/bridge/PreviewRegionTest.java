@@ -93,6 +93,23 @@ class PreviewRegionTest {
         assertSame(Blocks.BRICKS, DeferredGenWrites.pendingState(level, pos).getBlock());
     }
 
+    /** A boss of the picture is not one of the world: it is not waited for, not found by the next generator, and not put into the level past the picture. */
+    @Test
+    void anEntityOfThePictureStaysInIt() throws Exception {
+        var region = preview();
+        var inside = Allocated.of(net.minecraft.world.entity.decoration.ArmorStand.class);
+        Allocated.set(inside, net.minecraft.world.entity.Entity.class, "blockPosition", new BlockPos(5, 70, 6));
+        var past = Allocated.of(net.minecraft.world.entity.decoration.ArmorStand.class);
+        Allocated.set(past, net.minecraft.world.entity.Entity.class, "blockPosition", new BlockPos(100, 70, 100));
+        assertTrue(RegionChunks.spawnedInPreview(region, inside));
+        assertTrue(RegionChunks.spawnedInPreview(region, past));
+        assertEquals(java.util.List.of(inside), region.entities);
+
+        var real = GenRegionForTests.empty();
+        assertFalse(RegionChunks.spawnedInPreview(real, inside), "the game's own generation");
+        assertEquals(java.util.List.of(), real.entities);
+    }
+
     /** A mod's list of what it built must not name a building of the picture: the run ends at the block with a tile entity, before the mod notes it down. */
     @Test
     void aBuildingOfThePictureIsNotNotedDown() throws Exception {

@@ -89,6 +89,12 @@ public final class TwinOres1122 {
     private record Removed(net.minecraft.world.level.Level level, long pos) {}
 
     private static final Map<Removed, Map.Entry<Long, net.minecraft.world.level.block.Block>> REMOVED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static {
+        // the last ones stay until 256 more are mined, and each holds its level
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(REMOVED::clear);
+    }
+
     private static boolean listening;
 
     public static void removed(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.Block twin) {

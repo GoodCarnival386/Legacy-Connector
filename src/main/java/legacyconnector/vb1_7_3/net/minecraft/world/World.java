@@ -899,6 +899,7 @@ public class World implements BlockView {
     /** Explicit legacy spawns during decoration enter proto chunks through their native generation region. */
     public boolean mcc$spawnNative(net.minecraft.world.entity.Entity entity) {
         if(mcc$level==null||mcc$level.isClientSide)return false;
+        if(org.kylebeep.legacyconnector.core.worldgen.RegionChunks.spawnedInPreview(mcc$access(),entity))return true;
         if(mcc$access() instanceof net.minecraft.server.level.WorldGenRegion region)
             return org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenEntities.stage(region.getLevel(),entity);
         return mcc$access().addFreshEntity(entity);

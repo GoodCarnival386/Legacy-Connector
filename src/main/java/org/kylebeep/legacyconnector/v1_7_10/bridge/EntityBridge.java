@@ -311,6 +311,7 @@ public final class EntityBridge {
             return true;
         }
         var target = world.mcc$level();
+        if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.spawnedInPreview(target, entity.mcc$entity)) return true;
         // A generator that spawns outside the chunks of its generation region (CandyCraft's underground village places its villagers
         // across a chunk border): 1.7.10 loaded that chunk; the region throws "Requested chunk unavailable". The entity joins the real
         // level on the server thread instead, where its chunk loads as any other entity's would.
