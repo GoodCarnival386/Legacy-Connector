@@ -121,4 +121,13 @@ class ForgeModelOptionsTest {
                  "first_person_left_hand": {"parent": "m:item/b"}, "third_person_right_hand": {"parent": "m:item/c"}, "gui": {"parent": "m:item/d"}}}""", true);
         assertEquals(java.util.Set.of("firstperson_lefthand", "thirdperson_righthand", "gui"), m.getAsJsonObject("perspectives").keySet());
     }
+
+    @Test
+    void a1192ModelWithTheOldHandsKeepsThem() {
+        // Forge 1.19.2 asked for firstperson_lefthand only: such a model showed its base in the hand
+        JsonObject m = converted("""
+                {"loader": "forge:separate_transforms", "base": {"parent": "m:item/a"}, "perspectives": {
+                 "first_person_left_hand": {"parent": "m:item/b"}, "firstperson_righthand": {"parent": "m:item/c"}}}""", false);
+        assertEquals(java.util.Set.of("first_person_left_hand", "firstperson_righthand"), m.getAsJsonObject("perspectives").keySet());
+    }
 }
