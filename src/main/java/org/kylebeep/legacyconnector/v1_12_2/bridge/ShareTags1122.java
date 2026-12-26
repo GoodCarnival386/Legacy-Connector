@@ -52,13 +52,18 @@ public final class ShareTags1122 {
                 legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class, NBTTagCompound.class));
     }
 
+    /** The tag a mod's own packet carries for a stack ({@code PacketBuffer.writeItemStack}), as Forge 1.12.2 wrote it. */
+    public static NBTTagCompound sentTag(Item item, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        return item.isDamageable() || item.getShareTag() ? item.getNBTShareTag(stack) : null;
+    }
+
     /** The component patch to send for a stack (its own patch unless its item writes its own share tag). */
     public static DataComponentPatch outgoing(ItemStack stack, DataComponentPatch original) {
         Item item = stack == null || stack.isEmpty() ? null : legacy(stack.getItem());
         if (!writesOwnTag(item)) return original;
         try {
             var legacyStack = Stacks1122.fromModern(stack);
-            NBTTagCompound share = item.isDamageable() || item.getShareTag() ? item.getNBTShareTag(legacyStack) : null;
+            NBTTagCompound share = sentTag(item, legacyStack);
             var shared = legacyStack.copy();
             shared.setTagCompound(share == null ? null : share.copy());
             return replaceTagComponents(stack, legacyStack, shared, original);

@@ -47,8 +47,9 @@ public final class BridgeB173 {
             if (!holdsItsId(block) || !(block.mcc$owner instanceof LegacyModRecord mod)) continue;
             if (LegacyLifecycle.isFailed(mod.modernId)) continue;
             if (VanillaB173.isVanillaId(block.id) && VanillaB173.modernBlock(block.id) != null) {
-                // a mod's replacement of a vanilla block (same id): the vanilla block it replaced stays the modern one
+                // a mod's replacement of a vanilla block (same id): the vanilla block it replaced stays the modern one and runs the replacement's hooks
                 block.mcc$modern = VanillaB173.modernBlock(block.id);
+                VanillaSwapB173.replaced(block.mcc$modern);
                 replaced++;
                 continue;
             }

@@ -71,7 +71,7 @@ public class PacketBuffer extends FriendlyByteBuf {
             writeShort(Item.getIdFromItem(stack.getItem()));
             writeByte(stack.mcc$count());
             writeShort(stack.getItemDamage());
-            writeNBTTagCompoundToBuffer(stack.getTagCompound());
+            writeNBTTagCompoundToBuffer(org.kylebeep.legacyconnector.v1_7_10.bridge.ShareTags1710.sentTag(stack));
         }
     }
 

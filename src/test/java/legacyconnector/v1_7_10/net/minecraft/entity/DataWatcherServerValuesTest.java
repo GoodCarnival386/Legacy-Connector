@@ -26,6 +26,22 @@ class DataWatcherServerValuesTest {
         assertFalse(watcher.hasChanges());
     }
 
+    /** Slot 6 is the health of living entities; other entities (a thrown brew) and a mod's living entity that registers it itself have their own data there. */
+    @Test
+    void slotSixOfAnEntityThatIsNotLivingReachesTheClient() throws ReflectiveOperationException {
+        DataWatcher watcher = new DataWatcher(null);
+        watcher.addObject(6, Integer.valueOf(41));
+        assertEquals(41, watcher.mcc$toTag().getInt("6"));
+
+        var living = org.kylebeep.legacyconnector.Allocated.of(legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityZombie.class);
+        DataWatcher own = new DataWatcher(living);
+        own.addObject(6, Float.valueOf(1.0F));
+        assertFalse(own.mcc$toTag().contains("6"), "the modern entity syncs its health itself");
+        own.addObject(6, Integer.valueOf(9));
+        assertEquals(9, own.mcc$toTag().getInt("6"));
+        assertEquals(9, own.getWatchableObjectInt(6));
+    }
+
     @Test
     void theEntityIsToldOfAChangeItMakesItself() {
         java.util.List<Integer> told = new java.util.ArrayList<>();
