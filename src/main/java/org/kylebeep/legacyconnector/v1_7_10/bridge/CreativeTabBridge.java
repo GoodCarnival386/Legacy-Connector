@@ -229,6 +229,7 @@ public final class CreativeTabBridge {
         java.util.Map<String, List<Item>> groups = new java.util.LinkedHashMap<>();
         java.util.Map<Item, List<ItemStack>> crafted = craftedStacks(legacyconnector.v1_7_10.net.minecraft.item.crafting.CraftingManager.getInstance().getRecipeList());
         CRAFTED.clear();
+        java.util.Map<String, List<String>> byName = new java.util.LinkedHashMap<>();
         for (Item item : ItemBridge.modItems()) {
             try {
                 if (item.getCreativeTab() != null) continue;
@@ -249,12 +250,15 @@ public final class CreativeTabBridge {
                     if (made != null && pre13 && made.stream().noneMatch(m -> m.getItemDamage() == 0)) made.add(0, new ItemStack(item, 1, 0));
                     if (made != null) CRAFTED.put(item, made);
                     else if (!listedWithoutListing(item.getClass(), pre13)) continue;
+                    else if (!pre13) byName.computeIfAbsent(ns, k -> new ArrayList<>()).add(BuiltInRegistries.ITEM.getKey(variant).getPath());
                 }
                 groups.computeIfAbsent(ns, k -> new ArrayList<>()).add(item);
             } catch (RuntimeException | LinkageError e) {
                 // an item whose tab or listing throws stays hidden
             }
         }
+        // every one named: a mod's technical items (placeholders, fluid pictures) would show here
+        byName.forEach((mod, names) -> org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").info("Listed by name alone: {} in {} {}", names.size(), mod, names));
         UNLISTED_GROUPS.clear();
         UNLISTED_GROUPS.putAll(groups);
         if (!groups.isEmpty()) {

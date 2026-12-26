@@ -172,6 +172,7 @@ Settings are in `config/legacyconnector.properties`. The file is written with de
 | --- | --- | --- |
 | `mods.skip` | empty | Legacy mod ids to leave out entirely |
 | `bridges.<name>.enabled` | `true` | `false` loads the legacy library (`baubles`, `waila`, `theoneprobe1122`, `nei`, `cofhEnergy`, `patchouli`, `mixinbooter`, `crafttweaker1122`, `avaritia1122`, `betterquesting`, `betterquesting1122`, `hqm`, `gtnhmixins`, `minetweaker1710`, `thaumcraft1710`, `tconstruct1710`, `tconstruct1122`, `forestry`) instead of its modern replacement |
+| `assets.oldTextureReplacements` | `true` | Textures a mod of 1.5.2 or older brings under the game's own names replace the game's (below your resource packs) |
 | `experimental.forge1201`, `versions.minecraft1192`, `versions.minecraft1182`, `versions.minecraft1171`, `versions.minecraft1165`, `versions.minecraft1152`, `versions.minecraft1144`, `versions.minecraft1112`, `versions.minecraft1102`, `versions.minecraft194`, `versions.minecraft189`, `versions.minecraft132`, `versions.minecraft125` | `true` | Turn Forge 1.20.1, 1.19.2, 1.18.2, 1.17.1, 1.16.5, 1.15.2, 1.14.4, 1.11.2, 1.10.2, 1.9.4, 1.8.9, 1.3.2 or 1.2.5 support off |
 | `deepLayer.enabled` | `true` | Spread legacy ores down to the modern world bottom (same total per chunk as the original mod) |
 | `legacyBiomeFrequency` | `1.0` | How much overworld land legacy biomes take (`0` = none in new chunks) |
@@ -251,7 +252,7 @@ Yes, worlds of the original **1.7.10** and **1.12.2** Forge, and, checked with s
 - **Converted a 1.8.9 to 1.12.2 world with an earlier nightly?** Those builds turned mods' blocks and items with variants (colors, ore types, facing) into the first variant. The game says so when you open such a world. Unpack the zip made before the conversion and open that copy with the current build; what you built or changed since is not in it.
 - **ID extenders:** worlds made with NotEnoughIDs, EndlessIDs, JustEnoughIDs or RoughlyEnoughIDs open like any other.
 - **Without mod content:** worlds of 1.6.4 and older open without the content of their mods.
-- **Not yet: worlds of 1.13 to 1.20.4 with mods.** In a chunk that holds a creature of a mod, upgrading loses data for good: up to 1.16.5 all creatures, item frames and dropped items of that chunk, from 1.17 on the extra data (names, enchantments) of items in frames, on armor stands and on the ground. Blocks and chests are not affected. A fix is being made; until then, please open only a copy of such a world.
+- **Worlds of 1.13 to 1.20.4 with mods** can be opened as well; Minecraft upgrades them itself. You are asked first, and the whole world is saved as a zip file. The mods' creatures stay, and so do the names, enchantments and other data of items in frames, chests and machines (checked with worlds of 1.16.5 and 1.20.1). Items of a mod that is no longer installed are lost, as in the original game. If you opened such a world with a build older than this one, what it lost does not come back by itself: use a copy made before.
 
 If a mod is missing, its things are kept and come back when you install it. The full list is on the [Original worlds](docs/wiki/Original-Worlds.md) page.
 

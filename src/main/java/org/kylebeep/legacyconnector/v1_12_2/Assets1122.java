@@ -1504,20 +1504,26 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /**
+     * The file below {@code models/} of the OBJ model a blockstate variant names. Forge 1.12.2 put {@code block/} in front of a variant's model, so
+     * that file wins over one of the same name elsewhere (Advanced Rocketry has an older motor under models/item/models); the other places are
+     * kept for mods whose file is only there. Null when there is none.
+     */
+    static String objFile(String namespace, String path, java.util.function.Predicate<String> exists) {
+        for (String prefix : new String[] {"block/", "", "item/"}) {
+            if (exists.test("assets/" + namespace + "/models/" + prefix + path)) return prefix + path;
+        }
+        return null;
+    }
+
+    /**
      * An item whose blockstate variant names an OBJ model (AbyssalCraft's staff, dread katana, cudgel: {@code "model": "mod:staff.obj"} with the file in
-     * models/item): Forge looked the file up under models/, models/item/ and models/block/. The Forge hand/gui transforms of the variant become display.
+     * models/item). The Forge hand/gui transforms of the variant become display.
      */
     private static JsonObject objItemModel(String ns, String m, JsonObject alt, String itemPath, Map<String, Supplier<byte[]>> out) {
         int colon = m.indexOf(':');
         String mNs = colon < 0 ? ns : Ids.namespace(m.substring(0, colon));
         String mPath = Ids.normalizePath(colon < 0 ? m : m.substring(colon + 1));
-        String found = null;
-        for (String prefix : new String[] {"", "item/", "block/"}) {
-            if (resourceExists("assets/" + mNs + "/models/" + prefix + mPath)) {
-                found = prefix + mPath;
-                break;
-            }
-        }
+        String found = objFile(mNs, mPath, Assets1122::resourceExists);
         if (found == null) return null;
         JsonObject textures = alt.has("textures") && alt.get("textures").isJsonObject() ? alt.getAsJsonObject("textures") : null;
         String objModel = ObjAssets1122.model(mNs, found, textures, ObjAssets1122.custom(alt), "item_" + itemPath, out);

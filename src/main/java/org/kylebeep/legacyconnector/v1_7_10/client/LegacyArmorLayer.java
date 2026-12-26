@@ -21,7 +21,6 @@ import org.slf4j.LoggerFactory;
  */
 public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-    private static final String[] PREFIX = {"leather", "chainmail", "iron", "diamond", "gold"};
     private static ModelBiped outer;
     private static ModelBiped inner;
     private static int failures;
@@ -151,8 +150,12 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
     }
 
     private static ResourceLocation defaultTexture(ItemArmor armor, int slot, String suffix) {
-        String prefix = armor.renderIndex >= 0 && armor.renderIndex < PREFIX.length ? PREFIX[armor.renderIndex] : "iron";
-        return ResourceLocation.withDefaultNamespace("textures/models/armor/" + prefix + "_layer_" + (slot == 2 ? 2 : 1) + suffix + ".png");
+        String prefix = legacyconnector.v1_7_10.cpw.mods.fml.client.registry.RenderingRegistry.mcc$armourPrefix(armor.renderIndex);
+        int layer = slot == 2 ? 2 : 1;
+        ResourceLocation texture = textureOf("textures/models/armor/" + prefix + "_layer_" + layer + suffix + ".png");
+        if (armor.renderIndex < 5 || exists(texture)) return texture;
+        // a mod's own prefix up to Minecraft 1.5.2 names a file of its jar, /armor/<prefix>_1.png
+        return textureOf("/armor/" + prefix + "_" + layer + (suffix.isEmpty() ? "" : "_b") + ".png");
     }
 
     private static boolean exists(ResourceLocation texture) {

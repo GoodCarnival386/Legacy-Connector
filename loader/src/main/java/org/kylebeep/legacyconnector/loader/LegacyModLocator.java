@@ -510,6 +510,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
 
             LOG.info("Legacy Connector {} (loader) starting", Provenance.translatorVersion());
             Mc125Jars.configure(LibraryBridges.readConfig(modsDir));
+            org.kylebeep.legacyconnector.loader.resource.OldGameTextures.configure(LibraryBridges.readConfig(modsDir));
             Mc132Jars.configure(LibraryBridges.readConfig(modsDir));
             McEarlyJars.configure(LibraryBridges.readConfig(modsDir));
             Mc1112Jars.configure(LibraryBridges.readConfig(modsDir));
@@ -1071,8 +1072,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             var scanNotes = new org.kylebeep.legacyconnector.loader.transform.CoremodScanNotes(cacheDir);
             // and the handlers of mixins on those classes, one list for all jars (VanillaMixinHooks)
             Path mixinHooks = cacheDir.resolve("mixin-hooks.txt");
-            LoaderFlags.COREMOD_HOOKS.set(java.util.stream.Stream.concat(coremodHooks.values().stream(), java.util.stream.Stream.of(mixinHooks)).map(Path::toString)
-                    .collect(java.util.stream.Collectors.joining(java.io.File.pathSeparator)));
+            // only the lists of the versions this launch has a coremod of: a list an earlier mod set left in the cache is neither counted nor replayed
+            LoaderFlags.COREMOD_HOOKS.set(java.util.stream.Stream.concat(liveCoremodLists(coremodHooks, loading).stream(), java.util.stream.Stream.of(mixinHooks))
+                    .map(Path::toString).collect(java.util.stream.Collectors.joining(java.io.File.pathSeparator)));
             // One coremod class loader per API flavour (1.7.10; 1.6.4 and 1.5.2; 1.12.2), loaded on the first class of a jar that uses it.
             var coremods = new java.util.EnumMap<LegacyVersion, org.kylebeep.legacyconnector.loader.transform.LegacyCoreModTransformers>(LegacyVersion.class);
             boolean captureThaumcraftFix = org.kylebeep.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.eligible(loading);
@@ -2087,7 +2089,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         jars.forEach((v, of) -> digests.computeIfAbsent(v, k -> SplitPackageResolver.sha256()).update(inFixedOrder(of)));
         // the relocations depend on the other versions' jars, the FML ids on the modern mods
         byte[] shared = (crossVersion.fingerprint() + "|fmlIds=" + new java.util.TreeMap<>(LegacyModDecl.fmlIds()) + "|" + SideBySide.current().fingerprint()
-                + "|fallbackLibs=" + org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey() + "|modernLibs=" + modernLibs.fingerprint() + "|hostedRoots=" + LegacyVersion.hostedRootsKey()).getBytes(StandardCharsets.UTF_8);
+                + "|fallbackLibs=" + org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey() + "|modernLibs=" + modernLibs.fingerprint() + "|hostedRoots=" + LegacyVersion.hostedRootsKey()
+                + "|oldTextures=" + org.kylebeep.legacyconnector.loader.resource.OldGameTextures.enabled()).getBytes(StandardCharsets.UTF_8);
         digests.forEach((v, md) -> md.update(shared));
         // the in-place lane reads the supertypes of native libraries' classes, so a library update re-translates those jars
         byte[] natives = org.kylebeep.legacyconnector.loader.transform.NativeClasses1201.fingerprint().getBytes(StandardCharsets.UTF_8);
@@ -2702,6 +2705,17 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         parts.put("risk", out.resolveSibling(out.getFileName() + ".risk.txt"));
         parts.put("deps", depsFile(out));
         return parts;
+    }
+
+    /** The hook lists ({@code Minecraft version -> file}) of the versions a jar of {@code loading} brings a coremod for. */
+    static List<Path> liveCoremodLists(Map<String, Path> coremodHooks, List<LegacyJar> loading) {
+        Set<String> versions = new HashSet<>();
+        for (LegacyJar j : loading) {
+            if (j.coreModClass != null && !j.coreModClass.isBlank() && org.kylebeep.legacyconnector.loader.transform.LegacyCoreModTransformers.supports(j.version)) {
+                versions.add(j.version.id());
+            }
+        }
+        return coremodHooks.entrySet().stream().filter(e -> versions.contains(e.getKey())).map(Map.Entry::getValue).toList();
     }
 
     /** The part of a coremod jar's shared entry that says it carries the set's coremod lists (published with them since 2026-12-21). */

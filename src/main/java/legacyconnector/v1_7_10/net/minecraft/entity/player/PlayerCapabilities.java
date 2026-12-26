@@ -15,6 +15,8 @@ public class PlayerCapabilities {
     public boolean isCreativeMode;
     @Deprecated
     public boolean allowEdit;
+    @Deprecated
+    public float walkSpeed;
 
     private final net.minecraft.world.entity.player.Player mcc$player;
 
@@ -33,6 +35,14 @@ public class PlayerCapabilities {
 
     private Abilities a() {
         return mcc$player != null ? mcc$player.getAbilities() : mcc$own;
+    }
+
+    public static float mcc$get$walkSpeed(PlayerCapabilities c) {
+        return c.a().getWalkingSpeed();
+    }
+
+    public static void mcc$set$walkSpeed(PlayerCapabilities c, float v) {
+        org.kylebeep.legacyconnector.core.LegacyWalkSpeed.set(c.a(), c.mcc$player, v);
     }
 
     public static boolean mcc$get$disableDamage(PlayerCapabilities c) {
@@ -102,7 +112,7 @@ public class PlayerCapabilities {
     }
 
     public void setPlayerWalkSpeed(float speed) {
-        a().setWalkingSpeed(speed);
+        mcc$set$walkSpeed(this, speed);
     }
 
     public void writeCapabilitiesToNBT(NBTTagCompound tag) {
