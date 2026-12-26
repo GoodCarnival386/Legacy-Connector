@@ -26,6 +26,8 @@ public final class GoneEnums {
      * Asked by Fabric-ASM's {@code EnumAdder.build()}: whether the additions are for an enum that is gone, and so must not be registered with Fabric-ASM.
      */
     public static boolean take(String type, Collection<?> additions) {
+        // the builder's type is a name the mod had resolved: the intermediary one, or Mojang's where the resolver still knows it
+        if (type.equals("net/minecraft/class_1886") || type.equals("net/minecraft/world/item/enchantment/EnchantmentCategory")) type = CATEGORY;
         boolean standIn = type.startsWith("org/kylebeep/legacyconnector/");
         if (!standIn && !type.startsWith("net/minecraft/class_")) return false;
         List<String[]> named = new ArrayList<>();
@@ -56,7 +58,14 @@ public final class GoneEnums {
         }
     }
 
-    /** {@code ClassTinkerers.getEnum} of an enum that is a stand-in now. */
+    /** {@code ClassTinkerers.getEnum}: an enum of the game as Fabric-ASM looks it up, or one that is a stand-in now. */
+    public static Object lookup(Class<?> type, String name) {
+        if (!type.isEnum()) return get(type, name);
+        for (Object constant : type.getEnumConstants()) if (((Enum<?>) constant).name().equals(name)) return constant;
+        throw new IllegalArgumentException("Unable to find " + name + " in " + type.getName());
+    }
+
+    /** A constant of a stand-in. */
     public static Object get(Class<?> type, String name) {
         try {
             for (Object constant : (Object[]) type.getMethod("values").invoke(null)) {

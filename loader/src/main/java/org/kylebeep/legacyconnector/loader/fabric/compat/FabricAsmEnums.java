@@ -13,7 +13,6 @@ import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
-import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
@@ -92,7 +91,10 @@ public final class FabricAsmEnums {
         return data;
     }
 
-    /** {@code ClassTinkerers.getEnum(Stand.class, "NAME")}: the stand-in is no enum, so Fabric-ASM's own loop fails on it. */
+    /**
+     * {@code ClassTinkerers.getEnum(type, "NAME")}: the type may be the stand-in of an enum 1.21.1 no longer has, which is no enum, so Fabric-ASM's own loop
+     * fails on it. Every lookup asks the layer, which looks at the class it is given.
+     */
     private static byte[] lookups(byte[] data) {
         if (!new String(data, StandardCharsets.ISO_8859_1).contains(TINKERERS)) return data;
         ClassNode node = new ClassNode();
@@ -101,12 +103,11 @@ public final class FabricAsmEnums {
         for (MethodNode m : node.methods) {
             for (AbstractInsnNode in : m.instructions.toArray()) {
                 if (!(in instanceof MethodInsnNode call) || call.getOpcode() != Opcodes.INVOKESTATIC || !call.owner.equals(TINKERERS) || !call.name.equals("getEnum")) continue;
-                if (!(in.getPrevious() instanceof LdcInsnNode name && name.cst instanceof String)) continue;
-                if (!(name.getPrevious() instanceof LdcInsnNode type && type.cst instanceof Type t && t.getSort() == Type.OBJECT
-                        && t.getInternalName().startsWith("org/kylebeep/legacyconnector/"))) continue;
-                m.instructions.insert(call, new TypeInsnNode(Opcodes.CHECKCAST, t.getInternalName()));
+                AbstractInsnNode next = in.getNext();
+                while (next != null && next.getOpcode() < 0) next = next.getNext();
+                if (next == null || next.getOpcode() != Opcodes.CHECKCAST) m.instructions.insert(call, new TypeInsnNode(Opcodes.CHECKCAST, "java/lang/Enum"));
                 call.owner = GONE;
-                call.name = "get";
+                call.name = "lookup";
                 call.desc = "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Object;";
                 changed = true;
             }
