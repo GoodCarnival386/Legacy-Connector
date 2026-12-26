@@ -27,6 +27,7 @@ public final class LedgerSummary {
         new Item("miss_name", Category.MISS_NAME, null),
         new Item("event_never_posted", Category.EVENT_NEVER_POSTED, null),
         new Item("packet_dropped", Category.PACKET_DROPPED, null),
+        new Item("packet_failed", Category.PACKET_FAILED, null),
         new Item("gen_dropped", Category.GEN_WRITE, k -> k.contains(" dropped: ")),
         new Item("gen_tile_lost", Category.GEN_TILE, k -> k.endsWith(" lost (outside the world or region)")),
         new Item("gen_entity_rejected", Category.GEN_ENTITY, k -> k.endsWith(" refused during generation")),

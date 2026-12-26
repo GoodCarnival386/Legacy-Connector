@@ -271,10 +271,8 @@ public class NetworkEvent extends Event {
         }
 
         private static void noteFailure(Object legacy, Throwable t) {
-            StackTraceElement[] at = t.getStackTrace();
-            org.kylebeep.legacyconnector.core.degraded.Degraded.note(org.kylebeep.legacyconnector.core.degraded.Degraded.Category.LEGACY_CALL,
-                    org.kylebeep.legacyconnector.core.degraded.DegradedOwners.of(legacy.getClass()), "packet work of " + legacy.getClass().getName(),
-                    () -> "packet work threw " + t + (at.length > 0 ? " at " + at[0] : "") + "; it stays in the returned future, as Forge kept it");
+            // it stays in the returned future, as Forge kept it: nobody else tells
+            org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.HANDLE, null, legacy.getClass(), "(work of a packet)", t);
         }
 
         public void setPacketHandled(boolean handled) {

@@ -51,7 +51,7 @@ public final class PacketsB173 {
             try (var out = new DataOutputStream(bytes)) { packet.write(out); }
             data = bytes.toByteArray();
         } catch (IOException | RuntimeException e) {
-            LOG.warn("b1.7.3 packet {} could not be written: {}", packet.getClass().getName(), e.toString());
+            org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.WRITE, null, packet.getClass(), "b1.7.3", e);
             return;
         }
         if (data.length > MAX_BYTES) return;
@@ -72,7 +72,7 @@ public final class PacketsB173 {
             try {
                 packet.read(new DataInputStream(new ByteArrayInputStream(payload.data())));
             } catch (IOException | RuntimeException e) {
-                if (REPORTED.add(payload.discriminator())) LOG.warn("b1.7.3 packet {} could not be read: {}", packet.getClass().getName(), e.toString());
+                org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.READ, null, packet.getClass(), "b1.7.3", e);
                 return;
             }
             var view = PlayerViewB173.of(player);
@@ -82,7 +82,7 @@ public final class PacketsB173 {
                 packet.apply(SERVER);
                 view.writeBack();
             } catch (RuntimeException | LinkageError e) {
-                if (REPORTED.add(payload.discriminator())) LOG.warn("b1.7.3 packet {} failed on the server", packet.getClass().getName(), e);
+                if (org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.HANDLE, null, packet.getClass(), "b1.7.3", e)) LOG.warn("b1.7.3 packet {} failed on the server", packet.getClass().getName(), e);
             } finally {
                 EntityViewsB173.flush();
                 BlockEntityViewsB173.flush();

@@ -84,7 +84,8 @@ public final class Network164 {
             Packet packet = legacyconnector.v1_6_4.forward.Packets164.readPacket(new DataInputStream(new ByteArrayInputStream(data)), side == Side.SERVER, null);
             if (packet != null) packet.processPacket(handler);
         } catch (IOException | RuntimeException | LinkageError e) {
-            LOG.error("The packet with id {} failed to arrive", data[0] & 0xFF, e);
+            if (org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.HANDLE, null, Packet.mcc$classById.get(data[0] & 0xFF) instanceof Class<?> c ? c : null, "packet " + (data[0] & 0xFF), e))
+                LOG.error("The packet with id {} failed to arrive", data[0] & 0xFF, e);
         }
     }
 
@@ -164,7 +165,8 @@ public final class Network164 {
                 Player player = handler == null ? null : handler.getPlayer();
                 r.handler.onPacketData(Manager164.of(handler), packet, player);
             } catch (RuntimeException | LinkageError e) {
-                LOG.error("The packet handler {} failed on channel {}", r.handler.getClass().getName(), channel, e);
+                if (org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.HANDLE, null, r.handler.getClass(), channel, e))
+                    LOG.error("The packet handler {} failed on channel {}", r.handler.getClass().getName(), channel, e);
             }
         }
     }
@@ -185,7 +187,8 @@ public final class Network164 {
             Packet131MapData packet = new Packet131MapData((short) networkId(modId), tag, payload);
             handler.handle(netHandler instanceof INetHandler h ? h : null, packet);
         } catch (IOException | RuntimeException | LinkageError e) {
-            LOG.error("A tiny packet failed to arrive", e);
+            if (org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.HANDLE, null, null, "(tiny packet)", e))
+                LOG.error("A tiny packet failed to arrive", e);
         }
     }
 
@@ -208,7 +211,8 @@ public final class Network164 {
         try {
             handler.handle(netHandler instanceof INetHandler h ? h : null, packet);
         } catch (RuntimeException | LinkageError e) {
-            LOG.error("A tiny packet failed to arrive", e);
+            if (org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.HANDLE, null, null, "(tiny packet)", e))
+                LOG.error("A tiny packet failed to arrive", e);
         }
     }
 
