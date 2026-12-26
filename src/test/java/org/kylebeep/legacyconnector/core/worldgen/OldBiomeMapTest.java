@@ -132,6 +132,34 @@ class OldBiomeMapTest {
     }
 
     @Test
+    void onlyABiomeWithAnotherShoreHasOneBesideTheSea() {
+        var drawn = List.of(new Drawn(1, HILLS, Relief.ROLLING, null, null), new Drawn(2, CITY, Relief.FLAT, null, CITY), new Drawn(3, PEAKS, Relief.HIGH, null, STREAM));
+        var source = new OldBiomeMap.Source() {
+            @Override
+            public String version() {
+                return "shores";
+            }
+
+            @Override
+            public int cell() {
+                return 256;
+            }
+
+            @Override
+            public List<Drawn> biomes() {
+                return drawn;
+            }
+
+            @Override
+            public OldBiomeMap.Layers open(long seed, OldBiomeMap.Cells cells) {
+                throw new AssertionError();
+            }
+        };
+        assertEquals(java.util.Map.of(PEAKS, STREAM), OldBiomeMap.shores(List.of(source), k -> true));
+        assertEquals(java.util.Map.of(), OldBiomeMap.shores(List.of(source), k -> false), "a shore the world does not have");
+    }
+
+    @Test
     void aRiverStaysUnlessTheModHasOneOfItsOwn() {
         assertEquals(STREAM, choose(Kind.RIVER, FLAT, 1));
         assertNull(choose(Kind.RIVER, FLAT, 2));

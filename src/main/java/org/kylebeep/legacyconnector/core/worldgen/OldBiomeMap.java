@@ -356,7 +356,7 @@ public final class OldBiomeMap {
     }
 
     private record World(MultiNoiseBiomeSource source, Overlay maps, Map<ResourceKey<Biome>, Holder<Biome>> holders,
-            Map<Holder<Biome>, Kind> kinds, NoiseGeneratorSettings settings) {}
+            Map<Holder<Biome>, Kind> kinds, NoiseGeneratorSettings settings, Map<ResourceKey<Biome>, ResourceKey<Biome>> shores, NearSea nearSea) {}
 
     /** The settings a level's noise is made of: with the old biomes' ground in them where this generator has an old map, else {@code own}. */
     public static NoiseGeneratorSettings settings(net.minecraft.world.level.chunk.ChunkGenerator generator, NoiseGeneratorSettings own) {
@@ -393,10 +393,29 @@ public final class OldBiomeMap {
             if (kind == null) w.kinds.put(own, kind = kindOf(own));
             if (kind == Kind.STAYS) return own;
             ResourceKey<Biome> biome = w.maps.at(kind, games(own), x, z, () -> sampler.sample(x, y, z));
+            // the modern coast is often without a beach: a biome with a shore of its own has it there too, also at the mouth of a river it lets not in
+            ResourceKey<Biome> shore = biome == null ? null : w.shores.get(biome);
+            if (shore != null && w.nearSea.beside(x, z)) biome = shore;
             Holder<Biome> holder = biome == null ? null : w.holders.get(biome);
             return holder == null ? own : holder;
         }
         return own;
+    }
+
+    /** The shores of the biomes that have one of their own, other than themselves. */
+    static Map<ResourceKey<Biome>, ResourceKey<Biome>> shores(List<Source> sources, java.util.function.Predicate<ResourceKey<Biome>> exists) {
+        Map<ResourceKey<Biome>, ResourceKey<Biome>> out = new HashMap<>();
+        for (Source s : sources) for (Drawn d : s.biomes()) if (d.shore != null && !d.shore.equals(d.biome) && exists.test(d.shore)) out.putIfAbsent(d.biome, d.shore);
+        return out;
+    }
+
+    /** The modern world's oceans, as they are at the surface without the old maps. */
+    private static NearSea nearSea(MultiNoiseBiomeSource source, Climate.Sampler sampler) {
+        return new NearSea((x, z) -> {
+            Climate.TargetPoint t = sampler.sample(x, 16, z);
+            var surface = new Climate.TargetPoint(t.temperature(), t.humidity(), t.continentalness(), t.erosion(), 0, t.weirdness());
+            return BiomeVariants.chosen(source, surface, x, 16, z).is(BiomeTags.IS_OCEAN);
+        });
     }
 
     private static boolean games(Holder<Biome> own) {
@@ -517,7 +536,7 @@ public final class OldBiomeMap {
                 // trees, ores and structures only generate in biomes the source lists
                 ((BiomeSourcePossibleBiomesAccessor) source).legacyconnector$setPossibleBiomes(() -> fixed);
                 generator.refreshFeaturesPerStep();
-                made.add(new World(source, maps, holders, new ConcurrentHashMap<>(), shaped));
+                made.add(new World(source, maps, holders, new ConcurrentHashMap<>(), shaped, shores(sources, holders::containsKey), nearSea(source, sampler)));
             }
             worlds = List.copyOf(made);
             LOG.info("Legacy biomes: {} biome(s) placed by the biome map of {} in {} dimension(s)", holders.size(), sources.stream().map(Source::version).toList(), made.size());

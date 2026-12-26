@@ -73,6 +73,8 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   - **They bring their ground along** (`core/worldgen/OldGround`, `worldgen.oldBiomeGround`). The old game made a biome's land of its `rootHeight` and
     `heightVariation`; the game's density still has that shape, so the two numbers become its `offset` and `factor` where the biome lies, with the old mean over the
     neighbours, and in that mean the game's own land, rivers and seas count with the height and relief they have. So the two lands meet as two biomes did in the old game, over two quarts (8 blocks) to each side; further out the game's land stays as it is. A single biome lookup (`/locate`, a structure's biome check) goes by the ground of its own place's biome alone (`OldGround.forLookups`): within those 8 blocks it can name a cave biome a little higher or lower than the chunk has it. A biome with its own ground needs no land that is like it. A high one also takes the summits in its area.
+  - A biome with a shore of its own has it wherever it meets an ocean, 16 blocks wide as one cell of the old shore layer, also on the many modern coasts
+    without a beach (`NearSea`).
   - **What the modern land takes away is made up for** (`OldBiomeShares`). Modern rivers, shores, slopes and unfit ground cost a mod's biome a tenth to a half of
     its old share. When the server starts, the layer measures in the world itself how much of the land suits each biome, and compares it with the share the old
     climate lists gave it. The missing part comes out of the game's own biomes: a swamp first takes modern swamps, up to its weight beside the game's swamp on the
