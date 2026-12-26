@@ -10,6 +10,7 @@ cmd /fill -12 149 -12 12 158 12 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 15
 cmd /clear @s
 wait 20
+cmd /difficulty easy
 cmd /summon alexsmobs:grizzly_bear -2.5 149 6.5 {NoAI:1b,Rotation:[180f,0f]}
 wait 30
 expect ^SEEN alexsmobs:grizzly_bear [1-9] :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var n=0,i=mc.level.entitiesForRendering().iterator(),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries');while(i.hasNext())if(''+BR.ENTITY_TYPE.getKey(i.next().getType())=='alexsmobs:grizzly_bear')n++;return 'SEEN alexsmobs:grizzly_bear '+n;}catch(e){return 'ERR '+e;}}})).get()
