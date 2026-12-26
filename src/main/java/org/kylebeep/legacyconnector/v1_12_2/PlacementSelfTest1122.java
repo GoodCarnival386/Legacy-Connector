@@ -25,6 +25,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Development check ({@code -Dlegacyconnector.entitySelfTest=true}): a fake player places every item of the 1.12.2 mods that is an ItemBlock on a
  * stone block with {@code useOn} (the way a right click does) and the result is logged as "1.12.2 item placement: N of M placed, failing: ...".
+ * What refuses the stone is tried where plants grow, then in deep water, on a wall and under a ceiling: a block that asks for such a place in 1.12.2 is no
+ * fault there, and one that is refused everywhere is.
  * What an item built is put back before the next one, over several ticks: a mod with sixty blocks that build a city each used to place them all in one
  * tick at one spot, and ran out of memory. An item that writes more than {@link #MAX_WRITES} blocks is stopped there and listed; one that does not
  * return is named in the log while it hangs.
@@ -41,6 +43,12 @@ public final class PlacementSelfTest1122 {
 
     /** What plants and reeds are placed on after the stone floor refused them (water is set beside the position for reeds). */
     private static final net.minecraft.world.level.block.Block[] SOILS = {Blocks.GRASS_BLOCK, Blocks.SAND, Blocks.MYCELIUM, Blocks.SOUL_SAND, Blocks.FARMLAND};
+
+    /** Floors under water, and what a wall or ceiling is made of, for the items no floor in the air took. */
+    private static final net.minecraft.world.level.block.Block[] BEDS = {Blocks.STONE, Blocks.SAND, Blocks.DIRT}, HOLDS = {Blocks.STONE, Blocks.OAK_LOG};
+
+    /** Setting the surroundings asks no neighbour: a vine would fall as its wall goes, before it is looked at. */
+    private static final int QUIET = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
 
     private PlacementSelfTest1122() {}
 
@@ -148,7 +156,7 @@ public final class PlacementSelfTest1122 {
         final net.minecraft.server.level.ServerPlayer player;
         final BlockPos ground;
         final List<net.minecraft.world.item.Item> items = new ArrayList<>();
-        final List<String> failing = new ArrayList<>(), sneaking = new ArrayList<>(), onSoil = new ArrayList<>(), heavy = new ArrayList<>(), slow = new ArrayList<>(), replaced = new ArrayList<>();
+        final List<String> failing = new ArrayList<>(), sneaking = new ArrayList<>(), onSoil = new ArrayList<>(), elsewhere = new ArrayList<>(), heavy = new ArrayList<>(), slow = new ArrayList<>(), replaced = new ArrayList<>();
         // the light of what was placed, asked the way the light engine asks it (state and position), beside what the block declared with setLightLevel
         final List<String> emitting = new ArrayList<>();
         int next, placed, lightTimeouts;
@@ -218,6 +226,7 @@ public final class PlacementSelfTest1122 {
             LOG.info("1.12.2 item placement: {} of {} placed ({} only while sneaking: {}; {} only on soil or beside water: {}), failing: {}", placed, items.size(), sneaking.size(),
                     sneaking, onSoil.size(), onSoil, failing);
             for (String one : failing) LOG.info("1.12.2 item not placed: {}", one);
+            if (!elsewhere.isEmpty()) LOG.info("1.12.2 item placement: {} of the placed item(s) only in water, on a wall or under a ceiling: {}", elsewhere.size(), elsewhere);
             if (!replaced.isEmpty()) LOG.info("1.12.2 item placement: {} of the placed item(s) built something and removed their own block: {}", replaced.size(), replaced);
             if (!heavy.isEmpty()) LOG.info("1.12.2 item placement: {} item(s) wrote more than {} blocks and were stopped there: {}", heavy.size(), MAX_WRITES, heavy);
             if (!slow.isEmpty()) LOG.warn("1.12.2 item placement: {} item(s) took longer than {} s: {}", slow.size(), SLOW_NANOS / 1_000_000_000L, slow);
@@ -272,6 +281,11 @@ public final class PlacementSelfTest1122 {
                         }
                     }
                 }
+                if (!there) {
+                    String where = elsewhere(item);
+                    there = where != null;
+                    if (there) elsewhere.add(id + " " + where);
+                }
                 String result = there ? null : "result " + r + why(item, level, player, stack, hit);
                 if (there) {
                     var state = level.getBlockState(ground.above());
@@ -285,6 +299,40 @@ public final class PlacementSelfTest1122 {
             } catch (RuntimeException | LinkageError ex) {
                 return "threw " + ex;
             }
+        }
+
+        /**
+         * Where the item places its block when no floor in the air takes it, or null: water plants ask for water at the place and above it, vines and stems
+         * for a solid wall, hanging ones for a ceiling. The clicked face is that of the floor, the wall or the ceiling. The floor is stone again afterwards.
+         */
+        private String elsewhere(net.minecraft.world.item.Item item) {
+            var at = ground.above();
+            for (boolean water : new boolean[] {true, false}) {
+                for (Direction face : new Direction[] {Direction.UP, Direction.NORTH, Direction.DOWN}) {
+                    for (var solid : face == Direction.UP ? BEDS : HOLDS) {
+                        if (!water && face == Direction.UP) continue;
+                        var clicked = at.relative(face.getOpposite());
+                        for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy < 4; dy++) for (int dz = -1; dz <= 1; dz++) {
+                            level.setBlock(at.offset(dx, dy, dz), (water ? Blocks.WATER : Blocks.AIR).defaultBlockState(), QUIET);
+                        }
+                        level.setBlock(ground, Blocks.STONE.defaultBlockState(), QUIET);
+                        level.setBlock(clicked, solid.defaultBlockState(), QUIET);
+                        ItemStack stack = new ItemStack(item);
+                        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                        var hit = new BlockHitResult(Vec3.atCenterOf(clicked).relative(face, 0.5), face, clicked, false);
+                        item.useOn(new UseOnContext(level, player, InteractionHand.MAIN_HAND, stack, hit));
+                        var state = level.getBlockState(at);
+                        boolean there = !state.isAir() && !state.is(Blocks.WATER);
+                        for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy < 4; dy++) for (int dz = -1; dz <= 1; dz++) {
+                            if (dx != 0 || dy != 0 || dz != 0) level.setBlock(at.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), QUIET);
+                        }
+                        level.setBlock(ground, Blocks.STONE.defaultBlockState(), QUIET);
+                        if (there) return (water ? "in water, " : "") + (face == Direction.UP ? "floor" : face == Direction.DOWN ? "ceiling" : "wall");
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), QUIET);
+                    }
+                }
+            }
+            return null;
         }
     }
 
