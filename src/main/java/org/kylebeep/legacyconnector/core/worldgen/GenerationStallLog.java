@@ -8,6 +8,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
@@ -54,6 +55,15 @@ public final class GenerationStallLog {
         }
         STARTED.incrementAndGet();
         step.whenComplete((done, error) -> ENDED.incrementAndGet());
+    }
+
+    /** The step's future; an error it throws is the future's failure, which the game turns into a crash report. Exceptions pass as they do in the game. */
+    public static <T> CompletableFuture<T> errorAsResult(Supplier<CompletableFuture<T>> step) {
+        try {
+            return step.get();
+        } catch (Error e) {
+            return CompletableFuture.failedFuture(e);
+        }
     }
 
     /** Decides when to report, apart from the clock and the threads. */

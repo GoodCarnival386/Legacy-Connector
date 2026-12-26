@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.concurrent.CountDownLatch;
@@ -75,6 +77,19 @@ class GenerationStallLogTest {
             holder.join();
             waiter.join();
         }
+    }
+
+    @Test
+    void anErrorEndsTheStep() {
+        Error error = new NoClassDefFoundError("x");
+        var step = GenerationStallLog.errorAsResult(() -> {
+            throw error;
+        });
+        assertTrue(step.isCompletedExceptionally());
+        assertSame(error, step.handle((done, e) -> e).join());
+        assertThrows(IllegalStateException.class, () -> GenerationStallLog.errorAsResult(() -> {
+            throw new IllegalStateException();
+        }));
     }
 
     @Test
