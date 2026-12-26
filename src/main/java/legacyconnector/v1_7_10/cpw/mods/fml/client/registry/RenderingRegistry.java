@@ -134,6 +134,8 @@ public class RenderingRegistry {
         if (index < 0) {
             index = ARMOUR.size();
             ARMOUR.add(prefix);
+            // FML appended the name to that public array, and mods look their own up in it; the class exists on a client only
+            if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderBiped.bipedArmorFilenamePrefix = ARMOUR.toArray(String[]::new);
         }
         return index;
     }
