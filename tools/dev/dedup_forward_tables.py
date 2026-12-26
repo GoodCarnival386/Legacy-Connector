@@ -17,11 +17,13 @@ import os
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'loader', 'src', 'main', 'resources', 'legacyconnector', 'forward')
-STAGES = ['1.14.4', '1.15.2', '1.16.5', '1.17.1', '1.18.2', '1.19.2', '1.20.1']
+STAGES = ['1.14.4', '1.15.2', 'fabric-1.16.5', '1.16.5', '1.17.1', 'fabric-1.18.2', '1.18.2', 'fabric-1.19.2', '1.19.2', 'fabric-1.20.1', '1.20.1']  # the order of ForwardStage.ALL
 PACKAGE = {'1.14.4': 'v1_14_4', '1.15.2': 'v1_15_2', '1.16.5': 'v1_16_5', '1.17.1': 'v1_17_1', '1.18.2': 'v1_18_2', '1.19.2': 'v1_19_2', '1.20.1': 'v1_20_1'}
 
 
 def helper_package(stage):
+    if stage.startswith('fabric-'):
+        return 'org/kylebeep/legacyconnector/fabric/v' + stage[7:].replace('.', '_') + '/'
     return 'org/kylebeep/legacyconnector/' + PACKAGE[stage] + '/migrate/'
 
 
