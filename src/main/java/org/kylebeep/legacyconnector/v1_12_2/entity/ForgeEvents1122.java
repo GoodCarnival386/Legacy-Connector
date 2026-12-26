@@ -107,13 +107,20 @@ public final class ForgeEvents1122 {
             if (post(new PlayerSetSpawnEvent(p, e.getNewSpawn() == null ? null : BlockPos.mcc$of(e.getNewSpawn()), e.isForced()))) e.setCanceled(true);
         });
         game.addListener((net.neoforged.neoforge.event.entity.player.BonemealEvent e) -> {
-            EntityPlayer p = player(e.getPlayer());
-            if (p == null || !(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
+            if (!(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
+            // a dispenser's bone meal was applied by the fake player of its world
+            EntityPlayer p = player(e.getPlayer() == null && level instanceof net.minecraft.server.level.ServerLevel server
+                    ? net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(server) : e.getPlayer());
+            if (p == null) return;
             var event = new BonemealEvent(p, WorldBridge1122.wrap(level), BlockPos.mcc$of(e.getPos()), StatesBridge1122.toLegacy(e.getState()),
                     legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND, Stacks1122.view(e.getStack()));
             boolean canceled = post(event);
             if (canceled) e.setCanceled(true);
-            else if (event.getResult() == Event.Result.ALLOW) e.setSuccessful(true);
+            else if (event.getResult() == Event.Result.ALLOW) {
+                // the handler grew the block itself: one bone meal is used up, which the game does not do for an answered event
+                if (org.kylebeep.legacyconnector.core.EventRules.usesBonemeal(true, level.isClientSide())) e.getStack().shrink(1);
+                e.setSuccessful(true);
+            }
         });
         game.addListener((net.neoforged.neoforge.event.level.BlockEvent.BlockToolModificationEvent e) -> {
             if (e.getItemAbility() != net.neoforged.neoforge.common.ItemAbilities.HOE_TILL || e.isSimulated()) return;

@@ -15,9 +15,20 @@ cmd /tp @a 0.5 -59 0.5
 look 0 5
 wait 60
 shot aperture-light-wall-empty
-expect ^LIT :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var P=Java.type('net.minecraft.core.BlockPos'),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var p=server.getPlayerList().getPlayers().get(0),lv=p.serverLevel();var H=Java.type('net.minecraft.world.phys.BlockHitResult'),V=Java.type('net.minecraft.world.phys.Vec3'),D=Java.type('net.minecraft.core.Direction'),IH=Java.type('net.minecraft.world.InteractionHand').MAIN_HAND,IS=Java.type('net.minecraft.world.item.ItemStack');var s=new IS(BR.ITEM.get(RL.parse('apertureprops:single_chamber_light')));p.setItemInHand(IH,s);var r1=p.gameMode.useItemOn(p,lv,s,IH,new H(new V(-0.2,-58.5,4),D.NORTH,new P(-1,-59,4),false));var r2=p.gameMode.useItemOn(p,lv,s,IH,new H(new V(1.8,-58.5,4),D.NORTH,new P(1,-59,4),false));return 'LIT '+r1+' '+r2;}})).get()
+cmd /item replace entity @a weapon.mainhand with apertureprops:single_chamber_light
+wait 10
+look -8 8
+wait 5
+button 1
+wait 10
+look 8 8
+wait 5
+button 1
+wait 10
+look 0 5
 wait 60
 shot aperture-light-on-wall
 expect ^LIGHT [1-9] :: (function(){var P=Java.type('net.minecraft.core.BlockPos'),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var L=Java.type('net.minecraft.world.level.LightLayer').BLOCK,m=0;for(var x=-3;x<=3;x++)for(var y=-60;y<=-56;y++)for(var z=3;z<=4;z++)m=Math.max(m,mc.level.getBrightness(L,new P(x,y,z)));return 'LIGHT '+m;})()
+expect ^ELEMENTS true .*missing 0$ :: (function(){var C=java.lang.Class,cl=null;var it=Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK.iterator();while(it.hasNext()){var b=it.next();var n=''+b.getClass().getName();if(n.indexOf('org.lex.apertureprops')==0){cl=b.getClass().getClassLoader();break;}}var f=function(n){return C.forName('org.lex.apertureprops.'+n,true,cl);};var one=function(c,n,k){var ms=c.getMethods();for(var i=0;i<ms.length;i++)if(''+ms[i].getName()==n&&ms[i].getParameterCount()==k)return ms[i];};var lines=f('client.ClientLines').getField('INSTANCE').get(null);var types=f('element.ElementType').getEnumConstants();var model=one(f('client.ElementModels'),'model',3),MRL=Java.type('net.minecraft.client.resources.model.ModelResourceLocation'),mm=mc.getModelManager(),miss=mm.getMissingModel(),n=0,names=[];for(var i=0;i<types.length;i++){var rl=model.invoke(null,Java.to([types[i],false,false],'java.lang.Object[]'));var m=mm.getModel(MRL.standalone(rl));if(m==null||m==miss){n++;names.push(''+rl);}}return 'ELEMENTS '+one(lines.getClass(),'hasElements',0).invoke(lines)+' types '+types.length+' '+names.slice(0,3).join(' ')+' missing '+n;})()
 logabsent (?i)NoSuchMethodError
 logabsent (?i)AbstractMethodError

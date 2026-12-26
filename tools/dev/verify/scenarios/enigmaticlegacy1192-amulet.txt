@@ -54,6 +54,7 @@ wait 10
 shot inventory
 expect ^closed$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{mc.player.closeContainer();mc.setScreen(null);return 'closed';}catch(e){return 'ERR '+e;}}})).get()
 wait 10
-logabsent An exception was thrown in the code of legacy 1.19.2 mod
+# the mod asks its web page for a list; a runner without an answer is no failure
+logabsent An exception was thrown in the code of legacy 1.19.2 mod '[a-z0-9_]+' during [a-z -]+: (?!IOException|UnknownHostException)
 logabsent NoSuchFieldError
 logabsent NoSuchMethodError

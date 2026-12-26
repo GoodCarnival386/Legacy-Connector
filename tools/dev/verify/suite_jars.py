@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.request
@@ -36,6 +37,7 @@ VERSION = re.compile(r"^(?:lib|\.|b1\.7\.3|fabric-1\.(?:16\.5|18\.2|19\.2|20\.1)
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 FILE = re.compile(r"^[^/\\:*?\"<>|\x00-\x1f]{1,200}\.(?:jar|zip|litemod)$", re.I)
 MAX_BYTES = 300 << 20
+GENERATOR = re.compile(r"^gen_[a-z0-9_]+_mod\.py$")
 MAX_SUITES = 40
 # what an empty input means: complete suites that cover most owed checks (docs/wiki/Development.md, "Suites on GitHub's runners")
 DEFAULT = os.path.join(JARS, "default.txt")
@@ -156,7 +158,10 @@ def bad_entries(suite, doc):
             out.append("%s: '%s' took another mod's file, %s (name the file more exactly)" % (suite, e["line"][1], e["file"]))
         if not FILE.match(e["file"]) or not VERSION.match(e["line"][0]):
             out.append("%s: bad file or version: %s" % (suite, e["file"]))
-        if not (e["url"].startswith(CDN + e["project"] + "/versions/") and re.match(r"^[0-9a-f]{128}$", e["sha512"]) and 0 < e["size"] <= MAX_BYTES):
+        if "generator" in e:  # a test mod of the repository's own, built where it is used (download)
+            if not (GENERATOR.match(e["generator"]) and os.path.isfile(os.path.join(HERE, e["generator"])) and e["sha512"] == e["generator"]):
+                out.append("%s: bad generator: %s" % (suite, e["file"]))
+        elif not (e["url"].startswith(CDN + e["project"] + "/versions/") and re.match(r"^[0-9a-f]{128}$", e["sha512"]) and 0 < e["size"] <= MAX_BYTES):
             out.append("%s: bad source, hash or size: %s" % (suite, e["file"]))
         if names.setdefault((e["line"][0], e["file"].lower()), e["sha512"]) != e["sha512"]:
             out.append("%s: two different files named %s" % (suite, e["file"]))
@@ -220,7 +225,9 @@ def download(doc, dest):
         folder = os.path.join(dest, e["line"][0])
         path = os.path.join(folder, e["file"])
         os.makedirs(folder, exist_ok=True)
-        if not (os.path.isfile(path) and digest(path, "sha512") == e["sha512"]):
+        if "generator" in e:
+            subprocess.run([sys.executable, "-I", os.path.join(HERE, e["generator"]), folder], check=True)
+        elif not (os.path.isfile(path) and digest(path, "sha512") == e["sha512"]):
             part = path + ".part"
             h, size = hashlib.sha512(), 0
             with request(e["url"]) as r, open(part, "wb") as f:

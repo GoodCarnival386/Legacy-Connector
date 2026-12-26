@@ -226,7 +226,6 @@ public final class EntityEvents1122 {
         });
         bus.addListener((net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderEntity e) -> enderTeleport(e, e.getEntityLiving(), 0.0F));
         bus.addListener((net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl e) -> enderTeleport(e, e.getPlayer(), e.getAttackDamage()));
-        bus.addListener((net.neoforged.neoforge.event.entity.EntityTeleportEvent.ChorusFruit e) -> enderTeleport(e, e.getEntityLiving(), 0.0F));
         bus.addListener((net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent.class)) return;
             EntityLivingBase entity = living(e.getEntity());

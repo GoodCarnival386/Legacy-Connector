@@ -177,11 +177,20 @@ class MixinQueueTest {
                 return e.getValue();
             }
         }).collect(Collectors.toList());
-        String asm = org.objectweb.asm.tree.ClassNode.class.getProtectionDomain().getCodeSource().getLocation().getPath() + java.io.File.pathSeparator
-                + org.objectweb.asm.ClassReader.class.getProtectionDomain().getCodeSource().getLocation().getPath();
-        asm = asm.replaceFirst("^/(?=[A-Za-z]:)", "").replace(java.io.File.pathSeparator + "/", java.io.File.pathSeparator + (java.io.File.separatorChar == '\\' ? "" : "/"));
+        String asm = System.getProperty("java.class.path") + java.io.File.pathSeparator
+                + codeSourcePath(org.objectweb.asm.tree.ClassNode.class) + java.io.File.pathSeparator
+                + codeSourcePath(org.objectweb.asm.ClassReader.class);
         var errors = new java.io.StringWriter();
         assertTrue(compiler.getTask(errors, files, null, List.of("-proc:none", "-classpath", asm), null, units).call(), errors.toString());
         return out;
+    }
+
+    private static String codeSourcePath(Class<?> type) {
+        try {
+            var location = type.getProtectionDomain().getCodeSource().getLocation().toURI();
+            return Path.of(location).toString();
+        } catch (Exception e) {
+            throw new AssertionError("Cannot locate " + type.getName(), e);
+        }
     }
 }

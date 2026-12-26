@@ -964,7 +964,7 @@ def run_scenarios(scs, out_root, without=()):
             if made and os.path.isdir(os.path.join(made, first.original)):
                 shutil.copytree(os.path.join(made, first.original), saves)
             else:
-                original_world.build(first.original, saves, [j for _, j in jars])
+                original_world.build(first.original, saves, [j for line, j in jars if line != "."])
         except (Exception, SystemExit) as e:  # whatever goes wrong there is this scenario's failure
             return [("FAIL", "the original world was not made: %s" % e)]
     server = None

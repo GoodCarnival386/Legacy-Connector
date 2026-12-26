@@ -34,6 +34,14 @@ public final class Cures1201 {
         return stack.is(Items.MILK_BUCKET) ? EffectCures.MILK : EffectCure.get(ITEM + BuiltInRegistries.ITEM.getKey(stack.getItem()));
     }
 
+    /** The curative item a hook of Forge's {@code curePotionEffects(stack)} gets for a kind of cure ({@link #cure}), the empty stack for one without an item. */
+    public static ItemStack stackOf(EffectCure cure) {
+        if (cure == EffectCures.MILK) return new ItemStack(Items.MILK_BUCKET);
+        if (cure == EffectCures.HONEY) return new ItemStack(Items.HONEY_BOTTLE);
+        ResourceLocation id = cure != null && cure.name().startsWith(ITEM) ? ResourceLocation.tryParse(cure.name().substring(ITEM.length())) : null;
+        return id == null ? ItemStack.EMPTY : new ItemStack(BuiltInRegistries.ITEM.get(id));
+    }
+
     /** NeoForge's {@code effect.fillEffectCures(cures, instance)} for a mod effect that names its items. */
     public static void fill(Object effect, Set<EffectCure> cures, MobEffectInstance instance) {
         List<ItemStack> items;

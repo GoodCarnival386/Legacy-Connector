@@ -1,0 +1,5 @@
+# 1.15.2 -> 1.16.5, library bridges: overridden library methods whose signature changed (format of forward/1.20.1/mc-bridges.tsv).
+# Patchouli 1.15.2-1.2 to 1.16.4-53: the variables of a page were strings, 1.16 made them JSON values; components got the matrix
+vazkii/patchouli/api/IComponentProcessor	process	(Ljava/lang/String;)Ljava/lang/String;	process	(Ljava/lang/String;)Lvazkii/patchouli/api/IVariable;	-	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152.variable	-
+vazkii/patchouli/api/IVariablesAvailableCallback	onVariablesAvailable	(Ljava/util/function/Function;)V	onVariablesAvailable	(Ljava/util/function/UnaryOperator;)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152.lookup@0	-	-
+vazkii/patchouli/api/ICustomComponent	render	(Lvazkii/patchouli/api/IComponentRenderContext;FII)V	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lvazkii/patchouli/api/IComponentRenderContext;FII)V	1,2,3,4	-	-

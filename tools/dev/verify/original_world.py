@@ -24,6 +24,9 @@ import time
 import urllib.request
 import zlib
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import original_player  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPECS = os.path.join(HERE, "original")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -292,6 +295,20 @@ def stacks(tag):
     return own + [s for e in tag.values() for s in stacks(e)]
 
 
+def mod_biomes(world, level):
+    """The cells of a populated chunk (z * 4 + x of 4x4 columns) whose biome, sampled where the game's upgrade samples it, is a mod's, with its number."""
+    fml = level_dat(world).get("FML", {})
+    named = {e["V"]: e["K"] for e in fml.get("Registries", {}).get("minecraft:biomes", {}).get("ids", [])}
+    biomes = list(level.get("Biomes", []))
+    out = []
+    for cell in range(16 if len(biomes) == 256 else 0):
+        number = biomes[((cell >> 2) * 4 + 2) * 16 + (cell & 3) * 4 + 2] & 255
+        # 1.7.10 saved no names: above the game's own numbers, and not one of its mutated ones
+        if not named.get(number, "").startswith("minecraft:") if number in named else number >= 40 and not 128 <= number <= 167:
+            out.append([cell, number])
+    return out
+
+
 def census(world, base, radius, folder=None):
     """Everything countable the original game saved in the populated chunks around the spawn: where each mod block is, every tile entity with the
     stacks in it, and the mods' entities."""
@@ -299,7 +316,7 @@ def census(world, base, radius, folder=None):
     mods, regions = names(world), os.path.join(world, folder) if folder else world  # a mod's dimension has its own region folder
     present = set(saved_chunks(regions))
     order = sorted(set(mods.values()))
-    chunks, tiles, entities, with_entities = [], {}, collections.Counter(), []
+    chunks, tiles, entities, with_entities, biomes = [], {}, collections.Counter(), [], []
     for z in range(cz - radius, cz + radius + 1):
         for x in range(cx - radius, cx + radius + 1):
             if (x, z) not in present:
@@ -308,13 +325,15 @@ def census(world, base, radius, folder=None):
             if not level.get("TerrainPopulated"):
                 continue  # the game would still decorate it, as it would have done there
             # a mod block: its place in the chunk (y, z, x) times 1024, plus its name's index
-            placed = []
+            placed, metas = [], []
             for section in level.get("Sections", []):
                 for i, low in enumerate(section["Blocks"]):
                     number = low | (nibble(section["Add"], i) << 8 if "Add" in section else 0)
                     if number in mods:
                         placed.append((section["Y"] << 12 | i) * 1024 + order.index(mods[number]))
-            chunks.append([x, z, placed])
+                        metas.append(nibble(section["Data"], i))
+            chunks.append([x, z, placed, metas])
+            biomes.extend([x, z, cell, number] for cell, number in mod_biomes(world, level))
             for tile in level.get("TileEntities", []):
                 tiles["%d,%d,%d" % (tile["x"], tile["y"], tile["z"])] = [tile.get("id", ""), stacks(tile)]
             for entity in level.get("Entities", []):
@@ -323,7 +342,7 @@ def census(world, base, radius, folder=None):
                     entities[name] += 1
                     if [x, z] not in with_entities:
                         with_entities.append([x, z])
-    return {"chunks": chunks, "names": order, "tiles": tiles, "entities": entities, "with_entities": with_entities}
+    return {"chunks": chunks, "names": order, "tiles": tiles, "entities": entities, "with_entities": with_entities, "biomes": biomes}
 
 
 def fill(command, ids, base):
@@ -358,6 +377,28 @@ def stop(server):
     server.drain()
 
 
+def join(server, mc, plan, ids, base):
+    """A player joins the original server, is given things by the plan's commands, and leaves: the server writes its player file."""
+    player = original_player.Player(mc, PORT, plan["name"])
+    try:
+        if not player.joined.wait(120) or player.failed:
+            raise SystemExit("original_world: the player did not get into the original server: %s" % player.failed)
+        time.sleep(5)
+        for command in plan["commands"]:
+            if command == "use":
+                player.use()
+            else:
+                server.send(fill(command, ids, base))
+            time.sleep(2)
+        time.sleep(5)
+        server.save()
+        if player.failed:
+            raise SystemExit("original_world: the player was put out of the original server: %s" % player.failed)
+    finally:
+        player.leave()
+    time.sleep(5)
+
+
 def fresh(folder, jars, level_type, seed):
     """An installed server without a world, with these mods."""
     for name in ("mods", "config", "world", "logs"):
@@ -369,7 +410,7 @@ def fresh(folder, jars, level_type, seed):
         f.write("eula=true\n")
     with open(os.path.join(folder, "server.properties"), "w") as f:
         f.write("level-type=%s\nlevel-seed=%s\nserver-port=%d\nserver-ip=127.0.0.1\nonline-mode=false\ngamemode=1\nspawn-protection=0\n"
-                "view-distance=4\nenable-command-block=true\n" % (level_type, seed, PORT))
+                "view-distance=4\nenable-command-block=true\nnetwork-compression-threshold=-1\n" % (level_type, seed, PORT))
 
 
 def build(spec, destination, jars):
@@ -403,6 +444,8 @@ def build(spec, destination, jars):
             server.send(fill(command, ids, base))
             time.sleep(1)
         time.sleep(10)
+        if "player" in plan:
+            join(server, plan["mc"], plan["player"], ids, base)
         server.save()
         stop(server)
     except BaseException:
@@ -431,6 +474,7 @@ def build(spec, destination, jars):
         print("original_world: %d chunks, %d mod blocks of %d names, %d tile entities, mod entities %s"
               % (len(counted["chunks"]), sum(len(c[2]) for c in counted["chunks"]), len(counted["names"]), len(counted["tiles"]),
                  dict(counted["entities"])))
+        print("original_world: %d cells of mods' biomes" % len(counted["biomes"]))
     extra["blocks"] = [[base[0] + x, y, base[1] + z, name, states] for x, y, z, name, states in plan.get("blocks", [])]
     shutil.rmtree(destination, ignore_errors=True)
     shutil.copytree(world, destination, ignore=shutil.ignore_patterns("session.lock"))
@@ -438,6 +482,17 @@ def build(spec, destination, jars):
     for x, z in [] if "dimension" in plan else extra.get("census", {}).get("with_entities", []):
         with gzip.open(os.path.join(destination, "original-chunk-%d.%d.nbt" % (x, z)), "wb") as f:
             f.write(chunk_bytes(world, x, z))
+    if "player" in plan:
+        files = [f for f in os.listdir(os.path.join(world, "playerdata")) if f.endswith(".dat")]
+        if len(files) != 1:
+            raise SystemExit("original_world: the original server wrote the player files %s" % files)
+        shutil.copy2(os.path.join(world, "playerdata", files[0]), os.path.join(destination, "original-player.dat"))
+        with gzip.open(os.path.join(world, "playerdata", files[0])) as f:
+            print("original_world: the player the original server saved has %s" % sorted(read_nbt(f.read())))
+        worn = os.path.join(world, "playerdata", plan["player"]["name"] + ".baub")
+        if os.path.isfile(worn):
+            with gzip.open(worn) as f:
+                print("original_world: worn in Baubles slots %s" % read_nbt(f.read()))
     with open(os.path.join(destination, "expected.json"), "w", encoding="utf-8") as f:
         json.dump(dict(extra, tiles=tiles, ids={str(v): k for k, v in ids.items()}), f)
     print("original_world: %s written, the original server's tile entities: %s" % (destination, json.dumps(tiles)[:3000]))

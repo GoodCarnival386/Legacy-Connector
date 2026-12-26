@@ -28,7 +28,7 @@ public interface PackConstructor1192 {
     }
 
     PackConstructor1192 DEFAULT = (id, title, required, resources, metadata, position, source, hidden) -> new Pack(
-            new PackLocationInfo(id, title, source, Optional.empty()),
+            new PackLocationInfo(org.kylebeep.legacyconnector.v1_20_1.migrate.DataContainment1201.ownPack(id), title, source, Optional.empty()),
             new Pack.ResourcesSupplier() {
                 @Override
                 public PackResources openPrimary(PackLocationInfo location) {

@@ -4,6 +4,7 @@ mods: 1.19.2 endergetic-1.19.2-4.0.0
 mods: 1.19.2 blueprint-1.19.2-6.2.0
 world: minecraft:flat
 expect ^LOADED true true$ :: 'LOADED'+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('endergetic')+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('blueprint')
+cmd /difficulty easy
 cmd /gamemode creative @s
 cmd /fill -12 148 -12 12 148 12 minecraft:smooth_stone
 cmd /fill -12 149 -12 12 158 12 minecraft:air

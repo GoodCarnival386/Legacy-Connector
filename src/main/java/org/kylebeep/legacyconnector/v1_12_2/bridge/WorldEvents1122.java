@@ -168,6 +168,9 @@ public final class WorldEvents1122 {
                     data -> post(new ChunkDataEvent.Save(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()),
                             new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data)))));
         }));
+        // which hand a placement comes from (the second hand's click follows the first's in the same tick)
+        b.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> org.kylebeep.legacyconnector.core.ClickHand.clicked(
+                e.getEntity(), e.getLevel().getGameTime(), e.getHand() == net.minecraft.world.InteractionHand.OFF_HAND));
         b.addListener((net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent e) -> {
             if (!(e.getLevel() instanceof Level l)) return;
             if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player)) {
@@ -181,7 +184,8 @@ public final class WorldEvents1122 {
             }
             boolean multi = e instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent;
             if (!listens(BlockEvent.PlaceEvent.class) && !(multi && listens(BlockEvent.MultiPlaceEvent.class))) return;
-            var hand = e.getEntity() instanceof net.minecraft.world.entity.LivingEntity living && living.getUsedItemHand() == net.minecraft.world.InteractionHand.OFF_HAND
+            boolean usedOff = e.getEntity() instanceof net.minecraft.world.entity.LivingEntity living && living.getUsedItemHand() == net.minecraft.world.InteractionHand.OFF_HAND;
+            var hand = org.kylebeep.legacyconnector.core.ClickHand.offHand(e.getEntity(), l.getGameTime(), usedOff)
                     ? legacyconnector.v1_12_2.net.minecraft.util.EnumHand.OFF_HAND : legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND;
             BlockEvent.PlaceEvent legacy;
             if (e instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent parts) {
