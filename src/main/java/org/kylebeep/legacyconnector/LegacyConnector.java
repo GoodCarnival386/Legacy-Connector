@@ -521,6 +521,11 @@ public final class LegacyConnector {
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
                 boolean curios = net.neoforged.fml.ModList.get().isLoaded("curios");
+                var original = org.kylebeep.legacyconnector.core.original.OriginalIds.current();
+                if (original != null && original.lostVariants()) {
+                    p.sendSystemMessage(net.minecraft.network.chat.Component.translatableWithFallback("legacyconnector.original.lost_variants",
+                            org.kylebeep.legacyconnector.core.original.OriginalIds.LOST_VARIANTS).withStyle(net.minecraft.ChatFormatting.GOLD));
+                }
                 org.kylebeep.legacyconnector.core.original.OriginalSlots.onLogin(p,
                         (slot, stack) -> curios && org.kylebeep.legacyconnector.compat.curios.CuriosBaubles.wear(p, slot, stack));
             }

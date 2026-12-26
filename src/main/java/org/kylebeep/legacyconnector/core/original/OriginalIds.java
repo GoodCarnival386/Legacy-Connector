@@ -16,11 +16,15 @@ import org.slf4j.LoggerFactory;
 /**
  * The numbers the original game gave the mods' blocks and items in one of its worlds (FML's table in {@code level.dat}). The game drops the table with
  * its first write of the file, so it is kept under {@link #KEY} for as long as the world exists: chunks are converted when they are first read, which may
- * be years later. {@code numbered}: a 1.7.10 world, whose stacks and much of its mods' data name things by these numbers. Nothing is written before the game itself writes the file, which is after the player agreed ({@code core.WorldQuestion}).
+ * be years later. {@code on1122}: the 1.12.2 platform hosts its mods (1.8 to 1.12.2: names per registry, or Forge 11). {@code converter}: of the
+ * build that began the conversion, 0 for one that lost the variants. {@code numbered}: a 1.7.10 world, whose stacks and much of its mods' data name things by these numbers. Nothing is written before the game itself writes the file, which is after the player agreed ({@code core.WorldQuestion}).
  */
-public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> items, Map<Integer, String> biomes, boolean numbered) {
+public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> items, Map<Integer, String> biomes, boolean numbered,
+        boolean on1122, int converter) {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/OriginalWorld");
     static final String KEY = "legacyconnector_original";
+    /** Raised when a conversion's result changes so that a player has to hear of it. 2: the variants are kept. */
+    private static final int CONVERTER = 2;
     /** The data version of 1.12.2, the newest game that wrote FML's table. */
     public static final int LAST_VERSION = 1343;
 
@@ -45,12 +49,16 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
         }
     }
 
+    /** What a player of a world converted by a build that {@link #lostVariants lost the variants} is told. */
+    public static final String LOST_VARIANTS = "Legacy Connector: this world of Minecraft 1.8 to 1.12.2 was converted by a build that lost the variants of mods' blocks and items (colours, ore types, facing and the like), so what was converted then is the first variant. If you still have the zip made before the conversion, unpack it and open that copy with this version to convert it again. What you have built or changed since is not in the zip.";
+
     static void converted() {
         CONVERTED.incrementAndGet();
     }
 
     /** One line when an original world's server starts, so that a log says whether the converter had anything to do with what follows. */
     public static synchronized void onServerStarting(Path backup) {
+        if (current != null && current.lostVariants()) LOG.warn(LOST_VARIANTS);
         if (current != null) LOG.info("World {} is one of Minecraft {}: its old chunks are converted as they load. Backup made at this start: {}", world(),
                 made(), backup == null ? "none (made before the first conversion)" : backup);
     }
@@ -66,7 +74,7 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
     }
 
     private static String made() {
-        return current.numbered ? "1.7 or 1.8" : "1.9 to 1.12.2";
+        return current.on1122 ? "1.8 to 1.12.2" : "1.7";
     }
 
     /** Where the open world keeps the blocks of a dimension that nobody here hosts. */
@@ -93,13 +101,16 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
     /** The table of a {@code level.dat}: the one kept there, or FML's own; null for a world with neither. */
     static OriginalIds read(CompoundTag root) {
         Map<Integer, String> blocks = new LinkedHashMap<>(), items = new LinkedHashMap<>(), biomes = new LinkedHashMap<>();
-        boolean numbered;
+        boolean numbered, on1122;
+        int converter = CONVERTER;
         if (root.contains(KEY, Tag.TAG_COMPOUND)) {
             CompoundTag kept = root.getCompound(KEY);
             load(kept.getCompound("blocks"), blocks);
             load(kept.getCompound("items"), items);
             load(kept.getCompound("biomes"), biomes);
             numbered = kept.getBoolean("numbered");
+            on1122 = kept.contains("on1122") ? kept.getBoolean("on1122") : !numbered;
+            converter = kept.getInt("converter");
         } else {
             if (!root.contains("FML", Tag.TAG_COMPOUND)) return null;
             CompoundTag data = root.getCompound("Data"); // 1.7.10 wrote no DataVersion
@@ -114,12 +125,13 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
                 if (into != null) into.put(list.getCompound(i).getInt("V"), key.substring(1));
             }
             numbered = !list.isEmpty();
+            on1122 = !numbered || forge11(fml);
             // 1.8.9 on: one list per registry
             registry(fml, "minecraft:blocks", blocks);
             registry(fml, "minecraft:items", items);
             registry(fml, "minecraft:biomes", biomes);
         }
-        return blocks.isEmpty() && items.isEmpty() ? null : new OriginalIds(blocks, items, biomes, numbered);
+        return blocks.isEmpty() && items.isEmpty() ? null : new OriginalIds(blocks, items, biomes, numbered, on1122, converter);
     }
 
     private static void registry(CompoundTag fml, String registry, Map<Integer, String> into) {
@@ -133,7 +145,26 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
         out.put("items", save(items));
         out.put("biomes", save(biomes));
         out.putBoolean("numbered", numbered);
+        out.putBoolean("on1122", on1122);
+        out.putInt("converter", converter);
         return out;
+    }
+
+    /**
+     * Whether the world was converted by a build that asked the 1.7.10 platform about the 1.12.2 platform's blocks and items, which lost their
+     * metadata and subtypes. Such a build wrote no converter number into what it kept of the world.
+     */
+    public boolean lostVariants() {
+        return on1122 && converter < CONVERTER;
+    }
+
+    private static boolean forge11(CompoundTag fml) {
+        ListTag mods = fml.getList("ModList", Tag.TAG_COMPOUND);
+        for (int i = 0; i < mods.size(); i++) {
+            CompoundTag mod = mods.getCompound(i);
+            if (mod.getString("ModId").equals("Forge")) return mod.getString("ModVersion").startsWith("11.");
+        }
+        return false;
     }
 
     private static CompoundTag save(Map<Integer, String> names) {

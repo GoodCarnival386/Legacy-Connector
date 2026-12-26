@@ -7,6 +7,14 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** How an old version's platform hosts what a world of the original game names. Called from chunk threads. */
 public interface OriginalLane {
+    /**
+     * Whether this platform's mods are the ones of the world: one the 1.7.10 platform hosts (1.7.10 and older), or one the 1.12.2 platform hosts
+     * (1.8 to 1.12.2). The other platform is not asked about anything of the world: the same number or name means something else to it.
+     */
+    default boolean reads(boolean on1122) {
+        return true;
+    }
+
     /** The modern state of the mod block of that name and metadata; null when this platform has no such block. */
     BlockState block(String name, int meta);
 
