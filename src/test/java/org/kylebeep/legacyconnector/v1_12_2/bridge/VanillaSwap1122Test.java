@@ -262,6 +262,47 @@ class VanillaSwap1122Test {
         assertNull(VanillaSwap1122.effectSwapOf(net.minecraft.world.effect.MobEffects.REGENERATION.value()));
     }
 
+    /** A mod's chorus flower: counts its ticks and leaves the growing to the game. */
+    static class Counted extends Block {
+        int ticks;
+
+        Counted() {
+            super(Material.PLANTS);
+        }
+
+        @Override
+        public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {
+            ticks++;
+            super.updateTick(world, pos, state, random);
+        }
+    }
+
+    /** A growth lamp of another mod ticks the replacement itself: its super call is the tick of the game's block, which does not come back to the mod. */
+    @Test
+    void superOutsideTheWorldsCallRunsTheGamesBlock() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var modern = net.minecraft.world.level.block.Blocks.CHORUS_FLOWER;
+        Block vanilla = Blocks.CHORUS_FLOWER;
+        keep(Blocks.class, "CHORUS_FLOWER", vanilla, modern);
+        var mine = new Counted();
+        mine.setRegistryName(new ResourceLocation("minecraft", "chorus_flower"));
+        assertTrue(VanillaSwap1122.adoptBlock(vanilla, mine));
+
+        var at = new net.minecraft.core.BlockPos(5, 70, 5);
+        var level = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of(at, modern.defaultBlockState(),
+                at.below(), net.minecraft.world.level.block.Blocks.END_STONE.defaultBlockState())).withWorldData().withServer().writable();
+        var world = WorldBridge1122.wrap((net.minecraft.world.level.Level) level);
+        var pos = new BlockPos(5, 70, 5);
+        assertSame(mine, world.getBlockState(pos).getBlock());
+        mine.updateTick(world, pos, world.getBlockState(pos), new Random(1));
+        assertEquals(1, mine.ticks);
+        assertTrue(level.getBlockState(at.above()).is(modern), "it did not grow");
+
+        var swap = VanillaSwap1122.swapOf(modern);
+        VanillaSwap1122.plain(mine, "tick", () -> assertFalse(VanillaSwap1122.randomTick(swap, modern.defaultBlockState(), null, null, () -> {})));
+        assertEquals(1, mine.ticks);
+    }
+
     @Test
     void aModsItemUnderAVanillaNameAnswersLegacyLookups() throws Exception {
         var name = new ResourceLocation("minecraft", "stick");

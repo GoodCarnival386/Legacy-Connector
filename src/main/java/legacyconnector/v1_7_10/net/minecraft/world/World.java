@@ -2423,7 +2423,7 @@ public class World implements IBlockAccess {
         if (state.isAir()) return;
         var from = neighbor == null ? state.getBlock() : BlockBridge.modernBlock(neighbor);
         // plain: a mod's block that took the place of the game's passed the call on, which must not come back to it
-        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.plain(seen, () -> org.kylebeep.legacyconnector.core.NeighbourUpdates.tell(level, p, state, from, p));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.plain(seen, "onNeighborBlockChange", () -> org.kylebeep.legacyconnector.core.NeighbourUpdates.tell(level, p, state, from, p));
     }
 
     @Override
