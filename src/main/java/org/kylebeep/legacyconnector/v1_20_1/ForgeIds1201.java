@@ -84,6 +84,7 @@ public final class ForgeIds1201 {
         } else if (event.getRegistryKey().equals(NeoForgeRegistries.Keys.CONDITION_CODECS)) {
             event.register(NeoForgeRegistries.Keys.CONDITION_CODECS, ResourceLocation.parse(org.kylebeep.legacyconnector.v1_20_1.migrate.ConditionsInOrder1201.ID),
                     () -> org.kylebeep.legacyconnector.v1_20_1.migrate.ConditionsInOrder1201.CODEC);
+            if (net.neoforged.fml.ModList.get().isLoaded("fabric_resource_conditions_api_v1")) org.kylebeep.legacyconnector.fabric.v1_20_1.FabricConditions.registerInOrder();
         } else if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.ATTRIBUTE)) {
             aliasAttributes();
         } else if (event.getRegistryKey().equals(net.minecraft.core.registries.Registries.LOOT_FUNCTION_TYPE)) {

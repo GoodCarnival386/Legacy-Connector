@@ -1236,7 +1236,13 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     }
 
     public boolean isToolEffective(String type, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        // Forge: redstone ore and obsidian have their own harvest rules, a pickaxe is not "effective" on them
+        if (mcc$vanilla != null && !mcc$pickaxeCounts(type, mcc$vanilla.name)) return false;
         return type != null && type.equals(getHarvestTool(state));
+    }
+
+    static boolean mcc$pickaxeCounts(String type, String vanillaName) {
+        return !("pickaxe".equals(type) && ("obsidian".equals(vanillaName) || "redstone_ore".equals(vanillaName) || "lit_redstone_ore".equals(vanillaName)));
     }
 
     public float getEnchantPowerBonus(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
@@ -1255,7 +1261,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     public float getPlayerRelativeBlockHardness(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.world.World world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
         if (player == null || !(player.mcc$entity instanceof net.minecraft.world.entity.player.Player p) || world == null) return 0.0F;
-        var level = world.mcc$level();
+        var level = world.mcc$access();
         var mp = pos.mcc$modern();
         return level.getBlockState(mp).getDestroyProgress(p, level, mp);
     }

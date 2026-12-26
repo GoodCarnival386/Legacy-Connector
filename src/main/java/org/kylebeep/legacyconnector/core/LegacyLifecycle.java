@@ -77,6 +77,11 @@ public final class LegacyLifecycle {
         return t != null && partly(t);
     }
 
+    /** True when the mod failed before its content was there: it gets no events any more. A {@linkplain #isPartlyLoaded partly loaded} mod is not disabled. */
+    public static boolean isDisabled(LegacyModRecord mod) {
+        return hasFailed(mod) && !isPartlyLoaded(mod);
+    }
+
     /** Mods that lost a part of their loading and are not in {@link #FAILED}: a step cut short in another mod's code, a handler that threw while the mods loaded. */
     private static final java.util.Set<LegacyModRecord> CUT_SHORT = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Versions whose registry events stopped on the way. */

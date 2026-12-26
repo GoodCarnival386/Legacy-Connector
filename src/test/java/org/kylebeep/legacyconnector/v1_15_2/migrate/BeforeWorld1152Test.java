@@ -105,19 +105,40 @@ class BeforeWorld1152Test {
         assertEquals(4, trigger.given);
     }
 
-    @Test
-    void aBiomeRegisteredInCodeHasItsName() {
-        net.minecraft.world.level.biome.Biome biome = new net.minecraft.world.level.biome.Biome.BiomeBuilder().hasPrecipitation(false).temperature(0.5F)
+    private static net.minecraft.world.level.biome.Biome biome() {
+        return new net.minecraft.world.level.biome.Biome.BiomeBuilder().hasPrecipitation(false).temperature(0.5F)
                 .downfall(0.5F).specialEffects(new net.minecraft.world.level.biome.BiomeSpecialEffects.Builder().fogColor(0).waterColor(0).waterFogColor(0)
                         .skyColor(0).build())
                 .mobSpawnSettings(net.minecraft.world.level.biome.MobSpawnSettings.EMPTY)
                 .generationSettings(net.minecraft.world.level.biome.BiomeGenerationSettings.EMPTY).build();
+    }
+
+    @Test
+    void aBiomeRegisteredInCodeHasItsName() {
+        net.minecraft.world.level.biome.Biome biome = biome();
         ResourceLocation id = ResourceLocation.parse("examplemod:bog");
         assertNull(RegistryNames1182.getRegistryName(biome));
         assertNull(BiomeNames1165.oldString1152(null), "a biome without a name has none, as null was on Forge");
         BuiltinRegistries1192.registerData(net.minecraft.core.registries.Registries.BIOME, id, biome);
         assertEquals(id, RegistryNames1182.getRegistryName(biome));
         assertEquals("examplemod:bog", BiomeNames1165.oldString1152(RegistryNames1182.getRegistryName(biome)));
+    }
+
+    /** Forge's numeric queries before a world: the number getID gives leads back to the biome (a 1.19.2 mod's client setup asks for its key that way). */
+    @Test
+    void aBiomeRegisteredInCodeIsFoundByItsNumber() {
+        net.minecraft.world.level.biome.Biome biome = biome();
+        ResourceLocation id = ResourceLocation.parse("examplemod:fen");
+        BuiltinRegistries1192.registerData(net.minecraft.core.registries.Registries.BIOME, id, biome);
+        var biomes = (legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistry<net.minecraft.world.level.biome.Biome>)
+                legacyconnector.v1_20_1.net.minecraftforge.registries.ForgeRegistries.BIOMES;
+        int number = biomes.getID(biome);
+        assertTrue(number >= 0);
+        assertEquals(id, biomes.getKey(number));
+        assertSame(biome, biomes.getValue(number));
+        assertEquals("ResourceKey[minecraft:worldgen/biome / examplemod:fen]",
+                "" + org.kylebeep.legacyconnector.v1_20_1.migrate.MemberGaps1201.registryKeyById(biomes, number));
+        assertNull(biomes.getKey(-1));
     }
 
     @Test

@@ -34,7 +34,7 @@ org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyDyeableArmorItem	net/minecraf
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyDyeableHorseArmorItem	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyHorseArmorItem
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyDyeableLeatherItem	java/lang/Object
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment	java/lang/Object
-org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory	java/lang/Object
+org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantmentCategory	java/lang/Enum
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyFactorData	java/lang/Object
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyFinishedRecipe	java/lang/Object
 org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyFireAspectEnchantment	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyEnchantment

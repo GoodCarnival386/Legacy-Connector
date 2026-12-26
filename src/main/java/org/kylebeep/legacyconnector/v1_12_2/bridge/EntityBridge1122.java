@@ -282,7 +282,7 @@ public final class EntityBridge1122 {
         // 1.12 added a dead entity and dropped it on the next tick; the modern level refuses it (and logs every attempt)
         if (modern.isRemoved()) return false;
         if (level instanceof ServerLevel sl && sl.getEntity(modern.getUUID()) == modern) return true;
-        return level.addFreshEntity(modern);
+        return world.mcc$access().addFreshEntity(modern); // the region while a chunk generates
     }
 
     /** 1.12 dimension ids: 0 overworld, -1 nether, 1 the end; other levels by their registered legacy dimension type. */

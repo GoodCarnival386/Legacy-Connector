@@ -215,4 +215,17 @@ class LegacyFieldOrderTest {
         var real = legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.ReflectionHelper.findMethod(type("entity.Entity"), "setSize", "func_70105_a", float.class, float.class);
         assertEquals("setSize", real.getName());
     }
+
+    /** Quark's search for the constant to replace: every static field of Blocks whose type fits a block is read and asked for its registry name. */
+    @Test
+    void thePlaceOfAFieldTheShimLacksIsNoStaticConstant() {
+        Class<?> blocks = legacyconnector.v1_12_2.net.minecraft.init.Blocks.class;
+        boolean cache = false;
+        for (java.lang.reflect.Field f : ReflectionCompat.getDeclaredFields(blocks)) {
+            if (!org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(f)) continue;
+            cache = true; // Blocks.CACHE at least
+            org.junit.jupiter.api.Assertions.assertFalse(java.lang.reflect.Modifier.isStatic(ReflectionCompat.getModifiers(f)));
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(cache, "Blocks has the place of a field the shim lacks");
+    }
 }

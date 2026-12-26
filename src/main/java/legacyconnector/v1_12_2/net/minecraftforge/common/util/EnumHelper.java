@@ -7,7 +7,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.SoundEvent;
 /**
  * Forge's runtime enum extension; see {@link org.kylebeep.legacyconnector.core.LegacyEnums}. Has Forge 1.12.2's members, private ones
  * included (mods reach them by reflection); the JDK 8 {@code sun.reflect} objects in the private fields are stand-ins with the same method
- * shapes. Tiers the layer implements as plain classes (tool and armour materials, rarities) are simply created. Not here: {@code addDoor}
+ * shapes. Not here: {@code addDoor}
  * (the stronghold door enum is not part of the layer's legacy API).
  */
 public class EnumHelper {
@@ -39,7 +39,9 @@ public class EnumHelper {
 
     public static ItemArmor.ArmorMaterial addArmorMaterial(String name, String textureName, int durability, int[] reductionAmounts, int enchantability,
             SoundEvent soundOnEquip, float toughness) {
-        return new ItemArmor.ArmorMaterial(name, textureName, durability, reductionAmounts, enchantability, soundOnEquip, toughness);
+        return org.kylebeep.legacyconnector.core.LegacyEnums.add(ItemArmor.ArmorMaterial.class, name,
+                new Class<?>[] {String.class, int.class, int[].class, int.class, SoundEvent.class, float.class},
+                new Object[] {textureName == null ? name : textureName, durability, reductionAmounts, enchantability, soundOnEquip, toughness});
     }
 
     /** 1.8's form (no sound, no toughness; the reduction amounts run helmet to boots, 1.9 reversed them). */
@@ -51,15 +53,19 @@ public class EnumHelper {
     }
 
     public static Item.ToolMaterial addToolMaterial(String name, int harvestLevel, int maxUses, float efficiency, float damage, int enchantability) {
-        return new Item.ToolMaterial(name, harvestLevel, maxUses, efficiency, damage, enchantability);
+        return org.kylebeep.legacyconnector.core.LegacyEnums.add(Item.ToolMaterial.class, name,
+                new Class<?>[] {int.class, int.class, float.class, float.class, int.class},
+                new Object[] {harvestLevel, maxUses, efficiency, damage, enchantability});
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.item.EnumRarity addRarity(String name, legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting color, String displayName) {
-        return new legacyconnector.v1_12_2.net.minecraft.item.EnumRarity(name, color, displayName);
+        return org.kylebeep.legacyconnector.core.LegacyEnums.add(legacyconnector.v1_12_2.net.minecraft.item.EnumRarity.class, name,
+                new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.class, String.class}, new Object[] {color, displayName});
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType addEnchantmentType(String name, com.google.common.base.Predicate<Item> test) {
-        return new legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType(name, test);
+        return org.kylebeep.legacyconnector.core.LegacyEnums.add(legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType.class, name,
+                new Class<?>[] {com.google.common.base.Predicate.class}, new Object[] {test});
     }
 
     /**

@@ -67,7 +67,7 @@ public class BlockPortal extends legacyconnector.v1_7_10.net.minecraft.block.Blo
 
     /** Fills an obsidian frame around the position with portal blocks (either axis); false when there is no valid frame. */
     public boolean tryToCreatePortal(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
-        net.minecraft.world.level.Level level = world == null ? null : world.mcc$fullLevel();
+        net.minecraft.world.level.LevelAccessor level = world == null ? null : world.mcc$level(); // the region while a chunk generates
         if (level == null) return false;
         net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
         for (net.minecraft.core.Direction.Axis axis : new net.minecraft.core.Direction.Axis[] {

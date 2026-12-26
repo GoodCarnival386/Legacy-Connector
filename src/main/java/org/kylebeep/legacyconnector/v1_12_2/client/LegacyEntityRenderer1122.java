@@ -181,14 +181,21 @@ public class LegacyEntityRenderer1122 extends EntityRenderer<Entity> {
         }
     }
 
+    /**
+     * playerViewX for a camera's pitch. The camera seen from the front has both its angles turned already (Camera.setup). 1.12's yaw was turned as well,
+     * its pitch was still the player's: the code that draws a name tag turns that itself for the front view.
+     */
+    static float viewPitch(float cameraPitch, boolean front) {
+        return front ? -cameraPitch : cameraPitch;
+    }
+
     /** RenderManager's view of the frame (1.12 cached it in cacheActiveRenderInfo): camera, angles, viewer, pointed entity, world. */
     public static void updateView(RenderManager manager, float partialTicks) {
         var mc = Minecraft.getInstance();
         var camera = mc.gameRenderer.getMainCamera();
         Vec3 cam = camera.getPosition();
         manager.playerViewY = camera.getYRot();
-        manager.playerViewX = camera.getXRot();
-        if (mc.options.getCameraType() == net.minecraft.client.CameraType.THIRD_PERSON_FRONT) manager.playerViewY += 180.0F;
+        manager.playerViewX = viewPitch(camera.getXRot(), mc.options.getCameraType() == net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
         manager.viewerPosX = cam.x;
         manager.viewerPosY = cam.y;
         manager.viewerPosZ = cam.z;

@@ -65,7 +65,9 @@ public final class FabricNetworking {
         }
         ServerPlayer player = listener.player;
         try {
-            handler.receive(player.server, player, listener, read(payload, player.registryAccess()), ServerPlayNetworking.getSender(listener));
+            var buf = read(payload, player.registryAccess());
+            org.kylebeep.legacyconnector.core.network.ReceiverTasks.run(() ->
+                    handler.receive(player.server, player, listener, buf, ServerPlayNetworking.getSender(listener)));
         } catch (RuntimeException | Error e) {
             PacketFailures.failed(PacketFailures.Step.HANDLE, null, handler instanceof TypedReceiver<?> typed ? typed.handler().getClass() : handler.getClass(), payload.id().toString(), e);
             throw e;

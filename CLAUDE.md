@@ -105,8 +105,8 @@ Say plainly in commits and replies what was not tested in a game client. Pushing
 - Design: a 1.12 block keeps its legacy state as ONE modern property `meta` (0-15, `Legacy1122Block.META`) mapped through the block's own
   `getStateFromMeta`/`getMetaFromState`; `Assets1122` rewrites each mod blockstate file to `meta=N` variants. Items with subtypes become one modern item per
   subtype (`mod:name`, `mod:name_1`, ...). Recipes registered in code become generated data pack recipes (`RecipeBridge1122`, JSON recipes of the jar
-  are converted by the loader). Tile entities are hosted by one modern block entity type. `Item.ToolMaterial`, `ArmorMaterial`, `EnumRarity`... are classes
-  with `values()` so `EnumHelper` can add constants.
+  are converted by the loader). Tile entities are hosted by one modern block entity type. `Item.ToolMaterial`, `ArmorMaterial`, `EnumRarity`... are real enums;
+  `EnumHelper` adds constants through `LegacyEnums.add`.
 - Static constants of vanilla classes the shim does not have (typed with synthesized classes) are produced on first read by `Vanilla1122.resolveStatic`
   (hooked into `Synth.getField`): `Blocks`/`Items` wrappers, enum constants, self-typed constants, state properties. `tools/gen_vanilla_1122.py` and
   `tools/gen_constants_1122.py` generate `init/Blocks|Items|SoundEvents|MobEffects|Enchantments` from the legacy field list.

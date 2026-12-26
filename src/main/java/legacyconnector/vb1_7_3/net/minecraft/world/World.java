@@ -363,7 +363,7 @@ public class World implements BlockView {
     /** MCP {@code removeBlockTileEntity}. */
     public void removeBlockEntity(int x, int y, int z) {
         if (mcc$level == null || clientRendererWrite()) return;
-        if (mcc$level.getBlockEntity(pos(x, y, z)) instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173BlockEntity host) host.setLegacy(null);
+        if (mcc$access().getBlockEntity(pos(x, y, z)) instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173BlockEntity host) host.setLegacy(null);
     }
 
     @Override
@@ -634,7 +634,7 @@ public class World implements BlockView {
 
     /** MCP {@code notifyBlocksOfNeighborChange}. */
     public void notifyNeighbors(int x, int y, int z, int id) {
-        if (mcc$level == null || pauseTicking) return;
+        if (mcc$level == null || pauseTicking || !(mcc$access() instanceof Level)) return; // a region tells no neighbours; the real level would be waited for
         org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(mcc$level, pos(x, y, z), () -> mcc$level.updateNeighborsAt(pos(x, y, z), id > 0 ? BlocksB173.modernBlock(id) : state(x, y, z).getBlock()));
     }
 
@@ -678,17 +678,17 @@ public class World implements BlockView {
 
     /** MCP {@code isBlockIndirectlyGettingPowered}: weak sources and strong power through adjacent solid blocks. */
     public boolean isEmittingRedstonePower(int x, int y, int z) {
-        return mcc$level != null && mcc$level.hasNeighborSignal(pos(x,y,z));
+        return mcc$level != null && mcc$access().hasNeighborSignal(pos(x,y,z));
     }
 
     /** MCP {@code isBlockGettingPowered}: strong power into this block. */
     public boolean canTransferPower(int x, int y, int z) {
-        return mcc$level != null && mcc$level.getDirectSignalTo(pos(x,y,z))>0;
+        return mcc$level != null && mcc$access().getDirectSignalTo(pos(x,y,z))>0;
     }
 
     /** MCP {@code isBlockIndirectlyProvidingPowerTo}: the block at x,y,z powers the side {@code side} (b1.7.3 sides are modern 3D values). */
     public boolean isEmittingRedstonePowerInDirection(int x, int y, int z, int side) {
-        return mcc$level != null && mcc$level.getSignal(pos(x, y, z), Direction.from3DDataValue(side)) > 0;
+        return mcc$level != null && mcc$access().getSignal(pos(x, y, z), Direction.from3DDataValue(side)) > 0;
     }
 
     // -------------------------------------------------------------------------------------------------------- world
@@ -1058,9 +1058,9 @@ public class World implements BlockView {
         int minX=(int)Math.floor(box.minX),minY=(int)Math.floor(box.minY),minZ=(int)Math.floor(box.minZ);
         int maxX=(int)Math.floor(box.maxX+1),maxY=(int)Math.floor(box.maxY+1),maxZ=(int)Math.floor(box.maxZ+1);
         for(int x=minX;x<maxX;x++)for(int y=minY;y<maxY;y++)for(int z=minZ;z<maxZ;z++){
-            var pos=new BlockPos(x,y,z);var state=mcc$level.getFluidState(pos);
-            if(state.isEmpty()||getMaterial(x,y,z)!=material||maxY<y+state.getHeight(mcc$level,pos))continue;
-            wet=true;flow=flow.add(state.getFlow(mcc$level,pos));
+            var pos=new BlockPos(x,y,z);var state=mcc$access().getFluidState(pos);
+            if(state.isEmpty()||getMaterial(x,y,z)!=material||maxY<y+state.getHeight(mcc$access(),pos))continue;
+            wet=true;flow=flow.add(state.getFlow(mcc$access(),pos));
         }
         if(flow.lengthSqr()>0){flow=flow.normalize().scale(.014);entity.velocityX+=flow.x;entity.velocityY+=flow.y;entity.velocityZ+=flow.z;}
         return wet;
@@ -1231,7 +1231,7 @@ public class World implements BlockView {
             String instrument = switch (data1) {case 1 -> "bd";case 2 -> "snare";case 3 -> "hat";case 4 -> "bassattack";default -> "harp";};
             playSound(x + .5D, y + .5D, z + .5D, "note." + instrument, 3F, (float) Math.pow(2D, (data2 - 12) / 12D));
             addParticle("note", x + .5D, y + 1.2D, z + .5D, data2 / 24D, 0D, 0D);
-        } else if ((id == 29 || id == 33) && mcc$level != null) {
+        } else if ((id == 29 || id == 33) && mcc$access() instanceof Level) {
             // a native piston: its own move (0) or pull (1) in the direction given
             var at = pos(x, y, z);
             mcc$level.blockEvent(at, mcc$level.getBlockState(at).getBlock(), data1, data2);

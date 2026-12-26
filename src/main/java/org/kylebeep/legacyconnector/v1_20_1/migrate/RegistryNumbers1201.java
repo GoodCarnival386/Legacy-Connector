@@ -22,6 +22,8 @@ public final class RegistryNumbers1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static int of(Registry real, ResourceKey<?> key, Object value) {
         ResourceLocation inCode = DataDrivenEntries1201.registeredName(key, value);
+        // a biome or feature registered in code (until 1.19.2): the world has its own object, read from the written file, under the same name
+        if (inCode == null) inCode = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld((ResourceKey) key, value);
         Object entry = inCode == null ? null : real.get(inCode);
         return real.getId(entry != null ? entry : value);
     }

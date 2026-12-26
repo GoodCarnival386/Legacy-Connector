@@ -77,7 +77,7 @@ def trim(text):
             limit = FRAMES
             frames, script = 0, SCRIPT_LINES if "SERVERSCRIPT" in line else 40 if "incompatible Fabric mod" in line else 0
             # (the report of a slow server is a tree of methods and what the levels hold)
-            test = TEST_LINES if "LegacyConnector/" in line and "SELF TEST" in line else 70 if "LegacyConnector/Stall" in line else 0
+            test = TEST_LINES if "LegacyConnector/" in line and "SELF TEST" in line else 70 if "LegacyConnector/Stall" in line else 700 if "LegacyConnector/GenerationStall" in line else 0
             if not WANTED.search(line):
                 continue
         elif line.startswith("[LegacyConnector]"):  # what the layer prints to stderr before there is a logger: a mixin plugin that failed

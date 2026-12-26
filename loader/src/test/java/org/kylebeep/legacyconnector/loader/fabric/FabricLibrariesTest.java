@@ -188,4 +188,16 @@ class FabricLibrariesTest {
         assertTrue(in.get(2).getAsJsonObject().get("strict").getAsBoolean());
         assertTrue(in.get(2).getAsJsonObject().getAsJsonObject("components").has("minecraft:custom_data"));
     }
+
+    @Test
+    void conditionsOfAnotherModAreReadInOrder() {
+        String file = "{\"type\":\"minecraft:crafting_shapeless\",\"fabric:load_conditions\":[{\"condition\":\"fabric:all_mods_loaded\",\"values\":[\"x\"]},"
+                + "{\"condition\":\"%s\"}],\"ingredients\":[{\"item\":\"minecraft:dirt\"}],\"result\":{\"item\":\"minecraft:stone\"}}";
+        var own = recipe(file.formatted("fabric:true")).getAsJsonArray("fabric:load_conditions");
+        assertEquals(2, own.size());
+        var list = recipe(file.formatted("x:enabled")).getAsJsonArray("fabric:load_conditions");
+        assertEquals(1, list.size());
+        assertEquals("legacyconnector:in_order", list.get(0).getAsJsonObject().get("condition").getAsString());
+        assertEquals(2, list.get(0).getAsJsonObject().getAsJsonArray("conditions").size());
+    }
 }

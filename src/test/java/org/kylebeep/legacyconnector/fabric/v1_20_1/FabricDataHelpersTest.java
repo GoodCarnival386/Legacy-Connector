@@ -71,6 +71,21 @@ class FabricDataHelpersTest {
         assertThrows(JsonParseException.class, () -> FabricConditions.conditionMatches(json("{'condition':'my_mod:none'}")));
     }
 
+    @Test
+    void conditionsAreReadInOrder() {
+        FabricConditions.registerInOrder();
+        FabricConditions.registerInOrder();
+        String never = "{'condition':'fabric:or','values':[]}", always = "{'condition':'fabric:not','value':" + never + "}", unknown = "{'condition':'absent_mod:x'}";
+        String in = "{'condition':'legacyconnector:in_order','conditions':[%s,%s]}";
+        for (String first : new String[] {never, always, unknown, "{'condition':'fabric:or','values':[" + always + "," + unknown + "]}"}) {
+            for (String second : new String[] {unknown, always}) {
+                boolean holds = !first.equals(never) && !first.equals(unknown) && second.equals(always);
+                ResourceCondition parsed = ResourceCondition.CONDITION_CODEC.parse(JsonOps.INSTANCE, json(in.formatted(first, second))).getOrThrow();
+                org.junit.jupiter.api.Assertions.assertEquals(holds, parsed.test(null), first + second);
+            }
+        }
+    }
+
     private record Rarity(String name) implements CustomIngredient {
         @Override
         public boolean test(ItemStack stack) {

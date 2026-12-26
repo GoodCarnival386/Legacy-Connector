@@ -385,6 +385,10 @@ versions use or override that the shim lacks, leaves empty or never calls. Leads
 do and which classes of the layer call it (those of the shim marked with a dash). It is for the hooks the list above misses because one place calls them: a method only
 shim classes call never runs where the modern game took the old class's place. Compare with where the old game called it.
 
+`tools/dev/check_former_enums.py` (part of `./gradlew check` and of `quick_check.py`) keeps what was an enum in a mod's version an enum in the layer:
+`EnumSet`, `EnumMap`, `Enum.valueOf` and switches refuse a class with a hand-written `values()`. It compares the shims with the legacy class lists and the
+stand-ins of the forward tables with `tools/dev/former-enums.tsv`. Constants are added with `LegacyEnums.add` (EnumHelper) or `create` (Forge's `create`).
+
 `python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
 count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects.
 It is also the first step of the `check` job on GitHub (a pull request fails on a finding, a push only gets a warning):
@@ -671,6 +675,17 @@ the first in folder order is used (the NOTE column of `--list`); differences of 
 **Owed server checks.** Parallel workers do not wait for a server: they write what a run would have shown into their notes (format:
 `tools/dev/agent-tasks/BRIEF.md`, "Server checks owed"). `python tools/dev/owed_checks.py <notes ...>` runs them all in as few server starts as
 possible and prints PASS, FAIL, INVALID (a control failed), NOT RUN or MANUAL (free text); `--list` shows the plan and the commands first.
+
+### Drawing survey
+
+The scenario step `survey entities` (or `survey blocks`) puts every living entity type (every block with a block entity renderer) of the installed
+mods in front of the camera, one after the other, and compares the picture with the one without it. It needs no list of names, so it works for any
+lane. A finding is a type that changes nothing (`INVISIBLE`), whose translated renderer throws (`THREW`), that cannot be made (`SPAWN-FAILED`), or
+during which an error is logged (`ERRORS`); the step fails and names them, every type is also a `[survey]` line of the log, and
+`survey-entities.png` / `survey-blocks.png` show all of them (uploaded with `screenshots` ticked). "Adds nothing" notes are renderers that draw
+nothing beyond the block's model in its default state, which can be right. A new set is a scenario of `mods:` lines, one `expect` that they loaded,
+and the two steps (`tools/dev/verify/scenarios/survey-mobs1152.txt`). Options: `mods=a,b`, `only=ns:id`, `skip=ns:id` (after a type that ends the
+game: the log's last `[survey]` line is the one before it), `max=n`. Open the sheet: a picture can change without looking right.
 
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 

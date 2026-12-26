@@ -150,6 +150,20 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
         }
     }
 
+    /**
+     * The start of a frame: the world and viewer of the dispatcher, as 1.7.10 cached them every frame. An item drawn with a tile entity's renderer
+     * before any legacy tile entity was in view found no world there.
+     */
+    static void startFrame() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        var dispatcher = TileEntityRendererDispatcher.instance;
+        if (dispatcher.worldObj == null || dispatcher.worldObj.mcc$level() != mc.level) dispatcher.func_147543_a(World.mcc$wrap(mc.level));
+        if (mc.getCameraEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
+            dispatcher.field_147551_g = (legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(living);
+        }
+    }
+
     /** The viewer and settings legacy renderers read from the dispatchers (rotationYaw of the camera entity, fancyGraphics). */
     private static void refreshEnvironment(TileEntityRendererDispatcher dispatcher, Minecraft mc) {
         var camera = mc.getCameraEntity();

@@ -152,7 +152,7 @@ public class BlockSnapshot {
      * entity data.
      */
     public boolean restoreToLocation(World world, BlockPos pos, boolean force, boolean notifyNeighbors) {
-        var level = world == null ? null : world.mcc$level();
+        var level = world == null ? null : world.mcc$access(); // the region while a chunk generates
         if (level == null || replacedBlock == null) return false;
         var target = pos.mcc$modern();
         int flags = notifyNeighbors ? flag : flag & ~1;

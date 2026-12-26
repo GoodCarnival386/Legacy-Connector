@@ -99,6 +99,12 @@ public final class ClientGui1122 {
     /** Shows a legacy screen (or closes the open one for null); 1.12's own screens become their modern equivalents. */
     public static void display(GuiScreen screen) {
         Minecraft mc = Minecraft.getInstance();
+        // an item's right click runs on the integrated server too, and a mod that opens its screen there without asking the world for its side
+        // (Joy of Painting's canvas) set it up on the server thread while the client drew it
+        if (!mc.isSameThread()) {
+            mc.execute(() -> display(screen));
+            return;
+        }
         if (screen == null) {
             mc.setScreen(null);
             return;
