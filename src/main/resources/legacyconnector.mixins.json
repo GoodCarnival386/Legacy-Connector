@@ -675,7 +675,7 @@
     "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
-    "ClientPassengerTickMixin",
+    "ClientPassengerTickMixin", "NativeImageOtherFormatsMixin",
     "ScreenCloseLegacyMixin",
     "EmptyHandClickMixin",
     "ShadowVertexLegacy1201Mixin", "FishingBobberVertexLegacy1201Mixin", "FontSetProvidersAccess",
