@@ -103,12 +103,27 @@ def ours(event, sources):
     return out
 
 
+def show(game, wanted):
+    """The instructions of the original's Class.method (MCP names, simple class name)."""
+    simple, method = wanted.rsplit('.', 1)
+    for name, (cls, methods) in game.classes.items():
+        if name.split('/')[-1] != simple: continue
+        for (m, d), (_, code) in methods.items():
+            if game.mcp.get(m, m) != method or not code: continue
+            print('==== %s.%s %s' % (name, method, d))
+            for line in shim_bodies.listing(code, cls.pool, game.name): print(line)
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('version', choices=['1.7.10', '1.12.2'])
     for o in ('--vanilla', '--mappings', '--mods'): a.add_argument(o, required=True)
-    a.add_argument('--min', type=int, default=10); a.add_argument('--event')
+    a.add_argument('--min', type=int, default=10); a.add_argument('--event'); a.add_argument('--show', help='Class.method,... of the original')
     a = a.parse_args()
+    if a.show:
+        game = shim_bodies.Game(a.version, a.vanilla, a.mappings)
+        for wanted in a.show.split(','): show(game, wanted)
+        return
     subs = subscribers(a.mods, a.version)
     game = shim_bodies.Game(a.version, a.vanilla, a.mappings)
     built, calls = index(game)

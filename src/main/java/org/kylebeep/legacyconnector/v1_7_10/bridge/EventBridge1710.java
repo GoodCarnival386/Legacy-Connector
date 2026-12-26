@@ -555,6 +555,20 @@ public final class EventBridge1710 {
                 e.setTargetZ(legacy.targetZ);
             }
         });
+        // the game's own ender pearls (legacy pearls post from EntityEnderPearl.onImpact themselves)
+        gameBus.addListener((net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl e) -> {
+            if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.EnderTeleportEvent.class)) return;
+            var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.EnderTeleportEvent((EntityLivingBase) EntityBridge.wrap(e.getPlayer()),
+                    e.getTargetX(), e.getTargetY(), e.getTargetZ(), e.getAttackDamage());
+            if (forge().post(legacy)) {
+                e.setCanceled(true);
+            } else {
+                e.setTargetX(legacy.targetX);
+                e.setTargetY(legacy.targetY);
+                e.setTargetZ(legacy.targetZ);
+                e.setAttackDamage(legacy.attackDamage);
+            }
+        });
         gameBus.addListener((net.neoforged.neoforge.event.ServerChatEvent e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.ServerChatEvent.class)) return;
             var player = (legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP) EntityBridge.wrap(e.getPlayer());
