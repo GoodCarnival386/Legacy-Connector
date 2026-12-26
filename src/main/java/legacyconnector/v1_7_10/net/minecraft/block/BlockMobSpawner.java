@@ -38,11 +38,6 @@ public class BlockMobSpawner extends BlockContainer {
     }
 
     @Override
-    public int getExpDrop(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int metadata, int fortune) {
-        return 15 + MCC_RANDOM.nextInt(15) + MCC_RANDOM.nextInt(15);
-    }
-
-    @Override
     public boolean isOpaqueCube() {
         return false;
     }
