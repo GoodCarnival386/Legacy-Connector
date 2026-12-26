@@ -23,7 +23,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * W  oldOwner  name  oldDesc  newOwner  newName  newDesc  operands  operation
  * </pre>
  * Both calls are instance calls: the operands are the receiver, then the arguments. {@code operands}: one token per old operand, an index into the new
- * operands or {@code Helper.method@N} (a static helper of the migrate package taking new operand N; {@code Helper.method@}: taking none, a value the
+ * operands or {@code Helper.method@N[+M]} (a static helper of the migrate package taking those new operands; {@code Helper.method@}: taking none, a value the
  * new call no longer takes, such as a fresh pose stack). {@code operation}: {@code Helper.method@N...}, a static helper taking the wrapper's
  * {@code Operation} and the new operands N (comma free, joined by '+') and answering an {@code Operation} of the old operands. A MixinExtras
  * {@code @WrapWithCondition} of a call returning nothing needs no operation: its wrapper answers what the handler answers (whether the call is made).
@@ -290,9 +290,13 @@ public final class CallShape1201 {
                 w.instructions.add(helper(tok.substring(0, at), "()" + oldOps.get(p).getDescriptor()));
                 continue;
             }
-            int i = Integer.parseInt(tok.substring(at + 1));
-            w.instructions.add(new VarInsnNode(newOps.get(i).getOpcode(Opcodes.ILOAD), slots[i]));
-            w.instructions.add(helper(tok.substring(0, at), "(" + newOps.get(i).getDescriptor() + ")" + oldOps.get(p).getDescriptor()));
+            StringBuilder from = new StringBuilder("(");
+            for (String n : tok.substring(at + 1).split("\\+")) {
+                int i = Integer.parseInt(n);
+                w.instructions.add(new VarInsnNode(newOps.get(i).getOpcode(Opcodes.ILOAD), slots[i]));
+                from.append(newOps.get(i).getDescriptor());
+            }
+            w.instructions.add(helper(tok.substring(0, at), from.append(')').append(oldOps.get(p).getDescriptor()).toString()));
         }
         if (wrapOp && row.operation().equals(KEPT)) {
             w.instructions.add(new VarInsnNode(Opcodes.ALOAD, slots[newOps.size()]));
