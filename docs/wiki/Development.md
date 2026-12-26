@@ -667,6 +667,17 @@ the first in folder order is used (the NOTE column of `--list`); differences of 
 `tools/dev/agent-tasks/BRIEF.md`, "Server checks owed"). `python tools/dev/owed_checks.py <notes ...>` runs them all in as few server starts as
 possible and prints PASS, FAIL, INVALID (a control failed), NOT RUN or MANUAL (free text); `--list` shows the plan and the commands first.
 
+### Drawing survey
+
+The scenario step `survey entities` (or `survey blocks`) puts every living entity type (every block with a block entity renderer) of the installed
+mods in front of the camera, one after the other, and compares the picture with the one without it. It needs no list of names, so it works for any
+lane. A finding is a type that changes nothing (`INVISIBLE`), whose translated renderer throws (`THREW`), that cannot be made (`SPAWN-FAILED`), or
+during which an error is logged (`ERRORS`); the step fails and names them, every type is also a `[survey]` line of the log, and
+`survey-entities.png` / `survey-blocks.png` show all of them (uploaded with `screenshots` ticked). "Adds nothing" notes are renderers that draw
+nothing beyond the block's model in its default state, which can be right. A new set is a scenario of `mods:` lines, one `expect` that they loaded,
+and the two steps (`tools/dev/verify/scenarios/survey-mobs1152.txt`). Options: `mods=a,b`, `only=ns:id`, `skip=ns:id` (after a type that ends the
+game: the log's last `[survey]` line is the one before it), `max=n`. Open the sheet: a picture can change without looking right.
+
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 
 Rows of `docs/data/mods.json` rated "fails" long ago often predate fixes, and probe results never override client or corpus rows. `rerate.py`
