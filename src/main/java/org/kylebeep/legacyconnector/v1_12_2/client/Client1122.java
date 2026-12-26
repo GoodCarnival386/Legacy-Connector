@@ -66,9 +66,9 @@ public final class Client1122 {
             for (String texture : org.kylebeep.legacyconnector.v1_12_2.ObjAssets1122.TEXTURES) Sprites1122.register(texture);
             for (String texture : org.kylebeep.legacyconnector.v1_12_2.Assets1122.MODEL_TEXTURES) Sprites1122.register(texture);
             try {
-                org.kylebeep.legacyconnector.compat.tinkers.PlainTools1122.contribute(out);
+                org.kylebeep.legacyconnector.compat.Compat1122.assets(out);
             } catch (RuntimeException | LinkageError e) {
-                RenderErrors1122.report("adding the models of add-ons' tools", e);
+                RenderErrors1122.report("adding the models of the native-mod adapters", e);
             }
             try {
                 // textures the models name in folders the atlas does not scan (textures/living/x.png)

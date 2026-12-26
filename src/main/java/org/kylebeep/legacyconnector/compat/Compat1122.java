@@ -54,6 +54,11 @@ public final class Compat1122 {
         org.kylebeep.legacyconnector.compat.farmersdelight.FarmersDelightNative1122.data(out);
     }
 
+    /** Generated client files of the native-mod adapters, after those of the legacy mods and before their models' textures are listed. */
+    public static void assets(java.util.Map<String, java.util.function.Supplier<byte[]>> out) {
+        org.kylebeep.legacyconnector.compat.tinkers.PlainTools1122.contribute(out);
+    }
+
     /** After every legacy postInit, before the 1.12.2 fluids get modern fluids. */
     public static void beforeFluids() {
         org.kylebeep.legacyconnector.compat.tinkers.MeltingTable1122.afterPostInits();
