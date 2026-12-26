@@ -165,3 +165,140 @@ v1_7_10.forestry.api.core.BiomeHelper	isBiomeHellishCache	ok	biome id to a flag
 v1_12_2.morph.avaritia.init.ModItems	*	ok	stand-in API constants
 compat.nei.LegacyCraftingManagers	STATIONS	ok	NEI station stacks of registered items
 compat.nei.LegacyMachineRecipes	STATIONS	ok	NEI station stacks of registered items
+v1_12_2.net.minecraft.client.gui.GuiFlatPresets	FLAT_WORLD_PRESETS	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_12_2.net.minecraft.enchantment.Enchantment	enchantmentsList	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_12_2.net.minecraft.enchantment.Enchantment	locationEnchantments	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_12_2.net.minecraft.world.biome.Biome	EXPLORATION_BIOMES_LIST	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_12_2.net.minecraft.world.gen.structure.StructureOceanMonument	SPAWN_BIOMES	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_12_2.net.minecraft.world.gen.structure.StructureOceanMonument	WATER_BIOMES	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_12_2.net.minecraftforge.fml.relauncher.libraries.Repository	cache	ok	keyed by class, name or file: classes, reflected members, monitors and diagnostics of the game run
+v1_12_2.net.minecraftforge.oredict.OreDictionary	FORGES	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_20_1.ForgeApi1201	SAME_REGISTRY	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_20_1.ForgeApiTail1201	neoForgeRegistryNames	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_20_1.net.minecraftforge.common.BiomeManager	ADDITIONAL_OVERWORLD	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_20_1.net.minecraftforge.registries.ForgeRegistry	DEFERRED	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_20_1.net.minecraftforge.registries.ForgeRegistryWrapper	PASSED	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_6_4.net.minecraft.util.Ids	worlds	ok	keyed by class, name or file: classes, reflected members, monitors and diagnostics of the game run
+v1_7_10.codechicken.nei.api.ItemInfo	itemVariants	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+api.internal.HostedClasses	CACHE	ok	keyed by class, name or file: classes, reflected members, monitors and diagnostics of the game run
+client.renderoracle.OracleMatrix	WORLD	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+compat.IrisState	levelFields	ok	keyed by class, name or file: classes, reflected members, monitors and diagnostics of the game run
+compat.jei.LegacyConnectorJeiPlugin	EMPTY_FLUID_LOOKUPS	ok	keyed by class, name or file: classes, reflected members, monitors and diagnostics of the game run
+core.CommandAnswers	USABLE	ok	listeners and hooks registered once; they take the level or player as an argument
+core.EntityLegacyData	travels	ok	listeners and hooks registered once; they take the level or player as an argument
+core.GameRuleChanges	LISTENERS	ok	listeners and hooks registered once; they take the level or player as an argument
+core.HostedBeds	KEEP_AWAKE	ok	listeners and hooks registered once; they take the level or player as an argument
+core.LegacyModLocks	TICKS	ok	keyed by class, name or file: classes, reflected members, monitors and diagnostics of the game run
+core.LevelUnloads	REOPENED	ok	listeners and hooks registered once; they take the level or player as an argument
+core.LevelUnloads	TICK_END	ok	listeners and hooks registered once; they take the level or player as an argument
+core.ModernCrafting	RECIPES	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+core.PlayerLivingUpdate	HOOKS	ok	listeners and hooks registered once; they take the level or player as an argument
+core.ServerLoad	NONE	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+core.client.LateProjectileRemoval	HELD	keyed	client only: an entry is taken out on the next client tick once the entity is removed or the client level is another or gone
+core.client.ScriptTooltipsClient	rules	ok	listeners and hooks registered once; they take the level or player as an argument
+core.network.LegacyNetwork	SERVER_BOUND_OF	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+core.permission.NativePermissions	LEGACY	ok	listeners and hooks registered once; they take the level or player as an argument
+mixin.mixinextras.ThrownItemLegacyDefault1201Mixin	DATA_ITEM_STACK	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+mixinplugin.LegacyMixinPlugin	PENDING_DROPS	ok	keyed by class, name or file: classes, reflected members, monitors and diagnostics of the game run
+v1_12_2.Platform1122	MISMATCHED_HOLDERS	ok	keyed by class, name or file: classes, reflected members, monitors and diagnostics of the game run
+v1_12_2.bridge.GameRecipes1122	MORE_SPECIAL	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_12_2.bridge.GameRecipes1122	SPECIAL	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_12_2.bridge.GameRecipes1122	byName	ok	keyed by class, name or file: classes, reflected members, monitors and diagnostics of the game run
+v1_12_2.bridge.ItemTags1122	ATTRIBUTES	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_12_2.bridge.ItemTags1122	TYPES	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_12_2.bridge.VanillaBiomeNames1122	REGISTRY	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_12_2.bridge.VanillaTools1122	LEVELS	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_15_2.migrate.Biomes1152	CONFIGURED	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_15_2.migrate.Biomes1152	REMOVED	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_15_2.migrate.Biomes1152	beforeWorld	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_15_2.migrate.Biomes1152	vanilla	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_15_2.migrate.LegacyDimensionType1152	BY_KEY	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_16_5.client.SkinRenderers1165	REPLACED	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_16_5.migrate.BiomeManager1165	ADDITIONAL	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_16_5.migrate.BiomeManager1165	oceanBiomes	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_16_5.migrate.BlockEntity1165	IN_LEGACY_SET_LEVEL	ok	set for the length of one call and put back by it; empty between calls
+v1_16_5.migrate.ItemTooltip1165	pendingStack	ok	set for the length of one call and put back by it; empty between calls
+v1_16_5.migrate.Level1165	UNLOAD_QUEUE	ok	set for the length of one call and put back by it; empty between calls
+v1_16_5.migrate.LinkGaps1165	vanillaPatterns	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_16_5.migrate.Registry1165	MADE	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_16_5.world.DataBiomes1165	TO_NAME	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_16_5.world.FeatureConfigs1165	CACHE	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_16_5.world.OverworldBiomeSource1165	POSSIBLE_BIOMES	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_16_5.world.RegistrySuppliers1165	DIMENSION_TYPES	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_16_5.world.StructureFeatures1165	CACHE	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_16_5.world.VanillaCarvers1165	CACHE	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_16_5.world.WorldTypeBiomes1165	UNDERGROUND	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_16_5.world.WorldgenData1165	vanilla	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_17_1.migrate.NamedTag1171	WRAPPERS	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_17_1.migrate.Tags1171	BOUND	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_17_1.world.VanillaFeatures1171	CACHE	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_17_1.world.VanillaFeatures1171	TREES_1165	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_17_1.world.VanillaFeatures1171	vanilla	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_17_1.world.structure.StructureFeature1171	STRUCTURES_REGISTRY	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_18_2.Registry1182	AFTER_BLOCKS_IN_FORGE_40	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_18_2.Registry1182	AFTER_ITEMS_IN_FORGE_40	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_18_2.Registry1182	FORGE_NAMES	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_18_2.Registry1182	FORGE_PLACE_POSTED	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_18_2.migrate.Members1182	vanilla	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_18_2.migrate.Misc1182	REGISTRY_OF	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_18_2.migrate.Registries1182	MADE	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_18_2.migrate.Registries1182	built	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_19_2.migrate.Banners1192	BY_NAME	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_19_2.migrate.BuiltinRegistries1192	KEYS	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_19_2.migrate.BuiltinRegistries1192	LATE	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_19_2.migrate.BuiltinRegistries1192	STAND_INS	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_19_2.migrate.BuiltinRegistries1192	dataDriven	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_19_2.migrate.BuiltinRegistries1192	vanilla	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_19_2.migrate.BuiltinRegistries1192	vanillaData	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_19_2.migrate.Damage1192	MOD_KEYS	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_19_2.migrate.Damage1192	OWN	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_19_2.migrate.Damage1192	TAGS	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_19_2.migrate.Damage1192	VANILLA_IDS	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_19_2.migrate.DirectHolders1192	NAMED	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_19_2.migrate.LateFeatures1192	WAITING	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_19_2.migrate.OwnTooltips1192	tooltipStack	ok	set for the length of one call and put back by it; empty between calls
+v1_19_2.migrate.Pools1192	PLACEHOLDERS	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_19_2.migrate.WorldgenData1192	CONFIGURED	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_19_2.migrate.WorldgenData1192	CONFIGURED_IDS	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_19_2.migrate.WorldgenData1192	PLACED	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_20_1.EnchantmentQueries1201	BY_ATTRIBUTE	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_20_1.ForgeIds1201	VANILLA	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_20_1.ObjectHolders1201	MOD_TYPES	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_20_1.RegisterOrder1201	AFTER_BLOCKS_IN_FORGE	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_20_1.RegisterOrder1201	AFTER_ITEMS_IN_FORGE	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_20_1.migrate.DataDrivenEntries1201	EVENT_KEYS	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only
+v1_20_1.migrate.DimensionTravel1201	TRAVEL	ok	set for the length of one call and put back by it; empty between calls
+v1_20_1.migrate.HolderCompat	DYNAMIC_REGISTRY_OF	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_20_1.migrate.HolderCompat	REGISTRY_OF	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_20_1.migrate.LazyRegistryView1201	VIEWS	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_20_1.migrate.LegacyEnchantLevelHooks	LEVEL	ok	listeners and hooks registered once; they take the level or player as an argument
+v1_20_1.migrate.LegacyPotionUtils	TICK_RATE	ok	set for the length of one call and put back by it; empty between calls
+v1_20_1.migrate.LegacyPuzzlesCapabilities	PLAYER_KEYS	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_20_1.migrate.LiquidBlocks1201	PENDING	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_20_1.migrate.PendingSkinRenderersClient	PENDING	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_20_1.migrate.RegistryOverrides1201	OLD_HOLDERS	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_20_1.migrate.StairBases1201	PENDING	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_20_1.migrate.VanillaEnchantmentSetup	builtIn	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_6_4.bridge.OwnLegacyMethods	CACHE	ok	keyed by class, name or file: classes, reflected members, monitors and diagnostics of the game run
+v1_6_4.bridge.PlayerHooks	REGISTRIES	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_7_10.bridge.CoremodFields	STATIC_HOLDERS	ok	keyed by class, name or file: classes, reflected members, monitors and diagnostics of the game run
+v1_7_10.bridge.EntityBridge	CREATING	ok	set for the length of one call and put back by it; empty between calls
+v1_7_10.bridge.VanillaRecipes1710	fromPack	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+v1_7_10.entity.LegacyMobHost	ticking	ok	set for the length of one call and put back by it; empty between calls
+v1_8_9.bridge.BiomeHeights189	DeepOceans	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.BiomeHeights189	Default	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.BiomeHeights189	HighPlateaus	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.BiomeHeights189	LowHills	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.BiomeHeights189	LowIslands	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.BiomeHeights189	LowPlains	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.BiomeHeights189	MidHills	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.BiomeHeights189	MidPlains	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.BiomeHeights189	Oceans	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.BiomeHeights189	PartiallySubmerged	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.BiomeHeights189	RockyWaters	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.BiomeHeights189	ShallowWaters	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.BiomeHeights189	Shores	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.Enchantments189	enchantmentsBookList	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+v1_8_9.bridge.Redirects189	BIOME_ID_MAP	ok	filled by mods (or the layer for them) while they load and kept for the life of the game, as the old loader kept it
+vb1_7_3.RecipesB173	gameSmelting	ok	made once from the game's built-in data (VanillaRegistries, the built-in data pack or built-in registries), the same in every world
+vb1_7_3.VanillaMobsB173	TYPES	ok	a constant table: filled in the class initializer, holds names, keys, ids or built-in registry entries only

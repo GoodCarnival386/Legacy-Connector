@@ -141,7 +141,7 @@ def main():
             # lifecycle: weak / cleared / none
             span = "\n".join(lines[i:i + 3])
             weak = bool(re.search(r"weak|Weak|WeakHashMap|WeakReference|weakKeys|weakValues|softValues", typ + " " + span))
-            clr_rx = re.compile(r"\b" + re.escape(name) + r"\s*(\.\s*(clear|removeIf|remove|set|reset|invalidateAll|cleanUp|clearAll|forEach)\s*\(|=\s*(null|new|Collections|List\.of|Map\.of|Set\.of)\b|=\s*[^=;]*(null|\bnew\b))")
+            clr_rx = re.compile(r"\b" + re.escape(name) + r"\s*(::\s*(clear|invalidateAll|clearAll)\b|\.\s*(clear|removeIf|remove|set|reset|invalidateAll|cleanUp|clearAll|forEach)\s*\(|=\s*(null|new|Collections|List\.of|Map\.of|Set\.of)\b|=\s*[^=;]*(null|\bnew\b))")
             where = []
             simple = cn.rsplit(".", 1)[1]
             qual_rx = re.compile(r"\b" + re.escape(simple) + r"\s*\.\s*" + re.escape(name) + r"\b")
