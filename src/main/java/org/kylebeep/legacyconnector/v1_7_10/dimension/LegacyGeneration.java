@@ -19,6 +19,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class LegacyGeneration {
     private static final Map<Object, Object> MONITORS = new ConcurrentHashMap<>();
 
+    static {
+        org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.add(LegacyGeneration.class);
+    }
+
     private LegacyGeneration() {}
 
     private static volatile boolean modeLogged;
@@ -49,7 +53,7 @@ public final class LegacyGeneration {
         Class<?> type = legacy.getClass();
         Module module = type.getModule();
         Object key = module.isNamed() ? module : type.getClassLoader() != null ? type.getClassLoader() : LegacyGeneration.class;
-        return MONITORS.computeIfAbsent(key, k -> new Object());
+        return MONITORS.computeIfAbsent(key, k -> org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.add(new Object()));
     }
 
     /**
