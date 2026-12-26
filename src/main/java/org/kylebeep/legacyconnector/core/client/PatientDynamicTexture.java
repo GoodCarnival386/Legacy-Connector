@@ -40,6 +40,11 @@ public class PatientDynamicTexture extends DynamicTexture {
         RenderSystem.recordRenderCall(this::ready); // behind the set-up, which the constructor above queued
     }
 
+    /** An empty one, as the game's type; its pixels stay. */
+    public static DynamicTexture of(int width, int height) {
+        return new PatientDynamicTexture(new NativeImage(width, height, true));
+    }
+
     /** An empty one for a legacy texture that draws into {@code source}. */
     public static PatientDynamicTexture of(int width, int height, int[] source) {
         var texture = new PatientDynamicTexture(new NativeImage(width, height, true));
