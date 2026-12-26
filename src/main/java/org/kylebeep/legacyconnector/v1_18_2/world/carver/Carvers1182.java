@@ -27,12 +27,13 @@ import org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192;
 public final class Carvers1182 {
     private Carvers1182() {}
 
-    private static HolderSet<Block> replaceable() {
+    /** Also the argument added to the super call of a mod's own configuration class. */
+    public static HolderSet<Block> replaceable() {
         return BuiltinRegistries1192.tag(Registries.BLOCK, BlockTags.OVERWORLD_CARVER_REPLACEABLES);
     }
 
     /** The debug settings of 1.18.2's constructors that took a boolean (the debug block was a crimson button). */
-    private static CarverDebugSettings debug(boolean debug) {
+    public static CarverDebugSettings debug(boolean debug) {
         return debug ? CarverDebugSettings.of(true, Blocks.CRIMSON_BUTTON.defaultBlockState()) : CarverDebugSettings.DEFAULT;
     }
 
@@ -49,6 +50,22 @@ public final class Carvers1182 {
     public static CaveCarverConfiguration newCave(float probability, HeightProvider y, FloatProvider yScale, VerticalAnchor lavaLevel, boolean debug,
             FloatProvider horizontal, FloatProvider vertical, FloatProvider floor) {
         return newCave(probability, y, yScale, lavaLevel, debug(debug), horizontal, vertical, floor);
+    }
+
+    /** 1.17.1's constructors took an aquifer flag before the debug settings; 1.18 made aquifers the dimension's. */
+    public static CarverConfiguration newCarver(float probability, HeightProvider y, FloatProvider yScale, VerticalAnchor lavaLevel, boolean aquifers,
+            CarverDebugSettings debug) {
+        return newCarver(probability, y, yScale, lavaLevel, debug);
+    }
+
+    public static CaveCarverConfiguration newCave(float probability, HeightProvider y, FloatProvider yScale, VerticalAnchor lavaLevel, boolean aquifers,
+            CarverDebugSettings debug, FloatProvider horizontal, FloatProvider vertical, FloatProvider floor) {
+        return newCave(probability, y, yScale, lavaLevel, debug, horizontal, vertical, floor);
+    }
+
+    public static CanyonCarverConfiguration newCanyon(float probability, HeightProvider y, FloatProvider yScale, VerticalAnchor lavaLevel, boolean aquifers,
+            CarverDebugSettings debug, FloatProvider verticalRotation, CanyonCarverConfiguration.CanyonShapeConfiguration shape) {
+        return newCanyon(probability, y, yScale, lavaLevel, debug, verticalRotation, shape);
     }
 
     public static CanyonCarverConfiguration newCanyon(float probability, HeightProvider y, FloatProvider yScale, VerticalAnchor lavaLevel,
