@@ -277,6 +277,7 @@ public final class ClasspathTextures {
                 DONE.remove(rl);
                 LOADED.remove(rl);
                 ensure(rl, e.getKey(), from == Reread.FROM_PACK ? () -> pack.getInputStream(legacy) : game::open);
+                if (from == Reread.FROM_GAME) FRESH.remove(rl); // perhaps a resource pack's picture: read again when that pack is switched off
             });
         }
     }
