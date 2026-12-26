@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pairs the original body of a 1.7.10 or 1.12.2 game method with the shim's, most used by mods first (no game, no Gradle).
+"""Pairs the original body of an old game method with the shim's, most used by mods first (no game, no Gradle).
 
 shim_answers.py finds shim methods that look at less than the original did. A method that does something can still do the wrong thing: a value asked
 without the stack, a missing delay, a sound heard by the wrong players, a side check, events in another order. Only reading the two bodies finds that.
@@ -9,10 +9,15 @@ its source. Members already compared are listed in shim-bodies-reviewed.tsv besi
   python -I tools/dev/shim_bodies.py 1.7.10 --vanilla <run dir>/.legacyconnector/vanilla --mappings <mappings folder> --mods <folder with jars>
       --classes World,Entity,ItemStack [--top 40] [--skip 0]     the ranked members and both bodies
       --list                                                     the ranking only
-      --show World.playSoundEffect,Entity.setFire                these members, reviewed or not
+      --show World.playSoundEffect,Entity.setFire                these members, reviewed or not (--classes all: every class)
       --all                                                      reviewed members too
 
 The mappings folder holds <version>/methods.csv and fields.csv (in the loader jar under legacyconnector/mappings).
+
+1.4.7 has no shim of its own: its mods run on the 1.7.10 shim behind forward tables. The tool shows the members whose body differs from 1.7.10's (the
+vanilla folder needs client-1.4.7.jar and client-1.7.10.jar, no Forge), with the lines only one of the two has, the row of forward/ that translates the
+call and the shim's source. Usage is counted by SRG id, so 1.5.2 and 1.6.4 jars count too. No --classes: every class.
+b1.7.3 reads client-b1.7.3.jar and <mappings>/b1.7.3/official-named.tsv. Its jars name the game by its obfuscated names.
 Listing: p0 is this; p1.. are parameters by slot; L<n> are jump targets.
 """
 import argparse, collections, csv, glob, io, os, re, struct, sys, zipfile
@@ -24,6 +29,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 REVIEWED = os.path.join(HERE, 'shim-bodies-reviewed.tsv')
 VERDICTS = ('ok', 'differs', 'fixed')
+VERSIONS = ('1.4.7', '1.7.10', '1.12.2', 'b1.7.3')
+SHIMS = {'1.4.7': 'v1_7_10', 'b1.7.3': 'vb1_7_3'}
 JUMPS = {153: 'if==0', 154: 'if!=0', 155: 'if<0', 156: 'if>=0', 157: 'if>0', 158: 'if<=0', 159: 'if==', 160: 'if!=', 161: 'if<', 162: 'if>=', 163: 'if>',
          164: 'if<=', 165: 'if==', 166: 'if!=', 167: 'goto', 198: 'ifnull', 199: 'ifnonnull'}
 MATH = {**{96 + i: '+' for i in range(4)}, **{100 + i: '-' for i in range(4)}, **{104 + i: '*' for i in range(4)}, **{108 + i: '/' for i in range(4)},
@@ -37,7 +44,7 @@ def reviewed(path, version):
     for n, line in enumerate(open(path, encoding='utf-8'), 1):
         if not line.strip() or line.startswith('#'): continue
         p = line.rstrip('\r\n').split('\t')
-        if len(p) != 4 or p[0] not in ('1.7.10', '1.12.2') or not re.match(r'[\w$]+\.[\w$<>]+/\d+$', p[1]) or p[2] not in VERDICTS:
+        if len(p) != 4 or p[0] not in VERSIONS or not re.match(r'[\w$]+\.[\w$<>]+/\d+$', p[1]) or p[2] not in VERDICTS:
             raise SystemExit('%s:%d: version, Class.method/parameters, %s, note' % (path, n, '|'.join(VERDICTS)))
         if p[0] == version: out[p[1]] = (p[2], p[3])
     return out
@@ -125,7 +132,7 @@ def source_methods(text, names, count, limit=60):
     """The declarations in a Java source of a method called one of {@code names} with {@code count} parameters, each with its body."""
     out = []
     for name in names:
-        for m in re.finditer(r'^[ \t]+(?:(?:public|protected|private|static|final|synchronized|default|abstract|native)\s+)*[\w$<][\w$.<>\[\], ?]*?\s+'
+        for m in re.finditer(r'^[ \t]+(?:@[\w.]+(?:\([^)\n]*\))?\s+)*(?:(?:public|protected|private|static|final|synchronized|default|abstract|native)\s+)*[\w$<][\w$.<>\[\], ?]*?\s+'
                              + re.escape(name) + r'\s*\(', text, re.M):
             if re.search(r'\b(return|new|else|throw)\s+\w', m.group()): continue
             i, depth, commas, any_ = m.end(), 1, 0, False
@@ -182,6 +189,10 @@ class Game:
             self.classes[key] = (cls, {(n, ren(d)): v for (n, d), v in methods.items()})
             cls.srg_super = self.names.get(cls.srg_super, cls.srg_super)
 
+    def calls(self, mods, declared):
+        """{(class, member, descriptor): jars}"""
+        return shim_answers.callers(mods, {(m, d) for _, m, d in declared})
+
     def name(self, kind, owner, name, desc):
         """"Class.member" of a reference in an original body, by the class that declares it."""
         start = self.names.get(owner, owner)
@@ -211,8 +222,148 @@ class Game:
             c = self.classes[c][0].srg_super
 
 
+class Beta(Game):
+    """Beta 1.7.3: no SRG ids; the loader's table names each member by its obfuscated owner, name and descriptor."""
+
+    def __init__(self, vanilla, mappings):
+        self.version, self.names, self.members, self.mcp = 'b1.7.3', {}, {}, {}
+        for line in open(os.path.join(mappings, 'b1.7.3', 'official-named.tsv'), encoding='utf-8'):
+            p = line.rstrip('\r\n').split('\t')
+            if len(p) < 4 or p[1] != 'c': continue
+            if p[0] == 'C': self.names[p[2]] = p[3]
+            elif p[0] == 'M': self.members['M', p[2], p[3], p[4]] = p[5]
+            elif p[0] == 'F': self.members['F', p[2], p[3]] = p[5]
+        ren = lambda d: re.sub(r'L([^;]+);', lambda m: 'L' + self.names.get(m[1], m[1]) + ';', d)
+        self.classes, self.official = {}, {}
+        with zipfile.ZipFile(os.path.join(vanilla, 'client-b1.7.3.jar')) as z:
+            raw = [shim_answers.Class(z.read(e)) for e in z.namelist() if e.endswith('.class')]
+        for c in raw: c.srg_super = self.names.get(c.super, c.super)
+        for c in raw: self.classes[self.names.get(c.name, c.name)] = (c, {})
+        for name, (c, methods) in self.classes.items():
+            for (n, d), v in c.methods.items():
+                key = self.member(name, n, d), ren(d)
+                methods[key] = v
+                self.official.setdefault((n, d), key)
+
+    def member(self, owner, n, d):
+        return self.name('M', owner, n, d).split('.')[-1]
+
+    def calls(self, mods, declared):
+        found, out = shim_answers.callers(mods, set(self.official), self.names), collections.defaultdict(set)
+        for (owner, n, d), who in found.items():
+            owner = self.names.get(owner, owner)
+            if owner in self.classes: out[owner, self.member(owner, n, d), self.official[n, d][1]] |= who
+        return out
+
+
+def plain(path):
+    """{class: Class} of a jar"""
+    with zipfile.ZipFile(path) as z: return {c.name: c for c in (shim_answers.Class(z.read(e)) for e in z.namelist() if e.endswith('.class'))}
+
+
+class Older(Game):
+    """1.4.7 beside 1.7.10: the same SRG ids, so a member is paired by its id."""
+
+    def __init__(self, vanilla, mappings, version='1.4.7'):
+        self.version, self.names, self.members, self.mcp = version, {}, {}, {}
+        for line in open(os.path.join(ROOT, 'loader/src/main/resources/legacyconnector/legacy', version, 'notch.txt'), encoding='utf-8'):
+            p = line.split()
+            if p[0] == 'C': self.names[p[1]] = p[2]
+            elif p[0] == 'M': self.members['M', p[1], p[2], p[3]] = p[4]
+            elif p[0] == 'F': self.members['F', p[1], p[2]] = p[3]
+        for v in ('1.4.7', '1.7.10'):
+            for f in ('fallback-methods.csv', 'fallback-fields.csv', 'methods.csv', 'fields.csv'):
+                path = os.path.join(mappings, v, f)
+                if os.path.exists(path):
+                    for r in csv.reader(open(path, encoding='utf-8')):
+                        if len(r) > 1: self.mcp[r[0]] = r[1]
+        self.classes = {}
+        for c in plain(os.path.join(vanilla, 'client-%s.jar' % version)).values():
+            c.srg_super = self.names.get(c.super, c.super)
+            self.classes[self.names.get(c.name, c.name)] = (c, {})
+        ren = lambda d: re.sub(r'L([^;]+);', lambda m: 'L' + self.names.get(m[1], m[1]) + ';', d)
+        self.bodies = {}
+        for name, (c, methods) in self.classes.items():
+            for (n, d), v in c.methods.items():
+                srg = self.members.get(('M', c.name, n, d))
+                if not srg: continue
+                methods[srg, ren(d)] = v
+                if v[1]: self.bodies.setdefault(srg, {})[name] = [x.strip() for x in listing(v[1], c.pool, self.short)]
+
+    def short(self, kind, owner, name, desc):
+        return self.name(kind, owner, name, desc).split('.')[-1]
+
+
+NOISE = re.compile(r'^(L\d+:|goto|if\S* L\d+|return|=?p\d+$|cast |new |super <init>|\[get\]$|get \S*(blockID|itemID|blocksList|itemsList)$)')
+
+
+def only(a, b):
+    """What the listing {@code a} does that {@code b} does not, without the jumps, locals and id lookups."""
+    count = lambda l: collections.Counter(x for x in l if not NOISE.match(x))
+    return list((count(a) - count(b)).elements())
+
+
+def forward_rows(srg, name):
+    out = []
+    for path in sorted(glob.glob(os.path.join(ROOT, 'loader/src/main/resources/legacyconnector/forward', '1.[456].*', '*.tsv'))):
+        for line in open(path, encoding='utf-8'):
+            if not line.startswith('#') and (name in line.split('\t') or srg in line.split('\t')): out.append(path.replace(os.sep, '/').split('forward/')[1] + ': ' + line.strip())
+    return out
+
+
+def heir(game, cls, bodies):
+    """The class of {@code bodies} that has the member today: the same one, wherever it moved to, or the superclass that took it (EntityLiving to
+    EntityLivingBase); None: neither."""
+    simple = cls.split('/')[-1]
+    today = next((k for k in game.classes if k.split('/')[-1] == simple), cls)
+    return next((k for k in bodies if k.split('/')[-1] == simple), None) or next((c for c in game.chain(today) if c in bodies), None)
+
+
+def older(a):
+    """The members of 1.4.7 whose body differs from 1.7.10's."""
+    old, new = Older(a.vanilla, a.mappings), Older(a.vanilla, a.mappings, '1.7.10')
+    used = collections.defaultdict(set)
+    for j in glob.glob(os.path.join(a.mods, '**', '*'), recursive=True):
+        if not j.lower().endswith(('.jar', '.zip')): continue
+        try:
+            with zipfile.ZipFile(j) as z:
+                for e in z.namelist():
+                    if e.endswith('.class'):
+                        for i in re.findall(rb'func_\d+_[A-Za-z]+_?', z.read(e)): used[i.decode()].add(j)
+        except Exception as ex: print('unreadable', j, ex, file=sys.stderr)
+    sources = collections.defaultdict(list)
+    for path in glob.glob(os.path.join(ROOT, 'src/main/java/legacyconnector/v1_7_10/net/minecraft/**/*.java'), recursive=True): sources[os.path.basename(path)[:-5]].append(path)
+    done, rows = reviewed(a.reviewed, '1.4.7'), []
+    classes, asked = set((a.classes or '').split(',')) - {''}, set((a.show or '').split(',')) - {''}
+    for cls, (c, methods) in old.classes.items():
+        simple = cls.split('/')[-1]
+        for srg, desc in methods:
+            mine, theirs = old.bodies.get(srg, {}).get(cls), new.bodies.get(srg)
+            if not mine or not theirs and not asked: continue
+            now = heir(new, cls, theirs or {})
+            other = theirs[now] if now else None
+            if other is None:
+                if not asked: continue
+                other = [] # gone or moved since
+            gone, came = only(mine, other), only(other, mine)
+            key = '%s.%s/%d' % (simple, old.mcp.get(srg, srg), len(shim_answers.params(desc)))
+            if asked and not {key, key.split('/')[0]} & asked or classes and simple not in classes: continue
+            if not asked and (not gone and not came or key in done and not a.all): continue
+            rows.append((-len(used[srg]), key, srg, desc, mine, gone, came, (now or cls).split('/')[-1]))
+    rows.sort()
+    for n, key, srg, desc, mine, gone, came, now in rows[a.skip:a.skip + a.top]:
+        print(key, ' %d jars' % -n)
+        if a.list: continue
+        print('  only 1.4.7: ' + '; '.join(gone)); print('  only 1.7.10: ' + '; '.join(came))
+        for line in join(mine): print('    ' + line)
+        name = old.mcp.get(srg, srg)
+        for row in forward_rows(srg, name): print('  row ' + row)
+        for path in sources[now]:
+            for body in source_methods(open(path, encoding='utf-8').read(), dict.fromkeys((name, srg)), len(shim_answers.params(desc))): print(body)
+
+
 def shim_source(version, cls):
-    path = os.path.join(ROOT, 'src/main/java/legacyconnector', 'v' + version.replace('.', '_'), cls.split('$')[0] + '.java')
+    path = os.path.join(ROOT, 'src/main/java/legacyconnector', SHIMS.get(version, 'v' + version.replace('.', '_')), cls.split('$')[0] + '.java')
     return open(path, encoding='utf-8').read() if os.path.exists(path) else None
 
 
@@ -240,21 +391,22 @@ def show(game, cls, member, header):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument('version', choices=['1.7.10', '1.12.2'])
+    a.add_argument('version', choices=VERSIONS)
     for o in ('--vanilla', '--mappings', '--mods'): a.add_argument(o, required=True)
     a.add_argument('--classes'); a.add_argument('--show'); a.add_argument('--top', type=int, default=40); a.add_argument('--skip', type=int, default=0)
     a.add_argument('--list', action='store_true'); a.add_argument('--all', action='store_true'); a.add_argument('--reviewed', default=REVIEWED)
     a = a.parse_args()
-    if not a.classes and not a.show: raise SystemExit('--classes or --show')
+    if not a.classes and not a.show and a.version != '1.4.7': raise SystemExit('--classes or --show')
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-    game = Game(a.version, a.vanilla, a.mappings)
+    if a.version == '1.4.7': return older(a)
+    game = Beta(a.vanilla, a.mappings) if a.version == 'b1.7.3' else Game(a.version, a.vanilla, a.mappings)
     done = reviewed(a.reviewed, a.version)
-    wanted = [game.find(c) for c in (a.classes or ','.join(s.split('.')[0] for s in a.show.split(','))).split(',')]
+    wanted = list(game.classes) if a.classes == 'all' else [game.find(c) for c in (a.classes or ','.join(s.split('.')[0] for s in a.show.split(','))).split(',')]
     declared = {}
     for cls in wanted:
         for (m, d), (acc, code) in game.classes[cls][1].items():
             if not m.startswith('<') and not acc & 0x1002: declared[cls, m, d] = acc
-    calls = shim_answers.callers(a.mods, {(m, d) for _, m, d in declared})
+    calls = game.calls(a.mods, declared)
     jars = collections.defaultdict(set)
     for (owner, m, d), who in calls.items():
         found = next((c for c in game.chain(owner) if (m, d) in game.classes[c][1]), None)
