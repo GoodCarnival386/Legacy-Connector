@@ -10,6 +10,9 @@ var GUN = (function () {
     var modern = BIR.ITEM.get(RL.parse("spartanweaponry:dagger_iron"));
     var original = modern.legacy();
     var Gun = Java.extend(Item, {
+        // both names of the key: Nashorn's adapter overrides every method, and the shim asks whichever of the two a mod overrode
+        getTranslationKey: function (stack) { return "item.lc_gun"; },
+        getUnlocalizedName: function (stack) { return "item.lc_gun"; },
         initCapabilities: function (stack, nbt) {
             var state = new Ints(2);
             return new (Java.extend(Provider, { hasCapability: function (c, f) { return c == null; }, getCapability: function (c, f) { return c == null ? state : null; } }))();
