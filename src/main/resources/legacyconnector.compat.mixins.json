@@ -6,6 +6,7 @@
   "plugin": "org.kylebeep.legacyconnector.mixinplugin.LegacyMixinPlugin",
   "mixins": [
     "ArchitecturyEventImplMixin",
+    "ApiaryHostedFramesMixin",
     "ClothKeyCodeBuilderMixin",
     "ArchitecturyEarlyBusMixin",
     "ArchitecturyEarlyPlatformMixin",

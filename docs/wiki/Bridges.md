@@ -610,6 +610,7 @@ TOP is left alone (the legacy providers reach Jade only; feeding a native TOP th
 | Machine recipes (carpenter, centrifuge, squeezer and container, fermenter, moistener, still, fabricator and smelting) | Forestry CE recipes in the generated recipe pack (`data/legacyconnector/recipe/legacy_forestry/...`), Forestry 4 numbers (squeezer remnant percent becomes 0-1) |
 | `FuelManager` | Forestry CE fuel data maps (fermenter, moistener, rainmaker, peat engine, biogas engine); bio generator fuels have no counterpart |
 | Backpacks (`addBackpack`) | real Forestry CE backpacks (T1 normal, T2 woven, APIARIST naturalist) under the defining mod's namespace, tinted with the legacy colours |
+| Hive frames (`IHiveFrame`) | taken by the frame slots of Forestry CE's apiary, with the frame's own modifier and wear; frames built against Forestry 3.x, which were the modifier themselves, too |
 | Apiarist armour (`IArmorApiarist`, helper) | Forestry CE's bee protection capability on legacy armour; the helper counts modern apiarist armour too |
 | Tabs `tabApiculture`, ... | Forestry CE's creative tabs |
 | Forestry 4 item names (`findItem("Forestry", ...)`, `Forestry:sturdyMachine` in recipes) | the Forestry CE items; a name with subtypes (`beeCombs`, `craftingMaterial`, `pollen`, ...) is one legacy item whose metas are the CE items in Forestry 4's order; subtypes CE dropped (pulsating dust, charged/omega drops) read as the first CE item of the name |
