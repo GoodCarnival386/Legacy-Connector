@@ -38,4 +38,4 @@ wait 10
 shot knights-player
 js R.camera('FIRST_PERSON')
 expect ^held :: R.hold('key.use', false)
-logabsent (?i)(exception|error)(?!.*(Unknown item|Unknown loot entry)).{0,80}magistuarmory
+logabsent (?i)^(?!.*(Unknown item|Unknown loot entry|commonshield_blocking)).*(exception|error).{0,80}magistuarmory

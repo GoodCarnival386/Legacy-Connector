@@ -24,6 +24,11 @@ holdkey switch_mode 3
 wait 10
 expect ^battle true$ :: R.client(function(){return 'battle '+R.type('maninthehouse.epicfight.client.ClientEngine').INSTANCE.isBattleMode();})
 shot epicfight-first-person
+expect ^icon true$ :: 'icon '+!/most 2\d\d,0,2\d\d/.test(R.colours(mc.getWindow().getGuiScaledWidth()/2-88,mc.getWindow().getGuiScaledHeight()-19,16,16))
+look 0 60
+wait 10
+shot epicfight-first-down
+look 0 0
 js R.camera('THIRD_PERSON_FRONT')
 wait 20
 shot epicfight-battle
@@ -34,8 +39,10 @@ wait 40
 js R.camera('FIRST_PERSON')
 wait 5
 button 0 2
-wait 5
+wait 2
 shot epicfight-first-attack
+wait 3
+shot epicfight-first-attack2
 wait 20
 cmd /summon minecraft:zombie -1.5 149 5.5 {NoAI:1b,Rotation:[180f,0f]}
 cmd /summon minecraft:skeleton 2.5 149 5.5 {NoAI:1b,Rotation:[180f,0f]}
