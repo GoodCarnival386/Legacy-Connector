@@ -4,6 +4,7 @@
  "level-type": "BIOMESOP",
  "seed": 8812,
  "census": 8,
+ "control": 90,
  "commands": [
   "setblock <x+1> 150 <z+1> minecraft:chest 0 replace {Items:[{Slot:0b,id:\"mekanism:ingot\",Count:17b,Damage:0s},{Slot:1b,id:\"minecraft:stone\",Count:7b,Damage:0s},{Slot:2b,id:\"ic2:ingot\",Count:3b,Damage:0s},{Slot:3b,id:\"biomesoplenty:gem\",Count:2b,Damage:0s}]}",
   "setblock <x+3> 150 <z+1> minecraft:chest 0 replace {Items:[{Slot:0b,id:\"buildcraftcore:gear_stone\",Count:5b,Damage:0s},{Slot:20b,id:\"minecraft:diamond\",Count:9b,Damage:0s}]}",
