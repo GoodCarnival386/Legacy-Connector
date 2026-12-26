@@ -57,4 +57,7 @@
 - **Biomes of 1.16.5 and older mods are placed beside other biome mods,** ores of old mods come in amounts closer to the original, and see-through armor and shapes are drawn in the right order (by maxgamer134).
 - **Large redraws of the world no longer make the game stutter as much** with old mods (by maxgamer134).
 - **Biome Makeover (1.20.1) creates its worlds,** and 1.13.2 to 1.15.2 mods such as Botania hear of new worlds.
-- **Nothing of one world shows up in the next one:** every value of the layer that outlives a world was reviewed.
+- **Nothing of one world shows up in the next one,** and a world you left no longer stays in memory while you play another.
+- **Mods that add their own dimension to TerraBlender open worlds again** (Deep Aether for 1.20.1, also together with Aether: Lost Content), and a server that fails while it starts closes the game with its crash report instead of freezing it.
+- **1.12.2 mods that reach into private parts of the old game** (GregTech, Quark, LittleTiles and others) no longer fail when such a part does not exist today.
+- **Add-ons say which version they need** when the 1.21.1 build of the mod they extend is installed instead of the 1.20.1 one.
