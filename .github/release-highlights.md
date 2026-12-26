@@ -1,6 +1,8 @@
 <!-- The biggest changes since the last stable release, as bullets. Both the nightly and the Release workflow print this file at the top of the release notes, -->
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
 
+- **Creatures and lit TNT that carry a mod's block no longer throw you out of the world** (1.13.2 to 1.19.2, XPlosives for example), and a world that could not be opened because of one can be opened again.
+- **Tools and other items of 1.7.10 and older mods wear out and stack as their mod says,** also when it sets that late; some never wore out and stacked to 64.
 - **Worlds with old mods are safer:** when a mod cannot read its saved data, a copy is kept before anything replaces it, and a mod that fails while saving keeps what it saved last and no longer stops the rest (1.7.10, 1.12.2 and the versions that run on them; data on players, creatures and machines up to 1.20.1, also when the mod cannot read it).
 - **Machines of 1.12.2 mods keep what is in them:** a change the mod never announced to the game was lost when you left the world (1.8.9 to 1.12.2 and Beta 1.7.3).
 - **Take a mod out for a while without losing your progress in it:** what it stored on your player is kept, also through a death, and comes back with the mod (1.6.4 to 1.20.1).
@@ -31,3 +33,5 @@
 - **Fabric mods that use Fabric-ASM load.**
 - **A failed mod no longer drags others down:** when one mod's change to a game class fails, the changes of other mods in the same class still work.
 - **Trees grow on the soil of 1.12.2 mods** without turning it into dirt.
+- **Zenith (Fabric 1.20.1) starts.**
+- **1.18.2 mods that bring Architectury along no longer get stuck while they are translated.**
