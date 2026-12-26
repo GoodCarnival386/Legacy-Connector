@@ -67,7 +67,7 @@ public final class OwnBiomePlacement {
     }
 
     private static boolean isOneOf(List<MultiNoiseBiomeSource> sources, MultiNoiseBiomeSource source) {
-        for (MultiNoiseBiomeSource s : sources) if (s == source) return true;
+        for (MultiNoiseBiomeSource s : sources) if (CopiedBiomeSource.same(s, source)) return true;
         return false;
     }
 

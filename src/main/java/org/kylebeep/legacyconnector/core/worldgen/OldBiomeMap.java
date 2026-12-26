@@ -102,7 +102,7 @@ public final class OldBiomeMap {
 
     /** Whether biomes are placed as {@code source} is asked: a copy of its climate table does not have them. */
     public static boolean placesIn(net.minecraft.world.level.biome.BiomeSource source) {
-        for (World w : worlds) if (w.source == source) return true;
+        for (World w : worlds) if (CopiedBiomeSource.same(w.source, source)) return true;
         return false;
     }
 
@@ -227,7 +227,7 @@ public final class OldBiomeMap {
     /** The biome at a quart position: the old map's where it has a mod's biome that fits there, else {@code own}. */
     public static Holder<Biome> replace(MultiNoiseBiomeSource source, Holder<Biome> own, int x, int y, int z, Climate.Sampler sampler) {
         for (World w : worlds) {
-            if (w.source != source) continue;
+            if (!CopiedBiomeSource.same(w.source, source)) continue;
             Kind kind = w.kinds.get(own);
             if (kind == null) w.kinds.put(own, kind = kindOf(own));
             if (kind == Kind.STAYS) return own;

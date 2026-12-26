@@ -344,7 +344,7 @@ public final class BiomeVariants {
     }
 
     private static boolean contains(List<MultiNoiseBiomeSource> sources, MultiNoiseBiomeSource source) {
-        for (MultiNoiseBiomeSource s : sources) if (s == source) return true;
+        for (MultiNoiseBiomeSource s : sources) if (CopiedBiomeSource.same(s, source)) return true;
         return false;
     }
 

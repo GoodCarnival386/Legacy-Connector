@@ -7,9 +7,11 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import org.kylebeep.legacyconnector.core.worldgen.BiomeVariants;
+import org.kylebeep.legacyconnector.core.worldgen.CopiedBiomeSource;
 import org.kylebeep.legacyconnector.core.worldgen.OldBiomeMap;
 import org.kylebeep.legacyconnector.core.worldgen.OwnBiomePlacement;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 
 /**
  * Legacy biomes in the overworld replace the biome the source (or a mod's change to it, TerraBlender's regions included) chose: without TerraBlender the
@@ -17,7 +19,16 @@ import org.spongepowered.asm.mixin.Mixin;
  * ({@link BiomeVariants}).
  */
 @Mixin(MultiNoiseBiomeSource.class)
-public abstract class MultiNoiseBiomeSourceLegacyBiomeMixin {
+public abstract class MultiNoiseBiomeSourceLegacyBiomeMixin implements CopiedBiomeSource {
+    /** Set when a source is made; a clone of it keeps this. */
+    @Unique
+    private final Object legacyconnector$original = this;
+
+    @Override
+    public Object legacyconnector$original() {
+        return legacyconnector$original;
+    }
+
     @WrapMethod(method = "getNoiseBiome(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder;")
     private Holder<Biome> legacyconnector$placeLegacyBiomes(int x, int y, int z, Climate.Sampler sampler, Operation<Holder<Biome>> original) {
         MultiNoiseBiomeSource source = (MultiNoiseBiomeSource) (Object) this;
