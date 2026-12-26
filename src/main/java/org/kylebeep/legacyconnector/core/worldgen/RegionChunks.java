@@ -61,6 +61,14 @@ public final class RegionChunks {
         return centre != null && centre.isUpgrading() && centre.getHeightAccessorForGeneration().isOutsideBuildHeight(y);
     }
 
+    /**
+     * {@link #oldLand(WorldGenRegion, int)} for a block past what the running step holds, which would wait for its chunk: also one for a chunk beside the
+     * centre that was finished before the centre was made. The chunk's own step dropped such a block; a later step must not bring it after all.
+     */
+    public static boolean oldLand(WorldGenRegion region, net.minecraft.core.BlockPos pos) {
+        return oldLand(region, pos.getY()) || region instanceof LateRegion late && late.stoodBefore(pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
     private static ChunkAccess centre(net.minecraft.world.level.LevelReader level) {
         if (!(level instanceof WorldGenRegion region)) return null;
         try {
