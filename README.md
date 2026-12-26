@@ -28,7 +28,7 @@
 
 ## About
 
-Legacy Connector loads mods built for **Minecraft Forge 1.20.1, 1.19.2, 1.18.2, 1.17.x, 1.16.5, 1.15.x, 1.14.4, 1.13.2, 1.12.x, 1.11.x, 1.10.x, 1.9.x, 1.8.9, 1.7.10, 1.6.4, 1.5.2, 1.4.7, 1.3.2, 1.2.5, 1.1, 1.0, and Beta 1.7.3** next to
+Legacy Connector loads mods built for **Minecraft Forge 1.20.1, 1.19.2, 1.18.2, 1.17.x, 1.16.5, 1.15.x, 1.14.4, 1.13.2, 1.12.x, 1.11.x, 1.10.x, 1.9.x, 1.8.9, 1.7.x, 1.6.4, 1.5.2, 1.4.7, 1.3.2, 1.2.5, 1.1, 1.0, and Beta 1.7.3** next to
 modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod, the same way
 [Sinytra Connector](https://github.com/Sinytra/Connector) runs Fabric mods on NeoForge. The original jars are never modified.
 
@@ -65,8 +65,7 @@ Old **Fabric** mods of 1.20.1, 1.19.2, 1.18.2 and 1.16.5 are an experimental add
 | 1.10.x | `mods/1.10.2/` (also for 1.10 and 1.10.1) | Alpha (started) | Translated as 1.12.2 with the 1.11.2 tables and the 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top; link-checked and server-tested ([status and limits](docs/wiki/Legacy-1.10.2.md)) |
 | 1.9.x | `mods/1.9.4/` (also for 1.9 to 1.9.3) | Alpha (started) | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables (registration, string-named entities, old fluid API, null-as-empty item stacks); link-checked and server-tested ([status and limits](docs/wiki/Legacy-1.9.4.md)) |
 | 1.8.9 | `mods/1.8.9/` | Alpha (started) | Translated as 1.12.2 with the 1.9.4, 1.9-1.10, 1.10.2 and 1.11.2 tables and the 1.8.9 ones (hands, sounds, `DataWatcher`, biome and sound-type constants) on top; some mods load on a headless server (BiomesOPlenty and BuildCraft Energy do not yet) ([status and limits](docs/wiki/Legacy-1.8.9.md)) |
-| 1.7.10 | `mods/1.7.10/` | **Beta** (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft and its addons; GT New Horizons loads most of its mods |
-| 1.7.2 | `mods/1.7.2/` | Alpha | Hosted on the 1.7.10 shim; link-checked and tested on a dedicated server, with failures recorded ([status](docs/wiki/Legacy-1.7.2.md)) |
+| 1.7.x | `mods/1.7.10/` | **Beta** (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft and its addons; GT New Horizons loads most of its mods |
 | 1.6.4 | `mods/1.6.4/` | **Beta** | Tinkers' Construct (smeltery included), Mo' Creatures, Twilight Forest, Forestry (played in survival) |
 | 1.5.2 | `mods/1.5.2/` | **Beta** | Twilight Forest, Applied Energistics 1, BuildCraft, ComputerCraft, Forestry |
 | 1.4.7 | `mods/1.4.7/` | **Beta** | RedPower 2, BuildCraft, ComputerCraft, Applied Energistics |
@@ -247,7 +246,7 @@ Yes. Legacy mods run on a dedicated server too; client-only mods are skipped the
 <details>
 <summary><b>Can I open a world from the original game?</b></summary>
 
-Yes, worlds of the original **1.7.10** and **1.12.2** Forge, and, checked with small worlds only, of 1.7.2 and 1.8.9 to 1.11.2. Install the same mods in their version folders, put the world into `saves/` and open it. You are asked first, and the whole world is saved as a zip file before anything changes.
+Yes, worlds of the original **1.7.10** and **1.12.2** Forge, and, checked with small worlds only, of 1.8.9 to 1.11.2. Install the same mods in their version folders, put the world into `saves/` and open it. You are asked first, and the whole world is saved as a zip file before anything changes.
 
 - **Comes over:** the land, the Nether and the End, the mods' dimensions and biomes (copy their configs, so that they keep their numbers), the mods' blocks and creatures, chests and machines with what is in them, and every player's inventory, armor and ender chest, with what mods saved on the player itself (such as the Aether's life shards) and, from 1.7.10, what was worn in Baubles' slots. Below the old bedrock, today's game adds its deep underground, with the mods' ores in it.
 - **Does not come over:** biomes of mods that are missing (those places get one of the game's), dimensions of mods that are missing or have another number now (those a mod makes while you play, as Mystcraft does, only if the mod registers them again), what mods kept about players in files of their own, and what they saved for the whole world, such as networks, teams or quests.

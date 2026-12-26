@@ -46,7 +46,8 @@ This page says what happens with mods made for the other releases of a line, suc
 | **1.9.x** | 1.9 | 1.9.4 | 54 of 57 | 48 of 49 | works like 1.9.4 |
 | | 1.9.1 to 1.9.3 | 1.9.4 | hardly any mods exist | 48 of 49 | taken |
 | **1.8** | 1.8 to 1.8.8 | 1.8.9 | not measured yet | | taken |
-| **1.7** | 1.7.3 to 1.7.9 | 1.7.10 | not measured yet | | taken |
+| **1.7.x** | 1.7.2 | 1.7.10 | 39 of 40 | 50 of 51 | works like 1.7.10 |
+| | 1.7.3 to 1.7.9 | 1.7.10 | no mods made only for these exist | 50 of 51 | such a mod would be read as 1.7.10 |
 | **1.6** | 1.6.1, 1.6.2 | 1.6.4, with a name table of their own | not measured yet | | taken |
 | | 1.6.3 | 1.6.4 | not measured yet | | name table in work |
 | **1.5** | 1.5.1 | 1.5.2, with a name table of its own | not measured yet | | taken; some small mods are still mistaken for 1.4.7, fix in work |

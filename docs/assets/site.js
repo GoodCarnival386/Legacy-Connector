@@ -90,7 +90,7 @@
     return "";
   }
   // The data, links and folders keep the exact version; a line whose every release works like it is shown with an x (wiki: In-Between-Versions)
-  var SHOWN = { "1.9.4": "1.9.x", "1.10.2": "1.10.x", "1.11.2": "1.11.x", "1.12.2": "1.12.x", "1.15.2": "1.15.x", "1.17.1": "1.17.x" };
+  var SHOWN = { "1.7.10": "1.7.x", "1.9.4": "1.9.x", "1.10.2": "1.10.x", "1.11.2": "1.11.x", "1.12.2": "1.12.x", "1.15.2": "1.15.x", "1.17.1": "1.17.x" };
   function shown(mc) { return SHOWN[mc] || mc; }
   function rank(status) { var i = ORDER.indexOf(status); return i < 0 ? ORDER.length : i; }
   function byVersion(a, b) {
