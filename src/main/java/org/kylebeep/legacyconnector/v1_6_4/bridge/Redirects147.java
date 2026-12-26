@@ -65,7 +65,7 @@ public final class Redirects147 {
     public static int itemIconIndex(legacyconnector.v1_7_10.net.minecraft.item.Item item, int damage) {
         if (!enter(item, 0, damage)) return Math.max(item.iconIndex, 0);
         try {
-            return SpriteSheets147.indexOf(item.getIconFromDamage(damage), false);
+            return SpriteSheets147.indexOf(item.getIconFromDamage(damage), item.getTextureFile());
         } finally {
             leave();
         }
@@ -76,7 +76,7 @@ public final class Redirects147 {
         if (stack == null || stack.getItem() == null) return 0;
         if (!enter(stack, 1, 0)) return Math.max(stack.getItem().iconIndex, 0);
         try {
-            return SpriteSheets147.indexOf(stack.getIconIndex(), false);
+            return SpriteSheets147.indexOf(stack.getIconIndex(), stack.getItem().getTextureFile());
         } finally {
             leave();
         }
@@ -108,7 +108,7 @@ public final class Redirects147 {
         if (stack == null) return Math.max(item.iconIndex, 0);
         if (!enter(item, 4, stack.getItemDamage())) return Math.max(item.iconIndex, 0);
         try {
-            return SpriteSheets147.indexOf(item.getIconIndex(stack), false);
+            return SpriteSheets147.indexOf(item.getIconIndex(stack), item.getTextureFile());
         } finally {
             leave();
         }
@@ -119,7 +119,7 @@ public final class Redirects147 {
         if (stack == null) return Math.max(item.iconIndex, 0);
         if (!enter(item, 5, stack.getItemDamage() * 4 + pass)) return Math.max(item.iconIndex, 0);
         try {
-            return SpriteSheets147.indexOf(item.getIcon(stack, pass), false);
+            return SpriteSheets147.indexOf(item.getIcon(stack, pass), item.getTextureFile());
         } finally {
             leave();
         }
@@ -129,7 +129,7 @@ public final class Redirects147 {
     public static int itemIconIndexFromDamagePass(legacyconnector.v1_7_10.net.minecraft.item.Item item, int damage, int pass) {
         if (!enter(item, 6, damage * 4 + pass)) return Math.max(item.iconIndex, 0);
         try {
-            return SpriteSheets147.indexOf(item.getIconFromDamageForRenderPass(damage, pass), false);
+            return SpriteSheets147.indexOf(item.getIconFromDamageForRenderPass(damage, pass), item.getTextureFile());
         } finally {
             leave();
         }
