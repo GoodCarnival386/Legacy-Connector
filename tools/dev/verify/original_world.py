@@ -296,7 +296,7 @@ def stacks(tag):
 
 
 def mod_biomes(world, level):
-    """The cells of a populated chunk (z * 4 + x of 4x4 columns) whose biome, sampled where the game's upgrade samples it, is a mod's."""
+    """The cells of a populated chunk (z * 4 + x of 4x4 columns) whose biome, sampled where the game's upgrade samples it, is a mod's, with its number."""
     fml = level_dat(world).get("FML", {})
     named = {e["V"]: e["K"] for e in fml.get("Registries", {}).get("minecraft:biomes", {}).get("ids", [])}
     biomes = list(level.get("Biomes", []))
@@ -305,7 +305,7 @@ def mod_biomes(world, level):
         number = biomes[((cell >> 2) * 4 + 2) * 16 + (cell & 3) * 4 + 2] & 255
         # 1.7.10 saved no names: above the game's own numbers, and not one of its mutated ones
         if not named.get(number, "").startswith("minecraft:") if number in named else number >= 40 and not 128 <= number <= 167:
-            out.append(cell)
+            out.append([cell, number])
     return out
 
 
@@ -332,7 +332,7 @@ def census(world, base, radius, folder=None):
                     if number in mods:
                         placed.append((section["Y"] << 12 | i) * 1024 + order.index(mods[number]))
             chunks.append([x, z, placed])
-            biomes.extend([x, z, cell] for cell in mod_biomes(world, level))
+            biomes.extend([x, z, cell, number] for cell, number in mod_biomes(world, level))
             for tile in level.get("TileEntities", []):
                 tiles["%d,%d,%d" % (tile["x"], tile["y"], tile["z"])] = [tile.get("id", ""), stacks(tile)]
             for entity in level.get("Entities", []):
