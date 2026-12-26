@@ -6,15 +6,27 @@ public final class ForgeHooksClient {
 
     /**
      * Forge 1.4.7 {@code beforeBlockRender(block, renderer)}: bound the texture file the block named ({@code getTextureFile()}) before a custom renderer drew it.
-     * Block sprites are cut out of those files onto the one block atlas ({@code SpriteSheets147}), which is what every block draw binds, so there is no file to bind.
+     * The renderer usually has bound {@code /terrain.png} itself, and a tile index is read in the image bound when a face is drawn: without the block's own file
+     * a block held by an entity showed the vanilla tile of its index (a basalt with tile 17 of its mod's sheet was drawn as bedrock, #310).
      */
     public static void beforeBlockRender(legacyconnector.v1_7_10.net.minecraft.block.Block block,
             legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks renderer) {
+        String file = mcc$ownFile(block, renderer);
+        if (file != null) legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.bindTexture(file, 0);
     }
 
     /** Forge 1.4.7 {@code afterBlockRender(block, renderer)}: bound the default terrain file again; see {@link #beforeBlockRender}. */
     public static void afterBlockRender(legacyconnector.v1_7_10.net.minecraft.block.Block block,
             legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks renderer) {
+        if (mcc$ownFile(block, renderer) != null) legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.unbindTexture();
+    }
+
+    /** The file to bind for a block, null when it draws from the default one or the renderer draws a fixed tile (a digging crack). */
+    public static String mcc$ownFile(legacyconnector.v1_7_10.net.minecraft.block.Block block,
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks renderer) {
+        if (block == null || renderer != null && renderer.hasOverrideBlockTexture()) return null;
+        String file = block.getTextureFile();
+        return file == null || org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.isVanillaSheet(file) ? null : file;
     }
 
     /** Forge 1.4.7 {@code getArmorTexture(armor, default)}: the item's own armor texture path when it names one (a {@code getArmorTextureFile} provider), else the default. */

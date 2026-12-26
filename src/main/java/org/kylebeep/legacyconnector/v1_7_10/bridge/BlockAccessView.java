@@ -144,7 +144,9 @@ public final class BlockAccessView implements IBlockAccess {
             net.minecraft.world.level.block.state.BlockState state, World world) {
         TileEntity te;
         try {
-            te = host.newBlockEntity(pos, state) instanceof LegacyBlockEntity l ? l.legacy(world) : null;
+            if (!(host.newBlockEntity(pos, state) instanceof LegacyBlockEntity l)) return null;
+            l.mcc$viewOnly = true;
+            te = l.legacy(world);
         } catch (RuntimeException | LinkageError e) {
             return null;
         }

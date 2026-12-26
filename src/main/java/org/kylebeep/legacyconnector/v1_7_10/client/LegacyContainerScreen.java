@@ -201,7 +201,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
     protected void renderSlot(GuiGraphics graphics, net.minecraft.world.inventory.Slot slot) {
         if (legacy != null) org.kylebeep.legacyconnector.compat.nei.GhostRecipes.draw(graphics, legacy, slot);
         if (!customSlotDraw || slotDrawFailed || failed || !(slot instanceof org.kylebeep.legacyconnector.v1_7_10.gui.LegacySlot ls)) {
-            super.renderSlot(graphics, slot);
+            org.kylebeep.legacyconnector.v1_7_10.gui.LegacySlot.showing(() -> super.renderSlot(graphics, slot));
             return;
         }
         drawingSlot = slot;
@@ -234,7 +234,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
 
     @Override
     protected void renderTooltip(GuiGraphics graphics, int x, int y) {
-        if (!deferTooltip) super.renderTooltip(graphics, x, y);
+        if (!deferTooltip) org.kylebeep.legacyconnector.v1_7_10.gui.LegacySlot.showing(() -> super.renderTooltip(graphics, x, y));
     }
 
     @Override
