@@ -21,7 +21,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     public final int z;
     private final World world;
     private final net.minecraft.world.level.chunk.ChunkAccess access;
-    private final ChunkPrimer primer;
+    /** The blocks of a chunk without a modern one. Null in a chunk made without them until something is written: a buffer is 0.8 MB, and stand-ins stay empty. */
+    private volatile ChunkPrimer primer;
     private byte[] blockBiomeArray;
     private boolean terrainPopulated;
     private boolean loaded;
@@ -38,7 +39,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     private static int standInGenerations;
 
     public Chunk(World world, int x, int z) {
-        this(world, new ChunkPrimer(), x, z);
+        this(world, (ChunkPrimer) null, x, z);
         this.unloadedStandIn = true;
     }
 
@@ -80,8 +81,13 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return primerCapabilities;
     }
 
-    /** The blocks a mod's generator put into this chunk, or null for a view of a modern chunk. */
+    /** The blocks a mod's generator put into this chunk (made on first use), or null for a view of a modern chunk. */
     public ChunkPrimer mcc$primer() {
+        if (primer == null && access == null) {
+            synchronized (this) {
+                if (primer == null) primer = new ChunkPrimer();
+            }
+        }
         return primer;
     }
 
@@ -128,6 +134,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
                 return mcc$lightHeight(sl.getChunk(x, z), bx, bz);
         }
         if (access != null) return mcc$lightHeight(access, bx, bz); // in a shifted pass too, see World#surface
+        ChunkPrimer primer = this.primer;
+        if (primer == null) return 1; // nothing written: what an empty buffer answers
         int y = primer.findGroundBlockIdx(bx & 15, bz & 15) + 1;
         // the height map 1.12 made of a generator's blocks; the empty stand-in keeps its answer
         while (!unloadedStandIn && y > 0 && primer.getBlockState(bx & 15, y - 1, bz & 15).getLightOpacity() == 0) y--;
@@ -179,6 +187,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     /** The y of the bottom of the highest section holding blocks (-1 for an empty chunk, as 1.12 answered 0 for its lowest). */
     public int getTopFilledSegment() {
         if (access == null) {
+            ChunkPrimer primer = this.primer;
+            if (primer == null) return 0;
             for (int sy = 15; sy >= 0; sy--) for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) for (int y = 15; y >= 0; y--) {
                 if (primer.mcc$isSet(i, (sy << 4) + y, j)) return sy << 4;
             }
@@ -247,7 +257,10 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public IBlockState getBlockState(int bx, int by, int bz) {
-        if (access == null) return primer.getBlockState(bx & 15, by, bz & 15);
+        if (access == null) {
+            ChunkPrimer primer = this.primer;
+            return primer == null ? org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.airState() : primer.getBlockState(bx & 15, by, bz & 15);
+        }
         if (world != null && World.mcc$oreViewActive()) return world.mcc$chunkReadState(legacyAbsolute(bx, by, bz));
         IBlockState s = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(access.getBlockState(absolute(bx, by, bz)));
         return s == null ? org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.airState() : s;
@@ -257,7 +270,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     public IBlockState setBlockState(BlockPos pos, IBlockState state) {
         IBlockState old = getBlockState(pos);
         if (access == null) {
-            primer.setBlockState(pos.getX() & 15, pos.getY(), pos.getZ() & 15, state);
+            mcc$primer().setBlockState(pos.getX() & 15, pos.getY(), pos.getZ() & 15, state);
             return old;
         }
         if (world != null && World.mcc$oreViewActive()) {
@@ -443,7 +456,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         // 1.12.2 went down to the first block that blocks movement or is a liquid; light has no part in it
         int bx = pos.getX() & 15, bz = pos.getZ() & 15, top = 0;
         if (access == null) {
-            for (int y = primer.findGroundBlockIdx(bx, bz); y >= 0 && top == 0; y--) {
+            ChunkPrimer primer = this.primer;
+            for (int y = primer == null ? -1 : primer.findGroundBlockIdx(bx, bz); y >= 0 && top == 0; y--) {
                 var material = primer.getBlockState(bx, y, bz).getMaterial();
                 if (material.blocksMovement() || material.isLiquid()) top = y + 1;
             }
