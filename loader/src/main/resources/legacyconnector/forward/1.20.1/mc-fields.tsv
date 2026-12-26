@@ -656,3 +656,6 @@ net/minecraft/world/entity/animal/CatVariant	RAGDOLL	Lnet/minecraft/world/entity
 net/minecraft/world/entity/animal/CatVariant	WHITE	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
 net/minecraft/world/entity/animal/CatVariant	JELLIE	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
 net/minecraft/world/entity/animal/CatVariant	ALL_BLACK	Lnet/minecraft/world/entity/animal/CatVariant;	-	Lnet/minecraft/resources/ResourceKey;	MemberGaps1201.catVariantOf
+# the serializers of these names carry a Holder now; legacy entity data holds the variant itself
+net/minecraft/network/syncher/EntityDataSerializers	CAT_VARIANT	Lnet/minecraft/network/syncher/EntityDataSerializer;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/PlainVariantSerializers1201.catVariant
+net/minecraft/network/syncher/EntityDataSerializers	FROG_VARIANT	Lnet/minecraft/network/syncher/EntityDataSerializer;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/PlainVariantSerializers1201.frogVariant
