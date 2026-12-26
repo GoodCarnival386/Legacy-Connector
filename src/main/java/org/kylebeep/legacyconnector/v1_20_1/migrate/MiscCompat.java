@@ -2008,4 +2008,15 @@ public final class MiscCompat {
     public static boolean potionFoil(net.minecraft.world.item.alchemy.Potion potion, ItemStack stack) {
         return !potion.getEffects().isEmpty();
     }
+
+    /** 1.20.1's {@code preset.possibleBiomes()}. */
+    public static java.util.stream.Stream<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>> presetBiomes(
+            net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset preset) {
+        return preset.usedBiomes();
+    }
+
+    /** The faces of a cube that does not say which: all of them. */
+    public static java.util.Set<net.minecraft.core.Direction> allFaces() {
+        return java.util.EnumSet.allOf(net.minecraft.core.Direction.class);
+    }
 }

@@ -3223,3 +3223,7 @@ net/minecraft/world/level/LevelAccessor	noCollision	(Lnet/minecraft/world/entity
 # composite entries held their children as an array; Forge's Potion.isFoil is PotionItem's own rule
 net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	$get$children	()[Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;	Round11Compat	compositeChildren	-
 net/minecraft/world/item/alchemy/Potion	isFoil	(Lnet/minecraft/world/item/ItemStack;)Z	MiscCompat	potionFoil	-
+# a preset's biomes (renamed usedBiomes), Forge's ready-made pool on a table builder, the follow-owner goal's own teleport check (the animal's now)
+net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList$Preset	possibleBiomes	()Ljava/util/stream/Stream;	MiscCompat	presetBiomes	-
+net/minecraft/world/level/storage/loot/LootTable$Builder	pool	(Lnet/minecraft/world/level/storage/loot/LootPool;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;	Round11Compat	tablePool	-
+net/minecraft/world/entity/ai/goal/FollowOwnerGoal	canTeleportTo	(Lnet/minecraft/core/BlockPos;)Z	Round11Compat	canTeleportTo	-
