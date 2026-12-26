@@ -66,7 +66,7 @@ public final class DimensionBeds1122 {
             org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 WorldProvider.canSleepAt", null, failed);
             return;
         }
-        LOG.debug("Bed used at {}: the provider's answer is carried out as {}", head, act);
+        LOG.info("Bed used at {}: the provider's answer is carried out as {}", head, act);
         if (act == Act.VANILLA) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);
