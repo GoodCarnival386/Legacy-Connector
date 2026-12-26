@@ -33,4 +33,16 @@ class FollowDurability1710Test {
         assertNull(variants.get(DataComponents.MAX_DAMAGE));
         assertEquals(64, variants.get(DataComponents.MAX_STACK_SIZE));
     }
+
+    /** Attack damage set after registration: the modern modifiers are replaced, and left alone when they already say it. */
+    @Test
+    void attributeModifiersFollow() {
+        var damage = net.minecraft.world.item.component.ItemAttributeModifiers.builder().add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
+                new net.minecraft.world.entity.ai.attributes.AttributeModifier(net.minecraft.world.item.Item.BASE_ATTACK_DAMAGE_ID, 7,
+                        net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE), net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND).build();
+        var plain = net.minecraft.core.component.DataComponents.COMMON_ITEM_COMPONENTS;
+        var followed = ItemBridge.withAttributes(plain, damage);
+        org.junit.jupiter.api.Assertions.assertEquals(damage, followed.get(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS));
+        org.junit.jupiter.api.Assertions.assertNull(ItemBridge.withAttributes(followed, damage));
+    }
 }
