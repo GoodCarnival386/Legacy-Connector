@@ -2537,8 +2537,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (entity == null || acc() == null) return false;
         if (shifted()) {
             // a shifted deep pass keeps ores only and does not shift entity positions: a structure generator run again there would add a second
-            // copy of each mob it places, 32 or 64 blocks above its building (as the 1.7.10 world does)
-            org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
+            // copy of each mob it places, 32 or 64 blocks above its building (as the 1.7.10 world does). Not a refusal to report: the normal pass, with
+            // the same seed, is the one that spawns it
             return false;
         }
         var modern = modernOf(entity);

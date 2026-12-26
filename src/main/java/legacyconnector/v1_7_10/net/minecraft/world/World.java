@@ -2674,10 +2674,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     private boolean mcc$spawn(Entity entity, boolean event) {
-        if (inDeepPass()) { // entity positions are not shifted
-            org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
-            return false;
-        }
+        if (inDeepPass()) return false; // entity positions are not shifted; entities come from the normal pass (so no refusal to report)
         if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt) return addWeatherEffect(entity);
         boolean spawned = EntityBridge.spawn(this, entity, event);
         org.kylebeep.legacyconnector.core.worldgen.GenAudit.write(spawned ? org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_SPAWNED : org.kylebeep.legacyconnector.core.worldgen.GenAudit.Outcome.ENTITY_REJECTED);
