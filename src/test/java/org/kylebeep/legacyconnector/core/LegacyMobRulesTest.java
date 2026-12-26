@@ -58,6 +58,13 @@ class LegacyMobRulesTest {
         }
     }
 
+    /** A zombie's blow at a player: 1.44 without the player's width up to 1.5.2, 2.04 with it since 1.6. */
+    @Test
+    void theTargetsWidthCountsSince16() {
+        assertEquals(1.44, legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAIAttackOnCollide.mcc$reach(0.6F, 0.6F, true), 1e-5);
+        assertEquals(2.04, legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAIAttackOnCollide.mcc$reach(0.6F, 0.6F, false), 1e-5);
+    }
+
     /** The mod's own speeds of turning the head reach the game's look control, also from the game's idle look. */
     @Test
     void theModsHeadSpeedsAreAsked() throws Exception {
