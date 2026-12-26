@@ -19,6 +19,8 @@ public final class LegacyB173ArmorItem extends net.minecraft.world.item.ArmorIte
         // Beta dispensers ejected armor as items; native ArmorItem registers an auto-equip behavior.
         net.minecraft.world.level.block.DispenserBlock.registerBehavior(this,new net.minecraft.core.dispenser.DefaultDispenseItemBehavior());
     }
+    @Override public boolean hasCraftingRemainingItem(ItemStack stack){return !callbacks.remainder().isEmpty();}
+    @Override public ItemStack getCraftingRemainingItem(ItemStack stack){return callbacks.remainder();}
     /** Asked while worn armor is drawn, as Beta Forge did: null leaves the armor material's texture. */
     @Override public net.minecraft.resources.ResourceLocation getArmorTexture(ItemStack stack,net.minecraft.world.entity.Entity entity,net.minecraft.world.entity.EquipmentSlot slot,net.minecraft.world.item.ArmorMaterial.Layer layer,boolean inner){
         return ArmorMaterialsB173.ownTexture(legacy);
