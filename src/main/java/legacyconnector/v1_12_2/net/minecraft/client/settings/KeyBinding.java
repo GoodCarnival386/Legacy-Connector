@@ -168,6 +168,7 @@ public class KeyBinding implements Comparable<KeyBinding> {
             var mapping = (net.minecraft.client.KeyMapping) mcc$modern();
             for (var existing : options.keyMappings) if (existing == mapping) return;
             options.keyMappings = org.apache.commons.lang3.ArrayUtils.add(options.keyMappings, mapping);
+            org.kylebeep.legacyconnector.core.input.OptionKeyNames.arrange(options);
             net.minecraft.client.KeyMapping.resetMapping();
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Keys").warn("Could not add key binding {}: {}", keyDescription, e.toString());
@@ -176,8 +177,9 @@ public class KeyBinding implements Comparable<KeyBinding> {
 
     public synchronized Object mcc$modern() {
         if (modern == null) {
-            modern = new net.minecraft.client.KeyMapping(uniqueName(keyDescription), keyConflictContext.mcc$modern(), keyModifier.mcc$modern(),
-                    modernKey(keyCode), keyCategory);
+            // a native mod's key of the same name keeps its line in options.txt
+            modern = org.kylebeep.legacyconnector.core.input.OptionKeyNames.hosted(new net.minecraft.client.KeyMapping(uniqueName(keyDescription), keyConflictContext.mcc$modern(), keyModifier.mcc$modern(),
+                    modernKey(keyCode), keyCategory));
         }
         return modern;
     }
