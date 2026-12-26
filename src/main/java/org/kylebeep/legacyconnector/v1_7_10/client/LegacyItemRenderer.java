@@ -236,7 +236,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
      * were called with (a slot's pixels, y down; the dropped item's own place and size). True when one did. The held item has its place in renderEquippedItem.
      */
     private boolean drawnByCoremod(ItemRenderType type, ItemStack view, net.minecraft.world.item.ItemStack stack, ItemDisplayContext context, PoseStack pose) {
-        boolean slot = type == ItemRenderType.INVENTORY && context == ItemDisplayContext.GUI && CoremodSitesClient.SLOT_ITEM.active();
+        boolean slot = type == ItemRenderType.INVENTORY && CoremodSitesClient.SLOT_ITEM.active();
         boolean dropped = type == ItemRenderType.ENTITY && context == ItemDisplayContext.GROUND && CoremodSitesClient.DROPPED_ITEM.active();
         if (!slot && !dropped) return false;
         var textures = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getTextureManager();
