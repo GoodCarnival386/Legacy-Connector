@@ -43,9 +43,9 @@ public final class OriginalWorld {
      */
     enum Lost {
         DIMENSIONS("dimensions", "Dimensions of mods that are not installed, or have another number now (%s)."),
-        BIOMES("biomes", "The biomes that mods added: their places become other biomes."),
+        BIOMES("biomes", "Biomes of mods that are not installed, or have another number now: their places get one of the game's biomes."),
         TICKS("ticks", "Block updates of mods that were still waiting, such as flowing liquids or growing plants. Some may stay still until a block next to them changes."),
-        PLAYERS("players", "What mods saved about players, such as learned research, extra equipment slots and what is in them, or energy. The inventory, armour and ender chest come over."),
+        PLAYERS("players", "What some mods keep about players in files of their own, such as research. The inventory, armour, ender chest and what mods saved on the player come over."),
         WORLD_DATA("data", "What mods saved for the whole world, such as networks, teams or quests (%s).");
 
         final String key, text;

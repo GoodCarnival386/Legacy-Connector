@@ -124,7 +124,14 @@ public final class DimensionRegistrationsB173 {
         var biomes=new ArrayList<Biome>();var seen=Collections.newSetFromMap(new IdentityHashMap<Biome,Boolean>());
         for(var registration:List.copyOf(REGISTRATIONS.values())){
             if(registration.original.number==0||registration.original.number==-1)continue;
-            discover(registration);
+            // one mod's provider that fails must not end the registration of everything: the game then starts without that dimension
+            try{discover(registration);}
+            catch(RuntimeException|LinkageError error){
+                REGISTRATIONS.remove(registration.original.number);
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/B173Dimensions").error("Beta dimension {} of {} is left out: its provider {} failed",
+                        registration.original.number,registration.owner==null?"an unknown mod":registration.owner.legacyId,registration.original.worldProvider.getName(),error);
+                continue;
+            }
             for(var biome:registration.biomes.values())if(seen.add(biome))biomes.add(biome);
         }
         return List.copyOf(biomes);

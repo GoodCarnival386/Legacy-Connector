@@ -1,0 +1,4 @@
+# 1.14.4 -> 1.15.2, library calls (format of forward/1.20.1/mc-calls.tsv).
+# Patchouli 1.14.4-1.1 to 1.15.2-1.2
+vazkii/patchouli/api/IMultiblock	setResourceLocation	(Lnet/minecraft/resources/ResourceLocation;)Lvazkii/patchouli/api/IMultiblock;	=	setId	(Lnet/minecraft/resources/ResourceLocation;)Lvazkii/patchouli/api/IMultiblock;
+vazkii/patchouli/api/PatchouliAPI$IPatchouliAPI	getBookStack	(Ljava/lang/String;)Lnet/minecraft/world/item/ItemStack;	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152	getBookStack	-

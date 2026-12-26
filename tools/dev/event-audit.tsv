@@ -1,0 +1,18 @@
+# Legacy events: who posted them and what the layer does (tools/dev/event_audit.py). Events without a row were not checked.
+# how: bytecode = original method read; sites = original posting methods listed, not read; code = layer read, original not re-read.
+version	event	jars	how	original	ours	verdict
+1.12.2	PlayerInteractEvent$LeftClickBlock	105	sites	client and server, once when the click starts (PlayerControllerMP.clickBlock, PlayerInteractionManager.onBlockClicked)	NeoForge LeftClickBlock, START only	fixed: also came for abort, block done and every tick held
+1.7.10	PlayerInteractEvent	149	sites	once per click: left on the server (ItemInWorldManager.onBlockClicked), right in Minecraft.rightClickMouse and on the server	NeoForge RightClickBlock/Item/Empty, LeftClickBlock	fixed: left came for every NeoForge action, right once per hand
+1.12.2	BlockEvent$BreakEvent	155	bytecode	server, before the block goes, carries the experience (ForgeHooks.onBlockBreakEvent)	NeoForge BreakEvent	fixed: experience was 0 and a change ignored. Open: ForgeHooks.onBlockBreakEvent still returns 0 to a mod that breaks blocks itself
+1.7.10	BlockEvent$BreakEvent	78	sites	as 1.12.2	NeoForge BreakEvent	fixed as 1.12.2. Open: the event of a mod that calls onBlockBreakEvent itself has experience 0
+1.7.10	EnderTeleportEvent	34	bytecode	server: enderman, and EntityEnderPearl.onImpact with damage 5	EnderEntity, EnderPearl	fixed: the game's pearls were missing
+1.12.2	EnderTeleportEvent	66	bytecode	enderman, shulker, ender pearl; ItemChorusFruit posts nothing	EnderEntity, EnderPearl	fixed: chorus fruit posted it
+1.12.2	BlockEvent$PlaceEvent	71	bytecode	server, after the item placed, with the hand (ForgeHooks.onPlaceItemIntoWorld)	NeoForge EntityPlaceEvent	fixed: the hand is that of the click that placed
+1.12.2	BlockEvent$HarvestDropsEvent	128	code	every dropBlockAsItemWithChance, explosions included	BlockDropsEvent	fixed: explosion drops did not come (ExplosionHarvestMixin, drop chance 1)
+1.7.10	BlockEvent$HarvestDropsEvent	54	code	as 1.12.2	BlockDropsEvent	fixed: explosion drops did not come. Open: rebuilt drops spawn at the block centre
+1.12.2	ChunkEvent$Load	66	code	once per chunk load	early post for generating chunks, else NeoForge; not both	ok
+1.12.2	EntityItemPickupEvent	107	code	before the stack is taken	Pickups1122; hosted items post their own	ok, not twice
+1.7.10	LivingEvent$LivingUpdateEvent	95	code	first thing in onUpdate, cancel skips the update	EntityTickEvent.Pre, players by mixin	ok
+1.13.2	PlayerInteractEvent$LeftClickBlock	?	source patches	where a click starts, both sides	NeoForge's event	fixed: handlers return for any action but START
+1.14.4-1.20.1	PlayerInteractEvent$LeftClickBlock	?	source patches	start, abort, stop on the server; every held tick on the client	NeoForge's event	ok
+1.7.10	PlayerInteractEvent (drawer)	?	game	a block's own onBlockClicked may post it again (Storage Drawers: two per left click)	the same two	ok (clicks1710-counting)

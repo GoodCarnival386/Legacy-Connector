@@ -1,5 +1,5 @@
 # Recurrent Complex 0.9.7.1.2 (1.7.10) alone makes a new world and goes on far away, with its buildings (#770).
-# judge: recurrent-land, recurrent-far: land without holes or walls, seen from above, buildings on the second.
+# judge: recurrent-land, recurrent-far: land without holes or walls, seen from above (the second place is sea).
 mods: 1.7.10 IvToolkit-1.2.1
 mods: 1.7.10 RecurrentComplex-0.9.7.1.2
 world: minecraft:normal

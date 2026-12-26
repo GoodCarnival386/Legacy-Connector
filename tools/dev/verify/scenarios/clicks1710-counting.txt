@@ -1,0 +1,155 @@
+# Every 1.7.10 click, break and teleport event counted per side by a subscriber on the legacy bus, against what the original posts (one side only for a left click, one event for a right click however many hands).
+# Then Storage Drawers, which takes items out on left click.
+# judge: the drawer stands with its front to the camera showing cobblestone; the placed picture is filled by the face of the dirt block just placed in front of the camera.
+mods: 1.7.10 StorageDrawers
+failures: all
+cmd /gamerule doMobSpawning false
+cmd /gamerule doDaylightCycle false
+cmd /time set 6000
+cmd /fill -20 149 -20 20 149 8 minecraft:stone
+cmd /fill -6 150 -6 6 156 6 minecraft:air
+cmd /tp @s 0.5 150 -1.5 0 0
+wait 40
+cmd /gamemode survival @s
+cmd /clear @s
+wait 10
+slot 0
+js lcT=Java.type; lcSY=lcT("java.lang.System"); lcQ=new (lcT("java.util.concurrent.ConcurrentLinkedQueue"))(); lcCancel=false; lcExp=-1; lcSide=function(){return String(lcT("java.lang.Thread").currentThread().getName()).indexOf("Server")===0?"S":"C";}; lcOn=function(f){var o="";server.executeBlocking(function(){try{o=String(f(server.getPlayerList().getPlayers().get(0)));}catch(x){o="failed "+x;}});return o;}; lcRead=function(){var m={};lcQ.forEach(function(s){m[s]=(m[s]||0)+1;});return "EV "+Object.keys(m).sort().map(function(k){return k+"="+m[k];}).join(" ");}; lcListen=function(root,bus,id,cls,what){var LL=lcT(root+".ListenerList"),I=lcT(root+".IEventListener"),P=lcT(root+".EventPriority"),c=LL.class.getDeclaredConstructor(lcT("java.lang.Class").class);c.setAccessible(true);c.newInstance(lcT(cls).class).register(id,P.NORMAL,new I({invoke:function(e){try{what(e);}catch(x){lcQ.add("error "+x);}}}));}; lcItem=function(re){var R=lcT("net.minecraft.core.registries.BuiltInRegistries"),f=null;R.ITEM.keySet().forEach(function(k){if(f==null&&new RegExp(re).test(String(k).replace(/_/g,"")))f=k;});return f==null?null:R.ITEM.get(f);}; lcGive=function(re,n){return lcOn(function(p){var i=lcItem(re);if(i==null)return "no item";p.getInventory().selected=0;p.getInventory().setItem(0,new (lcT("net.minecraft.world.item.ItemStack"))(i,n));p.connection.send(new (lcT("net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket"))(0));return "HAND";});}; "ready"
+expect ^listening$ :: (function(){try{var B="legacyconnector.v1_7_10.net.minecraftforge.",R="legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler",bus=lcT(B+"common.MinecraftForge").EVENT_BUS,id=bus.mcc$busId();lcListen(R,bus,id,B+"event.entity.player.PlayerInteractEvent",function(e){var a=String(e.action);lcQ.add(lcSide()+":"+(a.indexOf("LEFT")===0?"L":a.indexOf("AIR")>0?"A":"R"));});lcListen(R,bus,id,B+"event.world.BlockEvent$BreakEvent",function(e){lcQ.add(lcSide()+":Break");if(lcExp>=0)e.setExpToDrop(lcExp);});lcListen(R,bus,id,B+"event.entity.living.EnderTeleportEvent",function(e){lcQ.add(lcSide()+":Teleport");if(lcCancel)e.setCanceled(true);});return "listening";}catch(e){return "error "+e;}})()
+# left click: a tap, and the button held on a block that does not break
+cmd /setblock 0 151 0 minecraft:obsidian
+wait 10
+cmd /item replace entity @s weapon.mainhand with minecraft:air
+cmd /item replace entity @s weapon.offhand with minecraft:air
+wait 10
+js lcQ.clear(); 1
+button 0 2
+wait 30
+expect ^EV S:L=1$ :: lcRead()
+js lcQ.clear(); 1
+button 0 60
+wait 30
+expect ^EV S:L=1$ :: lcRead()
+# right click on a block that takes nothing: empty hands, an item in the main hand, an item in the off hand
+js lcQ.clear(); 1
+button 1 2
+wait 30
+expect ^EV C:R=1 S:R=1$ :: lcRead()
+cmd /item replace entity @s weapon.mainhand with minecraft:stick 1
+cmd /item replace entity @s weapon.offhand with minecraft:air
+wait 10
+js lcQ.clear(); 1
+button 1 2
+wait 30
+expect ^EV C:A=1 C:R=1 S:A=1 S:R=1$ :: lcRead()
+cmd /item replace entity @s weapon.mainhand with minecraft:air
+cmd /item replace entity @s weapon.offhand with minecraft:stick
+wait 10
+js lcQ.clear(); 1
+button 1 2
+wait 30
+expect ^EV C:R=1 S:R=1$ :: lcRead()
+# a block placed against it
+cmd /item replace entity @s weapon.mainhand with minecraft:dirt 1
+cmd /item replace entity @s weapon.offhand with minecraft:air
+wait 10
+js lcQ.clear(); 1
+button 1 2
+wait 30
+expect ^EV C:R=1 S:R=1$ :: lcRead()
+wait 10
+shot clicks1710-counting-placed
+cmd /setblock 0 151 -1 minecraft:air
+# right click into the air
+look 0 -80
+cmd /item replace entity @s weapon.mainhand with minecraft:air
+cmd /item replace entity @s weapon.offhand with minecraft:air
+wait 10
+js lcQ.clear(); 1
+button 1 2
+wait 30
+expect ^EV C:A=1$ :: lcRead()
+cmd /item replace entity @s weapon.mainhand with minecraft:stick 1
+cmd /item replace entity @s weapon.offhand with minecraft:air
+wait 10
+js lcQ.clear(); 1
+button 1 2
+wait 30
+expect ^EV C:A=1 S:A=1$ :: lcRead()
+cmd /item replace entity @s weapon.mainhand with minecraft:air
+cmd /item replace entity @s weapon.offhand with minecraft:stick
+wait 10
+js lcQ.clear(); 1
+button 1 2
+wait 30
+expect ^EV C:A=1$ :: lcRead()
+# a block broken by holding, with the experience changed by the subscriber
+look 0 0
+cmd /setblock 0 151 0 minecraft:coal_ore
+wait 10
+cmd /item replace entity @s weapon.mainhand with minecraft:iron_pickaxe 1
+cmd /item replace entity @s weapon.offhand with minecraft:air
+wait 10
+js lcExp=40; lcOn(function(p){p.totalExperience=0;return 1;})
+js lcQ.clear(); 1
+button 0 40
+wait 30
+expect ^EV S:Break=1 S:L=1$ :: lcRead()
+wait 80
+expect ^XP 40 air true$ :: lcOn(function(p){return "XP "+p.totalExperience+" air "+server.overworld().getBlockState(new (lcT("net.minecraft.core.BlockPos"))(0,151,0)).isAir();})
+js lcExp=-1
+# an ender pearl the subscriber cancels: the player stays
+cmd /tp @s 0.5 150 -1.5 180 10
+cmd /item replace entity @s weapon.mainhand with minecraft:ender_pearl 1
+cmd /item replace entity @s weapon.offhand with minecraft:air
+wait 10
+js lcCancel=true
+js lcQ.clear(); 1
+button 1 2
+wait 30
+expect ^EV C:A=1 S:A=1 S:Teleport=1$ :: lcRead()
+wait 60
+expect ^at 0.5 -1.5$ :: lcOn(function(p){return "at "+p.getX()+" "+p.getZ();})
+js lcCancel=false
+# Storage Drawers: one item per left click, also with the button held; its key locks on one right click and unlocks on the next
+cmd /setblock 0 151 0 minecraft:air
+cmd /tp @s 0.5 150 -1.5 0 40
+cmd /clear @s
+wait 20
+expect ^HAND$ :: lcGive("storagedrawers:fulldrawers1$",1)
+wait 10
+button 1 2
+wait 20
+expect ^HAND$ :: lcGive("minecraft:cobblestone$",64)
+wait 10
+button 1 2
+wait 20
+expect ^drawer 64$ :: lcOn(function(p){var t=lcT("org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge").viewOf(server.overworld().getBlockEntity(new (lcT("net.minecraft.core.BlockPos"))(0,150,0)));return "drawer "+(t==null?"none":t.getDrawer(0).getStoredItemCount());})
+shot clicks1710-counting-drawer
+js lcQ.clear(); 1
+button 0 2
+wait 20
+expect ^drawer 63$ :: lcOn(function(p){var t=lcT("org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge").viewOf(server.overworld().getBlockEntity(new (lcT("net.minecraft.core.BlockPos"))(0,150,0)));return "drawer "+(t==null?"none":t.getDrawer(0).getStoredItemCount());})
+expect ^EV S:L=2$ :: lcRead()
+# held for three seconds with the same item in the hand: one more item, not one a tick
+js lcQ.clear(); 1
+button 0 60
+wait 20
+expect ^drawer 62$ :: lcOn(function(p){var t=lcT("org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge").viewOf(server.overworld().getBlockEntity(new (lcT("net.minecraft.core.BlockPos"))(0,150,0)));return "drawer "+(t==null?"none":t.getDrawer(0).getStoredItemCount());})
+expect ^EV S:L=2$ :: lcRead()
+expect ^HAND$ :: lcGive("storagedrawers:upgradelock$",1)
+wait 10
+button 1 2
+wait 20
+expect ^locked true$ :: lcOn(function(p){var t=lcT("org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge").viewOf(server.overworld().getBlockEntity(new (lcT("net.minecraft.core.BlockPos"))(0,150,0)));var o=t,locked=false;var ms=o.getClass().getMethods();for(var i=0;i<ms.length;i++){if(String(ms[i].getName())!=="isLocked")continue;var all=ms[i].getParameterTypes()[0].getEnumConstants();for(var j=0;j<all.length;j++)if(ms[i].invoke(o,all[j]))locked=true;break;}return "locked "+locked;})
+shot clicks1710-counting-locked
+button 1 2
+wait 20
+expect ^locked false$ :: lcOn(function(p){var t=lcT("org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge").viewOf(server.overworld().getBlockEntity(new (lcT("net.minecraft.core.BlockPos"))(0,150,0)));var o=t,locked=false;var ms=o.getClass().getMethods();for(var i=0;i<ms.length;i++){if(String(ms[i].getName())!=="isLocked")continue;var all=ms[i].getParameterTypes()[0].getEnumConstants();for(var j=0;j<all.length;j++)if(ms[i].invoke(o,all[j]))locked=true;break;}return "locked "+locked;})
+logabsent NullPointerException
+# what an explosion takes passes HarvestDropsEvent: the subscriber puts a diamond into those drops
+js lcQ.clear(); 1
+expect ^listening$ :: (function(){try{var bus=lcT("legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge").EVENT_BUS,id=bus.mcc$busId();lcListen("legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler",bus,id,"legacyconnector.v1_7_10.net.minecraftforge.event.world.BlockEvent$HarvestDropsEvent",function(e){var h=e.harvester;if(h!=null)return;var d=new (lcT("net.minecraft.world.item.ItemStack"))(lcT("net.minecraft.world.item.Items").DIAMOND);lcQ.add(lcSide()+":Harvest");e.drops.add(lcT("legacyconnector.v1_7_10.net.minecraft.item.ItemStack").mcc$wrap(d));});return "listening";}catch(e){return "error "+e;}})()
+cmd /summon minecraft:tnt 12 150 -12 {fuse:1}
+wait 60
+expect ^harvest true diamonds true$ :: lcOn(function(p){var n=0;server.overworld().getAllEntities().forEach(function(e){if(String(e.getType()).indexOf("item")>=0&&e.getItem&&String(e.getItem().getItem()).indexOf("diamond")>=0)n++;});return "harvest "+(lcRead().indexOf("S:Harvest")>=0)+" diamonds "+(n>0);})

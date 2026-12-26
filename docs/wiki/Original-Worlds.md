@@ -16,16 +16,17 @@ way and have not been tried.
   players who were offline, and the single player in `level.dat`);
 - the mods' creatures and other entities, with their data (checked for one kind per version so far);
 - the Nether and the End;
-- the dimensions of installed mods that register the same number as then (copy the configs), and the players standing in them.
+- the dimensions of installed mods that register the same number as then (copy the configs), and the players standing in them;
+- the biomes of installed mods (in 1.7.10 worlds by the same number, copy the configs).
 
 The numbers are read from the world itself, so it does not matter that a server used other ID settings than this computer.
 
 **Does not come over:**
 
 - dimensions of mods that are not installed or that now have another number (their folders stay on disk, unused);
-- biomes that mods added: their places become other biomes;
+- biomes of mods that are missing, or (1.7.10, which saved no names) have another number now: their places get one of the game's biomes;
 - block updates that were still waiting;
-- what mods saved about players (research, extra equipment slots and what is in them, energy);
+- what mods kept about players in files of their own (such as some research);
 - what mods saved for the whole world (networks, teams, quests); not checked mod by mod, some may be read;
 - a mod's plant in one of the game's flower pots;
 - items that a mod keeps in its own data and that belong to a mod that is not installed.
@@ -90,10 +91,25 @@ The old `DIM<n>` folder (or the one the mod's provider names) is not moved: the 
 there. A dimension the game already made chunks for under `dimensions/` keeps those. Dimensions a mod creates while the game is played (Mystcraft ages
 and the like) are read only when the mod registers them again under their old numbers. Tested with the Aether of 1.7.10 and 1.12.2.
 
+## Mods' biomes
+
+The old chunk's biome numbers are matched to the installed mods' biomes (1.12.2 by the name the world saved, 1.7.10 by the number) and written over what
+the game's upgrade made, in cells of 4x4 columns over the whole height (`core/original/OriginalBiomes`).
+
 ## Players
 
 `playerdata` and `level.dat`'s player: mod stacks are wrapped when the file is read, before the game's upgrade, and hosted when the player is loaded
 (inventory, armour, ender chest).
+
+What mods saved on the player itself (1.7.10 extended properties, 1.12.2 capabilities, the `ForgeData` keys) is handed to the hosted mods as it was saved
+(`core/original/OriginalPlayers`; tested with the Aether). What a mod keeps in files of its own stays in the world folder and is only read if the mod
+asks for that file under the same name.
+
+## Baubles' slots
+
+The layer bridges Baubles to Curios. At the player's first login what was worn is put into the Curios slot that stands for the old one, or into the
+inventory when that slot is taken or missing, or Curios is not installed (`core/original/OriginalSlots`; 1.7.10 `playerdata/<name>.baub`, tested with
+Botania's rings). A stack no installed mod has, or with no room, is kept with the player and tried again at the next login. The old file stays.
 
 ## What the question names
 
@@ -138,7 +154,6 @@ passed in a game, as have `original-server-forge1710` and `-forge1122`. The terr
 | Content | What it would take | How hard |
 |---|---|---|
 | Scheduled ticks of mod blocks | `TileTicks` entries, same id table. | Easy to medium |
-| Biomes of mods | Chunk biome bytes, by the numbers the mods register now (same configs as then, else wrong). | Medium |
 | `WorldSavedData` in `data/` | Same files; check that each name loads. | Unknown |
 | Extended properties (1.7.10), capabilities (1.12.2) of players | Keep the old tags and hand them to the mod on first load. | Hard |
 | Mods renaming blocks between the world's version and the installed one | Forge's missing-mappings event with the world's table. | Medium |
