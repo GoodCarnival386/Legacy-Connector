@@ -83,7 +83,13 @@ public final class Misc1182 {
                     break;
                 }
             }
-            if (registry == null) throw new io.netty.handler.codec.EncoderException("Not in any registry: " + entry);
+            if (registry == null) { // a registry of the world (paintings, banner patterns): another one after each join, so not kept
+                registry = org.kylebeep.legacyconnector.v1_20_1.migrate.RegistryNumbers1201.holding(entry);
+                if (registry == null) throw new io.netty.handler.codec.EncoderException("Not in any registry: " + entry);
+                buf.writeResourceLocation(registry.key().location());
+                buf.writeVarInt(org.kylebeep.legacyconnector.v1_20_1.migrate.RegistryNumbers1201.of(registry, registry.key(), entry));
+                return;
+            }
             REGISTRY_OF.put(entry.getClass(), registry);
         }
         buf.writeResourceLocation(registry.key().location());

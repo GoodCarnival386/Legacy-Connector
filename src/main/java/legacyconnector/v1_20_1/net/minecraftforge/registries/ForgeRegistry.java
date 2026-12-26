@@ -33,13 +33,20 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public final int mcc$wireId(V value) {
-        return mcc$enchantments() ? ((Registry) org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat.enchantmentRegistry()).getId(value) : mcc$registry().getId(value);
+        return mcc$enchantments() ? ((Registry) org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat.enchantmentRegistry()).getId(value)
+                : org.kylebeep.legacyconnector.v1_20_1.migrate.RegistryNumbers1201.of(mcc$wireRegistry(), mcc$key(), mcc$raw(value));
     }
 
     /** The entry a number of {@link #mcc$wireId} stands for, or null. */
     @SuppressWarnings("unchecked")
     public final V mcc$byWireId(int id) {
-        return mcc$enchantments() ? (V) (Object) org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat.enchantmentRegistry().byId(id) : mcc$registry().byId(id);
+        return mcc$enchantments() ? (V) (Object) org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat.enchantmentRegistry().byId(id) : mcc$legacy(mcc$wireRegistry().byId(id));
+    }
+
+    /** The registry a packet's numbers belong to: this one's, or while no world is known here the one the running call brought along. */
+    private Registry<V> mcc$wireRegistry() {
+        Registry<V> r = mcc$registryOrNull();
+        return r != null ? r : org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries().registry(mcc$key()).orElseGet(this::mcc$registry);
     }
 
     public int getID(V value) {
@@ -47,7 +54,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         Registry<V> r = mcc$registryOrNull();
         // a data-driven world generation registry before any world: the number among mods' entries so far (-1 for the game's)
         if (r == null) return org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.idBeforeWorld(mcc$key(), mcc$raw(value));
-        int id = r.getId(mcc$raw(value));
+        int id = org.kylebeep.legacyconnector.v1_20_1.migrate.RegistryNumbers1201.of(r, mcc$key(), mcc$raw(value));
         if (id != -1) return id;
         V none = org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultEntry(r); // an unknown or null value: the number of the default entry, as Forge 40 and 47
         return none == null ? -1 : r.getId(none);
