@@ -174,6 +174,11 @@ public final class Entity1132 {
         return bad ? MobEffectCategory.HARMFUL : MobEffectCategory.BENEFICIAL;
     }
 
+    /** Forge 25's {@code stack.getHorseArmorType()}. */
+    public static HorseArmorType1132 horseArmorType(ItemStack stack) {
+        return HorseArmorType1132.func_188580_a(stack);
+    }
+
     /**
      * {@code stack.damageItem(amount, entity)}: 1.13 played the break effect itself, for whatever stack it was. A worn or held stack breaks in its
      * slot; any other stack (one in the inventory, a tool a mod keeps) is damaged without one and only the break sound plays.
