@@ -237,7 +237,7 @@ final class Forge1201MappingProfileValidatorTest {
                   },
                   "target":{
                     "minecraftVersion":"1.21.1",
-                    "loader":{"id":"neoforge","version":"21.1.258"},
+                    "loader":{"id":"neoforge","version":"21.1.268"},
                     "compileNamespaceId":"minecraft:official-mojang@1.21.1",
                     "mappingAugmentations":[{
                       "provider":"Parchment",

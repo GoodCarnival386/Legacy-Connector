@@ -25,8 +25,13 @@ public class C14PacketTabComplete extends Packet {
         data.writeStringToBuffer(text.length() > 32767 ? text.substring(0, 32767) : text);
     }
 
-    public String func_149419_c() {
+    public String getMessage() {
         return text;
+    }
+
+    /** The SRG name of {@link #getMessage}. */
+    public String func_149419_c() {
+        return getMessage();
     }
 
     @Override

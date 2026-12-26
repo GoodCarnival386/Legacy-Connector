@@ -41,12 +41,18 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
         return ItemNames1122.byCode(legacy, stack, meta);
     }
 
+    /** As {@link Legacy1122Item#getDescriptionId()}: the subtype's own key. */
+    @Override
+    public String getDescriptionId() {
+        return getDescriptionId(new ItemStack(this));
+    }
+
     @Override
     public String getDescriptionId(ItemStack stack) {
         // as Legacy1122Item: the stack's own key (an ItemBlock that adds the mod's namespace, a subtype's key); else the block's, as vanilla
         String key = Legacy1122Item.stackKey(legacy, stack);
         if (key != null) return org.kylebeep.legacyconnector.core.CodeNames.itemKey(this, stack, key);
-        return super.getDescriptionId(stack);
+        return super.getDescriptionId();
     }
 
     @Override

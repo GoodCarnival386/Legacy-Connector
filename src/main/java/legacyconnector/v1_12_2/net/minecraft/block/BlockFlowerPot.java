@@ -200,4 +200,64 @@ public class BlockFlowerPot extends BlockContainer {
             return EMPTY;
         }
     }
+
+    // ------------------------------------------------------------------ what a mod's pot inherits; the game's is the modern block
+
+    private static boolean mcc$takes(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        Block plant = Block.getBlockFromItem(stack.getItem());
+        return plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.YELLOW_FLOWER || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_FLOWER || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.CACTUS || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.BROWN_MUSHROOM || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_MUSHROOM
+                || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.SAPLING || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.DEADBUSH || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.TALLGRASS && stack.getMetadata() == BlockTallGrass.EnumType.FERN.getMeta();
+    }
+
+    /** An empty pot takes the plant, a planted one gives it back. */
+    @Override
+    public boolean onBlockActivated(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (mcc$vanilla != null) return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
+        legacyconnector.v1_12_2.net.minecraft.item.ItemStack held = player.getHeldItem(hand);
+        TileEntityFlowerPot pot = getTileEntity(world, pos);
+        if (pot == null) return false;
+        legacyconnector.v1_12_2.net.minecraft.item.ItemStack plant = pot.getFlowerItemStack();
+        if (plant.isEmpty()) {
+            if (!mcc$takes(held)) return false;
+            pot.setItemStack(held);
+            player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.FLOWER_POTTED);
+            if (!legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$capabilities(player))) held.shrink(1);
+        } else {
+            if (held.isEmpty()) player.setHeldItem(hand, plant);
+            else if (!player.addItemStackToInventory(plant)) player.dropItem(plant, false);
+            pot.setItemStack(legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY);
+        }
+        pot.markDirty();
+        world.notifyBlockUpdate(pos, state, state, 3);
+        return true;
+    }
+
+    /** In creative the pot is emptied first, so nothing of the plant is left to drop. */
+    @Override
+    public void onBlockHarvested(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player) {
+        super.onBlockHarvested(world, pos, state, player);
+        if (mcc$vanilla != null || !legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$capabilities(player))) return;
+        TileEntityFlowerPot pot = getTileEntity(world, pos);
+        if (pot != null) pot.setItemStack(legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY);
+    }
+
+    /** The pot and its plant. */
+    @Override
+    public void getDrops(legacyconnector.v1_12_2.net.minecraft.util.NonNullList<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, int fortune) {
+        super.getDrops(drops, world, pos, state, fortune);
+        TileEntityFlowerPot pot = mcc$vanilla != null || world == null ? null : getTileEntity(world, pos);
+        if (pot != null && pot.getFlowerPotItem() != null) drops.add(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(pot.getFlowerPotItem(), 1, pot.getFlowerPotData()));
+    }
+
+    /** Forge: a pot that is harvested stays until its drops, which its tile entity knows, are out. */
+    @Override
+    public boolean removedByPlayer(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, boolean willHarvest) {
+        return mcc$vanilla == null && willHarvest || super.removedByPlayer(state, world, pos, player, willHarvest);
+    }
+
+    @Override
+    public void harvestBlock(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity te, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        super.harvestBlock(world, player, pos, state, te, stack);
+        if (mcc$vanilla == null) world.setBlockToAir(pos);
+    }
 }

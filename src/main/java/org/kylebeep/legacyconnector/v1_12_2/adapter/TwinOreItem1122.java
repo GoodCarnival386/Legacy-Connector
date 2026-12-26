@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_12_2.adapter;
 
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
+import org.kylebeep.legacyconnector.core.CodeNames;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
@@ -19,7 +20,13 @@ public class TwinOreItem1122 extends Legacy1122BlockItem {
 
     @Override
     public Component getName(ItemStack stack) {
-        return Component.translatable("block.legacyconnector.deepslate_ore", super.getName(stack));
+        return CodeNames.deepslate(super.getName(stack));
+    }
+
+    /** The key other mods read says the deepslate form too, not the plain ore's name. */
+    @Override
+    public Component mcc$codeName(ItemStack stack) {
+        return getName(stack);
     }
 
     /** A mod's ItemBlock with placement code of its own places the ore itself, which is then turned into the variant (same metadata). */

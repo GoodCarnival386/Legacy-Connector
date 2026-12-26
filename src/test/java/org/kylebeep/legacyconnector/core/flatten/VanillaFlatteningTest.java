@@ -21,6 +21,64 @@ class VanillaFlatteningTest {
         Bootstrap.bootStrap();
     }
 
+    /** Metadata 4 of a leaf is "never decays"; it is read back wherever the leaf stands, near wood (a distance) or in water. */
+    @Test
+    void leavesThatNeverDecayKeepThatMark() {
+        var persistent = BlockStateProperties.PERSISTENT;
+        for (int id : new int[] {18, 161}) {
+            for (int meta = 0; meta < (id == 18 ? 4 : 2); meta++) {
+                for (int mark = 0; mark < 16; mark += 4) {
+                    var state = VanillaFlattening.state(id, meta | mark);
+                    assertEquals((mark & 4) != 0, state.getValue(persistent), id + ":" + (meta | mark));
+                    for (int distance = 1; distance <= 7; distance++) {
+                        var stands = state.setValue(BlockStateProperties.DISTANCE, distance).setValue(BlockStateProperties.WATERLOGGED, distance == 3);
+                        assertEquals(id << 4 | meta | mark & 4, VanillaFlattening.legacyKey(stands));
+                        assertEquals(id << 4 | meta | mark & 4, VanillaFlattening.nearestLegacyKey(stands));
+                    }
+                }
+            }
+        }
+        assertEquals(1, OldLeaves.written(VanillaFlattening.state(18, 0)).getValue(BlockStateProperties.DISTANCE));
+        assertEquals(VanillaFlattening.state(18, 4), OldLeaves.written(VanillaFlattening.state(18, 4)));
+    }
+
+    /** Read from getIcon, damageDropped and getStateFromMeta of the blocks in 1.7.10 and 1.12.2: how a block lies, grows or hangs does not change what it is made of. */
+    @Test
+    void blockItemsKeepTheirKindWithTheRestOfTheMetadata() {
+        kinds("log", 4, Blocks.OAK_LOG, Blocks.SPRUCE_LOG, Blocks.BIRCH_LOG, Blocks.JUNGLE_LOG);
+        kinds("log2", 4, Blocks.ACACIA_LOG, Blocks.DARK_OAK_LOG);
+        kinds("sapling", 8, Blocks.OAK_SAPLING, Blocks.SPRUCE_SAPLING, Blocks.BIRCH_SAPLING, Blocks.JUNGLE_SAPLING, Blocks.ACACIA_SAPLING, Blocks.DARK_OAK_SAPLING);
+        kinds("stone_slab", 8, Blocks.SMOOTH_STONE_SLAB, Blocks.SANDSTONE_SLAB, Blocks.PETRIFIED_OAK_SLAB, Blocks.COBBLESTONE_SLAB, Blocks.BRICK_SLAB, Blocks.STONE_BRICK_SLAB,
+                Blocks.NETHER_BRICK_SLAB, Blocks.QUARTZ_SLAB);
+        kinds("wooden_slab", 8, Blocks.OAK_SLAB, Blocks.SPRUCE_SLAB, Blocks.BIRCH_SLAB, Blocks.JUNGLE_SLAB, Blocks.ACACIA_SLAB, Blocks.DARK_OAK_SLAB);
+        kinds("quartz_block", 16, Blocks.QUARTZ_BLOCK, Blocks.CHISELED_QUARTZ_BLOCK, Blocks.QUARTZ_PILLAR);
+        for (int lying : new int[] {3, 4}) assertEquals(Blocks.QUARTZ_PILLAR.asItem(), VanillaFlattening.item("quartz_block", lying));
+        for (int none : new int[] {5, 32767}) assertEquals(Blocks.QUARTZ_BLOCK.asItem(), VanillaFlattening.item("quartz_block", none));
+    }
+
+    /** Every kind with every step of the metadata above it; the item reads back as the kind alone, and the wildcard is no metadata. */
+    private static void kinds(String name, int step, net.minecraft.world.level.block.Block... blocks) {
+        for (int kind = 0; kind < blocks.length; kind++) {
+            for (int rest = 0; rest < 16; rest += step) assertEquals(blocks[kind].asItem(), VanillaFlattening.item(name, kind | rest), name + ":" + (kind | rest));
+            assertEquals(List.of(name, kind), List.of(VanillaFlattening.reverseItems(List.of(name)).get(blocks[kind].asItem())));
+        }
+        assertEquals(blocks[0].asItem(), VanillaFlattening.item(name, 32767));
+    }
+
+    /** A stack made with a leaf's metadata is the wood of that leaf, whatever its marks; the wildcard is no metadata. */
+    @Test
+    void leafItemsKeepTheirWoodWithTheMarks() {
+        var kinds = java.util.Map.of("minecraft:leaves", List.of(Blocks.OAK_LEAVES, Blocks.SPRUCE_LEAVES, Blocks.BIRCH_LEAVES, Blocks.JUNGLE_LEAVES),
+                "minecraft:leaves2", List.of(Blocks.ACACIA_LEAVES, Blocks.DARK_OAK_LEAVES));
+        kinds.forEach((name, blocks) -> {
+            for (int meta = 0; meta < blocks.size(); meta++) {
+                for (int mark = 0; mark < 16; mark += 4) assertEquals(blocks.get(meta).asItem(), VanillaFlattening.item(name, meta | mark), name + ":" + (meta | mark));
+                assertEquals(List.of(name, meta), List.of(VanillaFlattening.reverseItems(List.of(name)).get(blocks.get(meta).asItem())));
+            }
+            assertEquals(blocks.get(0).asItem(), VanillaFlattening.item(name, 32767));
+        });
+    }
+
     /** Metadata as 1.7.10 and 1.12.2 wrote it: 1 east, 2 west, 3 south, 4 north for what hangs on a wall. */
     @Test
     void wallTorchesLeversAndButtonsFaceAwayFromTheWallOfTheirMetadata() {

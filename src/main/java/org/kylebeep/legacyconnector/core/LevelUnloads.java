@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
@@ -42,6 +43,9 @@ import org.slf4j.LoggerFactory;
 public final class LevelUnloads {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Dimensions");
     private static final long SETTLE_LIMIT_NANOS = 30_000_000_000L;
+    private static final long SLICE_NANOS = 50_000_000L;
+    /** The level whose chunks are all being let go now (server thread). */
+    private static ServerLevel settling;
 
     /** What became of a request. */
     public enum Result {
@@ -207,13 +211,32 @@ public final class LevelUnloads {
     private static boolean settle(ServerLevel level) {
         var chunks = level.getChunkSource();
         long end = System.nanoTime() + SETTLE_LIMIT_NANOS;
-        while (chunks.chunkMap.hasWork()) {
-            if (System.nanoTime() > end) return false;
-            chunks.removeTicketsOnClosing();
-            chunks.tick(() -> true, false);
-            if (!chunks.pollTask()) LockSupport.parkNanos(100_000L);
+        settling = level;
+        try {
+            while (chunks.chunkMap.hasWork()) {
+                if (System.nanoTime() > end) return false;
+                chunks.removeTicketsOnClosing();
+                chunks.tick(slice(), false);
+                if (!chunks.pollTask()) LockSupport.parkNanos(100_000L);
+            }
+            return true;
+        } finally {
+            settling = null;
         }
-        return true;
+    }
+
+    /** Whether {@code level} is being emptied to be closed: {@code ChunkMapStaleUnloadMixin} then drops orders with nothing to do, as when the server stops. */
+    public static boolean settling(ServerLevel level) {
+        return settling == level;
+    }
+
+    /**
+     * Time for one round of {@link #settle}. The order to unload a chunk that is wanted again puts itself back in the game's queue while world generation holds
+     * the chunk; given time without an end the queue never runs empty, and neither the limit nor the task that lets go of the chunk gets its turn.
+     */
+    public static BooleanSupplier slice() {
+        long end = System.nanoTime() + SLICE_NANOS;
+        return () -> System.nanoTime() - end < 0;
     }
 
     /** The saved chunk loading of a level is put to work, as {@code MinecraftServer.prepareLevels} does for every level at the start. */

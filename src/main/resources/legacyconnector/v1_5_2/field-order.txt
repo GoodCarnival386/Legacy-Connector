@@ -278,7 +278,7 @@ net/minecraft/client/multiplayer/LanServerList listOfLanServers:L wasUpdated:Z
 net/minecraft/client/multiplayer/NetClientWebTextures texturePackName:L netClientHandlerWebTextures:L
 net/minecraft/client/multiplayer/PlayerControllerMP mc:L netClientHandler:L currentBlockX:I currentBlockY:I currentblockZ:I currentItemHittingBlock:L curBlockDamageMP:F stepSoundTickCounter:F blockHitDelay:I isHittingBlock:Z currentGameType:L currentPlayerItem:I
 net/minecraft/client/multiplayer/ServerAddress ipAddress:L serverPort:I
-net/minecraft/client/multiplayer/ServerData serverName:L serverIP:L populationInfo:L serverMOTD:L pingToServer:J field_82821_f:I gameVersion:L field_78841_f:Z field_78842_g:Z acceptsTextures:Z hideAddress:Z
+net/minecraft/client/multiplayer/ServerData serverName:L serverIP:L populationInfo:L serverMOTD:L pingToServer:J version:I gameVersion:L field_78841_f:Z field_78842_g:Z acceptsTextures:Z hideAddress:Z
 net/minecraft/client/multiplayer/ServerList mc:L servers:L
 net/minecraft/client/multiplayer/ThreadConnectToServer ip:L port:I connectingGui:L
 net/minecraft/client/multiplayer/ThreadLanServerFind localServerList:L broadcastAddress:L socket:L
@@ -339,7 +339,7 @@ net/minecraft/client/renderer/culling/ClippingHelperImpl instance:Ls projectionM
 net/minecraft/client/renderer/culling/Frustrum clippingHelper:L xPosition:D yPosition:D zPosition:D
 net/minecraft/client/renderer/entity/Render renderManager:L modelBase:L renderBlocks:L shadowSize:F shadowOpaque:F
 net/minecraft/client/renderer/entity/RenderBat renderedBatSize:I
-net/minecraft/client/renderer/entity/RenderBiped modelBipedMain:L field_77070_b:F field_82423_g:L field_82425_h:L bipedArmorFilenamePrefix:Ls
+net/minecraft/client/renderer/entity/RenderBiped modelBipedMain:L field_77070_b:F modelArmourChestplate:L field_82425_h:L bipedArmorFilenamePrefix:Ls
 net/minecraft/client/renderer/entity/RenderBlaze field_77068_a:I
 net/minecraft/client/renderer/entity/RenderBoat modelBoat:L
 net/minecraft/client/renderer/entity/RenderCreeper creeperModel:L
@@ -347,7 +347,7 @@ net/minecraft/client/renderer/entity/RenderDragon updateModelState:Is modelDrago
 net/minecraft/client/renderer/entity/RenderEnchantmentTable enchantmentBook:L
 net/minecraft/client/renderer/entity/RenderEnderman endermanModel:L rnd:L
 net/minecraft/client/renderer/entity/RenderFallingBlock sandRenderBlocks:L
-net/minecraft/client/renderer/entity/RenderFireball field_77002_a:F
+net/minecraft/client/renderer/entity/RenderFireball scale:F
 net/minecraft/client/renderer/entity/RenderGiantZombie scale:F
 net/minecraft/client/renderer/entity/RenderIronGolem ironGolemModel:L
 net/minecraft/client/renderer/entity/RenderItem itemRenderBlocks:L random:L renderWithColor:Z zLevel:F renderInFrame:Zs
@@ -358,7 +358,7 @@ net/minecraft/client/renderer/entity/RenderMinecart modelMinecart:L field_94145_
 net/minecraft/client/renderer/entity/RenderPlayer modelBipedMain:L modelArmorChestplate:L modelArmor:L armorFilenamePrefix:Ls NAME_TAG_RANGE:Fs NAME_TAG_RANGE_SNEAK:Fs
 net/minecraft/client/renderer/entity/RenderSlime scaleAmount:L
 net/minecraft/client/renderer/entity/RenderSnowMan snowmanModel:L
-net/minecraft/client/renderer/entity/RenderSnowball field_94151_a:L field_94150_f:I
+net/minecraft/client/renderer/entity/RenderSnowball itemForRender:L metadata:I
 net/minecraft/client/renderer/entity/RenderTNTPrimed blockRenderer:L
 net/minecraft/client/renderer/entity/RenderVillager villagerModel:L
 net/minecraft/client/renderer/entity/RenderWitch witchModel:L field_82413_f:I
@@ -590,7 +590,7 @@ net/minecraft/inventory/ContainerMerchant theMerchant:L merchantInventory:L theW
 net/minecraft/inventory/ContainerPlayer craftMatrix:L craftResult:L isLocalWorld:Z thePlayer:L
 net/minecraft/inventory/ContainerRepair outputSlot:L inputSlots:L theWorld:L field_82861_i:I field_82858_j:I field_82859_k:I maximumCost:I stackSizeToBeUsedInRepair:I repairedItemName:L thePlayer:L
 net/minecraft/inventory/ContainerWorkbench craftMatrix:L craftResult:L worldObj:L posX:I posY:I posZ:I
-net/minecraft/inventory/InventoryBasic inventoryTitle:L slotsCount:I inventoryContents:L field_70480_d:L field_94051_e:Z
+net/minecraft/inventory/InventoryBasic inventoryTitle:L slotsCount:I inventoryContents:L field_70480_d:L hasCustomName:Z
 net/minecraft/inventory/InventoryCraftResult stackResult:L
 net/minecraft/inventory/InventoryCrafting stackList:L inventoryWidth:I eventHandler:L
 net/minecraft/inventory/InventoryEnderChest associatedChest:L
@@ -923,7 +923,7 @@ net/minecraft/world/biome/BiomeCache chunkManager:L lastCleanupTime:J cacheMap:L
 net/minecraft/world/biome/BiomeCacheBlock temperatureValues:L rainfallValues:L biomes:L xPosition:I zPosition:I lastAccessTime:J theBiomeCache:L
 net/minecraft/world/biome/BiomeDecorator currentWorld:L randomGenerator:L chunk_X:I chunk_Z:I biome:L clayGen:L sandGen:L gravelAsSandGen:L dirtGen:L gravelGen:L coalGen:L ironGen:L goldGen:L redstoneGen:L diamondGen:L lapisGen:L plantYellowGen:L plantRedGen:L mushroomBrownGen:L mushroomRedGen:L bigMushroomGen:L reedGen:L cactusGen:L waterlilyGen:L waterlilyPerChunk:I treesPerChunk:I flowersPerChunk:I grassPerChunk:I deadBushPerChunk:I mushroomsPerChunk:I reedsPerChunk:I cactiPerChunk:I sandPerChunk:I sandPerChunk2:I clayPerChunk:I bigMushroomsPerChunk:I generateLakes:Z
 net/minecraft/world/biome/BiomeEndDecorator spikeGen:L
-net/minecraft/world/biome/BiomeGenBase biomeList:Ls ocean:Ls plains:Ls desert:Ls extremeHills:Ls forest:Ls taiga:Ls swampland:Ls river:Ls hell:Ls sky:Ls frozenOcean:Ls frozenRiver:Ls icePlains:Ls iceMountains:Ls mushroomIsland:Ls mushroomIslandShore:Ls beach:Ls desertHills:Ls forestHills:Ls taigaHills:Ls extremeHillsEdge:Ls jungle:Ls jungleHills:Ls biomeName:L color:I topBlock:B fillerBlock:B field_76754_C:I rootHeight:F heightVariation:F temperature:F rainfall:F waterColorMultiplier:I theBiomeDecorator:L spawnableMonsterList:L spawnableCreatureList:L spawnableWaterCreatureList:L spawnableCaveCreatureList:L enableSnow:Z enableRain:Z biomeID:I worldGeneratorTrees:L worldGeneratorBigTree:L worldGeneratorForest:L worldGeneratorSwamp:L
+net/minecraft/world/biome/BiomeGenBase biomeList:Ls ocean:Ls plains:Ls desert:Ls extremeHills:Ls forest:Ls taiga:Ls swampland:Ls river:Ls hell:Ls sky:Ls frozenOcean:Ls frozenRiver:Ls icePlains:Ls iceMountains:Ls mushroomIsland:Ls mushroomIslandShore:Ls beach:Ls desertHills:Ls forestHills:Ls taigaHills:Ls extremeHillsEdge:Ls jungle:Ls jungleHills:Ls biomeName:L color:I topBlock:B fillerBlock:B fillerBlockMetadata:I rootHeight:F heightVariation:F temperature:F rainfall:F waterColorMultiplier:I theBiomeDecorator:L spawnableMonsterList:L spawnableCreatureList:L spawnableWaterCreatureList:L spawnableCaveCreatureList:L enableSnow:Z enableRain:Z biomeID:I worldGeneratorTrees:L worldGeneratorBigTree:L worldGeneratorForest:L worldGeneratorSwamp:L
 net/minecraft/world/biome/BiomeGenBase$SpawnListEntry entityClass:L minGroupCount:I maxGroupCount:I
 net/minecraft/world/biome/BiomeGenHills theWorldGenerator:L
 net/minecraft/world/biome/WorldChunkManager allowedBiomes:Ls genBiomes:L biomeIndexLayer:L biomeCache:L biomesToSpawnIn:L

@@ -47,6 +47,45 @@ final class Forge1201JarInspectorTest {
         assertEquals(true, info.mods().get(0).dependencies().get(1).mandatory());
     }
 
+    /** Fragmentum 5.6 writes {@code [1,)} for the loader and for Forge; only its Minecraft range says 1.20.1. */
+    @Test
+    void takesAnOpenForgeRangeThatHolds47WhenMinecraftIs1201() throws IOException {
+        String toml = """
+                modLoader = "javafml"
+                loaderVersion = "%s"
+                [[dependencies.sample]]
+                modId = "forge"
+                versionRange = "%s"
+                mandatory = true
+                type = "required"
+                [[dependencies.sample]]
+                modId = "minecraft"
+                versionRange = "%s"
+                mandatory = true
+                type = "required"
+                [[mods]]
+                modId = "sample"
+                version = "5.6.0"
+                """;
+        assertNotNull(Forge1201JarInspector.inspectForge1201Metadata(Path.of("a.jar"), toml.formatted("[1,)", "[1,)", "1.20.1")));
+        assertNotNull(Forge1201JarInspector.inspectForge1201Metadata(Path.of("a.jar"), toml.formatted("[46,)", "[46.0.1,)", "[1.20.1,)")));
+        assertNull(Forge1201JarInspector.inspectForge1201Metadata(Path.of("a.jar"), toml.formatted("[1,)", "[1,)", "1.19.2")), "another Minecraft");
+        assertNull(Forge1201JarInspector.inspectForge1201Metadata(Path.of("a.jar"), toml.formatted("[43,44)", "[43,44)", "1.20.1")), "closed below 47");
+        assertNull(Forge1201JarInspector.inspectForge1201Metadata(Path.of("a.jar"), toml.formatted("[48,)", "[48,)", "1.20.1")), "above 47");
+    }
+
+    /** The version a report names is the one the build compiles against. */
+    @Test
+    void theTargetNamedInReportsIsTheBuildsNeoForge() throws IOException {
+        Path properties = Files.exists(Path.of("gradle.properties")) ? Path.of("gradle.properties") : Path.of("../gradle.properties");
+        if (!Files.readString(properties).contains("neo_version=")) properties = Path.of("../gradle.properties");
+        var values = new java.util.Properties();
+        try (var in = Files.newInputStream(properties)) {
+            values.load(in);
+        }
+        assertEquals(values.getProperty("neo_version"), Forge1201PreflightAnalyzer.TARGET_NEOFORGE_VERSION);
+    }
+
     @Test
     void reportsNativeDependencyCandidatesWithoutClaimingCompatibility() throws IOException {
         Path legacyJar = createJar("META-INF/mods.toml", forge1201Metadata());

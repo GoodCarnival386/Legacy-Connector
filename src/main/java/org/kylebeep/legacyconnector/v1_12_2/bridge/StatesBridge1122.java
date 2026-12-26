@@ -334,6 +334,7 @@ public final class StatesBridge1122 {
             } catch (RuntimeException | LinkageError e) {
                 // the block's default state
             }
+            out = org.kylebeep.legacyconnector.core.flatten.OldLeaves.written(out);
             TO_MODERN.put(state, out);
             return out;
         }

@@ -18,9 +18,8 @@ public class RenderSkeleton extends RenderBiped {
 
     @Override
     protected void func_82421_b() {
-        field_82423_g = new ModelSkeleton(1.0F);
+        modelArmourChestplate = new ModelSkeleton(1.0F);
         field_82425_h = new ModelSkeleton(0.5F);
-        modelArmourChestplate = field_82423_g;
     }
 
     /** 1.7.10's typed overloads, the ones a mod's skeleton renderer overrides. */

@@ -3,6 +3,7 @@
 org/kylebeep/legacyconnector/v1_13_2/migrate/BlockFaceShape1132	java/lang/Enum
 org/kylebeep/legacyconnector/v1_13_2/migrate/Food1132	net/minecraft/world/item/Item
 org/kylebeep/legacyconnector/v1_13_2/migrate/LegacyHarvestDrops1132	net/neoforged/neoforge/event/level/BlockEvent
+org/kylebeep/legacyconnector/v1_13_2/migrate/PlayerDrops1132	net/neoforged/neoforge/event/entity/living/LivingEvent
 org/kylebeep/legacyconnector/v1_13_2/migrate/InteractionObject1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/OpenContainer1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/client/RenderWorldLast1132	net/neoforged/bus/api/Event

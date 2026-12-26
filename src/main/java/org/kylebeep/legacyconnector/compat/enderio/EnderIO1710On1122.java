@@ -128,8 +128,8 @@ public final class EnderIO1710On1122 {
             item("bucket" + legacy, "=enderio:" + fluid + "_bucket");
             block("block" + legacy, "=enderio:block_fluid_" + fluid);
         }
-        // a fluid without a block of its own: its bucket goes under the layer's namespace (FluidBridge1122)
-        item("bucketXpjuice", "=legacyconnector:xpjuice_bucket|=legacyconnector:f1122_legacyconnector_xpjuice_bucket");
+        // a fluid without a block of its own: its bucket goes under the mod that registered it (FluidBridge1122)
+        item("bucketXpjuice", "=enderio:xpjuice_bucket|=legacyconnector:xpjuice_bucket|=legacyconnector:f1122_legacyconnector_xpjuice_bucket");
         block("blockCapBank", "block_cap_bank:0", "block_cap_bank:1", "block_cap_bank:2", "block_cap_bank:3");
         // the old single-block bank of 1.7.10 is the activated bank's tier
         block("blockCapacitorBank", "block_cap_bank:2");

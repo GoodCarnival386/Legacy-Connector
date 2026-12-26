@@ -116,6 +116,11 @@ public class EntityMinecartTNT extends EntityMinecart {
         return tnt != null ? tnt.isPrimed() : minecartTNTFuse > -1;
     }
 
+    @Override
+    public boolean mcc$answers(String method) {
+        return method.equals("getExplosionResistance") || method.equals("func_145774_a") || super.mcc$answers(method);
+    }
+
     /** A primed cart's explosion does not break the rail it is on. */
     @Override
     public float getExplosionResistance(Explosion explosion, World world, int x, int y, int z, Block block) {

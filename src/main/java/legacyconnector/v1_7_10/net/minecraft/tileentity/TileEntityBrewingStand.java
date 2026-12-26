@@ -27,12 +27,17 @@ public class TileEntityBrewingStand extends VanillaInventoryTile implements lega
         return VanillaOps.getInt(mcc$stand, net.minecraft.world.level.block.entity.BrewingStandBlockEntity.class, "brewTime", 0);
     }
 
-    public void func_145938_d(int ticks) {
+    public void setBrewTime(int ticks) {
         if (mcc$stand == null) {
             mcc$ownBrewTime = ticks;
             return;
         }
         VanillaOps.setInt(mcc$stand, net.minecraft.world.level.block.entity.BrewingStandBlockEntity.class, "brewTime", ticks);
+    }
+
+    /** The SRG name of {@link #setBrewTime}. */
+    public void func_145938_d(int ticks) {
+        setBrewTime(ticks);
     }
 
     /** The potion value after the ingredient in {@code stack} is added to {@code meta}: unchanged when the item is no ingredient. */
@@ -44,7 +49,7 @@ public class TileEntityBrewingStand extends VanillaInventoryTile implements lega
     @Override
     public void readFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
         super.readFromNBT(tag);
-        if (tag.hasKey("BrewTime")) func_145938_d(tag.getShort("BrewTime"));
+        if (tag.hasKey("BrewTime")) setBrewTime(tag.getShort("BrewTime"));
     }
 
     @Override

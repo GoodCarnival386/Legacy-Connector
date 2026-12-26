@@ -17,21 +17,21 @@ import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
  * its own is seen too.
  */
 public class RenderSnowball extends Render {
-    private final Item field_94151_a;
-    private final int field_94150_f;
+    private final Item itemForRender;
+    private final int metadata;
 
     public RenderSnowball(Item item) {
         this(item, 0);
     }
 
     public RenderSnowball(Item item, int damage) {
-        this.field_94151_a = item;
-        this.field_94150_f = damage;
+        this.itemForRender = item;
+        this.metadata = damage;
     }
 
     @Override
     public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
-        IIcon icon = field_94151_a == null ? null : field_94151_a.getIconFromDamage(field_94150_f);
+        IIcon icon = itemForRender == null ? null : itemForRender.getIconFromDamage(metadata);
         if (icon == null) return;
         GL11.glPushMatrix();
         GL11.glTranslatef((float) x, (float) y, (float) z);

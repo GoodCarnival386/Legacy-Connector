@@ -8,7 +8,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 
 /**
  * A vanilla legacy AI task backed by the equivalent modern goal of the entity's host (created on first use, since
- * tasks are built in the legacy constructor). Mod subclasses can still override any of the task methods.
+ * tasks are built in the legacy constructor). A few tasks do the work themselves. Mod subclasses can still override any of the task methods.
  */
 public abstract class GoalTask extends EntityAIBase {
     protected final EntityLiving owner;
@@ -20,6 +20,16 @@ public abstract class GoalTask extends EntityAIBase {
         this.owner = owner;
         this.factory = factory;
         setMutexBits(mutexBits);
+    }
+
+    /** A task that does itself what 1.7.10's class did, where no modern goal acts the same (it overrides the task methods). */
+    protected GoalTask(EntityLiving owner, int mutexBits) {
+        this(owner, mutexBits, m -> null);
+    }
+
+    /** The navigator's speed for a task: the 1.7.10 multiplier as it is, or an {@code absolute} 1.5.2 speed in relation to the mob's own. */
+    final double mcc$pace(double speed, boolean absolute) {
+        return absolute && owner != null && owner.mcc$entity instanceof PathfinderMob m ? mcc$multiplier(m, speed) : speed;
     }
 
     /**

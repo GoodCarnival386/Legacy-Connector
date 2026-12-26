@@ -44,6 +44,7 @@ needed	mantle	1.11.79	Mantle-1.20.1-1.11.79.jar	db1ab527fcc48852775e01f9504c7a3e
 needed	patchouli	1.20.1-84.1-FORGE	Patchouli-1.20.1-84.1-FORGE.jar	e91d2e2f251375d647d592b670ea6f310c2554eb
 needed	polymorph	0.49.10+1.20.1	polymorph-forge-0.49.10+1.20.1.jar	e4afd6f512cc06311320357ed974cee586e031c3
 needed	refinedstorage	1.12.4	refinedstorage-1.12.4.jar	ff9e83c81344d0bfe9e0bb53c6df00c7e0a39cf5
+needed	kotori_scala	3.7.1-build-11	ScalableCatsForce-NeoForge-3.7.1-build-11-with-library.jar	b96d133a016dde480458d6102d66353c7eeacf6a
 open	allthecompressed	3.0.2	allthecompressed-1.20.1-3.0.2.jar	f7800ebdf666f763f78e49d60d2e83f18fec7666
 open	alltheores	2.2.4	alltheores-1.20.1-47.1.3-2.2.4.jar	acb6b854e441014ad864c10ff2f42444e8754ebb
 open	blockui	1.20.1-1.0.194	blockui-1.20.1-1.0.194.jar	9a50469803b8c078a24af3dbf0d323f1b891c526

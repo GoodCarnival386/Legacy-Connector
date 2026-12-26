@@ -40,6 +40,60 @@ class LegacyStructureNamesTest {
     }
 
     @Test
+    void aNameOtherModsHaveTooGetsTheModsInitials() {
+        Set<ResourceLocation> used = new HashSet<>();
+        for (String expected : List.of("sw:sw_tower", "sw:sw_tower_2")) {
+            ResourceLocation now = LegacyStructureNames.id("sw", "tower", "tower", used::contains, true, "sw_");
+            assertEquals(id(expected), now);
+            used.add(now);
+        }
+        assertEquals("tower_2", LegacyStructureNames.plain(id("sw:sw_tower_2")));
+        assertEquals(id("sw:sw_tower"), LegacyStructureNames.current(id("sw:tower")), "saved while the name was the mod's alone");
+        assertEquals(id("sw:sw_tower_2"), LegacyStructureNames.current(id("sw:tower_2")));
+        assertEquals(id("sw:sw_tower"), LegacyStructureNames.current(id("sw:legacy/tower")));
+        assertEquals(id("sw:hut"), LegacyStructureNames.id("sw", "hut", "hut", used::contains, false, "sw_"));
+        assertEquals(id("sw:hut"), LegacyStructureNames.current(id("sw:sw_hut")), "saved beside a mod with the same name");
+        assertEquals("hut", LegacyStructureNames.plain(id("sw:hut")));
+    }
+
+    @Test
+    void initialsAreThoseOfTheModsName() {
+        assertEquals("sw", SharedNames.initials("shadowworld", "Shadow World"));
+        assertEquals("cc", SharedNames.initials("chromaticraft", "ChromatiCraft"));
+        assertEquals("lotr", SharedNames.initials("lotr", "Lord of The Rings"));
+        assertEquals("x", SharedNames.initials("xyz", "??"));
+    }
+
+    @Test
+    void filesAndFoldersOfOtherJarsCount(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws java.io.IOException {
+        var a = dir.resolve("a.jar");
+        var b = dir.resolve("b.jar");
+        zip(a, "assets/a/textures/Runes/one.png", "x/tower/Main.class", "data/a/structure/keep.nbt");
+        zip(b, "assets/b/lang/keep.json");
+        var names = SharedNames.read(List.of(a, b));
+        assertEquals(a.toString(), names.get("runes"));
+        assertEquals(a.toString(), names.get("one"));
+        assertEquals("*", names.get("keep"));
+        assertNull(names.get("tower"), "a package of classes is no resource");
+    }
+
+    private static void zip(java.nio.file.Path to, String... names) throws java.io.IOException {
+        try (var out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(to))) {
+            for (String n : names) {
+                out.putNextEntry(new java.util.zip.ZipEntry(n));
+                out.closeEntry();
+            }
+        }
+    }
+
+    @Test
+    void twoOldModsWithOneName() {
+        assertFalse(SharedNames.shared("first", "only_these_two"));
+        assertFalse(SharedNames.shared("first", "only_these_two"));
+        assertTrue(SharedNames.shared("second", "only_these_two"));
+    }
+
+    @Test
     void numberedKindsOfOneBuildingShareItsTags() {
         var ids = List.of(id("m:a_house1"), id("m:a_house2"), id("m:tower"), id("m:tower_2"), id("m:shrine7"), id("m:pit1"), id("m:pit2"));
         var buildings = LegacyStructureNames.buildings(ids, o -> o.equals(id("m:pit")));

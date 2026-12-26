@@ -6,6 +6,6 @@ public final class TileEntityBrewingStand {
 
     /** 1.6.4 {@code setBrewTime(ticks)}. */
     public static void setBrewTime(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityBrewingStand self, int ticks) {
-        self.func_145938_d(ticks);
+        self.setBrewTime(ticks);
     }
 }

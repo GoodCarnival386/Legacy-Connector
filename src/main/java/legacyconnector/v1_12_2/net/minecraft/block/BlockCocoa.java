@@ -118,8 +118,39 @@ public class BlockCocoa extends BlockHorizontal implements IGrowable {
         return new BlockStateContainer(this, FACING, AGE);
     }
 
+    /** Nothing holds on to it: fences, walls and panes beside it stay apart. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape getBlockFaceShape(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing face) {
+        return mcc$vanilla != null ? super.getBlockFaceShape(world, state, pos, face) : legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.UNDEFINED;
+    }
+
     @Override
     public legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer getRenderLayer() {
-        return legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.CUTOUT;
+        return mcc$vanilla != null ? super.getRenderLayer() : legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.CUTOUT;
+    }
+
+    // the pod by its age, hanging on the south, north, west and east side of its place
+    private static final double[][][] MCC_PODS = {
+            {{0.375D, 0.4375D, 0.6875D, 0.625D, 0.75D, 0.9375D}, {0.3125D, 0.3125D, 0.5625D, 0.6875D, 0.75D, 0.9375D}, {0.25D, 0.1875D, 0.4375D, 0.75D, 0.75D, 0.9375D}},
+            {{0.375D, 0.4375D, 0.0625D, 0.625D, 0.75D, 0.3125D}, {0.3125D, 0.3125D, 0.0625D, 0.6875D, 0.75D, 0.4375D}, {0.25D, 0.1875D, 0.0625D, 0.75D, 0.75D, 0.5625D}},
+            {{0.0625D, 0.4375D, 0.375D, 0.3125D, 0.75D, 0.625D}, {0.0625D, 0.3125D, 0.3125D, 0.4375D, 0.75D, 0.6875D}, {0.0625D, 0.1875D, 0.25D, 0.5625D, 0.75D, 0.75D}},
+            {{0.6875D, 0.4375D, 0.375D, 0.9375D, 0.75D, 0.625D}, {0.5625D, 0.3125D, 0.3125D, 0.9375D, 0.75D, 0.6875D}, {0.4375D, 0.1875D, 0.25D, 0.9375D, 0.75D, 0.75D}}};
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getBoundingBox(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (mcc$vanilla != null) return super.getBoundingBox(state, world, pos);
+        double[] b = MCC_PODS[switch (state.getValue(FACING)) {
+            case SOUTH -> 0;
+            case WEST -> 2;
+            case EAST -> 3;
+            default -> 1;
+        }][state.getValue(AGE)];
+        return new legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB(b[0], b[1], b[2], b[3], b[4], b[5]);
+    }
+
+    /** Hangs where its placer looks. */
+    @Override
+    public void onBlockPlacedBy(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase placer, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        world.setBlockState(pos, state.withProperty(FACING, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.fromAngle(legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$rotationYaw(placer))), 2);
     }
 }

@@ -208,6 +208,28 @@ public final class CoremodSitesGame1122b {
                 .returns(int.class).plain();
     }
 
+    private static final Class<?> INVENTORY_PLAYER = legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer.class;
+    private static final Class<?> CONTAINER = legacyconnector.v1_12_2.net.minecraft.inventory.Container.class;
+
+    /**
+     * Container.detectAndSendChanges, after a changed slot was remembered and before the listeners hear of it. The server asks this of every player's open
+     * container each tick, so it is how a coremod learns that something in a player's inventory changed. Values: the container, the slot, the stack before,
+     * the stack now.
+     */
+    public static final Site CONTAINER_CHANGE = CoremodSites.site("changed slot of an open container", new Class<?>[] {CONTAINER, int.class, ITEM_STACK, ITEM_STACK},
+            "net/minecraft/inventory/Container.func_75142_b()V#before:iload 4");
+
+    /** InventoryPlayer.setInventorySlotContents, first thing: the slot still holds the stack before. Values: the inventory, the slot, the new stack. */
+    public static final Site PLAYER_SLOT_SET = CoremodSites.site("slot of a player's inventory set", new Class<?>[] {INVENTORY_PLAYER, int.class, ITEM_STACK},
+            "net/minecraft/entity/player/InventoryPlayer.func_70299_a(ILnet/minecraft/item/ItemStack;)V#head");
+
+    /** {@link #PLAYER_SLOT_SET}, from the modern inventory: the packets of the server and the shim's own method both end there. */
+    public static void playerSlotSet(Player player, int slot, net.minecraft.world.item.ItemStack stack) {
+        if (player == null || !PLAYER_SLOT_SET.active()
+                || !(EntityBridge1122.wrap(player) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer legacy)) return;
+        PLAYER_SLOT_SET.fire(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$inventory(legacy), slot, Stacks1122.fromModern(stack));
+    }
+
     public static final Site LIMIT_PLAYER = stackLimit("entity/player/InventoryPlayer");
     public static final Site LIMIT_ENCHANTING = stackLimit("inventory/ContainerEnchantment$1");
     public static final Site LIMIT_BASIC = stackLimit("inventory/InventoryBasic");

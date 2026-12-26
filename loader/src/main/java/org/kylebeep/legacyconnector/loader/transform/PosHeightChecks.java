@@ -306,7 +306,11 @@ final class PosHeightChecks {
                     for (AbstractInsnNode s : stack(k, args.length - 1 - a).insns) same |= s.getOpcode() == Opcodes.ALOAD && ((VarInsnNode) s).var == local;
                     if (!same) continue;
                     InsnList load = load(stack(k, args.length), k, i, 0);
-                    if (load != null) return load;
+                    if (load == null) continue;
+                    // the helper takes any object, and the cast may belong to another branch: after "if (access instanceof World w) ...
+                    // else pos.getY() < 0" the check runs for what is no World
+                    while (load.getLast() != null && load.getLast().getOpcode() == Opcodes.CHECKCAST) load.remove(load.getLast());
+                    return load;
                 }
             }
             return null;

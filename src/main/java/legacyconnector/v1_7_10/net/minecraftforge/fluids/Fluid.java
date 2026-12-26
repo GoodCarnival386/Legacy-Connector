@@ -37,6 +37,9 @@ public class Fluid {
         return this;
     }
 
+    /** The modern id of the mod that registered the fluid (null: the game itself, or not registered yet). */
+    public String mcc$owner;
+
     /** Whether the block came from a fluid block's constructor rather than the mod (see {@link #mcc$constructedBy}). */
     public boolean mcc$blockFromConstructor;
 

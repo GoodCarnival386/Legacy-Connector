@@ -13,7 +13,7 @@ public class MovingSoundMinecart extends MovingSound {
         super(new ResourceLocation("minecraft:minecart.base"));
         this.field_147670_k = cart;
         this.repeat = true;
-        this.field_147665_h = 0;
+        this.repeatDelay = 0;
     }
 
     @Override

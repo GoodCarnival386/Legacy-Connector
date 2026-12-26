@@ -27,6 +27,9 @@ public final class LegacyStructureNames {
     /** Id of an older build to the one it has now. */
     private static final Map<ResourceLocation, ResourceLocation> RENAMED = new ConcurrentHashMap<>();
 
+    /** The ids with their mod's initials in front, and the name without them. */
+    private static final Map<ResourceLocation, String> PLAIN = new ConcurrentHashMap<>();
+
     private LegacyStructureNames() {}
 
     /** {@code AbyStronghold} -> {@code aby_stronghold}. */
@@ -52,14 +55,36 @@ public final class LegacyStructureNames {
         return snake.startsWith(mod + "_") ? snake.substring(mod.length() + 1) : snake;
     }
 
-    /** A free id {@code <namespace>:<name>}, or null when the name can be none; the one an older build gave ({@code legacy/<old>}) leads to it. */
+    /**
+     * A free id {@code <namespace>:<name>}, or null when the name can be none; the one an older build gave ({@code legacy/<old>}) leads to it. A name
+     * that is not only this mod's gets the mod's initials ({@code shadowworld:sw_tower}, {@link SharedNames}). Which names those are changes with the
+     * installed mods, so the form that is not used leads to the one that is.
+     */
     public static ResourceLocation id(String namespace, String name, String old, Predicate<ResourceLocation> taken) {
+        return id(namespace, name, old, taken, SharedNames.shared(namespace, name.isEmpty() ? "unnamed" : name), SharedNames.initials(namespace) + "_");
+    }
+
+    static ResourceLocation id(String namespace, String name, String old, Predicate<ResourceLocation> taken, boolean shared, String initials) {
         if (name.isEmpty()) name = "unnamed";
+        String plain = name;
+        if (shared && !name.startsWith(initials)) name = initials + name;
         ResourceLocation id = ResourceLocation.tryBuild(namespace, name);
         if (id == null) return null;
         for (int n = 2; taken.test(id); n++) id = id.withPath(name + "_" + n);
         renamed(namespace, old, id);
+        if (name.equals(plain)) {
+            RENAMED.putIfAbsent(id.withPrefix(initials), id);
+        } else {
+            String without = id.getPath().substring(initials.length());
+            PLAIN.put(id, without);
+            RENAMED.putIfAbsent(id.withPath(without), id);
+        }
         return id;
+    }
+
+    /** The name of a structure without the initials {@link #id} put in front. */
+    static String plain(ResourceLocation id) {
+        return PLAIN.getOrDefault(id, id.getPath());
     }
 
     /** The older build's id for {@code old} (numbered as it numbered equal names) leads to {@code now}. */

@@ -1,5 +1,10 @@
 package org.kylebeep.legacyconnector.core;
 
+import com.mojang.logging.LogUtils;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
@@ -10,6 +15,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.ChunkDataEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /**
@@ -23,6 +29,12 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  *
  * <p>A chunk with a hosted legacy tile entity ({@link Tile}) is saved when it is unloaded in any case: up to 1.12.2 a tile entity's fields reached the disk
  * without {@code markDirty}, and many mods never call it for some of them.
+ *
+ * <p>An unloaded chunk was marked as such, then came the unload event, then the saving event, and that was the end of it. Mods count on that too: in the
+ * saving event of a chunk that is no longer loaded they write their data and drop it. The game still works this way. C2ME saves the chunk before the unload
+ * event, and when a player comes back meanwhile it keeps the chunk and posts nothing more: the mod's data was gone, and the next save wrote the chunk without
+ * it. So a chunk saved before its unload event counts as loaded in that saving event, and once the unload event has come the mods get the saving event of an
+ * unloaded chunk after it, as in their game; what they write in that one is what was saved already.
  */
 public final class UnchangedChunkSaves {
     private static final int EVERY = 600;
@@ -30,6 +42,8 @@ public final class UnchangedChunkSaves {
     private static boolean ticking;
     /** The chunk whose saving event this thread is in. */
     private static final ThreadLocal<LevelChunk> SAVED = new ThreadLocal<>();
+    /** Chunks marked as unloaded whose unload event has not come yet; true for one that was saved already. */
+    private static final Map<LevelChunk, Boolean> LEAVING = Collections.synchronizedMap(new WeakHashMap<>());
 
     private UnchangedChunkSaves() {}
 
@@ -44,13 +58,45 @@ public final class UnchangedChunkSaves {
             if (e.getLevel() instanceof ServerLevel level && level.getServer().getTickCount() % EVERY == 0) mark(level);
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, UnchangedChunkSaves::saves);
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ChunkDataEvent.Save e) -> SAVED.remove());
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, UnchangedChunkSaves::saved);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ChunkEvent.Unload e) -> {
+            // still marked as loaded if a listener of the saving event threw
+            if (e.getChunk() instanceof LevelChunk chunk && LEAVING.containsKey(chunk)) chunk.loaded = false;
+        });
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ChunkEvent.Unload e) -> {
+            if (e.getChunk() instanceof LevelChunk chunk) unloaded(chunk);
+        });
     }
 
     static void saves(ChunkDataEvent.Save event) {
         ChunkAccess chunk = event.getChunk() instanceof ImposterProtoChunk p ? p.getWrapped() : event.getChunk();
-        if (chunk instanceof LevelChunk loaded) SAVED.set(loaded);
-        else SAVED.remove();
+        if (!(chunk instanceof LevelChunk levelChunk)) {
+            SAVED.remove();
+            return;
+        }
+        SAVED.set(levelChunk);
+        if (LEAVING.replace(levelChunk, true) != null) levelChunk.loaded = true;
+    }
+
+    private static void saved(ChunkDataEvent.Save event) {
+        LevelChunk chunk = SAVED.get();
+        SAVED.remove();
+        if (chunk != null && LEAVING.containsKey(chunk)) chunk.loaded = false;
+    }
+
+    /** After the unload event: a chunk that was saved before it is saved for the mods once more, now as an unloaded one. The tag goes nowhere. */
+    private static void unloaded(LevelChunk chunk) {
+        if (!Boolean.TRUE.equals(LEAVING.remove(chunk))) return;
+        CompoundTag data = new CompoundTag();
+        data.putInt("xPos", chunk.getPos().x);
+        data.putInt("zPos", chunk.getPos().z);
+        data.putString("Status", "minecraft:full");
+        try {
+            NeoForge.EVENT_BUS.post(new ChunkDataEvent.Save(chunk, chunk.getLevel(), data));
+        } catch (Exception e) {
+            // the game does the same with what a listener throws while a chunk is saved
+            LogUtils.getLogger().error("A mod failed to let go of the data of the unloaded chunk {}", chunk.getPos(), e);
+        }
     }
 
     /**
@@ -69,7 +115,14 @@ public final class UnchangedChunkSaves {
      * C2ME after that.
      */
     public static void unloading(LevelChunk chunk) {
-        if (chunk.getLevel() instanceof ServerLevel && (listening || holdsTile(chunk))) chunk.setUnsaved(true);
+        if (!(chunk.getLevel() instanceof ServerLevel) || !listening && !holdsTile(chunk)) return;
+        chunk.setUnsaved(true);
+        if (listening && chunk.loaded) LEAVING.put(chunk, false); // one that never became part of the world gets no unload event from C2ME
+    }
+
+    /** From {@code LevelChunk.setLoaded(true)}: also C2ME taking back an unload. */
+    public static void loading(LevelChunk chunk) {
+        LEAVING.remove(chunk);
     }
 
     private static boolean holdsTile(LevelChunk chunk) {
@@ -97,6 +150,7 @@ public final class UnchangedChunkSaves {
     static void forget() {
         listening = false;
         SAVED.remove();
+        LEAVING.clear();
     }
 
     private static void mark(ServerLevel level) {

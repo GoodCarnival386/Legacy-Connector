@@ -147,4 +147,35 @@ class StructureFeatureRead1182PassTest {
         assertEquals("getStartForStructure", row.helperName());
         assertEquals("net/minecraft/world/level/chunk/StructureAccess", Mc1201Tables.forSource("1.18.2").classes.get("net/minecraft/world/level/chunk/FeatureAccess"));
     }
+
+    /** Alex's Mobs: the end city of the registry is kept in a variable, its spawnOverrides are read and replaced. */
+    @Test
+    void aCastThatStaysAndTheSpawnOverridesGoThroughHelpers() {
+        ClassNode node = new ClassNode();
+        node.name = "some/mod/Spawns";
+        MethodNode m = new MethodNode(Opcodes.ACC_STATIC, "add", "(Ljava/lang/Object;Ljava/util/Map;)V", null, null);
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new TypeInsnNode(Opcodes.CHECKCAST, StructureFeatureRead1182Pass.STAND_IN));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ASTORE, 2));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 2));
+        m.instructions.add(new FieldInsnNode(Opcodes.GETFIELD, StructureFeatureRead1182Pass.STAND_IN, "spawnOverrides", "Ljava/util/Map;"));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.POP));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 2));
+        m.instructions.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
+        m.instructions.add(new FieldInsnNode(Opcodes.PUTFIELD, StructureFeatureRead1182Pass.STAND_IN, "spawnOverrides", "Ljava/util/Map;"));
+        m.instructions.add(new org.objectweb.asm.tree.InsnNode(Opcodes.RETURN));
+        node.methods.add(m);
+        assertEquals(0, StructureFeatureRead1182Pass.apply(node));
+        assertEquals(0, StructureFeatureRead1182Pass.relaxCasts(node));
+        assertEquals(3, StructureFeatureRead1182Pass.viewCasts(node));
+        String standIn = "L" + StructureFeatureRead1182Pass.STAND_IN + ";";
+        int[] at = {1, 4, 8};
+        String[] calls = {"cast(Ljava/lang/Object;)" + standIn, "spawnOverrides(" + standIn + ")Ljava/util/Map;", "setSpawnOverrides(" + standIn + "Ljava/util/Map;)V"};
+        for (int i = 0; i < at.length; i++) {
+            MethodInsnNode call = (MethodInsnNode) m.instructions.get(at[i]);
+            assertEquals(StructureFeatureRead1182Pass.HELPER, call.owner);
+            assertEquals(calls[i], call.name + call.desc);
+        }
+        assertEquals(0, StructureFeatureRead1182Pass.viewCasts(node), "once");
+    }
 }

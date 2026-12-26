@@ -483,6 +483,8 @@ public final class LegacyConnector {
         // subtypes renamed since an earlier start keep their former ids as aliases (core/LearnedNames), before any level reads a stack
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylebeep.legacyconnector.core.NameMappings.aliasRenamedSubtypes());
         // the names legacy content resolved to (core/NameMappings), for the player to look up instead of guessing numbers
+        // structures old mods build in code get their structure files, also those of dimensions nobody went to
+        game.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> org.kylebeep.legacyconnector.core.worldgen.StructurePreviews.start(e.getServer()));
         game.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> {
             try {
                 for (int id : legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.mcc$modDimensions().keySet())

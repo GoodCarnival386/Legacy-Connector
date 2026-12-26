@@ -7,10 +7,10 @@ public class ServerData {
     public String populationInfo;
     public String serverMOTD;
     public long pingToServer;
-    public int field_82821_f = 5;
+    public int version = 5;
     public String gameVersion = "1.7.10";
     public boolean field_78841_f;
-    public String field_147412_i;
+    public String playerList;
     private boolean isLanServer;
 
     public ServerData(String name, String ip) {
@@ -26,11 +26,11 @@ public class ServerData {
 
     /** The server's icon as a base64 PNG (what its status reply carried), or null. */
     public String getBase64EncodedIconData() {
-        return field_147412_i;
+        return playerList;
     }
 
     public void setBase64EncodedIconData(String icon) {
-        this.field_147412_i = icon;
+        this.playerList = icon;
     }
 
     public boolean isLanServer() {
@@ -45,6 +45,6 @@ public class ServerData {
     public void copyFrom(ServerData other) {
         this.serverIP = other.serverIP;
         this.serverName = other.serverName;
-        this.field_147412_i = other.field_147412_i;
+        this.playerList = other.playerList;
     }
 }

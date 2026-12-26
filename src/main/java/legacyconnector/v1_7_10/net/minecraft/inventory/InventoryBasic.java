@@ -11,11 +11,11 @@ public class InventoryBasic implements IInventory {
     private final int slotsCount;
     private final ItemStack[] inventoryContents;
     private List<IInvBasic> field_70480_d;
-    private boolean field_94051_e;
+    private boolean hasCustomName;
 
     public InventoryBasic(String title, boolean customName, int slots) {
         this.inventoryTitle = title;
-        this.field_94051_e = customName;
+        this.hasCustomName = customName;
         this.slotsCount = slots;
         this.inventoryContents = new ItemStack[slots];
     }
@@ -76,11 +76,11 @@ public class InventoryBasic implements IInventory {
 
     @Override
     public boolean hasCustomInventoryName() {
-        return field_94051_e;
+        return hasCustomName;
     }
 
     public void func_110133_a(String title) {
-        this.field_94051_e = true;
+        this.hasCustomName = true;
         this.inventoryTitle = title;
     }
 

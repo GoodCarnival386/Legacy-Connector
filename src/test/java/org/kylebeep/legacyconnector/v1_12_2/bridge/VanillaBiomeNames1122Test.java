@@ -50,4 +50,16 @@ class VanillaBiomeNames1122Test {
         }
         assertEquals("beach", BiomeBridge1122.modernId(Biomes.BEACH).getPath());
     }
+
+    /** What a mod puts in the place of an ocean belongs in the ocean, not in the first of today's four that comes along. */
+    @Test
+    void theMainModernBiomeComesFirst() {
+        assertEquals("minecraft:ocean", BiomeBridge1122.modernIds(Biomes.OCEAN).get(0).toString());
+        assertEquals("minecraft:deep_ocean", BiomeBridge1122.modernId(Biomes.DEEP_OCEAN).toString());
+        assertEquals("minecraft:snowy_plains", BiomeBridge1122.modernId(Biomes.ICE_PLAINS).toString());
+        assertEquals("minecraft:nether_wastes", BiomeBridge1122.modernId(Biomes.HELL).toString());
+        var oceans = BiomeBridge1122.modernIds(Biomes.OCEAN);
+        assertEquals(4, java.util.Set.copyOf(oceans).size());
+        assertEquals(4, oceans.size());
+    }
 }

@@ -11,7 +11,7 @@ import org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations;
  * beam render, at the legacy height and in the legacy texture.
  */
 public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer {
-    private static final ResourceLocation field_147523_b = new ResourceLocation("textures/entity/beacon_beam.png");
+    private static final ResourceLocation beaconBeam = new ResourceLocation("textures/entity/beacon_beam.png");
 
     /**
      * Vanilla beacons are drawn by the modern game. A legacy beacon tile entity (the shim has no TileEntityBeacon of its own
@@ -32,7 +32,7 @@ public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer {
         pose.translate(x, y, z);
         try {
             net.minecraft.client.renderer.blockentity.BeaconRenderer.renderBeaconBeam(pose, buffers,
-                    TextureLocations.modern(field_147523_b.getResourceDomain(), field_147523_b.getResourcePath()), partialTicks, 1.0F, time, 0,
+                    TextureLocations.modern(beaconBeam.getResourceDomain(), beaconBeam.getResourcePath()), partialTicks, 1.0F, time, 0,
                     Math.max(1, (int) (256.0F * strength)), 0xFF000000 | rgb, 0.2F, 0.25F);
         } finally {
             pose.popPose();

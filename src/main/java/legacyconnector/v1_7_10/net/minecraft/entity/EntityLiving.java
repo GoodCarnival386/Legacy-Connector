@@ -186,8 +186,8 @@ public abstract class EntityLiving extends EntityLivingBase {
     /** Loot tables of the 1.7.10 vanilla mob classes, by the shim class's simple name. */
     private static final java.util.Map<String, String> MCC_VANILLA_LOOT = java.util.Map.ofEntries(
             java.util.Map.entry("EntityGiantZombie", "giant"),
-            java.util.Map.entry("EntityGhast", "ghast"), java.util.Map.entry("EntitySlime", "slime"),
-            java.util.Map.entry("EntityMagmaCube", "magma_cube"), java.util.Map.entry("EntityWitch", "witch"),
+            java.util.Map.entry("EntitySlime", "slime"),
+            java.util.Map.entry("EntityMagmaCube", "magma_cube"),
             java.util.Map.entry("EntitySilverfish", "silverfish"),
             java.util.Map.entry("EntityBat", "bat"));
 

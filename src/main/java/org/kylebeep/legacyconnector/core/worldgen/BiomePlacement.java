@@ -25,8 +25,8 @@ import org.slf4j.LoggerFactory;
  * Which legacy mod biomes belong in the overworld, and where: each is modelled on a vanilla land biome (its "analog", chosen by the legacy family from
  * the legacy climate and type tags) and shares that biome's climate.
  *
- * <p>When TerraBlender is installed the biomes are TerraBlender regions ({@link #region}), which share the world with other mods' regions. Without it
- * {@link OwnBiomePlacement} places them. Never both.
+ * <p>When TerraBlender is installed the biomes are TerraBlender regions ({@link #region}), which share the world with other mods' regions. Without it, or
+ * when no region could be registered, {@link OwnBiomePlacement} places them. Never both.
  */
 public final class BiomePlacement {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Biomes");
@@ -88,19 +88,23 @@ public final class BiomePlacement {
         if (!suppliers.contains(supplier)) suppliers.add(supplier); // each legacy version adds its own source; entries() concatenates them
     }
 
+    /** For tests: takes a source out again. */
+    static synchronized void removeEntries(Supplier<List<Entry>> supplier) {
+        suppliers.remove(supplier);
+    }
+
     /** The legacy biomes to place in the overworld (empty when there are none or they cannot be read). */
     public static List<Entry> entries() {
-        try {
-            List<Entry> all = new java.util.ArrayList<>();
-            for (Supplier<List<Entry>> supplier : suppliers) {
+        List<Entry> all = new ArrayList<>();
+        for (Supplier<List<Entry>> supplier : suppliers) {
+            try {
                 List<Entry> list = supplier.get();
                 if (list != null) all.addAll(list);
+            } catch (RuntimeException | LinkageError e) { // only this legacy version's biomes are missing
+                LOG.warn("Legacy biome placement data could not be read: {}", e.toString());
             }
-            return all;
-        } catch (RuntimeException | LinkageError e) {
-            LOG.warn("Legacy biome placement data could not be read: {}", e.toString());
-            return List.of();
         }
+        return all;
     }
 
     private static boolean commonSetupDone;
@@ -149,7 +153,7 @@ public final class BiomePlacement {
             LOG.info("Legacy biomes: TerraBlender region registered (total weight {}, {} biome(s) over {} region(s))",
                     java.util.Arrays.stream(weights).sum(), list.size(), weights.length);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            LOG.error("TerraBlender regions could not be registered; legacy biomes will not generate in the overworld", e);
+            LOG.error("TerraBlender regions could not be registered{}", terraBlenderRegistered ? "; some legacy biomes will not generate" : "; Legacy Connector places the legacy biomes itself", e);
         }
     }
 

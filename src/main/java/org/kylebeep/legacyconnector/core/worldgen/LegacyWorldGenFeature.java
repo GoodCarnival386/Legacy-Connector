@@ -67,7 +67,7 @@ public class LegacyWorldGenFeature extends Feature<NoneFeatureConfiguration> {
             int chunkZ = ctx.origin().getZ() >> 4;
             for (Decorator d : DECORATORS) {
                 try {
-                    d.decorate(level, chunkX, chunkZ, level.getSeed());
+                    RegionChunks.previewing(level, () -> d.decorate(level, chunkX, chunkZ, level.getSeed()));
                 } catch (RuntimeException | LinkageError e) {
                     GenerationFailures.report(LoggerFactory.getLogger("LegacyConnector/WorldGen"), "chunk decoration", null, "chunk " + chunkX + "," + chunkZ, e);
                 }

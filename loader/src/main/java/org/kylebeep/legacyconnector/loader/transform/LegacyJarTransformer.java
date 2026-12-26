@@ -1079,6 +1079,8 @@ public final class LegacyJarTransformer {
             LegacyVersion builtFor = jar.sourceVersion != null ? jar.sourceVersion : version;
             if (builtFor.forward() == LegacyVersion.V1_7_10 || builtFor.forward() == LegacyVersion.V1_12_2) versionQuestions += AskedGameVersion.apply(node, builtFor.id());
             if (version == LegacyVersion.V1_7_10 || version == LegacyVersion.V1_12_2) numberTables += NumberTableReads.apply(node, version.linkPrefix());
+            // a baked model's own quad caches: chunk meshing threads fill them at once
+            if (version == LegacyVersion.V1_12_2) ModelCaches.apply(node, name -> hierarchy.isSubclassOf(name, version.linkPrefix() + ModelCaches.BAKED_MODEL_1122));
             int boundedScans = WorldGenHeightScan1122.apply(node, hierarchy, version);
             if (boundedScans > 0) result.notes.add(boundedScans + " legacy feature air scan(s) bounded to the live world height");
             BetaActorTargets.apply(node,hierarchy,version);
@@ -1106,6 +1108,8 @@ public final class LegacyJarTransformer {
         // Resources.
         LegacyResourceConverter resources = new LegacyResourceConverter().bareSoundsAreVanilla(bareSoundsAreVanilla(version, jar.sourceVersion))
                 .squareAnimationFrames(version != LegacyVersion.V1_20_1).textAnimations(version == LegacyVersion.V1_5_2);
+        if (version == LegacyVersion.V1_7_10 || version.forward() == LegacyVersion.V1_7_10) resources.keepLaterVanilla(true);
+        else if (version == LegacyVersion.V1_12_2) resources.keepLaterVanilla(false);
         Map<String, byte[]> outResources = new LinkedHashMap<>();
         for (var e : other.entrySet()) {
             String name = e.getKey();

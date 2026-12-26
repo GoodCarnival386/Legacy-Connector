@@ -454,6 +454,11 @@ public final class ItemCallbacks1122 {
         }
     }
 
+    /** The click runs this legacy item's {@code onItemUse}, whatever item is held (what a vanilla item places when a mod replaced its block). */
+    public static InteractionResult use(Item legacy, UseOnContext context) {
+        return new ItemCallbacks1122(legacy).use(context);
+    }
+
     InteractionResult use(UseOnContext context) {
         return useCall("onItemUse", context, legacy::onItemUse);
     }

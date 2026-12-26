@@ -908,6 +908,11 @@ public final class TargetRemap {
                     PINNED.put(f[1] + "." + f[2] + "|" + f[3].trim(), Integer.valueOf(f[4].trim()));
                     continue;
                 }
+                if (f[0].equals("slot") && f.length >= 6) {
+                    SLOTS.computeIfAbsent(f[1].trim() + "." + f[2].trim() + "|" + f[3].trim(), k -> new ArrayList<>())
+                            .add(new String[] {f[4].trim(), f[5].trim(), f.length > 6 ? f[6].trim() : null});
+                    continue;
+                }
                 if (f[0].equals("Q") && f.length >= 4) {
                     CALLED_OTHERWISE.put(f[1] + "|" + f[2].trim(), f[3].trim());
                     continue;
@@ -1047,6 +1052,20 @@ public final class TargetRemap {
     public static synchronized List<String[]> wholeClass(String owner) {
         load();
         return WHOLE.get(owner);
+    }
+    /** {@code slot} rows: owner, method and old slot to {the new slot, the variable's type, the {@code source=<version>} it holds for or null}. */
+    private static final Map<String, List<String[]>> SLOTS = new HashMap<>();
+
+    /**
+     * A {@code slot} row: where {@code owner.method} of 1.21.1 holds the variable of type {@code type} that a jar built for {@code source} names by the number
+     * {@code slot}; null when there is no row (the variable kept its slot, or nobody looked).
+     */
+    public static synchronized Integer movedSlot(String owner, String method, int slot, String type, String source) {
+        load();
+        for (String[] row : SLOTS.getOrDefault(owner + "." + method + "|" + slot, List.of())) {
+            if (row[1].equals(type) && holds(row[2], source, false)) return Integer.valueOf(row[0]);
+        }
+        return null;
     }
     private static final Map<String, Integer> PINNED = new HashMap<>();
     /** {@code Q} rows: {@code host class|@At target} to the {@code @At} target of the call that class makes instead. */

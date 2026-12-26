@@ -43,6 +43,8 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
 - **Immediate mode in the core profile:** `GL11` emulates every vertex, texture coordinate, normal and colour overload (`glVertex2d`/`3i`/`4f`...,
   `glTexCoord2i`, `glNormal3b`, `glColor4b`...) and `glTexGeni`; an overload left out falls back to a no-op, which lost DragonAPI's GUI frames
   (`drawRectFrame` draws `GL_LINES` with `glVertex2d`). `glLineStipple` has no core counterpart and draws solid lines.
+  Lines are `glLineWidth` window pixels wide in a screen too, however far the mod has scaled it (a line one unit wide filled ChromatiCraft's
+  scaled book pages), and lines in the world write depth when `glDepthMask` is on, so what lies behind them does not cover them later.
 - **Mods' own texture objects:** a legacy `AbstractTexture` subclass given to `TextureManager.loadTexture` loads itself and is registered as a modern
   texture showing its GL texture (`LegacyGlTexture`); an `ITickableTextureObject` (a mod's own animated atlas, Shadow World's inventory tab) is ticked
   every client tick. `TextureUtil.allocateTextureImpl` allocates the texture with its mip levels pinned and nearest filters, as 1.7.10's upload set
@@ -68,6 +70,14 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
   The render thread never waits for chunk meshing; captures still run one at a time among themselves, as block renderers were written for 1.7.10's
   single chunk thread. `-Dlegacyconnector.renderLock=true` makes the render thread take that lock as well (a mod whose block renderer shares static
   scratch state with its tile or item renderer); the loader sets it by itself when a 1.4 to 1.7 jar holds a `CCRenderState` (CodeChickenLib, or a repackaged copy such as CoFH Core's), whose static pipeline raced between a chunk thread and the render thread (RedNet cables, Thermal Expansion cells flickered or threw NullPointerExceptions).
+- **Baked models' own caches** (1.12.2 and 1.13.2 to 1.20.1): a map that a mod's baked model keeps for its quads, made in its constructor or static block, is made as a
+  locked one (loader `transform/ModelCaches`, maps in `core/client/ModelCacheMaps`). Chunk sections are meshed by several threads at once, and a plain
+  `HashMap` or fastutil map breaks when two of them add to it (`ArrayIndexOutOfBoundsException` in a rehash). Values are made outside the lock, so two threads may make the same one twice.
+  Not covered: a mod that walks through such a map while it fills, and caches kept in other classes than the model.
+- **Fluid stacks as cache keys** (1.13.2 to 1.20.1): Forge's `FluidStack` was equal to another of the same fluid and tag, whatever the amount; NeoForge 1.21.1's
+  compares by identity, so a cache keyed by stacks missed on every draw and grew without end, and filters in sets and records never matched. In translated mods `equals`, `hashCode`,
+  records and map calls with a stack as key compare as before (loader `transform/FluidEquality1201`, runtime `migrate/FluidEquality`); NeoForge's own class stays as it is for native mods.
+  Not covered: `List.contains`, a `Set<FluidStack>`, method references.
 - **Tile entity culling:** a legacy tile entity renderer draws while the camera is closer than its `getMaxRenderDistanceSquared()` (64 blocks by
   default; renderers of big structures return more) and while its `getRenderBoundingBox()` is in the view (infinite boxes always), as 1.7.10 culled
   (1.12.2: the box joined with the block and its neighbours).
@@ -433,7 +443,9 @@ Legacy mods copy or paint on the vanilla art of their time. With `modernizeTextu
 generated pack replaces exact copies of old vanilla block, item and GUI textures by the modern 1.21.1 texture of the same thing, and
 the old vanilla base (stone, cobblestone, planks, furnace, wool...) under a mod's own painting by the modern base (the mod's pixels
 stay). The matching uses a table of fingerprints, never Mojang's pixels: `src/main/resources/legacyconnector/legacy/texture-fingerprints.txt`,
-written by `tools/gen_texture_fingerprints.py`. The log has a line per mod: `<mod>: modernized N textures (X exact copies, Y backgrounds)`.
+written by `tools/gen_texture_fingerprints.py`. Ore textures on stone, netherrack or end stone belong to `oreBackgrounds.*`; ores on any other old
+ground (sand, gravel) are matched here, and in 1.12.2 mods also ores on a rock in slightly other greys than the old stone, as long as it is light and
+dark in the same places (a planet's own rock is not). `oreBackgrounds.enabled = false` keeps all of them. The log has a line per mod: `<mod>: modernized N textures (X exact copies, Y backgrounds)`.
 
 Vanilla art covered (each version's textures that differ from the later ones are in the table, so a mod copying any of them is recognised):
 
@@ -448,6 +460,9 @@ Vanilla art covered (each version's textures that differ from the later ones are
 Regenerate the table with the client jars from the Mojang version manifest (`https://launchermeta.mojang.com/mc/game/version_manifest_v2.json`;
 download only from `launcher.mojang.com` / `piston-data.mojang.com` and check the sha1), extracted outside the repository:
 `tools/gen_texture_fingerprints.py <1.7.10 jar> <1.12.2 jar> <1.21.1 jar> --b173 <jar> --147 <jar> --152 <jar> --164 <jar>`.
+A mod that brings blocks of later versions often keeps their art in `assets/minecraft/textures` (the doors of the other woods in a 1.7.10 mod). Its own
+game had no such texture, today's has one for its own block, so the mod's file is not laid over it: only the mod's block shows it
+(`resource/vanilla-textures-added.tsv` lists the names). A vanilla texture the mod's game did have is still replaced, as it was there.
 Not covered: entity (mob) textures (their layouts changed), animated textures (water, lava, fire, portal keep their frames) and
 sheets of 1.5.2/1.6.4 mods that have no vanilla counterpart. Offline report: `./gradlew checkLegacyMod -PlegacyJar=... -PkeepDir=<dir>`
 keeps the translated jars, then `./gradlew textureReport -PlegacyJar=<dir>/a.translated.jar`. Pictures: `docs/screenshots/modernize/`.

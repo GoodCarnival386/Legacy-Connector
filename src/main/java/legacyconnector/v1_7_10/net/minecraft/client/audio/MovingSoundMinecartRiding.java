@@ -14,9 +14,9 @@ public class MovingSoundMinecartRiding extends MovingSound {
         super(new ResourceLocation("minecraft:minecart.inside"));
         this.field_147672_k = player;
         this.field_147671_l = cart;
-        this.field_147666_i = AttenuationType.NONE;
+        this.attenuationType = AttenuationType.NONE;
         this.repeat = true;
-        this.field_147665_h = 0;
+        this.repeatDelay = 0;
     }
 
     @Override

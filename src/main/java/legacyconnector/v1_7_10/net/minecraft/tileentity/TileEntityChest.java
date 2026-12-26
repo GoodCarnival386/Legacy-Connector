@@ -32,12 +32,12 @@ public class TileEntityChest extends TileEntity implements IInventory {
     }
 
     /** The chest type given at construction (0 normal, 1 trapped); -1 reads it from the block. */
-    private int field_145982_r = -1;
+    private int cachedChestType = -1;
 
     /** A chest of a fixed type (1.7.10 {@code TileEntityChest(int)}: 0 normal, 1 trapped), as the trapped chest block makes it. */
     public TileEntityChest(int type) {
         this();
-        this.field_145982_r = type;
+        this.cachedChestType = type;
     }
 
     public TileEntityChest(net.minecraft.world.Container modern) {
@@ -96,7 +96,7 @@ public class TileEntityChest extends TileEntity implements IInventory {
     }
 
     private boolean isSameChest(int x, int y, int z) {
-        return worldObj.getBlock(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockChest block && block.field_149956_a == getChestType();
+        return worldObj.getBlock(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockChest block && block.chestType == getChestType();
     }
 
     private TileEntityChest neighbour(int dx, int dz) {
@@ -208,7 +208,7 @@ public class TileEntityChest extends TileEntity implements IInventory {
 
     /** The chest type: 0 for a normal chest, 1 for a trapped chest (1.7.10 read it from the block). */
     public int getChestType() {
-        if (field_145982_r >= 0) return field_145982_r;
+        if (cachedChestType >= 0) return cachedChestType;
         return getBlockType() == legacyconnector.v1_7_10.net.minecraft.init.Blocks.trapped_chest ? 1 : 0;
     }
 

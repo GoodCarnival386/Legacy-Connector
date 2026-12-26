@@ -18,20 +18,40 @@ public class Vec4b {
         this(other.type, other.x, other.y, other.rotation);
     }
 
-    public byte func_176110_a() {
+    public byte getImage() {
         return type;
     }
 
-    public byte func_176112_b() {
+    /** The SRG name of {@link #getImage}. */
+    public byte func_176110_a() {
+        return getImage();
+    }
+
+    public byte getX() {
         return x;
     }
 
-    public byte func_176113_c() {
+    /** The SRG name of {@link #getX}. */
+    public byte func_176112_b() {
+        return getX();
+    }
+
+    public byte getY() {
         return y;
     }
 
-    public byte func_176111_d() {
+    /** The SRG name of {@link #getY}. */
+    public byte func_176113_c() {
+        return getY();
+    }
+
+    public byte getRotation() {
         return rotation;
+    }
+
+    /** The SRG name of {@link #getRotation}. */
+    public byte func_176111_d() {
+        return getRotation();
     }
 
     @Override

@@ -5,7 +5,9 @@ import java.util.function.Supplier;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving;
 import legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.EventBridge1710;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge;
 
 /**
@@ -15,6 +17,10 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge;
  */
 public final class HostForwards1710 {
     private static final Class<?>[] LIVING = {EntityLivingBase.class};
+    private static final Class<?>[] EXPLODED = {legacyconnector.v1_7_10.net.minecraft.world.Explosion.class, legacyconnector.v1_7_10.net.minecraft.world.World.class,
+            int.class, int.class, int.class, legacyconnector.v1_7_10.net.minecraft.block.Block.class};
+    private static final Class<?>[] EXPLODED_POWER = {legacyconnector.v1_7_10.net.minecraft.world.Explosion.class, legacyconnector.v1_7_10.net.minecraft.world.World.class,
+            int.class, int.class, int.class, legacyconnector.v1_7_10.net.minecraft.block.Block.class, float.class};
     private static final ThreadLocal<ArrayList<Object>> ACTIVE = ThreadLocal.withInitial(ArrayList::new);
 
     private HostForwards1710() {}
@@ -105,6 +111,24 @@ public final class HostForwards1710 {
         return guarded(legacy, "getBrightnessForRender", () -> legacy.isBurning() ? 15728880 : legacy.getBrightnessForRender(partial));
     }
 
+    /** {@code func_145774_a} (Forge's {@code shouldExplodeBlock}): the exploding entity may spare a block. */
+    public static Boolean explosionDestroys(Entity legacy, net.minecraft.world.level.Explosion explosion, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, float power) {
+        if (state.isAir() || !declares(legacy, "func_145774_a", EXPLODED_POWER) && !(legacy != null && legacy.mcc$answers("func_145774_a"))) return null;
+        var world = legacy.mcc$world();
+        return guarded(legacy, "func_145774_a", () -> legacy.func_145774_a(EventBridge1710.legacyExplosion(world, explosion), world, pos.getX(), pos.getY(), pos.getZ(),
+                BlockBridge.legacyBlock(state), power));
+    }
+
+    /** {@code func_145772_a} (Forge's {@code getExplosionResistance}): how well a block resists the explosion of this entity; same units as the modern. */
+    public static Float explosionResistance(Entity legacy, net.minecraft.world.level.Explosion explosion, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state) {
+        if (state.isAir() || !declares(legacy, "getExplosionResistance", EXPLODED) && !(legacy != null && legacy.mcc$answers("getExplosionResistance"))) return null;
+        var world = legacy.mcc$world();
+        return guarded(legacy, "getExplosionResistance", () -> legacy.getExplosionResistance(EventBridge1710.legacyExplosion(world, explosion), world,
+                pos.getX(), pos.getY(), pos.getZ(), BlockBridge.legacyBlock(state)));
+    }
+
     /** {@code getMaxSafePointTries}: how deep a drop the mob's paths take. */
     public static Integer maxFall(Entity legacy) {
         return declares(legacy, "getMaxSafePointTries") || legacy != null && legacy.mcc$answers("getMaxSafePointTries") ? guarded(legacy, "getMaxSafePointTries", legacy::getMaxSafePointTries) : null;
@@ -124,30 +148,6 @@ public final class HostForwards1710 {
     public static Boolean inRenderRange(Entity legacy, double distanceSq) {
         if (!declares(legacy, "isInRangeToRenderDist", double.class)) return null;
         return guarded(legacy, "isInRangeToRenderDist", () -> legacy.isInRangeToRenderDist(distanceSq));
-    }
-
-    /** {@code func_145774_a}: the exploding entity may spare a block (the modern {@code shouldBlockExplode}); null when its class says nothing of its own. */
-    public static Boolean explosionDestroys(Entity legacy, net.minecraft.world.level.Level level, net.minecraft.world.level.Explosion explosion,
-            net.minecraft.core.BlockPos pos, float power) {
-        if (!declares(legacy, "func_145774_a", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class, legacyconnector.v1_7_10.net.minecraft.world.World.class,
-                int.class, int.class, int.class, legacyconnector.v1_7_10.net.minecraft.block.Block.class, float.class)) return null;
-        var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
-        var center = explosion.center();
-        var view = new legacyconnector.v1_7_10.net.minecraft.world.Explosion(world, legacy, center.x, center.y, center.z, explosion.radius());
-        return guarded(legacy, "func_145774_a",
-                () -> legacy.func_145774_a(view, world, pos.getX(), pos.getY(), pos.getZ(), world.getBlock(pos.getX(), pos.getY(), pos.getZ()), power));
-    }
-
-    /** {@code getExplosionResistance}: the exploding entity's resistance of a block (the modern {@code getBlockExplosionResistance}; same units). */
-    public static Float explosionResistance(Entity legacy, net.minecraft.world.level.Level level, net.minecraft.world.level.Explosion explosion,
-            net.minecraft.core.BlockPos pos) {
-        if (!declares(legacy, "getExplosionResistance", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class, legacyconnector.v1_7_10.net.minecraft.world.World.class,
-                int.class, int.class, int.class, legacyconnector.v1_7_10.net.minecraft.block.Block.class)) return null;
-        var world = legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level);
-        var center = explosion.center();
-        var view = new legacyconnector.v1_7_10.net.minecraft.world.Explosion(world, legacy, center.x, center.y, center.z, explosion.radius());
-        return guarded(legacy, "getExplosionResistance",
-                () -> legacy.getExplosionResistance(view, world, pos.getX(), pos.getY(), pos.getZ(), world.getBlock(pos.getX(), pos.getY(), pos.getZ())));
     }
 
     /** Whether the mod's class has a {@code collideWithNearbyEntities} of its own. */

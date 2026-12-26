@@ -353,9 +353,19 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             if (renderBlocks.useInventoryTint) legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.mcc$inventoryTint(block, view.getItemDamage(), 1.0F);
             itemBounds(block);
             Object slot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem(true) : null;
+            // RenderItem and ItemRenderer switched blending on for a block of the second render pass (coloured glass), RenderItem with the alpha
+            // test at 0.1; without it a see-through texture came out as a solid cube
+            boolean blend = block.getRenderBlockPass() != 0;
+            if (blend) {
+                RenderContext.pushAttrib(0x4000); // GL_COLOR_BUFFER_BIT: blending and the alpha test
+                legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glEnable(3042);
+                legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper.glBlendFunc(770, 771, 1, 0);
+                if (context == ItemDisplayContext.GUI) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glAlphaFunc(516, 0.1F);
+            }
             try {
                 handler.renderInventoryBlock(block, view.getItemDamage(), renderId, renderBlocks); // RenderItem passed the damage, not getMetadata (Factorization's ItemBlock answers 15 for every subtype)
             } finally {
+                if (blend) RenderContext.popAttrib();
                 if (context == ItemDisplayContext.GUI) RenderContext.endSlotItem(slot);
             }
             if (debug) {

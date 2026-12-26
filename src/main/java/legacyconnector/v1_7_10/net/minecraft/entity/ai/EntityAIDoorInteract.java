@@ -35,14 +35,14 @@ public abstract class EntityAIDoorInteract extends EntityAIBase {
             entityPosY = point.yCoord + 1; // the upper half of the door in front of the step
             entityPosZ = point.zCoord;
             if (theEntity.getDistanceSq(entityPosX, e.getY(), entityPosZ) <= 2.25D) {
-                doorBlock = func_151503_a(entityPosX, entityPosY, entityPosZ);
+                doorBlock = getWoodenDoorBlock(entityPosX, entityPosY, entityPosZ);
                 if (doorBlock != null) return true;
             }
         }
         entityPosX = (int) Math.floor(e.getX());
         entityPosY = (int) Math.floor(e.getY() + 1.0D);
         entityPosZ = (int) Math.floor(e.getZ());
-        doorBlock = func_151503_a(entityPosX, entityPosY, entityPosZ);
+        doorBlock = getWoodenDoorBlock(entityPosX, entityPosY, entityPosZ);
         return doorBlock != null;
     }
 
@@ -68,7 +68,7 @@ public abstract class EntityAIDoorInteract extends EntityAIBase {
     }
 
     /** The wooden door at a position, or null (iron doors do not open for a mob). */
-    private BlockDoor func_151503_a(int x, int y, int z) {
+    private BlockDoor getWoodenDoorBlock(int x, int y, int z) {
         Block block = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(theEntity).getBlock(x, y, z);
         return block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.wooden_door && block instanceof BlockDoor door ? door : null;
     }

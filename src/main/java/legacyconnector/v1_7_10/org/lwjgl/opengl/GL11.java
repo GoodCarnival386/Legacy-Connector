@@ -194,6 +194,7 @@ public class GL11 extends GL11Guard {
     }
 
     public static float glGetFloat(int pname) {
+        if (pname == 2849) return RenderContext.lineWidth(); // GL_LINE_WIDTH: the layer's own, GL's stays 1 (see GL11Guard.glLineWidth)
         if (legacyOnly(pname)) {
             GlNotes.zeroQuery("glGetFloat", pname);
             return 0F;

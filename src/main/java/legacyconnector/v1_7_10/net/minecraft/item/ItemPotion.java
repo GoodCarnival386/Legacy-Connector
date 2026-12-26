@@ -38,7 +38,8 @@ public class ItemPotion extends legacyconnector.v1_7_10.net.minecraft.item.Item 
     /** Pass 0 is the liquid (the potion's colour), pass 1 the bottle (untinted). Modern potions are tinted by their contents. */
     public int getColorFromItemStack(ItemStack stack, int pass) {
         if (pass > 0) return 16777215;
-        var contents = stack == null ? null : ItemStack.mcc$toModern(stack).get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+        // (a mod's own potion says its colour by its damage, whatever a modern component would)
+        var contents = stack == null || mcc$vanilla == null ? null : ItemStack.mcc$toModern(stack).get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
         if (contents != null) return contents.getColor() & 0xFFFFFF;
         return getColorFromDamage(stack == null ? 0 : stack.getItemDamage());
     }
@@ -74,6 +75,10 @@ public class ItemPotion extends legacyconnector.v1_7_10.net.minecraft.item.Item 
 
     protected ItemPotion() {
         super();
+        setMaxStackSize(1);
+        setHasSubtypes(true);
+        setMaxDamage(0);
+        setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabBrewing);
     }
 
     private legacyconnector.v1_7_10.net.minecraft.util.IIcon mcc$drinkable, mcc$splash, mcc$liquid;
@@ -165,5 +170,123 @@ public class ItemPotion extends legacyconnector.v1_7_10.net.minecraft.item.Item 
             return out;
         }
         return getEffects(stack.getItemDamage());
+    }
+
+    // ------------------------------------------------------------------ what a mod's potion inherits; the game's potion is asked in its modern item
+
+    @Override
+    public int getMaxItemUseDuration(ItemStack stack) {
+        return mcc$vanilla != null ? super.getMaxItemUseDuration(stack) : 32;
+    }
+
+    @Override
+    public EnumAction getItemUseAction(ItemStack stack) {
+        return mcc$vanilla != null ? super.getItemUseAction(stack) : EnumAction.drink;
+    }
+
+    /** A splash value is thrown, any other is drunk. */
+    @Override
+    public ItemStack onItemRightClick(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+        if (mcc$vanilla != null) return super.onItemRightClick(stack, world, player);
+        if (!isSplash(stack.getItemDamage())) {
+            player.setItemInUse(stack, getMaxItemUseDuration(stack));
+            return stack;
+        }
+        if (!mcc$creative(player)) stack.mcc$setCount(stack.mcc$count() - 1);
+        world.playSoundAtEntity(player, "random.bow", 0.5F, 0.4F / (itemRand.nextFloat() * 0.4F + 0.8F));
+        if (!world.isRemote) world.spawnEntityInWorld(new legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityPotion(world, player, stack));
+        return stack;
+    }
+
+    /** Drunk: its effects, and an empty bottle. */
+    @Override
+    public ItemStack onEaten(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+        if (mcc$vanilla != null) return super.onEaten(stack, world, player);
+        boolean creative = mcc$creative(player);
+        if (!creative) stack.mcc$setCount(stack.mcc$count() - 1);
+        if (!world.isRemote) {
+            var effects = getEffects(stack);
+            if (effects != null) for (var effect : effects) player.addPotionEffect(new legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect(effect));
+        }
+        if (!creative) {
+            if (stack.mcc$count() <= 0) return new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.glass_bottle);
+            player.inventory.addItemStackToInventory(new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.glass_bottle));
+        }
+        return stack;
+    }
+
+    private static boolean mcc$creative(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+        return legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities);
+    }
+
+    @Override
+    public boolean onItemUse(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int side, float hitX, float hitY, float hitZ) {
+        return mcc$vanilla != null && super.onItemUse(stack, player, world, x, y, z, side, hitX, hitY, hitZ);
+    }
+
+    /** Potions with effects shimmer. */
+    @Override
+    public boolean hasEffect(ItemStack stack) {
+        if (mcc$vanilla != null) return super.hasEffect(stack);
+        var effects = getEffects(stack);
+        return effects != null && !effects.isEmpty();
+    }
+
+    private static String mcc$text(String key) {
+        return legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocal(key).trim();
+    }
+
+    /** Named after its first effect; without effects after how its liquid looks. */
+    @Override
+    public String getItemStackDisplayName(ItemStack stack) {
+        if (mcc$vanilla != null || stack == null) return super.getItemStackDisplayName(stack);
+        if (stack.getItemDamage() == 0) return mcc$text("item.emptyPotion.name");
+        String prefix = isSplash(stack.getItemDamage()) ? mcc$text("potion.prefix.grenade") + " " : "";
+        var effects = legacyconnector.v1_7_10.net.minecraft.init.Items.potionitem.getEffects(stack);
+        if (effects != null && !effects.isEmpty()) return prefix + mcc$text(effects.get(0).getEffectName() + ".postfix");
+        return mcc$text(legacyconnector.v1_7_10.net.minecraft.potion.PotionHelper.func_77905_c(stack.getItemDamage())) + " " + super.getItemStackDisplayName(stack);
+    }
+
+    /** Its effects with their strength and time, and below what they change. */
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public void addInformation(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, java.util.List tooltip, boolean advanced) {
+        if (mcc$vanilla != null) {
+            super.addInformation(stack, player, tooltip, advanced);
+            return;
+        }
+        if (stack.getItemDamage() == 0) return;
+        var effects = legacyconnector.v1_7_10.net.minecraft.init.Items.potionitem.getEffects(stack);
+        if (effects == null || effects.isEmpty()) {
+            tooltip.add(legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.GRAY + mcc$text("potion.empty"));
+            return;
+        }
+        java.util.List<String> changes = new java.util.ArrayList<>();
+        for (var effect : effects) {
+            var potion = legacyconnector.v1_7_10.net.minecraft.potion.Potion.potionTypes[effect.getPotionID()];
+            if (potion == null) continue;
+            for (var change : potion.func_111186_k().entrySet()) {
+                var modifier = change.getValue();
+                double amount = potion.func_111183_a(effect.getAmplifier(), modifier);
+                int operation = modifier.getOperation();
+                if (amount == 0.0D) continue;
+                double shown = Math.abs(operation == 1 || operation == 2 ? amount * 100.0D : amount);
+                changes.add((amount > 0.0D ? legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.BLUE
+                        : legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.RED)
+                        + legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocalFormatted(
+                                "attribute.modifier." + (amount > 0.0D ? "plus." : "take.") + operation, ItemStack.field_111284_a.format(shown),
+                                legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocal("attribute.name." + change.getKey().getAttributeUnlocalizedName())));
+            }
+            String line = mcc$text(effect.getEffectName());
+            if (effect.getAmplifier() > 0) line += " " + mcc$text("potion.potency." + effect.getAmplifier());
+            if (effect.getDuration() > 20) line += " (" + legacyconnector.v1_7_10.net.minecraft.potion.Potion.getDurationString(effect) + ")";
+            tooltip.add((potion.isBadEffect() ? legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.RED
+                    : legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.GRAY) + line);
+        }
+        if (changes.isEmpty()) return;
+        tooltip.add("");
+        tooltip.add(legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting.DARK_PURPLE
+                + legacyconnector.v1_7_10.net.minecraft.util.StatCollector.translateToLocal("potion.effects.whenDrank"));
+        tooltip.addAll(changes);
     }
 }

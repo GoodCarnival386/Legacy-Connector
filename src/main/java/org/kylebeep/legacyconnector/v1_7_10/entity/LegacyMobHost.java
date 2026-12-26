@@ -79,7 +79,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     /** Forge {@code getPickedResult}: the stack the middle click gives. */
     @Override
     public net.minecraft.world.item.ItemStack getPickResult() {
-        return LegacyHosts.customPick(legacy) ? LegacyHosts.pick(legacy) : super.getPickResult();
+        return LegacyHosts.customPick(legacy) ? LegacyHosts.pick(legacy) : LegacySpawnEggs.listed(super.getPickResult());
     }
 
     /**
@@ -783,7 +783,7 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     protected float getDamageAfterMagicAbsorb(DamageSource source, float amount) {
         EntityLivingBase l = living();
-        if (l != null && LegacyHosts.overrides(legacy.getClass(), "applyPotionDamageCalculations", DAMAGE_PARAMS)) {
+        if (l != null && (LegacyHosts.overrides(legacy.getClass(), "applyPotionDamageCalculations", DAMAGE_PARAMS) || legacy.mcc$answers("applyPotionDamageCalculations"))) {
             return l.mcc$applyPotionDamageCalculations(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
         }
         return super.getDamageAfterMagicAbsorb(source, amount);
@@ -1221,7 +1221,21 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     protected float getEquipmentDropChance(net.minecraft.world.entity.EquipmentSlot slot) {
         showDropChances();
         float chance = super.getEquipmentDropChance(slot);
-        return legacy instanceof EntityLiving ? org.kylebeep.legacyconnector.core.OwnDropChances.rolled(chance) : chance;
+        if (!(legacy instanceof EntityLiving)) return chance;
+        return replacing ? org.kylebeep.legacyconnector.core.OwnDropChances.replaced(chance, random) : org.kylebeep.legacyconnector.core.OwnDropChances.rolled(chance);
+    }
+
+    /** While a picked up item takes the place of what the mob has: that drops by a rule of its own. */
+    private boolean replacing;
+
+    @Override
+    public net.minecraft.world.item.ItemStack equipItemIfPossible(net.minecraft.world.item.ItemStack stack) {
+        replacing = true;
+        try {
+            return super.equipItemIfPossible(stack);
+        } finally {
+            replacing = false;
+        }
     }
 
     @Override
@@ -1426,6 +1440,20 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     // ------------------------------------------------------------------ hooks only a mod's own override answers (HostForwards1710)
 
+    @Override
+    public boolean shouldBlockExplode(net.minecraft.world.level.Explosion explosion, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, float power) {
+        Boolean own = HostForwards1710.explosionDestroys(legacy, explosion, pos, state, power);
+        return own != null ? own : super.shouldBlockExplode(explosion, level, pos, state, power);
+    }
+
+    @Override
+    public float getBlockExplosionResistance(net.minecraft.world.level.Explosion explosion, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
+            net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.material.FluidState fluid, float resistance) {
+        Float own = HostForwards1710.explosionResistance(legacy, explosion, pos, state);
+        return own != null ? own : super.getBlockExplosionResistance(explosion, level, pos, state, fluid, resistance);
+    }
+
     /** {@code canRenderOnFire}: whether flames are drawn on the entity. */
     @Override
     public boolean displayFireAnimation() {
@@ -1565,19 +1593,5 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     public boolean shouldRenderAtSqrDistance(double distanceSq) {
         Boolean own = HostForwards1710.inRenderRange(legacy, distanceSq);
         return own != null ? own : super.shouldRenderAtSqrDistance(distanceSq);
-    }
-
-    @Override
-    public boolean shouldBlockExplode(net.minecraft.world.level.Explosion explosion, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
-            net.minecraft.world.level.block.state.BlockState state, float power) {
-        Boolean own = HostForwards1710.explosionDestroys(legacy, level(), explosion, pos, power);
-        return own != null ? own : super.shouldBlockExplode(explosion, level, pos, state, power);
-    }
-
-    @Override
-    public float getBlockExplosionResistance(net.minecraft.world.level.Explosion explosion, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
-            net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.material.FluidState fluid, float resistance) {
-        Float own = HostForwards1710.explosionResistance(legacy, level(), explosion, pos);
-        return own != null ? own : super.getBlockExplosionResistance(explosion, level, pos, state, fluid, resistance);
     }
 }

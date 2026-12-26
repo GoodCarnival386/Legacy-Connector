@@ -78,6 +78,24 @@ class BiomePlacementTest {
         assertTrue(plain.stream().allMatch(p -> p.getSecond().equals("test:legacy_plains")), "no variant: the biome keeps every point");
     }
 
+    /** One legacy version whose biomes cannot be read must not take the other versions' biomes out of the world. */
+    @Test
+    void aVersionThatFailsDoesNotTakeTheOthersBiomesAway() {
+        var mine = new BiomePlacement.Entry(LEGACY_PLAINS, PLAINS, 10);
+        java.util.function.Supplier<List<BiomePlacement.Entry>> broken = () -> {
+            throw new IllegalStateException("test");
+        };
+        java.util.function.Supplier<List<BiomePlacement.Entry>> good = () -> List.of(mine);
+        BiomePlacement.setEntries(broken);
+        BiomePlacement.setEntries(good);
+        try {
+            assertTrue(BiomePlacement.entries().contains(mine));
+        } finally {
+            BiomePlacement.removeEntries(broken);
+            BiomePlacement.removeEntries(good);
+        }
+    }
+
     @Test
     void regionWeightsFollowTheBiomesWeights() {
         var one = new BiomePlacement.Entry(LEGACY_PLAINS, PLAINS, 10);

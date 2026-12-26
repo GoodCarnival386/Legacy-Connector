@@ -214,6 +214,11 @@ public final class Broken1710 {
             return held;
         }
 
+        @Override
+        public ItemStack getCurrentEquippedItem() {
+            return held;
+        }
+
         /** No game player stands behind this one. */
         @Override
         public void addExhaustion(float amount) {

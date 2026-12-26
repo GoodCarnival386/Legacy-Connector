@@ -266,6 +266,11 @@ it next (a portal, a command, a modern mod) gets it made again, with everything 
   either, which left players in a world the server no longer had. A 1.7.10 request waits, until a player enters after it: then the world is in use again and the request is dropped; a 1.12.2 request is dropped, as in Forge, which asked
   `canUnloadWorld` when the request came and again when its turn came. `dimensionUnloadQueueDelay` of 1.12.2's `forge.cfg` is read.
 - A level that cannot be saved stays loaded.
+- **No endless wait for a chunk.** The game's order to unload a chunk that was wanted again puts itself back in the queue while world generation holds the chunk. Where
+  that queue is emptied without a time limit it never ends: "Saving world" for good, or a `/save-all flush` that does not come back. In those two cases,
+  and while a dimension is unloaded, `ChunkMapStaleUnloadMixin` drops such an order (it saves nothing: the chunk is back among the loaded ones and gets a new order when
+  it goes); unloading a dimension also works in rounds of 50 ms. `ChunkMapUnloadOrdersTest` reads in the game's class what this rests on; `ChunkMapStaleUnloadMixinTest` plays every order of six steps
+  and checks that the chunk is let go exactly once, through the save. With C2ME the queue stays empty.
 
 **A mod may then delete the dimension.** Some mods reset the End or the Nether: they have it unloaded and delete `DIM1` or `DIM-1`, with everything
 that was built there. With `legacy.unloadGameDimensions = true` that works as it did, and it cannot be undone. `core/DimensionFolders` stands in for the

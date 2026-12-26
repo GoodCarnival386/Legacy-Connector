@@ -14,15 +14,29 @@ public final class ChunkSections {
     private static final class Last {
         Object[] array;
         IntFunction<Object> views;
+        Runnable stored;
     }
 
     private static final ThreadLocal<Last> LAST = ThreadLocal.withInitial(Last::new);
 
     /** Called by the shim's {@code Chunk.getBlockStorageArray}: the array it just handed out and how to make a section view of its chunk at any index. */
     public static void remember(Object[] array, IntFunction<Object> views) {
+        remember(array, views, null);
+    }
+
+    /** As above; {@code stored} runs after the calling thread has put a section into the array. */
+    public static void remember(Object[] array, IntFunction<Object> views, Runnable stored) {
         Last l = LAST.get();
         l.array = array;
         l.views = views;
+        l.stored = stored;
+    }
+
+    /** {@code getBlockStorageArray()[index] = section} of a 1.12.2 mod: the chunk takes the section over at once. */
+    public static void store(Object[] sections, int index, Object section) {
+        sections[index] = section;
+        Last l = LAST.get();
+        if (l.array == sections && l.stored != null) l.stored.run();
     }
 
     public static Object section(Object[] sections, int index) {

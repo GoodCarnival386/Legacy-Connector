@@ -264,6 +264,21 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     }
 
     @Override
+    public java.util.List<net.minecraft.world.entity.Entity> getEntities(net.minecraft.world.entity.Entity except, net.minecraft.world.phys.AABB box,
+            java.util.function.Predicate<? super net.minecraft.world.entity.Entity> wanted) {
+        var out = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
+        for (var e : entities) {
+            if (e != except && box.intersects(e.getBoundingBox()) && wanted.test(e)) out.add(e);
+        }
+        return out;
+    }
+
+    @Override
+    public net.minecraft.world.level.material.FluidState getFluidState(BlockPos pos) {
+        return getBlockState(pos).getFluidState();
+    }
+
+    @Override
     public net.minecraft.server.ServerScoreboard getScoreboard() {
         return teams;
     }
@@ -275,6 +290,29 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public net.minecraft.world.item.crafting.RecipeManager getRecipeManager() {
         return recipes;
     }
+
+    /** The strength of every explosion so far; none breaks or hurts anything. */
+    public final java.util.List<Float> blasts() {
+        if (blasts == null) blasts = new java.util.ArrayList<>();
+        return blasts;
+    }
+
+    private java.util.List<Float> blasts;
+
+    @Override
+    public net.minecraft.world.level.Explosion explode(net.minecraft.world.entity.Entity source, net.minecraft.world.damagesource.DamageSource damage,
+            net.minecraft.world.level.ExplosionDamageCalculator calculator, double x, double y, double z, float radius, boolean fire,
+            net.minecraft.world.level.Level.ExplosionInteraction interaction, net.minecraft.core.particles.ParticleOptions small,
+            net.minecraft.core.particles.ParticleOptions large, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound) {
+        blasts().add(radius);
+        return null;
+    }
+
+    @Override
+    public void levelEvent(net.minecraft.world.entity.player.Player except, int type, BlockPos pos, int data) {}
+
+    @Override
+    public void globalLevelEvent(int type, BlockPos pos, int data) {}
 
     /** Nobody is there to see or hear it. */
     @Override

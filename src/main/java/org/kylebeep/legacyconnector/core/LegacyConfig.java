@@ -65,6 +65,10 @@ public final class LegacyConfig {
             # built, so /locate structure <mod>:<name> finds the ones in chunks that have generated.
             structures.locatable = true
 
+            # What old mods build in code (they have no files of their structures) is also written as structure files into the world's data pack
+            # old_mod_structures: data/<mod>/structure/<name>.nbt, for structure viewers, structure blocks and /place template.
+            structures.files = true
+
             # A legacy mod that denies a kind of terrain feature for a chunk (Forge's PopulateChunkEvent.Populate: dungeons, lava lakes, ice;
             # DecorateBiomeEvent.Decorate: trees, flowers, grass, springs, sand and clay disks, ...) stops the game's features of that kind there;
             # such mods mostly make their own instead. false: the game's are made as well.
@@ -799,6 +803,11 @@ public final class LegacyConfig {
      */
     public static boolean structuresLocatable() {
         return bool("structures.locatable", true);
+    }
+
+    /** {@code structures.files}: what old mods build is written as structure files into the world (LegacyStructureFiles). */
+    public static boolean structureFiles() {
+        return bool("structures.files", true);
     }
 
     /**

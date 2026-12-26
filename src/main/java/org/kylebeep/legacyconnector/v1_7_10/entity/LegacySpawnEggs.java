@@ -32,8 +32,7 @@ public final class LegacySpawnEggs {
         if (BuiltInRegistries.ITEM.containsKey(id)) return;
         EntityType<? extends Mob> type = (EntityType<? extends Mob>) info.type();
         Supplier<EntityType<? extends Mob>> supplier = () -> type;
-        LegacyRegistrar.register(BuiltInRegistries.ITEM, id, new Egg(supplier, background, foreground, type));
-        EGGS.add(id);
+        add(id, new Egg(supplier, background, foreground, type));
     }
 
     /**
@@ -48,8 +47,48 @@ public final class LegacySpawnEggs {
         // mob types only: every type outside MISC is a mob, and the MISC mobs (golems, villagers) have 1.21 eggs; a lightning bolt gets none
         if (BuiltInRegistries.ITEM.containsKey(id) || type.getCategory() == net.minecraft.world.entity.MobCategory.MISC) return;
         EntityType<? extends Mob> mob = (EntityType<? extends Mob>) type;
-        LegacyRegistrar.register(BuiltInRegistries.ITEM, id, new Egg(() -> mob, background, foreground, type));
+        add(id, new Egg(() -> mob, background, foreground, type));
+    }
+
+    private static void add(ResourceLocation id, Egg egg) {
+        LegacyRegistrar.register(BuiltInRegistries.ITEM, id, egg);
         EGGS.add(id);
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.computed(net.minecraft.Util.makeDescriptionId("item", id), () -> egg.getName(ItemStack.EMPTY).getString());
+    }
+
+    private static final List<ResourceLocation> UNLISTED = new CopyOnWriteArrayList<>();
+
+    /**
+     * Eggs for the mobs their mod gave none: modern code shows a mob by its spawn egg ({@code SpawnEggItem.byId}), and without one it had a blank picture.
+     * No creative tab lists them and the middle click still gives what the old game gave ({@link #listed}). Runs at the end of loading.
+     */
+    public static void registerMissing(java.util.Collection<? extends EntityType<?>> types, java.util.function.Function<EntityType<?>, Component> names) {
+        List<EntityType<?>> sorted = new java.util.ArrayList<>(types);
+        sorted.sort(java.util.Comparator.comparing(BuiltInRegistries.ENTITY_TYPE::getKey)); // the same order in every game
+        for (EntityType<?> type : sorted) {
+            ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+            ResourceLocation id = key.withSuffix("_spawn_egg");
+            if (BuiltInRegistries.ITEM.containsKey(id)) continue;
+            @SuppressWarnings("unchecked")
+            EntityType<? extends Mob> mob = (EntityType<? extends Mob>) type;
+            LegacyRegistrar.register(BuiltInRegistries.ITEM, id, new UnlistedEgg(() -> mob, type, names));
+            UNLISTED.add(id);
+            org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.computed(net.minecraft.Util.makeDescriptionId("item", id),
+                    () -> name(names.apply(type), type).getString());
+        }
+    }
+
+    /** What the middle click on a mob gives, without the eggs of {@link #registerMissing}: the old game gave nothing there. */
+    public static ItemStack listed(ItemStack picked) {
+        return picked != null && picked.getItem() instanceof UnlistedEgg ? null : picked;
+    }
+
+    public static List<ResourceLocation> unlisted() {
+        return List.copyOf(UNLISTED);
+    }
+
+    private static Component name(Component entity, EntityType<?> type) {
+        return Component.translatable("legacyconnector.spawn_egg", entity != null ? entity : type.getDescription());
     }
 
     public static List<ResourceLocation> ids() {
@@ -65,6 +104,35 @@ public final class LegacySpawnEggs {
     public static void contributeModels(Map<String, Supplier<byte[]>> out) {
         byte[] model = "{\"parent\":\"minecraft:item/template_spawn_egg\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         for (ResourceLocation id : EGGS) out.put("assets/" + id.getNamespace() + "/models/item/" + id.getPath() + ".json", () -> model);
+        for (ResourceLocation id : UNLISTED) out.put("assets/" + id.getNamespace() + "/models/item/" + id.getPath() + ".json", () -> model);
+    }
+
+    /** An egg of {@link #registerMissing}, in the colours of the mod's own egg item for the mob when it has one, else in two of its own. */
+    private static final class UnlistedEgg extends DeferredSpawnEggItem {
+        private final EntityType<?> type;
+        private final java.util.function.Function<EntityType<?>, Component> names;
+        private int[] colors;
+
+        UnlistedEgg(Supplier<EntityType<? extends Mob>> supplier, EntityType<?> type, java.util.function.Function<EntityType<?>, Component> names) {
+            super(supplier, 0, 0, org.kylebeep.legacyconnector.core.host.HostProperties.item());
+            this.type = type;
+            this.names = names;
+        }
+
+        @Override
+        public int getColor(int layer) {
+            if (colors == null) {
+                Component entity = names.apply(type);
+                int[] own = entity == null ? null : EggColors.of(entity.getString());
+                colors = own != null ? own : EggColors.made(BuiltInRegistries.ENTITY_TYPE.getKey(type).toString());
+            }
+            return 0xFF000000 | colors[layer == 0 ? 0 : 1];
+        }
+
+        @Override
+        public Component getName(ItemStack stack) {
+            return name(names.apply(type), type);
+        }
     }
 
     private static final class Egg extends DeferredSpawnEggItem {

@@ -57,6 +57,11 @@ public final class LegacyStructureClasses {
 
         /** Builds the class at {@code pos} in a live level; false when it built nothing or could not be laid out. */
         boolean place(WorldGenLevel level, Class<?> type, Kind kind, BlockPos pos, long seed);
+
+        /** The ground of the biomes of a mod, which its structures may ask for. */
+        default List<StructurePreviews.Ground> grounds(String namespace) {
+            return List.of();
+        }
     }
 
     private static final List<Family> FAMILIES = new CopyOnWriteArrayList<>();
@@ -75,6 +80,11 @@ public final class LegacyStructureClasses {
 
     public static void addFamily(Family family) {
         if (!FAMILIES.contains(family)) FAMILIES.add(family);
+    }
+
+    /** The structure id of a structure class, or null. */
+    static ResourceLocation idOf(String className) {
+        return BY_CLASS.get(className);
     }
 
     /** The structure class the current generator run is building (outermost on the stack), or null. */
@@ -186,7 +196,8 @@ public final class LegacyStructureClasses {
     /** Block writes a generator class must make (call sites) to count as a structure without placing chests or spawners. */
     private static final int WRITE_SITES = 12;
     private static final java.util.Set<String> WRITES = java.util.Set.of("setBlock", "setBlockToAir", "setBlockMetadataWithNotify", "func_147449_b",
-            "func_147465_d", "func_147468_f", "func_72832_d", "func_72921_c", "func_94575_c");
+            "func_147465_d", "func_147468_f", "func_72832_d", "func_72921_c", "func_94575_c",
+            "setBlockState", "setBlockAndNotifyAdequately"); // 1.12.2, whose jars carry the readable names here
 
     /**
      * Whether a world generator class builds a structure: it places tile entities (chests, spawners: it fills or reads them back) or
@@ -207,7 +218,7 @@ public final class LegacyStructureClasses {
                         public void visitMethodInsn(int op, String owner, String m, String d, boolean itf) {
                             if (WRITES.contains(m)) writes[0]++;
                             if (m.equals("getTileEntity") || m.equals("func_147438_o") || m.equals("setTileEntity") || m.equals("func_147455_a")
-                                    || owner.endsWith("/ChestGenHooks") || owner.endsWith("/WeightedRandomChestContent")) tiles[0] = true;
+                                    || m.equals("setLootTable") || owner.endsWith("/structure/template/Template") || owner.endsWith("/ChestGenHooks") || owner.endsWith("/WeightedRandomChestContent")) tiles[0] = true;
                         }
 
                         @Override
@@ -280,9 +291,22 @@ public final class LegacyStructureClasses {
     /** The structure the game starts for the mod's MapGenStructure of that name, or null. */
     private static ResourceLocation started(String ns, String name) {
         for (LegacyStructureSource s : LegacyStructureRegistry.sources()) {
-            if (s.id().getNamespace().equals(ns) && s.id().getPath().replace("_", "").equals(name.replace("_", ""))) return s.id();
+            if (s.id().getNamespace().equals(ns) && LegacyStructureNames.plain(s.id()).replace("_", "").equals(name.replace("_", ""))) return s.id();
         }
         return null;
+    }
+
+    /** The structures that can be built by themselves: id to the class {@link #place} builds. */
+    static synchronized Map<ResourceLocation, String> placeable() {
+        Map<ResourceLocation, String> out = new TreeMap<>();
+        WRITTEN.forEach((cls, id) -> out.put(id, cls));
+        return out;
+    }
+
+    static List<StructurePreviews.Ground> grounds(String namespace) {
+        List<StructurePreviews.Ground> out = new ArrayList<>();
+        for (Family f : FAMILIES) out.addAll(f.grounds(namespace));
+        return out;
     }
 
     /** Builds a structure class where {@code /place structure} stands (from {@link LegacyPlacedPiece}). */
@@ -306,10 +330,11 @@ public final class LegacyStructureClasses {
             // under the mod's lock: its generators may be running on generation workers meanwhile
             org.kylebeep.legacyconnector.core.LegacyModLocks.serverSide(org.kylebeep.legacyconnector.core.LegacyModLocks.of(c),
                     () -> built[0] = family.place(level, c, kind, pos, seed));
-            if (!built[0]) LOG.info("/place: legacy structure {} built nothing (it may refuse the ground there, as in its own generation)", what.get());
+            if (!built[0] && !RegionChunks.inPreview()) LOG.info("/place: legacy structure {} built nothing (it may refuse the ground there, as in its own generation)", what.get());
             return built[0];
         } catch (ClassNotFoundException | RuntimeException | LinkageError e) {
-            LOG.warn("/place: legacy structure {} failed: {}", what.get(), e.toString());
+            if (RegionChunks.inPreview()) LOG.debug("Preview of legacy structure {} failed: {}", what.get(), e.toString());
+            else LOG.warn("/place: legacy structure {} failed: {}", what.get(), e.toString());
             return false;
         }
     }

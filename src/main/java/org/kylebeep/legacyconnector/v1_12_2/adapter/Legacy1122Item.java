@@ -30,9 +30,10 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
         return meta;
     }
 
+    /** The item's own key; a subtype has an item of its own here, so it is the subtype's (modern lists ask the item, without a stack). */
     @Override
     public String getDescriptionId() {
-        return legacy.getUnlocalizedName() + ".name";
+        return getDescriptionId(new ItemStack(this));
     }
 
     /**
@@ -48,7 +49,7 @@ public class Legacy1122Item extends net.minecraft.world.item.Item implements Cus
     public String getDescriptionId(ItemStack stack) {
         String key = stackKey(legacy, stack);
         if (key != null) return org.kylebeep.legacyconnector.core.CodeNames.itemKey(this, stack, key);
-        return getDescriptionId();
+        return legacy.getUnlocalizedName() + ".name";
     }
 
     /** The key 1.12 named a stack of {@code legacy} by ({@code getUnlocalizedNameInefficiently} + ".name"), or null when it gives none. */
