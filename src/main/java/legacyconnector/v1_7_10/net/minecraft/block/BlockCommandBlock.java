@@ -83,8 +83,7 @@ public class BlockCommandBlock extends BlockContainer {
 
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
-        super.onBlockPlacedBy(world, x, y, z, placer, stack);
-        if (mcc$vanilla != null) return;
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onBlockPlacedBy")) return; // a mod's block running in a vanilla one passed the call on
         if (world.getTileEntity(x, y, z) instanceof TileEntityCommandBlock command) {
             CommandBlockLogic logic = command.func_145993_a();
             if (stack != null && stack.hasDisplayName()) logic.func_145754_b(stack.getDisplayName());

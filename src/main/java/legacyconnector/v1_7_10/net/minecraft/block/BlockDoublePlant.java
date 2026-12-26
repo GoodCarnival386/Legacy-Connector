@@ -203,7 +203,8 @@ public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.bloc
     /** Breaking one half takes the other: the lower half's drops come with it, in creative mode none. */
     @Override
     public void onBlockHarvested(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int meta, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
-        if (mcc$vanilla == null && player != null) {
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onBlockHarvested")) return; // a mod's block running in a vanilla one: the game removes the other half itself
+        if (player != null) {
             boolean creative = legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities);
             if (func_149887_c(meta)) {
                 if (world.getBlock(x, y - 1, z) == this) {
@@ -218,7 +219,7 @@ public class BlockDoublePlant extends legacyconnector.v1_7_10.net.minecraft.bloc
                         world.setBlockToAir(x, y - 1, z);
                     }
                 }
-            } else if (creative && world.getBlock(x, y + 1, z) == this) {
+            } else if (mcc$vanilla == null && creative && world.getBlock(x, y + 1, z) == this) { // the game's upper half goes by itself and drops nothing
                 world.setBlock(x, y + 1, z, legacyconnector.v1_7_10.net.minecraft.init.Blocks.air, 0, 2);
             }
         }

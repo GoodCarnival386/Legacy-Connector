@@ -193,6 +193,29 @@ class BrokenBlocks1710Test {
         assertEquals(List.of("bed"), Broken1710.DROPS, "the head leaves nothing");
     }
 
+    /** A mod's tool that breaks a wide area calls the hook of the game's blocks itself: in creative the half that holds the item goes without dropping it. */
+    @Test
+    void aModBreaksTheGamesHalves() throws ReflectiveOperationException {
+        var creative = Broken1710.Sleeper.make(true);
+        yard.setBlock(0, 64, 0, Blocks.bed, 0, 3);
+        yard.setBlock(0, 64, 1, Blocks.bed, 8, 3);
+        Blocks.bed.onBlockHarvested(yard, 0, 64, 1, 8, creative);
+        assertSame(Blocks.bed, yard.getBlock(0, 64, 0), "the foot holds nothing: it goes after the head");
+        Blocks.bed.onBlockHarvested(yard, 0, 64, 0, 0, Broken1710.Sleeper.make(false));
+        assertSame(Blocks.bed, yard.getBlock(0, 64, 1), "survival drops it once by itself");
+        Blocks.bed.onBlockHarvested(yard, 0, 64, 0, 0, creative);
+        assertSame(Blocks.air, yard.getBlock(0, 64, 1));
+
+        for (Block tall : new Block[] {Blocks.wooden_door, Blocks.double_plant}) {
+            yard.setBlock(5, 64, 0, tall, 0, 3);
+            yard.setBlock(5, 65, 0, tall, 8, 3);
+            tall.onBlockHarvested(yard, 5, 64, 0, 0, creative);
+            assertSame(tall, yard.getBlock(5, 65, 0), "the upper half goes by itself");
+            tall.onBlockHarvested(yard, 5, 65, 0, 8, creative);
+            assertSame(Blocks.air, yard.getBlock(5, 64, 0));
+        }
+    }
+
     @Test
     void creativeTakesBothHalves() throws ReflectiveOperationException {
         var bed = bed();

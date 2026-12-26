@@ -77,6 +77,13 @@ public class TileEntityCommandBlock extends TileEntity {
             }
 
             @Override
+            public void func_145754_b(String name) {
+                super.func_145754_b(name);
+                modern.setCustomName(name == null ? null : net.minecraft.network.chat.Component.literal(name));
+                block.setChanged();
+            }
+
+            @Override
             public int getSuccessCount() {
                 return modern.getSuccessCount();
             }

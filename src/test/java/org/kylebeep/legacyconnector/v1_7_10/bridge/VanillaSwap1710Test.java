@@ -169,6 +169,43 @@ class VanillaSwap1710Test {
         assertEquals(3, ran[0]);
     }
 
+    /** Another mod's machine clicks the replacement itself: its super call is the click on the game's block. */
+    @Test
+    void superOutsideTheWorldsCallRunsTheGamesBlock() throws ReflectiveOperationException {
+        GameForTests.living();
+        var modern = Blocks.REPEATER;
+        vanilla("unpowered_repeater", modern);
+        var mine = new Counting();
+        Block.blockRegistry.putObject("minecraft:unpowered_repeater", mine);
+        var pos = new BlockPos(5, 70, 5);
+        var level = BlocksLevel.of(Map.of(pos, modern.defaultBlockState(), pos.below(), Blocks.STONE.defaultBlockState())).withWorldData().withServer().writable();
+        var world = World.mcc$wrap(level);
+        assertSame(mine, world.getBlock(5, 70, 5));
+        var clicker = (EntityPlayer) EntityBridge.wrap(org.kylebeep.legacyconnector.AServerPlayer.source(level));
+        assertTrue(mine.onBlockActivated(world, 5, 70, 5, clicker, 1, 0.5F, 0.1F, 0.5F));
+        assertEquals(1, mine.clicks);
+        assertEquals(2, level.getBlockState(pos).getValue(net.minecraft.world.level.block.RepeaterBlock.DELAY));
+    }
+
+    /** That click goes through the world's block, whose calls are forwarded to the replacement: this one is not, or it would never end. */
+    @Test
+    void aPlainCallDoesNotComeBackToTheMod() {
+        var modern = Blocks.LAPIS_BLOCK;
+        vanilla("lapis_block", modern);
+        var mine = new Counting();
+        Block.blockRegistry.putObject("minecraft:lapis_block", mine);
+        var swap = VanillaSwap1710.swapOf(modern, modern.defaultBlockState());
+        VanillaSwap1710.plain(mine, "onBlockActivated", () -> {
+            var state = modern.defaultBlockState();
+            // both modern halves of one old click
+            assertNull(VanillaSwap1710.useItemOn(swap, state, null, null, null, net.minecraft.world.InteractionHand.MAIN_HAND, null, () -> null));
+            assertNull(VanillaSwap1710.useWithoutItem(swap, null, null, null, null, () -> null));
+        });
+        VanillaSwap1710.plain(mine, "updateTick", () -> assertFalse(VanillaSwap1710.tick(swap, null, null, () -> {})));
+        assertEquals(0, mine.clicks);
+        assertEquals(0, mine.ticks);
+    }
+
     /** A replacement of a block with code of its own: the shim's class between it and Block passes the call on too. */
     static class Loose extends BlockFalling {
         int added;

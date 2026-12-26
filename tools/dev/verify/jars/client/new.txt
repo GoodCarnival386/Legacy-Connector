@@ -88,3 +88,4 @@ biomemakeover1201-dark-oak
 creative-slots
 unidict1122-villager-trades
 deepaether1201-aether
+lost-chest1710-mekanism

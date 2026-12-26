@@ -36,6 +36,7 @@ public class TileEntityBeacon extends TileEntity implements IInventory {
     /** View of a vanilla beacon. */
     public TileEntityBeacon(BeaconBlockEntity beacon) {
         this.mcc$beacon = beacon;
+        if (beacon.getCustomName() != null) this.field_146008_p = beacon.getCustomName().getString();
     }
 
     @Override
@@ -222,6 +223,7 @@ public class TileEntityBeacon extends TileEntity implements IInventory {
     /** Sets the beacon's custom name. */
     public void func_145999_a(String name) {
         this.field_146008_p = name;
+        if (mcc$beacon != null) mcc$beacon.setCustomName(name == null || name.isEmpty() ? null : net.minecraft.network.chat.Component.literal(name));
     }
 
     @Override

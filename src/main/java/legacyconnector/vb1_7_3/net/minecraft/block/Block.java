@@ -404,7 +404,10 @@ public class Block {
 
     /** MCP {@code onEntityWalking}. */
     public void onSteppedOn(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z,
-            legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity) {}
+            legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity) {
+        var level = mcc$gameLevel(world, x, y, z); // redstone ore glows
+        if (level != null && entity != null) org.kylebeep.legacyconnector.core.GameBlockCalls.step(level, new net.minecraft.core.BlockPos(x, y, z), entity.mcc$modern);
+    }
 
     /** MCP {@code onEntityCollidedWithBlock}. */
     public void onEntityCollision(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z,
@@ -418,7 +421,26 @@ public class Block {
             legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity, legacyconnector.vb1_7_3.net.minecraft.util.math.Vec3d velocity) {}
 
     /** MCP {@code onBlockPlaced}: {@code side} is the face of the block clicked to place it. */
-    public void onPlaced(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, int side) {}
+    public void onPlaced(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, int side) {
+        if (id != 65 && id != 69 && id != 77 && id != 96 || mcc$gameLevel(world, x, y, z) == null) return;
+        int meta = world.getBlockMeta(x, y, z);
+        boolean wall = switch (side) {
+            case 2 -> world.shouldSuffocate(x, y, z + 1);
+            case 3 -> world.shouldSuffocate(x, y, z - 1);
+            case 4 -> world.shouldSuffocate(x + 1, y, z);
+            case 5 -> world.shouldSuffocate(x - 1, y, z);
+            default -> false;
+        };
+        if (id == 96) { // a trapdoor hangs on the side it was put against, whatever is there
+            if (side >= 2 && side <= 5) world.setBlockMeta(x, y, z, side - 2);
+        } else if (id == 65) {
+            if (wall) world.setBlockMeta(x, y, z, side);
+        } else if (wall) { // lever, button
+            world.setBlockMeta(x, y, z, 6 - side | meta & 8);
+        } else if (id == 69 && side == 1 && world.shouldSuffocate(x, y - 1, z)) {
+            world.setBlockMeta(x, y, z, 5 + world.random.nextInt(2) | meta & 8);
+        }
+    }
 
     /** MCP {@code onBlockPlacedBy}. */
     public void onPlaced(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z,
@@ -429,12 +451,25 @@ public class Block {
             case 23, 61, 62 -> world.setBlockMeta(x, y, z, new int[] {2, 5, 3, 4}[turn]); // dispenser, furnace: the front to the placer
             case 86, 91 -> world.setBlockMeta(x, y, z, (turn + 2) & 3); // pumpkin, lantern
             case 93, 94 -> world.setBlockMeta(x, y, z, (turn + 2) & 3); // repeater
+            case 29, 33 -> { // a piston: up or down for a placer who stands beside it and looks from above or below, else to the placer
+                int facing = new int[] {2, 5, 3, 4}[turn];
+                if (Math.abs((float) placer.x - x) < 2F && Math.abs((float) placer.z - z) < 2F) {
+                    double eyes = placer.y + 1.82 - placer.standingEyeHeight;
+                    if (eyes - y > 2) facing = 1;
+                    else if (y - eyes > 0) facing = 0;
+                }
+                world.setBlockMeta(x, y, z, facing);
+                mcc$tellGame(world, x, y, z, id); // it looks for power
+            }
             default -> {}
         }
     }
 
     /** MCP {@code playBlock}: note blocks, pistons. */
-    public void onBlockAction(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, int a, int b) {}
+    public void onBlockAction(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, int a, int b) {
+        var level = mcc$gameLevel(world, x, y, z);
+        if (level != null) org.kylebeep.legacyconnector.core.GameBlockCalls.event(level, new net.minecraft.core.BlockPos(x, y, z), a, b);
+    }
 
     /** Original superclass harvest baseline, including subclasses that delegate their ordinary-tool branch here. */
     public void afterBreak(legacyconnector.vb1_7_3.net.minecraft.world.World world, legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player,

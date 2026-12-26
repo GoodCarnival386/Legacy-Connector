@@ -153,6 +153,7 @@ public abstract class CommandBlockBaseLogic implements legacyconnector.v1_12_2.n
 
     public void setName(String name) {
         customName = name;
+        if (mcc$modern != null) mcc$modern.setCustomName(name == null ? null : net.minecraft.network.chat.Component.literal(name));
     }
 
     public void setLastOutput(ITextComponent lastOutputMessage) {
