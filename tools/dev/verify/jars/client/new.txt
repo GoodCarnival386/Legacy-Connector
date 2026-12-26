@@ -138,3 +138,4 @@ buildcraft1710-tank-fluid
 original-marks-forge1710
 original-marks-forge1122
 tanks1710-fluid
+movement-keys-1710

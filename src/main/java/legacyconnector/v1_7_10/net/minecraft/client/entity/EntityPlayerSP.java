@@ -13,6 +13,7 @@ public class EntityPlayerSP extends AbstractClientPlayer {
 
     public EntityPlayerSP(Player modern) {
         super(modern);
+        if (modern instanceof net.minecraft.client.player.LocalPlayer) movementInput = new legacyconnector.v1_7_10.net.minecraft.util.MovementInputFromOptions(null);
         // 1.7.10's client player stood at eye level: posY = feet + yOffset, and its eye height above posY was 0.12
         this.yOffset = (float) mcc$EYE;
         this.mcc$posYShift = mcc$EYE;
@@ -155,8 +156,15 @@ public class EntityPlayerSP extends AbstractClientPlayer {
      */
     public void updateEntityActionState() {
         // inside a coremod's override (swap slot): the modern serverAiStep copies the input into the move fields and the jump flag first
-        mcc$forwardActionState();
-        mcc$syncInput();
+        if (mcc$forwardActionState()) mcc$syncInput();
+        else if (mcc$player() instanceof net.minecraft.client.player.LocalPlayer local && local.input != null) {
+            // a mod's own onLivingUpdate that never calls the game's: what it made of the input counts, and the game's step does the rest (jump flag, arm sway)
+            mcc$giveInput(local.input);
+            try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(local, org.kylebeep.legacyconnector.core.swap.SwapSlot.ACTION_STATE)) {
+                ((org.kylebeep.legacyconnector.mixin.LivingEntityServerAiStepInvoker) local).legacyconnector$serverAiStep();
+            }
+            return;
+        }
         mcc$set$moveStrafing(this, movementInput.moveStrafe);
         mcc$set$moveForward(this, movementInput.moveForward);
     }
@@ -170,6 +178,14 @@ public class EntityPlayerSP extends AbstractClientPlayer {
             movementInput.jump = in.jumping;
             movementInput.sneak = in.shiftKeyDown;
         }
+    }
+
+    /** The other way round: {@link #movementInput} into the game's input. */
+    void mcc$giveInput(net.minecraft.client.player.Input in) {
+        in.forwardImpulse = movementInput.moveForward;
+        in.leftImpulse = movementInput.moveStrafe;
+        in.jumping = movementInput.jump;
+        in.shiftKeyDown = movementInput.sneak;
     }
 
     // Members125 batch 1
