@@ -1913,6 +1913,25 @@ public final class Legacy1122BlockCore {
         }
     }
 
+    /** 1.12.2's EntityFallingBlock told the block that it had landed (an anvil's sound, a mod's effect). */
+    void mcc$landed(Level level, BlockPos pos, BlockState fallen, BlockState hit) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFalling falling)) return;
+        try {
+            falling.onEndFalling(world(level), pos(pos), state(fallen), StatesBridge1122.toLegacy(hit));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("onEndFalling", legacy, e, null);
+        }
+    }
+
+    void mcc$brokeFalling(Level level, BlockPos pos) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFalling falling)) return;
+        try {
+            falling.onBroken(world(level), pos(pos));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("onBroken", legacy, e, null);
+        }
+    }
+
     /** Whether the mod's own {@code canPlaceTorchOnTop} lets a torch stand here. */
     boolean mcc$torchOnTop(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
         if (!torchTop) return false;

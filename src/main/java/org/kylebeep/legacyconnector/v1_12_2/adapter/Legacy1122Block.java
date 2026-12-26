@@ -22,7 +22,8 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * </ul>
  */
 public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.world.level.block.BonemealableBlock,
-        org.kylebeep.legacyconnector.core.HostedBeds.Host, org.kylebeep.legacyconnector.core.BeyondCell, org.kylebeep.legacyconnector.core.SolidFaces {
+        org.kylebeep.legacyconnector.core.HostedBeds.Host, org.kylebeep.legacyconnector.core.BeyondCell, org.kylebeep.legacyconnector.core.SolidFaces,
+        net.minecraft.world.level.block.Fallable {
     IntegerProperty META = Legacy1122BlockCore.META;
 
     /**
@@ -56,6 +57,21 @@ public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.
     default Boolean mcc$shutsChest(BlockState state, net.minecraft.world.level.BlockGetter getter, net.minecraft.core.BlockPos pos) {
         Legacy1122BlockCore core = mcc$core();
         return core == null ? null : core.mcc$shutsChest(state, getter, pos);
+    }
+
+    /** The game's falling block of this block came to rest. */
+    @Override
+    default void onLand(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, BlockState fallen, BlockState hit,
+            net.minecraft.world.entity.item.FallingBlockEntity entity) {
+        Legacy1122BlockCore core = mcc$core();
+        if (core != null) core.mcc$landed(level, pos, fallen, hit);
+    }
+
+    /** It broke. 1.12.2 told the block only when it was not to be placed at all, not when there was no room for it. */
+    @Override
+    default void onBrokenAfterFall(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.entity.item.FallingBlockEntity entity) {
+        Legacy1122BlockCore core = mcc$core();
+        if (core != null && org.kylebeep.legacyconnector.v1_12_2.entity.ModernAccess1122.fallingNotPlaced(entity)) core.mcc$brokeFalling(level, pos);
     }
 
     @Override
