@@ -170,6 +170,8 @@ public final class RenderContext {
         boolean cull;
         /** The old game had GL_CULL_FACE on where this context starts and legacy code has not set it since: see {@link #startCulled}. */
         boolean startCulled;
+        /** Legacy code (or the renderer that called it) switched GL_CULL_FACE in this context; until then the old game's value, on, is what a query answers. */
+        boolean cullSet;
         int cullFace = 1029; // GL_BACK
         int frontFace = 2305; // GL_CCW
         /** glShadeModel(GL_FLAT): every corner of a primitive takes its provoking vertex's colour (see quad). */
@@ -1339,6 +1341,20 @@ public final class RenderContext {
         return st().cull;
     }
 
+    /** The culling state for {@link #restoreCull}: {@link #setCull} would turn "as the old game had it" into "switched off by the renderer". */
+    public static int saveCull() {
+        State s = st();
+        return (s.cull ? 1 : 0) | (s.startCulled ? 2 : 0) | (s.cullSet ? 4 : 0);
+    }
+
+    /** Puts back what {@link #saveCull} answered. */
+    public static void restoreCull(int saved) {
+        setCull((saved & 1) != 0);
+        State s = st();
+        s.startCulled = (saved & 2) != 0;
+        s.cullSet = (saved & 4) != 0;
+    }
+
     /**
      * Flushes a screen's batched geometry and puts the emulated depth test back: modern render types switch depth testing
      * on while they draw, and a legacy screen that runs with it off (1.7.10's default) must stay that way. Blending is put
@@ -1808,6 +1824,10 @@ public final class RenderContext {
             case 0x0B71 -> s.legacyDepthTest ? 1 : 0; // GL_DEPTH_TEST
             case 0x0B72 -> s.depthWrite ? 1 : 0; // GL_DEPTH_WRITEMASK
             case 0x0B74 -> s.depthFunc; // GL_DEPTH_FUNC
+            // the old game drew with it on; that this layer draws a context's model boxes from both sides until told otherwise is not the mod's business
+            case 0x0B44 -> s.cull || !s.cullSet ? 1 : 0; // GL_CULL_FACE
+            case 0x0B45 -> s.cullFace; // GL_CULL_FACE_MODE
+            case 0x0B46 -> s.frontFace; // GL_FRONT_FACE
             default -> Float.NaN;
         };
     }
@@ -2025,6 +2045,7 @@ public final class RenderContext {
     public static void setCull(boolean on) {
         State s = st();
         s.startCulled = false;
+        s.cullSet = true;
         if (on == s.cull) return;
         if (gui(s) != null) mcc$flushIfRenderThread(s, "culling");
         s.cull = on;
@@ -2559,6 +2580,7 @@ public final class RenderContext {
         s.blend = false;
         s.cull = false;
         s.startCulled = false;
+        s.cullSet = false;
         s.blendSrc = 770;
         s.blendDst = 771;
         s.depthTest = true;
@@ -2595,7 +2617,7 @@ public final class RenderContext {
 
     private record Attribs(int mask, boolean texture2d, boolean blend, int blendSrc, int blendDst, boolean legacyDepthTest,
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
-            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat,
+            int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, boolean cullSet, int cullFace, int frontFace, boolean flat,
             boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes, float lineWidth,
             boolean lineStipple, int stippleFactor, int stipplePattern) {}
 
@@ -2608,7 +2630,7 @@ public final class RenderContext {
         boolean gl = RenderSystem.isOnRenderThread();
         s.attribs.push(new Attribs(mask, s.texture2d, s.blend, s.blendSrc, s.blendDst, s.legacyDepthTest, s.depthTest, s.depthFunc, s.depthWrite,
                 s.colorWrite, s.lighting, s.alphaTest, s.alphaFunc, s.alphaRef, s.r, s.g, s.b, s.a, s.activeUnit, s.lightmap, s.texture, s.sheet,
-                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat,
+                s.fog, s.cull, s.startCulled, s.cullSet, s.cullFace, s.frontFace, s.flat,
                 // the scissor test, its box and the viewport go to GL at once (not batched): read back from GL, only when the mask saves them
                 // and only on the render thread (the one with a GL context)
                 gl && (mask & (GL_ENABLE_BIT | GL_SCISSOR_BIT)) != 0 && org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST),
@@ -2667,7 +2689,10 @@ public final class RenderContext {
         }
         if ((m & (GL_ENABLE_BIT | GL_FOG_BIT)) != 0) enable(2912, s.fog()); // GL_FOG
         if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) enable(2884, s.cull()); // GL_CULL_FACE
-        if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) st.startCulled = s.startCulled();
+        if ((m & (GL_ENABLE_BIT | GL_POLYGON_BIT)) != 0) {
+            st.startCulled = s.startCulled();
+            st.cullSet = s.cullSet();
+        }
         if ((m & GL_POLYGON_BIT) != 0) {
             if (s.cullFace() != st.cullFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glCullFace(s.cullFace());
             if (s.frontFace() != st.frontFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glFrontFace(s.frontFace());
@@ -2930,6 +2955,7 @@ public final class RenderContext {
         final PoseStack pose;
         private final Frame frame;
         private final int glChanges, attribs;
+        private final boolean cullSet;
 
         private BakeRun(State s, PoseStack pose, Frame frame) {
             this.s = s;
@@ -2937,6 +2963,7 @@ public final class RenderContext {
             this.frame = frame;
             this.glChanges = s.gl.changes;
             this.attribs = s.attribs.size();
+            this.cullSet = s.cullSet;
         }
 
         /** Whether the list left the caller's GL as it found it: no real GL change, attribute stack balanced. */
@@ -3053,6 +3080,7 @@ public final class RenderContext {
         s.fog = before.fog();
         s.cull = before.cull();
         s.startCulled = before.startCulled();
+        s.cullSet = run.cullSet;
         s.cullFace = before.cullFace();
         s.frontFace = before.frontFace();
         s.flat = before.flat();
