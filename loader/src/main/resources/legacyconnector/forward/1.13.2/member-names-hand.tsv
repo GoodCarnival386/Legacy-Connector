@@ -126,7 +126,6 @@ func_176075_f	useVbo
 func_177087_b	getModel
 func_177969_a	of
 func_177975_b	betweenClosed
-func_177980_a	betweenClosed
 func_177986_g	asLong
 func_179082_a	clearColor
 func_179083_b	viewport
