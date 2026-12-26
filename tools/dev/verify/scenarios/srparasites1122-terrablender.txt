@@ -5,6 +5,7 @@
 mods: 1.12.2 SRParasites-1.10.9
 mods: . TerraBlender-neoforge-1.21.1-4.1.0.8
 mods: . dynamicsurroundings-neoforge-1.21.1-0.4.6
+mods: . architectury-13.0.12-neoforge
 world: minecraft:normal
 failures: all
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
