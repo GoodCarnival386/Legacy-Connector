@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.core.worldgen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import net.minecraft.core.registries.Registries;
@@ -170,6 +171,17 @@ class OldBiomeMapTest {
 
     private static net.minecraft.world.level.levelgen.DensityFunction zero() {
         return net.minecraft.world.level.levelgen.DensityFunctions.zero();
+    }
+
+    @Test
+    void aMapKeepsNoMoreTilesThanItMay() {
+        var map = new OldBiomeMap.Laid(SOURCE, 1, (x, z) -> OldBiomeMap.WARM, 4);
+        var before = map.at(3, 5);
+        for (int i = 0; i < 40; i++) {
+            map.at(i * OldBiomeMap.Laid.TILE, 0);
+            assertTrue(map.tiles() <= 4);
+        }
+        assertEquals(before, map.at(3, 5));
     }
 
     @Test
