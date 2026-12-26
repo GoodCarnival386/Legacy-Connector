@@ -5028,6 +5028,7 @@ final class Mixin1201 {
                     List<String> names = new ArrayList<>();
                     for (Object sel : methods) {
                         String n = String.valueOf(sel);
+                        if (n.startsWith("L" + target + ";")) n = n.substring(target.length() + 2); // a refmap writes the owner into the selector
                         int paren = n.indexOf('(');
                         String selected = srgName(paren < 0 ? n : n.substring(0, paren), srg);
                         String[] row = movedRow(rowsAt(rows, a), selected, paren < 0 ? null : n.substring(paren), m.desc);

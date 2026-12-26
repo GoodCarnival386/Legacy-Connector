@@ -210,9 +210,12 @@ public final class LegacyEnchantmentViews {
 
     // ------------------------------------------------------------------ the work points
 
-    /** Anvil and item checks ({@code ItemStack.supportsEnchantment}): 1.20.1 asked {@code canEnchant}. */
+    /**
+     * Anvil and item checks ({@code ItemStack.supportsEnchantment}): 1.20.1 asked {@code canEnchant}. A mod's own enchantment is always asked: the item tag
+     * the pack wrote for it was filled before item tags and the world were there.
+     */
     public static boolean supports(ItemStack stack, Holder<Enchantment> holder, boolean original) {
-        LegacyEnchantment view = mixedView(holder);
+        LegacyEnchantment view = ownOrMixed(holder);
         if (view == null) return original;
         ASKING.set(Boolean.TRUE);
         try {
@@ -228,7 +231,7 @@ public final class LegacyEnchantmentViews {
     public static boolean primary(ItemStack stack, Holder<Enchantment> holder, boolean original) {
         boolean book = stack.getItem() == net.minecraft.world.item.Items.BOOK;
         if (book && org.kylebeep.legacyconnector.core.data.CompatEnchantments.notOnBooks(holder.value())) return false; // a mod's own enchantment, any version
-        LegacyEnchantment view = mixedView(holder);
+        LegacyEnchantment view = book ? mixedView(holder) : ownOrMixed(holder);
         if (view == null) return original;
         ASKING.set(Boolean.TRUE);
         try {
@@ -240,6 +243,13 @@ public final class LegacyEnchantmentViews {
         } finally {
             ASKING.set(Boolean.FALSE);
         }
+    }
+
+    /** The mod's own enchantment behind the entry, else the {@link #mixedView}; null while a view itself asks. */
+    private static LegacyEnchantment ownOrMixed(Holder<Enchantment> holder) {
+        if (ASKING.get()) return null;
+        LegacyEnchantment mine = LegacyEnchantments.REGISTRY.size() == 0 ? null : own(holder);
+        return mine != null ? mine : mixedView(holder);
     }
 
     /**
