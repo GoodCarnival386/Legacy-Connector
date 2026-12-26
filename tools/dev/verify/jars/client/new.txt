@@ -132,3 +132,7 @@ original-mobs-forge1122
 original-mobs-forge1710
 mobrules-b173
 original-world-1710-low-numbers
+mekanism1710-enrichment
+computercraft1710-computer
+sereneseasons1710-winter
+weaponmod1710-spear
