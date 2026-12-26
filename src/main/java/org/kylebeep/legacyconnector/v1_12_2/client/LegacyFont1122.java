@@ -41,6 +41,12 @@ public final class LegacyFont1122 extends Font {
         return of(renderer);
     }
 
+    /** The mod's own font, or the game's. */
+    public static Font orGame(legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer renderer) {
+        Font own = of(renderer);
+        return own != null ? own : net.minecraft.client.Minecraft.getInstance().font;
+    }
+
     /** The modern font for a legacy renderer; null for none or the game's own, which the game's font already is. */
     public static Font of(legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer renderer) {
         if (renderer == null || renderer == legacyconnector.v1_12_2.net.minecraft.client.gui.FontRenderer.mcc$INSTANCE) return null;
