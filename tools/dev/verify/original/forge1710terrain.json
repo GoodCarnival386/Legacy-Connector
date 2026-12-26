@@ -2,9 +2,6 @@
  "mc": "1.7.10",
  "forge": "1.7.10-10.13.4.1614-1.7.10",
  "level-type": "DEFAULT",
- "stubs": [
-  "ForgeMultipart-1.7.10-1.1.2.331-universal.jar"
- ],
  "seed": 8812,
  "commands": [
   "setblock <x+0> 149 <z+4> stone 0",

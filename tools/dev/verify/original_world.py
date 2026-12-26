@@ -21,7 +21,6 @@ import sys
 import threading
 import time
 import urllib.request
-import zipfile
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -312,11 +311,6 @@ def build(spec, destination, jars):
     os.makedirs(os.path.join(folder, "mods"))
     for mod in jars:
         shutil.copy2(mod, os.path.join(folder, "mods"))
-    # libraries a mod's coremod would fetch from an address that is gone (and leave a broken jar that stops the start): an empty jar of the
-    # name it looks for, for a library the scenario does not need
-    for name in plan.get("stubs", []):
-        with zipfile.ZipFile(os.path.join(folder, "mods", name), "w") as stub:
-            stub.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")
     with open(os.path.join(folder, "eula.txt"), "w") as f:
         f.write("eula=true\n")
     with open(os.path.join(folder, "server.properties"), "w") as f:

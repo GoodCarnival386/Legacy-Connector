@@ -1,7 +1,7 @@
 # A normal terrain world of the ORIGINAL 1.7.10 Forge server (spec forge1710terrain) opens with the same surface, blocks, biomes and light, with the game's
 # own blocks that keep their state in metadata or a tile entity, and new chunks generate beyond its border without holes.
 #   SEARCH_EXTRA=<test jars> JAVA8_HOME=<Java 8> MINECRAFT_EULA=true tools/dev/verify-client.sh original-terrain-forge1710
-mods: 1.7.10 Mekanism-1.7.10
+mods: 1.7.10 ActuallyAdditions-1.7.10
 world: minecraft:flat
 original: forge1710terrain
 failures: all
