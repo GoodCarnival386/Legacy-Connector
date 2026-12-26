@@ -666,6 +666,10 @@ public class World implements BlockView {
     public boolean canPlace(int id, int x, int y, int z, boolean ignoreEntities, int side) {
         if (id <= 0 || id >= Block.BLOCKS.length || Block.BLOCKS[id] == null) return false;
         BlockState s = state(x, y, z);
+        if (!ignoreEntities) {
+            var box = Block.BLOCKS[id].getCollisionShape(this, x, y, z);
+            if (box != null && !canSpawnEntity(box)) return false;
+        }
         if (!s.isAir() && !s.canBeReplaced()) return false;
         return Block.BLOCKS[id].canPlaceAt(this, x, y, z, side);
     }
