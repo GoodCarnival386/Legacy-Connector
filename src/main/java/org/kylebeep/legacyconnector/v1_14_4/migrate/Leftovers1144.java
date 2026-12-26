@@ -103,6 +103,21 @@ public final class Leftovers1144 {
         return id >= 0 && id < TAG_NAMES.size() ? TAG_NAMES.get(id) : "UNKNOWN";
     }
 
+    private static final java.util.Map<net.minecraft.server.level.ServerLevel, java.util.List<Object>> TELEPORTERS =
+            new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /**
+     * {@code world.customTeleporters} of 1.14.4: the teleporters a world ticked to drop old portal positions. A mod's teleporter (MCreator's portals)
+     * adds itself there in its constructor; 1.21.1 keeps portal positions in the points of interest, so the list is only kept.
+     */
+    public static java.util.List<Object> customTeleporters(net.minecraft.server.level.ServerLevel level) {
+        java.util.List<Object> list = TELEPORTERS.computeIfAbsent(level, l -> java.util.Collections.synchronizedList(new java.util.ArrayList<>()));
+        synchronized (list) {
+            if (list.size() >= 64) list.remove(0);
+        }
+        return list;
+    }
+
     /** {@code poiType.getUseSound()}: the work sound of the profession that has this workplace, or null. */
     public static SoundEvent useSound(PoiType type) {
         net.minecraft.core.Holder<PoiType> holder = net.minecraft.core.registries.BuiltInRegistries.POINT_OF_INTEREST_TYPE.wrapAsHolder(type);
