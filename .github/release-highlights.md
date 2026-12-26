@@ -56,5 +56,5 @@
 - **Resource packs change the blocks and textures of 1.7.10 and 1.12.2 mods,** also textures a mod draws itself (by maxgamer134).
 - **Biomes of 1.16.5 and older mods are placed beside other biome mods,** ores of old mods come in amounts closer to the original, and see-through armor and shapes are drawn in the right order (by maxgamer134).
 - **Large redraws of the world no longer make the game stutter as much** with old mods (by maxgamer134).
-- **Biome Makeover (1.20.1) creates its worlds,** Corail Tombstone (1.13.2) hears of a player's death, and 1.13.2 to 1.15.2 mods hear of new worlds.
+- **Biome Makeover (1.20.1) creates its worlds,** and 1.13.2 to 1.15.2 mods such as Botania hear of new worlds.
 - **Nothing of one world shows up in the next one:** every value of the layer that outlives a world was reviewed.
