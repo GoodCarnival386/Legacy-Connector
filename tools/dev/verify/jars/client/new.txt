@@ -85,3 +85,4 @@ goety1192-blockstate-data
 verdure1182-wallplants
 sapling1201-vanilla
 biomemakeover1201-dark-oak
+creative-slots

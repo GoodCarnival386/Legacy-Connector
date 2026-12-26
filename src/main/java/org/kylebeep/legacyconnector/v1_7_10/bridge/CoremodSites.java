@@ -503,15 +503,15 @@ public final class CoremodSites {
         private static final String BIPED = "net/minecraft/client/model/ModelBiped.";
         /** ModelBiped.render, first and last thing. */
         public static final Site RENDER_PRE = site("biped model render (start)", MODEL, BIPED + "func_78088_a(Lnet/minecraft/entity/Entity;FFFFFF)V#after:aload 0",
-                BIPED + "func_78088_a(Lnet/minecraft/entity/Entity;FFFFFF)V#head");
-        public static final Site RENDER_POST = site("biped model render (end)", MODEL, BIPED + "func_78088_a(Lnet/minecraft/entity/Entity;FFFFFF)V#tail");
+                BIPED + "func_78088_a(Lnet/minecraft/entity/Entity;FFFFFF)V#head").ofModel();
+        public static final Site RENDER_POST = site("biped model render (end)", MODEL, BIPED + "func_78088_a(Lnet/minecraft/entity/Entity;FFFFFF)V#tail").ofModel();
         /** ModelBiped.render, right after its setRotationAngles call (a pose applied over the vanilla one, before the parts are drawn). */
         public static final Site RENDER_POSED = site("biped model render (after the pose)", MODEL,
-                BIPED + "func_78088_a(Lnet/minecraft/entity/Entity;FFFFFF)V#after:invokevirtual net/minecraft/client/model/ModelBiped.func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V");
+                BIPED + "func_78088_a(Lnet/minecraft/entity/Entity;FFFFFF)V#after:invokevirtual net/minecraft/client/model/ModelBiped.func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V").ofModel();
         /** ModelBiped.setRotationAngles, first and last thing. */
         public static final Site ANGLES_PRE = site("biped model pose (start)", MODEL, BIPED + "func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V#after:aload 0",
-                BIPED + "func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V#head");
-        public static final Site ANGLES_POST = site("biped model pose (end)", MODEL, BIPED + "func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V#tail");
+                BIPED + "func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V#head").ofModel();
+        public static final Site ANGLES_POST = site("biped model pose (end)", MODEL, BIPED + "func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V#tail").ofModel();
 
         /**
          * EntityPlayerSP.onLivingUpdate, right after the keyboard was read (MovementInput.updatePlayerMoveState), before the slowdown of an item in use.
@@ -1683,6 +1683,7 @@ public final class CoremodSites {
         }
         private Class<?> result;
         private boolean plain;
+        private boolean ofModel;
         private String constant;
 
         private Site(String label, Class<?>[] offered, String[] keys) {
@@ -1704,6 +1705,12 @@ public final class CoremodSites {
          */
         public Site plain() {
             this.plain = true;
+            return this;
+        }
+
+        /** Hooks inside the biped model: worn armor 1.7.10 did not have reads as a piece it had ({@link ModelHookArmor}). */
+        Site ofModel() {
+            this.ofModel = true;
             return this;
         }
 
@@ -1754,6 +1761,11 @@ public final class CoremodSites {
 
         /** Calls every hook, ignoring results. */
         public void fire(Object... values) {
+            if (ofModel) ModelHookArmor.during(() -> callAll(values));
+            else callAll(values);
+        }
+
+        private void callAll(Object[] values) {
             for (Bound b : bound()) if (!b.combiner) call(b, values);
         }
 

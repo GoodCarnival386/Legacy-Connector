@@ -309,7 +309,8 @@ public final class ModernScreens1122 {
             var s = modern;
             if (s == null) return;
             view.setGuiSize(s.width, s.height);
-            if (!keepContainer) view.inventorySlots = ModernContainer1122.of(s.getMenu());
+            if (keepContainer) ModernContainer1122.follow(view.inventorySlots, s.getMenu());
+            else view.inventorySlots = ModernContainer1122.of(s.getMenu());
             view.mcc$setSize(s.getXSize(), s.getYSize());
             view.mcc$setOrigin(s.getGuiLeft(), s.getGuiTop());
         }

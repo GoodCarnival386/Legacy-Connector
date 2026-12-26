@@ -103,9 +103,23 @@ final class MenuParts1710 {
         return ModernInventory1710.of(modern);
     }
 
+    /**
+     * Takes out the views from the first slot on that the menu no longer has there: the game's creative window swaps its whole slot list when its inventory tab
+     * is shown or left. Slots a mod put into the container itself stay.
+     */
+    static void dropReplaced(Container view, AbstractContainerMenu menu) {
+        for (int i = 0; i < view.inventorySlots.size(); i++) {
+            if (!(view.inventorySlots.get(i) instanceof ViewSlot slot) || i < menu.slots.size() && menu.slots.get(i) == slot.mcc$modern()) continue;
+            view.inventorySlots.subList(i, view.inventorySlots.size()).clear();
+            if (view.inventoryItemStacks.size() > i) view.inventoryItemStacks.subList(i, view.inventoryItemStacks.size()).clear();
+            return;
+        }
+    }
+
     /** Adds the views of slots the menu has and the container does not; {@code own} is the inventory of the slots that are not the player's. */
     static void addSlots(Container view, AbstractContainerMenu menu, IInventory own) {
         IInventory grid = view instanceof ContainerWorkbench w ? w.craftMatrix : view instanceof ContainerPlayer p ? p.craftMatrix : null;
+        dropReplaced(view, menu);
         for (int i = view.inventorySlots.size(); i < menu.slots.size(); i++) {
             Slot slot = menu.slots.get(i);
             if (grid != null && slot instanceof ResultSlot) {
@@ -295,6 +309,10 @@ final class MenuParts1710 {
         ViewSlot(Slot modern, IInventory inventory, int index) {
             super(inventory, index, modern.x, modern.y);
             this.modern = modern;
+        }
+
+        Slot mcc$modern() {
+            return modern;
         }
 
         @Override

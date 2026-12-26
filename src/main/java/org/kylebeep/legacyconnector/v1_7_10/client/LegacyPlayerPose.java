@@ -39,7 +39,7 @@ public final class LegacyPlayerPose {
                 m.isRiding = player.isPassenger() && (player.getVehicle() == null || player.getVehicle().shouldRiderSit());
                 m.isChild = false;
                 m.onGround = body.attackTime;
-                m.heldItemRight = player.getMainHandItem().isEmpty() ? 0 : 1;
+                HeldPose1710.apply(m, player);
                 m.heldItemLeft = player.getOffhandItem().isEmpty() ? 0 : 1;
             }
             // both start from the same state: a hook may move a part the vanilla pose never resets

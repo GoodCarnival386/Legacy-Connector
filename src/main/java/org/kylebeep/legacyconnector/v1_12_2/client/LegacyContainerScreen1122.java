@@ -120,7 +120,11 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
             RenderContext.end();
             this.graphics = null;
         }
+        laterTooltips.draw(graphics);
     }
+
+    /** What recipe viewers draw as a tooltip in the middle of this screen, drawn when the legacy GUI is done. */
+    private final org.kylebeep.legacyconnector.core.client.TooltipOnTop.Later laterTooltips = new org.kylebeep.legacyconnector.core.client.TooltipOnTop.Later();
 
     @Override
     public void mcc$renderContainer(int mouseX, int mouseY, float partialTicks) {
@@ -132,7 +136,11 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         imageWidth = legacy.mcc$xSize();
         imageHeight = legacy.mcc$ySize();
         syncSlots();
-        super.render(graphics, mouseX, mouseY, partialTicks);
+        try {
+            super.render(graphics, mouseX, mouseY, partialTicks);
+        } finally {
+            laterTooltips.end();
+        }
     }
 
     @Override
@@ -238,6 +246,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         } finally {
             RenderContext.end();
         }
+        laterTooltips.begin();
     }
 
     @Override

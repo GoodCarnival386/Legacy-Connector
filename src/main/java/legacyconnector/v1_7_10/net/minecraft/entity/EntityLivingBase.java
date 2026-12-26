@@ -578,7 +578,7 @@ public abstract class EntityLivingBase extends Entity {
 
     public ItemStack getEquipmentInSlot(int slot) {
         if (mcc$entity == null) return null;
-        return ItemStack.mcc$wrap(mcc$living().getItemBySlot(mcc$slot(slot)));
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.ModelHookArmor.seen(ItemStack.mcc$wrap(mcc$living().getItemBySlot(mcc$slot(slot))), slot - 1);
     }
 
     public void setCurrentItemOrArmor(int slot, ItemStack stack) {
