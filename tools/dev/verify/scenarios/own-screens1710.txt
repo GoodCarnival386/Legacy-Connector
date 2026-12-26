@@ -20,6 +20,7 @@ wait 20
 shot own-keys
 expect ^NIGHT :: (function(){M.getMinecraft().displayGuiScreen(null);return 'NIGHT';})()
 cmd /time set midnight
+cmd /tp @s ~ ~ ~ 0 25
 wait 40
 shot night
 expect ^GAMMA 100$ :: (function(){var s=M.mcc$get$gameSettings(M.getMinecraft()),C=T('legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings');C.mcc$set$gammaSetting(s,100);return 'GAMMA '+C.mcc$get$gammaSetting(s);})()
