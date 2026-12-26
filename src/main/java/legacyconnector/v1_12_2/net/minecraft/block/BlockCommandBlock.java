@@ -108,6 +108,7 @@ public class BlockCommandBlock extends BlockContainer {
 
     @Override
     public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockPlacedBy")) return; // a mod's block running in a vanilla one: the game placed it its way
         if (!(worldIn.getTileEntity(pos) instanceof TileEntityCommandBlock tile)) return;
         CommandBlockBaseLogic logic = tile.getCommandBlockLogic();
         if (stack.hasDisplayName()) logic.setName(stack.getDisplayName());

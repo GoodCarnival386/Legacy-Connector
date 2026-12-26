@@ -144,6 +144,7 @@ public class BlockBed extends BlockHorizontal implements ITileEntityProvider {
 
     @Override
     public void onBlockHarvested(World worldIn, BlockPos pos, IBlockState state, EntityPlayer player) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockHarvested")) return; // a mod's block running in a vanilla one: the game removes the rest itself
         if (player.isCreative() && state.getValue(PART) == EnumPartType.FOOT) {
             BlockPos head = pos.offset(state.getValue(FACING));
             if (worldIn.getBlockState(head).getBlock() == this) worldIn.setBlockToAir(head);

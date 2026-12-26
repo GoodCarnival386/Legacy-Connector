@@ -704,25 +704,34 @@ public final class Legacy1122BlockCore {
 
     // ------------------------------------------------------------------ interaction
 
+    /** A player's right click on a legacy block, a mod's own or one that took a game block's place; whether it took it. */
+    public static boolean click(Block legacy, IBlockState legacyState, Level level, BlockPos pos, Player player, EntityPlayer legacyPlayer, InteractionHand hand,
+            BlockHitResult hit) {
+        Vec3 h = hit.getLocation();
+        AutoCloseable aim = org.kylebeep.legacyconnector.core.ClickAim.begin(player, h);
+        try {
+            return org.kylebeep.legacyconnector.core.worldgen.LegacySearches.click(player, () -> legacy.onBlockActivated(world(level), pos(pos), legacyState, legacyPlayer,
+                    hand == InteractionHand.OFF_HAND ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND, EnumFacing.mcc$of(hit.getDirection()), (float) (h.x - pos.getX()),
+                    (float) (h.y - pos.getY()), (float) (h.z - pos.getZ())));
+        } finally {
+            org.kylebeep.legacyconnector.core.ClickAim.end(aim);
+        }
+    }
+
     @HostOverride
     protected ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
         if (!activated) return host.mcc$super$useItemOn(stack, state, level, pos, player, hand, hit);
         EntityPlayer p = player(player);
         if (p == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        Vec3 h = hit.getLocation();
         boolean done;
-        AutoCloseable aim = org.kylebeep.legacyconnector.core.ClickAim.begin(player, h);
         try {
-            done = org.kylebeep.legacyconnector.core.worldgen.LegacySearches.click(player, () -> legacy.onBlockActivated(world(level), pos(pos), state(state, level, pos), p,
-                    hand == InteractionHand.OFF_HAND ? EnumHand.OFF_HAND : EnumHand.MAIN_HAND, EnumFacing.mcc$of(hit.getDirection()), (float) (h.x - pos.getX()),
-                    (float) (h.y - pos.getY()), (float) (h.z - pos.getZ())));
+            done = click(legacy, state(state, level, pos), level, pos, player, p, hand, hit);
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("useItemOn", legacy, e, null);
             failure("onBlockActivated", e);
             done = false;
         } finally {
-            org.kylebeep.legacyconnector.core.ClickAim.end(aim);
             Stacks1122.flushViews();
         }
         return done ? ItemInteractionResult.sidedSuccess(level.isClientSide) : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;

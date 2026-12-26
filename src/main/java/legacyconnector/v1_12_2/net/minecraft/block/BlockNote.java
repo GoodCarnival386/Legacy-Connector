@@ -69,6 +69,7 @@ public class BlockNote extends BlockContainer {
     /** Plays instrument {@code id} at pitch {@code param} (the block event a note block sends itself). */
     @Override
     public boolean eventReceived(IBlockState state, World worldIn, BlockPos pos, int id, int param) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.awaitsSuper(this, "eventReceived")) return org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superAnswer(this, "eventReceived"); // a swapped vanilla block's super call
         float pitch = (float) Math.pow(2.0D, (param - 12) / 12.0D);
         worldIn.playSound(null, pos, getInstrument(id), SoundCategory.RECORDS, 3.0F, pitch);
         return true;
