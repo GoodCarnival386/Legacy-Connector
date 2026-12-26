@@ -71,3 +71,5 @@ b1.7.3	knockback	-	bytecode	0.4 sideways, up to 0.4 up, in the air too	up only f
 b1.7.3	breathing in, water and shore on the way, flowing lava	-	bytecode	air = maxAir; a way over water is free; no push	4 a tick; 8 a block; pushes	differs, fixed: as for 1.7.10
 b1.7.3	way search in the game's own way	-	bytecode	its own PathNodeNavigator	the search of the game with Beta's end of the path	modern rule kept on purpose (route search shared with the native navigation)
 1.13.2-1.15.2	knockback resistance	-	bytecode	rand.nextDouble() < resistance: no push, else the whole	every push * (1 - resistance), as from 1.16	Open: the game changed the rule in 1.16
+b1.7.3	swimming up in water and lava	-	bytecode, mobrules-b173	jumping = random < 0.8 as the last step of tickLiving	the jump control clears the jump	differs, fixed: LegacyB173Animal.baseAI (the mobs stayed at the bottom)
+b1.7.3	drowning while the hurt callback runs	-	bytecode, mobrules-b173	2 damage every 20 ticks	the callback wrote the old air back: a hit was due every tick	differs, fixed: LegacyB173Animal.setAirSupply
