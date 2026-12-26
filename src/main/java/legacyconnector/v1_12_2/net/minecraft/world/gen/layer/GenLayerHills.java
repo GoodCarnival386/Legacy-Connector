@@ -1,9 +1,17 @@
 package legacyconnector.v1_12_2.net.minecraft.world.gen.layer;
 
 import legacyconnector.v1_12_2.net.minecraft.init.Biomes;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
 
-/** Hilly variants inside larger biomes (one in three, plus where the river noise allows). */
+/**
+ * Where the river noise says so, a biome becomes its mutated variant (Sunflower Plains, Flower Forest, Ice Spikes, ...); elsewhere one in three becomes its
+ * hills variant (a mutated hills variant on the noise lines), kept only inside the biome.
+ */
 public class GenLayerHills extends GenLayer {
+    /**
+     * The river noise behind its zooms. The original never gave these zooms the world's seed (only the noise itself has it, through the river map), so
+     * the mutated variants keep their shapes from world to world; seeding them here moves every one of them.
+     */
     private final GenLayer riverLayer;
 
     public GenLayerHills(long seed, GenLayer biomes, GenLayer rivers) {
@@ -12,10 +20,20 @@ public class GenLayerHills extends GenLayer {
         this.riverLayer = rivers;
     }
 
-    @Override
-    public void initWorldGenSeed(long seed) {
-        super.initWorldGenSeed(seed);
-        riverLayer.initWorldGenSeed(seed);
+    /** The mutated variant of each biome id, -1 without one; the biomes are registered long before a world makes its layers. */
+    private volatile int[] mutations;
+
+    private int mutation(int biome) {
+        int[] known = mutations;
+        if (known == null) {
+            known = new int[256];
+            for (int i = 0; i < known.length; i++) {
+                Biome mutated = Biome.getMutationForBiome(Biome.getBiome(i));
+                known[i] = mutated == null ? -1 : id(mutated);
+            }
+            mutations = known;
+        }
+        return biome >= 0 && biome < known.length ? known[biome] : -1;
     }
 
     private static int hills(int b) {
@@ -31,7 +49,7 @@ public class GenLayerHills extends GenLayer {
         if (b == id(Biomes.OCEAN)) return id(Biomes.DEEP_OCEAN);
         if (b == id(Biomes.EXTREME_HILLS)) return id(Biomes.EXTREME_HILLS_WITH_TREES);
         if (b == id(Biomes.SAVANNA)) return id(Biomes.SAVANNA_PLATEAU);
-        if (b == id(Biomes.MESA_ROCK)) return id(Biomes.MESA);
+        if (biomesEqualOrMesaPlateau(b, id(Biomes.MESA_ROCK))) return id(Biomes.MESA);
         return b;
     }
 
@@ -47,23 +65,28 @@ public class GenLayerHills extends GenLayer {
                 int c = in[j + 1 + (i + 1) * pw];
                 int r = river[j + 1 + (i + 1) * pw];
                 boolean noise = (r - 2) % 29 == 0;
-                if (c == id(Biomes.PLAINS) && nextInt(3) == 0) {
-                    out[j + i * w] = nextInt(3) == 0 ? id(Biomes.FOREST_HILLS) : id(Biomes.FOREST);
-                } else if (nextInt(3) == 0 || noise) {
-                    int hill = hills(c);
-                    if (noise && hill != c) hill = hill + 128 < 256 && legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getBiome(hill + 128) != null ? hill + 128 : hill;
+                Biome biome = Biome.getBiome(c);
+                if (c != 0 && r >= 2 && (r - 2) % 29 == 1 && !(biome != null && biome.isMutation())) {
+                    int mutated = mutation(c);
+                    out[j + i * w] = mutated < 0 ? c : mutated;
+                } else if (nextInt(3) != 0 && !noise) {
+                    out[j + i * w] = c;
+                } else {
+                    int hill = c == id(Biomes.PLAINS) ? (nextInt(3) == 0 ? id(Biomes.FOREST_HILLS) : id(Biomes.FOREST))
+                            : c == id(Biomes.DEEP_OCEAN) && nextInt(3) == 0 ? (nextInt(2) == 0 ? id(Biomes.PLAINS) : id(Biomes.FOREST))
+                            : hills(c);
+                    if (noise && hill != c) {
+                        hill = mutation(hill);
+                        if (hill < 0) hill = c;
+                    }
+                    int same = 0;
                     if (hill != c) {
-                        int same = 0;
                         if (biomesEqualOrMesaPlateau(in[j + 1 + i * pw], c)) same++;
                         if (biomesEqualOrMesaPlateau(in[j + 2 + (i + 1) * pw], c)) same++;
                         if (biomesEqualOrMesaPlateau(in[j + (i + 1) * pw], c)) same++;
                         if (biomesEqualOrMesaPlateau(in[j + 1 + (i + 2) * pw], c)) same++;
-                        out[j + i * w] = same >= 3 ? hill : c;
-                    } else {
-                        out[j + i * w] = c;
                     }
-                } else {
-                    out[j + i * w] = c;
+                    out[j + i * w] = same >= 3 ? hill : c;
                 }
             }
         }
