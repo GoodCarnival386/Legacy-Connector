@@ -38,7 +38,7 @@ js (function(){var r='no key';mc.executeBlocking(function(){var K=Java.type('net
 wait 30
 js (function(){mc.executeBlocking(function(){Java.type('net.minecraft.client.KeyMapping').releaseAll();});return 'released';})()
 js (function(){var s=mc.getSingleplayerServer();var r='';s.executeBlocking(function(){var p=s.getPlayerList().getPlayers().get(0);r='server menu '+p.containerMenu.getClass().getName()+' chest '+p.getInventory().armor.get(2);});return r;})()
-expect (?i)backpack :: mc.screen == null ? 'none' : ''+mc.screen.getClass().getName()
+expect Day Pack :: mc.screen == null ? 'none' : ''+mc.screen.getTitle().getString()
 shot fabric1165-use-a-backpack
 close
 close
