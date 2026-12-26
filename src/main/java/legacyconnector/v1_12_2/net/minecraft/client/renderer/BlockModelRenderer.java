@@ -50,7 +50,7 @@ public class BlockModelRenderer {
         boolean drawn = false;
         for (EnumFacing side : EnumFacing.values()) {
             List<BakedQuad> quads = modelIn.getQuads(stateIn, side, rand);
-            if (quads.isEmpty()) continue;
+            if (quads.isEmpty() || checkSides && !stateIn.shouldSideBeRendered(worldIn, posIn, side)) continue;
             int light = light(worldIn, posIn.offset(side));
             renderQuadsFlat(worldIn, stateIn, posIn, light, buffer, quads);
             drawn = true;

@@ -115,11 +115,16 @@ public final class FluidBridge1122 {
                     String namespace = "legacyconnector";
                     var block = legacy.getBlock();
                     if (block != null && block.getRegistryName() != null) namespace = Ids.modernModId(block.getRegistryName().getNamespace());
+                    else {
+                        String unique = FluidRegistry.getDefaultFluidName(legacy), owner = unique.substring(0, Math.max(0, unique.indexOf(':')));
+                        if (!owner.isEmpty() && !owner.equals("minecraft")) namespace = Ids.modernModId(owner);
+                    }
                     String path = Ids.normalizePath(name).replace('/', '_');
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, path);
                     if (BuiltInRegistries.FLUID.containsKey(id)) id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "f1122_" + id.getNamespace() + "_" + id.getPath());
                     LegacyFluidType type = new LegacyFluidType(name, legacy);
                     LegacyRegistrar.register(net.neoforged.neoforge.registries.NeoForgeRegistries.FLUID_TYPES, id, type);
+                    org.kylebeep.legacyconnector.v1_7_10.bridge.FluidBridge.formerId(net.neoforged.neoforge.registries.NeoForgeRegistries.FLUID_TYPES, id);
                     TYPES.put(type, name);
                     if (isWaterLike(legacy)) WATER_LIKE.add(type);
                     else if (isLavaLike(legacy)) LAVA_LIKE.add(type);
@@ -143,6 +148,7 @@ public final class FluidBridge1122 {
                         modern = new SourceFluid(type, name);
                         LegacyRegistrar.register(BuiltInRegistries.FLUID, id, modern);
                     }
+                    org.kylebeep.legacyconnector.v1_7_10.bridge.FluidBridge.formerId(BuiltInRegistries.FLUID, id);
                     MODERN.put(name, modern);
                     NAMES.put(modern, name);
                     if (registerBucket(name, legacy, modern, id)) buckets++;
@@ -367,6 +373,8 @@ public final class FluidBridge1122 {
         if (BuiltInRegistries.ITEM.containsKey(id)) id = ResourceLocation.fromNamespaceAndPath("legacyconnector", "b1122_" + fluidId.getNamespace() + "_" + fluidId.getPath() + "_bucket");
         var bucket = new Legacy1122BucketItem(modern, org.kylebeep.legacyconnector.core.host.HostProperties.item().stacksTo(1).craftRemainder(Items.BUCKET));
         LegacyRegistrar.register(BuiltInRegistries.ITEM, id, bucket);
+        // the bucket moved to its mod's namespace with the fluid: filled buckets in chests and scripts written before still name the layer's
+        org.kylebeep.legacyconnector.v1_7_10.bridge.FluidBridge.formerId(BuiltInRegistries.ITEM, id);
         BUCKETS.put(name, bucket);
         BUCKET_FLUIDS.put(bucket, name);
         GENERATED.put(bucket, name);

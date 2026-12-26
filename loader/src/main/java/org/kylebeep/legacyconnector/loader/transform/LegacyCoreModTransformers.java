@@ -1758,6 +1758,8 @@ public final class LegacyCoreModTransformers {
         // sun.reflect.Reflection) needs the JDK replacements too; they are runtime classes this pass's class loader serves
         renames.putAll(LegacyRemapper.JDK_RELOCATIONS);
         renames.put("org/objectweb/asm/ClassWriter", "org/kylebeep/legacyconnector/loader/transform/CompatClassWriter");
+        // Mixin's ClassWriter, which merges frame types from Mixin's class information; no Mixin is in reach of these transformers
+        renames.put("org/spongepowered/asm/transformers/MixinClassWriter", "org/kylebeep/legacyconnector/loader/transform/CompatClassWriter");
         // ASM 6+ prints methods differently (" (itf)", typed LDC constants): coremods that checksum another mod's printed method need ASM 5's text
         renames.put("org/objectweb/asm/util/Textifier", "org/kylebeep/legacyconnector/loader/transform/CompatTextifier");
         boolean mentions = false;

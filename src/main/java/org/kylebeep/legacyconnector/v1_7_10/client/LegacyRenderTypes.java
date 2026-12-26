@@ -276,10 +276,10 @@ public final class LegacyRenderTypes extends RenderType {
     }
 
     private static RenderType legacyLines(boolean depthTest) {
-        return legacyLines(depthTest, java.util.OptionalDouble.empty(), TRANSLUCENT_TRANSPARENCY);
+        return legacyLines(depthTest, false, java.util.OptionalDouble.empty(), TRANSLUCENT_TRANSPARENCY);
     }
 
-    private static RenderType legacyLines(boolean depthTest, java.util.OptionalDouble width, TransparencyStateShard blending) {
+    private static RenderType legacyLines(boolean depthTest, boolean depthWrite, java.util.OptionalDouble width, TransparencyStateShard blending) {
         return create(depthTest ? "legacyconnector_lines" : "legacyconnector_lines_no_depth", DefaultVertexFormat.POSITION_COLOR_NORMAL,
                 VertexFormat.Mode.LINES, 1536, false, false,
                 CompositeState.builder()
@@ -287,13 +287,15 @@ public final class LegacyRenderTypes extends RenderType {
                         .setLineState(new LineStateShard(width))
                         .setLayeringState(VIEW_OFFSET_Z_LAYERING)
                         .setTransparencyState(blending)
-                        .setWriteMaskState(COLOR_WRITE)
+                        .setWriteMaskState(depthWrite ? COLOR_DEPTH_WRITE : COLOR_WRITE)
                         .setCullState(NO_CULL)
                         .setDepthTestState(depthTest ? LEQUAL_DEPTH_TEST : LEGACY_NO_DEPTH)
                         .createCompositeState(false));
     }
 
     private static final RenderType LINES = batchingClass(legacyLines(true), "LINES");
+    private static final RenderType LINES_IN_DEPTH = batchingClass(
+            legacyLines(true, true, java.util.OptionalDouble.empty(), TRANSLUCENT_TRANSPARENCY), "LINES");
     private static final RenderType LINES_NO_DEPTH = batchingClass(legacyLines(false), "WATER_MASK");
 
     /**
@@ -475,12 +477,21 @@ public final class LegacyRenderTypes extends RenderType {
      * {@code additive}: blended as light, GL_ONE, GL_ONE, or with {@code alphaWeighted} GL_SRC_ALPHA, GL_ONE.
      */
     public static RenderType lines(boolean depthTest, float width, boolean additive, boolean alphaWeighted) {
-        if (width <= 0 && !additive) return depthTest ? LINES : LINES_NO_DEPTH;
+        return lines(depthTest, false, width, additive, alphaWeighted);
+    }
+
+    /**
+     * {@code depthWrite}: the lines stand in the depth buffer as any GL primitive did under {@code glDepthMask(true)}, so that a face drawn after them
+     * along the same edge does not cover them (the pale edges of ChromatiCraft's avolite lamps). GL never wrote depth with the depth test off.
+     */
+    public static RenderType lines(boolean depthTest, boolean depthWrite, float width, boolean additive, boolean alphaWeighted) {
+        boolean writes = depthTest && depthWrite;
+        if (width <= 0 && !additive) return !depthTest ? LINES_NO_DEPTH : writes ? LINES_IN_DEPTH : LINES;
         int quarters = width <= 0 ? 0 : Math.max(4, Math.min(64, Math.round(width * 4)));
         int blending = !additive ? 0 : alphaWeighted ? 1 : 2;
         // (a width of exactly 1 would set nothing: LineStateShard leaves the current width then)
-        return WIDE_LINES.computeIfAbsent((quarters * 3 + blending) * 2 + (depthTest ? 1 : 0),
-                k -> batchingClass(legacyLines(depthTest,
+        return WIDE_LINES.computeIfAbsent((quarters * 3 + blending) * 3 + (writes ? 2 : depthTest ? 1 : 0),
+                k -> batchingClass(legacyLines(depthTest, writes,
                         quarters == 0 ? java.util.OptionalDouble.empty() : java.util.OptionalDouble.of(Math.max(quarters / 4.0, 1.001)),
                         blending == 0 ? TRANSLUCENT_TRANSPARENCY : blending == 1 ? LIGHTNING_TRANSPARENCY : ADDITIVE_TRANSPARENCY),
                         depthTest ? "LINES" : "WATER_MASK"));

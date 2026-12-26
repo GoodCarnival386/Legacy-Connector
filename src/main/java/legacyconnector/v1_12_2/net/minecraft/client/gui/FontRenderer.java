@@ -254,7 +254,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
     protected float renderDefaultChar(int index, boolean italic) {
         if (index < 0 || index >= ASCII.length()) return 0.0F;
         if (mcc$ownSheet()) return Sheet.glyph(this, index, italic);
-        return renderChar(ASCII.charAt(index));
+        return mcc$char(ASCII.charAt(index), italic);
     }
 
     /** True when this renderer was built on a font sheet other than the game's ASCII sheet. */
@@ -324,7 +324,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
     }
 
     protected float renderUnicodeChar(char ch, boolean italic) {
-        return renderChar(ch);
+        return mcc$char(ch, italic);
     }
 
     /** Draws one character at the pen position and returns its advance (1.12: spaces, then the ASCII sheet or a unicode page). */
@@ -348,9 +348,20 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         return (a == 0 ? 255 : a) << 24 | ((int) (mcc$r * 255) & 255) << 16 | ((int) (mcc$g * 255) & 255) << 8 | (int) (mcc$b * 255) & 255;
     }
 
-    private float renderChar(char ch) {
-        mcc$drawModern(String.valueOf(ch), posX, posY, mcc$color(), false);
+    /** One character of the game's font at the pen, slanted if asked, and its advance (a slanted one is no wider). */
+    private float mcc$char(char ch, boolean italic) {
+        boolean bidi = bidiFlag;
+        bidiFlag = false; // the run was put in order already; the style's code must stay in front
+        try {
+            mcc$drawModern(italic ? "\u00a7o" + ch : String.valueOf(ch), posX, posY, mcc$color(), false);
+        } finally {
+            bidiFlag = bidi;
+        }
         return getCharWidth(ch);
+    }
+
+    private float renderChar(char ch) {
+        return mcc$char(ch, false);
     }
 
     private static final java.util.Map<Class<?>, Boolean> PER_CHARACTER = new java.util.concurrent.ConcurrentHashMap<>();
@@ -494,7 +505,8 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
 
     public String trimStringToWidth(String text, int width, boolean reverse) {
         if (text == null) return "";
-        if (org.kylebeep.legacyconnector.core.PrivateUseColors.any(text)) return mcc$trimByCharacter(text, width, reverse);
+        // the modern font's trimming counts the codes of the formatting as characters
+        if (text.indexOf(167) >= 0 || org.kylebeep.legacyconnector.core.PrivateUseColors.any(text)) return mcc$trimByCharacter(text, width, reverse);
         if (unicodeFlag) {
             var splitter = font().getSplitter();
             return reverse ? splitter.plainTailByWidth(text, width, mcc$uniformStyle()) : splitter.plainHeadByWidth(text, width, mcc$uniformStyle());
@@ -502,7 +514,7 @@ public class FontRenderer implements legacyconnector.v1_12_2.net.minecraft.clien
         return reverse ? font().plainSubstrByWidth(text, width, true) : font().plainSubstrByWidth(text, width);
     }
 
-    /** 1.12's own loop over {@link #getCharWidth}, for text with characters the modern font would give a width. */
+    /** 1.12's own loop over {@link #getCharWidth}, for text with characters or codes the modern font would give a width. */
     private String mcc$trimByCharacter(String text, int width, boolean reverse) {
         StringBuilder out = new StringBuilder();
         int used = 0;

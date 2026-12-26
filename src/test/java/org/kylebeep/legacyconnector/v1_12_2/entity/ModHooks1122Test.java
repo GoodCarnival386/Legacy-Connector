@@ -79,6 +79,9 @@ class ModHooks1122Test {
         put(host, Entity.class, "removalReason", Entity.RemovalReason.DISCARDED); // the rule for Peaceful after it needs a real level
         host.checkDespawn();
         assertEquals(1, mob.despawnChecks);
+        mob.setNoAI(true);
+        host.checkDespawn();
+        assertEquals(1, mob.despawnChecks, "a mob without AI is not asked");
     }
 
     @Test

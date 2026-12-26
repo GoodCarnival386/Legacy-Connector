@@ -21,7 +21,7 @@ class CodeNamesTest {
         if (BuiltInRegistries.ITEM instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
     }
 
-    private static final class NamedItem extends Item implements CodeNames.Named {
+    private static class NamedItem extends Item implements CodeNames.Named {
         private final java.util.function.Supplier<String> name;
 
         NamedItem(String path, java.util.function.Supplier<String> name) {
@@ -70,10 +70,53 @@ class CodeNamesTest {
         assertEquals("Crystal Tile Non-Cube", CodeNames.words("tile.CrystalTileNon-Cube.name"));
     }
 
+    /** As Thermal Dynamics' cover: the raw name the mod gave its item looks like a key made here. */
+    @Test
+    void anItemWhoseRawNameIsSuchAKeyDoesNotAskForItForEver() {
+        String own = "item.codenames.cover";
+        var item = new NamedItem("cover", () -> null) {
+            boolean asMod;
+
+            @Override
+            public String getDescriptionId() {
+                java.util.function.Supplier<String> lookup = () -> CodeNames.text(own);
+                String text = asMod ? CodeNames.forMod(lookup) : lookup.get();
+                return CodeNames.itemKey(this, new ItemStack(this), (text == null ? own : text) + ".name");
+            }
+        };
+        assertEquals(own, item.getDescriptionId());
+        assertEquals("Codenames Cover", CodeNames.text(own));
+        item.asMod = true;
+        assertEquals(own, item.getDescriptionId());
+        assertEquals("Codenames Cover", CodeNames.text(own));
+        assertNull(CodeNames.forMod(() -> CodeNames.text(own)), "the mod gets its raw name back");
+    }
+
     @Test
     void whatIsNoItemOfAModHasNoText() {
         assertNull(CodeNames.text("item.codenames.unknown"));
         assertNull(CodeNames.text("item.minecraft.stick"));
         assertEquals("x", CodeNames.translated("k", "x")); // outside a name nothing is kept
+    }
+
+    /** As ChromatiCraft's ores: on the client the name depends on what the player has found, and a list that keeps the text of the key kept "Stone". */
+    @Test
+    void aNameThatDependsOnThePlayerIsTheOneAServerGives() {
+        var item = new NamedItem("ore", () -> ServerWork.active() ? "Firaxite" : "Stone");
+        assertEquals("item.codenames.ore", key(item));
+        assertEquals("Firaxite", CodeNames.text("item.codenames.ore"));
+        var client = new NamedItem("client", () -> {
+            if (ServerWork.active()) throw new IllegalStateException("no such class on a server");
+            return "Shown Here";
+        });
+        key(client);
+        assertEquals("Shown Here", CodeNames.text("item.codenames.client"));
+        org.junit.jupiter.api.Assertions.assertFalse(ServerWork.active());
+    }
+
+    @Test
+    void aHiddenOreIsHiddenAsDeepslate() {
+        assertEquals(net.minecraft.world.level.block.Blocks.DEEPSLATE.getName(), CodeNames.deepslate(Component.literal(net.minecraft.world.level.block.Blocks.STONE.getName().getString())));
+        assertEquals(Component.translatable("block.legacyconnector.deepslate_ore", Component.literal("Tin Ore")), CodeNames.deepslate(Component.literal("Tin Ore")));
     }
 }

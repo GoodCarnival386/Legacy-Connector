@@ -101,6 +101,8 @@ public class ItemBlock extends Item {
         if (tag == null) return false;
         var te = world.getTileEntity(pos);
         if (te == null) return false;
+        // a command block, spawner or sign: only an operator in creative mode may bring its contents along
+        if (te.onlyOpsCanSetNbt() && (player == null || !player.canUseCommandBlock())) return false;
         var data = te.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound());
         var before = (legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound) data.copy();
         data.merge(tag);

@@ -122,6 +122,10 @@ public final class VanillaFlattening {
                     built[key] = built[key].setValue(net.minecraft.world.level.block.VineBlock.UP, (key & 15) == 0);
                 }
             }
+            // The upgrade table forgets that metadata 4 is a leaf that never decays (LeavesFix reads it from the chunk, not from the state).
+            for (int id : new int[] {18, 161}) {
+                for (int meta = 0; meta < 16; meta++) if ((meta & 4) != 0 && built[id << 4 | meta] != null) built[id << 4 | meta] = OldLeaves.lasting(built[id << 4 | meta]);
+            }
             // The flattening turns every head (id 144) into air: the head type came from its block entity, which the block state fixers
             // never read. A head is a block of its own in 1.7.10 (and 1.12): metadata 1 on the ground, 2-5 on a wall (the face it hangs on).
             // Witchery's vampire ritual compares the block of its skull with Blocks.skull.
@@ -281,7 +285,7 @@ public final class VanillaFlattening {
         initBlocks();
         int head = skullKey(state);
         if (head >= 0) return head;
-        Integer exact = reverseStates.get(state);
+        Integer exact = reverseStates.get(OldLeaves.plain(state));
         if (exact != null) return exact;
         if (state.getBlock() instanceof net.minecraft.world.level.block.VineBlock) {
             // a modern vine's "up" does not change which walls it hangs on
@@ -492,12 +496,27 @@ public final class VanillaFlattening {
         };
     }
 
+    /**
+     * The kind in a block's metadata, which also says how the block lies, grows or decays: a stack made with the metadata of a lying spruce log (5) or an upper
+     * sandstone slab (9) is spruce and sandstone in both versions, while the flattening lists the kinds alone and takes the rest for the first. Damages that are
+     * no metadata (the wildcard) stay as they are.
+     */
+    private static int kind(String name, int damage) {
+        if (damage < 0 || damage > 15) return damage;
+        return switch (name) {
+            case "minecraft:log", "minecraft:log2", "minecraft:leaves", "minecraft:leaves2" -> damage & 3;
+            case "minecraft:sapling", "minecraft:stone_slab", "minecraft:wooden_slab" -> damage & 7;
+            case "minecraft:quartz_block" -> damage == 3 || damage == 4 ? 2 : damage; // the lying pillars
+            default -> damage;
+        };
+    }
+
     /** Modern item for a legacy vanilla item (or block-item) name and metadata/damage. */
     public static synchronized Item item(String legacyName, int meta) {
         String name = modernised(legacyName);
         Item slab = doubleSlab(name, meta);
         if (slab != null) return slab;
-        meta = canonicalDamage(name, meta);
+        meta = canonicalDamage(name, kind(name, meta));
         String fixedKey = name + "|" + meta;
         Item cached = ITEMS.get(fixedKey);
         if (cached != null) return cached;

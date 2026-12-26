@@ -5,7 +5,7 @@ import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 
 /** Game state change: weather, game mode, credits, arrow hit sound. */
 public class S2BPacketChangeGameState extends Packet {
-    public static final String[] field_149142_a = {"tile.bed.notValid", null, null, "gameMode.changed"};
+    public static final String[] MESSAGE_NAMES = {"tile.bed.notValid", null, null, "gameMode.changed"};
 
     private final int state;
     private final float value;

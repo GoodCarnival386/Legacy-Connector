@@ -12,14 +12,16 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
  * it through GameRegistry translates the pattern into a data-driven {@code minecraft:crafting_shaped} recipe.
  */
 public class ShapedOreRecipe implements IRecipe {
+    // Forge's fields in Forge's order: read reflectively by recipe viewers, by name (Guide-API, NEI) and by number (Thaumcraft 3's recipe scan: 3, 4 and 5).
+    private static final int MAX_CRAFT_GRID_WIDTH = 3;
+    private static final int MAX_CRAFT_GRID_HEIGHT = 3;
     private final ItemStack output;
-    /** Raw legacy recipe arguments, exactly as passed to the constructor. */
-    public final Object[] mcc$args;
-    private boolean mirrored = true;
-    // Forge's private layout, read reflectively by recipe viewers (Guide-API, NEI).
     private Object[] input;
     private int width;
     private int height;
+    private boolean mirrored = true;
+    /** Raw legacy recipe arguments, exactly as passed to the constructor. */
+    public final Object[] mcc$args;
 
     public ShapedOreRecipe(Block result, Object... recipe) {
         this(new ItemStack(result), recipe);

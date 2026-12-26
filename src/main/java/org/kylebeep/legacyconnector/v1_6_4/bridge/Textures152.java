@@ -128,10 +128,14 @@ public final class Textures152 {
     /**
      * After {@code renderer} (an entity or tile entity renderer) bound {@code path}: with a vanilla sheet of 1.4.7 and older bound, its raw tile UVs
      * are positions in that 256x256 image, which the modern atlas is not (RedPower's pointer on a placed timer sampled a missing texture; a
-     * thrown item or rocket drawn from {@code /gui/items.png} showed the eight atlas sprites that lie there, #665).
+     * thrown item or rocket drawn from {@code /gui/items.png} showed the eight atlas sprites that lie there, #665). With an image of the mod's own
+     * bound the faces {@code RenderBlocks} draws by tile index are positions in that image, as they are after {@code RenderEngine.bindTexture(String)}: a
+     * cube entity drawn with its mod's sheet got atlas positions instead, which lie on some other, mostly empty spot of the image (#310).
      */
-    public static void noteVanillaSheet(Object renderer, String path) {
-        if (isVanillaSheet(path) && drawsSheetTiles(org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(renderer.getClass()))) {
+    public static void noteSheet(Object renderer, String path) {
+        path = file(path);
+        if (path == null || !path.endsWith(".png") || path.indexOf(':') >= 0) return;
+        if (drawsSheetTiles(org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(renderer.getClass()))) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setSheet(path);
         }
     }

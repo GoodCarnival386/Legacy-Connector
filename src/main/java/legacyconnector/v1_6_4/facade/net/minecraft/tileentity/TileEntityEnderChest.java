@@ -15,11 +15,11 @@ public final class TileEntityEnderChest {
 
     /** 1.6.4 {@code prevLidAngle}. */
     public static float mcc$get$prevLidAngle(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityEnderChest self) {
-        return self.field_145975_i;
+        return self.prevLidAngle;
     }
 
     public static void mcc$set$prevLidAngle(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityEnderChest self, float v) {
-        self.field_145975_i = v;
+        self.prevLidAngle = v;
     }
 
     /** 1.6.4 {@code numUsingPlayers}. */

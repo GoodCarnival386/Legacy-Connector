@@ -377,20 +377,33 @@ public class InventoryPlayer implements IInventory {
         return slot >= 0 && slot < 4 ? view(36 + slot) : ItemStack.EMPTY;
     }
 
+    /** Takes matching items, the one on the cursor last; a count of 0 only counts them, a negative one takes all. The tag, if any, has to be part of the stack's. */
     public int clearMatchingItems(Item item, int meta, int removeCount, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         int removed = 0;
         for (int i = 0; i < getSizeInventory(); i++) {
             ItemStack s = view(i);
-            if (s.isEmpty() || item != null && s.getItem() != item || meta > -1 && s.getMetadata() != meta) continue;
-            int take = removeCount < 0 ? s.getCount() : Math.min(removeCount - removed, s.getCount());
+            if (!mcc$matches(s, item, meta, tag)) continue;
+            int take = removeCount <= 0 ? s.getCount() : Math.min(removeCount - removed, s.getCount());
             removed += take;
             if (removeCount != 0) {
                 s.shrink(take);
                 put(i, s.isEmpty() ? ItemStack.EMPTY : s);
             }
-            if (removeCount > 0 && removed >= removeCount) break;
+            if (removeCount > 0 && removed >= removeCount) return removed;
         }
-        return removed;
+        ItemStack held = getItemStack();
+        if (!mcc$matches(held, item, meta, tag)) return removed;
+        int take = removeCount <= 0 ? held.getCount() : Math.min(removeCount - removed, held.getCount());
+        if (removeCount != 0) {
+            held.shrink(take);
+            setItemStack(held.isEmpty() ? ItemStack.EMPTY : held);
+        }
+        return removed + take;
+    }
+
+    private static boolean mcc$matches(ItemStack stack, Item item, int meta, legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
+        return !stack.isEmpty() && (item == null || stack.getItem() == item) && (meta <= -1 || stack.getMetadata() == meta)
+                && (tag == null || legacyconnector.v1_12_2.net.minecraft.nbt.NBTUtil.areNBTEquals(tag, stack.getTagCompound(), true));
     }
 
     public void dropAllItems() {
@@ -401,7 +414,17 @@ public class InventoryPlayer implements IInventory {
         inv().dropAll();
     }
 
+    /** A tick of what the player carries: every list's stacks, then the armour's. The game's own tick does this too; a mod calls it for one more. */
     public void decrementAnimations() {
+        if (player == null) return;
+        var world = legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$world(player);
+        for (var list : mcc$get$allInventories(this)) {
+            for (int i = 0; i < list.size(); i++) {
+                ItemStack stack = list.get(i);
+                if (!stack.isEmpty()) stack.updateAnimation(world, player, i, mcc$get$currentItem(this) == i);
+            }
+        }
+        for (ItemStack worn : mcc$get$armorInventory(this)) if (!worn.isEmpty()) worn.getItem().onArmorTick(world, player, worn);
     }
 
     public void changeCurrentItem(int direction) {

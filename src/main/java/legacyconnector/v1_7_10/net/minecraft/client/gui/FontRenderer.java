@@ -494,9 +494,12 @@ public class FontRenderer implements IResourceManagerReloadListener {
         if (!mcc$bitmap) {
             text = LegacyText.stripLine(text);
             if (font() == null) return text;
-            if (!reverse) return font().getSplitter().plainHeadByWidth(text, width, mcc$style());
-            String r = new StringBuilder(text).reverse().toString();
-            return new StringBuilder(font().getSplitter().plainHeadByWidth(r, width, mcc$style())).reverse().toString();
+            if (text.indexOf(167) < 0) {
+                if (!reverse) return font().getSplitter().plainHeadByWidth(text, width, mcc$style());
+                String r = new StringBuilder(text).reverse().toString();
+                return new StringBuilder(font().getSplitter().plainHeadByWidth(r, width, mcc$style())).reverse().toString();
+            }
+            // the modern font's trimming counts the codes of the formatting as characters: 1.7.10's own loop
         }
         StringBuilder out = new StringBuilder();
         int used = 0;

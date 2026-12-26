@@ -36,7 +36,7 @@ org/kylebeep/legacyconnector/v1_18_2/world/BiomeLoading1182	net/neoforged/bus/ap
 org/kylebeep/legacyconnector/v1_18_2/world/ForgeWorldPreset1182	java/lang/Object
 org/kylebeep/legacyconnector/v1_18_2/world/GenerationSettingsBuilder1182	net/minecraft/world/level/biome/BiomeGenerationSettings$Builder
 org/kylebeep/legacyconnector/v1_18_2/migrate/MissingMappings1182	legacyconnector/v1_20_1/net/minecraftforge/eventbus/api/GenericEvent
-org/kylebeep/legacyconnector/v1_18_2/migrate/IdMapping1182	net/neoforged/bus/api/Event
+org/kylebeep/legacyconnector/v1_18_2/migrate/IdMapping1182	legacyconnector/v1_20_1/net/minecraftforge/registries/IdMappingEvent
 org/kylebeep/legacyconnector/v1_18_2/migrate/ArgumentSerializer1182	java/lang/Object
 org/kylebeep/legacyconnector/v1_18_2/migrate/EmptyArgumentSerializer1182	java/lang/Object
 org/kylebeep/legacyconnector/v1_18_2/migrate/Arguments1182	java/lang/Object
@@ -78,7 +78,6 @@ org/kylebeep/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$PreLayer	o
 org/kylebeep/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Text	org/kylebeep/legacyconnector/v1_18_2/client/gui/RenderGameOverlay1182$Pre
 org/kylebeep/legacyconnector/v1_18_2/fluids/FluidAttributes1182$Builder	java/lang/Object
 org/kylebeep/legacyconnector/v1_18_2/fluids/FluidAttributes1182$Water	org/kylebeep/legacyconnector/v1_18_2/fluids/FluidAttributes1182
-org/kylebeep/legacyconnector/v1_18_2/migrate/IdMapping1182$ModRemapping	java/lang/Object
 org/kylebeep/legacyconnector/v1_18_2/migrate/MissingMappings1182$Action	java/lang/Enum
 org/kylebeep/legacyconnector/v1_18_2/migrate/MissingMappings1182$Mapping	java/lang/Object
 org/kylebeep/legacyconnector/v1_18_2/migrate/TagEntries1182$ElementEntry	net/minecraft/tags/TagEntry

@@ -41,6 +41,8 @@ public class BiomeDictionary {
     public static final class Type {
         private static final Map<String, Type> byName = new java.util.LinkedHashMap<>();
         private final String name;
+        /** The narrower types: a biome of one of them is of this type too. */
+        private final java.util.List<Type> subTypes;
 
         public static final Type HOT = getType("HOT");
         public static final Type COLD = getType("COLD");
@@ -61,7 +63,7 @@ public class BiomeDictionary {
         public static final Type RARE = getType("RARE");
         public static final Type OCEAN = getType("OCEAN");
         public static final Type RIVER = getType("RIVER");
-        public static final Type WATER = getType("WATER");
+        public static final Type WATER = getType("WATER", OCEAN, RIVER);
         public static final Type MESA = getType("MESA");
         public static final Type FOREST = getType("FOREST");
         public static final Type PLAINS = getType("PLAINS");
@@ -74,16 +76,18 @@ public class BiomeDictionary {
         public static final Type BEACH = getType("BEACH");
         public static final Type VOID = getType("VOID");
 
-        private Type(String name) {
+        private Type(String name, Type... subTypes) {
             this.name = name;
+            this.subTypes = subTypes == null ? java.util.List.of() : new java.util.ArrayList<>(java.util.Arrays.asList(subTypes));
         }
 
         public String getName() {
             return name;
         }
 
+        /** The type of that name in any case, made with these narrower types when it is new. */
         public static synchronized Type getType(String name, Type... subTypes) {
-            return byName.computeIfAbsent(name, Type::new);
+            return byName.computeIfAbsent(name.toUpperCase(java.util.Locale.ROOT), n -> new Type(n, subTypes));
         }
 
         public static Type fromVanilla(String name) {
@@ -125,7 +129,18 @@ public class BiomeDictionary {
         var rn = biome.getRegistryName();
         if (rn != null && "minecraft".equals(rn.getNamespace())) ensureTypes(biome);
         else SETTLED.add(biome); // typed by its mod: no guess on top
-        typesOf(biome).addAll(java.util.Arrays.asList(types));
+        mcc$add(typesOf(biome), types);
+    }
+
+    /** Adds the types and every wider one ({@code WATER} for an ocean). */
+    private static void mcc$add(Set<Type> to, Type... types) {
+        java.util.Collections.addAll(to, types);
+        var open = new java.util.ArrayDeque<Type>(java.util.Arrays.asList(types));
+        var all = Type.getAll();
+        while (!open.isEmpty()) {
+            Type type = open.remove();
+            for (Type wider : all) if (wider.subTypes.contains(type) && to.add(wider)) open.add(wider);
+        }
     }
 
     public static synchronized Set<Type> getTypes(Biome biome) {
@@ -184,7 +199,7 @@ public class BiomeDictionary {
         try {
             var name = biome.getRegistryName();
             Type[] vanilla = name != null && "minecraft".equals(name.getNamespace()) ? VANILLA.get(name.getPath()) : null;
-            if (vanilla != null) typesOf(biome).addAll(java.util.Arrays.asList(vanilla));
+            if (vanilla != null) mcc$add(typesOf(biome), vanilla);
             else if (!TYPES.containsKey(biome) && name != null && !"minecraft".equals(name.getNamespace())) {
                 try {
                     makeBestGuess(biome);

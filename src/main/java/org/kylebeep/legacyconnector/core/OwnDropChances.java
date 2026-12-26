@@ -41,4 +41,13 @@ public final class OwnDropChances {
     public static float rolled(float chance) {
         return chance == 0.0F ? -Float.MIN_VALUE : chance;
     }
+
+    /**
+     * The chance for the roll whether gear drops that a picked up item takes the place of. The old games dropped it for {@code random - 0.1 < chance}, so
+     * one time in ten with a chance of 0; the present one takes at least 0 on the left, which is the same for every chance above 0 and never drops at 0. The
+     * old roll is made here for those, and the answer is one the game drops for certain or never.
+     */
+    public static float replaced(float chance, net.minecraft.util.RandomSource random) {
+        return chance <= 0.0F && random.nextFloat() - 0.1F < chance ? 2.0F : chance;
+    }
 }

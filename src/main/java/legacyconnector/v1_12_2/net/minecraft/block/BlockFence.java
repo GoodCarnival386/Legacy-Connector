@@ -158,4 +158,34 @@ public class BlockFence extends Block {
         if (block instanceof BlockFence && state.getMaterial() == getMaterialLegacy() || block instanceof BlockFenceGate) return true;
         return state.getMaterial().isOpaque() && state.isFullCube() && state.getMaterial() != Material.GOURD;
     }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState withRotation(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.Rotation rot) {
+        return mcc$turned(state, rot, NORTH, EAST, SOUTH, WEST);
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState withMirror(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.Mirror mirrorIn) {
+        return mcc$mirrored(state, mirrorIn, NORTH, EAST, SOUTH, WEST);
+    }
+
+    /** What a block with one property for each side does when a structure is turned: fence, pane, redstone dust and tripwire alike. */
+    static <T extends Comparable<T>> legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState mcc$turned(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.Rotation rot, legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<T> north, legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<T> east, legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<T> south, legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<T> west) {
+        T n = state.getValue(north), e = state.getValue(east), s = state.getValue(south), w = state.getValue(west);
+        return switch (rot) {
+            case CLOCKWISE_180 -> state.withProperty(north, s).withProperty(east, w).withProperty(south, n).withProperty(west, e);
+            case COUNTERCLOCKWISE_90 -> state.withProperty(north, e).withProperty(east, s).withProperty(south, w).withProperty(west, n);
+            case CLOCKWISE_90 -> state.withProperty(north, w).withProperty(east, n).withProperty(south, e).withProperty(west, s);
+            default -> state;
+        };
+    }
+
+    static <T extends Comparable<T>> legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState mcc$mirrored(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.Mirror mirror, legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<T> north, legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<T> east, legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<T> south, legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<T> west) {
+        T n = state.getValue(north), e = state.getValue(east), s = state.getValue(south), w = state.getValue(west);
+        return switch (mirror) {
+            case LEFT_RIGHT -> state.withProperty(north, s).withProperty(south, n);
+            case FRONT_BACK -> state.withProperty(east, w).withProperty(west, e);
+            default -> state;
+        };
+    }
 }

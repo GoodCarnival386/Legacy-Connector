@@ -10,7 +10,12 @@ public interface IAttributeInstance {
 
     void setBaseValue(double value);
 
-    Collection<AttributeModifier> func_111130_a(int operation);
+    Collection<AttributeModifier> getModifiersByOperation(int operation);
+
+    /** {@code getModifiersByOperation} by its id. */
+    default Collection<AttributeModifier> func_111130_a(int operation) {
+        return getModifiersByOperation(operation);
+    }
 
     Collection<AttributeModifier> func_111122_c();
 

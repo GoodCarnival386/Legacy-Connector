@@ -213,7 +213,7 @@ Forge 41 and later is never 1.18.2. Switch: `versions.minecraft1182` (default `t
 | `Sheets` read before the registries are loaded (a mod's client class): decorated pot materials of patterns registered later were missing | `Sheets1201.flush` adds the missing pattern materials at client setup |
 | Item stack strings with a legacy potion tag in Patchouli books | rewritten to the 1.21.1 component form only when the native Patchouli reads the books; a hosted 1.18.2 Patchouli parses the tag form it was written for |
 | Forge 36-40 `ForgeHooksClient.onScreenPotionSize(screen)` (a mod laying out the inventory's effect list asks it every frame: JEED's effect tooltips over the inventory crashed the screen) | `ClientHooks1182.onScreenPotionSize`: posts NeoForge's `RenderInventoryMobEffects` (the legacy listeners' class) and answers the result they set (stage B row) |
-| `ConfiguredStructureFeature.spawnOverrides`, widened and replaced by a mod to add its mobs to a structure | a field of the same name on `ConfiguredStructureFeature1182`, read by its `spawnOverrides()` |
+| `ConfiguredStructureFeature.spawnOverrides`, widened and replaced by a mod to add its mobs to a structure | a field of the same name on `ConfiguredStructureFeature1182`, read by its `spawnOverrides()`; of a structure of the game or a native mod (Alex's Mobs adds mimicubes to end cities), the cast gives its view (`Structures1182.cast`) and the write goes to the settings NeoForge reads its spawns from. Not covered: a lambda whose parameter is a `ConfiguredStructureFeature` taken straight from the registry |
 | `ModelBakery.resourceManager` of the bakery `ModelBakeEvent` hands out (widened by mods that list model files) | a field of `ForgeModelBakery`: the game's resource manager |
 | FML's `AdvancedLogMessageAdapter` (NeoForge removed it) | a stand-in log4j message in the shim |
 | 1.18.2's `Pack.PackConstructor.create` without the `hidden` flag | a default method of `PackConstructor1192` (the pack is shown) |
@@ -290,7 +290,10 @@ reference it.
 - `RegistryManager.getRegistry(name)` answers null for a vanilla registry Forge 40 had no Forge registry for (trunk placer types, ...), as Forge did: Architectury then registers such entries into the vanilla registry during the block event, instead of waiting for a `RegistryEvent.Register` of that type that 1.18.2 never posted (ATM 7: a rubber-tree mod's trunk placer, so its tree could not be written as data).
 - A mod's own subclass of `MultiNoiseBiomeSource` (1.18.2's `(ParameterList, Optional<PresetInstance>)` constructor and the `Preset` /
   `PresetInstance` classes) calls 1.21.1's constructor, which the layer opens, with its climate list (`BiomeSourceSuper1192Pass`,
-  `MultiNoisePresets1192`, `PresetInstance1192`). In ATM 7 the server makes Mythic Botany's Alfheim with it; nobody has walked through it yet.
+  `MultiNoisePresets1192`, `PresetInstance1192`). In ATM 7 the server makes Mythic Botany's Alfheim with it; a client showed its hills of livingrock with grass, sand, water and ores in the saved world (2026-12-25; its
+  pictures were black because the mod blinds a player without Kvasir's knowledge).
+- A `@ModifyVariable` that names a variable by its slot follows it into 1.21.1's slot (`slot` rows of `forward/1.20.1/mixin-targets.tsv`, by source version): Blue Skies limits
+  the light map's gamma through slot 16, which holds the block light in 1.21.1, so its dimensions were nearly black.
 - Textures a Forge 1.18.2 model listed in `getMaterials` no longer decide what is stitched: 1.19.3+ atlases list their own sources (all of
   `textures/block` and `textures/item` are in the block atlas).
 - Errors that are the same on Forge 1.18.2 and so are no loss (ATM 7, pack run f43): model files no blockstate refers to but 1.21.1 loads

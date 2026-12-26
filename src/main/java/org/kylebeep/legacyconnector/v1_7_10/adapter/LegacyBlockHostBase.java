@@ -251,6 +251,15 @@ public interface LegacyBlockHostBase {
         mcc$core().onFallingBlockLanded(level, pos, landed);
     }
 
+    default void sitsInOwnRock(int meta) {
+        mcc$core().sitsInOwnRock(meta);
+    }
+
+    default boolean inOwnRock(int meta) {
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.inOwnRock(meta);
+    }
+
     default LegacyBlockAdapter deepVariant() {
         return mcc$core().deepVariant();
     }

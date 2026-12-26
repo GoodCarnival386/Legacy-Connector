@@ -231,4 +231,20 @@ public class ItemArmor extends Item {
     /** The empty-slot outline sprites of the four armour slots (feet, legs, chest, head). */
     public static final String[] EMPTY_SLOT_NAMES = {"minecraft:items/empty_armor_slot_boots", "minecraft:items/empty_armor_slot_leggings",
             "minecraft:items/empty_armor_slot_chestplate", "minecraft:items/empty_armor_slot_helmet"};
+
+    /** A click puts it on when its slot is empty; there is no swapping. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.ActionResult<ItemStack> onItemRightClick(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        return mcc$putOn(player, hand);
+    }
+
+    /** What a click with armour or elytra does. */
+    static legacyconnector.v1_12_2.net.minecraft.util.ActionResult<ItemStack> mcc$putOn(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        ItemStack held = player.getHeldItem(hand);
+        var slot = legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.getSlotForItemStack(held);
+        if (!player.getItemStackFromSlot(slot).isEmpty()) return new legacyconnector.v1_12_2.net.minecraft.util.ActionResult<>(legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL, held);
+        player.setItemStackToSlot(slot, held.copy());
+        held.setCount(0);
+        return new legacyconnector.v1_12_2.net.minecraft.util.ActionResult<>(legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS, held);
+    }
 }

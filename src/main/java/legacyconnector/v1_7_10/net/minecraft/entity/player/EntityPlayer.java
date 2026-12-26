@@ -462,8 +462,25 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return mcc$player().getDestroySpeed(BlockBridge.toModern(block, 0));
     }
 
+    /** Forge: the digging speed at a position ({@code y} -1: none), which {@code PlayerEvent.BreakSpeed} tells its handlers. */
     public float getBreakSpeed(Block block, boolean useTool, int meta, int x, int y, int z) {
-        return mcc$breakSpeed(block, meta);
+        return mcc$player().getDigSpeed(BlockBridge.toModern(block, meta), y == -1 ? null : new net.minecraft.core.BlockPos(x, y, z));
+    }
+
+    /** The icon a held stack is drawn with now: the cast rod, the bow as far as it is drawn, else what the item answers for this player's use of it. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getItemIcon(ItemStack stack, int pass) {
+        var item = stack.getItem();
+        if (item == null) return super.getItemIcon(stack, pass);
+        if (item == legacyconnector.v1_7_10.net.minecraft.init.Items.fishing_rod && mcc$get$fishEntity(this) != null
+                && item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemFishingRod rod) return rod.func_94597_g();
+        ItemStack using = getItemInUse();
+        if (using != null && item == legacyconnector.v1_7_10.net.minecraft.init.Items.bow && item instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemBow bow) {
+            int drawn = stack.getMaxItemUseDuration() - getItemInUseCount();
+            var pulling = drawn > 0 ? bow.getItemIconForUseDuration(drawn >= 18 ? 2 : drawn > 13 ? 1 : 0) : null;
+            if (pulling != null) return pulling;
+        }
+        return item.getIcon(stack, pass, this, using, using == null ? 0 : getItemInUseCount());
     }
 
     public float mcc$breakSpeed(Block block, int meta) {
@@ -557,8 +574,9 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         return mcc$player().isBlocking();
     }
 
-    /** Whether this player may be hurt by {@code other} (the server's player-versus-player setting). */
+    /** Whether this player may hurt {@code other}: the server's player-versus-player setting, then the teams (friendly fire); never for a fake player. */
     public boolean canAttackPlayer(EntityPlayer other) {
+        if (mcc$player() != null && other != null && other.mcc$player() != null) return mcc$player().canHarmPlayer(other.mcc$player());
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         return server == null || server.isPvpAllowed();
     }
@@ -1026,7 +1044,12 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     @Override
     public void addToPlayerScore(legacyconnector.v1_7_10.net.minecraft.entity.Entity killed, int score) {
-        addScore(score);
+        // the game's own award: the score, the kill statistics and the scoreboard's kill criteria
+        if (killed != null && killed.mcc$entity != null && mcc$player() instanceof net.minecraft.server.level.ServerPlayer player) {
+            player.awardKillScore(killed.mcc$entity, score, player.damageSources().playerAttack(player));
+        } else {
+            addScore(score);
+        }
     }
 
     @Override

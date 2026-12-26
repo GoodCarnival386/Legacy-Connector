@@ -1755,7 +1755,12 @@ public final class Forge1201Transformer {
             // a class put onto the implementation of a class that became an interface (WritableRegistry -> MappedRegistry) gives up its own overrides
             if (olderSource()) viaCalls += StageInterfaces.retireOverrides(node, hierarchy);
             if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += StructureFeatureRead1182Pass.relaxCasts(node);
+            if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += StructureFeatureRead1182Pass.viewCasts(node);
             viaCalls += shape.apply(node, hierarchy);
+            // a baked model's own quad caches: chunk meshing threads fill them at once
+            viaCalls += ModelCaches.apply(node, name -> hierarchy.isSubclassOf(name, ModelCaches.BAKED_MODEL));
+            // FluidStack.equals and hashCode, which NeoForge's class does not have
+            viaCalls += FluidEquality1201.apply(node);
             // addGenericListener(filter, lambda): the lambda's event type, which Forge read with typetools (not in NeoForge 1.21.1)
             viaCalls += GenericListenerType1201.apply(node);
             // Forge's EventAccessTransformer: non-private @SubscribeEvent methods (and their class) were public at load, so its bus registered them

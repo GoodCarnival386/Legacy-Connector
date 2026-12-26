@@ -17,4 +17,14 @@ public class ForgeHooksClient {
         String sheet = getTexture(null, object);
         if (sheet != null) MinecraftForgeClient.bindTexture(sheet);
     }
+
+    /** Binds the block's own sheet before a mod's renderer draws it. */
+    public static void beforeBlockRender(legacyconnector.v1_7_10.net.minecraft.block.Block block, legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks renderer) {
+        legacyconnector.v1_6_4.facade.net.minecraftforge.client.ForgeHooksClient.beforeBlockRender(block, renderer);
+    }
+
+    /** Binds the game's block sheet again. */
+    public static void afterBlockRender(legacyconnector.v1_7_10.net.minecraft.block.Block block, legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks renderer) {
+        legacyconnector.v1_6_4.facade.net.minecraftforge.client.ForgeHooksClient.afterBlockRender(block, renderer);
+    }
 }

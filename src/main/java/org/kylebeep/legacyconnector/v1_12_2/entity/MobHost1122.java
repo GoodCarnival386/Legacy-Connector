@@ -823,7 +823,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
 
     @Override
     public net.minecraft.world.item.ItemStack mcc$superPickResult() {
-        return super.getPickResult();
+        return org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs.listed(super.getPickResult());
     }
 
     @Override
@@ -1384,7 +1384,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             return;
         }
         try {
-            l.mcc$despawnEntity();
+            // the old game asked from the AI step (updateEntityActionState), which a mob without AI never reaches: a statue is not despawned
+            if (!l.isAIDisabled()) l.mcc$despawnEntity();
         } catch (RuntimeException | LinkageError e) {
             super.checkDespawn();
             return;
@@ -1540,7 +1541,21 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     protected float getEquipmentDropChance(net.minecraft.world.entity.EquipmentSlot slot) {
         showDropChances();
         float chance = super.getEquipmentDropChance(slot);
-        return legacy instanceof EntityLiving ? org.kylebeep.legacyconnector.core.OwnDropChances.rolled(chance) : chance;
+        if (!(legacy instanceof EntityLiving)) return chance;
+        return replacing ? org.kylebeep.legacyconnector.core.OwnDropChances.replaced(chance, random) : org.kylebeep.legacyconnector.core.OwnDropChances.rolled(chance);
+    }
+
+    /** While a picked up item takes the place of what the mob has: that drops by a rule of its own. */
+    private boolean replacing;
+
+    @Override
+    public net.minecraft.world.item.ItemStack equipItemIfPossible(net.minecraft.world.item.ItemStack stack) {
+        replacing = true;
+        try {
+            return super.equipItemIfPossible(stack);
+        } finally {
+            replacing = false;
+        }
     }
 
     @Override
@@ -1862,7 +1877,7 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             var stack = legacy.getPickedResult(null);
             return stack == null || stack.isEmpty() ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack);
         }
-        return super.getPickResult();
+        return org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs.listed(super.getPickResult());
     }
 
     /** 1.12 {@code isOnLadder}. */

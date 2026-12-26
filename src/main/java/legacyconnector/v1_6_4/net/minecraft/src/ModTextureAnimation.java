@@ -6,9 +6,10 @@ import legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureMana
 
 /**
  * ModLoader's animated tile: the frames of a vertical strip (width squared per frame) shown one per {@code tickRate} ticks on tile {@code icon} of the
- * sheet {@code target} (0 terrain, 1 items).
+ * sheet {@code target}: 0 terrain, 1 items, or in 1.4.7 the path of a sheet of the mod's own.
  */
 public class ModTextureAnimation extends TextureFX {
+    private final String sheet;
     private final int tickRate;
     private final byte[][] images;
     private int index;
@@ -19,8 +20,13 @@ public class ModTextureAnimation extends TextureFX {
     }
 
     public ModTextureAnimation(int icon, int tileSize, int target, BufferedImage image, int tickRate) {
-        super(icon);
+        this(icon, tileSize, target == 1 ? "/gui/items.png" : "/terrain.png", image, tickRate);
         this.tileImage = target;
+    }
+
+    public ModTextureAnimation(int icon, int tileSize, String sheet, BufferedImage image, int tickRate) {
+        super(icon);
+        this.sheet = sheet;
         this.tileSize = tileSize;
         this.tickRate = tickRate;
         this.ticks = tickRate;
@@ -55,6 +61,6 @@ public class ModTextureAnimation extends TextureFX {
 
     @Override
     public void bindImage(TextureManager engine) {
-        engine.bindTexture(tileImage == 1 ? "/gui/items.png" : "/terrain.png");
+        engine.bindTexture(sheet);
     }
 }

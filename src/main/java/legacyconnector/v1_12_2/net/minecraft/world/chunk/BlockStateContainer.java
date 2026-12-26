@@ -6,10 +6,11 @@ import legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.ExtendedBlockSt
 
 /**
  * 1.12.2 block states of a 16x16x16 section ({@code ExtendedBlockStorage.getData()}), indexed {@code y << 8 | z << 4 | x}. The
- * section's container reads and writes the section itself (and so the chunk it views); one a mod creates keeps its own states.
+ * section's container reads and writes the section itself (and so the chunk it views); one a mod creates keeps its own states, or, once
+ * the mod sets its bits, palette or storage (a copy made field by field), works on those as 1.12 did.
  * The NBT form is 1.12's: block id low bytes, a nibble of metadata and a nibble of high id bits per position.
  */
-public class BlockStateContainer {
+public class BlockStateContainer implements IBlockStatePaletteResizer {
     private final ExtendedBlockStorage mcc$section;
     private final IBlockState[] mcc$states;
 
@@ -37,7 +38,12 @@ public class BlockStateContainer {
 
     public void set(int index, IBlockState state) {
         mcc$snapshot = null;
-        if (mcc$section != null) {
+        if (mcc$raw != null || mcc$section == null && mcc$states == null) {
+            Snapshot raw = mcc$raw();
+            if (raw.palette == null || raw.storage == null) return;
+            int id = raw.palette.idFor(state == null ? air() : state);
+            mcc$raw().storage.setAt(index & 4095, id); // a palette that was full has made a larger storage
+        } else if (mcc$section != null) {
             mcc$section.set(index & 15, index >> 8 & 15, index >> 4 & 15, state == null ? air() : state);
         } else {
             mcc$states[index & 4095] = state;
@@ -49,6 +55,11 @@ public class BlockStateContainer {
     }
 
     public IBlockState get(int index) {
+        Snapshot raw = mcc$raw;
+        if (raw != null || mcc$section == null && mcc$states == null) {
+            IBlockState s = raw == null || raw.palette == null || raw.storage == null ? null : raw.palette.getBlockState(raw.storage.getAt(index & 4095));
+            return s == null ? air() : s;
+        }
         if (mcc$section != null) return mcc$section.get(index & 15, index >> 8 & 15, index >> 4 & 15);
         IBlockState s = mcc$states[index & 4095];
         return s == null ? air() : s;
@@ -115,11 +126,50 @@ public class BlockStateContainer {
         mcc$snapshot = null;
     }
 
+    /** The container's own bits, palette and storage once a mod has set one of them (also for one made without a constructor). */
+    private Snapshot mcc$raw;
+
+    private Snapshot mcc$raw() {
+        if (mcc$raw == null) mcc$raw = mcc$section == null && mcc$states == null ? new Snapshot() : mcc$snapshot();
+        return mcc$raw;
+    }
+
+    private static int mcc$registryBits() {
+        return Math.max(1, 32 - Integer.numberOfLeadingZeros(Block.BLOCK_STATE_IDS.size() - 1));
+    }
+
+    /** A palette of this container is full: everything moves to one with more bits, and the state gets its id there. */
+    @Override
+    public int onResize(int bits, IBlockState state) {
+        Snapshot raw = mcc$raw();
+        legacyconnector.v1_12_2.net.minecraft.util.BitArray oldStorage = raw.storage;
+        IBlockStatePalette oldPalette = raw.palette;
+        if (bits <= 4) {
+            raw.bits = 4;
+            raw.palette = new BlockStatePaletteLinear(4, this);
+        } else if (bits <= 8) {
+            raw.bits = bits;
+            raw.palette = new BlockStatePaletteHashMap(bits, this);
+        } else {
+            raw.bits = mcc$registryBits();
+            raw.palette = REGISTRY_BASED_PALETTE;
+        }
+        raw.palette.idFor(air());
+        raw.storage = new legacyconnector.v1_12_2.net.minecraft.util.BitArray(raw.bits, 4096);
+        for (int i = 0; oldStorage != null && oldPalette != null && i < oldStorage.size(); i++) {
+            IBlockState s = oldPalette.getBlockState(oldStorage.getAt(i));
+            if (s != null) set(i, s);
+        }
+        return raw.palette.idFor(state);
+    }
+
     private Snapshot mcc$snapshot() {
+        if (mcc$raw != null || mcc$section == null && mcc$states == null) return mcc$raw();
         Snapshot snap = mcc$snapshot;
         if (snap != null) return snap;
         IBlockState[] states = new IBlockState[4096];
         java.util.IdentityHashMap<IBlockState, Boolean> distinct = new java.util.IdentityHashMap<>();
+        distinct.put(air(), Boolean.TRUE); // 1.12's palettes start with air: id 0 is an empty place
         for (int i = 0; i < 4096; i++) {
             states[i] = get(i);
             distinct.put(states[i], Boolean.TRUE);
@@ -127,15 +177,15 @@ public class BlockStateContainer {
         int bits = 4;
         while ((1 << bits) < distinct.size() && bits < 9) bits++;
         snap = new Snapshot();
-        IBlockStatePaletteResizer noResize = (b, s) -> 0;
         if (bits <= 4) {
-            snap.palette = new BlockStatePaletteLinear(4, noResize);
+            snap.palette = new BlockStatePaletteLinear(4, this);
         } else if (bits <= 8) {
-            snap.palette = new BlockStatePaletteHashMap(bits, noResize);
+            snap.palette = new BlockStatePaletteHashMap(bits, this);
         } else {
             snap.palette = REGISTRY_BASED_PALETTE;
-            bits = Math.max(1, 32 - Integer.numberOfLeadingZeros(Block.BLOCK_STATE_IDS.size() - 1));
+            bits = mcc$registryBits();
         }
+        snap.palette.idFor(air());
         snap.bits = bits;
         snap.storage = new legacyconnector.v1_12_2.net.minecraft.util.BitArray(bits, 4096);
         for (int i = 0; i < 4096; i++) snap.storage.setAt(i, snap.palette.idFor(states[i]));
@@ -153,6 +203,18 @@ public class BlockStateContainer {
 
     public static int mcc$get$bits(BlockStateContainer c) {
         return c.mcc$snapshot().bits;
+    }
+
+    public static void mcc$set$storage(BlockStateContainer c, legacyconnector.v1_12_2.net.minecraft.util.BitArray storage) {
+        c.mcc$raw().storage = storage;
+    }
+
+    public static void mcc$set$palette(BlockStateContainer c, IBlockStatePalette palette) {
+        c.mcc$raw().palette = palette;
+    }
+
+    public static void mcc$set$bits(BlockStateContainer c, int bits) {
+        c.mcc$raw().bits = bits;
     }
 
     /** The air state, which an empty container holds everywhere. */

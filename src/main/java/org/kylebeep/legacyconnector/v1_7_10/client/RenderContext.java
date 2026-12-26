@@ -116,6 +116,7 @@ public final class RenderContext {
         boolean lineBufferDepth;
         float lineBufferWidth;
         boolean lineBufferAdditive;
+        boolean lineBufferWrites;
         int lineBufferProgram;
         /** glLineWidth as the mod last set it, 0 if it set none. */
         float lineWidth;
@@ -208,7 +209,6 @@ public final class RenderContext {
         /** Set while a quad the legacy code gave no normal is emitted (LegacyVertices). */
         boolean noOwnNormal;
         /** Set while RenderBlocks draws a standard block's faces (see {@link Capture#smooth}). */
-        boolean standardFaces;
         boolean armorLayering;
         final ArrayDeque<Attribs> attribs = new ArrayDeque<>();
         int matrixMode = GL_MODELVIEW;
@@ -378,14 +378,6 @@ public final class RenderContext {
             }
             return quads++;
         }
-    }
-
-    /** Marks the faces drawn until the matching call with false as a standard block's (smooth lit in 1.7.10); returns the previous value. */
-    public static boolean standardFaces(boolean on) {
-        State s = st();
-        boolean was = s.standardFaces;
-        s.standardFaces = on;
-        return was;
     }
 
     static State state() {
@@ -648,11 +640,22 @@ public final class RenderContext {
         st().defaultSheet = sheet;
     }
 
-    /** An atlas icon's UVs were read (TextureAtlasSprite): the next vertices (one quad) carry atlas UVs. */
+    /** Whether an atlas icon was read outside a capture while a sheet's positions were expected (a 1.4.7 mod's renderer drawing with {@code /terrain.png} bound). */
+    private static volatile boolean directAtlasUvs;
+
+    /**
+     * An atlas icon's UVs were read (TextureAtlasSprite): the next vertices (one quad) carry atlas UVs. Outside a capture this matters while quads are
+     * mapped from a sheet's positions: a block no old sheet has a tile for (a modern one an entity holds) is drawn with its own sprite then.
+     */
     public static void noteAtlasUv() {
-        if (!defaultSheets) return;
+        if (!defaultSheets && !has147Mods()) return;
         State s = st();
-        if (s.capture != null) s.atlasUvLeft = 4;
+        if (s.capture != null) {
+            if (defaultSheets) s.atlasUvLeft = 4;
+        } else if (s.sheet != null && sheetMapped()) {
+            directAtlasUvs = true;
+            s.atlasUvLeft = 4;
+        }
     }
 
     /**
@@ -661,7 +664,7 @@ public final class RenderContext {
      * kept their texture on the bottom face only, the other faces' atlas UVs were taken as positions in the block's sheet).
      */
     static boolean takeAtlasUv() {
-        if (!defaultSheets) return false;
+        if (!defaultSheets && !directAtlasUvs) return false;
         State s = st();
         if (s.atlasUvLeft <= 0) return false;
         s.atlasUvLeft--;
@@ -1585,6 +1588,12 @@ public final class RenderContext {
         return st().pointSize;
     }
 
+    /** What GL answers for GL_LINE_WIDTH: the width the mod set last, 1 where it set none. */
+    public static float lineWidth() {
+        float width = st().lineWidth;
+        return width <= 0.0F ? 1.0F : width;
+    }
+
     public static void setLineWidth(float width) {
         st().lineWidth = width;
         if (RenderSystem.isOnRenderThread()) RenderSystem.lineWidth(width);
@@ -2306,7 +2315,7 @@ public final class RenderContext {
             org.joml.Matrix4f m = p.last().pose();
             int q = capture.add();
             capture.textures[q] = s.texture;
-            capture.smooth[q] = s.standardFaces;
+            capture.smooth[q] = LegacyVertices.standard(v0) && LegacyVertices.standard(v1) && LegacyVertices.standard(v2) && LegacyVertices.standard(v3);
             // a quad whose UVs came from an atlas icon is drawn against the atlas whatever sheet is bound by name: mapping its UVs as positions in the
             // sheet lands on a wrong tile (leaves drawn by renderStandardBlock next to a fruit overlay drawn by tile index of the block's sheet)
             boolean atlas = defaultSheets && (atlasUv(v0) || atlasUv(v1) || atlasUv(v2) || atlasUv(v3));
@@ -2326,7 +2335,8 @@ public final class RenderContext {
             capture.normals[q * 3 + 2] = tmp.z;
             return;
         }
-        if (s.sheet != null && net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS.equals(s.texture) && has147Mods()) {
+        if (s.sheet != null && net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS.equals(s.texture) && has147Mods()
+                && !(directAtlasUvs && (atlasUv(v0) || atlasUv(v1) || atlasUv(v2) || atlasUv(v3)))) {
             // 1.4.7 index sheet bound as the block atlas (a renderer that draws part of its model from /terrain.png: RedPower's gates in a slot): the
             // UVs are positions in the 256x256 sheet, which the atlas does not have; they go to the tile the pack cut from it, as IsbrhQuads does for chunks
             double[][] mapped = mapSheetUv(s.sheet, v0, v1, v2, v3);
@@ -2363,8 +2373,9 @@ public final class RenderContext {
     private static boolean has147Mods() {
         Boolean known = any147;
         if (known == null) {
-            known = org.kylebeep.legacyconnector.core.LegacyMods.ordered().stream().anyMatch(m -> "1.4.7".equals(m.version));
-            any147 = known;
+            var mods = org.kylebeep.legacyconnector.core.LegacyMods.ordered();
+            known = mods.stream().anyMatch(m -> "1.4.7".equals(m.version));
+            if (!mods.isEmpty()) any147 = known; // asked before the mods are found: ask again
         }
         return known;
     }
@@ -2504,9 +2515,9 @@ public final class RenderContext {
     private record Attribs(int mask, boolean texture2d, boolean blend, int blendSrc, int blendDst, boolean legacyDepthTest,
             boolean depthTest, int depthFunc, boolean depthWrite, int colorWrite, boolean lighting, boolean alphaTest, int alphaFunc, float alphaRef, float r, float g, float b, float a,
             int activeUnit, boolean lightmap, ResourceLocation texture, String sheet, boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat,
-            boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes) {}
+            boolean scissor, int[] scissorBox, int[] viewport, int clipMask, float[][] clipPlanes, float lineWidth) {}
 
-    private static final int GL_CURRENT_BIT = 0x1, GL_POLYGON_BIT = 0x8, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
+    private static final int GL_CURRENT_BIT = 0x1, GL_LINE_BIT = 0x4, GL_POLYGON_BIT = 0x8, GL_FOG_BIT = 0x80, GL_LIGHTING_BIT = 0x40, GL_DEPTH_BUFFER_BIT = 0x100, GL_ENABLE_BIT = 0x2000,
             GL_COLOR_BUFFER_BIT = 0x4000, GL_TEXTURE_BIT = 0x40000, GL_SCISSOR_BIT = 0x80000, GL_VIEWPORT_BIT = 0x800, GL_TRANSFORM_BIT = 0x1000;
 
     public static void pushAttrib(int mask) {
@@ -2522,7 +2533,7 @@ public final class RenderContext {
                 gl && (mask & GL_SCISSOR_BIT) != 0 ? scissorBox() : null,
                 gl && (mask & GL_VIEWPORT_BIT) != 0 ? viewport() : null,
                 // user clip planes: their enables are GL_ENABLE_BIT and GL_TRANSFORM_BIT state, the planes GL_TRANSFORM_BIT state
-                s.clipMask, (mask & GL_TRANSFORM_BIT) != 0 ? copyPlanes(s.clipPlanes) : null));
+                s.clipMask, (mask & GL_TRANSFORM_BIT) != 0 ? copyPlanes(s.clipPlanes) : null, s.lineWidth));
     }
 
     private static float[][] copyPlanes(float[][] planes) {
@@ -2579,6 +2590,7 @@ public final class RenderContext {
             if (s.frontFace() != st.frontFace) legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glFrontFace(s.frontFace());
         }
         if ((m & GL_LIGHTING_BIT) != 0) st.flat = s.flat(); // glShadeModel
+        if ((m & GL_LINE_BIT) != 0) st.lineWidth = s.lineWidth();
         if ((m & (GL_ENABLE_BIT | GL_TRANSFORM_BIT)) != 0) {
             boolean changed = st.clipMask != s.clipMask();
             if (s.clipPlanes() != null) {
@@ -2642,17 +2654,18 @@ public final class RenderContext {
         final boolean additive = s.blend && s.additive;
         final int lineProgram = org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.currentId();
         if (s.inDraw && s.lineBuffer != null && s.lineBufferDepth == s.depthTest && s.lineBufferWidth == s.lineWidth && s.lineBufferProgram == lineProgram
-                && s.lineBufferAdditive == additive) {
+                && s.lineBufferAdditive == additive && s.lineBufferWrites == s.depthWrite) {
             buffer = s.lineBuffer; // the lines of one draw call share their buffer (a lookup per line was the cost of a wireframe)
         } else {
             s.drawBuffer = null; // another render type: the quads' buffer may be ended by this lookup
-            buffer = buffers(s).getBuffer(programmed(s, LegacyRenderTypes.lines(s.depthTest, s.lineWidth, additive, s.additiveAlpha)));
+            buffer = buffers(s).getBuffer(programmed(s, LegacyRenderTypes.lines(s.depthTest, s.depthWrite, s.lineWidth, additive, s.additiveAlpha)));
             s.lineBufferProgram = lineProgram;
             if (s.inDraw) {
                 s.lineBuffer = buffer;
                 s.lineBufferDepth = s.depthTest;
                 s.lineBufferWidth = s.lineWidth;
                 s.lineBufferAdditive = additive;
+                s.lineBufferWrites = s.depthWrite;
             }
         }
         PoseStack.Pose last = p.last();

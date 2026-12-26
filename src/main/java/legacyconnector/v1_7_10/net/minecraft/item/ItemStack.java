@@ -865,6 +865,10 @@ public final class ItemStack {
     }
 
     public void onCrafting(World world, EntityPlayer player, int amount) {
+        if (amount > 0 && player != null && player.mcc$player() instanceof net.minecraft.server.level.ServerPlayer crafter) {
+            var made = mcc$modern();
+            if (made != null && !made.isEmpty()) crafter.awardStat(net.minecraft.stats.Stats.ITEM_CRAFTED.get(made.getItem()), amount);
+        }
         if (mcc$item != null) mcc$item.onCreated(this, world, player);
     }
 
@@ -915,6 +919,14 @@ public final class ItemStack {
         if (shown == net.minecraft.world.item.ItemStack.EMPTY) return modern;
         shown.setCount(1);
         return shown.isEmpty() ? modern : shown;
+    }
+
+    /**
+     * Whether a mod made this a stack of size 0 to show an item without having one (a recipe programmed into a machine). A view of a game stack that was used up
+     * is none: the game leaves such stacks in its inventories.
+     */
+    public boolean mcc$showsOnly() {
+        return !mcc$wrapped && getItem() != null && mcc$count() == 0;
     }
 
     public static ItemStack copyItemStack(ItemStack stack) {

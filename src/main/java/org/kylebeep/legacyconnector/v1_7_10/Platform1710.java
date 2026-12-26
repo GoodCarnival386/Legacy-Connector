@@ -485,6 +485,7 @@ public final class Platform1710 implements LegacyPlatform {
         org.kylebeep.legacyconnector.v1_7_10.adapter.AirWithMetadata.register();
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesMobs.afterPostInit(); // coremod hooks that add eggs or change effect amounts
         org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.registerMapped();
+        org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.registerMissingEggs();
         CreativeTabBridge.registerTabs();
         if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) {
             org.kylebeep.legacyconnector.compat.curios.CuriosBaubles.registerItems();

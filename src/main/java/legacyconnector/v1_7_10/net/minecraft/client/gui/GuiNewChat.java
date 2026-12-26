@@ -165,7 +165,12 @@ public class GuiNewChat extends Gui {
     }
 
     public boolean getChatOpen() {
-        return net.minecraft.client.Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.ChatScreen;
+        return net.minecraft.client.Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.ChatScreen || mcc$legacyChatOpen();
+    }
+
+    /** Whether the open screen is a mod's own chat screen (the modern chat then shows its history and answers clicks, as for the game's). */
+    public static boolean mcc$legacyChatOpen() {
+        return net.minecraft.client.Minecraft.getInstance().screen instanceof org.kylebeep.legacyconnector.v1_7_10.client.LegacyScreen ls && ls.legacy() instanceof GuiChat;
     }
 
     public void addToSentMessages(String message) {

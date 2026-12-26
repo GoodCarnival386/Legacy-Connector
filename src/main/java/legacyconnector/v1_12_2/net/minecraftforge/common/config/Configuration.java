@@ -262,16 +262,20 @@ public class Configuration {
 
     public Property get(String category, String key, String defaultValue, String comment, java.util.regex.Pattern validationPattern) {
         Property prop = get(category, key, defaultValue, comment, Property.Type.STRING);
+        prop.setValidationPattern(validationPattern);
         return prop;
     }
 
     public Property get(String category, String key, String[] defaultValues, String comment, boolean isListLengthFixed, int maxListLength, java.util.regex.Pattern validationPattern) {
         Property prop = get(category, key, defaultValues, comment, Property.Type.STRING);
+        prop.setIsListLengthFixed(isListLengthFixed);
+        prop.setMaxListLength(maxListLength);
+        prop.setValidationPattern(validationPattern);
         return prop;
     }
 
     public Property get(String category, String key, String[] defaultValues, String comment, java.util.regex.Pattern validationPattern) {
-        return get(category, key, defaultValues, comment, Property.Type.STRING);
+        return get(category, key, defaultValues, comment, false, -1, validationPattern);
     }
 
     public Property get(String category, String key, String[] defaultValues, String comment, Property.Type type) {

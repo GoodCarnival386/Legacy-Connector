@@ -129,10 +129,10 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
         return binding.customName() ? ItemCallbacks.name(binding.legacy(), stack, true) : null;
     }
 
+    /** The item's own key; a subtype has an item of its own here, so it is the subtype's (modern lists ask the item, without a stack). */
     @Override
     public String getDescriptionId() {
-        String key = binding.legacy().getUnlocalizedName() + ".name";
-        return org.kylebeep.legacyconnector.core.CodeNames.itemKey(this, new ItemStack(this), key);
+        return getDescriptionId(new ItemStack(this));
     }
 
     /** The stack's key as 1.7.10's getItemStackDisplayName looked it up (getUnlocalizedNameInefficiently: a subtype's own key), so native code translating the stack finds the mod's text. */
@@ -147,7 +147,7 @@ public class LegacyItemAdapter extends net.minecraft.world.item.Item implements 
         } catch (RuntimeException | LinkageError e) {
             // the stack-free key below, as before
         }
-        return getDescriptionId();
+        return org.kylebeep.legacyconnector.core.CodeNames.itemKey(this, stack, binding.legacy().getUnlocalizedName() + ".name");
     }
 
     @Override

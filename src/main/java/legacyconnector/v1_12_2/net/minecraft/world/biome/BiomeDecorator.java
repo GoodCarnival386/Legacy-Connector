@@ -127,6 +127,9 @@ public class BiomeDecorator {
     /**
      * How many of {@code count} veins are left to make. A mod's overworld biome keeps the modern ores, which stand for 1.12.2's own numbers: of a vein
      * the game makes too only what the mod wants beyond those, over all its calls for the chunk (the game's pass, then five veins more, makes five).
+     *
+     * <p>Limit: a vein of a vanilla ore in plain stone counts as the game's whatever its size or heights; an overworld biome that gives one another size or
+     * range gets the modern veins. No mod known to us does.
      */
     private int mcc$left(legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator gen, int count) {
         int modern = mcc$gamesOwn(gen);

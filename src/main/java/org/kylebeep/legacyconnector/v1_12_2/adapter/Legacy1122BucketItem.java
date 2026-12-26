@@ -9,7 +9,7 @@ import net.minecraft.world.level.material.Fluid;
  * The bucket of a 1.12.2 fluid that had Forge's universal bucket (or a fluid block) and no bucket item of its own mod: a plain modern
  * {@link BucketItem} (it places and picks up the fluid the vanilla way), named the way Forge's universal bucket was ("%s Bucket").
  */
-public class Legacy1122BucketItem extends BucketItem {
+public class Legacy1122BucketItem extends BucketItem implements org.kylebeep.legacyconnector.core.CodeNames.Named {
     public Legacy1122BucketItem(Fluid content, Properties properties) {
         super(content, properties);
     }
@@ -17,5 +17,10 @@ public class Legacy1122BucketItem extends BucketItem {
     @Override
     public Component getName(ItemStack stack) {
         return Component.translatableWithFallback("item.forge.bucketFilled.name", "%s Bucket", content.getFluidType().getDescription());
+    }
+
+    @Override
+    public Component mcc$codeName(ItemStack stack) {
+        return getName(stack);
     }
 }

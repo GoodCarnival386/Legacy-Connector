@@ -243,18 +243,18 @@ public final class Client1122 {
         BakedRegistry1122 registry = new BakedRegistry1122(event.getModels());
         var meshesBefore = DynamicItemMeshes1122.registered();
         try {
-            MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelBakeEvent(
-                    legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance(), registry,
-                    new legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader(
-                            legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getResourceManager(),
-                            legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap.mcc$blocks(),
-                            legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance().getBlockModelShapes())));
+            // Forge 1.12.2 posted it from the resource reload on the game's thread; handlers make GL objects there (HBM's Nuclear Tech Mod its models')
+            org.kylebeep.legacyconnector.client.GameThreadCalls.run("ModelBakeEvent", () -> MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.ModelBakeEvent(
+                            legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance(), registry,
+                            new legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader(
+                                    legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().getResourceManager(),
+                                    legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap.mcc$blocks(),
+                                    legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance().getBlockModelShapes()))));
         } catch (RuntimeException | LinkageError e) {
             RenderErrors1122.report("posting ModelBakeEvent", e);
         }
         if (twinOres != null) twinOres.shareBlocks();
         CustomModels1122.setBaking(null);
-        Sprites1122.setBaking(null);
         try {
             ActualStateModels1122.wrap(event.getModels(), registry.stateModels);
         } catch (RuntimeException | LinkageError e) {
@@ -286,6 +286,8 @@ public final class Client1122 {
             RenderErrors1122.report("installing the held models of items", e);
         }
         if (twinOres != null) twinOres.shareItems();
+        // not before: the steps above ask the mods' models for quads, which may be built only then, and keep them; the atlas shows these sprites later
+        Sprites1122.setBaking(null);
         if (registry.replaced > 0) org.slf4j.LoggerFactory.getLogger("LegacyConnector/Models").info("1.12.2 mods replaced {} baked model(s)", registry.replaced);
     }
 

@@ -106,16 +106,29 @@ public final class InPlaceStructureGuard {
      */
     public static void run(WorldGenLevel level, Object owner, Runnable body) {
         // a generator runs after the game's structures; the events (named by a string) may come before them
-        guarded(level, owner, !(owner instanceof String), () -> {
+        RegionChunks.previewing(level, () -> guarded(level, owner, !(owner instanceof String), () -> {
             body.run();
             return true;
-        });
+        }));
     }
 
     /**
      * The mod's own call inside {@link #run}, the only part of it that may be stopped ({@link StoppedRun#generating}: call this under the mod's lock).
      */
     public static void generating(Object generator, Runnable call) {
+        if (RegionChunks.inPreview() && PICTURE.get() == null) {
+            if (REMEMBERS.get(generator.getClass())) return;
+            Object run = new Object();
+            PICTURE.set(run);
+            try {
+                StoppedRun.generating(generator, () -> generating(generator, call));
+            } catch (StoppedRun stop) {
+                if (!stop.ends(run)) throw stop;
+            } finally {
+                PICTURE.remove();
+            }
+            return;
+        }
         Journal j = JOURNAL.get();
         if (j == null || !j.afterStructures) {
             call.run();
@@ -128,6 +141,39 @@ public final class InPlaceStructureGuard {
         } finally {
             j.stoppable = before;
         }
+    }
+
+    /**
+     * The mod's call this thread runs for a picture of far land ({@link RegionChunks#preview}). It ends at the first block with a tile entity: a mod that
+     * notes down what it builds does so once that block is set up, and its list would name a building the world does not have (ChromatiCraft's pylon
+     * compass). What the call built up to there stays in the picture.
+     */
+    private static final ThreadLocal<Object> PICTURE = new ThreadLocal<>();
+
+    /**
+     * Whether a generator's class has a list or map of its own. Such a generator may note chunks or places in it as it runs and go by them later: Witchery
+     * builds nothing near a building it has listed, ChromatiCraft's dungeons skip a chunk noted as failed. Run for a picture, it would leave buildings out
+     * of the world itself, so it is left out of the picture.
+     */
+    private static final ClassValue<Boolean> REMEMBERS = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                    for (var f : c.getDeclaredFields()) {
+                        if (Map.class.isAssignableFrom(f.getType()) || java.util.Collection.class.isAssignableFrom(f.getType())) return true;
+                    }
+                }
+                return false;
+            } catch (RuntimeException | LinkageError e) {
+                return true; // its fields cannot be listed: the world comes before the picture
+            }
+        }
+    };
+
+    private static void stopPicture(BlockState next) {
+        Object run = PICTURE.get();
+        if (run != null && next != null && next.hasBlockEntity()) throw new StoppedRun(run);
     }
 
     /** As {@link #run}, for a body with a result (false when the call was undone). */
@@ -212,13 +258,16 @@ public final class InPlaceStructureGuard {
 
     /** Called by the legacy world before it writes a block: false refuses the write. */
     public static boolean allowWrite(LevelAccessor level, BlockPos pos, BlockState next) {
+        stopPicture(next);
         Journal j = JOURNAL.get();
         boolean journaled = j != null && j.region == level && next != null;
         if (!journaled) {
             // not near a modern structure: the write goes ahead; a generator run being observed (LegacyGeneratorStructures) still sees it
-            if (next != null && LegacyGeneratorStructures.observing(level)) {
+            if (next != null && (LegacyGeneratorStructures.observing(level) || LegacyStructureFiles.noting(level))) {
                 try {
-                    LegacyGeneratorStructures.observeWrite(level, pos, level.getBlockState(pos), next);
+                    BlockState prev = level.getBlockState(pos);
+                    LegacyGeneratorStructures.observeWrite(level, pos, prev, next);
+                    LegacyStructureFiles.wrote(level, pos, prev, next);
                 } catch (RuntimeException e) {
                     // a position the region cannot read: not observed
                 }
@@ -241,6 +290,7 @@ public final class InPlaceStructureGuard {
             if (build) j.builds++;
             stopIfSettled(j);
             LegacyGeneratorStructures.observeWrite(level, pos, prev, next);
+            LegacyStructureFiles.wrote(level, pos, prev, next);
             if (!j.old.containsKey(pos)) {
                 CompoundTag be = null;
                 if (prev.hasBlockEntity()) {

@@ -5,8 +5,9 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 /**
- * A textured line in the world. The line pipeline knows a colour only, while GL drew a line like any other primitive, with the bound texture
- * along it; so such a line becomes the rectangle GL rasterised for it: facing the camera, {@code glLineWidth} window pixels wide at each end.
+ * A line as the rectangle GL rasterised for it: facing the camera, {@code glLineWidth} window pixels wide at each end, whatever the model-view scales.
+ * Textured lines in the world (the line pipeline knows a colour only, while GL drew a line like any other primitive, with the bound texture along
+ * it) and every line of a screen, where a mod's block or model is often drawn many times enlarged.
  */
 final class LineStrip {
     /** Nearer to the eye than this a line is cut off, as the near plane did (0.05 in the old game). */
@@ -26,15 +27,20 @@ final class LineStrip {
         this.windowHeight = windowHeight;
     }
 
-    /** The camera of the running draw, or null where a line is not drawn into the world as it is (a chunk being built, a screen). */
+    /** The camera of the running draw, or null where a line is not drawn as it is (a chunk being built) or the line pipeline draws it. */
     static LineStrip current(RenderContext.State st) {
-        if (st.capture != null || !st.texture2d || RenderContext.gui(st) != null) return null;
+        if (st.capture != null || !st.texture2d && RenderContext.gui(st) == null) return null;
         Matrix4f modelView = new Matrix4f(), projection = new Matrix4f();
         if (!RenderContext.legacyViewMatrices(modelView, projection) || Math.abs(modelView.determinant()) < 1.0E-20F) return null;
         var game = net.minecraft.client.Minecraft.getInstance();
         var window = game == null ? null : game.getWindow(); // (no game in a unit test)
         return new LineStrip(modelView, projection, st.lineWidth, window == null ? 854 : Math.max(1, window.getWidth()),
                 window == null ? 480 : Math.max(1, window.getHeight()));
+    }
+
+    /** Whether a line is drawn as such a rectangle: always in a screen, in the world only with a texture along it. */
+    static boolean drawn(boolean gui, double[] a, double[] b) {
+        return gui || textured(a, b);
     }
 
     /** Whether the texture runs along this line; one coordinate for both ends is a colour only (mostly a mod that gave none). */

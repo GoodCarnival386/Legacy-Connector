@@ -206,7 +206,8 @@ public final class LegacyBlockCore {
             this.legacy = legacy;
             // a mod's portal block inherits the shim BlockPortal's thin slab (overrides() does not look into shim classes): without its
             // bounds-by-state the portal was a full cube
-            this.customSideRender = overrides(legacy, "shouldSideBeRendered", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class, int.class);
+            this.customSideRender = overrides(legacy, "shouldSideBeRendered", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class, int.class)
+                    || legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockPortal; // a mod's portal inherits the game's: no seams
             // the vanilla shim classes' boxes count too: a mod's slab, trapdoor or ladder inherits them (upside-down slabs collided as lower ones)
             this.dynamicBounds = declaresBelowBlock(legacy, "setBlockBoundsBasedOnState", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
             this.customHardness = overrides(legacy, "getPlayerRelativeBlockHardness", EntityPlayer.class, World.class, int.class, int.class, int.class)
@@ -220,7 +221,9 @@ public final class LegacyBlockCore {
                     EntityLivingBase.class);
             this.pickBlock = overrides(legacy, "getPickBlock", legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.class, World.class, int.class, int.class, int.class)
                     || overrides(legacy, "getPickBlock", legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.class, World.class, int.class, int.class, int.class,
-                            EntityPlayer.class);
+                            EntityPlayer.class)
+                    // a portal's getItem answers nothing
+                    || legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockPortal && legacy.mcc$vanilla == null;
             this.fireSource = overrides(legacy, "isFireSource", World.class, int.class, int.class, int.class,
                     legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class)
                     // the 1.4.7 to 1.6.4 shape with the metadata (Xycraft's Fire Basin)
@@ -232,7 +235,8 @@ public final class LegacyBlockCore {
             this.customCanHarvest = overrides(legacy, "canHarvestBlock", EntityPlayer.class, int.class);
             this.customHarvest = declaresBelowBlock(legacy, "harvestBlock", World.class, EntityPlayer.class, int.class, int.class, int.class, int.class);
             this.customRemoval = overrides(legacy, "removedByPlayer", World.class, EntityPlayer.class, int.class, int.class, int.class)
-                    || overrides(legacy, "removedByPlayer", World.class, EntityPlayer.class, int.class, int.class, int.class, boolean.class);
+                    || overrides(legacy, "removedByPlayer", World.class, EntityPlayer.class, int.class, int.class, int.class, boolean.class)
+                    || legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockFlowerPot; // a mod's pot waits for its drops, as the game's
             this.sustainsPlants = overrides(legacy, "canSustainPlant", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class,
                     int.class, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class,
                     legacyconnector.v1_7_10.net.minecraftforge.common.IPlantable.class);
@@ -246,7 +250,7 @@ public final class LegacyBlockCore {
                     int.class, int.class, double.class, double.class, double.class)
                     || legacy instanceof legacyconnector.v1_6_4.net.minecraft.src.forge.ISpecialResistance;
             this.explosionDrops = overrides(legacy, "canDropFromExplosion", legacyconnector.v1_7_10.net.minecraft.world.Explosion.class);
-            // an ore built on the vanilla ones inherits their experience
+            // an ore or a spawner built on the vanilla ones inherits their experience
             this.expDrop = declaresBelowBlock(legacy, "getExpDrop", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class);
             this.customRotate = overrides(legacy, "rotateBlock", World.class, int.class, int.class, int.class,
                     legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class);
@@ -809,6 +813,17 @@ public final class LegacyBlockCore {
         } catch (RuntimeException | LinkageError e) {
             org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("playSoundWhenFallen", legacy, e, null);
         }
+    }
+
+    /** The metadata values whose ore sits in a rock of the mod's own (limestone, marble...): bit per value; they never become the deepslate twin. */
+    private int ownRock;
+
+    public void sitsInOwnRock(int meta) {
+        ownRock |= 1 << (meta & 15);
+    }
+
+    public boolean inOwnRock(int meta) {
+        return (ownRock & 1 << (meta & 15)) != 0;
     }
 
     public LegacyBlockAdapter deepVariant() {
@@ -2225,6 +2240,11 @@ public final class LegacyBlockCore {
         return out;
     }
 
+    /** The Fortune a broken block's {@code getDrops} is asked with: none for a mod's crops, whose {@code dropBlockAsItemWithChance} left it out in 1.7.10. */
+    public static int dropFortune(Block legacy, int fortune) {
+        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockCrops && legacy.mcc$vanilla == null ? 0 : fortune;
+    }
+
     /** What the legacy block drops for the loot call: itself under silk touch where it says so, else its {@code getDrops} with the tool's fortune. */
     public static List<ItemStack> legacyDrops(Block legacy, LootParams.Builder params, int meta) {
         ServerLevel level = params.getLevel();
@@ -2250,7 +2270,7 @@ public final class LegacyBlockCore {
             // 1.7.10's harvestBlock named the player to getDrops through the block's harvesters
             try {
                 legacy.mcc$harvester(breaker instanceof Player p ? player(p) : null);
-                legacyDrops = legacy.getDrops(w, pos.getX(), pos.getY(), pos.getZ(), meta, fortune);
+                legacyDrops = legacy.getDrops(w, pos.getX(), pos.getY(), pos.getZ(), meta, dropFortune(legacy, fortune));
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("getDrops", legacy, e, null);
                 // drops asked for a block whose position holds something else (a Create contraption putting a RotaryCraft engine

@@ -127,7 +127,7 @@ public class BlockTrapDoor extends Block {
         if ((meta & 3) == 1) wallZ--;
         if ((meta & 3) == 2) wallX++;
         if ((meta & 3) == 3) wallX--;
-        if (!func_150119_a(world.getBlock(wallX, y, wallZ))) {
+        if (!isValidSupportBlock(world.getBlock(wallX, y, wallZ))) {
             world.setBlockToAir(x, y, z);
             dropBlockAsItem(world, x, y, z, meta, 0);
         }
@@ -161,11 +161,11 @@ public class BlockTrapDoor extends Block {
         if (side == 3) z--;
         if (side == 4) x++;
         if (side == 5) x--;
-        return func_150119_a(world.getBlock(x, y, z));
+        return isValidSupportBlock(world.getBlock(x, y, z));
     }
 
     /** Whether a block can carry a trapdoor: a solid full block, glowstone, a slab or stairs. */
-    private static boolean func_150119_a(Block block) {
+    private static boolean isValidSupportBlock(Block block) {
         return block.getMaterial().isOpaque() && block.renderAsNormalBlock()
                 || block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.glowstone || block instanceof BlockSlab
                 || block instanceof BlockStairs;

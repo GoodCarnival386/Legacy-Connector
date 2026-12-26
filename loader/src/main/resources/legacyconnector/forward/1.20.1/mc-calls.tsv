@@ -3195,3 +3195,10 @@ net/minecraft/world/entity/ai/goal/target/HurtByTargetGoal	<init>	(Lnet/minecraf
 net/minecraft/world/level/GameType	byId	(ILnet/minecraft/world/level/GameType;)Lnet/minecraft/world/level/GameType;	MiscCompat	gameType	-
 net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate	filterBlocks	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Lnet/minecraft/world/level/block/Block;Z)Ljava/util/List;	MiscCompat	filterBlocks	(Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructurePlaceSettings;Lnet/minecraft/world/level/block/Block;Z)Ljava/util/List;
 net/minecraft/resources/RegistryOps	<init>	(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/core/RegistryAccess;)V	MiscCompat	registryOps	(Lcom/mojang/serialization/DynamicOps;Lnet/minecraft/core/RegistryAccess;)Lnet/minecraft/resources/RegistryOps;
+# maps and optionals keyed by or holding a Holder now, of the same erased type: views in the plain values
+net/minecraft/world/entity/LivingEntity	$get$activeEffects	()Ljava/util/Map;	EffectMapView1201	of	-
+net/minecraft/world/entity/ai/attributes/AttributeSupplier	$get$instances	()Ljava/util/Map;	AttributeViews1201	instances	-
+net/minecraft/world/level/biome/Biome	getAmbientLoop	()Ljava/util/Optional;	AmbientLoop1201	of	-
+net/minecraft/world/level/biome/BiomeSpecialEffects	$get$ambientLoopSoundEvent	()Ljava/util/Optional;	AmbientLoop1201	of	-
+net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	$get$ambientLoopSoundEvent	()Ljava/util/Optional;	AmbientLoop1201	of	-
+net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	$set$ambientLoopSoundEvent	(Ljava/util/Optional;)V	AmbientLoop1201	set	-

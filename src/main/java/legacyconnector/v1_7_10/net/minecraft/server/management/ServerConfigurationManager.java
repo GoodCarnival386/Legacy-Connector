@@ -224,9 +224,24 @@ public class ServerConfigurationManager {
     }
 
     public void updateTimeAndWeatherForPlayer(EntityPlayerMP player, legacyconnector.v1_7_10.net.minecraft.world.WorldServer world) {
+        var sp = player == null ? null : player.mcc$serverPlayer();
+        if (sp == null || sp.getServer() == null) return;
+        var level = world != null && world.mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel l ? l : sp.serverLevel();
+        sp.getServer().getPlayerList().sendLevelInfo(sp, level);
     }
 
-    public void func_72375_a(EntityPlayerMP player, legacyconnector.v1_7_10.net.minecraft.world.WorldServer world) {
+    /**
+     * Prepares the player for the world it was moved to ({@code preparePlayer} from 1.8 on). The modern level tracks the arrival itself; what
+     * is left is the chunk the player stands in, loaded and kept for the next ticks as a modern teleport does. {@code from} is the world left.
+     */
+    public void func_72375_a(EntityPlayerMP player, legacyconnector.v1_7_10.net.minecraft.world.WorldServer from) {
+        var sp = player == null ? null : player.mcc$serverPlayer();
+        if (sp == null) return;
+        var level = sp.serverLevel();
+        if (!level.getServer().isSameThread()) return;
+        var chunk = sp.chunkPosition();
+        level.getChunk(chunk.x, chunk.z);
+        level.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.POST_TELEPORT, chunk, 1, sp.getId());
     }
 
     public MinecraftServer getServerInstance() {

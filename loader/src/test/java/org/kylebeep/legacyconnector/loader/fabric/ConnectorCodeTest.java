@@ -264,4 +264,21 @@ class ConnectorCodeTest {
         byte[] b = bytes(client);
         assertArrayEquals(b, ConnectorMixins.withoutClientCode(b, notes), "never applied on a server");
     }
+
+    @Test
+    void aModsOwnAnnotationWithOneTextForMethodIsHiddenFromConnector() {
+        ClassNode n = type("my/mod/mixin/Marked");
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "handler", "()V", null, null);
+        AnnotationNode own = new AnnotationNode("Lmy/mod/Attack;");
+        own.values = new ArrayList<>(List.of("name", "x", "method", "tick"));
+        AnnotationNode mixin = new AnnotationNode(INJECT);
+        mixin.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("tick"))));
+        m.visibleAnnotations = new ArrayList<>(List.of(own, mixin));
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 1);
+        n.methods.add(m);
+        MethodNode out = method(node(ConnectorCode.fit(bytes(n))), "handler");
+        assertEquals(List.of(INJECT), out.visibleAnnotations.stream().map(a -> a.desc).toList());
+        assertEquals(List.of("Lmy/mod/Attack;"), out.invisibleAnnotations.stream().map(a -> a.desc).toList());
+    }
 }

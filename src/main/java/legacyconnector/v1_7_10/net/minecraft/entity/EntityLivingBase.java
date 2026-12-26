@@ -1072,9 +1072,14 @@ public abstract class EntityLivingBase extends Entity {
     protected void dropRareDrop(int looting) {
     }
 
-    /** {@code func_146066_aG} (MCP {@code canDropLoot}): whether the entity drops its loot when it dies (mods turn it off per entity). */
+    /** {@code func_146066_aG} (MCP {@code canDropLoot}): whether the entity drops its loot when it dies: no child but a monster's does (mods turn it off per entity). */
     protected boolean func_146066_aG() {
-        return true;
+        return !isChild();
+    }
+
+    /** For the host: {@link #func_146066_aG}. */
+    public final boolean mcc$canDropLoot() {
+        return func_146066_aG();
     }
 
     /** The roll that decided on the rare drop, which {@code LivingDropsEvent.specialDropValue} tells mods. */
@@ -1133,7 +1138,7 @@ public abstract class EntityLivingBase extends Entity {
     }
 
     public legacyconnector.v1_7_10.net.minecraft.util.IIcon getItemIcon(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, int pass) {
-        return stack.getIconIndex();
+        return stack.getItem().requiresMultipleRenderPasses() ? stack.getItem().getIconFromDamageForRenderPass(stack.getItemDamage(), pass) : stack.getIconIndex();
     }
 
     /** Who gets the credit for killing this entity: the player who hit it last, else its last attacker (the modern kill credit). */

@@ -251,4 +251,20 @@ public class BlockDoor extends Block {
         int top = upper ? meta : world.getBlockMetadata(x, y + 1, z);
         return (lower & 7) | (upper ? 8 : 0) | ((top & 1) != 0 ? 16 : 0);
     }
+
+    /** The lower half drops the door item; a door of a mod that names none drops the game's, iron or wood by its material. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        if (!mcc$modDoor()) return super.getItemDropped(meta, random, fortune);
+        return (meta & 8) != 0 ? null : mcc$doorItem();
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItem(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        return mcc$modDoor() ? mcc$doorItem() : super.getItem(world, x, y, z);
+    }
+
+    private legacyconnector.v1_7_10.net.minecraft.item.Item mcc$doorItem() {
+        return blockMaterial == Material.iron ? legacyconnector.v1_7_10.net.minecraft.init.Items.iron_door : legacyconnector.v1_7_10.net.minecraft.init.Items.wooden_door;
+    }
 }

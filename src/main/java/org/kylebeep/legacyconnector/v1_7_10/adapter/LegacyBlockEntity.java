@@ -29,6 +29,9 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
     private CompoundTag pending;
     private boolean tickFailed;
 
+    /** Only holds a tile entity for a renderer to look at ({@code BlockAccessView.detached}): it joins no world, so nothing is validated. */
+    public boolean mcc$viewOnly;
+
     public LegacyBlockEntity(BlockPos pos, BlockState state) {
         super(TileEntityBridge.type(), pos, state);
     }
@@ -189,6 +192,7 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
                 LoggerFactory.getLogger("LegacyConnector/TileEntity").error("Legacy tile entity {} failed in setWorldObj()", te.getClass().getName(), e);
             }
         }
+        if (mcc$viewOnly) return;
         try {
             te.validate();
         } catch (RuntimeException | LinkageError e) {

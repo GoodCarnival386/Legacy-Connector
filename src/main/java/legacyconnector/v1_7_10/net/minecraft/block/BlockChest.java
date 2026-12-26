@@ -8,7 +8,7 @@ package legacyconnector.v1_7_10.net.minecraft.block;
 public class BlockChest extends legacyconnector.v1_7_10.net.minecraft.block.BlockContainer {
     public BlockChest(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         super(info);
-        this.field_149956_a = "trapped_chest".equals(info.legacyName()) ? 1 : 0;
+        this.chestType = "trapped_chest".equals(info.legacyName()) ? 1 : 0;
     }
 
     protected BlockChest(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {
@@ -16,11 +16,11 @@ public class BlockChest extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
     }
 
     /**
-     * 1.7.10 {@code BlockChest.field_149956_a}: the chest type the constructor got (0 chest, 1 trapped chest). Mods with chest
+     * 1.7.10 {@code BlockChest.chestType}: the chest type the constructor got (0 chest, 1 trapped chest). Mods with chest
      * families pass their own numbers and read them back (a wood-chest family passes 200 + wood and indexes its type table
      * with it; without the field the item renderer read 0 and threw).
      */
-    public int field_149956_a;
+    public int chestType;
 
     /** As 1.7.10: a wooden chest of the given type, in the decorations tab, one pixel in from the sides and 14 pixels tall. */
     protected BlockChest(int type) {
@@ -31,7 +31,7 @@ public class BlockChest extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
 
     private BlockChest(legacyconnector.v1_7_10.net.minecraft.block.material.Material material, int type) {
         super(material);
-        this.field_149956_a = type;
+        this.chestType = type;
     }
 
     /**
@@ -98,10 +98,11 @@ public class BlockChest extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
         }
         if (!(world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.inventory.IInventory own)) return null;
         var down = legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.DOWN;
-        if (world.isSideSolid(x, y + 1, z, down)) return null;
+        if (world.isSideSolid(x, y + 1, z, down) || isOcelotBlockingChest(world, x, y, z)) return null;
         int[][] sides = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
         for (int[] d : sides) {
-            if (world.getBlock(x + d[0], y, z + d[1]) == this && world.isSideSolid(x + d[0], y + 1, z + d[1], down)) return null;
+            if (world.getBlock(x + d[0], y, z + d[1]) == this
+                    && (world.isSideSolid(x + d[0], y + 1, z + d[1], down) || isOcelotBlockingChest(world, x + d[0], y, z + d[1]))) return null;
         }
         legacyconnector.v1_7_10.net.minecraft.inventory.IInventory inventory = own;
         for (int[] d : sides) {
@@ -146,5 +147,105 @@ public class BlockChest extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
         }
         if (stack != null && stack.hasDisplayName()
                 && world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest tile) tile.func_145976_a(stack.getDisplayName());
+    }
+
+    // ------------------------------------------------------------------ what a mod's chest inherits; the game's chests are asked in their modern blocks
+
+    private boolean mcc$modChest() {
+        return mcc$vanilla == null;
+    }
+
+    /** One pixel in from the sides, and up to the other half of a double chest. */
+    @Override
+    public void setBlockBoundsBasedOnState(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        if (!mcc$modChest()) super.setBlockBoundsBasedOnState(world, x, y, z);
+        else if (world.getBlock(x, y, z - 1) == this) setBlockBounds(0.0625F, 0.0F, 0.0F, 0.9375F, 0.875F, 0.9375F);
+        else if (world.getBlock(x, y, z + 1) == this) setBlockBounds(0.0625F, 0.0F, 0.0625F, 0.9375F, 0.875F, 1.0F);
+        else if (world.getBlock(x - 1, y, z) == this) setBlockBounds(0.0F, 0.0F, 0.0625F, 0.9375F, 0.875F, 0.9375F);
+        else if (world.getBlock(x + 1, y, z) == this) setBlockBounds(0.0625F, 0.0F, 0.0625F, 1.0F, 0.875F, 0.9375F);
+        else setBlockBounds(0.0625F, 0.0F, 0.0625F, 0.9375F, 0.875F, 0.9375F);
+    }
+
+    private static final int[][] MCC$BESIDE = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+
+    /** Beside at most one chest of this block, and not beside one that is double already. */
+    @Override
+    public boolean canPlaceBlockAt(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (!mcc$modChest()) return super.canPlaceBlockAt(world, x, y, z);
+        int beside = 0;
+        for (int[] d : MCC$BESIDE) if (world.getBlock(x + d[0], y, z + d[1]) == this) beside++;
+        if (beside > 1) return false;
+        for (int[] d : MCC$BESIDE) if (mcc$double(world, x + d[0], y, z + d[1])) return false;
+        return true;
+    }
+
+    private boolean mcc$double(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (world.getBlock(x, y, z) != this) return false;
+        for (int[] d : MCC$BESIDE) if (world.getBlock(x + d[0], y, z + d[1]) == this) return true;
+        return false;
+    }
+
+    @Override
+    public void onNeighborBlockChange(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.block.Block neighbor) {
+        super.onNeighborBlockChange(world, x, y, z, neighbor);
+        if (mcc$modChest() && world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest tile) tile.updateContainingBlockInfo();
+    }
+
+    /** Spills the contents, in piles of 10 to 30. */
+    @Override
+    public void breakBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.block.Block block, int meta) {
+        if (mcc$modChest() && world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest tile) {
+            BlockHopper.mcc$spill(world, x, y, z, tile, mcc$rand);
+            world.func_147453_f(x, y, z, block);
+        }
+        super.breakBlock(world, x, y, z, block, meta);
+    }
+
+    private final java.util.Random mcc$rand = new java.util.Random();
+
+    @Override
+    public boolean onBlockActivated(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
+        if (!mcc$modChest()) return super.onBlockActivated(world, x, y, z, player, side, hitX, hitY, hitZ);
+        if (world.isRemote) return true;
+        var inventory = getInventory(world, x, y, z);
+        if (inventory != null) player.displayGUIChest(inventory);
+        return true;
+    }
+
+    /** A chest of type 1 is a trapped one: power for each player who looks into it. */
+    @Override
+    public boolean canProvidePower() {
+        return mcc$modChest() ? chestType == 1 : super.canProvidePower();
+    }
+
+    @Override
+    public int isProvidingWeakPower(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        if (!mcc$modChest()) return super.isProvidingWeakPower(world, x, y, z, side);
+        if (!canProvidePower() || !(world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest tile)) return 0;
+        return Math.max(0, Math.min(15, tile.numPlayersUsing));
+    }
+
+    @Override
+    public int isProvidingStrongPower(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        if (!mcc$modChest()) return super.isProvidingStrongPower(world, x, y, z, side);
+        return side == 1 ? isProvidingWeakPower(world, x, y, z, side) : 0;
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride() {
+        return mcc$modChest() || super.hasComparatorInputOverride();
+    }
+
+    @Override
+    public int getComparatorInputOverride(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int side) {
+        if (!mcc$modChest()) return super.getComparatorInputOverride(world, x, y, z, side);
+        return legacyconnector.v1_7_10.net.minecraft.inventory.Container.calcRedstoneFromInventory(getInventory(world, x, y, z));
+    }
+
+    /** What its particles show. */
+    @Override
+    public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        if (mcc$modChest()) blockIcon = register.registerIcon("planks_oak");
+        else super.registerBlockIcons(register);
     }
 }

@@ -205,7 +205,8 @@ public class RenderItem implements legacyconnector.v1_12_2.net.minecraft.client.
         gui.pose().pushPose();
         try {
             if (zLevel != 0) gui.pose().translate(0.0F, 0.0F, zLevel);
-            gui.renderItemDecorations(net.minecraft.client.Minecraft.getInstance().font, Stacks1122.toModern(stack), xPosition, yPosition, text);
+            // a mod's own font writes the count; chosen there: two font types joined here would load the client's Font on a dedicated server
+            gui.renderItemDecorations(org.kylebeep.legacyconnector.v1_12_2.client.LegacyFont1122.orGame(fr), Stacks1122.toModern(stack), xPosition, yPosition, text);
         } catch (RuntimeException e) {
             org.kylebeep.legacyconnector.v1_12_2.client.RenderErrors1122.report("drawing item overlays", e);
         } finally {

@@ -32,19 +32,19 @@ public class FMLInterModComms {
     }
 
     public static void sendRuntimeMessage(Object sourceMod, String modId, String key, String value) {
-        enqueue(modId, new IMCMessage(key, value));
+        enqueueMessage(sourceMod, modId, new IMCMessage(key, value));
     }
 
     public static void sendRuntimeMessage(Object sourceMod, String modId, String key, ItemStack value) {
-        enqueue(modId, new IMCMessage(key, value));
+        enqueueMessage(sourceMod, modId, new IMCMessage(key, value));
     }
 
     public static void sendRuntimeMessage(Object sourceMod, String modId, String key, NBTTagCompound value) {
-        enqueue(modId, new IMCMessage(key, value));
+        enqueueMessage(sourceMod, modId, new IMCMessage(key, value));
     }
 
     public static void sendRuntimeMessage(Object sourceMod, String modId, String key, legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation value) {
-        enqueue(modId, new IMCMessage(key, value));
+        enqueueMessage(sourceMod, modId, new IMCMessage(key, value));
     }
 
     public static boolean sendFunctionMessage(String modId, String key, String functionClassName) {

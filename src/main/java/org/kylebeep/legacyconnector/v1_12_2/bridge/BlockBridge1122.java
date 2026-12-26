@@ -39,6 +39,17 @@ public final class BlockBridge1122 {
         return ResourceLocation.fromNamespaceAndPath(Ids.modernModId(name.getNamespace()), Ids.normalizePath(name.getPath()).replace('/', '_'));
     }
 
+    static net.minecraft.world.phys.Vec3 ownOffset(Block block, net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter,
+            net.minecraft.core.BlockPos pos) {
+        try {
+            var ls = StatesBridge1122.toLegacy(state);
+            var at = ls == null ? null : block.getOffset(ls, WorldBridge1122.access(getter), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos));
+            return at == null ? net.minecraft.world.phys.Vec3.ZERO : new net.minecraft.world.phys.Vec3(at.x, at.y, at.z);
+        } catch (RuntimeException | LinkageError e) {
+            return net.minecraft.world.phys.Vec3.ZERO; // drawn in the middle of its place
+        }
+    }
+
     static boolean fullBright(Block block, net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter,
             net.minecraft.core.BlockPos pos) {
         try {
@@ -135,6 +146,17 @@ public final class BlockBridge1122 {
             p.pushReaction(m.mcc$pushReaction());
             if (m.getCanBurn()) p.ignitedByLava();
             if (m.isReplaceable()) p.replaceable();
+        }
+        // plants a little off the middle of their place: the modern offset is 1.12's to the digit
+        var offset = block.getOffsetType();
+        if (offset != null && offset != Block.EnumOffsetType.NONE) {
+            p.offsetType(offset == Block.EnumOffsetType.XYZ ? BlockBehaviour.OffsetType.XYZ : BlockBehaviour.OffsetType.XZ).dynamicShape();
+        }
+        if (Legacy1122Block.overrides(block, "getOffset", legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState.class,
+                legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class)) {
+            // a place of its own: the renderer asked the block for it at every position
+            p.offsetFunction = (state, getter, pos) -> ownOffset(block, state, getter, pos);
+            p.dynamicShape();
         }
         var spawn = creatureSpawnHook(block);
         if (spawn != null) p.isValidSpawn((state, level, pos, type) -> canCreatureSpawn(block, spawn, state, level, pos, type));

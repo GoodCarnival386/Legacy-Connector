@@ -70,4 +70,11 @@ class OreHostTest {
         // "ender" is not "end", "stone" alone is the default host
         assertNull(OreHost.of(List.of("ender_ore", "stone_copper_ore", "oreEnderium"), null));
     }
+
+    @Test
+    void anOreInARockOfItsOwnHasNoDeepslateForm() {
+        org.junit.jupiter.api.Assertions.assertTrue(OreHost.inOtherRock(List.of("oreUranium", "uranium_ore_5", "tile.artifice.oreuranium.limestone.reddish")));
+        org.junit.jupiter.api.Assertions.assertTrue(OreHost.inOtherRock(List.of("tile.oreBasalt")));
+        org.junit.jupiter.api.Assertions.assertFalse(OreHost.inOtherRock(List.of("oreUranium", "Uranium Ore", "tile.oreMarbleous", "tile.translated")));
+    }
 }

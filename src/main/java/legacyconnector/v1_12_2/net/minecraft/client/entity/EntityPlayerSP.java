@@ -331,6 +331,12 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         return mcc$local().getPermissionLevel();
     }
 
+    /** What the server told this client the player may use. */
+    @Override
+    public boolean canUseCommand(int permLevel, String commandName) {
+        return permLevel <= getPermissionLevel();
+    }
+
     /** 1.8: whether the player is using an item (a flag 1.9 replaced by {@code isHandActive}). */
     public boolean isEating() {
         return mcc$player() != null && mcc$player().isUsingItem();

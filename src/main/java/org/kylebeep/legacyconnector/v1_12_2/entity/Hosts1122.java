@@ -150,6 +150,8 @@ public final class Hosts1122 {
         // built from the id, never asked of the type: EntityType caches its description id on first use from its registry key, and the type
         // is not registered yet here (it would keep the defaulted registry's fallback, entity.minecraft.pig, for good)
         org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.alias(net.minecraft.Util.makeDescriptionId("entity", id), () -> java.util.List.of(key, plain, prefixed));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.fallbackText(net.minecraft.Util.makeDescriptionId("entity", id),
+                org.kylebeep.legacyconnector.core.NameMappings.readableName(name));
         Info info = new Info(cls, id, type, kind, key, name, entry.mcc$factory);
         // indexed before the registry callbacks so the type's factory can already resolve its class
         BY_CLASS.put(cls, info);
@@ -231,10 +233,18 @@ public final class Hosts1122 {
                 }
             };
             LegacyRegistrar.register(BuiltInRegistries.ITEM, eggId, item);
+            org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyLang.computed(net.minecraft.Util.makeDescriptionId("item", eggId),
+                    () -> item.getName(net.minecraft.world.item.ItemStack.EMPTY).getString());
             EGG_ITEMS.add(eggId);
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("Could not make the spawn egg of {}: {}", id, e.toString());
         }
+    }
+
+    /** Every mob its mod gave no egg gets one no tab lists ({@link org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs#registerMissing}). */
+    public static void registerMissingEggs() {
+        org.kylebeep.legacyconnector.v1_7_10.entity.LegacySpawnEggs.registerMissing(
+                all().stream().filter(i -> i.kind().living()).map(Info::type).toList(), Hosts1122::displayName);
     }
 
     private static boolean isFireImmune(Class<?> cls) {

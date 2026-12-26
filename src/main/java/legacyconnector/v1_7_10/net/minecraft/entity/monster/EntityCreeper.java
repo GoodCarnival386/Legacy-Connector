@@ -188,6 +188,11 @@ public class EntityCreeper extends EntityMob {
         return method.equals("getMaxSafePointTries") && !Ids.before16(getClass()) || super.mcc$answers(method);
     }
 
+    @Override
+    public int getMaxSafePointTries() {
+        return getAttackTarget() == null ? 3 : 3 + (int) (getHealth() - 1.0F);
+    }
+
     /** It never bites: walking up to its target is all the attack task is for. */
     @Override
     public boolean attackEntityAsMob(Entity target) {

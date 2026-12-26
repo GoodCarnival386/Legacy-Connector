@@ -73,7 +73,11 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
                 name = org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyText.literal(built);
             } else {
                 name = picked.getHoverName();
-                if (org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyText.fontKeyText(name) == null) return;
+                // Waila took the plain stack of a block without a tile entity first; one with a tile entity was named by its pick alone, while Jade
+                // prefers the block's own name wherever a language file has one (an internal name that no item shows). A name given to the block stays.
+                boolean byPick = block.getBlockEntity() != null && box.getTooltip().getMessage(snownee.jade.api.JadeIds.CORE_OBJECT_NAME)
+                        .equals(block.getBlock().getName().getString());
+                if (!byPick && org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyText.fontKeyText(name) == null) return;
             }
             box.getTooltip().replace(snownee.jade.api.JadeIds.CORE_OBJECT_NAME, lines -> {
                 List<List<snownee.jade.api.ui.IElement>> out = new ArrayList<>();

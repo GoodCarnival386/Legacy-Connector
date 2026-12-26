@@ -15,7 +15,7 @@ import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
  * scrolling texture matrix has no core-profile equivalent; it is drawn unscrolled.
  */
 public class RenderWither extends RenderLiving {
-    private static final ResourceLocation field_110913_a = new ResourceLocation("textures/entity/wither/wither_invulnerable.png");
+    private static final ResourceLocation invulnerableWitherTextures = new ResourceLocation("textures/entity/wither/wither_invulnerable.png");
     private static final ResourceLocation field_110911_f = new ResourceLocation("textures/entity/wither/wither.png");
     private static final ResourceLocation field_110912_g = new ResourceLocation("textures/entity/wither/wither_armor.png");
     private int field_82419_a;
@@ -43,7 +43,7 @@ public class RenderWither extends RenderLiving {
 
     protected ResourceLocation getEntityTexture(EntityWither wither) {
         int invul = wither.getInvulTime();
-        return invul > 0 && (invul > 80 || invul / 5 % 2 != 1) ? field_110913_a : field_110911_f;
+        return invul > 0 && (invul > 80 || invul / 5 % 2 != 1) ? invulnerableWitherTextures : field_110911_f;
     }
 
     @Override

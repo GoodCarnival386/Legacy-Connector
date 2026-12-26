@@ -196,6 +196,8 @@ jobs:
       # The versions of the input, separated by commas ("1.20.1 Fabric, 1.19.2 Fabric"). Red when one of them failed: somebody asked for it.
       - name: Probe the chosen versions
         if: env.VERSIONS != ''
+        env:
+          FABRIC_PROBE_CONNECTOR_CHECK: "1"
         run: |
           FAILED=0
           while IFS= read -r MC; do
@@ -214,6 +216,8 @@ jobs:
       - name: Probe the Fabric versions (alpha)
         if: ${{ !cancelled() && env.VERSIONS == '' }}
         continue-on-error: true
+        env:
+          FABRIC_PROBE_CONNECTOR_CHECK: "1"   # prints what Connector itself refuses; ratings are not changed by it
         run: for MC in "1.20.1 Fabric" "1.19.2 Fabric" "1.18.2 Fabric" "1.16.5 Fabric"; do bash tools/compat/probe_ci.sh "$MC" || true; done
 
       - name: Probe 1.3.2, 1.1 and 1.0 (alpha)

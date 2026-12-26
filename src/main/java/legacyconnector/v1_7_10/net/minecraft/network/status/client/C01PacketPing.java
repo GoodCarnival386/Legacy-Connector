@@ -25,7 +25,12 @@ public class C01PacketPing extends Packet {
         data.writeLong(clientTime);
     }
 
-    public long func_149289_c() {
+    public long getClientTime() {
         return clientTime;
+    }
+
+    /** The SRG name of {@link #getClientTime}. */
+    public long func_149289_c() {
+        return getClientTime();
     }
 }

@@ -108,6 +108,8 @@ public class NetworkManager {
     }
 
     /** Sends a packet to the other end (fake connections drop it). */
+    /** Sends the packet; the listeners are told on the connection's thread once it is on its way (closing the connection after a message). */
+    @SuppressWarnings("unchecked")
     public void scheduleOutboundPacket(Packet packet, io.netty.util.concurrent.GenericFutureListener... listeners) {
         if (packet == null || mcc$connection == null) return;
         if (isClientSide) {
@@ -115,6 +117,10 @@ public class NetworkManager {
         } else if (getNetHandler() instanceof NetHandlerPlayServer server) {
             server.sendPacket(packet);
         }
+        if (listeners == null || listeners.length == 0 || channel == null) return;
+        channel.eventLoop().execute(() -> { // behind the packet, which this thread writes too
+            for (io.netty.util.concurrent.GenericFutureListener listener : listeners) if (listener != null) channel.newSucceededFuture().addListener(listener);
+        });
     }
 
     public void processReceivedPackets() {

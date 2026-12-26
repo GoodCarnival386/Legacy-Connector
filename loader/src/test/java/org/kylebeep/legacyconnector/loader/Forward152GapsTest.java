@@ -103,12 +103,14 @@ class Forward152GapsTest {
                     "net/minecraft/entity/ai/EntityAIMoveThroughVillage.<init>(Lnet/minecraft/entity/EntityCreature;FZ)V",
                     "net/minecraft/entity/ai/EntityAIMoveTowardsTarget.<init>(Lnet/minecraft/entity/EntityCreature;FF)V",
                     "net/minecraftforge/event/entity/living/EnderTeleportEvent.<init>(Lnet/minecraft/entity/EntityLivingBase;DDDI)V",
-                    "net/minecraftforge/liquids/LiquidTank.<init>(IIILnet/minecraft/tileentity/TileEntity;)V",
-                    "net/minecraft/src/ModTextureAnimation.<init>(IILjava/lang/String;Ljava/awt/image/BufferedImage;I)V")) {
+                    "net/minecraftforge/liquids/LiquidTank.<init>(IIILnet/minecraft/tileentity/TileEntity;)V")) {
                 String[] rule = t.constructorRules().get(key);
                 assertNotNull(rule, v + " has no constructor rule for " + key);
                 assertEquals("args", rule[4]);
             }
+            // the shim has this constructor: a rule would drop the sheet the mod names, and its tile would be painted on the game's (#766)
+            org.junit.jupiter.api.Assertions.assertNull(t.constructorRules()
+                    .get("net/minecraft/src/ModTextureAnimation.<init>(IILjava/lang/String;Ljava/awt/image/BufferedImage;I)V"), v.toString());
             assertNotNull(t.callRules().get("net/minecraft/client/renderer/RenderGlobal.drawSelectionBox(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/MovingObjectPosition;ILnet/minecraft/item/ItemStack;F)V"));
             assertNotNull(t.callRules().get("cpw/mods/fml/common/ObfuscationReflectionHelper.setPrivateValue(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Object;)V"));
             assertNotNull(t.callRules().get("cpw/mods/fml/client/registry/RenderingRegistry.getUniqueTextureIndex(Ljava/lang/String;)I"));
@@ -143,7 +145,7 @@ class Forward152GapsTest {
             ForwardMembers t = ForwardMembers.forVersion(v);
             assertEquals("timeInPortal", t.field("net/minecraft/client/entity/EntityPlayerSP", "timeInPortal", null), v + ": the player's own timer");
             assertEquals("portalCounter", t.field("net/minecraft/entity/Entity", "timeInPortal", null), v + ": the entity's counter");
-            assertEquals("field_149956_a", t.field("net/minecraft/block/BlockChest", "isTrapped", null));
+            assertEquals("chestType", t.field("net/minecraft/block/BlockChest", "isTrapped", null));
             renamesMethod(v, "net/minecraft/client/gui/GuiScreen", "func_85041_a", "(IIIJ)V", "mouseClickMove");
             assertEquals("getLastAttacker", t.method("net/minecraft/entity/EntityLiving", "getLastAttackingEntity", "()Lnet/minecraft/entity/EntityLiving;", null));
             assertEquals("toolDamageVsEntity", t.fieldCallRules().get("net/minecraft/item/ItemTool.damageVsEntity")[6]);

@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LevelChunkUnchangedSaveMixin {
     @Inject(method = "setLoaded", at = @At("HEAD"))
     private void legacyconnector$saveUnchanged(boolean loaded, CallbackInfo ci) {
-        if (!loaded) UnchangedChunkSaves.unloading((LevelChunk) (Object) this);
+        if (loaded) UnchangedChunkSaves.loading((LevelChunk) (Object) this);
+        else UnchangedChunkSaves.unloading((LevelChunk) (Object) this);
     }
 }

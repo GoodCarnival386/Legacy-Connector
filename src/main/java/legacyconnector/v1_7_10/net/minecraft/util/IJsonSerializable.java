@@ -6,5 +6,10 @@ public interface IJsonSerializable {
     void func_152753_a(com.google.gson.JsonElement json);
 
     /** The JSON that holds the state. */
-    com.google.gson.JsonElement func_151003_a();
+    com.google.gson.JsonElement getSerializableElement();
+
+    /** The SRG name of {@link #getSerializableElement}. */
+    default com.google.gson.JsonElement func_151003_a() {
+        return getSerializableElement();
+    }
 }

@@ -9,8 +9,9 @@ public final class ProjectileHelper {
     private ProjectileHelper() {}
 
     /**
-     * What the projectile hits moving along its motion this tick: the nearest collidable entity (not {@code ignoreEntity}, nor the shooter
-     * for its first 25 ticks unless {@code ignoreExcludedEntity}) or the block in the way; null when nothing.
+     * What the projectile hits moving along its motion this tick: the nearest collidable entity or the block in the way; null when nothing.
+     * The excluded entity (the shooter) is passed over unless {@code ignoreExcludedEntity} says that the exclusion no longer counts, and an entity without
+     * collision always is (read from the 1.12.2 class).
      */
     public static RayTraceResult forwardsRaycast(Entity projectile, boolean includeEntities, boolean ignoreExcludedEntity, Entity excludedEntity) {
         var self = projectile == null ? null : projectile.mcc$entity;
@@ -26,12 +27,11 @@ public final class ProjectileHelper {
         if (includeEntities) {
             net.minecraft.world.entity.Entity nearest = null;
             double best = 0.0D;
-            int age = self.tickCount;
             for (var candidate : level.getEntities(self, self.getBoundingBox().expandTowards(motion).inflate(1.0D))) {
                 var view = org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(candidate);
                 if (view == null || !view.canBeCollidedWith()) continue;
-                if (!ignoreExcludedEntity && view == excludedEntity && age < 25) continue;
-                if (ignoreExcludedEntity && view == excludedEntity) continue;
+                if (!ignoreExcludedEntity && view.isEntityEqual(excludedEntity)) continue;
+                if (Entity.mcc$get$noClip(view)) continue;
                 var intercept = candidate.getBoundingBox().inflate(0.30000001192092896D).clip(from, to);
                 if (intercept.isPresent()) {
                     double d = from.distanceToSqr(intercept.get());

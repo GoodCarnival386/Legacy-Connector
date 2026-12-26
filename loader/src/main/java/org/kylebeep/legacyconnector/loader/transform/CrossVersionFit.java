@@ -78,9 +78,23 @@ public final class CrossVersionFit {
         /** What the rewritten calls of a translated jar depend on (part of its cache key). */
         public String fingerprint() {
             StringBuilder out = new StringBuilder().append(new java.util.TreeSet<>(fit)).append('|').append(new java.util.TreeSet<>(implemented)).append('|')
-                    .append(new java.util.TreeMap<>(owners).hashCode());
+                    .append(ownersKey(owners));
             for (var e : new java.util.TreeMap<>(fills).entrySet()) out.append('|').append(e.getKey()).append('=').append(e.getValue().fingerprint());
             return out.toString();
+        }
+    }
+
+    /**
+     * The owners map as part of a cache key: the same text in every launch. Not the map's {@code hashCode()}: its values are enum constants,
+     * whose hash is another one in each JVM, so every launch of a pack with mods of two versions translated all its jars again.
+     */
+    static String ownersKey(Map<String, LegacyVersion> owners) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            new java.util.TreeMap<>(owners).forEach((c, v) -> md.update((c + "=" + v.id() + ";").getBytes(StandardCharsets.UTF_8)));
+            return java.util.HexFormat.of().formatHex(md.digest()).substring(0, 16);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 

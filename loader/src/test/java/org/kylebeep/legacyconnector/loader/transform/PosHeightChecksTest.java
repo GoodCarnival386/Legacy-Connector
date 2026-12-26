@@ -105,6 +105,27 @@ class PosHeightChecksTest implements Opcodes {
         verify(node);
     }
 
+    /** {@code if (getter instanceof Level l) l.getBlockState(pos); ... pos.getY() < 0}: the check also runs for a getter that is no level (HBM's cables, #114). */
+    @Test
+    void aCastOfAnotherBranchIsNotRepeatedAtTheCheck() throws Exception {
+        ClassNode node = mod("(Lnet/minecraft/world/level/BlockGetter;L" + POS + ";)Z", ACC_PUBLIC | ACC_STATIC, mv -> {
+            Label noLevel = new Label();
+            mv.visitVarInsn(ALOAD, 0);
+            mv.visitTypeInsn(INSTANCEOF, LEVEL);
+            mv.visitJumpInsn(IFEQ, noLevel);
+            mv.visitVarInsn(ALOAD, 0);
+            mv.visitTypeInsn(CHECKCAST, LEVEL);
+            mv.visitVarInsn(ALOAD, 1);
+            mv.visitMethodInsn(INVOKEVIRTUAL, LEVEL, "getBlockState", "(L" + POS + ";)L" + STATE + ";", false);
+            mv.visitInsn(POP);
+            mv.visitLabel(noLevel);
+        }, 1, null, 0, 255);
+        assertEquals(2, PosHeightChecks.apply(node, PosHeightChecks.MODERN));
+        assertTrue(helper(node, "bottom").getPrevious() instanceof VarInsnNode v && v.var == 0, "the getter itself is asked");
+        assertTrue(helper(node, "lastY").getPrevious() instanceof VarInsnNode v && v.var == 0, "the getter itself is asked");
+        verify(node);
+    }
+
     @Test
     void aPositionTheContextGivesIsAPlace() throws Exception {
         ClassNode node = mod("(L" + CONTEXT + ";)Z", ACC_PUBLIC | ACC_STATIC, null, 0, mv -> {

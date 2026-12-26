@@ -82,7 +82,7 @@ net/minecraftforge/event/RegistryEvent$MissingMappings	org/kylebeep/legacyconnec
 net/minecraftforge/event/RegistryEvent$MissingMappings$Mapping	org/kylebeep/legacyconnector/v1_18_2/migrate/MissingMappings1182$Mapping	hand
 net/minecraftforge/event/RegistryEvent$MissingMappings$Action	org/kylebeep/legacyconnector/v1_18_2/migrate/MissingMappings1182$Action	hand
 net/minecraftforge/event/RegistryEvent$IdMappingEvent	org/kylebeep/legacyconnector/v1_18_2/migrate/IdMapping1182	hand
-net/minecraftforge/event/RegistryEvent$IdMappingEvent$ModRemapping	org/kylebeep/legacyconnector/v1_18_2/migrate/IdMapping1182$ModRemapping	hand
+net/minecraftforge/event/RegistryEvent$IdMappingEvent$ModRemapping	net/minecraftforge/registries/IdMappingEvent$ModRemapping	hand
 net/minecraftforge/common/world/ForgeWorldPreset	org/kylebeep/legacyconnector/v1_18_2/world/ForgeWorldPreset1182	hand
 net/minecraftforge/common/crafting/NBTIngredient	net/minecraftforge/common/crafting/StrictNBTIngredient	hand
 net/minecraftforge/client/gui/ScrollPanel	net/minecraftforge/client/gui/widget/ScrollPanel	gen

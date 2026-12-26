@@ -25,7 +25,7 @@ public class Item {
     /** Forge: stable handle to this item. */
     public final legacyconnector.v1_7_10.cpw.mods.fml.common.registry.RegistryDelegate<Item> delegate =
             new legacyconnector.v1_7_10.cpw.mods.fml.common.registry.RegistryDelegate.Delegate<>(this, Item.class, itemRegistry);
-    protected static final UUID field_111210_e = UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
+    protected static final UUID itemModifierUUID = UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
     protected static Random itemRand = new Random();
 
     protected int maxStackSize = 64;
@@ -418,7 +418,7 @@ public class Item {
     }
 
     public ItemStack getContainerItem(ItemStack stack) {
-        return hasContainerItem() ? new ItemStack(getContainerItem()) : null;
+        return hasContainerItem(stack) ? new ItemStack(getContainerItem()) : null; // the stack's own answer: a mod may keep the item by its data
     }
 
     public boolean hasContainerItem(ItemStack stack) {
@@ -434,7 +434,7 @@ public class Item {
     }
 
     public boolean isPotionIngredient(ItemStack stack) {
-        return potionEffect != null;
+        return getPotionEffect(stack) != null; // an item may answer by its stack alone
     }
 
     public boolean isFull3D() {
@@ -542,7 +542,6 @@ public class Item {
                 || this == legacyconnector.v1_7_10.net.minecraft.init.Items.gold_ingot || this == legacyconnector.v1_7_10.net.minecraft.init.Items.iron_ingot;
     }
 
-    public static final java.util.UUID itemModifierUUID = java.util.UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF");
 
     public int getItemEnchantability() {
         if (mcc$row != null && mcc$vanillaShell()) return mcc$row.enchantability();
@@ -551,7 +550,7 @@ public class Item {
     }
 
     public boolean isItemTool(ItemStack stack) {
-        return getItemStackLimit() == 1 && isDamageable();
+        return getItemStackLimit(stack) == 1 && isDamageable();
     }
 
     public boolean isMap() {
