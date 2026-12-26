@@ -2055,9 +2055,33 @@ public final class Mc1201Migration {
         enter.add(new org.objectweb.asm.tree.LdcInsnNode(caller.name));
         enter.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "enter", "(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;)V", false));
         m.instructions.insertBefore(helper, enter);
-        m.instructions.insert(helper, new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "exit", "()V", false));
+        exitAfter(m, helper);
         m.maxStack += 3;
         return true;
+    }
+
+    /**
+     * The mark ends when the helper returns, and also when it throws: a mark left behind sends the next ordinary call of the method to the super class,
+     * which has no such method any more (one recipe that failed to parse made every later one of its serializer fail). The handler sits right behind the
+     * call, inside whatever try blocks of the mod cover it.
+     */
+    static void exitAfter(MethodNode m, MethodInsnNode helper) {
+        LabelNode start = new LabelNode();
+        LabelNode end = new LabelNode();
+        LabelNode handler = new LabelNode();
+        LabelNode done = new LabelNode();
+        InsnList after = new InsnList();
+        after.add(end);
+        after.add(new JumpInsnNode(Opcodes.GOTO, done));
+        after.add(handler);
+        after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "exit", "()V", false));
+        after.add(new InsnNode(Opcodes.ATHROW));
+        after.add(done);
+        after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, SUPER_CALLS, "exit", "()V", false));
+        m.instructions.insertBefore(helper, start);
+        m.instructions.insert(helper, after);
+        // first in the table: the innermost block of the call
+        m.tryCatchBlocks.add(0, new org.objectweb.asm.tree.TryCatchBlockNode(start, end, handler, null));
     }
 
     /**
