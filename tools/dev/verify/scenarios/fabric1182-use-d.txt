@@ -3,7 +3,7 @@
 mods: fabric-1.18.2 BeaconOverhaul-1.6.1+1.18.2.jar
 mods: fabric-1.18.2 gear_core-0.1.5+1.18.2.jar
 mods: fabric-1.18.2 fzzy_core-0.1.2+1.18.2.jar
-mods: fabric-1.18.2 fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar
+mods: . fabric-language-kotlin-1.13.14+kotlin.2.4.20.jar
 mods: . connector-2.0.0-beta.17+1.21.1-full.jar
 mods: . forgified-fabric-api-0.116.15+2.3.6+1.21.1.jar
 prop: legacyconnector.fabric1182=true
@@ -18,6 +18,7 @@ cmd /fill -8 148 -8 8 148 8 minecraft:stone
 cmd /tp @s 0.5 149 0.5 0 20
 wait 20
 # Beacon Overhaul: the effects, hunger restored by Nutrition, the beacon screen
+cmd /difficulty normal
 cmd /gamemode survival @s
 cmd /effect give @s minecraft:hunger 8 255
 wait 200
@@ -39,6 +40,7 @@ slot 8
 use
 wait 30
 expect BeaconScreen :: mc.screen == null ? 'none' : ''+mc.screen.getClass().getName()
+expect night_vision :: (function(){return ""+Java.type("net.minecraft.world.level.block.entity.BeaconBlockEntity").BEACON_EFFECTS;})()
 shot fabric1182-use-d-beacon-screen
 close
 close
