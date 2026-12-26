@@ -1,4 +1,4 @@
-# A translated mod that uses something 1.21.1 lacks while a world loads puts a screen over the title screen that names it (WorldFailureScreen1201).
+# A translated mod that uses something 1.21.1 lacks while a world loads puts a screen over the title screen that names it (WorldFailureClientScreen1201).
 # The error is made here: a NoSuchMethodError whose stack passes through the module of a translated mod, handed to FailureAttribution1201 as the log
 # filter hands it one. "title" leaves the world first (the screen is shown only outside a world), which also gives the scenario a client of its own.
 # Jars: <test jars>.
