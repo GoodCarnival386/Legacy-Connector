@@ -244,14 +244,14 @@ public class Loader {
         md.name = name;
         md.version = version;
         DummyModContainer c = new DummyModContainer(md);
-        c.mcc$source = new java.io.File(id.equals("Minecraft") ? "minecraft.jar" : "minecraftforge-universal.jar");
+        c.mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.source(id);
         return c;
     }
 
     private static ModContainer pseudo(String id) {
         return PSEUDO.computeIfAbsent(id, k -> {
             if (k.equals("Minecraft")) return new MinecraftDummyContainer(MC_VERSION);
-            return mcc$container(k, k, switch (k) {
+            return mcc$container(k, org.kylebeep.legacyconnector.core.ForgeContainers.name(k), switch (k) {
                 case "Forge" -> "10.13.4.1614";
                 case "FML" -> "7.10.99.99";
                 case "mcp" -> "9.05";

@@ -1447,6 +1447,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             if (!ownTextures && !mNs.equals("minecraft") && !modelPresent(parent, out)) return null;
             JsonObject whole = turnedItemModel(acc, alt, ResourceLocation.fromNamespaceAndPath(ns, path), variant, out);
             if (whole != null) return whole;
+            if (!mNs.equals("minecraft") && !modelPresent(parent, out) && loaderAccepts(mNs, folderPath)) return standInItemModel(alt);
         }
         JsonObject model = new JsonObject();
         model.addProperty("parent", parent);
@@ -1458,6 +1459,23 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             model.add("textures", textures);
         }
         applyItemTransform(model, alt, out);
+        return model;
+    }
+
+    /**
+     * The file of an item variant whose model a mod's own loader makes, with textures the variant gives it: a flat sprite of the first texture. The loader's
+     * model is put in its place after the baking (CustomModels1122.bakeInto); naming the model, which has no file, had the game report it missing.
+     */
+    static JsonObject standInItemModel(JsonObject variant) {
+        JsonObject model = new JsonObject();
+        model.addProperty("parent", "minecraft:item/generated");
+        for (var t : variant.getAsJsonObject("textures").entrySet()) {
+            if (!t.getValue().isJsonPrimitive()) continue;
+            JsonObject textures = new JsonObject();
+            textures.addProperty("layer0", lowerRef(t.getValue().getAsString()));
+            model.add("textures", textures);
+            break;
+        }
         return model;
     }
 
@@ -1926,8 +1944,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             LOG.debug("No models for the states the metadata of {} does not hold: {}", id, e.toString());
         }
         // a block nobody sees the model of has none in its jar (a portal its tile entity draws), or a file that names none ({"forge_marker": 1}
-        // of a machine): nothing is missing
-        if (!namesModel(original) && mapper == null && drawnWithoutModel(block, def)) reasons.clear();
+        // of a machine): nothing is missing; nor for one whose state mapper answers that no state has a model
+        if (!namesModel(original) && (mapper == null || mapped != null && mapped.isEmpty()) && drawnWithoutModel(block, def)) reasons.clear();
         boolean anyParts = false;
         for (Res r : results.values()) anyParts |= !r.parts.isEmpty();
         JsonObject result = new JsonObject();

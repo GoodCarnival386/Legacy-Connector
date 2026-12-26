@@ -7,11 +7,15 @@ public abstract class Enchantment extends IForgeRegistryEntry.Impl<Enchantment> 
     public static final legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Enchantment> REGISTRY = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.view(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ENCHANTMENTS, null);
     public EnumEnchantmentType type;
 
+    private static volatile boolean mcc$vanillaThere;
+
     /** The vanilla constants register themselves when their holder class loads. */
     private static void mcc$vanilla() {
+        if (mcc$vanillaThere) return;
         try {
-            Class.forName("legacyconnector.v1_12_2.net.minecraft.init.Enchantments", true, Enchantment.class.getClassLoader());
-        } catch (ClassNotFoundException | LinkageError e) {
+            // null while that class is still being made and asks back here: not before it is done may others go on without it
+            mcc$vanillaThere = legacyconnector.v1_12_2.net.minecraft.init.Enchantments.VANISHING_CURSE != null;
+        } catch (LinkageError e) {
             // only mod enchantments then
         }
     }
