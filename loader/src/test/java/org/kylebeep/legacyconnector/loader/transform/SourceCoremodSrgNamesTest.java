@@ -164,7 +164,7 @@ class SourceCoremodSrgNamesTest {
         assertFalse(SourceCoremodNames.bySrgId(jar));
         var changes = CoremodHookScan.changes(load(jar), vanilla, "1.12.2");
         assertEquals(1, changes.size());
-        assertTrue(changes.get(0).obfuscated(), "still shown the obfuscated class first");
+        assertFalse(changes.get(0).obfuscated(), "not shown 1.12.2's obfuscated class: its names there are another version's");
         assertEquals("Lnet/minecraft/client/renderer/entity/RenderPlayer;", changes.get(0).after().fields.get(0).desc);
     }
 
@@ -180,6 +180,32 @@ class SourceCoremodSrgNamesTest {
         assertTrue(hooks.get(0).startsWith("net/minecraft/client/model/ModelBiped.func_78087_a(FFFFFFLnet/minecraft/entity/Entity;)V"), hooks.get(0));
         assertTrue(hooks.get(0).endsWith("bymcp/Hooks.pose(Lnet/minecraft/client/renderer/BufferBuilder;)V"), hooks.get(0));
         assertEquals(Map.of("bymcp.Transformer", "1.9.4"), load(jar).mcpSources("1.12.2"));
+    }
+
+    /** Render Player API: the body moves to an added method and the old name asks the mods; where the method is not found, a new one is added. */
+    @Test
+    void replacedMethodIsFoundUnderItsMcpName() throws Exception {
+        LegacyJar jar = coremod("moves", "m == c.methods.get(0)", """
+                String desc = Plugin.obf ? "(FFFFFFLrr;)V" : "(FFFFFFLnet/minecraft/entity/Entity;)V";
+                MethodNode own = null;
+                for (MethodNode x : c.methods) if (x.name.equals(Plugin.obf ? "a" : "setRotationAngles") && x.desc.equals(desc)) own = x;
+                if (own != null) own.name = "localSetRotationAngles";
+                MethodNode asks = new MethodNode(1, "setRotationAngles", desc, null, null);
+                hook(asks, "(Ljava/lang/Object;)V");
+                asks.instructions.add(new InsnNode(Opcodes.RETURN));
+                asks.maxLocals = 8;
+                c.methods.add(asks);
+                break;""", LegacyVersion.V1_9_4);
+        assertFalse(SourceCoremodNames.bySrgId(jar));
+        var changes = CoremodHookScan.changes(load(jar), vanilla, "1.12.2");
+        assertEquals(1, changes.size());
+        String desc = "(FFFFFFLnet/minecraft/entity/Entity;)V";
+        List<String> names = changes.get(0).after().methods.stream().map(m -> m.name + m.desc).toList();
+        assertTrue(names.contains("func_78087_a" + desc) && names.contains("localSetRotationAngles" + desc) && !names.contains("setRotationAngles" + desc), names.toString());
+        var swaps = CoremodInPlaceSwaps.find(changes.get(0).before(), changes.get(0).after(), m -> true, new ArrayList<>());
+        assertEquals(1, swaps.size());
+        assertEquals("func_78087_a" + desc, swaps.get(0).method());
+        assertEquals("localSetRotationAngles" + desc, swaps.get(0).moved());
     }
 
     /** One that renames what it patches (Render Player API) keeps only what it adds. */

@@ -2515,7 +2515,8 @@ public abstract class Entity implements ICommandSender {
     public void updateRiderPosition() {
         Entity rider = mcc$get$riddenByEntity(this);
         if (rider == null || rider.mcc$entity == null || mcc$entity == null) return;
-        if (org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(getClass(), "getMountedYOffset")) {
+        if (mcc$host() != null && this instanceof EntityLivingBase
+                || org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(getClass(), "getMountedYOffset")) {
             rider.mcc$entity.setPos(mcc$entity.getX(), mcc$get$posY(this) + getMountedYOffset() + rider.getYOffset() - rider.mcc$yShift(), mcc$entity.getZ());
             return;
         }

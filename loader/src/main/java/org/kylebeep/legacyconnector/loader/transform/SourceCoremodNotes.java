@@ -55,7 +55,7 @@ public final class SourceCoremodNotes {
                     for (String id : ids) {
                         if (depends(m.dependencies, id)) {
                             needing.computeIfAbsent(other, k -> new ArrayList<>()).add(core.fileName());
-                            other.notes.add(core.fileName() + " is required here, but a coremod of Minecraft " + version + " only partly changes the game's own code: of what this mod does through it (for Render Player API: poses of the player model work, its own player renderer and layers do not) some may be missing");
+                            other.notes.add(core.fileName() + " is required here, but a coremod of Minecraft " + version + " only partly changes the game's own code: of what this mod does through it (for Render Player API: its own player renderer and layers are not used) some may be missing");
                         }
                     }
                 }

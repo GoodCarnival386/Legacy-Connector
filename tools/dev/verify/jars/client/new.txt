@@ -128,3 +128,6 @@ real1122-techguns
 novacraft1710-world
 real1122-depths-thrall
 swim1122-soldier
+original-mobs-forge1122
+original-mobs-forge1710
+mobrules-b173

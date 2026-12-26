@@ -170,6 +170,11 @@ public final class HostForwards1122 {
         return declares(legacy, "canRiderInteract") ? (Boolean) run(legacy, "canRiderInteract", legacy::canRiderInteract) : null;
     }
 
+    /** {@code shouldRiderSit}: whether the rider is drawn sitting. */
+    public static Boolean riderSits(Entity legacy) {
+        return declares(legacy, "shouldRiderSit") ? (Boolean) run(legacy, "shouldRiderSit", legacy::shouldRiderSit) : null;
+    }
+
     /** {@code shouldDismountInWater(rider)}: whether the rider is thrown off under water. */
     public static Boolean dismountsUnderwater(Entity legacy, net.minecraft.world.entity.Entity passenger) {
         if (legacy == null) return null;

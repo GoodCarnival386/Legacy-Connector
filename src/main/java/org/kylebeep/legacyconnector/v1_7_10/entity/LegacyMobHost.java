@@ -91,7 +91,10 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         float malus = super.getPathfindingMalus(type);
         if (malus != 0.0F && legacy != null && legacy.isImmuneToFire && (type == net.minecraft.world.level.pathfinder.PathType.LAVA
                 || type == net.minecraft.world.level.pathfinder.PathType.DANGER_FIRE || type == net.minecraft.world.level.pathfinder.PathType.DAMAGE_FIRE)) return 0.0F;
-        return malus;
+        if (living() == null) return malus;
+        // 1.7.10's PathFinder dropped setAvoidsWater for a mob in the water that can swim
+        boolean swims = malus < 0.0F && isInWater() && getNavigation().canFloat();
+        return org.kylebeep.legacyconnector.core.LegacyMobRules.pathCost(type, malus, true, swims);
     }
 
     @Override
@@ -462,19 +465,16 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return super.getArmorValue();
     }
 
-    /** 1.7.10 applyArmorCalculations: damage * (25 - armour) / 25, replacing the 1.21 armour/toughness formula for overriding classes. */
+    /** 1.7.10 applyArmorCalculations: damage * (25 - armour) / 25, replacing the 1.21 armour/toughness formula. */
     @Override
     protected float getDamageAfterArmorAbsorb(DamageSource source, float amount) {
         EntityLivingBase l = living();
         if (l != null && LegacyHosts.overrides(legacy.getClass(), "applyArmorCalculations", DAMAGE_PARAMS)) {
             return l.mcc$applyArmorCalculations(legacyconnector.v1_7_10.net.minecraft.util.DamageSource.mcc$wrap(source), amount);
         }
-        if (!overridesTotalArmor()) return super.getDamageAfterArmorAbsorb(source, amount);
-        if (!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {
-            int armor = Math.min(25, Math.max(0, getArmorValue()));
-            amount = amount * (25 - armor) / 25.0F;
-        }
-        return amount;
+        if (l == null) return super.getDamageAfterArmorAbsorb(source, amount);
+        return source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR) ? amount
+                : org.kylebeep.legacyconnector.core.LegacyMobRules.afterArmour(amount, getArmorValue());
     }
 
     @Override
@@ -583,6 +583,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     }
 
     private boolean inTravel;
+
+    /** {@code moveEntityWithHeading} in water: 0.04 for a mob with the new AI, 0.02 for the others. */
+    @Override
+    public void moveRelative(float amount, net.minecraft.world.phys.Vec3 input) {
+        super.moveRelative(inTravel && isInWater() ? org.kylebeep.legacyconnector.core.LegacyMobRules.paddle(amount, living() != null && living().isAIEnabled()) : amount, input);
+    }
+
     private boolean limbTouched;
 
     @Override
@@ -710,7 +717,8 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction callback) {
-        if (legacy != null && LegacyHookState.customRider(legacy)) legacy.updateRiderPosition();
+        // always by the old rule: three quarters up the mount, where the modern seat is on its top; the old field knows the first rider only
+        if (living() != null && passenger == getFirstPassenger()) legacy.updateRiderPosition();
         else super.positionRider(passenger, callback);
     }
 
@@ -795,13 +803,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             var wrapped = EntityBridge.wrap(other);
             if (wrapped != null) legacy.applyEntityCollision(wrapped);
         } else {
-            super.push(other);
+            mcc$superPush(other);
         }
     }
 
     @Override
     public void mcc$superPush(net.minecraft.world.entity.Entity other) {
-        super.push(other);
+        org.kylebeep.legacyconnector.core.LegacyMobRules.push(this, other, legacy == null ? 0.0F : legacy.entityCollisionReduction, () -> super.push(other));
     }
 
     @Override
@@ -844,6 +852,12 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public void mcc$superHeal(float amount) {
         super.heal(amount);
+    }
+
+    /** {@code setAir(300)}: out of the water a mob had all its breath again at once. */
+    @Override
+    protected int increaseAirSupply(int air) {
+        return living() == null ? super.increaseAirSupply(air) : getMaxAirSupply();
     }
 
     @Override
@@ -1581,8 +1595,10 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         return water || isInFluidType();
     }
 
+    /** The flow of lava carried nobody in the old games. */
     @Override
     public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type) {
+        if (living() != null && type == net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value()) return false;
         return (!waterAnswered || type != net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()) && super.isPushedByFluid(type);
     }
 
@@ -1639,6 +1655,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public void knockback(double strength, double x, double z) {
         if (hitBy != null && HostForwards1710.knockBack(legacy, hitBy.getEntity(), hitAmount, x, z)) return;
-        super.knockback(strength, x, z);
+        if (living() == null) super.knockback(strength, x, z);
+        else if (hitBy != null) mcc$knockBack(strength, x, z);
+        else org.kylebeep.legacyconnector.core.LegacyKnockback.shove(this, strength, x, z);
+    }
+
+    /** The game's own {@code knockBack}: what a blow, a mod's call or a mod class's {@code super.knockBack} does. */
+    public void mcc$knockBack(double strength, double x, double z) {
+        org.kylebeep.legacyconnector.core.LegacyKnockback.knock(this, strength, x, z, true);
     }
 }
