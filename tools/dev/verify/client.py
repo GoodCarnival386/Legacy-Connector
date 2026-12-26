@@ -5,7 +5,8 @@
   client.py check [<scenario> ...]     parse scenarios without a game (all without names; also --check): syntax and lint rules
 
 A scenario file: header lines `mods: <version-folder> <jar fragment>` (folder `.`: the mods folder itself), `world: <preset>` and
-`script: <version> <file>` (a legacy script beside the scenario, copied to legacy-scripts/<version>/) and `data: <zip fragment>` (a zip found
+`script: <version> <file>` (a legacy script beside the scenario, copied to legacy-scripts/<version>/; version `.`: to
+scripts/, the original CraftTweaker's own folder) and `data: <zip fragment>` (a zip found
 like the jars, extracted into the game directory: the part of a mod's archive its readme puts in the minecraft folder) and `server: [port]` (a
 dedicated server with the same jars, started before the client in its own folder beside the game directory; default port VERIFY_SERVER_PORT or
 25760; a bare `connect` step joins it) and `steps: <scenario>` (the steps of another scenario file run at that point, with this file's jars
@@ -667,7 +668,7 @@ def prepare(jars, game_dir, scripts=(), data=(), kubejs=None):
     # VERIFY_KEEP_CACHE=1: keep the translations of an earlier run, as a player's second start has them (every scenario translates anew otherwise)
     if os.environ.get("VERIFY_KEEP_CACHE"):
         keep += (os.path.join(".legacyconnector", "cache"),)
-    for sub in tuple(x for x in ("mods", "saves", "logs", "control", "crash-reports", "legacy-scripts", os.path.join(".legacyconnector", "cache"),
+    for sub in tuple(x for x in ("mods", "saves", "logs", "control", "crash-reports", "legacy-scripts", "scripts", os.path.join(".legacyconnector", "cache"),
                 os.path.join(".legacyconnector", "kubejs"), "kubejs") if x not in keep):
         shutil.rmtree(os.path.join(game_dir, sub), ignore_errors=True)
     os.makedirs(os.path.join(game_dir, "mods"), exist_ok=True)
@@ -680,7 +681,7 @@ def prepare(jars, game_dir, scripts=(), data=(), kubejs=None):
         os.makedirs(d, exist_ok=True)
         shutil.copy2(jar, d)
     for ver, name in scripts:
-        d = os.path.join(game_dir, "legacy-scripts", ver)
+        d = os.path.join(game_dir, "scripts") if ver == "." else os.path.join(game_dir, "legacy-scripts", ver)
         os.makedirs(d, exist_ok=True)
         shutil.copy2(os.path.join(HERE, "scenarios", name), d)
     if kubejs:  # before the game starts: startup scripts run while the mods load
