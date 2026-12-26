@@ -110,6 +110,8 @@ public final class Forge1201Runtime {
         modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments::onNewRegistry);
         modBus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.registries.RegisterEvent e) ->
                 org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.onRegister(e, modIds()));
+        // the entity data serializers of plain cat and frog variants
+        modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.PlainVariantSerializers1201::register);
         org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyComponents.COMPONENTS.register(modBus);
         // map decorations of legacy subclasses (1.20.1's MapDecoration was open, 1.21.1's is a record): one type per class and legacy type
         modBus.addListener(org.kylebeep.legacyconnector.v1_20_1.migrate.MapDecorations1201::register);

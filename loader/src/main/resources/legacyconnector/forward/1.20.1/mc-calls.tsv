@@ -3170,3 +3170,10 @@ net/minecraft/world/scores/Scoreboard	getDisplaySlotByName	(Ljava/lang/String;)I
 net/minecraft/world/scores/Scoreboard	setDisplayObjective	(ILnet/minecraft/world/scores/Objective;)V	RemovedCalls1201	setDisplayObjective
 # a call of canConvertToSource() (an override is in mc-overrides.tsv): answered for the overworld's game rules
 net/minecraft/world/level/material/FlowingFluid	canConvertToSource	()Z	RemovedCalls1201	canConvertToSource
+# maps and optionals keyed by or holding a Holder now, of the same erased type: views in the plain values
+net/minecraft/world/entity/LivingEntity	$get$activeEffects	()Ljava/util/Map;	EffectMapView1201	of	-
+net/minecraft/world/entity/ai/attributes/AttributeSupplier	$get$instances	()Ljava/util/Map;	AttributeViews1201	instances	-
+net/minecraft/world/level/biome/Biome	getAmbientLoop	()Ljava/util/Optional;	AmbientLoop1201	of	-
+net/minecraft/world/level/biome/BiomeSpecialEffects	$get$ambientLoopSoundEvent	()Ljava/util/Optional;	AmbientLoop1201	of	-
+net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	$get$ambientLoopSoundEvent	()Ljava/util/Optional;	AmbientLoop1201	of	-
+net/minecraft/world/level/biome/BiomeSpecialEffects$Builder	$set$ambientLoopSoundEvent	(Ljava/util/Optional;)V	AmbientLoop1201	set	-
