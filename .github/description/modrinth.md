@@ -284,7 +284,8 @@ Every key (textures, ore backgrounds, world height, coremods, energy rates, perf
 
 - **Comes over:** the land, the Nether and the End, the mods' blocks and creatures, chests and machines with what is in them, and every player's inventory, armor and ender chest. Below the old bedrock, today's game adds its deep underground, with the mods' ores in it.
 - **Does not come over:** dimensions and biomes that mods added, and most of what mods saved about players or the whole world, such as research or extra equipment slots.
-- **Stays closed:** worlds made with an ID extender (NotEnoughIDs, JustEnoughIDs). They are not changed. Worlds of 1.6.4 and older open without the content of their mods.
+- **ID extenders:** worlds made with NotEnoughIDs, EndlessIDs, JustEnoughIDs or RoughlyEnoughIDs open like any other.
+- **Without mod content:** worlds of 1.6.4 and older open without the content of their mods.
 
 If a mod is missing, its things are kept and come back when you install it. The full list is on the [Original worlds](https://github.com/KyleBeep/Legacy-Connector/blob/master/docs/wiki/Original-Worlds.md) page.
 

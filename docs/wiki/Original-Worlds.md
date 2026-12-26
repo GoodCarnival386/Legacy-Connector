@@ -34,9 +34,11 @@ Maps and the game's own saved data are upgraded by the game; this has not been c
 with the world's seed and the mods' generators, so its edges need not fit the old land. Below the old bedrock (y 0) today's game adds the
 new deep underground, ores of the mods included.
 
-**ID extenders:** the chunks of NotEnoughIDs and EndlessIDs (1.7.10) and of JustEnoughIDs and RoughlyEnoughIDs (1.12.2) are read, as their public
-sources write them; checked with hand-made chunk data, not yet with worlds they saved. A world that stores its blocks in any other way stays closed
-and untouched. Worlds of 1.6.4 and older open without their mods' content.
+**ID extenders:** the chunks of NotEnoughIDs and EndlessIDs (1.7.10) and of JustEnoughIDs and RoughlyEnoughIDs (1.12.2) are read, and such a
+world opens like any other (NotEnoughIDs, EndlessIDs and RoughlyEnoughIDs are tested with worlds of the original server running them; JustEnoughIDs
+saves the same format as RoughlyEnoughIDs).
+
+**Cannot be opened at all:** a world that stores its blocks in any other way; it stays closed and untouched. Worlds of 1.6.4 and older open without their mods' content.
 
 **The original world** is not left as it was: before anything is written the whole world folder is saved as a zip file beside it (about as much free
 disk space as the world takes; if that fails, the world stays closed), and then the world itself is converted. Conversion happens chunk by chunk as
