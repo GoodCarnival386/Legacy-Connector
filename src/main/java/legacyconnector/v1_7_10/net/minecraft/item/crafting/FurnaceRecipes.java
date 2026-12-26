@@ -235,7 +235,7 @@ public class FurnaceRecipes {
             if (inputs.isEmpty()) continue;
             Object xp = experienceList.get(result);
             out.add(new ChangedVanilla(inputs, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(modern.getItem()).toString(), modern.getCount(),
-                    xp instanceof Float f ? f : 0.0F));
+                    mcc$experience(result, xp instanceof Float f ? f : 0.0F)));
         }
         out.sort(java.util.Comparator.comparing(c -> c.inputs().toString()));
         return out;
@@ -280,7 +280,18 @@ public class FurnaceRecipes {
         return new ItemStack((Item) legacyconnector.v1_7_10.net.minecraft.init.Items.class.getField(field).get(null), 1, damage);
     }
 
+    /** The experience a furnace gives for {@code result}: its item's own answer (Forge's {@code Item.getSmeltingExperience}), else the registered one. */
+    public static float mcc$experience(ItemStack result, float registered) {
+        float own = result == null || result.getItem() == null ? -1.0F : result.getItem().getSmeltingExperience(result);
+        return own == -1.0F ? registered : own;
+    }
+
+    /** The experience of one smelted {@code stack} (a result): what its item answers itself, else what its recipe was registered with. */
     public float getSmeltingExperience(ItemStack stack) {
+        if (stack == null || stack.getItem() == null) return 0.0F;
+        float own = stack.getItem().getSmeltingExperience(stack);
+        if (own != -1.0F) return own;
+        getSmeltingList();
         for (Object o : experienceList.entrySet()) {
             Map.Entry<?, ?> e = (Map.Entry<?, ?>) o;
             if (func_151397_a(stack, (ItemStack) e.getKey())) return (Float) e.getValue();

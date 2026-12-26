@@ -67,4 +67,19 @@ class DimensionTime1710Test {
         };
         assertEquals(0.4F, DimensionTime1710.celestialAngle(p, 1L, 0F, 0.4F));
     }
+
+    static class EclipseProvider extends WorldProvider {
+        @Override
+        public float getSunBrightnessFactor(float partialTicks) {
+            return 0.25F;
+        }
+    }
+
+    @Test
+    void aProviderWithASunOfItsOwnIsFound() throws ReflectiveOperationException {
+        assertTrue(DimensionTime1710.declares(EclipseProvider.class, "getSunBrightnessFactor", float.class));
+        assertFalse(DimensionTime1710.declares(VanillaLikeProvider.class, "getSunBrightnessFactor", float.class));
+        net.minecraft.world.level.Level.class.getMethod("updateSkyBrightness"); // the mixin's target
+        org.junit.jupiter.api.Assertions.assertEquals(int.class, net.minecraft.world.level.Level.class.getDeclaredField("skyDarken").getType());
+    }
 }

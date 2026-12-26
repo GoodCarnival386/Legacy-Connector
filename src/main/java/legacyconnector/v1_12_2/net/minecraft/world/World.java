@@ -1625,6 +1625,9 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 for (int z = (int) Math.floor(box.minZ); z < Math.ceil(box.maxZ); z++) {
                     var s = mcc$state(p.set(x, y, z));
                     if (s.is(net.minecraft.tags.BlockTags.FIRE) || s.is(net.minecraft.world.level.block.Blocks.LAVA)) return true;
+                    if (s.isAir()) continue;
+                    BlockPos at = new BlockPos(x, y, z);
+                    if (getBlockState(at).getBlock().isBurning(this, at)) return true; // Forge: a mod's block may burn too
                 }
             }
         }
@@ -1957,7 +1960,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public int calculateSkylightSubtracted(float partialTicks) {
-        return getSkylightSubtracted();
+        return level == null ? 0 : (int) ((1.0F - mcc$get$provider(this).getSunBrightnessFactor(partialTicks)) * 11.0F); // Forge asks the provider
     }
 
     public void calculateInitialSkylight() {

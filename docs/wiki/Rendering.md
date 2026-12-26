@@ -512,6 +512,8 @@ successor). Not tested in a game client.
 - **Blended block items.** 1.12's item renderer blended every item; the game cuts out a block item unless its block is on the translucent layer.
   A block item drawn with the cutout sheet only, whose own textures have half-transparent texels (a stained pane), gets the translucent
   item sheet (`BlendedBlockItems1122`). 1.13.2 and 1.14.4 mods too: the game went over to the block's layer in 1.15.
+- **Small and odd sprites.** The smallest sprite decides how many mip levels the whole block atlas gets, so one 1x1 or 18x18 sprite of an old mod made every distant
+  block flicker. `client/EvenSprites` stitches such sprites larger, their pixels repeated: a coordinate within the sprite shows the same pixel as before.
 - **Half see-through texels in the cut-out layer.** From 1.7 to 1.16 terrain was cut off at alpha 0.5; the modern `cutout` type cuts at 0.1, and with
   Sodium `cutout_mipped` does too. Faces of those versions' cut-out blocks whose texture has texels between the two (stained glass in an oven's door)
   are drawn with a copy of the sprite in which those texels are empty (`client/HoledSprites`, stitched into the block atlas as

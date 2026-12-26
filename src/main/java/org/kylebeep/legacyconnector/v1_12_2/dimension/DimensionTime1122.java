@@ -30,7 +30,8 @@ public final class DimensionTime1122 {
             return new boolean[] {declares(type, "calculateCelestialAngle", long.class, float.class), declares(type, "getMoonPhase", long.class),
                     declares(type, "updateWeather"), declares(type, "setAllowedSpawnTypes", boolean.class, boolean.class),
                     declares(type, "canDoLightning", legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.class),
-                    declares(type, "canDoRainSnowIce", legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.class)};
+                    declares(type, "canDoRainSnowIce", legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.class),
+                    declares(type, "getSunBrightnessFactor", float.class)};
         }
     };
 
@@ -82,6 +83,19 @@ public final class DimensionTime1122 {
             return nativePhase;
         } finally {
             ACTIVE.set(Boolean.FALSE);
+        }
+    }
+
+    /** {@code Level.updateSkyBrightness}: how much darker than full daylight a dimension is whose provider answers Forge's {@code getSunBrightnessFactor} itself. */
+    public static int skyDarken(Level level, int nativeDarken) {
+        if (!legacyDimension(level)) return nativeDarken;
+        try {
+            WorldProvider provider = provider(WorldBridge1122.wrap(level));
+            if (provider == null || !OVERRIDES.get(provider.getClass())[6]) return nativeDarken;
+            float sun = provider.getSunBrightnessFactor(1.0F);
+            return Float.isFinite(sun) ? Math.max(0, Math.min(11, (int) ((1.0F - sun) * 11.0F))) : nativeDarken;
+        } catch (RuntimeException | LinkageError e) {
+            return nativeDarken;
         }
     }
 

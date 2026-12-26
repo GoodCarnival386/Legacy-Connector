@@ -942,6 +942,11 @@ public final class Legacy1122BlockCore {
 
     @HostOverride
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+        try {
+            if (!level.isClientSide && legacy.isBurning(world(level), pos(pos))) org.kylebeep.legacyconnector.core.BurningBlocks.touch(entity);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isBurning", legacy, e, null);
+        }
         if (collision) {
             try {
                 legacy.onEntityCollision(world(level), pos(pos), state(state), entity(entity));
