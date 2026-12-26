@@ -24,6 +24,9 @@ import time
 import urllib.request
 import zlib
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import original_player  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPECS = os.path.join(HERE, "original")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
@@ -373,6 +376,25 @@ def stop(server):
     server.drain()
 
 
+def join(server, mc, plan, ids, base):
+    """A player joins the original server, is given things by the plan's commands, and leaves: the server writes its player file."""
+    player = original_player.Player(mc, PORT, plan["name"])
+    try:
+        if not player.joined.wait(120) or player.failed:
+            raise SystemExit("original_world: the player did not get into the original server: %s" % player.failed)
+        time.sleep(5)
+        for command in plan["commands"]:
+            server.send(fill(command, ids, base))
+            time.sleep(1)
+        time.sleep(5)
+        server.save()
+        if player.failed:
+            raise SystemExit("original_world: the player was put out of the original server: %s" % player.failed)
+    finally:
+        player.leave()
+    time.sleep(5)
+
+
 def build(spec, destination, jars):
     if os.environ.get("MINECRAFT_EULA") != "true":
         raise SystemExit("original_world: the original server needs MINECRAFT_EULA=true (https://aka.ms/MinecraftEULA)")
@@ -388,7 +410,7 @@ def build(spec, destination, jars):
         f.write("eula=true\n")
     with open(os.path.join(folder, "server.properties"), "w") as f:
         f.write("level-type=%s\nlevel-seed=%s\nserver-port=%d\nserver-ip=127.0.0.1\nonline-mode=false\ngamemode=1\nspawn-protection=0\n"
-                "view-distance=4\nenable-command-block=true\n" % (plan["level-type"], plan["seed"], PORT))
+                "view-distance=4\nenable-command-block=true\nnetwork-compression-threshold=-1\n" % (plan["level-type"], plan["seed"], PORT))
     world = os.path.join(folder, "world")
     server = start(folder, jar, None)
     try:
@@ -410,6 +432,8 @@ def build(spec, destination, jars):
             server.send(fill(command, ids, base))
             time.sleep(1)
         time.sleep(10)
+        if "player" in plan:
+            join(server, plan["mc"], plan["player"], ids, base)
         server.save()
         stop(server)
     except BaseException:
@@ -446,6 +470,13 @@ def build(spec, destination, jars):
     for x, z in [] if "dimension" in plan else extra.get("census", {}).get("with_entities", []):
         with gzip.open(os.path.join(destination, "original-chunk-%d.%d.nbt" % (x, z)), "wb") as f:
             f.write(chunk_bytes(world, x, z))
+    if "player" in plan:
+        files = [f for f in os.listdir(os.path.join(world, "playerdata")) if f.endswith(".dat")]
+        if len(files) != 1:
+            raise SystemExit("original_world: the original server wrote the player files %s" % files)
+        shutil.copy2(os.path.join(world, "playerdata", files[0]), os.path.join(destination, "original-player.dat"))
+        with gzip.open(os.path.join(world, "playerdata", files[0])) as f:
+            print("original_world: the player the original server saved has %s" % sorted(read_nbt(f.read())))
     with open(os.path.join(destination, "expected.json"), "w", encoding="utf-8") as f:
         json.dump(dict(extra, tiles=tiles, ids={str(v): k for k, v in ids.items()}), f)
     print("original_world: %s written, the original server's tile entities: %s" % (destination, json.dumps(tiles)[:3000]))
