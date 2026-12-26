@@ -32,7 +32,7 @@ public class RecipeItemHelper {
 
     public static int pack(ItemStack stack) {
         Item item = stack.getItem();
-        int damage = item.getHasSubtypes() ? stack.getMetadata() : 0;
+        int damage = item.getHasSubtypes() ? stack.mcc$rawDamage() : 0;
         return Item.getIdFromItem(item) << 16 | damage & 0xFFFF;
     }
 

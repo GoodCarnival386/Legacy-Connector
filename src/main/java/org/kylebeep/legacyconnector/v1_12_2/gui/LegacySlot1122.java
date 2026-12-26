@@ -70,10 +70,10 @@ public final class LegacySlot1122 extends Slot {
         ItemStack s = legacyStack();
         // while the legacy stack is unchanged the same modern stack is returned, also after modern code changed it in place
         net.minecraft.nbt.CompoundTag nowTag = tagOf(s);
-        if (s != cachedLegacy || s.getCount() != cachedCount || s.getMetadata() != cachedMeta || !java.util.Objects.equals(nowTag, cachedTag)) {
+        if (s != cachedLegacy || s.getCount() != cachedCount || s.mcc$rawDamage() != cachedMeta || !java.util.Objects.equals(nowTag, cachedTag)) {
             cachedLegacy = s;
             cachedCount = s.getCount();
-            cachedMeta = s.getMetadata();
+            cachedMeta = s.mcc$rawDamage();
             cachedTag = nowTag == null ? null : nowTag.copy();
             cachedModern = Stacks1122.toModern(s);
             handedCount = cachedModern.getCount();

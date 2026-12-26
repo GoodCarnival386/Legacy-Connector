@@ -215,7 +215,7 @@ public class OreDictionary {
     public static boolean itemMatches(ItemStack target, ItemStack input, boolean strict) {
         if (input.isEmpty() && !target.isEmpty() || !input.isEmpty() && target.isEmpty()) return false;
         return target.getItem() == input.getItem()
-                && (target.getMetadata() == WILDCARD_VALUE || target.getMetadata() == input.getMetadata() || (input.getMetadata() == WILDCARD_VALUE && !strict));
+                && (target.mcc$rawDamage() == WILDCARD_VALUE || target.mcc$rawDamage() == input.mcc$rawDamage() || (input.mcc$rawDamage() == WILDCARD_VALUE && !strict));
     }
 
     public static boolean containsMatch(boolean strict, List<ItemStack> inputs, ItemStack... targets) {

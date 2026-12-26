@@ -51,7 +51,7 @@ public final class OreViews {
             if (list == null) return List.of();
             for (var s : new ArrayList<>(list)) {
                 if (s == null || s.isEmpty()) continue;
-                var one = s.getMetadata() == WILDCARD ? new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(s.getItem(), 1, 0) : s;
+                var one = s.mcc$rawDamage() == WILDCARD ? new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(s.getItem(), 1, 0) : s;
                 add(out, Stacks1122.toModern(one));
             }
         } else {

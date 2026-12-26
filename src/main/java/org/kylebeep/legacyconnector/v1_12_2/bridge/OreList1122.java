@@ -50,7 +50,7 @@ public final class OreList1122 extends NonNullList<ItemStack> {
     }
 
     private static Object key(ItemStack stack) {
-        return List.of(stack.getItem(), stack.getMetadata());
+        return List.of(stack.getItem(), stack.mcc$rawDamage());
     }
 
     private ItemStack[] now() {
@@ -80,7 +80,7 @@ public final class OreList1122 extends NonNullList<ItemStack> {
     private static ItemStack before(Seen known, ItemStack stack) {
         if (known != null) for (int i = known.registered.length; i < known.all.length; i++) {
             ItemStack s = known.all[i];
-            if (!s.isEmpty() && s.getItem() == stack.getItem() && s.getMetadata() == stack.getMetadata()) return s;
+            if (!s.isEmpty() && s.getItem() == stack.getItem() && s.mcc$rawDamage() == stack.mcc$rawDamage()) return s;
         }
         return stack;
     }

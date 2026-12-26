@@ -48,7 +48,7 @@ public class ItemModelMesher {
     }
 
     protected int getMetadata(ItemStack stack) {
-        return stack.getMaxDamage() > 0 ? 0 : stack.getMetadata();
+        return stack.getMaxDamage() > 0 ? 0 : stack.mcc$rawDamage();
     }
 
     public void register(Item item, int meta, ModelResourceLocation location) {

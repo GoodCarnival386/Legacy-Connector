@@ -37,7 +37,7 @@ public class EntityAIVillagerInteract extends EntityAIWatchClosest2 {
                     || item == net.minecraft.world.item.Items.BEETROOT) && stack.getCount() > 3) {
                 int half = stack.getCount() / 2;
                 stack.shrink(half);
-                thrown = new ItemStack(stack.getItem(), half, stack.getMetadata());
+                thrown = new ItemStack(stack.getItem(), half, stack.mcc$rawDamage());
             } else if (item == net.minecraft.world.item.Items.WHEAT && stack.getCount() > 5) {
                 int used = stack.getCount() / 2 / 3 * 3;
                 stack.shrink(used);

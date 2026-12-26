@@ -43,8 +43,8 @@ public class Ingredient implements Predicate<ItemStack> {
         }
         for (ItemStack s : matchingStacks) {
             if (s.getItem() == input.getItem()) {
-                int meta = s.getMetadata();
-                if (meta == 32767 || meta == input.getMetadata()) return true;
+                int meta = s.mcc$rawDamage();
+                if (meta == 32767 || meta == input.mcc$rawDamage()) return true;
             }
         }
         return false;
@@ -68,7 +68,7 @@ public class Ingredient implements Predicate<ItemStack> {
         java.util.List<ItemStack> out = new java.util.ArrayList<>();
         for (ItemStack stack : stacks) {
             if (stack == null || stack.isEmpty()) continue;
-            if (stack.getMetadata() == 32767) {
+            if (stack.mcc$rawDamage() == 32767) {
                 legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> subs = legacyconnector.v1_12_2.net.minecraft.util.NonNullList.create();
                 try {
                     stack.getItem().getSubItems(legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs.SEARCH, subs);

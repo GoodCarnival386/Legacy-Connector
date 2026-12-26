@@ -208,7 +208,7 @@ public final class Members189 {
      */
     public static boolean tryUseItem(PlayerInteractionManager manager, EntityPlayer player, World world, ItemStack stack) {
         if (manager.getGameType() == GameType.SPECTATOR) return false;
-        int size = stack.getCount(), meta = stack.getMetadata();
+        int size = stack.getCount(), meta = stack.mcc$rawDamage();
         ItemStack held = player.getHeldItem(EnumHand.MAIN_HAND);
         if (held != stack) player.setHeldItem(EnumHand.MAIN_HAND, stack);   // 1.12's items read the stack from the hand
         var p = player.mcc$player();
@@ -226,7 +226,7 @@ public final class Members189 {
             if (now.isEmpty() || now.getItem() == stack.getItem()) takeBack(stack, now);
             result = stack;
         }
-        if (same(result, stack) && result.getCount() == size && result.getMaxItemUseDuration() <= 0 && result.getMetadata() == meta) {
+        if (same(result, stack) && result.getCount() == size && result.getMaxItemUseDuration() <= 0 && result.mcc$rawDamage() == meta) {
             // nothing happened to the stack: 1.8 left the slot alone, so what the item itself put there stays
             if (held != stack && same(player.getHeldItem(EnumHand.MAIN_HAND), stack)) player.setHeldItem(EnumHand.MAIN_HAND, held);
             return false;

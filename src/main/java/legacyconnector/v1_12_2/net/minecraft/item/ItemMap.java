@@ -17,7 +17,7 @@ public class ItemMap extends ItemMapBase {
         var m = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(stack);
         if (m.isEmpty() || m.get(net.minecraft.core.component.DataComponents.MAP_ID) == null) {
             m = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FILLED_MAP);
-            m.set(net.minecraft.core.component.DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(stack.getMetadata()));
+            m.set(net.minecraft.core.component.DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(stack.mcc$rawDamage()));
         }
         return m;
     }
@@ -56,7 +56,7 @@ public class ItemMap extends ItemMapBase {
         }
         if (data == null) return null;
         var id = m.get(net.minecraft.core.component.DataComponents.MAP_ID);
-        return MapData.mcc$of(id == null ? "map_" + stack.getMetadata() : id.key(), data);
+        return MapData.mcc$of(id == null ? "map_" + stack.mcc$rawDamage() : id.key(), data);
     }
 
     /** Draws the biomes of the map's area into it (explorer maps): the modern map item's preview. */

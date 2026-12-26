@@ -827,10 +827,10 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
             ItemStack sold;
             if (i < 0) {
                 emeralds = new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.EMERALD);
-                sold = new ItemStack(itemToBuy.getItem(), -i, itemToBuy.getMetadata());
+                sold = new ItemStack(itemToBuy.getItem(), -i, itemToBuy.mcc$rawDamage());
             } else {
                 emeralds = new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.EMERALD, i, 0);
-                sold = new ItemStack(itemToBuy.getItem(), 1, itemToBuy.getMetadata());
+                sold = new ItemStack(itemToBuy.getItem(), 1, itemToBuy.mcc$rawDamage());
             }
             recipeList.add(new MerchantRecipe(emeralds, sold));
         }
@@ -874,8 +874,8 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
         public void addMerchantRecipe(IMerchant merchant, MerchantRecipeList recipeList, Random random) {
             int i = buyingPriceInfo.getPrice(random);
             int j = sellingPriceInfo.getPrice(random);
-            recipeList.add(new MerchantRecipe(new ItemStack(buyingItemStack.getItem(), i, buyingItemStack.getMetadata()),
-                    new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.EMERALD), new ItemStack(sellingItemstack.getItem(), j, sellingItemstack.getMetadata())));
+            recipeList.add(new MerchantRecipe(new ItemStack(buyingItemStack.getItem(), i, buyingItemStack.mcc$rawDamage()),
+                    new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.EMERALD), new ItemStack(sellingItemstack.getItem(), j, sellingItemstack.mcc$rawDamage())));
         }
     }
 
@@ -894,7 +894,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
             int i = priceInfo == null ? 1 : priceInfo.getPrice(random);
             ItemStack emeralds = new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.EMERALD, i, 0);
             ItemStack sold = legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.addRandomEnchantment(random,
-                    new ItemStack(enchantedItemStack.getItem(), 1, enchantedItemStack.getMetadata()), 5 + random.nextInt(15), false);
+                    new ItemStack(enchantedItemStack.getItem(), 1, enchantedItemStack.mcc$rawDamage()), 5 + random.nextInt(15), false);
             recipeList.add(new MerchantRecipe(emeralds, sold));
         }
     }

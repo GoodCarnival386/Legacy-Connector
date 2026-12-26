@@ -89,7 +89,7 @@ public class MCItemStack implements IItemStack {
     @Override public String getName() { return stack.getTranslationKey(); }
     @Override public String getDisplayName() { return stack.getDisplayName(); }
     @Override public int getDamage() { return stack.getItemDamage(); }
-    @Override public int getMetadata() { return stack.getMetadata(); }
+    @Override public int getMetadata() { return stack.mcc$rawDamage(); }
     @Override public int getMaxDamage() { return stack.getMaxDamage(); }
     @Override public int getMaxStackSize() { return stack.getMaxStackSize(); }
     @Override public boolean getHasSubtypes() { return stack.getHasSubtypes(); }
@@ -224,7 +224,7 @@ public class MCItemStack implements IItemStack {
         if (item == null) return false;
         ItemStack other = stackOf(item);
         if (other.hasTagCompound() != stack.hasTagCompound() || stack.getItem() != other.getItem()) return false;
-        if (other.getMetadata() != WILDCARD && stack.getMetadata() != other.getMetadata()) return false;
+        if (other.mcc$rawDamage() != WILDCARD && stack.mcc$rawDamage() != other.mcc$rawDamage()) return false;
         NBTTagCompound tag = stack.getTagCompound(), otherTag = other.getTagCompound();
         return tag == null || otherTag == null ? tag == otherTag : TagData.contains(otherTag, tag);
     }

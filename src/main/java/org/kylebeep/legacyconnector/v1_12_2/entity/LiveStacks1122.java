@@ -156,7 +156,7 @@ public final class LiveStacks1122 {
             WORK.snapshots++;
             modernSnapshot = now.copy();
             count = legacy.getCount();
-            meta = legacy.getMetadata();
+            meta = legacy.mcc$rawDamage();
             NBTTagCompound t = legacy.getTagCompound();
             tag = t == null ? null : t.mcc$modern().copy();
             sawTag(t);
@@ -174,7 +174,7 @@ public final class LiveStacks1122 {
 
         boolean legacyChanged(boolean exact) {
             Object nowItem = legacy.isEmpty() ? null : legacy.getItem();
-            if (nowItem != item || legacy.getMetadata() != meta) return true;
+            if (nowItem != item || legacy.mcc$rawDamage() != meta) return true;
             if (legacy.getCount() != count && !(legacy.isEmpty() && item == null)) return true;
             return tagChanged(exact);
         }
@@ -199,7 +199,7 @@ public final class LiveStacks1122 {
 
         boolean onlyCountChanged() {
             Object nowItem = legacy.isEmpty() ? null : legacy.getItem();
-            return (nowItem == item || legacy.getCount() <= 0) && legacy.getMetadata() == meta && !tagChanged(true);
+            return (nowItem == item || legacy.getCount() <= 0) && legacy.mcc$rawDamage() == meta && !tagChanged(true);
         }
 
         /** Whether the legacy stack is the live view of what the slot holds now; its written tag is in the modern stack then. */

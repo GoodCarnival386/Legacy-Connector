@@ -150,7 +150,7 @@ public final class LegacyItemStackRenderer1122 extends BlockEntityWithoutLevelRe
     public static void drawRegisteredTile(ItemStack view) {
         if (view == null || view.isEmpty()) return;
         try {
-            Class<?> cls = legacyconnector.v1_12_2.net.minecraftforge.client.ForgeHooksClient.mcc$tesrItem(view.getItem(), view.getMetadata());
+            Class<?> cls = legacyconnector.v1_12_2.net.minecraftforge.client.ForgeHooksClient.mcc$tesrItem(view.getItem(), view.mcc$rawDamage());
             if (cls == null) return;
             TileEntityRendererDispatcher dispatcher = TileEntityRendererDispatcher.instance;
             if (dispatcher.renderEngine == null) dispatcher.renderEngine = TextureManager.mcc$instance();

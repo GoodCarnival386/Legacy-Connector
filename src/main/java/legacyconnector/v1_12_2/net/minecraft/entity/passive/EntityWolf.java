@@ -262,7 +262,7 @@ public class EntityWolf extends EntityTameable {
                         return true;
                     }
                 } else if (stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.DYE) {
-                    var color = legacyconnector.v1_12_2.net.minecraft.item.EnumDyeColor.byDyeDamage(stack.getMetadata());
+                    var color = legacyconnector.v1_12_2.net.minecraft.item.EnumDyeColor.byDyeDamage(stack.mcc$rawDamage());
                     if (color != getCollarColor()) {
                         setCollarColor(color);
                         if (!player.isCreative()) stack.shrink(1);

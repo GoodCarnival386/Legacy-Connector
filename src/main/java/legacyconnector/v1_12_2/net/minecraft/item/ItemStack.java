@@ -93,7 +93,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             if (read.isEmpty()) return;
             this.item = read.item;
             this.stackSize = read.getCount();
-            this.itemDamage = read.getMetadata();
+            this.itemDamage = read.mcc$rawDamage();
             this.stackTagCompound = read.getTagCompound();
             this.mcc$deepslate = read.mcc$deepslate;
         } else if (tag != null && tag.hasKey("id")) {

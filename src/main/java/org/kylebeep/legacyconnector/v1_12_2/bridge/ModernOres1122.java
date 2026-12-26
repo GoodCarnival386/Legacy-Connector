@@ -130,13 +130,13 @@ public final class ModernOres1122 {
         Set<Object> have = new java.util.HashSet<>();
         for (var s : out) {
             if (s == null || s.isEmpty()) continue;
-            if (s.getMetadata() == legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE) wildcard.add(s.getItem());
-            else have.add(List.of(s.getItem(), s.getMetadata()));
+            if (s.mcc$rawDamage() == legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE) wildcard.add(s.getItem());
+            else have.add(List.of(s.getItem(), s.mcc$rawDamage()));
         }
         for (var m : modern) {
             var s = Stacks1122.fromModern(m.copy());
             if (s == null || s.isEmpty() || wildcard.contains(s.getItem())) continue;
-            if (have.add(List.of(s.getItem(), s.getMetadata()))) out.add(s);
+            if (have.add(List.of(s.getItem(), s.mcc$rawDamage()))) out.add(s);
         }
     }
 
@@ -144,7 +144,7 @@ public final class ModernOres1122 {
     public static Set<String> namesOf(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
         Set<String> out = new LinkedHashSet<>();
         if (stack == null || stack.isEmpty()) return out;
-        var modern = Stacks1122.toModern(stack.getMetadata() == legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE
+        var modern = Stacks1122.toModern(stack.mcc$rawDamage() == legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE
                 ? new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(stack.getItem(), 1, 0) : stack);
         if (modern.isEmpty() || OreDictBridge.isolated(modern.getItem())) return out;
         modern.getTags().forEach(t -> {

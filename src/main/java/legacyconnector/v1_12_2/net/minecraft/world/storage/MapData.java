@@ -236,7 +236,7 @@ public class MapData extends WorldSavedData {
         }
 
         public legacyconnector.v1_12_2.net.minecraft.network.Packet<?> getPacket(ItemStack stack) {
-            int id = stack == null || stack.isEmpty() ? mcc$mapId() : stack.getMetadata();
+            int id = stack == null || stack.isEmpty() ? mcc$mapId() : stack.mcc$rawDamage();
             if (isDirty) {
                 isDirty = false;
                 return new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketMaps(id, scale, trackingPosition, mapDecorations.values(),

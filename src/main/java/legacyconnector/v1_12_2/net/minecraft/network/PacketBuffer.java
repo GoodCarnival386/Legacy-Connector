@@ -186,7 +186,7 @@ public class PacketBuffer extends ByteBuf {
         } else {
             writeShort(Item.getIdFromItem(stack.getItem()));
             writeByte(stack.getCount());
-            writeShort(stack.getMetadata());
+            writeShort(stack.mcc$rawDamage());
             writeCompoundTag(stack.getTagCompound());
         }
         return this;

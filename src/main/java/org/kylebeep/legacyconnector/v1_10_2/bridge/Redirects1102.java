@@ -97,7 +97,7 @@ public final class Redirects1102 {
         ItemStack stack = (ItemStack) receiver;
         if (other == null) return false;
         if (!stack.isEmpty() && !other.isEmpty()) return stack.isItemEqual(other);
-        return stack.getItem() == other.getItem() && stack.getMetadata() == other.getMetadata();
+        return stack.getItem() == other.getItem() && stack.mcc$rawDamage() == other.mcc$rawDamage();
     }
 
     public static boolean isItemEqualIgnoreDurability(Object receiver, ItemStack other) {
