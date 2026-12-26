@@ -1,0 +1,197 @@
+package org.kylebeep.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.TreeMap;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.CleanupMode;
+import org.junit.jupiter.api.io.TempDir;
+import org.kylebeep.legacyconnector.loader.LegacyJar;
+import org.kylebeep.legacyconnector.loader.LegacyVersion;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Label;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.commons.Remapper;
+
+/**
+ * The scan shows a class under its obfuscated and its deobfuscated name, since it cannot know which one a coremod expects. A transformer that patched the class under
+ * one name is not asked about it again: it would find nothing and log a failure (Fisk's Superheroes: "Patching Class ItemBow FAILED!", twice for every class).
+ */
+class CoremodShownOnceTest {
+    private static final String ASKED = "legacyconnector.test.shownOnce";
+
+    private static ClassWriter type(String name, String iface) {
+        ClassWriter w = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        w.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", iface == null ? null : new String[] {iface});
+        MethodVisitor c = w.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null);
+        c.visitCode();
+        c.visitVarInsn(Opcodes.ALOAD, 0);
+        c.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        c.visitInsn(Opcodes.RETURN);
+        c.visitMaxs(0, 0);
+        c.visitEnd();
+        return w;
+    }
+
+    private static byte[] plugin() {
+        ClassWriter w = type("my/Plugin", "net/minecraftforge/fml/relauncher/IFMLLoadingPlugin");
+        MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "getASMTransformerClass", "()[Ljava/lang/String;", null, null);
+        m.visitCode();
+        m.visitInsn(Opcodes.ICONST_1);
+        m.visitTypeInsn(Opcodes.ANEWARRAY, "java/lang/String");
+        m.visitInsn(Opcodes.DUP);
+        m.visitInsn(Opcodes.ICONST_0);
+        m.visitLdcInsn("my.Transformer");
+        m.visitInsn(Opcodes.AASTORE);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        for (String[] s : new String[][] {{"getModContainerClass", "()Ljava/lang/String;"}, {"getSetupClass", "()Ljava/lang/String;"}, {"getAccessTransformerClass", "()Ljava/lang/String;"}}) {
+            m = w.visitMethod(Opcodes.ACC_PUBLIC, s[0], s[1], null, null);
+            m.visitCode();
+            m.visitInsn(Opcodes.ACONST_NULL);
+            m.visitInsn(Opcodes.ARETURN);
+            m.visitMaxs(0, 0);
+            m.visitEnd();
+        }
+        m = w.visitMethod(Opcodes.ACC_PUBLIC, "injectData", "(Ljava/util/Map;)V", null, null);
+        m.visitCode();
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    /** Notes each name it is asked about, and adds a field to the class {@code qa} only. */
+    private static byte[] transformer() {
+        ClassWriter w = type("my/Transformer", "net/minecraft/launchwrapper/IClassTransformer");
+        MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "transform", "(Ljava/lang/String;Ljava/lang/String;[B)[B", null, null);
+        m.visitCode();
+        m.visitLdcInsn(ASKED);
+        m.visitLdcInsn(ASKED);
+        m.visitLdcInsn("");
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/System", "getProperty", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "concat", "(Ljava/lang/String;)Ljava/lang/String;", false);
+        m.visitLdcInsn(" ");
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "concat", "(Ljava/lang/String;)Ljava/lang/String;", false);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/System", "setProperty", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
+        m.visitInsn(Opcodes.POP);
+        Label other = new Label();
+        m.visitLdcInsn("qa");
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "equals", "(Ljava/lang/Object;)Z", false);
+        m.visitJumpInsn(Opcodes.IFEQ, other);
+        m.visitTypeInsn(Opcodes.NEW, "org/objectweb/asm/ClassWriter");
+        m.visitInsn(Opcodes.DUP);
+        m.visitInsn(Opcodes.ICONST_0);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, "org/objectweb/asm/ClassWriter", "<init>", "(I)V", false);
+        m.visitVarInsn(Opcodes.ASTORE, 4);
+        m.visitTypeInsn(Opcodes.NEW, "org/objectweb/asm/ClassReader");
+        m.visitInsn(Opcodes.DUP);
+        m.visitVarInsn(Opcodes.ALOAD, 3);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL, "org/objectweb/asm/ClassReader", "<init>", "([B)V", false);
+        m.visitVarInsn(Opcodes.ALOAD, 4);
+        m.visitInsn(Opcodes.ICONST_0);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "org/objectweb/asm/ClassReader", "accept", "(Lorg/objectweb/asm/ClassVisitor;I)V", false);
+        m.visitVarInsn(Opcodes.ALOAD, 4);
+        m.visitInsn(Opcodes.ICONST_1);
+        m.visitLdcInsn("added");
+        m.visitLdcInsn("I");
+        m.visitInsn(Opcodes.ACONST_NULL);
+        m.visitInsn(Opcodes.ACONST_NULL);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "org/objectweb/asm/ClassWriter", "visitField", "(ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)Lorg/objectweb/asm/FieldVisitor;", false);
+        m.visitInsn(Opcodes.POP);
+        m.visitVarInsn(Opcodes.ALOAD, 4);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "org/objectweb/asm/ClassWriter", "toByteArray", "()[B", false);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitLabel(other);
+        m.visitVarInsn(Opcodes.ALOAD, 3);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    /** Notes whether its class loader has the obfuscated class {@code qb} as a file. */
+    private static byte[] reader() {
+        ClassWriter w = type("my/Transformer", "net/minecraft/launchwrapper/IClassTransformer");
+        MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "transform", "(Ljava/lang/String;Ljava/lang/String;[B)[B", null, null);
+        m.visitCode();
+        m.visitLdcInsn(ASKED);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Object", "getClass", "()Ljava/lang/Class;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Class", "getClassLoader", "()Ljava/lang/ClassLoader;", false);
+        m.visitLdcInsn("qb.class");
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/ClassLoader", "getResourceAsStream", "(Ljava/lang/String;)Ljava/io/InputStream;", false);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/util/Objects", "nonNull", "(Ljava/lang/Object;)Z", false);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/String", "valueOf", "(Z)Ljava/lang/String;", false);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/System", "setProperty", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
+        m.visitInsn(Opcodes.POP);
+        m.visitVarInsn(Opcodes.ALOAD, 3);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    @Test
+    void aTransformerThatPatchedAClassIsNotAskedAgain(@TempDir(cleanup = CleanupMode.NEVER) Path dir) throws Exception {
+        var transformers = load(dir, transformer());
+        assertEquals(1, transformers.names().size());
+        System.clearProperty(ASKED); // what loading the coremod asked
+        var changes = CoremodHookScan.changes(transformers, oldClasses(), "1.12.2", c -> {});
+        assertEquals(List.of("net/minecraft/test/Patched"), changes.stream().map(CoremodHookScan.Change::className).toList());
+        assertEquals("qa qb net.minecraft.test.Other qb", System.clearProperty(ASKED).strip());
+    }
+
+    @Test
+    void aTransformerReadsMinecraftsClassesUnderTheirObfuscatedNames(@TempDir(cleanup = CleanupMode.NEVER) Path dir) throws Exception {
+        var transformers = load(dir, reader());
+        System.clearProperty(ASKED);
+        CoremodHookScan.changes(transformers, oldClasses(), "1.12.2", c -> {});
+        assertEquals("true", System.clearProperty(ASKED));
+        transformers.applyToVanilla("qa", "net.minecraft.test.Patched", oldClasses().classes().get("qa"), false, "1.12.2", true, (name, result) -> {});
+        assertEquals("false", System.clearProperty(ASKED), "only while they are shown");
+    }
+
+    private static LegacyCoreModTransformers load(Path dir, byte[] transformer) throws Exception {
+        Path file = dir.resolve("my.jar");
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
+            zip.putNextEntry(new ZipEntry("my/Plugin.class"));
+            zip.write(plugin());
+            zip.putNextEntry(new ZipEntry("my/Transformer.class"));
+            zip.write(transformer);
+        }
+        LegacyJar jar = new LegacyJar(file);
+        jar.version = LegacyVersion.V1_12_2;
+        jar.coreModClass = "my.Plugin";
+        Path cache = Files.createDirectories(dir.resolve("cache"));
+        return LegacyCoreModTransformers.load(List.of(jar), cache, dir, "CLIENT", Files.createDirectories(dir.resolve("runtime")), LegacyVersion.V1_12_2);
+    }
+
+    private static CoremodHookScan.OldClasses oldClasses() {
+        var classes = new TreeMap<String, byte[]>();
+        for (String name : new String[] {"qa", "qb"}) {
+            ClassWriter w = type(name, null);
+            w.visitEnd();
+            classes.put(name, w.toByteArray());
+        }
+        Remapper srg = new Remapper() {
+            @Override
+            public String map(String name) {
+                return name.equals("qa") ? "net/minecraft/test/Patched" : name.equals("qb") ? "net/minecraft/test/Other" : name;
+            }
+        };
+        return new CoremodHookScan.OldClasses(classes, srg);
+    }
+}
