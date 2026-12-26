@@ -17,6 +17,8 @@ For worlds of **1.7.10** and **1.12.2** Forge, checked against worlds saved by t
 - items in containers, frames, dropped items and on mobs, and in each player's inventory, armour and ender chest (every player's own file, also of
   players who were offline, and the single player in `level.dat`);
 - the mods' creatures and other entities, with their data (checked for one kind per version so far);
+- what creatures held and wore. Builds before this one put what a creature of a 1.7.10 or 1.8 world held on its feet, and its armour in its
+  hands; a creature such a build has saved stays so (convert the backup zip anew to get it right);
 - the Nether and the End;
 - the dimensions of installed mods that register the same number as then (copy the configs), and the players standing in them;
 - the biomes of installed mods (in 1.7.10 worlds by the same number, copy the configs).
@@ -61,6 +63,8 @@ into the mod's items then.
 - A `level.dat` with FML's table and no `DataVersion`, or one up to 1343 (1.12.2). `core/OriginalWorld` puts such a world to the player before
   anything is written ([Configuration](Configuration.md), "Worlds with missing mods"), and a backup is made on a yes. Other worlds pay one null check.
 - **1.6.4 and older cannot be converted**: their `level.dat` lists item numbers by mod without the blocks' or items' names.
+  They open as the game upgrades them: mods' content is missing, and what a creature held arrives on its feet (the game's own upgrade; only
+  converted worlds are put right).
 - A world already opened by an earlier version of the layer has lost FML's table and been rewritten; only its backup can still be converted.
 
 ## Id tables
