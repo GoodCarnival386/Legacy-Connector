@@ -342,6 +342,8 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
                 EntityFieldsB173.pauseNavigationTimeout(getNavigation(),level().getGameTime());
             }else getNavigation().tick();
             getMoveControl().tick();getLookControl().tick();getJumpControl().tick();
+            // Beta's mobs swam: the last thing their AI did in water or lava was to jump in four of five ticks. The jump control has just cleared the jump.
+            if((legacy.isSubmergedInWater()||legacy.isTouchingLava())&&getRandom().nextFloat()<.8F)jumping=true;
             if(aimingTarget!=null){
                 // Beta follows its existing route while facing the target, rotating movement inputs
                 // into that facing rather than stopping the route or letting controls overwrite aim.
@@ -428,6 +430,8 @@ public final class LegacyB173Animal extends PathfinderMob implements B173LivingH
         handedPath=path;flushView();if(path==null)getNavigation().stop();else if(path.mcc$modern()!=null)getNavigation().moveTo(path.mcc$modern(),Math.max(0,legacy.mcc$movementSpeed()));
     }
     @Override public float getPathfindingMalus(net.minecraft.world.level.pathfinder.PathType type){float cost=super.getPathfindingMalus(type);return legacy==null?cost:org.kylebeep.legacyconnector.core.LegacyMobRules.pathCost(type,cost,true,false);}
+    /** The game empties the lungs and then hurts, inside its tick: without this the hurt callback writes the old air back and the mob drowns every tick. */
+    @Override public void setAirSupply(int air){super.setAirSupply(air);if(legacy!=null)legacy.air=air;}
     @Override protected int increaseAirSupply(int air){return legacy==null?super.increaseAirSupply(air):getMaxAirSupply();}
     @Override public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type){return (legacy==null||type!=net.neoforged.neoforge.common.NeoForgeMod.LAVA_TYPE.value())&&super.isPushedByFluid(type);}
     @Override public float getWalkTargetValue(BlockPos pos,LevelReader level){return legacy instanceof MobEntity c?c.mcc$pathFavor(pos.getX(),pos.getY(),pos.getZ()):0;}

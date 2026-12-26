@@ -69,7 +69,6 @@ public abstract class LivingEntity extends Entity {
         if(random.nextFloat()<.02F){var player=world.getClosestPlayer(this,8);if(player!=null){lookTarget=player;lookTimer=10+random.nextInt(20);}else rotationSpeed=(random.nextFloat()-.5F)*20;}
         if(lookTarget!=null){lookAt(lookTarget,10,getMaxLookPitchChange());if(lookTimer--<=0||lookTarget.dead||getSquaredDistance(lookTarget)>64)lookTarget=null;}
         else{if(random.nextFloat()<.05F)rotationSpeed=(random.nextFloat()-.5F)*20;yaw+=rotationSpeed;pitch=0;}
-        if(isSubmergedInWater()||isTouchingLava())jumping=random.nextFloat()<.8F;
     }
     protected void applyDamage(int amount){
         health-=amount;
