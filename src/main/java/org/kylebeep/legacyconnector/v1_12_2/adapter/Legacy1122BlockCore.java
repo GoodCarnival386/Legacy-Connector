@@ -232,8 +232,7 @@ public final class Legacy1122BlockCore {
         this.expDrop = overrides(legacy, "getExpDrop", S, A, P, int.class);
         this.weakPower = overrides(legacy, "getWeakPower", S, A, P, EnumFacing.class);
         this.strongPower = overrides(legacy, "getStrongPower", S, A, P, EnumFacing.class);
-        this.explosionResistance = overrides(legacy, "getExplosionResistance", W, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class,
-                legacyconnector.v1_12_2.net.minecraft.world.Explosion.class);
+        this.explosionResistance = ownResistance(legacy);
         Class<?> E = legacyconnector.v1_12_2.net.minecraft.entity.Entity.class;
         this.flammability = overrides(legacy, "getFlammability", A, P, EnumFacing.class);
         this.fireSpread = overrides(legacy, "getFireSpreadSpeed", A, P, EnumFacing.class);
@@ -1941,6 +1940,27 @@ public final class Legacy1122BlockCore {
 
     @HostOverride
     protected List<net.minecraft.world.item.ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        try {
+            return drops(legacy, state(state), params, dropWithChance, this::legacyDrops);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("getDrops", legacy, e, null);
+            failure("getDrops", e);
+            return List.of();
+        }
+    }
+
+    /** The mod's own list of drops at a place, asked with the tool's fortune. */
+    @FunctionalInterface
+    public interface DropList {
+        List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> of(World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, IBlockState state,
+                int fortune);
+    }
+
+    /**
+     * What a legacy block drops for the loot call: itself under silk touch where it says so, else its {@code list}, or, {@code withChance}, what its
+     * {@code dropBlockAsItemWithChance} spawns.
+     */
+    public static List<net.minecraft.world.item.ItemStack> drops(Block legacy, IBlockState legacyState, LootParams.Builder params, boolean withChance, DropList list) {
         ServerLevel level = params.getLevel();
         Vec3 origin = params.getOptionalParameter(LootContextParams.ORIGIN);
         if (origin == null) return List.of();
@@ -1954,23 +1974,23 @@ public final class Legacy1122BlockCore {
             silk = EnchantmentHelper.getItemEnchantmentLevel(enchants.getOrThrow(Enchantments.SILK_TOUCH), tool) > 0;
         }
         final int fortuneLevel = fortune;
-        World w = world(level);
-        IBlockState legacyState = state(state);
+        World w = WorldBridge1122.wrap(level);
         Entity breaker = params.getOptionalParameter(LootContextParams.THIS_ENTITY);
         List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops;
-        try {
-            if (silk && legacy.canSilkHarvest(w, pos(pos), legacyState, breaker instanceof Player p ? player(p) : null)) {
-                drops = new ArrayList<>();
-                drops.add(legacy.mcc$silkTouchDrop(legacyState));
-            } else {
-                drops = dropWithChance
-                        ? legacyconnector.v1_12_2.net.minecraft.block.Block.mcc$captureSpawns(() -> legacy.dropBlockAsItemWithChance(w, pos(pos), legacyState, 1.0F, fortuneLevel))
-                        : legacyDrops(w, pos(pos), legacyState, fortune);
+        if (silk && legacy.canSilkHarvest(w, pos(pos), legacyState, breaker instanceof Player p ? player(p) : null)) {
+            drops = new ArrayList<>();
+            drops.add(legacy.mcc$silkTouchDrop(legacyState));
+        } else {
+            // 1.12.2's harvestBlock named the player to getDrops through the block's harvesters
+            EntityPlayer harvester = breaker instanceof Player p ? player(p) : null;
+            if (harvester != null) Block.mcc$harvester(harvester);
+            try {
+                drops = withChance
+                        ? Block.mcc$captureSpawns(() -> legacy.dropBlockAsItemWithChance(w, pos(pos), legacyState, 1.0F, fortuneLevel))
+                        : list.of(w, pos(pos), legacyState, fortune);
+            } finally {
+                if (harvester != null) Block.mcc$harvester(null);
             }
-        } catch (RuntimeException | LinkageError e) {
-            LegacyCall.failed("getDrops", legacy, e, null);
-            failure("getDrops", e);
-            return List.of();
         }
         List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
         for (var s : drops) if (s != null && !s.isEmpty()) out.add(Stacks1122.toModern(s));
@@ -2191,13 +2211,27 @@ public final class Legacy1122BlockCore {
         }
     }
 
+    /** Whether the mod says how well the block resists an explosion by the place, the explosion or who exploded (either form; Forge's asks vanilla's). */
+    public static boolean ownResistance(Block legacy) {
+        Class<?> E = legacyconnector.v1_12_2.net.minecraft.entity.Entity.class;
+        return overrides(legacy, "getExplosionResistance", World.class, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class, E,
+                legacyconnector.v1_12_2.net.minecraft.world.Explosion.class) || overrides(legacy, "getExplosionResistance", E);
+    }
+
+    /** The legacy block's answer for this explosion. */
+    public static float resistance(Block legacy, Level level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+        World w = world(level);
+        var source = explosion == null ? null : explosion.getDirectSourceEntity();
+        var exploder = source == null ? null : entity(source);
+        // the explosion math is the same in both versions: (resistance + 0.3) * 0.3 per step
+        return legacy.getExplosionResistance(w, pos(pos), exploder, explosion == null ? null : legacyconnector.v1_12_2.net.minecraft.world.Explosion.mcc$of(w, exploder, explosion));
+    }
+
     @HostOverride
     public float getExplosionResistance(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
         if (!explosionResistance || !(level instanceof Level l)) return host.mcc$super$getExplosionResistance(state, level, pos, explosion);
         try {
-            var source = explosion == null ? null : explosion.getDirectSourceEntity();
-            // the explosion math is the same in both versions: (resistance + 0.3) * 0.3 per step
-            return legacy.getExplosionResistance(world(l), pos(pos), source == null ? null : entity(source), null);
+            return resistance(legacy, l, pos, explosion);
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getExplosionResistance", legacy, e, null);
             failure("getExplosionResistance", e);

@@ -11,6 +11,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,6 +29,15 @@ public abstract class VanillaSwapBreak1710Mixin {
         return original.call(block, level, pos, state, player);
     }
 
+    @WrapOperation(method = "removeBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;onDestroyedByPlayer(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z"))
+    private boolean legacyconnector$swapRemoved(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid, Operation<Boolean> original) {
+        var s = VanillaSwap1710.swapOf(state.getBlock(), state);
+        Boolean answer = s == null ? null : VanillaSwap1710.removed(s, level, pos, player, willHarvest, () -> original.call(state, level, pos, player, willHarvest, fluid));
+        var later = answer != null ? null : VanillaSwap1122.swapOf(state.getBlock());
+        if (later != null) answer = VanillaSwap1122.removed(later, state, level, pos, player, willHarvest, () -> original.call(state, level, pos, player, willHarvest, fluid));
+        return answer != null ? answer : original.call(state, level, pos, player, willHarvest, fluid);
+    }
+
     @WrapOperation(method = "removeBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;destroy(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V"))
     private void legacyconnector$swapDestroyed(Block block, LevelAccessor level, BlockPos pos, BlockState state, Operation<Void> original) {
         var s = VanillaSwap1710.swapOf(block, state);
@@ -40,6 +50,8 @@ public abstract class VanillaSwapBreak1710Mixin {
     @WrapOperation(method = "destroyBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;playerDestroy(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/item/ItemStack;)V"))
     private void legacyconnector$swapHarvest(Block block, Level level, Player player, BlockPos pos, BlockState state, BlockEntity tile, ItemStack tool, Operation<Void> original) {
         var s = VanillaSwap1710.swapOf(block, state);
-        if (s == null || !VanillaSwap1710.harvest(s, state, level, pos, player)) original.call(block, level, player, pos, state, tile, tool);
+        if (s != null && VanillaSwap1710.harvest(s, state, level, pos, player)) return;
+        var later = VanillaSwap1122.swapOf(block);
+        if (later == null || !VanillaSwap1122.harvest(later, state, level, pos, player, tile, tool)) original.call(block, level, player, pos, state, tile, tool);
     }
 }

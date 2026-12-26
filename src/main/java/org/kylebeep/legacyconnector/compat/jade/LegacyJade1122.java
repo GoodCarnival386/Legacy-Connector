@@ -62,6 +62,19 @@ final class LegacyJade1122 {
     static void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(new Blocks(), net.minecraft.world.level.block.Block.class);
         registration.registerEntityComponent(new Entities(), net.minecraft.world.entity.Entity.class);
+        // Waila's override providers: a mod names another entity than the one the crosshair hits, or none
+        registration.addRayTraceCallback((hit, accessor, original) -> {
+            ModuleRegistrar reg = ModuleRegistrar.instance();
+            if (reg.entityOverride.isEmpty() || !(accessor instanceof EntityAccessor ea) || ea.getEntity() == null) return accessor;
+            try {
+                Entity seen = EntityBridge1122.wrap(ea.getEntity());
+                if (seen == null) return accessor;
+                Entity shown = reg.mcc$shownFor(seen, new EntityAccessorView(ea, seen));
+                return shown == seen ? accessor : shown == null ? null : LegacyConnectorJadePlugin.looksAt(registration, ea, shown.mcc$entity, hit);
+            } catch (RuntimeException | LinkageError e) {
+                return accessor; // a broken legacy provider must not break Jade
+            }
+        });
         LegacyJadeTop1122.registerClient(registration);
         // the last thing looked at holds its level
         org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> ModuleRegistrar.instance().mcc$looking(null));
