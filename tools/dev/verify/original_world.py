@@ -33,6 +33,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 CACHE = os.path.join(ROOT, "test-mods-ci", "original-server")  # gitignored
 FORGE = "https://maven.minecraftforge.net/net/minecraftforge/forge/%s/forge-%s-installer.jar"
 VERSIONS = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+# Forge 1.7.2 does not start on Java 8 without Forge's own fix for it
+JAVA_FIXER = "https://maven.minecraftforge.net/net/minecraftforge/lex/legacyjavafixer/1.0/legacyjavafixer-1.0.jar"
 PORT = int(os.environ.get("VERIFY_ORIGINAL_PORT", "25791"))
 
 
@@ -414,6 +416,9 @@ def build(spec, destination, jars):
     os.makedirs(os.path.join(folder, "mods"))
     for mod in jars:
         shutil.copy2(mod, os.path.join(folder, "mods"))
+    if plan["mc"] == "1.7.2":
+        shutil.copy2(download(JAVA_FIXER, os.path.join(CACHE, "legacyjavafixer-1.0.jar"), fetch(JAVA_FIXER + ".sha1").decode().strip()),
+                     os.path.join(folder, "mods"))
     with open(os.path.join(folder, "eula.txt"), "w") as f:
         f.write("eula=true\n")
     with open(os.path.join(folder, "server.properties"), "w") as f:
