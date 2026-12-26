@@ -22,7 +22,7 @@ var HAND = (function () {
         var p = Engine.INSTANCE.getPlayerData(), j = p.getEntityModel(Models.LOGICAL_CLIENT).getArmature().getJointTransforms();
         var mesh = R.field(Models.LOGICAL_CLIENT.ENTITY_BIPED_FIRST_PERSON, "mesh");
         var pos = R.field(mesh, "positionList"), counts = R.field(mesh, "weightCountList"), weights = R.field(mesh, "weightList"), ids = R.field(mesh, "jointIdList");
-        var pitch = mc.player.getXRot(), down = pitch > 0 ? pitch / 90 : 0, action = String(p.getClientAnimator().getPlayer().getPlay().getClass().getName()).indexOf("Attack") >= 0;
+        var pitch = mc.player.getXRot(), down = pitch > 0 ? pitch / 90 : 0, play = p.getClientAnimator().getPlayer().getPlay(), action = R.type("maninthehouse.epicfight.animation.types.ActionAnimation").class.isInstance(play);
         var h = j[9], hz = h.m12 * mc.player.getEyeHeight() + h.m32, r0 = action ? 0 : j[0].m32, back = Math.min(hz - r0, 0); // render's own offset for the head
         if (hz > j[0].m32) back += j[0].m32 - hz;
         var m = new M4(RS.getProjectionMatrix()).mul(RS.getModelViewMatrix()).mul(e.getPoseStack().last().pose()).rotateX(pitch * Math.PI / 180)
@@ -41,7 +41,7 @@ var HAND = (function () {
         }
         if (on > self.most) { self.most = on; }
         self.frames++;
-        return "on screen " + on + (action ? " attack" : " idle");
+        return "on screen " + on + (action ? " action " : " idle ") + play.getClass().getSimpleName();
     }
     self.most = 0;
     self.frames = 0;

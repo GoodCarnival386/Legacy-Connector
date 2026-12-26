@@ -44,28 +44,28 @@ wait 2
 button 0 2
 shot hand-attack-a
 expect ^on screen \d+ :: HAND.last.replace(/.*(on screen)/, '$1')
-wait 1
+wait 3
 shot hand-attack-b
 expect ^on screen \d+ :: HAND.last.replace(/.*(on screen)/, '$1')
-wait 1
+wait 3
 shot hand-attack-c
 expect ^on screen \d+ :: HAND.last.replace(/.*(on screen)/, '$1')
-wait 1
+wait 3
 shot hand-attack-d
 expect ^on screen \d+ :: HAND.last.replace(/.*(on screen)/, '$1')
-wait 1
+wait 3
 shot hand-attack-e
 expect ^on screen \d+ :: HAND.last.replace(/.*(on screen)/, '$1')
-wait 1
+wait 3
 shot hand-attack-f
 expect ^on screen \d+ :: HAND.last.replace(/.*(on screen)/, '$1')
-wait 1
+wait 3
 shot hand-attack-g
 expect ^on screen \d+ :: HAND.last.replace(/.*(on screen)/, '$1')
-wait 1
+wait 3
 shot hand-attack-h
 expect ^on screen \d+ :: HAND.last.replace(/.*(on screen)/, '$1')
-wait 1
+wait 3
 cmd /tick rate 20
 wait 20
 expect ^most :: 'most '+HAND.most+' of the body on screen in '+HAND.frames+' frames'
