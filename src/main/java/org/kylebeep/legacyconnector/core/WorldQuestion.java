@@ -320,6 +320,15 @@ public final class WorldQuestion {
         return c < 0 && out.size() == 0 ? null : out.toString(java.nio.charset.StandardCharsets.UTF_8);
     }
 
+    private static volatile Path backedUp;
+
+    /** The backup made since this was last asked, or null. */
+    public static Path takeBackup() {
+        Path made = backedUp;
+        backedUp = null;
+        return made;
+    }
+
     /** {@code <world>-yyyyMMdd-HHmmss.zip} beside the world, as FML's {@code ZipperUtil.backupWorld} made it. */
     static Path zip(Path world, Path into) throws IOException {
         String folder = world.toAbsolutePath().normalize().getFileName().toString();
@@ -339,7 +348,7 @@ public final class WorldQuestion {
             Files.deleteIfExists(file); // half a backup is none
             throw e;
         }
-        return file.toAbsolutePath().normalize();
+        return backedUp = file.toAbsolutePath().normalize();
     }
 
     /** For tests: the names by their mods' answer. */

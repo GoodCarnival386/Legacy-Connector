@@ -27,6 +27,7 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
     /** The open world's table, null for every other world. Chunks are read on other threads. */
     private static volatile OriginalIds current;
     private static Path file;
+    private static final java.util.concurrent.atomic.AtomicInteger CONVERTED = new java.util.concurrent.atomic.AtomicInteger();
 
     /** The table of the world being played, or null: then there is nothing to convert. */
     public static OriginalIds current() {
@@ -36,11 +37,36 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
     public static synchronized void onLevelRead(CompoundTag root, Path levelDat) {
         current = null;
         file = levelDat;
+        CONVERTED.set(0);
         try {
             current = read(root);
         } catch (RuntimeException e) {
             LOG.error("The original game's numbers in {} cannot be read; its mods' blocks cannot be converted", levelDat, e);
         }
+    }
+
+    static void converted() {
+        CONVERTED.incrementAndGet();
+    }
+
+    /** One line when an original world's server starts, so that a log says whether the converter had anything to do with what follows. */
+    public static synchronized void onServerStarting(Path backup) {
+        if (current != null) LOG.info("World {} is one of Minecraft {}: its old chunks are converted as they load. Backup made at this start: {}", world(),
+                made(), backup == null ? "none (made before the first conversion)" : backup);
+    }
+
+    /** One line when it closes. */
+    public static synchronized void onServerStopped() {
+        if (current != null) LOG.info("World {} of Minecraft {}: {} old chunk(s) converted since it was opened", world(), made(), CONVERTED.get());
+        current = null;
+    }
+
+    private static String world() {
+        return file == null || file.getParent() == null ? "?" : String.valueOf(file.getParent().getFileName());
+    }
+
+    private static String made() {
+        return current.numbered ? "1.7 or 1.8" : "1.9 to 1.12.2";
     }
 
     /** Where the open world keeps the blocks of a dimension that nobody here hosts. */
