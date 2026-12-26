@@ -71,9 +71,11 @@ configurations {
     betaIntermediary
     betaBiny
     // Minecraft 1.2.5 / 1.4.7 names (Ornithe Calamus + Feather, CC0), resolved only by the opt-in :loader:genMappings125
-    // Minecraft 1.4.5 and 1.5.1 (joined.srg of the Forge source zips), resolved only by genNeighbourMappings*
+    // Minecraft 1.4.5, 1.5.1, 1.6.1 and 1.6.2 (joined.srg of the Forge source zips), resolved only by genNeighbourMappings*
     forge145
     forge151
+    forge161
+    forge162
     mc125CalamusClient
     mc125FeatherClient
     mc125CalamusServer
@@ -131,6 +133,9 @@ dependencies {
     // releases next to 1.4.7 and 1.5.2: only fml/conf/joined.srg is read
     forge145 "net.minecraftforge:forge:1.4.5-6.4.2.448:src@zip"
     forge151 "net.minecraftforge:forge:1.5.1-7.7.2.682:src@zip"
+    // 1.6.1 and 1.6.2, the releases before 1.6.4: joined.srg only, as for 1.4.5 and 1.5.1
+    forge161 "net.minecraftforge:forge:1.6.1-8.9.0.775:src@zip"
+    forge162 "net.minecraftforge:forge:1.6.2-9.10.1.871:src@zip"
     mcp1710 "de.oceanlabs.mcp:mcp_stable:${mcp_1_7_10}@zip"
     mcp1122 "de.oceanlabs.mcp:mcp_stable:${mcp_1_12_2}@zip"
     mcp1112 "de.oceanlabs.mcp:mcp_stable:${mcp_1_11_2}@zip"
@@ -1240,11 +1245,13 @@ mcEarly.each { key, cfg ->
         } as CommandLineArgumentProvider)
     }
 }
-// Minecraft 1.4.5 and 1.5.1, the releases next to 1.4.7 and 1.5.2: their obfuscated names to the supported release's, joined by SRG id (NeighbourMappings).
+// Minecraft 1.4.5, 1.5.1, 1.6.1 and 1.6.2, releases next to 1.4.7, 1.5.2 and 1.6.4: their obfuscated names to the supported release's, joined by SRG id (NeighbourMappings).
 // Same flags as 1.2.5; without the table such a jar is read with the supported release's names, as before.
 def neighbours = [
         '145': [version: '1.4.5', base: '1.4.7', sha: '4c2b4c9d882c9bccc209ab0c0d17ade2a27ac7cecbbf8cd1580c9e6b98a079ad'],
-        '151': [version: '1.5.1', base: '1.5.2', sha: '1bab1051c21c0ec8bd937b072071beae42a2e7ba2252fd9a526ec8ff003832bc']]
+        '151': [version: '1.5.1', base: '1.5.2', sha: '1bab1051c21c0ec8bd937b072071beae42a2e7ba2252fd9a526ec8ff003832bc'],
+        '161': [version: '1.6.1', base: '1.6.4', sha: 'c77532bc56ef46b2e214b90ba0b2e765f94aca17caef1e685eb580eb04e1da45'],
+        '162': [version: '1.6.2', base: '1.6.4', sha: 'e2c1c00ff411f7c144f636f3593bb630d4c538d80d7a2a38fb137c7dda62a2ff']]
 neighbours.each { key, cfg ->
     def outDir = layout.buildDirectory.dir("generated/mappings${key}")
     tasks.register("genNeighbourMappings${key}", JavaExec) {

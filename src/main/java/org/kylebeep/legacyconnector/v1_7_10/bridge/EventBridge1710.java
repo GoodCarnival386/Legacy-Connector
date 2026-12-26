@@ -786,6 +786,9 @@ public final class EventBridge1710 {
         // (noClip = isSpectator()...), so a handler's noClip or motion held for that tick's move: players get the event from
         // Player.tick's super.tick() call (PlayerLivingUpdateMixin), every other living entity before its tick.
         org.kylebeep.legacyconnector.core.PlayerLivingUpdate.add(EventBridge1710::livingUpdate);
+        // a rider that is not a player is ticked without the event
+        org.kylebeep.legacyconnector.core.PassengerTicks.add(e -> e instanceof LivingEntity l
+                && !(e instanceof net.minecraft.world.entity.player.Player) && livingUpdate(l));
         gameBus.addListener((EntityTickEvent.Pre e) -> {
             if (!(e.getEntity() instanceof LivingEntity l) || l instanceof net.minecraft.world.entity.player.Player) return;
             if (livingUpdate(l)) e.setCanceled(true);
@@ -796,16 +799,14 @@ public final class EventBridge1710 {
                     || !wants(forge(), LivingEvent.LivingUpdateEvent.class)) return;
             if (EntityBridge.existing(e.getEntity()) instanceof EntityLivingBase view && !view.mcc$hosted()) view.mcc$endTick();
         });
+        // at the head of hurt, for every attempt on both sides, as attackEntityFrom started
+        org.kylebeep.legacyconnector.core.AttackChecks.add((victim, source, amount) -> wants(forge(), LivingAttackEvent.class)
+                && forge().post(new LivingAttackEvent((EntityLivingBase) EntityBridge.wrap(victim), legacySource(source), amount)));
         gameBus.addListener((LivingIncomingDamageEvent e) -> {
-            boolean attack = wants(forge(), LivingAttackEvent.class);
             boolean hurt = wants(forge(), LivingHurtEvent.class);
-            if (!attack && !hurt) return;
+            if (!hurt) return;
             EntityLivingBase victim = (EntityLivingBase) EntityBridge.wrap(e.getEntity());
             DamageSource source = legacySource(e.getSource());
-            if (attack && forge().post(new LivingAttackEvent(victim, source, e.getAmount()))) {
-                e.setCanceled(true);
-                return;
-            }
             var hit = e.getEntity();
             boolean cooling = org.kylebeep.legacyconnector.core.HurtCooldown.cooling(hit.invulnerableTime,
                     e.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN));
