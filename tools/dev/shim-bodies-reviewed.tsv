@@ -236,3 +236,4 @@
 1.7.10	World.setBlockToAir/3	ok	matches, or the modern game does the same
 1.7.10	World.setWorldTime/1	fixed	fixed after the comparison
 1.7.10	World.spawnParticle/7	ok	matches, or the modern game does the same
+1.12.2	EntityDataManager.set/2	fixed	tells the entity (notifyDataManagerChange) of a changed value on the side that sets it
