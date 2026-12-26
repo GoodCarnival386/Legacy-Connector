@@ -53,6 +53,12 @@ public interface Legacy1122Block extends Legacy1122BlockHostBase, net.minecraft.
     }
 
     @Override
+    default Boolean mcc$shutsChest(BlockState state, net.minecraft.world.level.BlockGetter getter, net.minecraft.core.BlockPos pos) {
+        Legacy1122BlockCore core = mcc$core();
+        return core == null ? null : core.mcc$shutsChest(state, getter, pos);
+    }
+
+    @Override
     default boolean mcc$torchOnTop(BlockState state, net.minecraft.world.level.BlockGetter getter, net.minecraft.core.BlockPos pos) {
         Legacy1122BlockCore core = mcc$core();
         return core != null && core.mcc$torchOnTop(state, getter, pos);

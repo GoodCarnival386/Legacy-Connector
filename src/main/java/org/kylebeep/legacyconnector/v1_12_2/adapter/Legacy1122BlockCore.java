@@ -139,7 +139,7 @@ public final class Legacy1122BlockCore {
     private final boolean rainFill;
     private final boolean enchantBonus;
     /** The mod overrides Forge's isSideSolid / canPlaceTorchOnTop (see {@link org.kylebeep.legacyconnector.core.SolidFaces}). */
-    private final boolean sideSolid, torchTop;
+    private final boolean sideSolid, torchTop, chestLid;
     private final boolean entityDestroy;
     private final boolean pathNode;
     private final boolean powerSource;
@@ -258,6 +258,7 @@ public final class Legacy1122BlockCore {
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", W, P);
         this.sideSolid = overrides(legacy, "isSideSolid", S, A, P, EnumFacing.class);
         this.torchTop = overrides(legacy, "canPlaceTorchOnTop", S, A, P);
+        this.chestLid = overrides(legacy, "doesSideBlockChestOpening", S, A, P, EnumFacing.class);
         this.entityDestroy = overrides(legacy, "canEntityDestroy", S, A, P, E);
         this.pathNode = overrides(legacy, "getAiPathNodeType", S, A, P) || overrides(legacy, "getAiPathNodeType", S, A, P, legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.class)
                 || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockDoor || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFenceGate;
@@ -1897,6 +1898,17 @@ public final class Legacy1122BlockCore {
             return legacy.isSideSolid(state(state), WorldBridge1122.access(getter), pos(pos), facing(face));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("isSideSolid", legacy, e, null);
+            return null;
+        }
+    }
+
+    /** Whether the block keeps a chest under it shut, for a block that answers {@code doesSideBlockChestOpening} or {@code isSideSolid} itself; else null. */
+    Boolean mcc$shutsChest(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        if (!chestLid) return mcc$sideSolid(state, getter, pos, net.minecraft.core.Direction.DOWN);
+        try {
+            return legacy.doesSideBlockChestOpening(state(state), WorldBridge1122.access(getter), pos(pos), EnumFacing.DOWN);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("doesSideBlockChestOpening", legacy, e, null);
             return null;
         }
     }

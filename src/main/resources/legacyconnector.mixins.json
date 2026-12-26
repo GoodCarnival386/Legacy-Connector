@@ -338,6 +338,7 @@
     "PlateSounds1192Mixin",
     "BlockEntitySetPosition1144Mixin",
     "TemplateTurn1165Mixin", "TemplateTurn1122Mixin",
+    "ChestLidSolidFaceMixin", "EnderChestLid1122Mixin",
     "ReloadableResourceManagerConcurrentMixin",
     "ReloadListenerContainMixin",
     "ReloadOrderMixin",
