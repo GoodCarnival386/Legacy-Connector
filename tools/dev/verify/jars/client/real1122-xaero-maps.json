@@ -1,0 +1,6 @@
+{"suite": "real1122-xaero-maps",
+ "jars": [
+  {"line": ["1.12.2", "xaerominimap-forge-1.12.2-26.6.0"], "file": "xaerominimap-forge-1.12.2-26.6.0.jar", "project": "1bokaNcj", "version": "5RQMTvSN", "size": 2030024, "sha1": "b8697cc145185645b750c54280f01c48e103773d", "sha512": "c43ee965a8d37b249dcdd0ecba9392e971e9d13396b51fb10c1b5ef976801b792b1ce0b899fdb77e6a67ee5063803d35f83034ddcaadf19b0d13d02d7379ffb2", "url": "https://cdn.modrinth.com/data/1bokaNcj/versions/5RQMTvSN/xaerominimap-forge-1.12.2-26.6.0.jar"},
+  {"line": ["1.12.2", "xaeroworldmap-forge-1.12.2-1.47.0"], "file": "xaeroworldmap-forge-1.12.2-1.47.0.jar", "project": "NcUtCpym", "version": "qRwIl1WB", "size": 943127, "sha1": "a00726c1f38b6d0794499b7337423bb25203b122", "sha512": "4a6f9bc95b8d64fd33e6b19636e4e3be535118fb335354cdeea162d8f8fc019759fd19061cc9f1c6f6f48603b5da27b5e6edf31035616ee0226cb0f77326d083", "url": "https://cdn.modrinth.com/data/NcUtCpym/versions/qRwIl1WB/xaeroworldmap-forge-1.12.2-1.47.0.jar"}
+ ],
+ "missing": []}
