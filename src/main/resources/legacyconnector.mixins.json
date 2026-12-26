@@ -630,6 +630,7 @@
     "VanillaSwapState1710Mixin",
     "VanillaSwapPlace1710Mixin",
     "VanillaSwapBreak1710Mixin",
+    "OwnRemovalTells1201Mixin",
     "ServerMainFailedStartMixin",
     "MinecraftServerSpinMixin",
     "ServerSpawnSwitchesMixin",
@@ -983,6 +984,7 @@
     "SectionCompilerHeldFluidHook1122r9DMixin",
     "BlockModelShaperRebuild1201Mixin",
     "VanillaSwapAnimate1122Mixin",
+    "OwnRemovalTellsClient1201Mixin",
     "VanillaSwapClientBreak1710Mixin",
     "EntityRendererNullTypeMixin",
     "BlockEntityRendererNullTypeMixin"
