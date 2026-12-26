@@ -589,7 +589,9 @@ final class Datagen1201 {
             if (m.instructions == null) continue;
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
                 if (!(in instanceof org.objectweb.asm.tree.MethodInsnNode mi)) continue;
-                for (String owner = mi.owner; owner != null; ) {
+                // a class of the jar may come out of the renaming as its own super class (a jar that carries the Forge API classes): each once
+                Set<String> walked = new HashSet<>();
+                for (String owner = mi.owner; owner != null && walked.add(owner); ) {
                     ClassNode c = byName.get(owner);
                     if (c == null || shells.contains(owner) || keptOrNested(owner, keep)) break;
                     MethodNode found = null;
