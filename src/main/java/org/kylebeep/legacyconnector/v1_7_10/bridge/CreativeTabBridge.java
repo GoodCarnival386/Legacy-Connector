@@ -152,14 +152,31 @@ public final class CreativeTabBridge {
 
     /**
      * Whether this stack goes by a name its mod gave. An item of many kinds may have none itself and answer for each stack (RedPower's parts, ingots and
-     * machines); for a kind it does not have it gives none, or throws.
+     * machines); for a kind it does not have it gives none, or throws. Another writes the shown name itself and never sets one (an item that shows its frequency).
      */
     public static boolean named(ItemStack stack) {
+        if (stack == null || stack.getItem() == null) return false;
         try {
-            return stack != null && stack.getItem() != null && isName(stack.getItem().getUnlocalizedName(stack));
+            if (isName(stack.getItem().getUnlocalizedName(stack))) return true;
         } catch (RuntimeException | LinkageError e) {
             return false;
         }
+        if (!showsOwnNames(stack.getItem().getClass())) return false;
+        try {
+            String shown = stack.getItem().getItemStackDisplayName(stack);
+            return shown != null && !shown.isBlank();
+        } catch (RuntimeException | LinkageError e) {
+            return stack.getItemDamage() == 0; // it asks its mod's world data, which is not there yet: the plain item has a name all the same
+        }
+    }
+
+    /** Whether the mod's own class (not the shim base) writes the name a stack shows, under its 1.4.7 to 1.6.4 or its 1.7.10 method name. */
+    static boolean showsOwnNames(Class<?> c) {
+        for (; c != null && c != Object.class && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            if (org.kylebeep.legacyconnector.util.OwnMethods.declaresAny(c, m -> !m.isStatic() && (m.name().equals("getItemStackDisplayName") || m.name().equals("getItemDisplayName"))
+                    && m.desc().contains("ItemStack;)"))) return true;
+        }
+        return false;
     }
 
     /** Whether the mod's own class (not the shim base) names its stacks one by one. */
@@ -205,7 +222,7 @@ public final class CreativeTabBridge {
             try {
                 if (item.getCreativeTab() != null) continue;
                 // a block whose mod never named it (IC2's placed cable block: the real item is ItemCable) is a technical block, not listed
-                if (!isName(item.getUnlocalizedName()) && !namesStacks(item.getClass())) continue;
+                if (!isName(item.getUnlocalizedName()) && !namesStacks(item.getClass()) && !showsOwnNames(item.getClass())) continue;
                 net.minecraft.world.item.Item variant = item.mcc$variants.get(0);
                 if (variant == null) continue;
                 String ns = BuiltInRegistries.ITEM.getKey(variant).getNamespace();

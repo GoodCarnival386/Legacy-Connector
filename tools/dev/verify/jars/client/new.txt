@@ -80,3 +80,4 @@ craft-wear-1710
 aether1122-bed
 aether1122-tree-soil
 bcsilicon1122
+tubestuff147-block-breaker

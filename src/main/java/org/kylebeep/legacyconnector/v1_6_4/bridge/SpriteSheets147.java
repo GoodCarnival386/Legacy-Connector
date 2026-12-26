@@ -61,6 +61,7 @@ public final class SpriteSheets147 {
         String key = normalize(sheet) + "#" + index + (block ? "b" : "i");
         IIcon icon = ICONS.get(key);
         if (icon == null) {
+            SheetWrites147.seen(sheet);
             String id = spriteId(sheet, index, block);
             icon = block && index >= 0 && index < 256 && normalize(sheet).equals(TERRAIN) ? new TerrainTile(id, index) : TextureAtlasSprite.makeAtlasSprite(id);
             REVERSE.putIfAbsent(id, index > 255 ? drawnTile(sheet, index) : index);
