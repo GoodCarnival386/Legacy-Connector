@@ -86,6 +86,10 @@ public class GuiUtils {
 
     private static legacyconnector.v1_12_2.net.minecraft.item.ItemStack cachedTooltipStack = legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY;
 
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(GuiUtils::postItemToolTip);
+    }
+
     /** The stack whose tooltip is drawn next (Forge's tooltip events name it). */
     public static void preItemToolTip(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
         cachedTooltipStack = stack == null ? legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY : stack;

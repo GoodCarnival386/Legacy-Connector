@@ -54,4 +54,12 @@ class WorldStateResetContractTest {
             worker.shutdown();
         }
     }
+
+    @Test
+    void aClientWorldLocalStartsFreshAfterLogout() {
+        WorldLocal<StringBuilder> local = new WorldLocal<>(StringBuilder::new, true);
+        local.get().append("old world");
+        WorldStateReset.clientLoggedOut();
+        assertEquals("", local.get().toString());
+    }
 }

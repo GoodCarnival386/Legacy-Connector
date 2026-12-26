@@ -7,6 +7,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
+import org.kylebeep.legacyconnector.core.WorldStateReset;
 
 /**
  * The colours mods answer through Forge's {@code BiomeEvent.GetGrassColor}, {@code GetFoliageColor} and {@code GetWaterColor} (1.6.4 to 1.12.2). The
@@ -135,13 +136,25 @@ public final class LegacyBiomeColors {
     }
 
     /** The registry names of the biome objects of the running server and of the client's world, which are different objects in one game. */
-    private static final class Ids {
+    static final class Ids {
         private record Known(Registry<Biome> server, Registry<Biome> client, Map<Biome, ResourceLocation> ids) {}
 
         private static volatile Known known = new Known(null, null, Map.of());
 
+        static {
+            WorldStateReset.onWorldLeft(Ids::reset);
+        }
+
+        private static synchronized void reset() {
+            known = new Known(null, null, Map.of());
+        }
+
+        static ResourceLocation cached(Biome biome) {
+            return known.ids.get(biome);
+        }
+
         static ResourceLocation of(Biome biome) {
-            ResourceLocation id = known.ids.get(biome);
+            ResourceLocation id = cached(biome);
             return id != null ? id : read(biome);
         }
 
@@ -149,6 +162,10 @@ public final class LegacyBiomeColors {
             var running = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
             Registry<Biome> server = running == null ? null : running.registryAccess().registry(Registries.BIOME).orElse(null);
             Registry<Biome> client = net.neoforged.fml.loading.FMLEnvironment.dist.isClient() ? ClientSide.biomes() : null;
+            return read(biome, server, client);
+        }
+
+        static synchronized ResourceLocation read(Biome biome, Registry<Biome> server, Registry<Biome> client) {
             Known now = known;
             if (server != now.server || client != now.client) {
                 Map<Biome, ResourceLocation> ids = new IdentityHashMap<>();

@@ -50,6 +50,19 @@ public final class MapGenStructures1122 {
     private static boolean asked;
     private static org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid villages;
 
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(MapGenStructures1122::releaseWorlds);
+    }
+
+    private static void releaseWorlds() {
+        List<Tracked> tracked;
+        synchronized (MapGenStructures1122.class) {
+            tracked = List.copyOf(TRACKED);
+        }
+        // Do not take a generator's lock while holding the registration lock.
+        for (Tracked entry : tracked) MapGenStructure.mcc$releaseWorld(entry.generator());
+    }
+
     /** How far apart the mods set the overworld's villages, or null; asks them when nobody has yet. */
     public static synchronized org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid villageGrid() {
         sources();

@@ -13,6 +13,24 @@ import org.kylebeep.legacyconnector.vb1_7_3.PlayerViewB173;
 final class PlayerInventoryClientB173 {
     private static Object connection, level;
     private static net.minecraft.world.entity.player.Player previousPlayer;
+
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> changeLifetime(null, null, null));
+    }
+
+    private static void changeLifetime(Object nextConnection, Object nextLevel, net.minecraft.world.entity.player.Player nextPlayer) {
+        if (previousPlayer != null) PlayerViewB173.release(previousPlayer);
+        previousPlayer = nextPlayer;
+        connection = nextConnection;
+        level = nextLevel;
+        epoch++;
+        if (epoch <= 0) epoch = 1;
+        token = -1;
+        kind = heartbeat = 0;
+        revision = -1;
+        pending = null;
+        InventoryPanelB173.reset();
+    }
     private static long token=-1,epoch,revision=-1,nextRequest;
     private record Pending(long epoch,long token,long request) {}
     private static Pending pending;
@@ -74,11 +92,7 @@ final class PlayerInventoryClientB173 {
     private static void tick() {
         Minecraft mc=Minecraft.getInstance();var currentConnection=mc.getConnection();
         if(connection!=currentConnection||level!=mc.level||previousPlayer!=mc.player){
-            if(previousPlayer!=null)PlayerViewB173.release(previousPlayer);
-            previousPlayer=mc.player;connection=currentConnection;level=mc.level;
-            epoch++;if(epoch<=0)epoch=1;
-            token=-1;kind=heartbeat=0;revision=-1;pending=null;
-            InventoryPanelB173.reset();
+            changeLifetime(currentConnection, mc.level, mc.player);
         }
         if(currentConnection==null||mc.level==null||mc.player==null||!PlayerApiB173.hasRegistered()
                 ||!currentConnection.hasChannel(org.kylebeep.legacyconnector.core.network.LegacyPayload.TYPE))return;

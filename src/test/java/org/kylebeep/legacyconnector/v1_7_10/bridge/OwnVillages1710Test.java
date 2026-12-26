@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,6 +53,37 @@ class OwnVillages1710Test {
         } finally {
             MapGenStructures1710.forgetForTest(first);
             MapGenStructures1710.forgetForTest(second);
+        }
+    }
+
+    @Test
+    void stoppingTheServerReleasesTheWorldButKeepsTheRegisteredGenerator() throws Exception {
+        MapGenStructure generator = new OwnVillages1710();
+        var world = new legacyconnector.v1_7_10.net.minecraft.world.World((net.minecraft.world.level.LevelAccessor) null) {
+            @Override public long getSeed() { return 123L; }
+        };
+        var worldField = legacyconnector.v1_7_10.net.minecraft.world.gen.MapGenBase.class.getDeclaredField("worldObj");
+        var dataField = MapGenStructure.class.getDeclaredField("field_143029_e");
+        worldField.setAccessible(true);
+        dataField.setAccessible(true);
+        int before = MapGenStructures1710.sources().size();
+        try {
+            MapGenStructures1710.trackForTest(generator);
+            var source = List.copyOf(MapGenStructures1710.sources()).get(before);
+            generator.mcc$startAt(world, 0, 0);
+            assertSame(world, worldField.get(generator));
+            var data = dataField.get(generator);
+            org.junit.jupiter.api.Assertions.assertNotNull(data);
+            MapGenStructure.mcc$structureMap(generator).put(0L, new legacyconnector.v1_7_10.net.minecraft.world.gen.structure.StructureStart() {});
+            org.kylebeep.legacyconnector.core.WorldStateReset.serverStopped();
+            assertNull(worldField.get(generator));
+            assertNull(dataField.get(generator));
+            assertTrue(MapGenStructure.mcc$structureMap(generator).isEmpty());
+            assertSame(source, List.copyOf(MapGenStructures1710.sources()).get(before));
+            generator.mcc$startAt(world, 0, 0);
+            org.junit.jupiter.api.Assertions.assertNotSame(data, dataField.get(generator));
+        } finally {
+            MapGenStructures1710.forgetForTest(generator);
         }
     }
 

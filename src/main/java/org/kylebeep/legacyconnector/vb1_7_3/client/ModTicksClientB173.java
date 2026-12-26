@@ -15,12 +15,29 @@ final class ModTicksClientB173 {
     private static final AtomicBoolean PENDING=new AtomicBoolean();
     private static volatile List<Consumer<GuiGraphics>> display=List.of();
     private static long lastTick=Long.MIN_VALUE;
-    private static net.minecraft.world.level.Level previous;
+    private static volatile net.minecraft.world.level.Level previous;
     private static Object remoteConnection;
     private static net.minecraft.world.level.Level remoteLevel;
     private static int remoteSession,helloTicks;
     private static boolean remoteReady;
     private static CompoundTag remoteFrame;
+
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            previous = null;
+            display = List.of();
+            lastTick = Long.MIN_VALUE;
+            clearRemote();
+        });
+    }
+
+    private static void clearRemote() {
+        remoteConnection = null;
+        remoteLevel = null;
+        remoteReady = false;
+        remoteFrame = null;
+        helloTicks = 0;
+    }
     private static final class TickMinecraft extends legacyconnector.vb1_7_3.net.minecraft.client.Minecraft {}
     private record Options(int width,int height,int guiWidth,int guiHeight,int scale,boolean hide,boolean thirdPerson,
             boolean screen,boolean paused,boolean focused,int[] metrics){}
@@ -37,7 +54,7 @@ final class ModTicksClientB173 {
         if(!ContentB173.hasClientHooks()||connection==null||mc.level==null||mc.player==null||mc.getSingleplayerServer()!=null
                 ||!connection.hasChannel(org.kylebeep.legacyconnector.core.network.LegacyPayload.TYPE)){
             if(remoteConnection==connection&&connection!=null&&(remoteReady||helloTicks>0))GameHookNetworkB173.stop(remoteSession);
-            remoteConnection=null;remoteLevel=null;remoteReady=false;remoteFrame=null;helloTicks=0;return;
+            clearRemote();return;
         }
         if(remoteConnection!=connection||remoteLevel!=mc.level){
             if(remoteConnection==connection&&(remoteReady||helloTicks>0))GameHookNetworkB173.stop(remoteSession);

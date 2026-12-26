@@ -1295,6 +1295,11 @@ levels and anything caching a result computed from them are world-dependent. Do 
   thread still holds it and with it the whole left world.
 - A generator or biome source that holds its level is a `core/worldgen/LevelBoundGenerator`: it lets the level go when that is unloaded or the server
   has stopped (not when the levels of a stopping server unload: their chunks may still be finished then).
+- Loading-time `MapGenStructure` registrations (1.7.10 and 1.12.2) also outlive a server. At server stop the bridges clear the shim's world, saved
+  structure data reference and chunk-start map on each tracked generator, without discarding the registration or changing its key. State kept in a mod's
+  own fields is not implicitly cleared. Biome colour listeners are likewise process-wide, but their biome identity index drops both dynamic registries
+  and its entries at server stop or client logout. The 1.7.10 lighting provider, 1.12.2 tooltip cache and Beta client portal, frame, inventory and
+  player presentation state are released at client logout, even if no subsequent gameplay tick or draw runs.
 - Reset on stop/logout, not on server start: the data pack reload of an integrated server runs before `ServerAboutToStartEvent`, so state remembered
   there belongs to the new world and a start-time clear would erase it.
 
