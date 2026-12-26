@@ -41,7 +41,7 @@ class YoungLoot1710Test {
             super(world);
         }
 
-        @Override protected boolean func_146066_aG() { return true; }
+        @Override public boolean func_146066_aG() { return true; }
     }
 
     public static class YoungMonster extends EntityMob {
