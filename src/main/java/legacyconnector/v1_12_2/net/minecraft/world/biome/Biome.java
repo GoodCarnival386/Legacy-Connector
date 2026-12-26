@@ -662,8 +662,11 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         return event.getNewColor();
     }
 
+    /** Forge: the decorator after {@code BiomeEvent.CreateDecorator}, whose listeners may give the biome one of their own. */
     public BiomeDecorator getModdedBiomeDecorator(BiomeDecorator original) {
-        return original;
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.CreateDecorator(this, original);
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.TERRAIN_GEN_BUS.post(event);
+        return event.getNewBiomeDecorator() == null ? original : event.getNewBiomeDecorator();
     }
 
     // ------------------------------------------------------------------ identity

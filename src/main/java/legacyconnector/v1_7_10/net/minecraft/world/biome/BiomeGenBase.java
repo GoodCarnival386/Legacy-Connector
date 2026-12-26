@@ -344,13 +344,17 @@ public class BiomeGenBase {
         spawnableCaveCreatureList.add(new SpawnListEntry(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityBat.class, 10, 8, 8));
     }
 
-    /** Forge: the decorator after the BiomeEvent.CreateDecorator hook (no listener changes it here). */
+    /** Forge: the decorator after {@code BiomeEvent.CreateDecorator}, whose listeners may give the biome one of their own. */
     public BiomeDecorator getModdedBiomeDecorator(BiomeDecorator original) {
-        return original;
+        var bus = legacyconnector.v1_7_10.net.minecraftforge.common.MinecraftForge.TERRAIN_GEN_BUS;
+        if (!bus.mcc$hasListeners(legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.CreateDecorator.class)) return original;
+        var event = new legacyconnector.v1_7_10.net.minecraftforge.event.terraingen.BiomeEvent.CreateDecorator(this, original);
+        bus.post(event);
+        return event.newBiomeDecorator == null ? original : event.newBiomeDecorator;
     }
 
     public BiomeDecorator createBiomeDecorator() {
-        return new BiomeDecorator();
+        return getModdedBiomeDecorator(new BiomeDecorator());
     }
 
     public BiomeGenBase setTemperatureRainfall(float temperature, float rainfall) {
