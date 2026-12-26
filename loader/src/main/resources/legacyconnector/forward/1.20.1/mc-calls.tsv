@@ -395,6 +395,8 @@ net/minecraft/world/item/ItemStack	canEquip	(Lnet/minecraft/world/entity/Equipme
 net/minecraft/world/item/Item	onBlockStartBreak	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z@virtual	StartBreak1201	item	-
 net/minecraft/world/item/Item	onBlockStartBreak	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z@special	StartBreak1201	goesOn	-
 net/minecraft/world/item/Item	getShareTag	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/nbt/CompoundTag;	MiddleCompat	getShareTag
+net/minecraft/world/item/Item	getShareTag	(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/nbt/CompoundTag;@special	MiddleCompat	superGetShareTag
+net/minecraft/world/item/Item	readShareTag	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/nbt/CompoundTag;)V@special	MiddleCompat	superReadShareTag
 net/minecraft/world/item/Item	shouldOverrideMultiplayerNbt	()Z	MiddleCompat	shouldOverrideMultiplayerNbt
 net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag;)V	MiddleCompat	verifyTagAfterLoad
 net/minecraft/world/item/Item	getDefaultTooltipHideFlags	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getDefaultTooltipHideFlags
@@ -3230,6 +3232,8 @@ net/minecraft/world/item/alchemy/Potion	isFoil	(Lnet/minecraft/world/item/ItemSt
 net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList$Preset	possibleBiomes	()Ljava/util/stream/Stream;	MiscCompat	presetBiomes	-
 net/minecraft/world/level/storage/loot/LootTable$Builder	pool	(Lnet/minecraft/world/level/storage/loot/LootPool;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;	Round11Compat	tablePool	-
 net/minecraft/world/entity/ai/goal/FollowOwnerGoal	canTeleportTo	(Lnet/minecraft/core/BlockPos;)Z	Round11Compat	canTeleportTo	-
+# Forge's default of onInventoryTick did nothing for a slot that is not armour (armour ran onArmorTick, bridged above)
+net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V	MiscCompat	noInventoryTick	-
 # --- Forge's onDestroyedByPlayer default told the block (playerWillDestroy) before it took it away; NeoForge's does not, its game mode does
 net/minecraft/world/level/block/Block	onDestroyedByPlayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z	BlockBreaks1201	removed	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z
 net/minecraft/world/level/block/Block	onDestroyedByPlayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z@special	BlockBreaks1201	removedDefault	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z
