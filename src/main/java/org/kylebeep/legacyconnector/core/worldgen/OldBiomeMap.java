@@ -337,26 +337,25 @@ public final class OldBiomeMap {
         return own;
     }
 
+    /** Whether this generator's land has the old biomes' ground in it. */
+    public static boolean shapes(net.minecraft.world.level.chunk.ChunkGenerator generator) {
+        return settings(generator, null) != null;
+    }
+
+    /** Asked where C2ME's OpenCL module reads whether a world it cannot translate may go to the processor ({@code OpenClFallback}): a world with old ground may. */
+    public static boolean mayLeaveToProcessor(boolean allowed, net.minecraft.server.level.ChunkMap map) {
+        return allowed || shapes(((org.kylebeep.legacyconnector.mixin.ChunkMapWorldGenContextAccess) map).legacyconnector$worldGenContext().generator());
+    }
+
     /** The surface's biomes for {@link OldGround}, asked of the source itself, so that whoever changes its answers is heard. */
     private static OldGround.Places places(MultiNoiseBiomeSource source, Climate.Sampler sampler, List<Source> sources) {
         Map<ResourceKey<Biome>, OldGround.Place> old = new HashMap<>();
-        Set<ResourceKey<Biome>> water = new java.util.HashSet<>();
-        for (Source s : sources) for (Drawn d : s.biomes()) {
-            if (!Float.isNaN(d.height)) old.putIfAbsent(d.biome, new OldGround.Place(d.height, d.variation, false));
-            if (d.river != null && d.river != d.biome) water.add(d.river);
-            if (d.shore != null && d.shore != d.biome) water.add(d.shore);
-        }
-        water.removeAll(old.keySet());
+        for (Source s : sources) for (Drawn d : s.biomes()) if (!Float.isNaN(d.height)) old.putIfAbsent(d.biome, new OldGround.Place(d.height, d.variation));
         Map<Holder<Biome>, OldGround.Place> known = new ConcurrentHashMap<>();
         // no depth: the biome where the ground ends, wherever that is
         var surface = new Climate.Sampler(sampler.temperature(), sampler.humidity(), sampler.continentalness(), sampler.erosion(), DensityFunctions.zero(), sampler.weirdness(),
                 sampler.spawnTarget());
-        return (x, z) -> known.computeIfAbsent(source.getNoiseBiome(x, 16, z, surface), h -> {
-            var key = h.unwrapKey().orElse(null);
-            var place = old.get(key);
-            if (place != null) return place;
-            return water.contains(key) || h.is(BiomeTags.IS_RIVER) || h.is(BiomeTags.IS_OCEAN) || h.is(BiomeTags.IS_BEACH) || h.is(Biomes.STONY_SHORE) ? OldGround.Place.WATER : OldGround.Place.LAND;
-        });
+        return (x, z) -> known.computeIfAbsent(source.getNoiseBiome(x, 16, z, surface), h -> old.getOrDefault(h.unwrapKey().orElse(null), OldGround.Place.LAND));
     }
 
     /** The biome at a quart position: the old map's where it has a mod's biome that fits there, else {@code own}. */

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /** The old biomes' own ground in the game's land. */
 class OldGroundTest {
-    private static final OldGround.Place SWAMP = new OldGround.Place(-0.2F, 0.1F, false), HILLS = new OldGround.Place(1.1F, 0.5F, false);
+    private static final OldGround.Place SWAMP = new OldGround.Place(-0.2F, 0.1F), HILLS = new OldGround.Place(1.1F, 0.5F);
     private static HolderLookup.Provider game;
 
     @BeforeAll
@@ -28,13 +28,13 @@ class OldGroundTest {
 
     /** An old biome west of x = 0, the game's land east of it, a river from x = -40 to -36. */
     private static OldGround ground(OldGround.Place place) {
-        return new OldGround(1, false, (x, z) -> x >= 0 ? OldGround.Place.LAND : x >= -40 && x < -36 ? OldGround.Place.WATER : place);
+        return new OldGround(1, false, (x, z) -> x >= 0 ? OldGround.Place.LAND : x >= -40 && x < -36 ? OldGround.Place.LAND : place);
     }
 
     /** The mean y of a ground's surface far from the border. */
     private static double surface(OldGround ground) {
         double sum = 0;
-        for (int i = 0; i < 400; i++) sum += ground.offset(-1000 - i * 7, i * 13) * 128 + 128;
+        for (int i = 0; i < 400; i++) sum += ground.at(-1000 - i * 7, i * 13).land().offset() * 128 + 128;
         return sum / 400;
     }
 
@@ -43,20 +43,36 @@ class OldGroundTest {
         // 1.7.10: y 68 + 32 * ((height * 4 - 1) / 8 + noise) * 8.5 / 8, the noise a little below 0
         assertEquals(68 + 34 * -0.225, surface(ground(SWAMP)), 3);
         assertEquals(68 + 34 * 0.425, surface(ground(HILLS)), 3);
-        assertEquals(0.75 / 0.19, ground(SWAMP).factor(-1000, 0), 0.001);
-        assertEquals(0.75 / 0.55, ground(HILLS).factor(-1000, 0), 0.001);
+        assertEquals(0.75 / 0.19, ground(SWAMP).at(-1000, 0).land().factor(), 0.001);
+        assertEquals(0.75 / 0.55, ground(HILLS).at(-1000, 0).land().factor(), 0.001);
     }
 
+    /** At a border the two lands meet as two biomes did: over two quarts to each side, and no further. */
     @Test
-    void itPassesIntoTheGamesLandAndLeavesRiversAlone() {
+    void theBorderIsTheOldGenerators() {
         var ground = ground(HILLS);
-        assertEquals(1, ground.weight(-15, 3), 0.001);
-        assertEquals(0.5, (ground.weight(-1, 3) + ground.weight(0, 3)) / 2, 0.001);
-        assertEquals(0, ground.weight(OldGround.BORDER / 2 + 1, 3), 0.001);
-        for (int x = -15; x < 10; x++) assertTrue(ground.weight(x, 3) >= ground.weight(x + 1, 3), "at " + x);
-        for (int x = -40; x < -36; x++) assertEquals(0, ground.weight(x, 3), "in the river at " + x);
-        assertTrue(ground.weight(-41, 3) < 0.1, "at the bank");
-        assertEquals(1, ground.weight(-40 - OldGround.BANK - 1, 3), 0.001);
+        assertNull(ground.at(2, 3));
+        assertNotNull(ground.at(-3, 3).land(), "nothing but hills in reach");
+        double last = 1;
+        for (int x = -3; x < 2; x++) {
+            double old = ground.at(x, 3).with(-0.4, 5).old();
+            assertTrue(x == -3 || old < last, "at " + x);
+            last = old;
+        }
+        // low land beside hills counts more: 1 / (h + 2), and the higher one half
+        double low = 0, high = 0;
+        for (int k = 0; k < 25; k++) {
+            double near = 10 / Math.sqrt((k % 5 - 2) * (k % 5 - 2) + (k / 5 - 2) * (k / 5 - 2) + 0.2);
+            if (k % 5 < 2) high += near / (1.1F + 2) / 2;
+            else low += near / (-0.2F + 2);
+        }
+        var two = new OldGround(1, false, (x, z) -> x < 0 ? HILLS : SWAMP);
+        double offset = two.at(0, 3).land().offset(), swamp = new OldGround(1, false, (x, z) -> SWAMP).at(0, 3).land().offset(), all = new OldGround(1, false, (x, z) -> HILLS).at(0, 3).land().offset();
+        assertEquals((low * swamp + high * all) / (low + high), offset, 1e-6);
+        // the game's land instead of that swamp, just as high and as flat, gives the same
+        var mixed = new OldGround(1, false, (x, z) -> x < 0 ? HILLS : OldGround.Place.LAND).at(0, 3).with(swamp, 0.75 / 0.19);
+        assertEquals(offset, mixed.offset(), 1e-6);
+        assertEquals(two.at(0, 3).land().factor(), mixed.factor(), 1e-6);
     }
 
     /** The parts of a tile do not depend on which tile was asked for first. */
@@ -64,12 +80,9 @@ class OldGroundTest {
     void theOrderOfAskingDoesNotMatter() {
         var one = ground(SWAMP);
         var two = ground(SWAMP);
-        one.offset(-70, 5);
-        for (int x = 20; x > -80; x--) two.offset(x, 5);
-        for (int x = -80; x < 20; x++) {
-            assertEquals(one.weight(x, 5), two.weight(x, 5));
-            assertEquals(one.offset(x, 5), two.offset(x, 5));
-        }
+        one.at(-70, 5);
+        for (int x = 20; x > -80; x--) two.at(x, 5);
+        for (int x = -80; x < 2; x++) assertEquals(one.at(x, 5) == null ? null : one.at(x, 5).with(0, 5), two.at(x, 5) == null ? null : two.at(x, 5).with(0, 5));
     }
 
     private static double density(NoiseGeneratorSettings settings, int x, int y) {
@@ -86,7 +99,7 @@ class OldGroundTest {
             assertEquals(key == NoiseGeneratorSettings.AMPLIFIED, OldGround.amplified(own, functions));
             var shaped = OldGround.wire(own, functions, ground(HILLS));
             assertNotNull(shaped, "" + key);
-            for (int y = 40; y < 120; y += 8) assertEquals(density(own, 4000, y), density(shaped, 4000, y), "the game's own land at " + y);
+            for (int y = 40; y < 120; y += 8) for (int x : new int[] {8, 12, 4000}) assertEquals(density(own, x, y), density(shaped, x, y), "the game's own land at " + x + " " + y);
             assertTrue(density(shaped, -4000, 50) > 0 || density(shaped, -4100, 50) > 0, "rock under the hills");
             assertTrue(density(shaped, -4000, 200) < 0, "air over the hills");
         }

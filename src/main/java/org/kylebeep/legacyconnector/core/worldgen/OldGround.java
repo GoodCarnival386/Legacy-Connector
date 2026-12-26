@@ -23,13 +23,15 @@ import org.kylebeep.legacyconnector.core.terrain.ModernTerrainShaper;
  *
  * <p>The game's density still has the old shape, {@code 4 * min(d, d / 4) + noise} with {@code d = (offset + (128 - y) / 128) * factor} and the same noise, so
  * the old numbers are an offset and a factor: the old generator's surface y as {@code offset = (y - 128) / 128}, and {@code factor = 0.75 / variation}. They
- * take the place of the game's where an old biome lies, and pass into them at its border. All that follows from the land (caves, water, the height that
- * structures and distant terrain ask for) follows by itself. Land of the game's own biomes away from that border is as it was.
+ * take the place of the game's where an old biome lies. At its border the two meet as two biomes met in the old game (ChunkProviderGenerate of 1.7.10,
+ * ChunkGeneratorOverworld of 1.12.2 with its default settings, the same formula): the weighted mean over the 5x5 quarts around, in which the game's own land,
+ * its rivers and its seas count with the height and the relief they have. All that follows from the land (caves, water, the height that structures and distant
+ * terrain ask for) follows by itself. Land with no old biome within those two quarts is as it was.
  */
 public final class OldGround {
-    /** What lies on a place: {@code height} is NaN where no old biome gives the land its form. {@code water}: rivers and seas, which keep their beds. */
-    public record Place(float height, float variation, boolean water) {
-        static final Place LAND = new Place(Float.NaN, 0, false), WATER = new Place(Float.NaN, 0, true);
+    /** What lies on a place: {@code height} is NaN where the game's own land is. */
+    public record Place(float height, float variation) {
+        static final Place LAND = new Place(Float.NaN, 0);
 
         boolean old() {
             return !Float.isNaN(height);
@@ -45,18 +47,20 @@ public final class OldGround {
     /** Quarts a side of the squares that are worked out and kept. */
     static final int TILE = 16;
     private static final int KEPT = 2048;
-    /** Quarts from one land to the other at a border, half of them on each side; quarts from a river's bank to the full old ground. */
-    static final int BORDER = 8, BANK = 6;
-    private static final int REACH = 8, WIDE = TILE + 2 * REACH;
-    private static final float[] NONE = new float[0];
+    /** Quarts the old generator's mean looks to each side. */
+    static final int REACH = 2;
+    private static final int WIDE = TILE + 2 * REACH;
+    private static final Cell[] NONE = new Cell[0];
     private static final double MIN_OFFSET = -1, MAX_OFFSET = 1.5, MIN_FACTOR = 0.1, MAX_FACTOR = 20;
+    /** The lowest ground of the old game, its deep ocean: the mean's weights have no lower one. */
+    private static final double LOWEST = -1.8;
 
     private final Places places;
     private final boolean amplified;
     private final PerlinNoise depth;
     private final Map<Long, Place[]> read = new ConcurrentHashMap<>();
-    /** Weight, offset and factor of a tile's quarts; {@link #NONE} without an old biome near. */
-    private final Map<Long, float[]> tiles = new ConcurrentHashMap<>();
+    /** A tile's quarts, null where the game's land stays; {@link #NONE} without an old biome near. */
+    private final Map<Long, Cell[]> tiles = new ConcurrentHashMap<>();
 
     public OldGround(long seed, boolean amplified, Places places) {
         this.places = places;
@@ -78,31 +82,33 @@ public final class OldGround {
         return tile;
     }
 
-    /** How much of the ground at a quart position is the old one: 0 to 1. */
-    double weight(int x, int z) {
-        return value(x, z, 0);
+    /** What the land is made of at one place; {@code old}: how much of it is an old biome's, 0 to 1. */
+    record Land(double old, double offset, double factor) {}
+
+    /**
+     * A quart with an old biome in reach. {@code near}: the 5x5 places, null when all are old and {@code land} is known; {@code noise}: the old generator's
+     * depth noise there.
+     */
+    record Cell(Land land, Place[] near, double noise, boolean amplified) {
+        /** {@code offset}, {@code factor}: the game's own land here. */
+        Land with(double offset, double factor) {
+            return land != null ? land : mean(near, noise, amplified, offset, factor);
+        }
     }
 
-    double offset(int x, int z) {
-        return value(x, z, 1);
-    }
-
-    double factor(int x, int z) {
-        return value(x, z, 2);
-    }
-
-    private double value(int x, int z, int which) {
+    /** Null where the land is the game's own. */
+    Cell at(int x, int z) {
         int tx = Math.floorDiv(x, TILE), tz = Math.floorDiv(z, TILE);
-        float[] tile = tiles.get(key(tx, tz));
+        Cell[] tile = tiles.get(key(tx, tz));
         if (tile == null) { // two threads may both make it, they get the same
             tile = make(tx, tz);
             if (tiles.size() >= KEPT) tiles.clear();
             tiles.put(key(tx, tz), tile);
         }
-        return tile == NONE ? 0 : tile[(Math.floorMod(z, TILE) * TILE + Math.floorMod(x, TILE)) * 3 + which];
+        return tile == NONE ? null : tile[Math.floorMod(z, TILE) * TILE + Math.floorMod(x, TILE)];
     }
 
-    private float[] make(int tx, int tz) {
+    private Cell[] make(int tx, int tz) {
         var near = new Place[WIDE * WIDE];
         boolean any = false;
         for (int az = -1; az <= 1; az++) for (int ax = -1; ax <= 1; ax++) {
@@ -115,82 +121,69 @@ public final class OldGround {
             }
         }
         if (!any) return NONE;
-        var out = new float[TILE * TILE * 3];
-        var land = new double[2];
-        for (int i = 0; i < TILE * TILE; i++) {
-            int x = i % TILE + REACH, z = i / TILE + REACH;
-            Place here = near[z * WIDE + x], nearest = here;
-            if (here.water) continue;
-            double other = REACH, water = REACH;
-            for (int dz = -REACH + 1; dz < REACH; dz++) for (int dx = -REACH + 1; dx < REACH; dx++) {
-                Place p = near[(z + dz) * WIDE + x + dx];
-                if (p.old() == here.old() && !p.water) continue;
-                double d = Math.sqrt(dx * dx + dz * dz);
-                if (p.water) water = Math.min(water, d);
-                else if (d < other) {
-                    other = d;
-                    if (!here.old()) nearest = p;
-                }
-            }
-            if (!nearest.old()) continue;
-            double in = here.old() ? other - 0.5 : 0.5 - other;
-            double weight = smooth(in / BORDER + 0.5) * smooth((water - 0.5) / BANK);
-            if (weight <= 0) continue;
-            blend(near, x, z, nearest, land);
+        var out = new Cell[TILE * TILE];
+        for (int i = 0; i < out.length; i++) {
+            var five = new Place[25];
+            int old = 0;
+            for (int k = 0; k < 25; k++) if ((five[k] = near[(i / TILE + k / 5) * WIDE + i % TILE + k % 5]).old()) old++;
+            if (old == 0) continue;
             double noise = ModernTerrainShaper.depthNoise(depth, (tx * TILE + i % TILE) * 4, (tz * TILE + i / TILE) * 4);
-            out[i * 3] = (float) weight;
-            out[i * 3 + 1] = (float) Mth.clamp((ModernTerrainShaper.centre(land[0], noise) * 8 - 128) / 128, MIN_OFFSET, MAX_OFFSET);
-            out[i * 3 + 2] = (float) Mth.clamp(0.75 / Math.max(0.01, land[1] * 0.9 + 0.1), MIN_FACTOR, MAX_FACTOR);
+            out[i] = old == 25 ? new Cell(mean(five, noise, amplified, 0, 1), null, noise, amplified) : new Cell(null, five, noise, amplified);
         }
         return out;
     }
 
-    private static double smooth(double t) {
-        t = Mth.clamp(t, 0, 1);
-        return t * t * (3 - 2 * t);
+    /**
+     * The old generator's mean over the 5x5 quarts around a place: near ones and low ones count more, higher ones than the place's own half. The game's land counts
+     * with its height here, as a number of the old kind.
+     */
+    private static Land mean(Place[] near, double noise, boolean amplified, double offset, double factor) {
+        double zero = ModernTerrainShaper.centre(0, noise), one = ModernTerrainShaper.centre(1, noise) - zero;
+        double modern = Math.max(LOWEST, ((offset * 128 + 128) / 8 - zero) / one);
+        double here = near[12].old() ? height(near[12], amplified) : modern;
+        double heights = 0, relief = 0, olds = 0, all = 0;
+        for (int k = 0; k < 25; k++) {
+            Place p = near[k];
+            double h = p.old() ? height(p, amplified) : modern;
+            int dx = k % 5 - 2, dz = k / 5 - 2;
+            double weight = 10 / Math.sqrt(dx * dx + dz * dz + 0.2) / (Math.max(LOWEST, h) + 2);
+            if (h > here) weight /= 2;
+            all += weight;
+            if (!p.old()) continue;
+            double v = amplified && p.height > 0 ? 1 + p.variation * 4 : p.variation;
+            olds += weight;
+            heights += weight * h;
+            relief += weight * (v * 0.9 + 0.1);
+        }
+        double old = olds / all, own = 1 - old;
+        double mine = Mth.clamp(((zero + heights / olds * one) * 8 - 128) / 128, MIN_OFFSET, MAX_OFFSET);
+        double narrow = relief / all + own * 0.75 / factor;
+        return new Land(old, old * mine + own * offset, Mth.clamp(0.75 / Math.max(0.01, narrow), MIN_FACTOR, Math.max(MAX_FACTOR, factor)));
     }
 
-    /** The old generator's mean over the 5x5 quarts around a place: near ones and low ones count more, higher ones than the place's own half. */
-    private void blend(Place[] near, int x, int z, Place own, double[] out) {
-        double height = 0, variation = 0, weights = 0;
-        for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) {
-            Place p = near[(z + dz) * WIDE + x + dx];
-            if (!p.old()) continue;
-            double h = p.height, v = p.variation;
-            if (amplified && h > 0) {
-                h = 1 + h * 2;
-                v = 1 + v * 4;
-            }
-            double weight = 10 / Math.sqrt(dx * dx + dz * dz + 0.2) / Math.max(0.1, h + 2);
-            if (p.height > own.height) weight /= 2;
-            height += h * weight;
-            variation += v * weight;
-            weights += weight;
-        }
-        boolean high = amplified && own.height > 0;
-        out[0] = weights > 0 ? height / weights : high ? 1 + own.height * 2 : own.height;
-        out[1] = weights > 0 ? variation / weights : high ? 1 + own.variation * 4 : own.variation;
+    private static double height(Place p, boolean amplified) {
+        return amplified && p.height > 0 ? 1 + p.height * 2 : p.height;
     }
 
     // ------------------------------------------------------------------ the game's density
 
     private enum Part { OFFSET, FACTOR, JAGGEDNESS }
 
-    /** One of the three functions the game's land is made of, with the old ground in it. */
-    private record Mixed(DensityFunction own, Part part, OldGround ground) implements DensityFunction {
+    /** One of the three functions the game's land is made of, with the old ground in it; {@code offset} and {@code factor}: the game's own. */
+    private record Mixed(DensityFunction own, DensityFunction offset, DensityFunction factor, Part part, OldGround ground) implements DensityFunction {
         @Override
         public double compute(FunctionContext at) {
+            Cell cell = ground.at(at.blockX() >> 2, at.blockZ() >> 2);
+            if (cell == null) return own.compute(at);
+            Land land = cell.land != null ? cell.land : cell.with(offset.compute(at), factor.compute(at));
             double mine = own.compute(at);
-            int x = at.blockX() >> 2, z = at.blockZ() >> 2;
-            double weight = ground.weight(x, z);
-            if (weight == 0) return mine;
             // beside chunks of a world from before 1.18 the game leads its land over to theirs
-            weight *= at.getBlender().blendOffsetAndFactor(at.blockX(), at.blockZ()).alpha();
-            return switch (part) {
-                case OFFSET -> Mth.lerp(weight, mine, ground.offset(x, z));
-                case FACTOR -> Mth.lerp(weight, mine, ground.factor(x, z));
-                case JAGGEDNESS -> mine * (1 - weight);
-            };
+            double alpha = at.getBlender().blendOffsetAndFactor(at.blockX(), at.blockZ()).alpha();
+            return Mth.lerp(alpha, mine, switch (part) {
+                case OFFSET -> land.offset;
+                case FACTOR -> land.factor;
+                case JAGGEDNESS -> mine * (1 - land.old);
+            });
         }
 
         @Override
@@ -200,7 +193,7 @@ public final class OldGround {
 
         @Override
         public DensityFunction mapAll(Visitor visitor) {
-            return visitor.apply(new Mixed(own.mapAll(visitor), part, ground));
+            return visitor.apply(new Mixed(own.mapAll(visitor), offset.mapAll(visitor), factor.mapAll(visitor), part, ground));
         }
 
         @Override
@@ -251,6 +244,11 @@ public final class OldGround {
             }
         }
 
+        private DensityFunction of(Part part) {
+            for (var e : parts.entrySet()) if (e.getValue() == part) return e.getKey();
+            throw new IllegalStateException("no " + part);
+        }
+
         boolean in(NoiseGeneratorSettings settings) {
             settings.noiseRouter().mapAll(this);
             return found.contains(Part.OFFSET);
@@ -262,7 +260,7 @@ public final class OldGround {
             Part part = parts.get(holder.function().value());
             if (part == null) return f;
             found.add(part);
-            return ground == null ? f : DensityFunctions.flatCache(DensityFunctions.cache2d(new Mixed(holder.function().value(), part, ground)));
+            return ground == null ? f : DensityFunctions.flatCache(DensityFunctions.cache2d(new Mixed(holder.function().value(), of(Part.OFFSET), of(Part.FACTOR), part, ground)));
         }
     }
 }

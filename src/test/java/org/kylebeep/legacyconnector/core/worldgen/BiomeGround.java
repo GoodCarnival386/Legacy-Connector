@@ -39,8 +39,8 @@ public final class BiomeGround {
             floors.sort(null);
             steps.sort(null);
             int n = floors.size();
-            return String.format(Locale.ROOT, "y %d %d %d %d %d (10, 25, 50, 75, 90 %%), under water %.1f %%, at the water %.1f %%, step over 8 blocks %.1f (90 %%: %d), %d chunks", floors.get(n / 10),
-                    floors.get(n / 4), floors.get(n / 2), floors.get(n * 3 / 4), floors.get(n * 9 / 10), 100.0 * floors.stream().filter(f -> f < 62).count() / n,
+            return String.format(Locale.ROOT, "y %d %d %d %d %d (5, 25, 50, 75, 95 %%), under water %.1f %%, at the water %.1f %%, step over 8 blocks %.1f (90 %%: %d), %d chunks", floors.get(n / 20),
+                    floors.get(n / 4), floors.get(n / 2), floors.get(n * 3 / 4), floors.get(n * 19 / 20), 100.0 * floors.stream().filter(f -> f < 62).count() / n,
                     100.0 * floors.stream().filter(f -> f == 62).count() / n, steps.stream().mapToInt(i -> i).average().orElse(0), steps.get(steps.size() * 9 / 10), chunks);
         }
     }
@@ -93,20 +93,19 @@ public final class BiomeGround {
             return new OldBiomeShares.Ground(BiomeAmounts.kind(own), points.sample(x, 16, z), !own.contains("ocean") && !own.equals("mushroom_fields"));
         }, (x, z) -> OldBiomeMap.climate(points.sample(x, 16, z).temperature()));
         Map<Object, OldGround.Place> places = new java.util.HashMap<>();
-        for (var d : source.biomes()) places.put(d.biome(), new OldGround.Place(d.height(), d.variation(), false));
+        for (var d : source.biomes()) places.put(d.biome(), new OldGround.Place(d.height(), d.variation()));
         var surface = new Climate.Sampler(points.temperature(), points.humidity(), points.continentalness(), points.erosion(), net.minecraft.world.level.levelgen.DensityFunctions.zero(),
                 points.weirdness(), points.spawnTarget());
         var laid = new OldBiomeMap.Overlay(List.of(source), seed, 1, points, shares);
         OldGround.Places there = (x, z) -> {
             var kind = BiomeAmounts.kind(((net.minecraft.world.level.biome.BiomeSource) sim.source).getNoiseBiome(x, 16, z, surface).unwrapKey().orElseThrow().location().getPath());
             var place = places.get(laid.at(kind, true, x, z, () -> points.sample(x, 16, z)));
-            return place != null ? place : kind == OldBiomeMap.Kind.RIVER || kind == OldBiomeMap.Kind.SHORE || kind == OldBiomeMap.Kind.STAYS && points.sample(x, 16, z).continentalness() < -1900
-                    ? OldGround.Place.WATER : OldGround.Place.LAND;
+            return place != null ? place : OldGround.Place.LAND;
         };
         for (int round = 0; round < 3; round++) { // what a chunk costs: 64 x 64 chunks beside each other, asked for the first time
             var cold = new OldGround(seed, false, there);
             long start = System.nanoTime();
-            for (int z = 0; z < 256; z++) for (int x = 0; x < 256; x++) cold.weight(x + round * 5000, z);
+            for (int z = 0; z < 256; z++) for (int x = 0; x < 256; x++) cold.at(x + round * 5000, z);
             System.out.printf("GROUND costs %.1f microseconds a chunk%n", (System.nanoTime() - start) / 1000.0 / 4096);
         }
         var settings = OldGround.wire(sim.generator.generatorSettings().value(), sim.game.lookupOrThrow(net.minecraft.core.registries.Registries.DENSITY_FUNCTION), new OldGround(seed, false, there));
