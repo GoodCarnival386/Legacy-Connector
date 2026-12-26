@@ -526,6 +526,41 @@ class OriginalChunksTest {
     }
 
     @Test
+    void aModInstalledLaterGetsItsStacksBackInContainersAndOnEntities() {
+        table();
+        CompoundTag stack = new CompoundTag();
+        stack.putShort("id", (short) 4500);
+        stack.putByte("Count", (byte) 5);
+        stack.putShort("Damage", (short) 0);
+        stack.putByte("Slot", (byte) 2);
+        CompoundTag chest = new CompoundTag();
+        chest.putString("id", "Chest");
+        ListTag items = new ListTag();
+        items.add(stack);
+        chest.put("Items", items);
+        CompoundTag saved = chunk();
+        saved.getCompound("Level").getList("TileEntities", Tag.TAG_COMPOUND).add(chest);
+        CompoundTag player = new CompoundTag(), entity = new CompoundTag();
+        player.put("Inventory", items.copy());
+
+        var installed = OriginalChunks.lanes;
+        OriginalChunks.lanes = List::of;
+        CompoundTag converted = OriginalChunks.upgrade(saved, GAME, world.resolve("kept"), registries());
+        OriginalPlayers.read(player);
+        entity.put("Item", player.getList("Inventory", Tag.TAG_COMPOUND).getCompound(0).copy());
+        converted.putString("Status", "minecraft:full");
+        converted.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        String without = converted.toString();
+        assertTrue(without.contains(OriginalStacks.STAND_IN) && without.contains("somemod:ingot"), without);
+
+        OriginalChunks.lanes = installed;
+        String read = OriginalChunks.upgrade(converted, GAME, world.resolve("kept"), registries()).getList("block_entities", Tag.TAG_COMPOUND).toString();
+        assertTrue(!read.contains(OriginalStacks.STAND_IN), read);
+        OriginalPlayers.load(entity, registries());
+        assertTrue(!entity.toString().contains(OriginalStacks.STAND_IN), entity.toString());
+    }
+
+    @Test
     void thePlayerInLevelDatIsWrappedWithTheFilesOwnTable() {
         table();
         CompoundTag root = new CompoundTag(), data = new CompoundTag(), fml = new CompoundTag();

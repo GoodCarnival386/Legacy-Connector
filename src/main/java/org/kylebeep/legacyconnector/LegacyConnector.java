@@ -36,6 +36,12 @@ public final class LegacyConnector {
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("LegacyConnector/Test");
     public static final String MOD_ID = "legacyconnector";
 
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+    static {
+        ITEMS.registerItem("original_item", org.kylebeep.legacyconnector.core.original.MissingModItem::new,
+                new net.minecraft.world.item.Item.Properties().stacksTo(1));
+    }
+
     private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, MOD_ID);
     private static final DeferredRegister<net.minecraft.world.entity.EntityType<?>> BETA_ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, MOD_ID);
     public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<org.kylebeep.legacyconnector.vb1_7_3.LegacyB173VanillaArrow>> BETA_VANILLA_ARROW =
@@ -325,6 +331,7 @@ public final class LegacyConnector {
         modBus.addListener(org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts::onSpawnPlacements);
         modBus.addListener(org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122::onSpawnPlacements);
         MENUS.register(modBus);
+        ITEMS.register(modBus);
         modBus.addListener((net.neoforged.neoforge.registries.RegisterEvent e) -> {
             if (e.getRegistryKey().equals(Registries.MENU)) {
                 org.kylebeep.legacyconnector.v1_7_10.bridge.GuiBridge.setMenuType(LEGACY_MENU_1_7_10.get());

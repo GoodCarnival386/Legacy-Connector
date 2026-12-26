@@ -1,6 +1,5 @@
 package org.kylebeep.legacyconnector.core.original;
 
-import java.util.List;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -36,13 +35,12 @@ public final class OriginalPlayers {
         return !tag.contains("DataVersion", Tag.TAG_ANY_NUMERIC) || tag.getInt("DataVersion") <= OriginalIds.LAST_VERSION;
     }
 
-    /** A player about to be loaded, upgraded by now: its stand-ins become the hosted stacks, in place. */
+    /**
+     * An entity or a player about to be loaded, upgraded by now: its stand-ins become the hosted stacks, in place. Those of a mod that is not installed
+     * stay ({@link MissingModItem}).
+     */
     public static void load(CompoundTag player, HolderLookup.Provider registries) {
         OriginalIds ids = OriginalIds.current();
-        if (ids == null) return;
-        List<CompoundTag> unplaced = OriginalStacks.unwrap(player, ids, stack -> OriginalStacks.host(stack, ids, registries));
-        if (!unplaced.isEmpty()) {
-            LoggerFactory.getLogger("LegacyConnector/OriginalWorld").warn("{} stacks of a player have no mod here; the world's backup has them: {}", unplaced.size(), unplaced);
-        }
+        if (ids != null) OriginalStacks.unwrap(player, ids, stack -> OriginalStacks.host(stack, ids, registries));
     }
 }

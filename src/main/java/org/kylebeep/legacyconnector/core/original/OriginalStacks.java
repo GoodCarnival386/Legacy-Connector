@@ -16,6 +16,8 @@ import org.slf4j.LoggerFactory;
  */
 public final class OriginalStacks {
     static final String STAND_IN = "legacyconnector:original_item";
+    /** Beside the old stack in a stand-in's data: its item's name, for {@link MissingModItem}. */
+    static final String NAME = "lc_name";
     private static final String ORIGINAL = "lc_original";
 
     private OriginalStacks() {}
@@ -26,7 +28,8 @@ public final class OriginalStacks {
         if (tag instanceof ListTag list) {
             for (Tag entry : list) found += wrap(entry, ids);
         } else if (tag instanceof CompoundTag c) {
-            if (modName(c, ids) != null) {
+            String name = modName(c, ids);
+            if (name != null) {
                 CompoundTag whole = c.copy();
                 whole.remove("Slot");
                 for (String key : List.copyOf(c.getAllKeys())) if (!key.equals("Slot")) c.remove(key);
@@ -34,6 +37,7 @@ public final class OriginalStacks {
                 c.putByte("Count", (byte) 1);
                 CompoundTag held = new CompoundTag();
                 held.put(ORIGINAL, whole);
+                held.putString(NAME, name);
                 c.put("tag", held);
                 return 1;
             }

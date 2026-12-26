@@ -85,7 +85,12 @@ public final class OriginalChunks {
     public static CompoundTag upgrade(CompoundTag chunk, UnaryOperator<CompoundTag> game, Path keptDir, HolderLookup.Provider registries) {
         OriginalIds ids = OriginalIds.current();
         if (ids == null) return game.apply(chunk);
-        if (!old(chunk)) return OriginalKept.restore(game.apply(chunk), ids, keptDir, registries);
+        if (!old(chunk)) {
+            CompoundTag read = OriginalKept.restore(game.apply(chunk), ids, keptDir, registries);
+            // the stacks in containers whose mod was not installed when the chunk was converted
+            OriginalStacks.unwrap(read.get("block_entities"), ids, stack -> OriginalStacks.host(stack, ids, registries));
+            return read;
+        }
         CompoundTag stripped;
         Parts parts = new Parts();
         try {
