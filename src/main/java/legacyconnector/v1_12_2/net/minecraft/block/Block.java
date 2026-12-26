@@ -534,7 +534,19 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
     }
 
+    /**
+     * A mod tells a block of the game itself that a neighbour changed ({@code state.neighborChanged(...)} instead of the world's notification): the block
+     * in the world looks around by its own rules. False for a mod's block, on the client and in a chunk being generated, where the code here runs.
+     */
+    protected final boolean mcc$tellGame(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, Block neighbor,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos from) {
+        return world != null && pos != null && mcc$modern instanceof net.minecraft.world.level.block.Block
+                && !(mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block)
+                && getClass().getName().startsWith("legacyconnector.v1_12_2.net.minecraft.") && world.mcc$tellGame(pos, this, neighbor, from);
+    }
+
     public void neighborChanged(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, Block block, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos fromPos) {
+        if (mcc$tellGame(world, pos, block, fromPos)) return;
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
     }
 

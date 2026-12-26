@@ -118,6 +118,7 @@ public class BlockFenceGate extends BlockHorizontal {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (worldIn.isRemote) return;
         boolean powered = worldIn.isBlockPowered(pos);
         if ((powered || blockIn.getDefaultState().canProvidePower()) && state.getValue(POWERED) != powered) {

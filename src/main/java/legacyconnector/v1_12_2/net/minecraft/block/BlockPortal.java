@@ -74,6 +74,7 @@ public class BlockPortal extends BlockBreakable {
     /** The portal breaks when its frame does. */
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         EnumFacing.Axis axis = state.getValue(AXIS);
         if (axis == EnumFacing.Axis.X) {
             Size size = new Size(worldIn, pos, EnumFacing.Axis.X);

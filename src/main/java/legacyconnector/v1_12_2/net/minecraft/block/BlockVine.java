@@ -137,6 +137,7 @@ public class BlockVine extends Block implements legacyconnector.v1_12_2.net.mine
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (!worldIn.isRemote && !recheckGrownSides(worldIn, pos, state)) {
             dropBlockAsItem(worldIn, pos, state, 0);
             worldIn.setBlockToAir(pos);

@@ -2405,6 +2405,17 @@ public class World implements IBlockAccess {
         return lvl().getBlockState(p).getSignal(lvl(), p, Direction.from3DDataValue(side));
     }
 
+    /** The game's block at the place, seen as {@code seen}, hears from a mod that {@code neighbor} beside it changed; it looks around by its own rules. */
+    public void mcc$tellGame(int x, int y, int z, Block seen, Block neighbor) {
+        if (!(mcc$liveLevel() instanceof ServerLevel level) || !level.getServer().isSameThread() || getBlock(x, y, z) != seen) return;
+        BlockPos p = pos(x, y, z);
+        BlockState state = level.getBlockState(p);
+        if (state.isAir()) return;
+        var from = neighbor == null ? state.getBlock() : BlockBridge.modernBlock(neighbor);
+        // plain: a mod's block that took the place of the game's passed the call on, which must not come back to it
+        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.plain(seen, () -> org.kylebeep.legacyconnector.core.NeighbourUpdates.tell(level, p, state, from, p));
+    }
+
     @Override
     public int isBlockProvidingPowerTo(int x, int y, int z, int side) {
         BlockPos p = pos(x, y, z);

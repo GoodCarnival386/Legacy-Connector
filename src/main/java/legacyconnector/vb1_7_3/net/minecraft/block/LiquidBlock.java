@@ -131,7 +131,7 @@ public class LiquidBlock extends Block {
     @Override public void randomDisplayTick(World world, int x, int y, int z, Random random) {}
 
     @Override public void onPlaced(World world, int x, int y, int z) { checkForHarden(world, x, y, z); }
-    @Override public void neighborUpdate(World world, int x, int y, int z, int neighborId) { checkForHarden(world, x, y, z); }
+    @Override public void neighborUpdate(World world, int x, int y, int z, int neighborId) { if(mcc$tellGame(world,x,y,z,neighborId))return; checkForHarden(world, x, y, z); }
 
     /** Lava next to water becomes obsidian (a source) or cobblestone. */
     private void checkForHarden(World world, int x, int y, int z) {

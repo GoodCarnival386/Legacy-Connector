@@ -108,6 +108,7 @@ public class BlockDoor extends Block {
     /** Keeps the two halves together, on solid ground, and opens/closes with redstone. */
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (state.getValue(HALF) == EnumDoorHalf.UPPER) {
             BlockPos blockpos = pos.down();
             IBlockState iblockstate = worldIn.getBlockState(blockpos);

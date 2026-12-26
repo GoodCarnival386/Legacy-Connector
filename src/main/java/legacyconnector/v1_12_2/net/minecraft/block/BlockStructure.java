@@ -75,6 +75,7 @@ public class BlockStructure extends BlockContainer {
     /** Works once per redstone signal. */
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (worldIn.isRemote || !(worldIn.getTileEntity(pos) instanceof TileEntityStructure structure)) return;
         boolean powered = worldIn.isBlockPowered(pos);
         if (powered && !structure.isPowered()) {

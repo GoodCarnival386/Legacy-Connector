@@ -89,6 +89,7 @@ public class BlockBed extends BlockHorizontal implements ITileEntityProvider {
     /** Half a bed alone breaks. */
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         EnumFacing facing = state.getValue(FACING);
         if (state.getValue(PART) == EnumPartType.FOOT) {
             if (worldIn.getBlockState(pos.offset(facing)).getBlock() != this) worldIn.setBlockToAir(pos);

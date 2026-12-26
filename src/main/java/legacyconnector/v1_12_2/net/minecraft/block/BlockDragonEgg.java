@@ -34,6 +34,7 @@ public class BlockDragonEgg extends Block {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         worldIn.scheduleUpdate(pos, this, tickRate(worldIn));
     }
 

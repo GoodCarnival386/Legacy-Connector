@@ -101,6 +101,10 @@ public class BlockLever extends Block {
 
     @Override
     public void onNeighborBlockChange(World world, int x, int y, int z, Block neighbor) {
+        if (mcc$vanilla != null) {
+            super.onNeighborBlockChange(world, x, y, z, neighbor);
+            return;
+        }
         if (!func_149820_e(world, x, y, z)) return;
         int facing = world.getBlockMetadata(x, y, z) & 7;
         boolean lost = !world.isSideSolid(x - 1, y, z, ForgeDirection.EAST) && facing == 1

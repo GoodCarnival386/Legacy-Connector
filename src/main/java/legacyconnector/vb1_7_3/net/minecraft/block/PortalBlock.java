@@ -46,7 +46,7 @@ public class PortalBlock extends Block {
         finally{world.pauseTicking=previous;}
         return true;
     }
-    @Override public void neighborUpdate(World world,int x,int y,int z,int changedId){
+    @Override public void neighborUpdate(World world,int x,int y,int z,int changedId){ if(mcc$tellGame(world,x,y,z,changedId))return;
         boolean acrossX=world.getBlockId(x-1,y,z)==id||world.getBlockId(x+1,y,z)==id;
         int dx=acrossX?1:0,dz=acrossX?0:1;
         int bottom=y;while(world.getBlockId(x,bottom-1,z)==id)bottom--;

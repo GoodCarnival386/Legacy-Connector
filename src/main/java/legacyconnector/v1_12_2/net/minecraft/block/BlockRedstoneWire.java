@@ -188,6 +188,7 @@ public class BlockRedstoneWire extends Block {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (!worldIn.isRemote) {
             if (canPlaceBlockAt(worldIn, pos)) {
                 updateSurroundingRedstone(worldIn, pos, state);

@@ -24,7 +24,7 @@ public class SandBlock extends Block {
     }
 
     @Override
-    public void neighborUpdate(World world, int x, int y, int z, int neighborId) {
+    public void neighborUpdate(World world, int x, int y, int z, int neighborId) { if(mcc$tellGame(world,x,y,z,neighborId))return;
         world.scheduleBlockUpdate(x, y, z, id, getTickRate());
     }
 

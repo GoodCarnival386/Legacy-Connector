@@ -46,6 +46,7 @@ public class BlockCommandBlock extends BlockContainer {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (VanillaSwap1122.superToVanilla(this)) return; // a swapped vanilla block's super call
         if (worldIn.isRemote || !(worldIn.getTileEntity(pos) instanceof TileEntityCommandBlock tile)) return;
         boolean powered = worldIn.isBlockPowered(pos);

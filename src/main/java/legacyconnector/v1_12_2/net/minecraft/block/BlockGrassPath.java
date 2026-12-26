@@ -62,6 +62,7 @@ public class BlockGrassPath extends Block {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         super.neighborChanged(state, worldIn, pos, blockIn, fromPos);
         updateBlockState(worldIn, pos);
     }

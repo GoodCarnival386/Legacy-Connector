@@ -19,7 +19,7 @@ public class PressurePlateBlock extends Block {
     @Override public boolean isFullCube(){return false;}
     @Override public Box getCollisionShape(World w,int x,int y,int z){return null;}
     @Override public boolean canPlaceAt(World w,int x,int y,int z){return w.method_1783(x,y-1,z);}
-    @Override public void neighborUpdate(World w,int x,int y,int z,int other){
+    @Override public void neighborUpdate(World w,int x,int y,int z,int other){ if(mcc$tellGame(w,x,y,z,other))return;
         if(!canPlaceAt(w,x,y,z)){dropStacks(w,x,y,z,w.getBlockMeta(x,y,z));w.setBlock(x,y,z,0);}
     }
     private boolean accepts(Entity e){return switch(activationRule){case EVERYTHING->true;case MOBS->e instanceof LivingEntity;case PLAYERS->e instanceof PlayerEntity;};}

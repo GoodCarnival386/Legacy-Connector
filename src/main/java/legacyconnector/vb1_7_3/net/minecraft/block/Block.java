@@ -338,7 +338,24 @@ public class Block {
     public void onBreak(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z) {}
 
     /** MCP {@code onNeighborBlockChange}: {@code neighborId} is the neighbour's block id. */
-    public void neighborUpdate(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, int neighborId) {}
+    public void neighborUpdate(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, int neighborId) {
+        mcc$tellGame(world, x, y, z, neighborId);
+    }
+
+    /**
+     * A mod calls the hook of a vanilla block itself instead of asking the world to notify it (redstone mods run through the blocks around a wire): the
+     * native block looks around by its own rules. False for a mod's block, on the client and while a chunk is generated.
+     */
+    final boolean mcc$tellGame(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, int neighborId) {
+        if (!mcc$vanillaView() || world == null || !(world.mcc$access() instanceof net.minecraft.server.level.ServerLevel level) || !level.getServer().isSameThread()
+                || world.getBlockId(x, y, z) != id) return false;
+        var pos = new net.minecraft.core.BlockPos(x, y, z);
+        var state = level.getBlockState(pos);
+        if (state.isAir()) return false;
+        var neighbor = neighborId > 0 ? org.kylebeep.legacyconnector.vb1_7_3.BlocksB173.modernBlock(neighborId) : null;
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.tell(level, pos, state, neighbor == null ? state.getBlock() : neighbor, pos);
+        return true;
+    }
 
     /** MCP {@code updateTick}: scheduled and random ticks. */
     public void onTick(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z, Random random) {

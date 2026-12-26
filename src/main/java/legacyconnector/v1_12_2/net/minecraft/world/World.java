@@ -2036,6 +2036,16 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (live != null) org.kylebeep.legacyconnector.core.NeighbourUpdates.notifying(live, modern(fromPos), () -> live.neighborChanged(modern(pos), modernBlock(blockIn), modern(fromPos)));
     }
 
+    /** The block of the game at {@code pos}, seen as {@code seen}, hears from a mod that {@code neighbor} beside it changed. False when it cannot from here. */
+    public boolean mcc$tellGame(BlockPos pos, Block seen, Block neighbor, BlockPos from) {
+        if (!(mcc$liveLevel() instanceof ServerLevel level) || !level.getServer().isSameThread() || getBlockState(pos).getBlock() != seen) return false;
+        var at = modern(pos);
+        var state = level.getBlockState(at);
+        if (state.isAir()) return false;
+        org.kylebeep.legacyconnector.core.NeighbourUpdates.tell(level, at, state, neighbor == null ? state.getBlock() : modernBlock(neighbor), from == null ? at : modern(from));
+        return true;
+    }
+
     /**
      * Tells the block at {@code pos}, if it watches others, that the one at {@code changedBlockPos} changed. The game's own observer listens to
      * changed states only, so it is started here as 1.12's was (one pulse, however often it is told).

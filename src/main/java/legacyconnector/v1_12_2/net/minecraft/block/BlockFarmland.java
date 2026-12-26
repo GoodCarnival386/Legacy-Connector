@@ -104,6 +104,7 @@ public class BlockFarmland extends Block {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (worldIn.getBlockState(pos.up()).getMaterial().isSolid()) turnToDirt(worldIn, pos);
     }
 
