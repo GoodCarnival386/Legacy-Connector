@@ -89,6 +89,7 @@ import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.commons.ClassRemapper;
+import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.commons.Remapper;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
@@ -1439,7 +1440,10 @@ public final class Forge1201Transformer {
                     String arg = RegistryEntry1182Pass.entryTypeArgument(sig[0]);
                     if (arg != null) entryType = mapper.map(arg);
                 }
-                reader.accept(SerialUids.head(serializable, e.getValue(), new ForeignLoaderAnnotations1201(new CollapsedTypeTests1201(new ClassRemapper(node, mapper), collapsedTypeTests, reader))), 0);
+                ClassVisitor renamed = new ForeignLoaderAnnotations1201(new CollapsedTypeTests1201(new ClassRemapper(node, mapper), collapsedTypeTests, reader));
+                // an event whose class stands for more than it did (up to 1.19.2), judged by the name the mod wrote
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) renamed = new NarrowedEvents(renamed);
+                reader.accept(SerialUids.head(serializable, e.getValue(), renamed), 0);
             } catch (RuntimeException ex) {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
                 continue;
@@ -1700,8 +1704,6 @@ public final class Forge1201Transformer {
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ErasedRegistryEntry1182Pass.apply(node);
                 // 1.18.2: a mod interface's abstract getRegistryName() that Forge 40's Item/Block implemented for the mod's subclass
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += ErasedRegistryEntry1182Pass.implementInterfaceEntryMethods(node, hierarchy);
-                // up to 1.16.5 AdvancementEvent meant "earned" only
-                if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += AdvancementEarned1165Pass.apply(node);
                 // 1.16.5: block entities get their place in the constructor; 1.16 blocks become EntityBlocks with the 1.17 factory method
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) viaCalls += BlockEntity1165Pass.apply(node, hierarchy);
                 // 1.15.2: a living entity's registerAttributes() ran in LivingEntity's constructor (1.16: the type's attribute supplier)
