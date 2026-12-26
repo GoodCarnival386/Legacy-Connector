@@ -30,6 +30,7 @@ import org.kylebeep.legacyconnector.loader.LegacyModDecl;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
 import org.kylebeep.legacyconnector.loader.fabric.compat.FabricAsmEnums;
 import org.kylebeep.legacyconnector.loader.fabric.compat.FabricGeckoArmorMixin;
+import org.kylebeep.legacyconnector.loader.fabric.compat.FabricHandMadeAtlas;
 import org.kylebeep.legacyconnector.loader.fabric.compat.FabricPluginMarks;
 import org.kylebeep.legacyconnector.loader.shim.ClassInfo;
 import org.kylebeep.legacyconnector.loader.shim.ShimIndex;
@@ -321,6 +322,7 @@ public final class FabricTranslator {
                 e.setValue(ConnectorMixins.fit(c, u.classes, game, dropped));
             }
             withoutSuper(out, u.classes, set, dropped);
+            FabricHandMadeAtlas.leaveOut(out, dropped);
             if (FabricAsmEnums.addsConstants(out)) FabricAsmEnums.detach(read(Files.readAllBytes(u.named)), out);
             unit.notes.addAll(dropped);
             result.report.addAll(dropped);
