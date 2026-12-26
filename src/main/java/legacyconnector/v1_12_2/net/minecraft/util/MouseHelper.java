@@ -39,6 +39,18 @@ public class MouseHelper {
         deltaY = (int) (mcc$lastY - y);
         mcc$lastX += deltaX;
         mcc$lastY -= deltaY;
+        mcc$readX = deltaX;
+        mcc$readY = deltaY;
+    }
+
+    private int mcc$readX = Integer.MIN_VALUE;
+    private int mcc$readY = Integer.MIN_VALUE;
+
+    /** The game asks a mod's own helper for the motion: false when it says just what the mouse did. */
+    public final boolean mcc$ask() {
+        mcc$readX = Integer.MIN_VALUE;
+        mouseXYChange();
+        return deltaX != mcc$readX || deltaY != mcc$readY;
     }
 
     private static boolean client() {

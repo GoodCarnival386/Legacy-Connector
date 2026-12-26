@@ -65,6 +65,7 @@ public class MouseHelper {
 
     /** A mod took this frame's motion (1.12.2's class asks too): the game had none left to turn the player with. */
     public static void mcc$polled() {
+        if (org.kylebeep.legacyconnector.core.client.ReplacedInput.asking()) return; // the game itself asks, for the camera
         mcc$markConsumed(org.kylebeep.legacyconnector.v1_7_10.client.ClientEvents1710.currentFrame());
     }
 
@@ -100,5 +101,17 @@ public class MouseHelper {
         mcc$lastY -= dy;
         deltaX = dx;
         deltaY = dy;
+        mcc$readX = dx;
+        mcc$readY = dy;
+    }
+
+    private int mcc$readX = Integer.MIN_VALUE;
+    private int mcc$readY = Integer.MIN_VALUE;
+
+    /** The game asks a mod's own helper for the motion: false when it says just what the mouse did. */
+    public final boolean mcc$ask() {
+        mcc$readX = Integer.MIN_VALUE;
+        mouseXYChange();
+        return deltaX != mcc$readX || deltaY != mcc$readY;
     }
 }
