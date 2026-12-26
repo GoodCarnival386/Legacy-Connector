@@ -62,31 +62,35 @@ public final class ReflectionB173 {
         return owner.getDeclaredField(name);
     }
 
+    private static final Map<String, Field> CONSTANTS = new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
-     * A reflective write to a vanilla {@code Block}/{@code Item} constant ({@code Block.FARMLAND} by its readable or obfuscated name, or by
-     * index) that the layer serves at run time instead of as a declared field. Mods that replaced a vanilla block cleared its id, built
-     * their own at that id and then wrote the constant; reads of the constant answer the id table's entry, so the write holds when the
-     * value is that entry. True when the write is accepted that way; false when it is not such a constant (the caller reports it).
+     * The vanilla {@code Block}/{@code Item} constant ({@code Block.FARMLAND}), which the layer serves at run time instead of as a declared field, or null
+     * when it is none. Mods that replaced a vanilla block cleared its id, built their own there and wrote the constant.
      */
-    public static boolean vanillaConstantWrite(Class<?> owner, Object name, Object instance, Object value) {
-        if (instance != null) return false;
+    private static Field constant(Class<?> owner, String named) {
         String legacy = legacyName(owner);
         boolean blocks = "net/minecraft/block/Block".equals(legacy);
-        if (!blocks && !"net/minecraft/item/Item".equals(legacy)) return false;
-        List<Entry> list = table().get(legacy);
-        if (list == null) return false;
-        String named = null;
-        if (name instanceof Integer index) {
-            if (index >= 0 && index < list.size()) named = list.get(index).named();
-        } else {
-            for (Entry e : list) if (e.named().equals(name) || e.client().equals(name) || e.server().equals(name)) named = e.named();
+        if (!blocks && !"net/minecraft/item/Item".equals(legacy) || VanillaB173.constantId(blocks, named) < 0) return null;
+        return CONSTANTS.computeIfAbsent(legacy + "." + named, k -> org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.constant(legacy, named,
+                () -> VanillaB173.constant(blocks, named), value -> VanillaB173.assignConstant(blocks, named, value)));
+    }
+
+    /** {@code owner.getDeclaredFields()}: for {@code Block} and {@code Item} in Beta's order and with the vanilla constants, which mods look through for the one to replace. */
+    public static Field[] declaredFields(Class<?> owner) {
+        Field[] own = owner.getDeclaredFields();
+        String legacy = legacyName(owner);
+        if (!"net/minecraft/block/Block".equals(legacy) && !"net/minecraft/item/Item".equals(legacy)) return own;
+        Map<String, Field> left = new java.util.LinkedHashMap<>();
+        for (Field f : own) left.put(f.getName(), f);
+        List<Field> out = new ArrayList<>();
+        for (Entry e : table().getOrDefault(legacy, List.of())) {
+            Field f = left.remove(e.named());
+            if (f == null) f = constant(owner, e.named());
+            if (f != null) out.add(f);
         }
-        if (named == null) return false;
-        int id = VanillaB173.constantId(blocks, named);
-        if (id < 0) return false;
-        Object entry = blocks ? legacyconnector.vb1_7_3.net.minecraft.block.Block.BLOCKS[id]
-                : legacyconnector.vb1_7_3.net.minecraft.item.Item.ITEMS[id];
-        return value != null && value == entry;
+        out.addAll(left.values());
+        return out.toArray(new Field[0]);
     }
 
     /** The field of that name on the class or the shim/synthesized classes above it (a field may live on a superclass here). */
@@ -109,6 +113,8 @@ public final class ReflectionB173 {
                 if (legacyName(c) == null) break;
             }
         }
+        Field constant = constant(owner, named);
+        if (constant != null) return constant;
         throw new NoSuchFieldException(owner.getName() + "." + named + " (the layer does not provide this b1.7.3 field yet)");
     }
 

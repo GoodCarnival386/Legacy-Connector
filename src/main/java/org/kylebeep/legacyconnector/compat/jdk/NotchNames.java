@@ -176,6 +176,22 @@ public final class NotchNames {
         return out;
     }
 
+    /** {@code name} and the MCP name it stands for on {@code owner} in the older versions, when it is an SRG id or a notch name. */
+    static List<String> legacyFieldNames(Class<?> owner, String name) {
+        List<String> out = new ArrayList<>(2);
+        out.add(name);
+        if (name.startsWith("field_")) {
+            for (NotchNames t : tables()) {
+                String mcp = t.srgFields.get(name);
+                if (mcp != null && !out.contains(mcp)) out.add(mcp);
+            }
+        } else if (name.length() <= 3) {
+            String mcp = field(owner, name);
+            if (mcp != null) out.add(mcp);
+        }
+        return out;
+    }
+
     /** The MCP names an overload of the notch method name {@code name} may have on {@code owner}, or an empty list. */
     public static List<String> methods(Class<?> owner, String name) {
         List<String> out = new ArrayList<>(1);
