@@ -26,7 +26,10 @@ public class FileResourcePack extends AbstractResourcePack implements Closeable 
     @Override
     protected InputStream getInputStreamByName(String name) throws IOException {
         ZipFile zip = getResourcePackZipFile();
-        var entry = zip.getEntry(name);
+        // the loader rewrites a mod's models and block states for the game and keeps what the mod wrote beside them
+        String kept = org.kylebeep.legacyconnector.compat.jdk.ResourceCompat.original(name);
+        var entry = kept == null ? null : zip.getEntry(kept);
+        if (entry == null) entry = zip.getEntry(name);
         if (entry == null) throw new FileNotFoundException(name);
         return zip.getInputStream(entry);
     }
@@ -34,7 +37,8 @@ public class FileResourcePack extends AbstractResourcePack implements Closeable 
     @Override
     public boolean hasResourceName(String name) {
         try {
-            return getResourcePackZipFile().getEntry(name) != null;
+            String kept = org.kylebeep.legacyconnector.compat.jdk.ResourceCompat.original(name);
+            return getResourcePackZipFile().getEntry(name) != null || kept != null && getResourcePackZipFile().getEntry(kept) != null;
         } catch (IOException e) {
             return false;
         }
