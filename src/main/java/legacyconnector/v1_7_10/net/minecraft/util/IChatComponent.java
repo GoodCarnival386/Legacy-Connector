@@ -53,8 +53,7 @@ public interface IChatComponent extends Iterable<IChatComponent> {
         @Override
         public IChatComponent deserialize(com.google.gson.JsonElement json, java.lang.reflect.Type type, com.google.gson.JsonDeserializationContext context) {
             if (json == null || json.isJsonNull()) return null;
-            Component c = Component.Serializer.fromJson(json, org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
-            return mcc$fromModern(c == null ? Component.empty() : c);
+            return mcc$read(json, org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
         }
 
         @Override
@@ -63,8 +62,55 @@ public interface IChatComponent extends Iterable<IChatComponent> {
         }
 
         public static IChatComponent jsonToComponent(String json) {
-            Component c = Component.Serializer.fromJson(json, org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
+            return mcc$read(com.google.gson.JsonParser.parseString(json), org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries());
+        }
+
+        /**
+         * 1.7.10's reader passed over what a style could not use (a colour name nobody knows, such as "none", a click or hover event without a known
+         * action or its value) and took numbers as text; the modern codec refuses the whole component for any of it.
+         */
+        static IChatComponent mcc$read(com.google.gson.JsonElement json, net.minecraft.core.HolderLookup.Provider registries) {
+            var read = org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.legacyText(mcc$asRead(json));
+            Component c;
+            try {
+                c = Component.Serializer.fromJson(read, registries);
+            } catch (com.google.gson.JsonParseException e) {
+                // a hover or click of 1.7.10's form the modern game cannot take (an item by its number): the words without it
+                if (!mcc$dropEvents(read)) throw e;
+                c = Component.Serializer.fromJson(read, registries);
+            }
             return mcc$fromModern(c == null ? Component.empty() : c);
+        }
+
+        /** A copy with colour names in the case the modern game knows them (1.7.10 ignored the case) and a null text as none. */
+        private static com.google.gson.JsonElement mcc$asRead(com.google.gson.JsonElement json) {
+            if (json.isJsonArray()) {
+                com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+                for (var e : json.getAsJsonArray()) out.add(mcc$asRead(e));
+                return out;
+            }
+            if (!json.isJsonObject()) return json;
+            com.google.gson.JsonObject out = new com.google.gson.JsonObject();
+            for (var e : json.getAsJsonObject().entrySet()) {
+                var v = e.getValue();
+                if (e.getKey().equals("text") && v.isJsonNull()) v = new com.google.gson.JsonPrimitive("");
+                else if (e.getKey().equals("color") && v.isJsonPrimitive()) v = new com.google.gson.JsonPrimitive(v.getAsString().toLowerCase(java.util.Locale.ROOT));
+                else if (v.isJsonNull()) continue;
+                else v = mcc$asRead(v);
+                out.add(e.getKey(), v);
+            }
+            return out;
+        }
+
+        private static boolean mcc$dropEvents(com.google.gson.JsonElement json) {
+            boolean dropped = false;
+            if (json.isJsonArray()) for (var e : json.getAsJsonArray()) dropped |= mcc$dropEvents(e);
+            if (!json.isJsonObject()) return dropped;
+            var o = json.getAsJsonObject();
+            dropped |= o.remove("hoverEvent") != null;
+            dropped |= o.remove("clickEvent") != null;
+            for (var e : o.entrySet()) dropped |= mcc$dropEvents(e.getValue());
+            return dropped;
         }
 
         public static String componentToJson(IChatComponent component) {
