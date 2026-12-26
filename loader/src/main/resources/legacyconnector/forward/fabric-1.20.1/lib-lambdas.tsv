@@ -17,3 +17,5 @@ org/ladysnake/cca/api/v3/entity/RespawnCopyStrategy	copyForRespawn	(Lorg/ladysna
 org/ladysnake/cca/api/v3/component/sync/ComponentPacketWriter	writeSyncPacket	(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/server/level/ServerPlayer;)V	(Lnet/minecraft/network/RegistryFriendlyByteBuf;Lnet/minecraft/server/level/ServerPlayer;)V	-	0,1
 # screen handlers
 net/fabricmc/fabric/api/screenhandler/v1/ExtendedScreenHandlerType$ExtendedFactory	create	(ILnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/FriendlyByteBuf;)Lnet/minecraft/world/inventory/AbstractContainerMenu;	(ILnet/minecraft/world/entity/player/Inventory;Ljava/lang/Object;)Lnet/minecraft/world/inventory/AbstractContainerMenu;	-,-,org/kylebeep/legacyconnector/fabric/v1_20_1/FabricScreens.data
+# Cardinal Components 2: an entity factory was createForEntity(entity); the one factory interface now has createComponent
+org/ladysnake/cca/api/v3/component/ComponentFactory	createForEntity	(Lnet/minecraft/world/entity/Entity;)Lorg/ladysnake/cca/api/v3/component/Component;	createComponent(Ljava/lang/Object;)Lorg/ladysnake/cca/api/v3/component/Component;	-
