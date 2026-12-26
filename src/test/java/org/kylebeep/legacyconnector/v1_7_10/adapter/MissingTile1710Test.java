@@ -22,7 +22,15 @@ class MissingTile1710Test {
         if (net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE instanceof net.minecraft.core.MappedRegistry<?> r) r.unfreeze();
     }
 
-    private static final class Shell extends TileEntity {}
+    private static final class Shell extends TileEntity {
+        boolean validated;
+
+        @Override
+        public void validate() {
+            validated = true;
+            super.validate();
+        }
+    }
 
     private static final class Shells extends Block {
         World madeIn;
@@ -65,7 +73,7 @@ class MissingTile1710Test {
         var world = new BlockWorld1710();
         var block = new Shells(true);
         var tile = seen(block, world);
-        assertInstanceOf(Shell.class, tile);
+        assertFalse(assertInstanceOf(Shell.class, tile).validated, "it joins no world");
         assertSame(world, block.madeIn);
         assertSame(world, tile.worldObj);
         assertEquals(3, tile.xCoord);
