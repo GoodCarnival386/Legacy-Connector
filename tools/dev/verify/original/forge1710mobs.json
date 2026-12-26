@@ -265,16 +265,16 @@
     "setblock 7 8 3 glass",
     "setblock 8 8 2 glass",
     "setblock 8 8 3 glass",
-    "summon divinerpg.DesertCrawler 3 4.2 3 {CustomName:\"swim\",PersistenceRequired:1b}"
+    "summon divinerpg.DesertCrawler 3 4.2 3 {CustomName:\"swim\",PersistenceRequired:1b,Air:300s}"
    ]
   },
   {
    "name": "drown",
    "mob": "drown",
-   "seconds": 50,
+   "seconds": 26,
    "every": 2.5,
    "commands": [
-    "summon divinerpg.DesertCrawler 8 5 3 {CustomName:\"drown\",PersistenceRequired:1b}"
+    "summon divinerpg.DesertCrawler 8 5 3 {CustomName:\"drown\",PersistenceRequired:1b,Air:300s}"
    ]
   },
   {
@@ -307,7 +307,7 @@
    "seconds": 10,
    "every": 2.5,
    "commands": [
-    "summon divinerpg.DesertCrawler 12.5 14 3.5 {CustomName:\"drop\",PersistenceRequired:1b}"
+    "summon divinerpg.DesertCrawler 12.5 14 3.5 {CustomName:\"drop\",PersistenceRequired:1b,Air:300s}"
    ]
   },
   {
@@ -316,7 +316,7 @@
    "seconds": 16,
    "every": 2.5,
    "commands": [
-    "summon divinerpg.DesertCrawler 12.5 4 8.5 {CustomName:\"burn\",PersistenceRequired:1b,Fire:100s}"
+    "summon divinerpg.DesertCrawler 12.5 4 8.5 {CustomName:\"burn\",PersistenceRequired:1b,Air:300s,Fire:100s}"
    ]
   },
   {
@@ -325,7 +325,7 @@
    "seconds": 8,
    "every": 2.5,
    "commands": [
-    "summon divinerpg.DesertCrawler 3.5 4 10.5 {CustomName:\"rider\",PersistenceRequired:1b,Riding:{id:\"divinerpg.DesertCrawler\",CustomName:\"mount\",PersistenceRequired:1b}}"
+    "summon divinerpg.DesertCrawler 3.5 4 10.5 {CustomName:\"rider\",PersistenceRequired:1b,Air:300s,Riding:{id:\"divinerpg.DesertCrawler\",CustomName:\"mount\",PersistenceRequired:1b,Air:300s}}"
    ]
   },
   {

@@ -407,7 +407,7 @@ def seen_by_command(server, tag):
     """1.9 and later: what /entitydata says of the tagged mob, with the world's time (typed together, both are answered in one tick)."""
     server.send("time query gametime\nentitydata @e[tag=%s] {}" % tag)
     time_line = server.wait(r"Time is \d+", 20)
-    line = server.wait(r"data tag did not change|cannot be found|not found|Entity .* does not", 20)
+    line = server.wait(r"data tag did not change|cannot be found|not found|found nothing|Entity .* does not", 20)
     if "did not change" not in line:
         return None
     # riders and the mod's own data come after or inside; the mob's own values are the ones outside of nested tags

@@ -265,7 +265,7 @@
     "setblock 7 8 3 glass",
     "setblock 8 8 2 glass",
     "setblock 8 8 3 glass",
-    "summon techguns:armysoldier 3 4.2 3 {Tags:[\"swim\"],PersistenceRequired:1b}"
+    "summon techguns:armysoldier 3 4.2 3 {Tags:[\"swim\"],PersistenceRequired:1b,Air:300s}"
    ]
   },
   {
@@ -274,7 +274,7 @@
    "seconds": 24,
    "every": 0.05,
    "commands": [
-    "summon techguns:armysoldier 8 5 3 {Tags:[\"drown\"],PersistenceRequired:1b}"
+    "summon techguns:armysoldier 8 5 3 {Tags:[\"drown\"],PersistenceRequired:1b,Air:300s}"
    ]
   },
   {
@@ -307,7 +307,7 @@
    "seconds": 4,
    "every": 0.05,
    "commands": [
-    "summon techguns:armysoldier 12.5 14 3.5 {Tags:[\"drop\"],PersistenceRequired:1b}"
+    "summon techguns:armysoldier 12.5 14 3.5 {Tags:[\"drop\"],PersistenceRequired:1b,Air:300s}"
    ]
   },
   {
@@ -316,7 +316,7 @@
    "seconds": 8,
    "every": 0.05,
    "commands": [
-    "summon techguns:armysoldier 12.5 4 8.5 {Tags:[\"burn\"],PersistenceRequired:1b,Fire:100s}"
+    "summon techguns:armysoldier 12.5 4 8.5 {Tags:[\"burn\"],PersistenceRequired:1b,Air:300s,Fire:100s}"
    ]
   },
   {
@@ -325,7 +325,7 @@
    "seconds": 3,
    "every": 0.05,
    "commands": [
-    "summon techguns:armysoldier 3.5 4 10.5 {Tags:[\"mount\"],PersistenceRequired:1b,Passengers:[{id:\"techguns:armysoldier\",Tags:[\"rider\"],PersistenceRequired:1b}]}"
+    "summon techguns:armysoldier 3.5 4 10.5 {Tags:[\"mount\"],PersistenceRequired:1b,Air:300s,Passengers:[{id:\"techguns:armysoldier\",Tags:[\"rider\"],PersistenceRequired:1b,Air:300s}]}"
    ]
   },
   {
