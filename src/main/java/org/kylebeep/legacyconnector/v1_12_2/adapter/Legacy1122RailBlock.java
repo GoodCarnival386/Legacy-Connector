@@ -146,17 +146,6 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
                 context.getLevel().getFluidState(context.getClickedPos()).getType() == net.minecraft.world.level.material.Fluids.WATER);
     }
 
-    /**
-     * Block's own, with the shape brought in line with the metadata (states saved before tracks were rails); a waterlogged track keeps its
-     * water flowing, as a vanilla rail does. Bucket and flowing-water handling are BaseRailBlock's (SimpleWaterloggedBlock).
-     */
-    @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
-        if (state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
-            level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
-        }
-        return Legacy1122Rails.synced(rail, state);
-    }
 
     @Override
     public String getDescriptionId() {
@@ -187,6 +176,16 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
         Legacy1122BlockCore c = core;
         if (c == null) super.onNeighborChange(state, level, pos, neighbor);
         else c.onNeighborChange(state, level, pos, neighbor);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        Legacy1122BlockCore c = core;
+        if (c == null) {
+            if (state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+        return Legacy1122Rails.synced(rail, state);
+        }
+        return c.updateShape(state, direction, neighbor, level, pos, neighborPos);
     }
 
     @Override
@@ -693,6 +692,12 @@ public class Legacy1122RailBlock extends BaseRailBlock implements Legacy1122Bloc
     @Override
     public void mcc$super$onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {
         super.onNeighborChange(state, level, pos, neighbor);
+    }
+
+    @Override
+    public BlockState mcc$super$updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        if (state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) level.scheduleTick(pos, net.minecraft.world.level.material.Fluids.WATER, net.minecraft.world.level.material.Fluids.WATER.getTickDelay(level));
+        return Legacy1122Rails.synced(rail, state);
     }
 
     @Override

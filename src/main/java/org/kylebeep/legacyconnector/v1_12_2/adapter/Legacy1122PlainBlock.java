@@ -106,6 +106,12 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     }
 
     @Override
+    protected BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        Legacy1122BlockCore c = core;
+        return c == null ? super.updateShape(state, direction, neighbor, level, pos, neighborPos) : c.updateShape(state, direction, neighbor, level, pos, neighborPos);
+    }
+
+    @Override
     public boolean getWeakChanges(BlockState state, LevelReader level, BlockPos pos) {
         Legacy1122BlockCore c = core;
         return c == null ? super.getWeakChanges(state, level, pos) : c.getWeakChanges(state, level, pos);
@@ -590,6 +596,11 @@ public class Legacy1122PlainBlock extends net.minecraft.world.level.block.Block 
     @Override
     public void mcc$super$onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {
         super.onNeighborChange(state, level, pos, neighbor);
+    }
+
+    @Override
+    public BlockState mcc$super$updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        return super.updateShape(state, direction, neighbor, level, pos, neighborPos);
     }
 
     @Override

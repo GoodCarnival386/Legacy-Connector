@@ -204,6 +204,12 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
         if (legacy != null && EntityBridge1122.wrap(player) instanceof EntityPlayer p) legacy.onCollideWithPlayer(p);
     }
 
+    /** 1.12.2 {@code getCollisionBorderSize}: how far beyond its box the crosshair still finds the entity (a fireball: one block). */
+    @Override
+    public float getPickRadius() {
+        return legacy != null && Hosts1122.answers(legacy.getClass(), "getCollisionBorderSize") ? legacy.getCollisionBorderSize() : super.getPickRadius();
+    }
+
     @Override
     public boolean isPickable() {
         return legacy != null && legacy.canBeCollidedWith();

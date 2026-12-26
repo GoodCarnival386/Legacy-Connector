@@ -32,7 +32,7 @@ import org.slf4j.LoggerFactory;
  * dimension. The loader writes the grids that differ from 1.16's own beside the dimension ({@code data/<namespace>/legacyconnector/
  * structure_spacing_1165/<path>.json}, keyed by the 1.16 structure feature); when that dimension's chunk map makes its structure state, the
  * dimension's copy of each such set gets the grid, everything else of 1.21's placement kept (frequency, exclusion zone, spread type). The
- * overworld and every dimension without such a file keep 1.21's sets.
+ * overworld and every dimension without such a file keep 1.21's sets, but for the village spacing a 1.7.10 or 1.12.2 mod sets ({@code LegacyVillageGrid}).
  */
 public final class StructureSpacing1165 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector");
@@ -63,6 +63,7 @@ public final class StructureSpacing1165 {
     public static void apply(ServerLevel level, ChunkGeneratorStructureState state) {
         try {
             Map<String, JsonObject> bySet = grids(level.getServer() == null ? null : level.getServer().getResourceManager(), level.dimension());
+            if (level.dimension() == Level.OVERWORLD) bySet = withLegacyVillages(bySet, org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid.asked());
             if (bySet.isEmpty()) return;
             List<Holder<StructureSet>> sets = apply(state.possibleStructureSets(), bySet, StructureSpacing1165::parts);
             if (sets == null) {
@@ -76,6 +77,15 @@ public final class StructureSpacing1165 {
         } catch (RuntimeException e) {
             LOG.warn("1.16 structure grids of {} left out: {}", level.dimension().location(), e.toString());
         }
+    }
+
+    /** The overworld's grids with the village spacing a 1.7.10 or 1.12.2 mod set; a 1.16 file's own wins. */
+    static Map<String, JsonObject> withLegacyVillages(Map<String, JsonObject> bySet, org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid villages) {
+        if (villages == null || bySet.containsKey("minecraft:villages")) return bySet;
+        Map<String, JsonObject> out = new HashMap<>(bySet);
+        out.put("minecraft:villages", villages.json());
+        LOG.info("Villages stand {} chunks apart, at least {}, as a legacy mod set them", villages.distance(), villages.separation());
+        return out;
     }
 
     /** The parts every structure placement has (protected in 1.21.1), kept when it gets a grid. */
