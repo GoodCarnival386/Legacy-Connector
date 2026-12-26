@@ -26,6 +26,7 @@ technical documentation; the [README](../../README.md) has installation and the 
 | [Fabric 1.16.5](Fabric-1.16.5.md) | The same for Fabric mods of 1.16.5 (on by default; a first set of six mods loads on a test server and in a test client) |
 | [Create and Sable](Create-and-Sable.md) | Legacy blocks on Create contraptions and Aeronautics/Sable ships |
 | [Recipes](Recipes.md) | Changing legacy recipes with data packs, KubeJS and MineTweaker |
+| [KubeJS scripts](KubeJS-Scripts.md) | Scripts of 1.14 to 1.20.1 packs on KubeJS for 1.21.1, unedited |
 | [Configuration](Configuration.md) | `config/legacyconnector.properties` |
 | [Diagnostic switches](Diagnostic-Switches.md) | Every `-Dlegacyconnector.*` system property: type, default, what it does (generated from the code) |
 | [Diagnostics](Diagnostics.md) | Runtime ledgers (swallowed failures, stub and miss census, world generation and render audits), the in-game probe, the triage script |
