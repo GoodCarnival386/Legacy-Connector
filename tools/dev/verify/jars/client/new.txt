@@ -87,3 +87,4 @@ sapling1201-vanilla
 biomemakeover1201-dark-oak
 creative-slots
 unidict1122-villager-trades
+deepaether1201-aether

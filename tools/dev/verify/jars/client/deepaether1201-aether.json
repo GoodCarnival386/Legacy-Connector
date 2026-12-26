@@ -1,0 +1,6 @@
+{"suite": "deepaether1201-aether",
+ "jars": [
+  {"line": ["1.20.1", "aether-1.20.1-1.5.2-neoforge"], "file": "aether-1.20.1-1.5.2-neoforge.jar", "project": "YhmgMVyu", "version": "2411kUqF", "size": 39746073, "sha1": "e2fdd161f35ca1b6db774906e88e266d7f12eab6", "sha512": "60b23e439b244645eafda5f3ddd620ac37e94bd75441d2deea9c328e1e154362f48b08aff1959849a7428ae7664422723fdbdb12aaeddfd56409ba4b54a7eaaf", "url": "https://cdn.modrinth.com/data/YhmgMVyu/versions/2411kUqF/aether-1.20.1-1.5.2-neoforge.jar"},
+  {"line": ["1.20.1", "deep_aether-1.20.1-1.1.7"], "file": "deep_aether-1.20.1-1.1.7.jar", "project": "gcHIih5B", "version": "IE1ZMRN3", "size": 40503987, "sha1": "3f0240c6ae68eb55a16173d22c06689e78442f06", "sha512": "9889ca280247a39d0053eeb25da8979bb57b48069428c95a546453cba63b1d3444fce8b63c73ab20fb96741b9e8d4cf98adc44aa61a234c6c3eec187454af7b5", "url": "https://cdn.modrinth.com/data/gcHIih5B/versions/IE1ZMRN3/deep_aether-1.20.1-1.1.7.jar"}
+ ],
+ "missing": []}
