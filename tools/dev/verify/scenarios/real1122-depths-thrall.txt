@@ -1,6 +1,6 @@
 # The Depths of Madness (1.12.2, with GeckoLib 3), #741: the thrall is a swimmer with a move helper and a travel of its own. In a deep pool it must dive to a player at the
-# bottom and come up again to one at the top.
-# judge: thrall-dive: under water, the thrall (a pale, human-like figure) close to the player at the bottom; thrall-rise: it near the surface again.
+# bottom and come up again to one ten blocks higher.
+# judge: thrall-dive: under water, the thrall (a pale, human-like figure) close to the player at the bottom; thrall-rise: it close to the player again, away from the bottom.
 failures: all
 mods: 1.12.2 The Depths of Madness - 0.1
 mods: 1.12.2 geckolib-forge-1.12.2-3.0.31
@@ -80,8 +80,9 @@ wait 3
 shot thrall-dive
 expect ^DIVE y1(49|50|51)\. :: R.onServer(function(p){return 'DIVE y'+FOE(p).getY().toFixed(2)+' || '+TRACE.join(' | ');})
 js TRACE=[]; 'again'
-cmd /fill -1 169 -7 1 169 -5 minecraft:glass
-cmd /tp @s 0.5 170 -5.5 0 30
+# within the range it finds players in, and not hidden by the block the player stands on
+cmd /setblock 0 159 5 minecraft:glass
+cmd /tp @s 0.5 160 5.5 180 30
 wait 5
 js SAMPLE()
 wait 5
@@ -134,5 +135,5 @@ expect ^AIR (2[5-9]\d|300) :: AIR()
 js LOOK()
 wait 3
 shot thrall-rise
-expect ^RISE y1(6[6-9]|7\d)\. :: R.onServer(function(p){return 'RISE y'+FOE(p).getY().toFixed(2)+' || '+TRACE.join(' | ');})
+expect ^RISE y1(59|6[0-2])\. :: R.onServer(function(p){return 'RISE y'+FOE(p).getY().toFixed(2)+' || '+TRACE.join(' | ');})
 logabsent (?i)(exception|failed).{0,80}com\.unseen
