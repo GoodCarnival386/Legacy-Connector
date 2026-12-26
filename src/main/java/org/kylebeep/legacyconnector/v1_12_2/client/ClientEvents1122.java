@@ -547,16 +547,59 @@ public final class ClientEvents1122 {
     private static void onStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent e) {
         if (e.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) {
             setCamera(e.getCamera().getPosition());
+            prepareTiles(e.getPartialTick().getGameTimeDeltaPartialTick(false));
+            // 1.12 cached the view here for the whole frame: a RenderLivingEvent handler on a vanilla entity turns its name tag by it
+            LegacyEntityRenderer1122.updateView(legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager.mcc$instance(),
+                    e.getPartialTick().getGameTimeDeltaPartialTick(false));
             LegacyDimensionEffects1122.lowerSky(e);
             return;
         }
+        WorldPasses1122.onStage(e);
         if (e.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL || !wants(RenderWorldLastEvent.class)) return;
-        Minecraft mc = Minecraft.getInstance();
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        worldFrame(e, partial, (origin, finish) -> {
+            RenderContext.disableLightmap(); // as 1.12 had it here (EntityRenderer.disableLightmap after the particles, lighting off after the last entities)
+            org.kylebeep.legacyconnector.client.WorldLastDepth.draw(() -> {
+                try {
+                    RenderShift1122.worldLast = true;
+                    post(new RenderWorldLastEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), partial), "RenderWorldLastEvent");
+                } finally {
+                    RenderShift1122.worldLast = false;
+                }
+            }, finish);
+        });
+    }
+
+    /**
+     * What tile entity renderers read of the frame ({@code rendererDispatcher.world}, the viewer), set at its start as 1.12's
+     * {@code RenderGlobal.renderEntities} did: an item drawn with a tile entity's renderer before any legacy tile entity was in view found no world.
+     */
+    private static void prepareTiles(float partial) {
+        var tiles = legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.instance;
+        if (tiles.renderEngine == null) tiles.renderEngine = legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureManager.mcc$instance();
+        tiles.prepare(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$world(legacyMc()), tiles.renderEngine, null, legacyMc().getRenderViewEntity(), null, partial);
+    }
+
+    /** Legacy drawing of a world stage: runs {@code draw} in the frame of {@link #worldFrame} and draws what it queued. */
+    static void inWorldFrame(net.neoforged.neoforge.client.event.RenderLevelStageEvent e, float partial, java.util.function.Consumer<net.minecraft.world.phys.Vec3> draw) {
+        worldFrame(e, partial, (origin, finish) -> {
+            try {
+                draw.accept(origin);
+            } finally {
+                finish.run();
+            }
+        });
+    }
+
+    /**
+     * A legacy frame at a world stage. 1.12 drew the world relative to the view entity's interpolated feet (the camera transform held the eye
+     * height and the third-person distance), and handlers subtract that position themselves (Techguns' particles take lastTickPos +
+     * (pos - lastTickPos) * partial): relative to the eye, everything they drew was an eye height too high. {@code draw} gets that origin and what
+     * ends the frame, which it must run.
+     */
+    private static void worldFrame(net.neoforged.neoforge.client.event.RenderLevelStageEvent e, float partial,
+            java.util.function.BiConsumer<net.minecraft.world.phys.Vec3, Runnable> draw) {
         var cam = e.getCamera().getPosition();
-        // 1.12 drew this event relative to the view entity's interpolated feet (the camera transform held the eye height and the third-person
-        // distance), and handlers subtract that position themselves (Techguns' particles take lastTickPos + (pos - lastTickPos) * partial):
-        // relative to the eye, everything they drew was an eye height too high
         var origin = renderOrigin(e.getCamera(), partial);
         setCamera(origin);
         var manager = legacyMc().getRenderManager();
@@ -569,22 +612,14 @@ public final class ClientEvents1122 {
             manager.viewerPosY = origin.y;
             manager.viewerPosZ = origin.z;
         }
-        var buffers = mc.renderBuffers().bufferSource();
+        var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         // turned to the camera (only the event's model-view holds the camera rotation at this stage), from the legacy origin
         var pose = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.stagePose(e.getModelViewMatrix());
         pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-        RenderContext.disableLightmap(); // as 1.12 had it here (EntityRenderer.disableLightmap after the particles, lighting off after the last entities)
-        RenderContext.setCull(true); // renderWorldPass had enabled GL_CULL_FACE again before dispatchRenderLast (see RenderEvents1710.worldLast)
+        RenderContext.setCull(true); // renderWorldPass had GL_CULL_FACE on around its passes and dispatchRenderLast (see RenderEvents1710.worldLast)
         try {
-            org.kylebeep.legacyconnector.client.WorldLastDepth.draw(() -> {
-                try {
-                    RenderShift1122.worldLast = true;
-                    post(new RenderWorldLastEvent(legacyconnector.v1_12_2.net.minecraft.client.Minecraft.mcc$get$renderGlobal(legacyMc()), partial), "RenderWorldLastEvent");
-                } finally {
-                    RenderShift1122.worldLast = false;
-                }
-            }, () -> {
+            draw.accept(origin, () -> {
                 RenderContext.end();
                 buffers.endBatch();
             });

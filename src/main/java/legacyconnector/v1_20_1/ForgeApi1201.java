@@ -275,7 +275,20 @@ public final class ForgeApi1201 {
         }
     }
 
+    /**
+     * Forge 1.13.2 posted the model registry event on the game bus ({@code MinecraftForge.EVENT_BUS.addListener(this::onModelRegistry)}, where such a mod
+     * registers its entity renderers); from 1.14 it is a mod bus event, and there a game bus listener of it was dropped. The bus to listen on.
+     */
+    private static net.neoforged.bus.api.IEventBus busOfThen(net.neoforged.bus.api.IEventBus bus, Class<?> type) {
+        if (bus != net.neoforged.neoforge.common.NeoForge.EVENT_BUS || type != org.kylebeep.legacyconnector.v1_18_2.client.ModelRegistry1182.class) return bus;
+        net.neoforged.fml.ModContainer active = net.neoforged.fml.ModLoadingContext.get().getActiveContainer();
+        if (active == null || active.getEventBus() == null
+                || !"1.13.2".equals(org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(active.getModId()))) return bus;
+        return active.getEventBus();
+    }
+
     public static <T extends net.neoforged.bus.api.Event> void addListenerSafe(net.neoforged.bus.api.IEventBus bus, java.util.function.Consumer<T> listener) {
+        if (bus == net.neoforged.neoforge.common.NeoForge.EVENT_BUS) bus = busOfThen(bus, listenerEventType(listener));
         try {
             addGuarded(bus, net.neoforged.bus.api.EventPriority.NORMAL, false, listener);
         } catch (IllegalArgumentException e) {
@@ -304,6 +317,7 @@ public final class ForgeApi1201 {
             addListenerSafe(bus, priority, receiveCanceled, (java.util.function.Consumer) listener);
             return;
         }
+        bus = busOfThen(bus, type);
         try {
             if (java.lang.reflect.Modifier.isAbstract(type.getModifiers())) {
                 for (Class<? extends net.neoforged.bus.api.Event> concrete : concreteEvents(type.asSubclass(net.neoforged.bus.api.Event.class))) {

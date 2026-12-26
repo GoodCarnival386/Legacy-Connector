@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraftforge.common;
 
+import legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory;
 import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -79,7 +80,11 @@ public class ForgeHooks {
     public static ItemStack getContainerItem(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.getItem().hasContainerItem(stack)) return ItemStack.EMPTY;
         ItemStack container = stack.getItem().getContainerItem(stack);
-        if (container != null && !container.isEmpty() && container.isItemStackDamageable() && container.mcc$rawDamage() > container.getMaxDamage()) {
+        if (container != null && !container.isEmpty() && container.isItemStackDamageable() && container.getMetadata() > container.getMaxDamage()) {
+            // worn out in the grid: the mods hear of the destroyed tool, with whoever is crafting (none for a machine)
+            EntityPlayer crafter = CRAFTING_PLAYER.get();
+            if (crafter == null) crafter = org.kylebeep.legacyconnector.v1_12_2.bridge.EventBridge1122.craftingPlayer();
+            ForgeEventFactory.mcc$postPlayerDestroyItem(crafter, container);
             return ItemStack.EMPTY;
         }
         return container == null ? ItemStack.EMPTY : container;
@@ -103,9 +108,9 @@ public class ForgeHooks {
 
     /** The enchanting power the block at {@code pos} gives a nearby enchanting table (1 for a bookshelf). */
     public static float getEnchantPower(World world, BlockPos pos) {
-        if (world == null || world.mcc$level() == null) return 0.0F;
+        if (world == null || world.mcc$access() == null) return 0.0F;
         var p = pos(pos);
-        return world.mcc$level().getBlockState(p).getEnchantPowerBonus(world.mcc$level(), p);
+        return world.mcc$access().getBlockState(p).getEnchantPowerBonus(world.mcc$access(), p);
     }
 
     /** Forge's list of grass seeds (private; mods read it by reflection, Extra Utilities 2's rare seeds); {@code MinecraftForge.addGrassSeed} adds to it. */
@@ -254,8 +259,8 @@ public class ForgeHooks {
 
     // ---- area F: block breaking and harvesting, attacks, falls
 
-    private static net.minecraft.world.level.Level mcc$level(Object world) {
-        return world instanceof World w ? w.mcc$level() : null;
+    private static net.minecraft.world.level.LevelAccessor mcc$level(Object world) {
+        return world instanceof World w ? w.mcc$access() : null; // the region while a chunk generates
     }
 
     /**
@@ -264,7 +269,7 @@ public class ForgeHooks {
      */
     public static int onBlockBreakEvent(World world, legacyconnector.v1_12_2.net.minecraft.world.GameType gameType,
             legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP entityPlayer, BlockPos pos) {
-        var level = world == null ? null : world.mcc$level();
+        var level = world == null ? null : world.mcc$liveLevel(); // nobody breaks blocks in a chunk that is being generated
         var sp = entityPlayer == null ? null : entityPlayer.mcc$serverPlayer();
         if (level == null || sp == null || pos == null) return 0;
         var p = pos(pos);
@@ -436,7 +441,7 @@ public class ForgeHooks {
     public static boolean onNoteChange(legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityNote te, byte old) {
         if (te == null) return true;
         var world = te.getWorld();
-        var level = world == null ? null : world.mcc$level();
+        var level = world == null ? null : world.mcc$liveLevel();
         var pos = te.getPos();
         if (level == null || pos == null) return true;
         var p = pos(pos);
@@ -540,7 +545,7 @@ public class ForgeHooks {
     public static legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult onPlaceItemIntoWorld(ItemStack itemstack, EntityPlayer player, World world,
             BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side, float hitX, float hitY, float hitZ,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
-        var level = world == null ? null : world.mcc$level();
+        var level = world == null ? null : world.mcc$liveLevel();
         if (level == null || pos == null || itemstack == null || itemstack.isEmpty()) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
         var modernHand = hand == null ? net.minecraft.world.InteractionHand.MAIN_HAND : hand.mcc$modern();
         var p = player == null ? null : player.mcc$player();

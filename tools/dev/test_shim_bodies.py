@@ -46,6 +46,39 @@ class Source(unittest.TestCase):
         self.assertEqual(['    public abstract int height();'], shim_bodies.source_methods(SOURCE, ['height'], 0))
 
 
+    def test_an_annotation_on_the_same_line(self):
+        for mark in ('@Override public', '@SideOnly(Side.CLIENT) @Override public'):
+            text = 'class A {\n    %s int size(){return 3;}\n}\n' % mark
+            self.assertEqual(['    %s int size(){return 3;}' % mark], shim_bodies.source_methods(text, ['size'], 0))
+
+
+class Fake(shim_bodies.Game):
+    """The class tree of a game without its jar: {class: superclass}"""
+    def __init__(self, supers):
+        self.classes = {c: (type('C', (), {'srg_super': s}), {}) for c, s in supers.items()}
+
+
+class Versions(unittest.TestCase):
+    def test_a_member_that_moved_to_the_superclass_or_with_its_class(self):
+        game = Fake({'n/entity/EntityLiving': 'n/entity/EntityLivingBase', 'n/entity/EntityLivingBase': 'n/entity/Entity', 'n/entity/Entity': 'java/lang/Object'})
+        self.assertEqual('n/entity/EntityLivingBase', shim_bodies.heir(game, 'n/src/EntityLiving', {'n/entity/EntityLivingBase': [], 'n/entity/Entity': []}))
+        self.assertEqual('n/entity/EntityLiving', shim_bodies.heir(game, 'n/src/EntityLiving', {'n/entity/EntityLivingBase': [], 'n/entity/EntityLiving': []}))
+        self.assertIsNone(shim_bodies.heir(game, 'n/src/EntityLiving', {'n/world/World': []}))
+
+    def test_what_only_one_body_does(self):
+        old, new = ['p0', 'if==0 L9', 'heal()', 'heal()', 'L9:', 'return'], ['p0', 'heal()', 'get isRemote', 'return']
+        self.assertEqual(['heal()'], shim_bodies.only(old, new))
+        self.assertEqual(['get isRemote'], shim_bodies.only(new, old))
+
+    def test_forward_rows_by_name_or_id(self):
+        self.assertTrue(any('1.4.7/member-manual.tsv' in r for r in shim_bodies.forward_rows('func_72809_s', 'isBlockNormalCube')))
+        self.assertEqual([], shim_bodies.forward_rows('func_0_x', 'noSuchMember'))
+
+    def test_the_shim_of_each_version(self):
+        self.assertIn('class World', shim_bodies.shim_source('b1.7.3', 'net/minecraft/world/World'))
+        self.assertIn('class World', shim_bodies.shim_source('1.12.2', 'net/minecraft/world/World'))
+
+
 class Reviewed(unittest.TestCase):
     def read(self, text):
         with tempfile.TemporaryDirectory() as d:
@@ -63,7 +96,7 @@ class Reviewed(unittest.TestCase):
     def test_the_list_in_the_repository(self):
         lines = [tuple(l.split('\t')[:2]) for l in open(shim_bodies.REVIEWED, encoding='utf-8') if l.strip() and l[0] != '#']
         self.assertEqual(len(lines), len(set(lines)), 'a member is listed twice')
-        self.assertEqual(len(lines), sum(len(shim_bodies.reviewed(shim_bodies.REVIEWED, v)) for v in ('1.7.10', '1.12.2')))
+        self.assertEqual(len(lines), sum(len(shim_bodies.reviewed(shim_bodies.REVIEWED, v)) for v in shim_bodies.VERSIONS))
 
 
 if __name__ == '__main__': unittest.main()

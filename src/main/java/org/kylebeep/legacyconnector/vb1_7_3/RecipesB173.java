@@ -303,9 +303,18 @@ public final class RecipesB173 {
     private static Long generatedState;
 
     private static long state() {
-        long h = 1;
-        for (Recipe r : current()) h = h * 31 + (r.listed() == null ? r.kind().hashCode() : System.identityHashCode(r.listed())) + r.smeltInput();
-        return h * 31 + removedCrafting().hashCode();
+        // asked every few seconds: one pass over the lists, a mod may have put a hundred thousand recipes into them
+        long h = RECIPES.size(), gameNow = 0, game = 0;
+        if (CraftingRecipeManager.INSTANCE.recipes != null) for (Object o : CraftingRecipeManager.INSTANCE.recipes) {
+            // the game's own come into the list when a mod first looks: only one that is missing then is a change
+            if (GAME_CRAFTING.containsKey(o)) gameNow += System.identityHashCode(o);
+            else h = h * 31 + System.identityHashCode(o);
+        }
+        if (craftingFilled) for (Object o : GAME_CRAFTING.keySet()) game += System.identityHashCode(o);
+        for (var e : smelting().entrySet()) {
+            if (e.getKey() instanceof Integer input && e.getValue() instanceof ItemStack result && !smeltsAsTheGame(input, result)) h = (h * 31 + input) * 31 + System.identityHashCode(result);
+        }
+        return h * 31 + (game - gameNow);
     }
 
     /** Whether a mod changed the lists after the pack was made. */
@@ -321,11 +330,12 @@ public final class RecipesB173 {
     public static synchronized int size() {
         return RECIPES.size();
     }
-    /** The damage values the recipes make of an item, in recipe order (an item with subtypes made only by crafting has no other list in Beta). */
-    public static synchronized java.util.List<Integer> craftedDamages(int itemId){
-        var damages=new java.util.LinkedHashSet<Integer>();
-        for(var recipe:current())if(recipe.output()!=null&&recipe.output().itemId==itemId&&recipe.output().getDamage()>=0)damages.add(recipe.output().getDamage());
-        return java.util.List.copyOf(damages);
+    /** The damage values the recipes make of each item, in recipe order (an item with subtypes made only by crafting has no other list in Beta). */
+    public static synchronized Map<Integer,Set<Integer>> craftedDamages(){
+        var damages=new java.util.HashMap<Integer,Set<Integer>>();
+        for(var recipe:current())if(recipe.output()!=null&&recipe.output().getDamage()>=0)
+            damages.computeIfAbsent(recipe.output().itemId,k->new java.util.LinkedHashSet<>()).add(recipe.output().getDamage());
+        return damages;
     }
     public static synchronized java.util.Set<Integer> craftedItemIds(){
         var ids=new java.util.LinkedHashSet<Integer>();for(var recipe:current())if(recipe.output()!=null)ids.add(recipe.output().itemId);return java.util.Set.copyOf(ids);
@@ -398,11 +408,17 @@ public final class RecipesB173 {
     /** Recipe JSON files under {@code data/<mod>/recipe/b173_*}. */
     public static synchronized void generate(Map<String, Supplier<byte[]>> out) {
         generated = failed = 0;
-        Set<String> used = new HashSet<>();
+        var used = new org.kylebeep.legacyconnector.core.pack.UniqueNames();
+        Set<String> shapeless = new HashSet<>();
+        int again = 0;
         List<Recipe> recipes = current();
         generatedState = state();
         for (Recipe r : recipes) {
             try {
+                if (r.kind().equals("shapeless") && !shapeless.add(orderless(r))) {
+                    again++;
+                    continue;
+                }
                 JsonObject json = switch (r.kind()) {
                     case "shaped" -> shapedJson(r);
                     case "shapeless" -> shapelessJson(r);
@@ -417,8 +433,7 @@ public final class RecipesB173 {
                 var item = r.output() == null ? null : StacksB173.modernItem(r.output().itemId, r.output().getDamage());
                 var result = item == null ? ResourceLocation.fromNamespaceAndPath(ns, "grid") : BuiltInRegistries.ITEM.getKey(item);
                 String base = "b173_" + r.kind() + "/" + result.getNamespace() + "_" + result.getPath();
-                String path = base;
-                for (int k = 2; !used.add(ns + "/" + path); k++) path = base + "_" + k;
+                String path = used.of(ns, base);
                 byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
                 out.put("data/" + ns + "/recipe/" + path + ".json", () -> bytes);
                 generated++;
@@ -427,7 +442,21 @@ public final class RecipesB173 {
                 LOG.debug("b1.7.3 recipe for {} not translated: {}", r.output(), e.toString());
             }
         }
-        if (!recipes.isEmpty()) LOG.info("b1.7.3 recipes: {} translated, {} not (unknown items)", generated, failed);
+        if (!recipes.isEmpty()) LOG.info("b1.7.3 recipes: {} translated, {} not (unknown items), {} say again what another shapeless one does", generated, failed, again);
+    }
+
+    /**
+     * What a shapeless recipe takes, in no order, and what it makes. A mod that wrote every order of its ingredients (four of 19 plants: 130321 recipes)
+     * has one recipe per choice here (7315).
+     */
+    private static String orderless(Recipe r) {
+        List<String> in = new ArrayList<>();
+        for (Object o : r.inputs()) {
+            in.add(o instanceof ItemStack s ? s.itemId + ":" + s.getDamage() : o instanceof Item i ? i.id + ":0" : o instanceof Block b ? b.id + ":-1" : "nothing");
+        }
+        in.sort(null);
+        ItemStack out = r.output();
+        return (out == null ? "nothing" : out.itemId + ":" + out.getDamage() + "*" + out.count) + in + (r.mod() == null ? "" : r.mod().modernId);
     }
 
     public static synchronized int[] counts() {

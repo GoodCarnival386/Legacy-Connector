@@ -27,7 +27,7 @@ public final class SynthBlocks1122 {
         // BlockFurnace.setState(active, world, pos): lights or puts out the furnace there (the modern furnace's LIT property)
         Synth.addStaticMethod("net.minecraft.block.BlockFurnace.setState", args -> {
             if (args.length != 3 || !(args[1] instanceof World w) || !(args[2] instanceof BlockPos p) || w.mcc$level() == null) return Synth.NONE;
-            var level = w.mcc$level();
+            var level = w.mcc$access(); // the region while a chunk generates
             var mp = Inventories1122.pos(p);
             var state = level.getBlockState(mp);
             var lit = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
@@ -42,7 +42,7 @@ public final class SynthBlocks1122 {
             var state = lvl == 0 ? net.minecraft.world.level.block.Blocks.CAULDRON.defaultBlockState()
                     : net.minecraft.world.level.block.Blocks.WATER_CAULDRON.defaultBlockState()
                             .setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, lvl);
-            w.mcc$level().setBlock(mp, state, 2);
+            w.mcc$access().setBlock(mp, state, 2);
             return null;
         });
         // spawn eggs: the entity id in the EntityTag compound

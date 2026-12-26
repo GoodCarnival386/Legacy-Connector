@@ -1207,7 +1207,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             // baked model asks for them by name
             for (var registered : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariants(item)) {
                 if (registered instanceof legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation variant
-                        && variantModel(variant.toString()) == null) variantItemModel(variant, out);
+                        && variantModel(variant.toString()) == null) registeredVariantModel(variant, out);
             }
         } catch (RuntimeException | LinkageError e) {
             // one item's broken model registration costs only that item's models, not the whole 1.12.2 asset pack
@@ -3305,6 +3305,14 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         String variant = mrl.getVariant();
         if (variant == null || variant.isEmpty() || variant.equals("inventory") || variant.equals("normal")) return null;
         return variantItemModel(mrl, out, readOriginal(ResourceLocation.fromNamespaceAndPath(Ids.namespace(mrl.getNamespace()), Ids.normalizePath(mrl.getPath()))));
+    }
+
+    /** The model of a location an item registered beside its own: also the "inventory" variant of a blockstate file, when no model file has the name. */
+    private static void registeredVariantModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl,
+            Map<String, Supplier<byte[]>> out) {
+        String ns = Ids.namespace(mrl.getNamespace()), path = Ids.normalizePath(mrl.getPath());
+        if (!"inventory".equals(mrl.getVariant())) variantItemModel(mrl, out);
+        else if (!modelPresent(ns + ":item/" + path, out)) variantItemModel(mrl, out, readOriginal(ResourceLocation.fromNamespaceAndPath(ns, path)));
     }
 
     /** {@link #variantItemModel} with the blockstate file given (null: the mod has none of that name). */

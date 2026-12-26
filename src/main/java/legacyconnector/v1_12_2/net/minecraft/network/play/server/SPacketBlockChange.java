@@ -27,7 +27,7 @@ public class SPacketBlockChange implements Packet<INetHandlerPlayClient> {
 
     public SPacketBlockChange(legacyconnector.v1_12_2.net.minecraft.world.World worldIn, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos posIn) {
         this.blockPosition = posIn;
-        this.state = worldIn.mcc$level().getBlockState(new net.minecraft.core.BlockPos(posIn.getX(), posIn.getY(), posIn.getZ()));
+        this.state = worldIn.mcc$access().getBlockState(new net.minecraft.core.BlockPos(posIn.getX(), posIn.getY(), posIn.getZ()));
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos getBlockPosition() {

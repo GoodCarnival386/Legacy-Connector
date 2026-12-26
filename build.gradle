@@ -619,6 +619,13 @@ def checkExclusiveInjectors = tasks.register('checkExclusiveInjectors', Exec) {
     commandLine isWin ? ['python', 'tools/dev/check_exclusive_injectors.py'] : ['python3', 'tools/dev/check_exclusive_injectors.py']
 }
 tasks.named('check') { dependsOn checkExclusiveInjectors }
+// what was an enum in a mod's version is one in the layer: EnumSet, EnumMap, Enum.valueOf and switches refuse a class with a hand-written values() (#771)
+def checkFormerEnums = tasks.register('checkFormerEnums', Exec) {
+    outputs.upToDateWhen { false }
+    def isWin = System.getProperty('os.name').toLowerCase().contains('win')
+    commandLine isWin ? ['python', 'tools/dev/check_former_enums.py'] : ['python3', 'tools/dev/check_former_enums.py']
+}
+tasks.named('check') { dependsOn checkFormerEnums }
 // the layer's injectors into game methods that translated legacy mods overwrite (tools/dev/legacy-overwrites.tsv) run above the mod's priority:
 // Mixin refuses an injection into a method merged at the same or a higher priority, which stops the game
 def checkLayerPriority = tasks.register('checkLayerPriority', Exec) {

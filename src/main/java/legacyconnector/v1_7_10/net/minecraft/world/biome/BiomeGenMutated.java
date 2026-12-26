@@ -39,6 +39,21 @@ public class BiomeGenMutated extends BiomeGenBase {
         return own.test(this) ? null : baseBiome.mcc$grassModifier(own);
     }
 
+    @Override
+    public Class<? extends BiomeGenBase> getBiomeClass() {
+        return baseBiome.getBiomeClass();
+    }
+
+    @Override
+    public boolean isEqualTo(BiomeGenBase other) {
+        return baseBiome.isEqualTo(other);
+    }
+
+    @Override
+    public TempCategory getTempCategory() {
+        return baseBiome.getTempCategory();
+    }
+
     /** The base biome's trees. */
     @Override
     public legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenAbstractTree func_150567_a(java.util.Random rand) {

@@ -269,6 +269,32 @@ public final class VanillaB173 {
         return row == null ? -1 : row.id();
     }
 
+    private static String key(boolean blocks, String field) {
+        return (blocks ? "net.minecraft.block.Block." : "net.minecraft.item.Item.") + field;
+    }
+
+    /** The value of a vanilla {@code Block}/{@code Item} constant by reflection: what the mods' direct reads of it answer. */
+    static synchronized Object constant(boolean blocks, String field) {
+        init();
+        Object known = Synth.staticValue(key(blocks, field));
+        if (known != null) return known;
+        Row row = (blocks ? BLOCK_FIELDS : ITEM_FIELDS).get(field);
+        Object entry = blocks ? Block.BLOCKS[row.id()] : Item.ITEMS[row.id()];
+        // a mod's own object in the table: the constant was read before it went there, or is written next
+        if (entry != null && (blocks ? ((Block) entry).mcc$owner : ((Item) entry).mcc$owner) != null) return entry;
+        if (entry == null) entry = blocks ? blockView(row, Block.class) : itemView(row, Item.class);
+        if (entry != null) Synth.setField(null, key(blocks, field), entry);
+        return entry;
+    }
+
+    /** A mod took {@code final} off a constant and wrote it: later reads see its object, as in the game. The id table is the mod's own business. */
+    static synchronized void assignConstant(boolean blocks, String field, Object value) {
+        if (value == null || !(blocks ? value instanceof Block : value instanceof Item)) {
+            throw new IllegalArgumentException("Can not set static final " + (blocks ? "Block" : "Item") + " field " + field + " to " + (value == null ? "null" : value.getClass().getName()));
+        }
+        Synth.replaceStatic(key(blocks, field), constant(blocks, field), value);
+    }
+
     /**
      * {@code Block.STONE}, {@code Item.IRON_INGOT}, ...: the view of that id when its class is the field's type, else a view of the
      * field's type (synthesized vanilla subclass) that replaces it in the id table.

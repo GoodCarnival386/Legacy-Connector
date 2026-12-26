@@ -57,7 +57,7 @@ public final class Shears1710 {
         if (sheared == null || !(world.mcc$fullLevel() instanceof Level level)) return;
         for (ItemStack s : sheared) {
             var modern = s == null ? net.minecraft.world.item.ItemStack.EMPTY : s.mcc$modern();
-            if (!modern.isEmpty()) level.addFreshEntity(dropped(level, new BlockPos(x, y, z), modern));
+            if (!modern.isEmpty()) world.mcc$level().addFreshEntity(dropped(level, new BlockPos(x, y, z), modern));
         }
     }
 
@@ -101,8 +101,8 @@ public final class Shears1710 {
 
     /** Somewhere in the block, and not to be picked up at once. */
     private static ItemEntity dropped(Level level, BlockPos p, net.minecraft.world.item.ItemStack stack) {
-        var random = level.random;
-        var item = new ItemEntity(level, p.getX() + random.nextFloat() * 0.7F + 0.15D, p.getY() + random.nextFloat() * 0.7F + 0.15D,
+        var random = java.util.concurrent.ThreadLocalRandom.current(); // a generator shears too, on a thread the level's own random refuses
+        var item = org.kylebeep.legacyconnector.core.worldgen.GenerationSafe.itemEntity(level, p.getX() + random.nextFloat() * 0.7F + 0.15D, p.getY() + random.nextFloat() * 0.7F + 0.15D,
                 p.getZ() + random.nextFloat() * 0.7F + 0.15D, stack);
         item.setDefaultPickUpDelay();
         return item;

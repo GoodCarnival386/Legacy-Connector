@@ -259,6 +259,12 @@ public final class Redirects147 {
         return block != null && block.getMaterial().isOpaque() && block.renderAsNormalBlock();
     }
 
+    /** 1.4.7's static {@code Block.isNormalCube(id)}, by the same rule; false for an id nothing holds. */
+    public static boolean isNormalCube(int id) {
+        var block = id <= 0 ? null : block(id);
+        return block != null && block.getMaterial().isOpaque() && block.renderAsNormalBlock();
+    }
+
     /** {@code world.setBlockMetadataWithNotify(x, y, z, meta)}. */
     public static void setBlockMetadataWithNotify(World w, int x, int y, int z, int meta) {
         w.setBlockMetadataWithNotify(x, y, z, meta, 3);

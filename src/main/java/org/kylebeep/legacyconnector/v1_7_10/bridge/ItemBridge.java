@@ -602,12 +602,18 @@ public final class ItemBridge {
         LegacyModContainer1710 owner = LegacyModContainer1710.active();
         // see BlockBridge.register: items an Immibis mod hands to Immibis Core are registered while no mod is active
         org.kylebeep.legacyconnector.core.LegacyModRecord byPackage = owner == null && modId == null ? BlockBridge.ownerByPackage(item.getClass()) : null;
-        String domain = modId != null ? modId : owner != null ? owner.getModId() : byPackage != null ? byPackage.legacyId : "minecraft";
+        String domain = modId != null ? org.kylebeep.legacyconnector.core.LegacyMods.contentId(modId) : owner != null ? owner.record().contentId
+                : byPackage != null ? byPackage.contentId : "minecraft";
         // a mod passing its own id gets its own namespace too (a copy next to another version's copy has its own, LegacyModRecord.modernId)
         String namespace = owner != null && (modId == null || modId.equalsIgnoreCase(owner.record().legacyId)) ? owner.record().modernId
                 : byPackage != null ? byPackage.modernId : Ids.modernModId(domain);
         ResourceLocation derivedBase = ResourceLocation.fromNamespaceAndPath(namespace, Ids.normalizePath(name).replace('/', '_'));
         String legacyName = domain + ":" + name;
+        String shared = item instanceof ItemBlock ? name : BlockBridge.ownInSharedDomain(owner, domain, name, BY_NAME::containsKey);
+        if (!shared.equals(name)) {
+            registerLocked(item, shared, modId);
+            return;
+        }
         // An ItemBlock registered under its block's name is that block's item (FML linked them by name): AE2 builds
         // its item blocks itself and registers them with registerItem.
         if (item instanceof ItemBlock ib && ib.mcc$block() != null && ib.mcc$block().mcc$modern != null
@@ -680,8 +686,8 @@ public final class ItemBridge {
             }
             name = name != null && !name.isEmpty() && !name.equals("item.null") ? name.replaceFirst("^item\\.", "") : "item" + id;
             // a second object under a name its mod already used: told apart by its class, not its number
-            if (BY_NAME.containsKey(owner.legacyId + ":" + name)) name = name + "_" + item.getClass().getSimpleName().replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT);
-            for (int n = 2; BY_NAME.containsKey(owner.legacyId + ":" + name); n++) name = name.replaceAll("_v\\d+$", "") + "_v" + n;
+            if (BY_NAME.containsKey(owner.contentId + ":" + name)) name = name + "_" + item.getClass().getSimpleName().replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT);
+            for (int n = 2; BY_NAME.containsKey(owner.contentId + ":" + name); n++) name = name.replaceAll("_v\\d+$", "") + "_v" + n;
             try {
                 register(item, name, owner.legacyId);
                 count++;
@@ -1998,6 +2004,8 @@ public final class ItemBridge {
         if (ci != null) return ci;
         Item copy = org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710.item(full); // a copy of the game's item its mod no longer registers
         if (copy != null) return copy;
+        String content = org.kylebeep.legacyconnector.core.LegacyMods.contentName(full);
+        if (content != null) return byName(content);
         Block b = BlockBridge.byName(full);
         if (b != null) return fromBlock(b);
         ResourceLocation rl = ResourceLocation.tryParse(full.toLowerCase(java.util.Locale.ROOT));

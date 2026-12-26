@@ -51,6 +51,8 @@ class StandInHelpers147Test {
                 new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class}, (p, method, args) -> method.getName().equals("getBlock") ? full : null);
         assertTrue(Redirects147.isBlockNormalCube(world, 0, 0, 0));
         org.junit.jupiter.api.Assertions.assertFalse(full.isNormalCube());
+        org.junit.jupiter.api.Assertions.assertFalse(Redirects147.isNormalCube(0));
+        org.junit.jupiter.api.Assertions.assertFalse(Redirects147.isNormalCube(31999));
     }
 
     @Test

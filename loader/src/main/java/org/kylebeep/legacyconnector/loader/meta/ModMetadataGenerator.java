@@ -135,7 +135,8 @@ public final class ModMetadataGenerator {
             o.add("sidedProxies", proxies);
             o.addProperty("legacyId", mod.legacyId);
             // the registry namespace at runtime (a 1.7.10-family copy next to another legacy version's copy has its own, see LegacyModDecl)
-            o.addProperty("modernId", mod.namespaceOverride != null ? mod.namespaceOverride : mod.modernId());
+            o.addProperty("modernId", mod.contentNamespace());
+            if (mod.beside != null) o.addProperty("contentId", mod.beside.legacyId);
             o.addProperty("mainClass", mod.mainClass.replace('/', '.'));
             o.addProperty("name", mod.name);
             o.addProperty("version", mod.version);

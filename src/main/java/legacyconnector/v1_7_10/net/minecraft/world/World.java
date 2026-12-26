@@ -1820,6 +1820,40 @@ public class World implements IBlockAccess {
         return setBlock(x, y, z, block, 0, 3);
     }
 
+    /**
+     * The block standing at a place, for shim code that needs its modern state. While this world is a generation region it is read there: a read of the
+     * real level waits for a chunk that waits for this very generator, and the server stands still for good (Recurrent Complex turns the blocks of its
+     * buildings, #770). A server level read from any other thread answers for loaded chunks only. Null where nothing can be read.
+     */
+    public BlockState mcc$standing(int x, int y, int z) {
+        LevelAccessor here = lvl();
+        if (here instanceof Level level && !(level instanceof ServerLevel s && !s.getServer().isSameThread())) return level.getBlockState(pos(x, y, z));
+        BlockState far = mcc$farGenState(x, y, z);
+        return far != null ? far : mcc$modernState(x, y, z);
+    }
+
+    /**
+     * Puts another state of the block that stands at a place there (the block turned), by the same way {@link #mcc$standing} read it: into the generation
+     * region while a chunk generates, and where the block itself still waits for its chunk, into what waits.
+     */
+    public void mcc$restate(int x, int y, int z, BlockState state) {
+        LevelAccessor here = lvl();
+        BlockPos p = pos(x, y, z);
+        if (!(here instanceof net.minecraft.server.level.WorldGenRegion region)) {
+            if (!(here instanceof Level level && level.isClientSide)) here.setBlock(p, state, net.minecraft.world.level.block.Block.UPDATE_ALL);
+            return;
+        }
+        if (outsideRegion(p) || mcc$waitsInRegion(p)) {
+            setBlockMetadataWithNotify(x, y, z, BlockBridge.legacyMeta(state), 2);
+            return;
+        }
+        if (!org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.allowWrite(region, p, state)) return;
+        BlockState before = region.getBlockState(p);
+        if (!region.setBlock(p, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS)) return;
+        if (mcc$connectsToNeighbours(state)) region.getChunk(p).markPosForPostprocessing(p);
+        if (WALLS.get() != null) WALLS.get().change(p, what -> what instanceof PlacedDeep d && before.is(d.written().getBlock()) ? new PlacedDeep(d.before(), state) : what);
+    }
+
     public boolean setBlockMetadataWithNotify(int x, int y, int z, int meta, int flags) {
         flags = mcc$flags(flags);
         if (mcc$pastTheEdge(lvl(), x, y, z)) return false;

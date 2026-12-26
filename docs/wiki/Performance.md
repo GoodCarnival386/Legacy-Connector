@@ -168,6 +168,10 @@ ran and notes ScalableLux, whose lighting runs no legacy code):
 | The World a generator sees | per thread | a generation region is bound to the World view per thread (`World.REGION`), block reads go through that region (the near chunks) or `GenerationFarReads` (farther chunks: the proto chunk at >= NOISE, else a shared base-column table; a noise generator's column height is found first and reads above it are air without the full column: Natura's clouds read the End's sky), never through the real level |
 | Looked-up biomes of a mod dimension | all threads | `LegacyBiomeSource`'s lock-free tile table; the server thread only ever reads it |
 
+A generator that holds its mod's lock and waits for another mod's, whose holder waits for the first, would stand still for ever: one of such a ring goes on without the second
+lock (`LegacyModLocks`). When a world stops at some percentage all the same, `latest.log` says where after a minute (`LegacyConnector/GenerationStall`, `core/worldgen/GenerationStallLog`):
+the stacks of the server thread and of every generating thread, with the locks they wait for and who holds them. An error a chunk step throws, which the game loses, ends in a crash report.
+
 The server thread never waits on generation: legacy chunk reads there (`getChunkFromChunkCoords`, `provideChunk`, `blockExists`,
 `activeChunkSet`, biome lookups) answer from loaded chunks or the empty chunk, never from a chunk a worker is still generating, and a chunk nobody has loaded reads
 as not loaded without waiting. Only one explicit action loads and waits, as 1.7.10 did (`World.mcc$mayLoadChunks`: a player's packet,

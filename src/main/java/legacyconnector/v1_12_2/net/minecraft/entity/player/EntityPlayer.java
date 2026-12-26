@@ -1014,8 +1014,8 @@ public abstract class EntityPlayer extends EntityLivingBase {
      * itself when the spawn is forced and the two blocks there are free, otherwise null.
      */
     public static BlockPos getBedSpawnLocation(World world, BlockPos pos, boolean forceSpawn) {
-        if (world == null || pos == null || world.mcc$level() == null) return null;
-        var level = world.mcc$level();
+        if (world == null || pos == null || world.mcc$liveLevel() == null) return null;
+        var level = world.mcc$liveLevel();
         var modernPos = pos.mcc$modern();
         var state = level.getBlockState(modernPos);
         if (state.getBlock() instanceof net.minecraft.world.level.block.BedBlock) {

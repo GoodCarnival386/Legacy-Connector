@@ -42,46 +42,47 @@ public class BiomeGenBase {
      */
     private static boolean mcc$vanillaInit = true;
 
-    public static final BiomeGenBase ocean = new BiomeGenBase(0).setHeight(height_Oceans).setBiomeName("Ocean").setTemperatureRainfall(0.5F, 0.5F).setColor(112);
-    public static final BiomeGenBase plains = new BiomeGenBase(1).setHeight(height_LowPlains).setBiomeName("Plains").setTemperatureRainfall(0.8F, 0.4F).setColor(9286496);
-    public static final BiomeGenBase desert = new BiomeGenBase(2).setHeight(height_LowPlains).setBiomeName("Desert").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(16421912);
-    public static final BiomeGenBase extremeHills = new BiomeGenBase(3).setHeight(height_MidHills).setBiomeName("Extreme Hills").setTemperatureRainfall(0.2F, 0.3F).setColor(6316128);
-    public static final BiomeGenBase forest = new BiomeGenBase(4).setBiomeName("Forest").setTemperatureRainfall(0.7F, 0.8F).setColor(353825);
-    public static final BiomeGenBase taiga = new BiomeGenBase(5).setHeight(height_MidPlains).setBiomeName("Taiga").setTemperatureRainfall(0.25F, 0.8F).setColor(747097);
-    public static final BiomeGenBase swampland = new BiomeGenBase(6).setHeight(height_PartiallySubmerged).setBiomeName("Swampland").setTemperatureRainfall(0.8F, 0.9F).setColor(522674);
-    public static final BiomeGenBase river = new BiomeGenBase(7).setHeight(height_ShallowWaters).setBiomeName("River").setTemperatureRainfall(0.5F, 0.5F).setColor(255);
-    public static final BiomeGenBase hell = new BiomeGenBase(8).setBiomeName("Hell").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(16711680);
-    public static final BiomeGenBase sky = new BiomeGenBase(9).setBiomeName("Sky").setTemperatureRainfall(0.5F, 0.5F).setDisableRain().setColor(8421631);
-    public static final BiomeGenBase frozenOcean = new BiomeGenBase(10).setHeight(height_Oceans).setBiomeName("FrozenOcean").setTemperatureRainfall(0.0F, 0.5F).setEnableSnow().setColor(9474208);
-    public static final BiomeGenBase frozenRiver = new BiomeGenBase(11).setHeight(height_ShallowWaters).setBiomeName("FrozenRiver").setTemperatureRainfall(0.0F, 0.5F).setEnableSnow().setColor(10526975);
-    public static final BiomeGenBase icePlains = new BiomeGenBase(12).setHeight(height_LowPlains).setBiomeName("Ice Plains").setTemperatureRainfall(0.0F, 0.5F).setEnableSnow().setColor(16777215);
-    public static final BiomeGenBase iceMountains = new BiomeGenBase(13).setHeight(height_LowHills).setBiomeName("Ice Mountains").setTemperatureRainfall(0.0F, 0.5F).setEnableSnow().setColor(10526880);
-    public static final BiomeGenBase mushroomIsland = new BiomeGenBase(14).setHeight(height_LowIslands).setBiomeName("MushroomIsland").setTemperatureRainfall(0.9F, 1.0F).setColor(16711935);
-    public static final BiomeGenBase mushroomIslandShore = new BiomeGenBase(15).setHeight(height_Shores).setBiomeName("MushroomIslandShore").setTemperatureRainfall(0.9F, 1.0F).setColor(10486015);
-    public static final BiomeGenBase beach = new BiomeGenBase(16).setHeight(height_Shores).setBiomeName("Beach").setTemperatureRainfall(0.8F, 0.4F).setColor(16440917);
-    public static final BiomeGenBase desertHills = new BiomeGenBase(17).setHeight(height_LowHills).setBiomeName("DesertHills").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(13786898);
-    public static final BiomeGenBase forestHills = new BiomeGenBase(18).setHeight(height_LowHills).setBiomeName("ForestHills").setTemperatureRainfall(0.7F, 0.8F).setColor(2250012);
-    public static final BiomeGenBase taigaHills = new BiomeGenBase(19).setHeight(height_LowHills).setBiomeName("TaigaHills").setTemperatureRainfall(0.25F, 0.8F).setColor(1456435);
-    public static final BiomeGenBase extremeHillsEdge = new BiomeGenBase(20).setHeight(height_MidHills.attenuate()).setBiomeName("Extreme Hills Edge").setTemperatureRainfall(0.2F, 0.3F).setColor(7501978);
-    public static final BiomeGenBase jungle = new BiomeGenBase(21).setBiomeName("Jungle").setTemperatureRainfall(0.95F, 0.9F).setColor(5470985);
-    public static final BiomeGenBase jungleHills = new BiomeGenBase(22).setHeight(height_LowHills).setBiomeName("JungleHills").setTemperatureRainfall(0.95F, 0.9F).setColor(2900485);
-    public static final BiomeGenBase jungleEdge = new BiomeGenBase(23).setBiomeName("JungleEdge").setTemperatureRainfall(0.95F, 0.8F).setColor(6458135);
-    public static final BiomeGenBase deepOcean = new BiomeGenBase(24).setHeight(height_DeepOceans).setBiomeName("Deep Ocean").setTemperatureRainfall(0.5F, 0.5F).setColor(48);
-    public static final BiomeGenBase stoneBeach = new BiomeGenBase(25).setHeight(height_RockyWaters).setBiomeName("Stone Beach").setTemperatureRainfall(0.2F, 0.3F).setColor(10658436);
-    public static final BiomeGenBase coldBeach = new BiomeGenBase(26).setHeight(height_Shores).setBiomeName("Cold Beach").setTemperatureRainfall(0.05F, 0.3F).setEnableSnow().setColor(16445632);
-    public static final BiomeGenBase birchForest = new BiomeGenBase(27).setBiomeName("Birch Forest").setTemperatureRainfall(0.6F, 0.6F).setColor(3175492);
-    public static final BiomeGenBase birchForestHills = new BiomeGenBase(28).setHeight(height_LowHills).setBiomeName("Birch Forest Hills").setTemperatureRainfall(0.6F, 0.6F).setColor(2055986);
-    public static final BiomeGenBase roofedForest = new BiomeGenBase(29).setBiomeName("Roofed Forest").setTemperatureRainfall(0.7F, 0.8F).setColor(4215066);
-    public static final BiomeGenBase coldTaiga = new BiomeGenBase(30).setHeight(height_MidPlains).setBiomeName("Cold Taiga").setTemperatureRainfall(-0.5F, 0.4F).setEnableSnow().setColor(3233098);
-    public static final BiomeGenBase coldTaigaHills = new BiomeGenBase(31).setHeight(height_LowHills).setBiomeName("Cold Taiga Hills").setTemperatureRainfall(-0.5F, 0.4F).setEnableSnow().setColor(2375478);
-    public static final BiomeGenBase megaTaiga = new BiomeGenBase(32).setHeight(height_MidPlains).setBiomeName("Mega Taiga").setTemperatureRainfall(0.3F, 0.8F).setColor(5858897);
-    public static final BiomeGenBase megaTaigaHills = new BiomeGenBase(33).setHeight(height_LowHills).setBiomeName("Mega Taiga Hills").setTemperatureRainfall(0.3F, 0.8F).setColor(4542270);
-    public static final BiomeGenBase extremeHillsPlus = new BiomeGenBase(34).setHeight(height_MidHills).setBiomeName("Extreme Hills+").setTemperatureRainfall(0.2F, 0.3F).setColor(5271632);
-    public static final BiomeGenBase savanna = new BiomeGenBase(35).setHeight(height_LowPlains).setBiomeName("Savanna").setTemperatureRainfall(1.2F, 0.0F).setDisableRain().setColor(12431967);
-    public static final BiomeGenBase savannaPlateau = new BiomeGenBase(36).setHeight(height_HighPlateaus).setBiomeName("Savanna Plateau").setTemperatureRainfall(1.0F, 0.0F).setDisableRain().setColor(10984804);
-    public static final BiomeGenBase mesa = new BiomeGenBase(37).setBiomeName("Mesa").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(14238997);
-    public static final BiomeGenBase mesaPlateau_F = new BiomeGenBase(38).setHeight(height_HighPlateaus).setBiomeName("Mesa Plateau F").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(11573093);
-    public static final BiomeGenBase mesaPlateau = new BiomeGenBase(39).setHeight(height_HighPlateaus).setBiomeName("Mesa Plateau").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(13274213);
+    // Each is an object of its 1.7.10 class: mods ask "biome instanceof BiomeGenPlains" before they build there.
+    public static final BiomeGenBase ocean = new BiomeGenOcean(0).setHeight(height_Oceans).setBiomeName("Ocean").setTemperatureRainfall(0.5F, 0.5F).setColor(112);
+    public static final BiomeGenBase plains = new BiomeGenPlains(1).setHeight(height_LowPlains).setBiomeName("Plains").setTemperatureRainfall(0.8F, 0.4F).setColor(9286496);
+    public static final BiomeGenBase desert = new BiomeGenDesert(2).setHeight(height_LowPlains).setBiomeName("Desert").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(16421912);
+    public static final BiomeGenBase extremeHills = new BiomeGenHills(3, false).setHeight(height_MidHills).setBiomeName("Extreme Hills").setTemperatureRainfall(0.2F, 0.3F).setColor(6316128);
+    public static final BiomeGenBase forest = new BiomeGenForest(4, 0).setBiomeName("Forest").setTemperatureRainfall(0.7F, 0.8F).setColor(353825);
+    public static final BiomeGenBase taiga = new BiomeGenTaiga(5, 0).setHeight(height_MidPlains).setBiomeName("Taiga").setTemperatureRainfall(0.25F, 0.8F).setColor(747097);
+    public static final BiomeGenBase swampland = new BiomeGenSwamp(6).setHeight(height_PartiallySubmerged).setBiomeName("Swampland").setTemperatureRainfall(0.8F, 0.9F).setColor(522674);
+    public static final BiomeGenBase river = new BiomeGenRiver(7).setHeight(height_ShallowWaters).setBiomeName("River").setTemperatureRainfall(0.5F, 0.5F).setColor(255);
+    public static final BiomeGenBase hell = new BiomeGenHell(8).setBiomeName("Hell").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(16711680);
+    public static final BiomeGenBase sky = new BiomeGenEnd(9).setBiomeName("Sky").setTemperatureRainfall(0.5F, 0.5F).setDisableRain().setColor(8421631);
+    public static final BiomeGenBase frozenOcean = new BiomeGenOcean(10).setHeight(height_Oceans).setBiomeName("FrozenOcean").setTemperatureRainfall(0.0F, 0.5F).setEnableSnow().setColor(9474208);
+    public static final BiomeGenBase frozenRiver = new BiomeGenRiver(11).setHeight(height_ShallowWaters).setBiomeName("FrozenRiver").setTemperatureRainfall(0.0F, 0.5F).setEnableSnow().setColor(10526975);
+    public static final BiomeGenBase icePlains = new BiomeGenSnow(12, false).setHeight(height_LowPlains).setBiomeName("Ice Plains").setTemperatureRainfall(0.0F, 0.5F).setEnableSnow().setColor(16777215);
+    public static final BiomeGenBase iceMountains = new BiomeGenSnow(13, false).setHeight(height_LowHills).setBiomeName("Ice Mountains").setTemperatureRainfall(0.0F, 0.5F).setEnableSnow().setColor(10526880);
+    public static final BiomeGenBase mushroomIsland = new BiomeGenMushroomIsland(14).setHeight(height_LowIslands).setBiomeName("MushroomIsland").setTemperatureRainfall(0.9F, 1.0F).setColor(16711935);
+    public static final BiomeGenBase mushroomIslandShore = new BiomeGenMushroomIsland(15).setHeight(height_Shores).setBiomeName("MushroomIslandShore").setTemperatureRainfall(0.9F, 1.0F).setColor(10486015);
+    public static final BiomeGenBase beach = new BiomeGenBeach(16).setHeight(height_Shores).setBiomeName("Beach").setTemperatureRainfall(0.8F, 0.4F).setColor(16440917);
+    public static final BiomeGenBase desertHills = new BiomeGenDesert(17).setHeight(height_LowHills).setBiomeName("DesertHills").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(13786898);
+    public static final BiomeGenBase forestHills = new BiomeGenForest(18, 0).setHeight(height_LowHills).setBiomeName("ForestHills").setTemperatureRainfall(0.7F, 0.8F).setColor(2250012);
+    public static final BiomeGenBase taigaHills = new BiomeGenTaiga(19, 0).setHeight(height_LowHills).setBiomeName("TaigaHills").setTemperatureRainfall(0.25F, 0.8F).setColor(1456435);
+    public static final BiomeGenBase extremeHillsEdge = new BiomeGenHills(20, true).setHeight(height_MidHills.attenuate()).setBiomeName("Extreme Hills Edge").setTemperatureRainfall(0.2F, 0.3F).setColor(7501978);
+    public static final BiomeGenBase jungle = new BiomeGenJungle(21, false).setBiomeName("Jungle").setTemperatureRainfall(0.95F, 0.9F).setColor(5470985);
+    public static final BiomeGenBase jungleHills = new BiomeGenJungle(22, false).setHeight(height_LowHills).setBiomeName("JungleHills").setTemperatureRainfall(0.95F, 0.9F).setColor(2900485);
+    public static final BiomeGenBase jungleEdge = new BiomeGenJungle(23, true).setBiomeName("JungleEdge").setTemperatureRainfall(0.95F, 0.8F).setColor(6458135);
+    public static final BiomeGenBase deepOcean = new BiomeGenOcean(24).setHeight(height_DeepOceans).setBiomeName("Deep Ocean").setTemperatureRainfall(0.5F, 0.5F).setColor(48);
+    public static final BiomeGenBase stoneBeach = new BiomeGenStoneBeach(25).setHeight(height_RockyWaters).setBiomeName("Stone Beach").setTemperatureRainfall(0.2F, 0.3F).setColor(10658436);
+    public static final BiomeGenBase coldBeach = new BiomeGenBeach(26).setHeight(height_Shores).setBiomeName("Cold Beach").setTemperatureRainfall(0.05F, 0.3F).setEnableSnow().setColor(16445632);
+    public static final BiomeGenBase birchForest = new BiomeGenForest(27, 2).setBiomeName("Birch Forest").setTemperatureRainfall(0.6F, 0.6F).setColor(3175492);
+    public static final BiomeGenBase birchForestHills = new BiomeGenForest(28, 2).setHeight(height_LowHills).setBiomeName("Birch Forest Hills").setTemperatureRainfall(0.6F, 0.6F).setColor(2055986);
+    public static final BiomeGenBase roofedForest = new BiomeGenForest(29, 3).setBiomeName("Roofed Forest").setTemperatureRainfall(0.7F, 0.8F).setColor(4215066);
+    public static final BiomeGenBase coldTaiga = new BiomeGenTaiga(30, 0).setHeight(height_MidPlains).setBiomeName("Cold Taiga").setTemperatureRainfall(-0.5F, 0.4F).setEnableSnow().setColor(3233098);
+    public static final BiomeGenBase coldTaigaHills = new BiomeGenTaiga(31, 0).setHeight(height_LowHills).setBiomeName("Cold Taiga Hills").setTemperatureRainfall(-0.5F, 0.4F).setEnableSnow().setColor(2375478);
+    public static final BiomeGenBase megaTaiga = new BiomeGenTaiga(32, 1).setHeight(height_MidPlains).setBiomeName("Mega Taiga").setTemperatureRainfall(0.3F, 0.8F).setColor(5858897);
+    public static final BiomeGenBase megaTaigaHills = new BiomeGenTaiga(33, 1).setHeight(height_LowHills).setBiomeName("Mega Taiga Hills").setTemperatureRainfall(0.3F, 0.8F).setColor(4542270);
+    public static final BiomeGenBase extremeHillsPlus = new BiomeGenHills(34, true).setHeight(height_MidHills).setBiomeName("Extreme Hills+").setTemperatureRainfall(0.2F, 0.3F).setColor(5271632);
+    public static final BiomeGenBase savanna = new BiomeGenSavanna(35).setHeight(height_LowPlains).setBiomeName("Savanna").setTemperatureRainfall(1.2F, 0.0F).setDisableRain().setColor(12431967);
+    public static final BiomeGenBase savannaPlateau = new BiomeGenSavanna(36).setHeight(height_HighPlateaus).setBiomeName("Savanna Plateau").setTemperatureRainfall(1.0F, 0.0F).setDisableRain().setColor(10984804);
+    public static final BiomeGenBase mesa = new BiomeGenMesa(37, false, false).setBiomeName("Mesa").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(14238997);
+    public static final BiomeGenBase mesaPlateau_F = new BiomeGenMesa(38, false, true).setHeight(height_HighPlateaus).setBiomeName("Mesa Plateau F").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(11573093);
+    public static final BiomeGenBase mesaPlateau = new BiomeGenMesa(39, false, false).setHeight(height_HighPlateaus).setBiomeName("Mesa Plateau").setTemperatureRainfall(2.0F, 0.0F).setDisableRain().setColor(13274213);
 
     static {
         mcc$addVanillaMutations();
@@ -160,7 +161,6 @@ public class BiomeGenBase {
                 BiomeGenBase value = (BiomeGenBase) f.get(null);
                 if (value == null) continue;
                 VANILLA.put(f, value);
-                value.mcc$ofGame = true;
             } catch (ReflectiveOperationException | RuntimeException e) {
                 // not readable: not restored
             }
@@ -588,8 +588,6 @@ public class BiomeGenBase {
 
     /** The tree generator for one tree of this biome (mods override this to grow their own trees). */
     public legacyconnector.v1_7_10.net.minecraft.world.gen.feature.WorldGenAbstractTree func_150567_a(Random rand) {
-        // the game's own biomes are plain objects of this class: each grows what its 1.7.10 class did
-        if (mcc$ofGame) return org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaTrees1710.ofGame(biomeID, rand, worldGeneratorTrees, worldGeneratorBigTree, worldGeneratorSwamp);
         return rand.nextInt(10) == 0 ? worldGeneratorBigTree : worldGeneratorTrees;
     }
 
@@ -608,34 +606,13 @@ public class BiomeGenBase {
                 legacyconnector.v1_7_10.net.minecraft.init.Blocks.tallgrass, 1);
     }
 
-    /** One of the game's own biomes, which are plain objects of this class here (1.7.10 had a class of its own for most of them). */
-    private boolean mcc$ofGame;
-
-    /** The game's own swamp (6), roofed forest (29) and mesas (37 to 39), whose 1.7.10 classes had their own colours; 0 for every other biome. */
-    private int mcc$ownColours() {
-        if (!mcc$ofGame) return 0;
-        return switch (biomeID) {
-            case 6 -> 6;
-            case 29 -> 29;
-            case 37, 38, 39 -> 37;
-            default -> 0;
-        };
-    }
-
     /** The colour map's grass for the climate at the position. */
     public int getBiomeGrassColor(int x, int y, int z) {
-        int own = mcc$ownColours();
-        if (own == 6) return BiomeGenSwamp.mcc$grass(x, z);
-        if (own == 37) return BiomeGenMesa.mcc$GRASS;
-        int color = getModdedBiomeGrassColor(mcc$mapGrass(x, y, z));
-        return own == 29 ? BiomeGenForest.mcc$roofed(color) : color;
+        return getModdedBiomeGrassColor(mcc$mapGrass(x, y, z));
     }
 
     /** The leaves of this climate, as the game's colour map has them. */
     public int getBiomeFoliageColor(int x, int y, int z) {
-        int own = mcc$ownColours();
-        if (own == 6) return BiomeGenSwamp.mcc$FOLIAGE;
-        if (own == 37) return BiomeGenMesa.mcc$FOLIAGE;
         return getModdedBiomeFoliageColor(mcc$mapFoliage(x, y, z));
     }
 
@@ -658,9 +635,7 @@ public class BiomeGenBase {
      * colour is that class's and not the mod's own ({@code own}: a class of the mod declares {@code getBiomeGrassColor}).
      */
     public String mcc$grassModifier(java.util.function.Predicate<BiomeGenBase> own) {
-        if (own.test(this)) return null;
-        int game = mcc$ownColours();
-        return game == 6 ? "swamp" : game == 29 ? "dark_forest" : null;
+        return null;
     }
 
     public int getSkyColorByTemp(float temp) {

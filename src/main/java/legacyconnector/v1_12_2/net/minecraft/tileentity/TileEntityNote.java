@@ -44,7 +44,7 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
 
     /** Plays the note when the block above is air: the instrument of the block below, the pitch of the note, and a note particle. */
     public void triggerNote(World worldIn, BlockPos posIn) {
-        var level = worldIn == null ? null : worldIn.mcc$level();
+        var level = worldIn == null ? null : worldIn.mcc$liveLevel(); // no sound while a chunk generates
         if (level == null) return;
         var p = new net.minecraft.core.BlockPos(posIn.getX(), posIn.getY(), posIn.getZ());
         if (!level.getBlockState(p.above()).isAir()) return;

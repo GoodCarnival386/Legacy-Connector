@@ -60,33 +60,25 @@ public class MusicTicker {
         }
     }
 
-    /** Music situations (a class with {@code values()} instead of an enum, so {@code EnumHelperClient.addMusicType} can add some). */
-    public static class MusicType {
-        private static final java.util.List<MusicType> ALL = new java.util.ArrayList<>();
-        public static final MusicType MENU = new MusicType("MENU", legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_MENU, 20, 600);
-        public static final MusicType GAME = new MusicType("GAME", legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_GAME, 12000, 24000);
-        public static final MusicType CREATIVE = new MusicType("CREATIVE", legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_CREATIVE, 1200, 3600);
-        public static final MusicType CREDITS = new MusicType("CREDITS", legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_CREDITS,
-                Integer.MAX_VALUE, Integer.MAX_VALUE);
-        public static final MusicType NETHER = new MusicType("NETHER", legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_NETHER, 1200, 3600);
-        public static final MusicType END_BOSS = new MusicType("END_BOSS", legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_DRAGON, 0, 0);
-        public static final MusicType END = new MusicType("END", legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_END, 6000, 24000);
+    /** Music situations; {@code EnumHelperClient.addMusicType} adds some. */
+    public enum MusicType {
+        MENU(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_MENU, 20, 600),
+        GAME(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_GAME, 12000, 24000),
+        CREATIVE(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_CREATIVE, 1200, 3600),
+        CREDITS(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_CREDITS,
+                Integer.MAX_VALUE, Integer.MAX_VALUE),
+        NETHER(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_NETHER, 1200, 3600),
+        END_BOSS(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_DRAGON, 0, 0),
+        END(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.MUSIC_END, 6000, 24000);
 
-        private final String name;
-        private final int ordinal;
         private final SoundEvent musicLocation;
         private final int minDelay;
         private final int maxDelay;
 
-        public MusicType(String name, SoundEvent musicLocation, int minDelay, int maxDelay) {
-            this.name = name;
+        MusicType(SoundEvent musicLocation, int minDelay, int maxDelay) {
             this.musicLocation = musicLocation;
             this.minDelay = minDelay;
             this.maxDelay = maxDelay;
-            synchronized (ALL) {
-                this.ordinal = ALL.size();
-                ALL.add(this);
-            }
         }
 
         public SoundEvent getMusicLocation() {
@@ -99,33 +91,6 @@ public class MusicTicker {
 
         public int getMaxDelay() {
             return maxDelay;
-        }
-
-        public String name() {
-            return name;
-        }
-
-        public int ordinal() {
-            return ordinal;
-        }
-
-        @Override
-        public String toString() {
-            return name;
-        }
-
-        public static MusicType[] values() {
-            synchronized (ALL) {
-                return ALL.toArray(new MusicType[0]);
-            }
-        }
-
-        public static MusicType valueOf(String name) {
-            return org.kylebeep.legacyconnector.core.LegacyEnums.valueOf(MusicType.class, values(), t -> t.name, name);
-        }
-
-        public int compareTo(Object other) {
-            return Integer.compare(ordinal, ((MusicType) other).ordinal);
         }
     }
 }

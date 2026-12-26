@@ -285,6 +285,8 @@ def step_timeout(step):
     """Seconds a step may take to answer: a minute plus the ticks it holds keys or waits."""
     if step.line.startswith(("reload", "connect", "newworld", "open ")):
         return 240
+    if step.line.startswith("survey "):
+        return 2700  # one step per type of the installed mods
     m = re.match(r"(wait|holduse|walk|attack|sneak|jump|button)\s+(?:\w+\s+)?(\d+)", step.line)
     return 60 + (int(m.group(2)) / 10 if m else 0)
 
@@ -1132,8 +1134,9 @@ def fatal_fall(sc):
 
 
 def goes_on(sc, st):
-    """Whether the steps after this failed one still run: only with `failures: all`, and only after a check (a verb that failed leaves no known state)."""
-    return sc.all_failures and st.kind in ("expect", "serverexpect", "logabsent", "serverlogabsent")
+    """Whether the steps after this failed one still run: only with `failures: all`, and only after a check (a verb that failed leaves no known state;
+    a survey's findings are its answer, and the game goes on)."""
+    return sc.all_failures and (st.kind in ("expect", "serverexpect", "logabsent", "serverlogabsent") or st.line.startswith("survey "))
 
 
 HEAP_DUMP = "held.hprof"
@@ -1179,7 +1182,7 @@ def run_step(cl, st, server=None):
         ans = cl.send("shot " + st.text + (" chat" if st.line.split()[2:] == ["chat"] else ""), 60)
         return None if ans.startswith("saved") else ans
     ans = cl.send(st.text or st.line, step_timeout(st))
-    if st.line.startswith("js "):
+    if st.line.startswith(("js ", "survey ")):
         print("  js -> " + ans[:2000], file=sys.stderr, flush=True)   # a probe's answer, kept in the run's log
     return ("answered: " + ans[:300]) if bad_control_answer(ans) else None
 

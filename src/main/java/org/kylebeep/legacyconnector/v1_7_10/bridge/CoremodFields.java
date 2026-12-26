@@ -279,6 +279,7 @@ public final class CoremodFields {
      */
     public static Field standIn(Class<?> owner, String name, String desc, boolean isStatic) {
         Field live = virtual(owner, name);
+        if (live == null) live = facade(owner, name);
         if (live != null) return live;
         String legacy = legacyName(owner);
         String internal = legacy != null ? legacy : owner.getName().replace('.', '/');
@@ -359,6 +360,51 @@ public final class CoremodFields {
         return owner == null || name == null || legacyName(owner) == null ? null : VIRTUAL_FIELDS.get(owner).get(name);
     }
 
+    private static final String SHIM_1710 = "legacyconnector.v1_7_10.", FACADE_164 = "legacyconnector.v1_6_4.facade.";
+
+    /**
+     * The stand-in for a static field 1.7 took from the class {@code owner} is the shim of ({@code Block.dragonEgg}, now in {@code Blocks}), or null: the
+     * facade of 1.6.4 and older mods' class has its accessors, the ones their direct reads and writes go to.
+     */
+    public static Field facade(Class<?> owner, String name) {
+        if (owner == null || name == null || !owner.getName().startsWith(SHIM_1710)) return null;
+        try {
+            return virtual(Class.forName(FACADE_164 + owner.getName().substring(SHIM_1710.length()), false, owner.getClassLoader()), name);
+        } catch (ClassNotFoundException | LinkageError e) {
+            return null; // no facade: the class kept its members
+        }
+    }
+
+    /** Reads and writes the value of a stand-in that {@link #constant} made. */
+    private record Constant(java.util.function.Supplier<Object> read, java.util.function.Consumer<Object> write) {}
+
+    private static final Map<Field, Constant> CONSTANTS = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+
+    /** A stand-in for a static object field of a game class ({@code owner}, internal name) whose value the runtime keeps. The caller holds on to it. */
+    public static Field constant(String owner, String name, java.util.function.Supplier<Object> read, java.util.function.Consumer<Object> write) {
+        try {
+            Field f = Slot.class.getDeclaredField("l");
+            PLACEHOLDERS.put(f, new Spec(owner, name, "Ljava/lang/Object;", java.lang.reflect.Modifier.PUBLIC | java.lang.reflect.Modifier.STATIC | java.lang.reflect.Modifier.FINAL, null, null));
+            CONSTANTS.put(f, new Constant(read, write));
+            return f;
+        } catch (NoSuchFieldException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * {@code field.getModifiers()} of the field a stand-in stands for: mods that walk a class's fields pick the static ones by it. Only for the vanilla
+     * constants the layer has a value for; any other stand-in keeps the modifiers of its slot, or such a mod would take the empty place of a field
+     * the shim lacks ({@code Blocks.CACHE} of 1.12.2, read by Quark's search for the block to replace) for a constant that is null.
+     */
+    public static int modifiers(Field field) {
+        Spec spec = PLACEHOLDERS.get(field);
+        if (spec == null) return field.getModifiers();
+        Live live = LIVE.get(field);
+        boolean constant = CONSTANTS.containsKey(field) || live != null && live.owner().getName().startsWith(FACADE_164);
+        return constant ? spec.access() : field.getModifiers();
+    }
+
     /** The class a stand-in's field belongs to and whether it is static, for method handles: the parameters of its getter. */
     public static Class<?>[] holderTypes(Field field) {
         Live live = LIVE.get(field);
@@ -401,6 +447,8 @@ public final class CoremodFields {
     public static Object reflectGet(Field field, Object target) throws IllegalAccessException {
         Spec spec = PLACEHOLDERS.get(field);
         if (spec == null) return field.get(target);
+        Constant constant = CONSTANTS.get(field);
+        if (constant != null) return constant.read().get();
         Object asked = target;
         target = holderOf(spec, target, "read");
         Live live = LIVE.get(field);
@@ -425,6 +473,11 @@ public final class CoremodFields {
         Spec spec = PLACEHOLDERS.get(field);
         if (spec == null) {
             field.set(target, value);
+            return;
+        }
+        Constant constant = CONSTANTS.get(field);
+        if (constant != null) {
+            constant.write().accept(value);
             return;
         }
         Object asked = target;

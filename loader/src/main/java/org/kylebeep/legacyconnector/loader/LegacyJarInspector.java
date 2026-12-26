@@ -357,15 +357,8 @@ public final class LegacyJarInspector {
                 if (modLoaderMods.isEmpty()) return null;
             }
             // ModLoader-only jars have no @Mod: each BaseMod subclass is a mod (id = its class name, as ModLoader showed it)
-            if (found.isEmpty()) {
-                for (String cls : modLoaderMods) {
-                    LegacyModDecl decl = new LegacyModDecl();
-                    decl.mainClass = cls;
-                    decl.legacyId = cls.substring(cls.lastIndexOf('/') + 1);
-                    decl.modLoader = true;
-                    found.add(decl);
-                }
-            }
+            boolean annotated = !found.isEmpty();
+            if (!annotated) for (String cls : modLoaderMods) found.add(modLoaderMod(cls));
 
             // Scala objects carry @Mod on both the mirror class Foo and the module class Foo$; one mod each.
             java.util.Map<String, LegacyModDecl> unique = new java.util.LinkedHashMap<>();
@@ -390,6 +383,7 @@ public final class LegacyJarInspector {
                 jar.version = LegacyVersion.V1_4_7;
                 jar.sourceVersion = LegacyVersion.V1_3_2;
                 jar.versionEvidence = "Minecraft 1.3.2, " + mc132Evidence + " (hosted as 1.4.7 after the 1.3.2 to 1.4.7 name rewrite)";
+                if (annotated) addModLoaderMods(jar, modLoaderMods, infoById);
                 return jar.mods.isEmpty() ? null : jar;
             }
             if (mc125Evidence != null) {
@@ -407,6 +401,9 @@ public final class LegacyJarInspector {
                 return jar.mods.isEmpty() ? null : jar;
             }
             jar.version = chooseVersion(zip, jar, infoById, refs17, refs112, markers, !modLoaderMods.isEmpty());
+            if (annotated && (jar.version == LegacyVersion.V1_4_7 || jar.version == LegacyVersion.V1_5_2 || jar.version == LegacyVersion.V1_6_4)) {
+                addModLoaderMods(jar, modLoaderMods, infoById);
+            }
             if (jar.version == LegacyVersion.V1_4_7 || jar.version == LegacyVersion.V1_5_2) {
                 jar.neighbour = org.kylebeep.legacyconnector.loader.transform.NeighbourNames.pick(zip, jar.version.id());
                 if (jar.neighbour != null) jar.versionEvidence = "Minecraft " + jar.neighbour + " names (read as " + jar.version.id() + " after a name rewrite; " + jar.versionEvidence + ")";
@@ -449,6 +446,37 @@ public final class LegacyJarInspector {
                 }
             }
             return jar.version == null ? null : jar;
+        }
+    }
+
+    private static LegacyModDecl modLoaderMod(String cls) {
+        LegacyModDecl decl = new LegacyModDecl();
+        decl.mainClass = cls;
+        decl.legacyId = cls.substring(cls.lastIndexOf('/') + 1);
+        decl.modLoader = true;
+        return decl;
+    }
+
+    /**
+     * The ModLoader mods of a jar that has {@code @Mod} classes as well. Up to 1.6.4 FML looked at every class by itself and loaded both kinds, so a mod could
+     * keep its items, mobs and world generation in {@code mod_*} classes beside its {@code @Mod} class. A class that is both is loaded once.
+     */
+    private static void addModLoaderMods(LegacyJar jar, List<String> classes, Map<String, JsonObject> infos) {
+        LegacyModDecl first = jar.mods.get(0);
+        java.util.Set<String> taken = new java.util.HashSet<>();
+        for (LegacyModDecl mod : jar.mods) {
+            taken.add(mod.mainClass);
+            taken.add(mod.modernId());
+        }
+        for (String cls : classes) {
+            LegacyModDecl decl = modLoaderMod(cls);
+            decl.beside = first;
+            if (taken.contains(cls) || !taken.add(decl.modernId())) continue;
+            JsonObject info = infos.get(decl.legacyId);
+            if (info != null) applyMcModInfo(decl, info);
+            if (decl.name == null) decl.name = decl.legacyId;
+            if (decl.version == null || decl.version.isBlank() || decl.version.contains("${")) decl.version = "0.0.0-legacy";
+            jar.mods.add(decl);
         }
     }
 

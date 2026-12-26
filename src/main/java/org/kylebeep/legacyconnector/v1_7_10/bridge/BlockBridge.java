@@ -458,7 +458,7 @@ public final class BlockBridge {
      */
     public static synchronized String uniqueDerivedName(Block block, String name) {
         LegacyModContainer1710 owner = LegacyModContainer1710.active();
-        if (DERIVED_NAMES.add((owner == null ? "" : owner.getModId()) + ":" + name)) return name;
+        if (DERIVED_NAMES.add((owner == null ? "" : owner.record().contentId) + ":" + name)) return name;
         int legacyId = legacyconnector.v1_6_4.net.minecraft.util.Ids.blockId(block);
         return name + "." + (legacyId >= 0 ? legacyId : nextId);
     }
@@ -543,6 +543,15 @@ public final class BlockBridge {
                 .findFirst().orElse(null));
     }
 
+    /**
+     * Two mods of one jar whose content goes by one mod's id ({@code LegacyModRecord.contentId}) may each have a block of the same name: the second
+     * one's gets its mod's id behind it instead of being dropped.
+     */
+    static String ownInSharedDomain(LegacyModContainer1710 owner, String domain, String name, java.util.function.Predicate<String> known) {
+        if (owner == null || owner.record().contentId.equals(owner.record().legacyId) || !known.test(domain + ":" + name)) return name;
+        return name + "_" + owner.record().legacyId;
+    }
+
     /** The mod class that made {@code block} when it registered, or null. */
     static Class<?> constructedBy(Block block) {
         return block == null ? null : CONSTRUCTED_BY.get(block);
@@ -564,7 +573,9 @@ public final class BlockBridge {
         // Immibis Core registers the blocks of every Immibis mod from its own code, so no mod is "active" then: the mod whose package holds the
         // block's class owns it (otherwise RedLogic's gates would be minecraft:redlogic.gates).
         org.kylebeep.legacyconnector.core.LegacyModRecord byPackage = owner == null && modId == null ? ownerByPackage(block.getClass()) : null;
-        String legacyDomain = modId != null ? modId : owner != null ? owner.getModId() : byPackage != null ? byPackage.legacyId : "minecraft";
+        String legacyDomain = modId != null ? org.kylebeep.legacyconnector.core.LegacyMods.contentId(modId) : owner != null ? owner.record().contentId
+                : byPackage != null ? byPackage.contentId : "minecraft";
+        name = ownInSharedDomain(owner, legacyDomain, name, BY_NAME::containsKey);
         // a mod passing its own id gets its own namespace too (a copy next to another version's copy has its own, LegacyModRecord.modernId)
         String namespace = owner != null && (modId == null || modId.equalsIgnoreCase(owner.record().legacyId)) ? owner.record().modernId
                 : byPackage != null ? byPackage.modernId : Ids.modernModId(legacyDomain);
@@ -772,8 +783,8 @@ public final class BlockBridge {
         name = name != null && !name.isEmpty() && !name.equals("tile.null") ? name.replaceFirst("^tile\\.", "") : "block" + id;
         try {
             // a second object under a name its mod already used: told apart by its class, not its number
-            if (BY_NAME.containsKey(owner.legacyId + ":" + name)) name = name + "_" + block.getClass().getSimpleName().replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT);
-            for (int n = 2; BY_NAME.containsKey(owner.legacyId + ":" + name); n++) name = name.replaceAll("_v\\d+$", "") + "_v" + n;
+            if (BY_NAME.containsKey(owner.contentId + ":" + name)) name = name + "_" + block.getClass().getSimpleName().replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT);
+            for (int n = 2; BY_NAME.containsKey(owner.contentId + ":" + name); n++) name = name.replaceAll("_v\\d+$", "") + "_v" + n;
             legacyconnector.v1_7_10.net.minecraft.item.Item item = legacyconnector.v1_6_4.net.minecraft.util.Ids.item(id);
             boolean hasItemBlock = item instanceof ItemBlock ib0 && ib0.mcc$block() == block;
             // 1.6.4 had an item for every block id: a block whose mod put none in Item.itemsList gets a plain ItemBlock, as if registered
@@ -1206,6 +1217,8 @@ public final class BlockBridge {
         // Case-insensitive legacy ids ("IC2:blockOre") and modern names of other mods.
         Block ci = BY_NAME.getIgnoreCase(full);
         if (ci != null) return ci;
+        String content = org.kylebeep.legacyconnector.core.LegacyMods.contentName(full);
+        if (content != null) return byName(content);
         // Configs name blocks by their unlocalized name ("Railcraft:tile.railcraft.ore") where the block was registered as "ore".
         int colon = full.indexOf(':');
         String path = full.substring(colon + 1);
@@ -1520,11 +1533,9 @@ public final class BlockBridge {
      */
     public static boolean rotateVanilla(Block block, legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z,
             legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection axis) {
-        net.minecraft.world.level.Level level = world == null ? null : world.mcc$fullLevel();
-        if (level == null || axis == null || axis == legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UNKNOWN) return false;
-        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
-        BlockState state = level.getBlockState(pos);
-        if (legacyBlock(state) != block) return false;
+        if (world == null || world.mcc$level() == null || axis == null || axis == legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.UNKNOWN) return false;
+        BlockState state = world.mcc$standing(x, y, z); // never the real level: generators turn the blocks they place
+        if (state == null || legacyBlock(state) != block) return false;
         BlockState turned = null;
         for (net.minecraft.world.level.block.state.properties.Property<?> property : state.getProperties()) {
             if (property instanceof net.minecraft.world.level.block.state.properties.DirectionProperty facing
@@ -1554,7 +1565,7 @@ public final class BlockBridge {
             if (r != state) turned = r;
         }
         if (turned == null) return false;
-        if (!level.isClientSide) level.setBlock(pos, turned, net.minecraft.world.level.block.Block.UPDATE_ALL);
+        world.mcc$restate(x, y, z, turned);
         return true;
     }
 

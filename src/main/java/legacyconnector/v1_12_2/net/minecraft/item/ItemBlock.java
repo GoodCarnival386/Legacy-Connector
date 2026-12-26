@@ -57,16 +57,16 @@ public class ItemBlock extends Item {
             legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY,
             float hitZ) {
-        var level = world.mcc$level();
+        var level = world.mcc$access(); // the region while a chunk generates
         if (!world.getBlockState(pos).getBlock().isReplaceable(world, pos)) pos = pos.offset(facing);
         ItemStack stack = mcc$held(player, hand);
         var target = pos.mcc$modern();
         boolean editable = !(player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p)
                 || p.mayUseItemAt(target, facing.mcc$modern(), org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(stack));
-        if (stack.isEmpty() || !editable || !level.isInWorldBounds(target) || !world.mayPlace(block, pos, false, facing, player)) {
+        if (stack.isEmpty() || !editable || !world.mcc$levelObject().isInWorldBounds(target) || !world.mayPlace(block, pos, false, facing, player)) {
             return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
         }
-        int meta = getMetadata(stack.mcc$rawDamage());
+        int meta = mcc$placedMeta(stack);
         var placer = player;
         var state = block.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer, hand);
         if (placeBlockAt(stack, player, world, pos, facing, hitX, hitY, hitZ, state)) {
@@ -77,6 +77,11 @@ public class ItemBlock extends Item {
             if (!(player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p && p.getAbilities().instabuild)) stack.shrink(1);
         }
         return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
+    }
+
+    /** The metadata 1.12.2 placed with: the block item's mapping of what the stack answers ({@code getMetadata(stack.getMetadata())}). */
+    public final int mcc$placedMeta(ItemStack stack) {
+        return getMetadata(stack.getMetadata());
     }
 
     /** Sets the block, then the tile entity data the stack carries and the block's own placement code. */

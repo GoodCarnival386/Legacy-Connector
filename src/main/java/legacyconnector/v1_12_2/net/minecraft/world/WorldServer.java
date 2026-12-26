@@ -11,6 +11,16 @@ import net.minecraft.world.level.LevelAccessor;
 
 /** A server world: a view over a {@link ServerLevel} (or a generation region of one while legacy generators run). */
 public class WorldServer extends World implements legacyconnector.v1_12_2.net.minecraft.util.IThreadListener {
+    /**
+     * The two lists the old world collected its block events in. The game keeps its own queue, so they stay empty; mods that place buildings look whether the
+     * array is there before they set blocks, and fill it in when it is not.
+     */
+    private ServerBlockEventList[] blockEventQueue = {new ServerBlockEventList(), new ServerBlockEventList()};
+
+    static class ServerBlockEventList extends java.util.ArrayList<Object> {
+        private ServerBlockEventList() {}
+    }
+
     /** Forge: teleporters mods add for this world. */
     public final List<Teleporter> customTeleporters = new ArrayList<>();
     /** 1.12's pending scheduled ticks (the game keeps its own tick queues, so these stay empty for a mod that reads them). */

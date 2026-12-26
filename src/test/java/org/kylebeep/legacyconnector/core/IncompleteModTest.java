@@ -39,6 +39,20 @@ class IncompleteModTest {
         }
     }
 
+    /** A mod whose preInit threw hears no server start (its fields are empty), one that stopped later does. */
+    @Test
+    void onlyAModWithoutContentIsDisabled() {
+        assertFalse(LegacyLifecycle.isDisabled(mod));
+        LegacyLifecycle.phase(List.of(mod), "preInit", m -> {
+            throw new IllegalStateException("test");
+        });
+        LegacyLifecycle.phase(List.of(other), "postInit", m -> {
+            throw new IllegalStateException("test");
+        });
+        assertTrue(LegacyLifecycle.isDisabled(mod));
+        assertFalse(LegacyLifecycle.isDisabled(other));
+    }
+
     /** The question does not say of such a mod that its installed version has given the names up. */
     @Test
     void theQuestionNamesAModThatLoadedPartly() {

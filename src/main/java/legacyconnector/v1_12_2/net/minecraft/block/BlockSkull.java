@@ -130,7 +130,7 @@ public class BlockSkull extends BlockContainer {
 
     /** The wither appears when its pattern is complete (the modern wither skull does it in game). */
     public void checkWitherSpawn(World worldIn, BlockPos pos, TileEntitySkull te) {
-        var level = worldIn.mcc$level();
+        var level = worldIn.mcc$liveLevel(); // no wither while a chunk generates (the real level would be waited for)
         if (level == null || worldIn.isRemote) return;
         var mp = org.kylebeep.legacyconnector.v1_12_2.bridge.Inventories1122.pos(pos);
         var be = level.getBlockEntity(mp);

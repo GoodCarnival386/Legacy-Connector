@@ -130,6 +130,21 @@ public final class Synth {
         }
     }
 
+    /** The value the static field {@code key} has here, or null while nothing asked for it. */
+    public static Object staticValue(String key) {
+        return STATIC_FIELDS.get(key);
+    }
+
+    /**
+     * Gives the static field {@code key} another value, also where a mod read it through a subclass ({@code BlockOre.STONE}: a key of its own that
+     * holds {@code before}).
+     */
+    public static void replaceStatic(String key, Object before, Object now) {
+        String name = key.substring(key.lastIndexOf('.'));
+        if (before != null) STATIC_FIELDS.replaceAll((k, v) -> v == before && k.endsWith(name) ? now : v);
+        STATIC_FIELDS.put(key, now);
+    }
+
     public static void setField(Object owner, String key, Object value) {
         if (owner == null) {
             if (value == null) STATIC_FIELDS.remove(key);

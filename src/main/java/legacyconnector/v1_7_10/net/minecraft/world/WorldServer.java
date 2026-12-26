@@ -6,6 +6,16 @@ import net.minecraft.world.level.LevelAccessor;
 
 /** Server-side world view. {@link World#mcc$wrap} returns instances of this class for server levels. */
 public class WorldServer extends World {
+    /**
+     * The two lists the old world collected its block events in. The game keeps its own queue, so they stay empty; mods that place buildings look whether the
+     * array is there before they set blocks, and fill it in when it is not.
+     */
+    private ServerBlockEventList[] field_147490_S = {new ServerBlockEventList(), new ServerBlockEventList()};
+
+    static class ServerBlockEventList extends java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.block.BlockEventData> {
+        private ServerBlockEventList() {}
+    }
+
     protected WorldServer(LevelAccessor level) {
         super(level);
     }

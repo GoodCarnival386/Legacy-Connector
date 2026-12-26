@@ -70,7 +70,7 @@ public class DispenseFluidContainer extends BehaviorDefaultDispenseItem {
 
     /** Places a bucket of the fluid where the block can be replaced: vanilla water and lava as the modern fluids, others as their block. */
     private static boolean place(World world, BlockPos pos, FluidStack fluid) {
-        var level = world == null ? null : world.mcc$level();
+        var level = world == null ? null : world.mcc$liveLevel();
         if (level == null || fluid.getFluid() == null) return false;
         var mp = new net.minecraft.core.BlockPos(pos.getX(), pos.getY(), pos.getZ());
         var here = level.getBlockState(mp);

@@ -366,12 +366,17 @@ the shim methods that return a constant or never read a parameter although the o
 ranked by the mod jars that call them. A finding is a question, not a defect: the layer may do the work elsewhere. Those answered that way are in
 `tools/dev/shim-answers-cleared.tsv` (version, `Class.method`, one line of reason) and hidden, so a run shows what is still open; `--all` prints them too.
 
-`python -I tools/dev/shim_bodies.py 1.7.10|1.12.2 --vanilla <run dir>/.legacyconnector/vanilla --mappings <mappings> --mods <jars> --classes World,Entity,...`
+`python -I tools/dev/shim_bodies.py 1.4.7|1.7.10|1.12.2|b1.7.3 --vanilla <run dir>/.legacyconnector/vanilla --mappings <mappings> --mods <jars> --classes World,Entity,...`
 goes one step further: it ranks the members of those classes by the mod jars that call them and prints each original body as a short listing with MCP
 names, followed by the shim's source for it (`--list` for the ranking alone, `--show Class.method` for single ones, `--top`/`--skip` to page). Read the
 pairs for what no script sees: a value asked without the stack or the provider, a missing delay, who hears a sound, side checks, the order of events.
 Members already compared are in `tools/dev/shim-bodies-reviewed.tsv` (version, `Class.method/parameters`, `ok`, `differs` or `fixed`, a note) and left
 out; add a line for each one you read. The mappings are the `legacyconnector/mappings` folder of the loader jar.
+
+For Beta it reads `client-b1.7.3.jar` (your own copy, in the vanilla folder) and `mappings/b1.7.3/official-named.tsv`; `--classes all` ranks every class.
+1.4.7 mods run on the 1.7.10 shim behind the forward tables, so there the tool lists only the members whose body differs between `client-1.4.7.jar` and
+`client-1.7.10.jar`, paired by SRG id (also where the member moved to the superclass, as from `EntityLiving` to `EntityLivingBase`): what only one of the two does,
+the row of `forward/` that translates the call, and the shim's source. Those ids stay the same up to 1.6.4, so jars of 1.5.2 and 1.6.4 may be counted too.
 
 `python tools/compat/forward_gaps.py 1.7.10|1.12.2 <jar dir> --names <mappings>/<version> --index <folder with shim-index.txt and shim-liveness.txt>` ranks by jars what mods of these
 versions use or override that the shim lacks, leaves empty or never calls. Leads, not verdicts: a method a mod overrides for itself is listed too.
@@ -379,6 +384,10 @@ versions use or override that the shim lacks, leaves empty or never calls. Leads
 `python tools/compat/hook_callers.py 1.7.10 <jar dir> --names ... --index ... --runtime <runtime.jar or classes folder>` lists, per shim method that mods override, how many jars
 do and which classes of the layer call it (those of the shim marked with a dash). It is for the hooks the list above misses because one place calls them: a method only
 shim classes call never runs where the modern game took the old class's place. Compare with where the old game called it.
+
+`tools/dev/check_former_enums.py` (part of `./gradlew check` and of `quick_check.py`) keeps what was an enum in a mod's version an enum in the layer:
+`EnumSet`, `EnumMap`, `Enum.valueOf` and switches refuse a class with a hand-written `values()`. It compares the shims with the legacy class lists and the
+stand-ins of the forward tables with `tools/dev/former-enums.tsv`. Constants are added with `LegacyEnums.add` (EnumHelper) or `create` (Forge's `create`).
 
 `python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
 count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects.
@@ -666,6 +675,17 @@ the first in folder order is used (the NOTE column of `--list`); differences of 
 **Owed server checks.** Parallel workers do not wait for a server: they write what a run would have shown into their notes (format:
 `tools/dev/agent-tasks/BRIEF.md`, "Server checks owed"). `python tools/dev/owed_checks.py <notes ...>` runs them all in as few server starts as
 possible and prints PASS, FAIL, INVALID (a control failed), NOT RUN or MANUAL (free text); `--list` shows the plan and the commands first.
+
+### Drawing survey
+
+The scenario step `survey entities` (or `survey blocks`) puts every living entity type (every block with a block entity renderer) of the installed
+mods in front of the camera, one after the other, and compares the picture with the one without it. It needs no list of names, so it works for any
+lane. A finding is a type that changes nothing (`INVISIBLE`), whose translated renderer throws (`THREW`), that cannot be made (`SPAWN-FAILED`), or
+during which an error is logged (`ERRORS`); the step fails and names them, every type is also a `[survey]` line of the log, and
+`survey-entities.png` / `survey-blocks.png` show all of them (uploaded with `screenshots` ticked). "Adds nothing" notes are renderers that draw
+nothing beyond the block's model in its default state, which can be right. A new set is a scenario of `mods:` lines, one `expect` that they loaded,
+and the two steps (`tools/dev/verify/scenarios/survey-mobs1152.txt`). Options: `mods=a,b`, `only=ns:id`, `skip=ns:id` (after a type that ends the
+game: the log's last `[survey]` line is the one before it), `max=n`. Open the sheet: a picture can change without looking right.
 
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 

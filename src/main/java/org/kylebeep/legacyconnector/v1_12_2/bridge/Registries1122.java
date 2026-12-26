@@ -194,6 +194,10 @@ public final class Registries1122 {
     static {
         // the one registry GameData.init built with disableOverrides()
         VILLAGER_PROFESSIONS.allowOverrides = false;
+        // the game's own are there before any mod runs: a mod adds its trades to the librarian while it registers its items (Epic Knights lost every
+        // item to a null profession), and reads potion types in preInit
+        VILLAGER_PROFESSIONS.vanilla = r -> legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.VillagerRegistry.mcc$registerVanilla();
+        POTION_TYPES.vanilla = r -> Registries1122R.registerVanillaPotionTypes();
         // and those it built with disableSaving()
         RECIPES.mcc$saved = false;
     }
