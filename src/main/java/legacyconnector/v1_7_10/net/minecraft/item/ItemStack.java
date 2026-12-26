@@ -413,7 +413,9 @@ public final class ItemStack {
     }
 
     public boolean isItemStackDamageable() {
-        return mcc$item != null && mcc$item.getMaxDamage() > 0 && !mcc$item.getHasSubtypes() && !mcc$stack.has(DataComponents.UNBREAKABLE);
+        // the maximum of this stack (Forge: an item may keep it in the stack's tag and set none for itself); subtypes only where metadata counts damage
+        return mcc$item != null && !mcc$stack.has(DataComponents.UNBREAKABLE) && (!mcc$item.getHasSubtypes() || mcc$item.mcc$damageCounter)
+                && mcc$item.getMaxDamage(this) > 0;
     }
 
     public boolean isItemDamaged() {
