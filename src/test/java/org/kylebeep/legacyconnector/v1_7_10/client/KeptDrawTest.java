@@ -65,6 +65,15 @@ class KeptDrawTest {
     }
 
     @Test
+    void aCopyStillInUseStays() {
+        for (int i = 0; i <= KeptDraw.MAX_COPIES; i++) {
+            for (int n = 0; n < 20; n++) store.get("s" + i);
+            store.get("s0");
+        }
+        assertEquals(List.of("s1"), released);
+    }
+
+    @Test
     void dataThatChangesEveryFrameIsNotCopiedEveryFrame() {
         for (int frame = 0; frame < 100; frame++) {
             store.change();

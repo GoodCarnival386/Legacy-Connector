@@ -136,6 +136,8 @@ public class GL11 extends GL11Guard {
             RenderContext.readProjection(params);
         } else if (pname == GL_CURRENT_COLOR) {
             RenderContext.currentColor(params);
+        } else if (emulatedSwitch(pname)) {
+            params.put(params.position(), glIsEnabled(pname) ? 1F : 0F);
         } else if (!legacyOnly(pname)) {
             GlNotes.realQuery("glGetFloat", pname);
             GL11Guard.glGetFloatv(pname, params);
@@ -147,6 +149,8 @@ public class GL11 extends GL11Guard {
     public static void glGetInteger(int pname, java.nio.IntBuffer params) {
         if (pname == GL_CURRENT_PROGRAM) {
             params.put(params.position(), org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.currentId());
+        } else if (emulatedSwitch(pname)) {
+            params.put(params.position(), glIsEnabled(pname) ? 1 : 0);
         } else if (!legacyOnly(pname)) {
             GlNotes.realQuery("glGetInteger", pname);
             GL11Guard.glGetIntegerv(pname, params);
@@ -156,7 +160,9 @@ public class GL11 extends GL11Guard {
     }
 
     public static void glGetBoolean(int pname, java.nio.ByteBuffer params) {
-        if (!legacyOnly(pname)) {
+        if (emulatedSwitch(pname)) {
+            params.put(params.position(), (byte) (glIsEnabled(pname) ? 1 : 0));
+        } else if (!legacyOnly(pname)) {
             GlNotes.realQuery("glGetBoolean", pname);
             GL11Guard.glGetBooleanv(pname, params);
         } else {
@@ -165,7 +171,9 @@ public class GL11 extends GL11Guard {
     }
 
     public static void glGetDouble(int pname, java.nio.DoubleBuffer params) {
-        if (!legacyOnly(pname)) {
+        if (emulatedSwitch(pname)) {
+            params.put(params.position(), glIsEnabled(pname) ? 1D : 0D);
+        } else if (!legacyOnly(pname)) {
             GlNotes.realQuery("glGetDouble", pname);
             GL11Guard.glGetDoublev(pname, params);
         } else {
@@ -184,6 +192,7 @@ public class GL11 extends GL11Guard {
     }
 
     public static float glGetFloat(int pname) {
+        if (emulatedSwitch(pname)) return glIsEnabled(pname) ? 1F : 0F;
         if (legacyOnly(pname)) {
             GlNotes.zeroQuery("glGetFloat", pname);
             return 0F;
@@ -193,6 +202,7 @@ public class GL11 extends GL11Guard {
     }
 
     public static int glGetInteger(int pname) {
+        if (emulatedSwitch(pname)) return glIsEnabled(pname) ? 1 : 0;
         // legacy programs are the layer's own (GlCompat): code that saves the bound program and binds it back after its pass gets that one
         if (pname == GL_CURRENT_PROGRAM) return org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.currentId();
         if (pname == 3041) return RenderContext.blendSrc(); // GL_BLEND_SRC
@@ -230,6 +240,7 @@ public class GL11 extends GL11Guard {
     }
 
     public static double glGetDouble(int pname) {
+        if (emulatedSwitch(pname)) return glIsEnabled(pname) ? 1D : 0D;
         if (legacyOnly(pname)) {
             GlNotes.zeroQuery("glGetDouble", pname);
             return 0D;
@@ -239,19 +250,26 @@ public class GL11 extends GL11Guard {
     }
 
     public static boolean glGetBoolean(int pname) {
-        // for a capability GL answers like glIsEnabled: emulated ones come from the tracked state (Fisk's Heroes tells its texture
-        // pass from its hurt-overlay pass by GL_TEXTURE_2D, and drew suits as the overlay pass)
+        // Fisk's Heroes tells its texture pass from its hurt-overlay pass by GL_TEXTURE_2D, and drew suits as the overlay pass
+        if (emulatedSwitch(pname)) return glIsEnabled(pname);
+        if (legacyOnly(pname)) {
+            GlNotes.zeroQuery("glGetBoolean", pname);
+            return false;
+        }
+        GlNotes.realQuery("glGetBoolean", pname);
+        return GL11Guard.glGetBoolean(pname);
+    }
+
+    /**
+     * A switch of the fixed-function pipeline ({@code glEnable}): every {@code glGet} answers it like {@code glIsEnabled}, as 1 or 0. The modern context
+     * does not know them any more: a renderer that reads one for each part it draws cost an error and a log line every time, and the picture stood still.
+     */
+    private static boolean emulatedSwitch(int pname) {
         switch (pname) {
             case 3553: case 2896: case 3008: case 2912: case 2977: case 32826: case 2903: case 3552: case 3168: case 3169: case 3170: case 3171:
-                return glIsEnabled(pname);
+                return true;
             default:
-                if (pname >= 0x4000 && pname <= 0x4007) return false;
-                if (legacyOnly(pname)) {
-                    GlNotes.zeroQuery("glGetBoolean", pname);
-                    return false;
-                }
-                GlNotes.realQuery("glGetBoolean", pname);
-                return GL11Guard.glGetBoolean(pname);
+                return (pname >= 0x4000 && pname <= 0x4007) || (pname >= 0x3000 && pname <= 0x3005);
         }
     }
 

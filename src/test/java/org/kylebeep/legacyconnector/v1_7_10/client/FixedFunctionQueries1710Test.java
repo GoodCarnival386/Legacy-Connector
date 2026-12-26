@@ -14,6 +14,12 @@ class FixedFunctionQueries1710Test {
                 track.accept(on);
                 assertEquals(on, GL11.glIsEnabled(cap), "glIsEnabled " + cap);
                 assertEquals(on, GL11.glGetBoolean(cap), "glGetBoolean " + cap);
+                assertEquals(on ? 1 : 0, GL11.glGetInteger(cap), "glGetInteger " + cap);
+                assertEquals(on ? 1F : 0F, GL11.glGetFloat(cap), "glGetFloat " + cap);
+                assertEquals(on ? 1D : 0D, GL11.glGetDouble(cap), "glGetDouble " + cap);
+                var ints = java.nio.IntBuffer.allocate(16);
+                GL11.glGetInteger(cap, ints);
+                assertEquals(on ? 1 : 0, ints.get(0), "glGetInteger into a buffer " + cap);
             }
         } finally {
             track.accept(true); // on is what a frame starts with
@@ -25,5 +31,6 @@ class FixedFunctionQueries1710Test {
         remembers(GL11.GL_LIGHTING, RenderContext::setLighting);
         remembers(GL11.GL_ALPHA_TEST, RenderContext::setAlphaTest);
         remembers(GL11.GL_FOG, RenderContext::setFog);
+        remembers(GL11.GL_TEXTURE_2D, RenderContext::setUnitTexture2d);
     }
 }
