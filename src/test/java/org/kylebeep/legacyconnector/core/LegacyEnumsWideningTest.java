@@ -97,9 +97,9 @@ class LegacyEnumsWideningTest {
     }
 
     @Test
-    void classesStandingInForEnumsWidenTheSameWay() {
-        assertEquals("float 4.0", ((Pseudo) LegacyEnums.addClassConstant(Pseudo.class, "P", new Object[] {4})).by);
-        assertEquals("double 4.0", ((Pseudo) LegacyEnums.addClassConstant(Pseudo.class, "Q", new Object[] {4D})).by);
+    void classesStandingInForEnumsWidenTheSameWay() throws Exception {
+        assertEquals("float 4.0", LegacyEnums.make(Pseudo.class, "P", 0, new Class<?>[] {float.class}, new Object[] {4}).by);
+        assertEquals("double 4.0", LegacyEnums.make(Pseudo.class, "Q", 0, new Class<?>[] {double.class}, new Object[] {4D}).by);
     }
 
     /** The table agrees with reflection itself for every pair of box and primitive. */

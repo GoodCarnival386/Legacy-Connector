@@ -51,7 +51,7 @@ class EnchantmentRules1122Test {
         }
     }
 
-    private static final EnumEnchantmentType NONE = new EnumEnchantmentType("rules_test_none", i -> false);
+    private static final EnumEnchantmentType NONE = legacyconnector.v1_12_2.net.minecraftforge.common.util.EnumHelper.addEnchantmentType("rules_test_none", i -> false);
 
     @Test
     void theTypeDecidesByDefault() {
@@ -61,7 +61,7 @@ class EnchantmentRules1122Test {
         assertTrue(weapon.canApplyAtEnchantingTable(sword));
         assertFalse(weapon.canApply(bow));
         assertFalse(weapon.canApplyAtEnchantingTable(bow), "the item answered yes to every enchantment");
-        Enchantment custom = new Ench(new EnumEnchantmentType("rules_test_bow", i -> i == Items.BOW));
+        Enchantment custom = new Ench(legacyconnector.v1_12_2.net.minecraftforge.common.util.EnumHelper.addEnchantmentType("rules_test_bow", i -> i == Items.BOW));
         assertTrue(custom.canApply(bow));
         assertFalse(custom.canApply(sword));
     }

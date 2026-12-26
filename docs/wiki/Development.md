@@ -369,6 +369,10 @@ ranked by the mod jars that call them. A finding is a question, not a defect: th
 `python tools/compat/forward_gaps.py 1.7.10|1.12.2 <jar dir> --names <mappings>/<version> --index <folder with shim-index.txt and shim-liveness.txt>` ranks by jars what mods of these
 versions use or override that the shim lacks, leaves empty or never calls. Leads, not verdicts: a method a mod overrides for itself is listed too.
 
+`tools/dev/check_former_enums.py` (part of `./gradlew check` and of `quick_check.py`) keeps what was an enum in a mod's version an enum in the layer:
+`EnumSet`, `EnumMap`, `Enum.valueOf` and switches refuse a class with a hand-written `values()`. It compares the shims with the legacy class lists and the
+stand-ins of the forward tables with `tools/dev/former-enums.tsv`. Constants are added with `LegacyEnums.add` (EnumHelper) or `create` (Forge's `create`).
+
 `python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
 count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects.
 It is also the first step of the `check` job on GitHub (a pull request fails on a finding, a push only gets a warning):
