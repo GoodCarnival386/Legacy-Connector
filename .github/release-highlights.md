@@ -3,17 +3,19 @@
 
 - **Creatures and lit TNT that carry a mod's block no longer throw you out of the world** (1.13.2 to 1.19.2, XPlosives for example), and a world that could not be opened because of one can be opened again.
 - **Tools and other items of 1.7.10 and older mods wear out and stack as their mod says,** also when it sets that late; some never wore out and stacked to 64.
+- **Block breakers and similar machines of 1.7.10 and older mods get the drops** of stone and ore again (TubeStuff for example).
+- **You are asked before a world loses the content of a mod that failed to load,** now for 1.16.5 to 1.20.1 mods too.
 - **Worlds with old mods are safer:** when a mod cannot read its saved data, a copy is kept before anything replaces it, and a mod that fails while saving keeps what it saved last and no longer stops the rest (1.7.10, 1.12.2 and the versions that run on them; data on players, creatures and machines up to 1.20.1, also when the mod cannot read it).
 - **Machines of 1.12.2 mods keep what is in them:** a change the mod never announced to the game was lost when you left the world (1.8.9 to 1.12.2 and Beta 1.7.3).
 - **Take a mod out for a while without losing your progress in it:** what it stored on your player is kept, also through a death, and comes back with the mod (1.6.4 to 1.20.1).
-- **Many 1.14.4 to 1.16.5 mods made with MCreator work much better:** worlds no longer hang while they are created, and the mods' ores, dimensions and villager jobs are there.
+- **Many 1.14.4 to 1.16.5 mods made with MCreator work much better:** worlds no longer hang while they are created, and the mods' ores, dimensions and villager jobs are there. Dimensions that were nothing but ocean have their own biomes.
 - **Resource packs:** 1.7.10 textures of another resolution and special 1.12.2 models follow a pack change at once, without a restart.
 - **Empty machine slots of 1.13.2 to 1.20.1 mods take a whole stack again** instead of one item at a time.
 - **Mobs, potions and explosions of 1.7.10 and 1.12.2 mods follow the mod's own rules more closely:** what a mob is immune to, how far away it is drawn, which blocks its explosion spares, what a potion changes, and which damage special armor stops.
 - **Playing on someone else's server works better for 1.7.10 and 1.12.2 mods:** smelting lookups, messages and calls for "the server" behave as they did on Forge when you are only a player there.
 - **Terrain mods get their way again:** when a 1.7.10 or 1.12.2 mod switches off trees, flowers, lava lakes and similar features, the matching modern ones stay away too.
 - **Wrong library version is explained:** when a 1.20.1 mod needs the old build of a library such as Mantle but the 1.21.1 build is installed, console and chat say which one to install. A broken part of a mod no longer fails again on every jump or tick.
-- **Portal Gun for 1.4.7 loads**, with its crosshair.
+- **Portal Gun for 1.4.7 loads**, with its crosshair, its sounds, and the right pictures on cubes and held blocks.
 - **SignPicture (1.12.2) places its picture signs**, and mods with a sign renderer of their own draw the game's signs.
 - **Everything craftable from mods for 1.6.4 and older is in the creative tab**, also what the mod itself never listed there.
 - **Player poses of mods using Render Player API** (1.8.9 to 1.11.2), such as the Skateboarding Mod, show on the player.
@@ -35,3 +37,7 @@
 - **Trees grow on the soil of 1.12.2 mods** without turning it into dirt.
 - **Zenith (Fabric 1.20.1) starts.**
 - **1.18.2 mods that bring Architectury along no longer get stuck while they are translated.**
+- **Mods that change how the game's own saplings grow work again** (1.16.5 to 1.20.1; Verdure and Biome Makeover for example).
+- **1.7.10 and 1.12.2 mods know the game's newer blocks** as ladders, beacon bases and enchanting boosters, and 1.7.10 mods also as wood and leaf supports; young monsters of 1.7.10 mods drop loot when their mod says so.
+- **Recipe pictures in the slots of old machines show again,** such as the Automatic Crafting Table MkII's (1.7.10 and older).
+- **Many small answers now match the original game,** compared with its own code (1.7.10 and 1.12.2): shears that cut an area keep all drops, machines get experience from newer ores, items are counted correctly, and kills count for scoreboards.

@@ -67,6 +67,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     // Forge's ForgeRegistry declares the queries itself: mixins that shadow or inject into them (getValues, getKey, isEmpty) look for them in this class
     public boolean containsKey(ResourceLocation k) {
+        k = mcc$currentBiomeName(k);
         if (mcc$particles() && org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.byOldName(k) != null) return true;
         if (mcc$view() != null) return getRaw(k) != null;
         // enchantments: a vanilla or native one (data-driven in 1.21.1, never in the legacy registry) is known when getValue finds it, as on 1.20.1 where
@@ -107,7 +108,15 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     @SuppressWarnings("unchecked")
+    /** A vanilla biome asked for under the name it had before 1.18 ({@code minecraft:mountains}): the name it has now. */
+    private ResourceLocation mcc$currentBiomeName(ResourceLocation k) {
+        if (k == null || ((Object) mcc$key()) != net.minecraft.core.registries.Registries.BIOME) return k;
+        ResourceLocation now = org.kylebeep.legacyconnector.v1_16_5.world.BiomeNames1165.currentName(k);
+        return now == null ? k : now;
+    }
+
     public V getValue(ResourceLocation k) {
+        k = mcc$currentBiomeName(k);
         if (mcc$particles()) {
             Object old = org.kylebeep.legacyconnector.v1_20_1.migrate.EffectParticles1201.byOldName(k);
             if (old != null) return (V) old;

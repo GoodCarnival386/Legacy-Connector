@@ -444,7 +444,7 @@ public final class MiscCompat {
      * string: 1"). They passed over what a style could not use, where the codec refuses the whole component: a colour nobody knows ("none"), a click or
      * hover event without a known action or without its value. The rest is left as it is, a hover event's item and entity too.
      */
-    static JsonElement legacyText(JsonElement j) {
+    public static JsonElement legacyText(JsonElement j) {
         if (j.isJsonPrimitive() && !j.getAsJsonPrimitive().isString()) return new com.google.gson.JsonPrimitive(j.getAsString());
         if (j.isJsonArray()) {
             com.google.gson.JsonArray out = new com.google.gson.JsonArray();

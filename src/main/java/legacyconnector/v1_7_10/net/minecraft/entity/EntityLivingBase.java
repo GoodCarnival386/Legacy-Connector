@@ -1072,9 +1072,14 @@ public abstract class EntityLivingBase extends Entity {
     protected void dropRareDrop(int looting) {
     }
 
-    /** {@code func_146066_aG} (MCP {@code canDropLoot}): whether the entity drops its loot when it dies (mods turn it off per entity). */
+    /** {@code func_146066_aG} (MCP {@code canDropLoot}): whether the entity drops its loot when it dies: no child but a monster's does (mods turn it off per entity). */
     protected boolean func_146066_aG() {
-        return true;
+        return !isChild();
+    }
+
+    /** For the host: {@link #func_146066_aG}. */
+    public final boolean mcc$canDropLoot() {
+        return func_146066_aG();
     }
 
     /** The roll that decided on the rare drop, which {@code LivingDropsEvent.specialDropValue} tells mods. */

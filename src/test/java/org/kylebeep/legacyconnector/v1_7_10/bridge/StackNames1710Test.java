@@ -42,4 +42,24 @@ class StackNames1710Test {
         assertFalse(CreativeTabBridge.named(new ItemStack(new Technical(), 1, 0)));
         assertFalse(CreativeTabBridge.named(null));
     }
+
+    /** #310: an item that only writes the name it shows; the frequency's name comes from data that is there in a world only. */
+    public static class Remote extends Item {
+        @Override
+        public String getItemStackDisplayName(ItemStack stack) {
+            if (stack.getItemDamage() == 1) return "Remote 1";
+            throw new NullPointerException("no world yet");
+        }
+    }
+
+    @Test
+    void aShownNameIsAName() {
+        Item remote = new Remote();
+        assertFalse(CreativeTabBridge.isName(remote.getUnlocalizedName()));
+        assertTrue(CreativeTabBridge.showsOwnNames(Remote.class));
+        assertTrue(CreativeTabBridge.named(new ItemStack(remote, 1, 1)));
+        assertTrue(CreativeTabBridge.named(new ItemStack(remote, 1, 0)), "the plain item, before its data is there");
+        assertFalse(CreativeTabBridge.named(new ItemStack(remote, 1, 2)));
+        assertFalse(CreativeTabBridge.showsOwnNames(Technical.class));
+    }
 }

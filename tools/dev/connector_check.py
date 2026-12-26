@@ -24,13 +24,42 @@ LIBRARIES = [("org.ow2.asm", "asm"), ("org.ow2.asm", "asm-tree"), ("org.ow2.asm"
              ("cpw.mods", "modlauncher"), ("cpw.mods", "securejarhandler")]
 
 
+# what mixins of a client's classes name; left out where Gradle's cache does not have it (a server's build)
+CLIENT_LIBRARIES = [("org.lwjgl", n) for n in ("lwjgl", "lwjgl-glfw", "lwjgl-opengl", "lwjgl-openal", "lwjgl-stb")]
+
+
+# findings that end a start or crash in play, and hooks that do not apply; the rest are mixin classes looked at by themselves
+FATAL = ("transform", "read", "verify", "verify-input", "apply-verify")
+
+
+def table(findings, shown=20):
+    """The findings as a short text: jars per stage, then the jars with a fatal finding."""
+    stages = {}
+    for jar, stage, cls, what in findings:
+        if not stage.startswith(("verify-mixin", "read-input")):
+            stages.setdefault(stage, set()).add(jar)
+    lines = ["stage\tjars"] + [f"{stage}\t{len(jars)}" for stage, jars in sorted(stages.items(), key=lambda s: (s[0] not in FATAL, -len(s[1]), s[0]))]
+    fatal = [f for f in findings if f[1] in FATAL]
+    firsts = {}
+    for jar, stage, cls, what in fatal:
+        firsts.setdefault(jar, (stage, cls, what))
+    for jar, (stage, cls, what) in sorted(firsts.items())[:shown]:
+        lines.append(f"  {jar}: {stage} {cls} {what[:200]}")
+    if len(firsts) > shown:
+        lines.append(f"  ... and {len(firsts) - shown} more jar(s)")
+    return "\n".join(lines)
+
+
 def version_key(text):
     return [(0, int(p)) if p.isdigit() else (1, p) for p in re.split(r"[.+-]", text)]
 
 
-def library(group, name):
+def library(group, name, needed=True):
     home = pathlib.Path(os.environ.get("GRADLE_USER_HOME") or pathlib.Path.home() / ".gradle")
-    found = [p for p in (home / "caches/modules-2/files-2.1" / group / name).glob("*/*/*.jar") if not p.stem.endswith(("sources", "javadoc"))]
+    found = [p for p in (home / "caches/modules-2/files-2.1" / group / name).glob("*/*/*.jar")
+             if not p.stem.endswith(("sources", "javadoc")) and "-natives-" not in p.stem]
+    if not found and not needed:
+        return None
     if not found:
         raise SystemExit(f"{group}:{name} is not in Gradle's cache (build the project once)")
     return max(found, key=lambda p: version_key(p.parent.parent.name))
@@ -106,7 +135,7 @@ def main():
     sys.exit(code)
 
 
-def check(jars, side="CLIENT", build=None, heap="2g", connector=None, mods=None, clean=None, game=None, libs=None, layer=None):
+def check(jars, side="CLIENT", build=None, heap="2g", connector=None, mods=None, clean=None, game=None, libs=None, layer=None, timeout=None):
     """([(jar, stage, class, what)], the summary line, exit code) for translated jars or folders of them."""
     build = pathlib.Path(build or ROOT / "build/connector-check").resolve()
     build.mkdir(parents=True, exist_ok=True)
@@ -143,7 +172,8 @@ def check(jars, side="CLIENT", build=None, heap="2g", connector=None, mods=None,
     if layer is None:
         layer = [p for p in (ROOT / "build/classes/java/widened", ROOT / "build/resources/main") if p.exists()]
     runtime += [pathlib.Path(p).resolve() for p in layer]
-    tool_libs = [str(library(*row)) for row in LIBRARIES]
+    runtime += [p for p in (library(*row, needed=False) for row in CLIENT_LIBRARIES) if p]
+    tool_libs = [str(p) for p in (library(*row, needed=row[1] != "slf4j-simple") for row in LIBRARIES) if p]
     classpath = os.pathsep.join([str(connector), *tool_libs])
     classes = compiled(build, classpath)
     for name, rows in (("runtime.txt", runtime), ("jars.txt", [t.resolve() for t in targets])):
@@ -158,7 +188,7 @@ def check(jars, side="CLIENT", build=None, heap="2g", connector=None, mods=None,
     cmd = [java("java"), f"-Xmx{heap}", "-Dorg.slf4j.simpleLogger.defaultLogLevel=error", "@" + str(build / "java.args"), "lccheck.ConnectorCheck",
            str(unpatched.resolve()), str(build / "runtime.txt"), side, str(work), str(build / "jars.txt")]
     with open(build / "connector-check.log", "wb") as log:
-        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=log, cwd=work)
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=log, cwd=work, timeout=timeout)
     out = r.stdout.decode("utf-8", "replace").splitlines()
     for line in out:
         if line.startswith("mixins applied:"):

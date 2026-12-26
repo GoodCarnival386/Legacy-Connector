@@ -19,17 +19,21 @@ public final class Minecraft {
     }
 
     /**
-     * 1.5.2 {@code installResource(path, file)} (a file of the resources folder or a mod's sound): "sound/...", "newsound/...", "streaming/..." and "music/..." files
-     * register as sounds of that name; other kinds (the original's "title" images) are ignored.
+     * Up to 1.5.2 {@code installResource(path, file)} (a file of the resources folder or a mod's sound): the first folder names the pool. 1.2.5 kept its effects in
+     * "sound" and "newsound", 1.3 to 1.5.2 in "sound3" (Portal Gun hands its own files over under that name); other kinds (the "title" images) are ignored.
      */
     public static void installResource(legacyconnector.v1_7_10.net.minecraft.client.Minecraft self, String path, File file) {
         if (path == null) return;
         int slash = path.indexOf('/');
         if (slash < 0) return;
-        String kind = path.substring(0, slash);
         String name = path.substring(slash + 1);
-        if (kind.equalsIgnoreCase("sound") || kind.equalsIgnoreCase("newsound") || kind.equalsIgnoreCase("streaming") || kind.equalsIgnoreCase("music")) {
-            legacyconnector.v1_6_4.net.minecraft.client.audio.SoundPool.SOUNDS.addSound(name, file);
+        switch (path.substring(0, slash).toLowerCase(java.util.Locale.ROOT)) {
+            case "sound", "newsound", "sound3" -> legacyconnector.v1_6_4.net.minecraft.client.audio.SoundPool.SOUNDS.addSound(name, file);
+            case "streaming" -> legacyconnector.v1_6_4.net.minecraft.client.audio.SoundPool.STREAMING.addSound(name, file);
+            case "music", "newmusic" -> legacyconnector.v1_6_4.net.minecraft.client.audio.SoundPool.MUSIC.addSound(name, file);
+            default -> {
+                // not a sound category
+            }
         }
     }
 

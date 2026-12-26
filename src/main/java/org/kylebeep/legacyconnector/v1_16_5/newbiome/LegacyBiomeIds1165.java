@@ -98,7 +98,7 @@ public final class LegacyBiomeIds1165 {
     public static int registryGetId(net.minecraft.core.IdMap map, Object value) {
         if (!(map instanceof Registry<?> registry) || !registry.key().equals(Registries.BIOME) || !(value instanceof Biome)) return map.getId(value);
         ResourceLocation key = ((Registry) registry).getKey(value);
-        if (key == null) key = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(Registries.BIOME, value);
+        if (key == null) key = beforeWorld(value);
         return key == null ? -1 : id(key);
     }
 
@@ -108,6 +108,12 @@ public final class LegacyBiomeIds1165 {
         if (!(map instanceof Registry<?> registry) || !registry.key().equals(Registries.BIOME)) return map.byId(number);
         ResourceKey<Biome> key = key(number);
         return key == null ? null : ((Registry) registry).get(key.location());
+    }
+
+    /** The id of a biome object got before a world: a mod's, registered in code then, or one of the game's own; else null. */
+    private static ResourceLocation beforeWorld(Object value) {
+        ResourceLocation key = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(Registries.BIOME, value);
+        return key != null ? key : org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.bootstrapName(Registries.BIOME, value);
     }
 
     // ---- Forge 36's numeric biome registry queries of 1.16 jars (forge-call-rewrites.tsv) -------------------------------------------------------------
@@ -122,10 +128,7 @@ public final class LegacyBiomeIds1165 {
         if (!biomes(registry)) return registry.getID(value);
         if (value == null) return -1;
         ResourceLocation key = registry.getKey(value);
-        // a biome a mod registered in code before any world: its id among the stand-in registry's entries
-        if (key == null) {
-            key = org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(Registries.BIOME, value);
-        }
+        if (key == null) key = beforeWorld(value);
         return key == null ? -1 : id(key);
     }
 

@@ -43,6 +43,23 @@ public class ItemShears extends Item {
         return block == legacyconnector.v1_7_10.net.minecraft.init.Blocks.wool ? 5.0F : super.getStrVsBlock(stack, block);
     }
 
+    /**
+     * Forge: shears about to break a block that is {@code IShearable} drop what it says and wear by one; the break goes on. The layer does this itself for
+     * the block a player breaks ({@code Shears1710}); this is for the other blocks a mod's shears ask it for (area shears, which then clear the block).
+     */
+    @Override
+    public boolean onBlockStartBreak(ItemStack stack, int x, int y, int z, EntityPlayer player) {
+        World world = player == null ? null : player.mcc$world();
+        if (world == null || world.isRemote || org.kylebeep.legacyconnector.v1_7_10.bridge.Shears1710.breaking(world, x, y, z)) return false;
+        if (!(world.getBlock(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraftforge.common.IShearable target)) return false;
+        if (!target.isShearable(stack, world, x, y, z)) return false;
+        var drops = target.onSheared(stack, world, x, y, z, legacyconnector.v1_7_10.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
+                legacyconnector.v1_7_10.net.minecraft.enchantment.Enchantment.fortune.effectId, stack));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.Shears1710.drop(world, x, y, z, drops);
+        stack.damageItem(1, player);
+        return false;
+    }
+
     /** Forge: shearing an entity that is {@code IShearable} drops what it says and costs one durability. */
     @Override
     public boolean itemInteractionForEntity(ItemStack stack, EntityPlayer player, EntityLivingBase entity) {

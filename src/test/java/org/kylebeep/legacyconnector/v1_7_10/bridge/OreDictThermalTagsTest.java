@@ -17,4 +17,11 @@ class OreDictThermalTagsTest {
         assertEquals("c:gems/clathrate_oil_sand", OreDictBridge.tagFor("gemClathrateOilSand").toString());
         assertEquals("c:ores/aluminum", OreDictBridge.tagFor("oreAluminum").toString());
     }
+
+    /** 1.21 has no minecraft:music_discs any more; the discs are in NeoForge's tag. */
+    @Test
+    void recordsAreTheDiscsOfTheCommonTag() {
+        assertEquals("c:music_discs", OreDictBridge.tagFor("record").toString());
+        assertEquals("record", OreDictBridge.oreNameFor(net.minecraft.resources.ResourceLocation.parse("c:music_discs")));
+    }
 }

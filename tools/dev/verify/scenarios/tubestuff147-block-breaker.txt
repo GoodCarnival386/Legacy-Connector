@@ -1,0 +1,18 @@
+# TubeStuff 52.3.2 (1.4.7, #310): its Block Breaker mines with a stand-in player that holds the breaker's tool. It asks the block whether that player gets the
+# drops (Block.canHarvestBlock), which was no for stone whatever the tool. A diamond pickaxe has to turn the stone in front of it into cobblestone.
+# Then its Retrievulator's ore name (plankWood) is the tag of the planks.
+mods: 1.4.7 immibis-core-52.3.7
+mods: 1.4.7 tubestuff-52.3.2
+cmd /gamerule doMobSpawning false
+cmd /fill -4 149 -4 8 149 4 minecraft:stone
+cmd /fill -4 150 -4 8 154 4 minecraft:air
+cmd /tp @s 0.5 150 -3.5 0 30
+cmd /kill @e[type=item]
+wait 20
+expect ^BREAKER TileBlockBreaker$ :: (function(){var out='not run';server.executeBlocking(function(){try{var W=Java.type('legacyconnector.v1_7_10.net.minecraft.world.World').mcc$wrap(server.overworld()),L=Java.type('java.lang.Thread').currentThread().getContextClassLoader(),C=Java.type('java.lang.Class'),I=Java.type('legacyconnector.v1_7_10.net.minecraft.init.Items'),S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack');var b=C.forName('immibis.tubestuff.TubeStuff',true,L).getField('block').get(null);W.setBlock(0,150,0,b,6,3);var t=W.getTileEntity(0,150,0);t.getClass().getField('facing').setByte(t,C.forName('immibis.core.api.util.Dir',true,L).getField('PX').getInt(null));t.setInventorySlotContents(0,new S(I.diamond_pickaxe,1,0));out='BREAKER '+t.getClass().getSimpleName();}catch(e){out='error '+e;}});return out;})()
+cmd /setblock 1 150 0 minecraft:stone
+wait 20
+shot tubestuff-breaker
+expect within 15 ^BROKEN minecraft:air DROPS minecraft:cobblestone$ :: (function(){var out='not run';server.executeBlocking(function(){try{var l=server.overworld(),B=Java.type('net.minecraft.core.BlockPos'),R=Java.type('net.minecraft.core.registries.BuiltInRegistries'),d=[];l.getEntitiesOfClass(Java.type('net.minecraft.world.entity.item.ItemEntity').class,new (Java.type('net.minecraft.world.phys.AABB'))(-6,145,-6,10,156,6)).forEach(function(e){d.push(''+R.ITEM.getKey(e.getItem().getItem()));});out='BROKEN '+R.BLOCK.getKey(l.getBlockState(new B(1,150,0)).getBlock())+' DROPS '+d.join(',');}catch(e){out='error '+e;}});return out;})()
+expect ^PLANKS minecraft:planks true$ :: (function(){var t=Java.type('org.kylebeep.legacyconnector.v1_7_10.bridge.OreDictBridge').tagFor('plankWood');return 'PLANKS '+t+' '+new (Java.type('net.minecraft.world.item.ItemStack'))(Java.type('net.minecraft.world.item.Items').OAK_PLANKS).is(Java.type('net.minecraft.tags.ItemTags').PLANKS);})()
+logabsent TileBlockBreaker.*(Exception|Error)

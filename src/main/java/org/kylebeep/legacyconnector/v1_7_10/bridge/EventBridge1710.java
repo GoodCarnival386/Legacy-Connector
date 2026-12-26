@@ -388,7 +388,8 @@ public final class EventBridge1710 {
                     || !(holder.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.Item item)) return;
             START_BREAK.set(true);
             try {
-                if (org.kylebeep.legacyconnector.v1_7_10.adapter.ItemCallbacks.blockStartBreak(item, stack, e.getPos(), sp)) e.setCanceled(true);
+                if (Shears1710.asking(e.getLevel(), e.getPos(),
+                        () -> org.kylebeep.legacyconnector.v1_7_10.adapter.ItemCallbacks.blockStartBreak(item, stack, e.getPos(), sp))) e.setCanceled(true);
             } finally {
                 START_BREAK.set(false);
             }

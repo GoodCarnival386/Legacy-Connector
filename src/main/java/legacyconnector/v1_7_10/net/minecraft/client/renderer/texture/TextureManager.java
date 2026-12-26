@@ -95,6 +95,7 @@ public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.mi
     public int getTexture(String name) {
         String path = org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.file(name);
         mcc$lastPath = path;
+        org.kylebeep.legacyconnector.v1_6_4.bridge.SheetWrites147.seen(path);
         var modern = TextureLocations.modern(org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.location(path));
         var mc = net.minecraft.client.Minecraft.getInstance();
         // a mod asking during its own initialization (Railcraft's animated tiles keep the id in their constructor) has no texture manager yet: it gets a handle.
@@ -243,6 +244,13 @@ public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.mi
         bindTexture(location);
         if (!org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.boundAsAtlas(path)) RenderContext.setSheet(path);
         return true;
+    }
+
+    /** Raw GL calls that follow the bind of a handle (a tile written into the sheet, a size query) mean its texture too: bound for real, once it is loaded. */
+    public void mcc$bindReal(ResourceLocation location) {
+        var manager = net.minecraft.client.Minecraft.getInstance().getTextureManager();
+        var texture = manager == null ? null : manager.getTexture(TextureLocations.modern(location), null);
+        if (texture != null) com.mojang.blaze3d.platform.GlStateManager._bindTexture(texture.getId());
     }
 
     /** Binds a handle {@link #getTexture(String)} gave out for a texture the game had not loaded; any other id is left alone. */

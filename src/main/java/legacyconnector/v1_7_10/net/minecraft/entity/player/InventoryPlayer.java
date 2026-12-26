@@ -131,8 +131,11 @@ public class InventoryPlayer implements IInventory {
         return mcc$inv.add(stack.mcc$modern());
     }
 
+    /** {@code canHarvestBlock}: a block that needs no tool, else what the held stack says (nothing with an empty hand). */
     public boolean func_146025_b(Block block) {
-        return true;
+        if (block.getMaterial().isToolNotRequired()) return true;
+        ItemStack held = getCurrentItem();
+        return held != null && held.canItemHarvestBlock(block);
     }
 
     public ItemStack armorItemInSlot(int slot) {

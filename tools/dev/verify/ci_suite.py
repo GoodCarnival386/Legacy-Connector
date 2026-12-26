@@ -331,7 +331,8 @@ def main(argv):
         logs = [read(os.path.join(work, "verify-%s-gradle%s.log" % (suite, "" if n == 1 else "-launch%d" % n))) for n in range(1, launches + 1)]
         # the suite without mods is what the others are measured against: it is reported whole
         control = None if headers(text, "no-mods") == ["yes"] else world_compare.control()
-        bad, worlds = world_compare.compare(os.path.join(run, "fingerprint"), launches, logs, control)
+        bad, worlds = world_compare.compare(os.path.join(run, "fingerprint"), launches, logs, control,
+                                            require_villages="LC_FINGERPRINT_VILLAGE=1" in headers(text, "env"))
         if not bad:
             metrics = dict(metrics, world=world_compare.measure(os.path.join(run, "fingerprint")))
         problems, status = problems + bad, "FAIL" if bad else status

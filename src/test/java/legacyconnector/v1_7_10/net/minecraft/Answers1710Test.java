@@ -1,0 +1,115 @@
+package legacyconnector.v1_7_10.net.minecraft;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving;
+import legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase;
+import legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityCreeper;
+import legacyconnector.v1_7_10.net.minecraft.item.Item;
+import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
+import legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess;
+import legacyconnector.v1_7_10.net.minecraftforge.common.util.FakePlayer;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.Allocated;
+import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
+
+/** Answers of 1.7.10's classes that a constant stood for, as read from the bytecode of the game with Forge's patches. */
+class Answers1710Test {
+    @BeforeAll
+    static void boot() {
+        GameForTests.boot();
+    }
+
+    /** A block access on a level that has a random source and nothing else. */
+    private static IBlockAccess access() {
+        var random = net.minecraft.util.RandomSource.create(5L);
+        var loader = Answers1710Test.class.getClassLoader();
+        var level = (LevelAccessor) java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[] {LevelAccessor.class}, (proxy, method, args) -> {
+            if (method.getName().equals("getRandom")) return random;
+            throw new UnsupportedOperationException(method.getName());
+        });
+        return (IBlockAccess) java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[] {IBlockAccess.class}, (proxy, method, args) -> {
+            if (method.getName().equals("mcc$blockGetter")) return level;
+            throw new UnsupportedOperationException(method.getName());
+        });
+    }
+
+    @Test
+    void aBlockWithoutAnOldClassGivesTheGamesExperience() {
+        Block sculk = BlockBridge.legacyBlock(Blocks.SCULK.defaultBlockState());
+        assertEquals(1, sculk.getExpDrop(access(), 0, 0));
+        assertEquals(0, sculk.getExpDrop(null, 0, 0));
+        assertEquals(0, legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone.getExpDrop(access(), 0, 0));
+    }
+
+    @Test
+    void aSpawnerGivesFifteenToFortyThree() {
+        for (int i = 0; i < 200; i++) {
+            int exp = legacyconnector.v1_7_10.net.minecraft.init.Blocks.mob_spawner.getExpDrop(null, 0, 0);
+            assertTrue(exp >= 15 && exp <= 43, "" + exp);
+        }
+    }
+
+    public static class ByStack extends Item {
+        @Override
+        public String getPotionEffect(ItemStack stack) {
+            return "+0-1";
+        }
+    }
+
+    @Test
+    void anItemWhoseStackNamesAnEffectIsAnIngredient() throws ReflectiveOperationException {
+        assertTrue(Allocated.of(ByStack.class).isPotionIngredient(null));
+        assertFalse(Allocated.of(Item.class).isPotionIngredient(null));
+    }
+
+    public static class Hunter extends EntityLiving {
+        private Hunter() {
+            super((legacyconnector.v1_7_10.net.minecraft.world.World) null);
+        }
+
+        @Override
+        public EntityLivingBase getAttackTarget() {
+            return this;
+        }
+
+        @Override
+        public float getHealth() {
+            return 20.0F;
+        }
+    }
+
+    public static class Creeper extends EntityCreeper {
+        private Creeper() {
+            super((legacyconnector.v1_7_10.net.minecraft.world.World) null);
+        }
+
+        @Override
+        public EntityLivingBase getAttackTarget() {
+            return this;
+        }
+
+        @Override
+        public float getHealth() {
+            return 20.0F;
+        }
+    }
+
+    @Test
+    void aMobAfterItsTargetTakesADeeperDrop() throws ReflectiveOperationException {
+        assertEquals(12, Allocated.of(Hunter.class).getMaxSafePointTries()); // 20 - 6.6, less 4 on normal difficulty, and 3
+        assertEquals(22, Allocated.of(Creeper.class).getMaxSafePointTries());
+    }
+
+    @Test
+    void aFakePlayerMayUseNoCommand() throws ReflectiveOperationException {
+        assertFalse(Allocated.of(FakePlayer.class).canCommandSenderUseCommand(0, "help"));
+    }
+}

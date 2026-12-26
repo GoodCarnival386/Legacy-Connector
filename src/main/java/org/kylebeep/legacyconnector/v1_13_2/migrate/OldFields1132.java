@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.v1_13_2.migrate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /** Fields of entities and players that 1.14 dropped and 1.13.2 mods read and write; the values are kept by the mixins that implement the interfaces. */
 public final class OldFields1132 {
@@ -54,5 +55,15 @@ public final class OldFields1132 {
 
     public static void setRenderOffsetY(Player player, float offset) {
         if (player instanceof OfPlayer old) old.legacyconnector$setSleepOffsetY(offset);
+    }
+
+    // 1.13 FluidStack.amount was a public field; a tank or a recipe writes it to drain or fill the stack in place
+
+    public static int fluidAmount(FluidStack stack) {
+        return stack.getAmount();
+    }
+
+    public static void setFluidAmount(FluidStack stack, int amount) {
+        stack.setAmount(amount);
     }
 }

@@ -36,7 +36,7 @@ public abstract class Render {
     protected void loadTexture(String path) {
         ResourceLocation location = org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.location(path);
         if (location != null) bindTexture(location);
-        org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.noteVanillaSheet(this, path);
+        org.kylebeep.legacyconnector.v1_6_4.bridge.Textures152.noteSheet(this, path);
     }
 
     public void doRenderShadowAndFire(Entity entity, double x, double y, double z, float yaw, float partialTicks) {

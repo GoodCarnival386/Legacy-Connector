@@ -1,7 +1,6 @@
 package org.kylebeep.legacyconnector.v1_6_4.bridge;
 
 import java.io.File;
-import legacyconnector.v1_6_4.net.minecraft.client.audio.SoundPool;
 import legacyconnector.v1_6_4.net.minecraft.util.Ids;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.client.Minecraft;
@@ -129,20 +128,9 @@ public final class Redirects125 {
 
     public static void endStartSection(String name) {}
 
-    /** {@code Minecraft.installResource(path, file)}: a sound file a mod brings into the game ({@code sound/}, {@code newsound/}, {@code streaming/}, {@code music/}, {@code newmusic/}). */
+    /** {@code Minecraft.installResource(path, file)}: a sound file a mod brings into the game (see the facade). */
     public static void installResource(Minecraft mc, String path, File file) {
-        int slash = path.indexOf('/');
-        if (slash < 0) return;
-        String category = path.substring(0, slash);
-        String name = path.substring(slash + 1);
-        switch (category) {
-            case "sound", "newsound" -> SoundPool.SOUNDS.addSound(name, file);
-            case "streaming" -> SoundPool.STREAMING.addSound(name, file);
-            case "music", "newmusic" -> SoundPool.MUSIC.addSound(name, file);
-            default -> {
-                // not a sound category
-            }
-        }
+        legacyconnector.v1_6_4.facade.net.minecraft.client.Minecraft.installResource(mc, path, file);
     }
 
     // ---- FML 2.x (the FML that Forge 3.x for 1.2.5 bundles): members FML 3 moved to TickRegistry, GameRegistry and NetworkRegistry

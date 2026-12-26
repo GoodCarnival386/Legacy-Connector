@@ -1657,6 +1657,8 @@ public final class Forge1201Transformer {
             viaCalls += GuardedLookups1201.apply(node);
             // "forge".equals(id.getNamespace()): Forge 1.20.1's ids and registries are NeoForge's under neoforge
             viaCalls += ForgeNamespace1201.apply(node);
+            // 1.20.1 kept a stack's damage past the maximum: a crafting remainder that tests '> max' needs it
+            viaCalls += RemainderDamage1201.apply(node);
             // DFU 4-6 codec.optionalFieldOf read a value that failed to parse as absent; DFU 8's optionalFieldOf fails the decode: the lenient form
             viaCalls += LenientOptionalFields1201.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet());
             if (ForgeApiRewrites1201.fixBurnTime(node)) viaCalls++;

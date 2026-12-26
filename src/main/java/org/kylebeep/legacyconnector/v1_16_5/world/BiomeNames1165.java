@@ -70,7 +70,7 @@ public final class BiomeNames1165 {
     }
 
     /** The 1.21.1 name of a renamed vanilla biome name, else null. */
-    static ResourceLocation currentName(ResourceLocation id) {
+    public static ResourceLocation currentName(ResourceLocation id) {
         if (id == null || !"minecraft".equals(id.getNamespace())) return null;
         String name = id.toString();
         String current = VanillaBiomeIds.current(name);
