@@ -32,7 +32,7 @@ class OwnThorns1710Test {
         float hurt;
 
         public Mob() {
-            super(null);
+            super((legacyconnector.v1_7_10.net.minecraft.world.World) null);
         }
 
         @Override
