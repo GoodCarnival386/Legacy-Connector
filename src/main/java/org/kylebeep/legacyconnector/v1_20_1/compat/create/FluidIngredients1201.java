@@ -29,10 +29,6 @@ public final class FluidIngredients1201 {
         return SizedFluidIngredient.of(tag, amount);
     }
 
-    public static int getRequiredAmount(SizedFluidIngredient ingredient) {
-        return ingredient.amount();
-    }
-
     public static List<FluidStack> getMatchingFluidStacks(SizedFluidIngredient ingredient) {
         return Arrays.asList(ingredient.getFluids());
     }

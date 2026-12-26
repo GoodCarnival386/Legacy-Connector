@@ -902,4 +902,3 @@ net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	deserialize	(Lcom/go
 net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	serialize	()Lcom/google/gson/JsonObject;	org/kylebeep/legacyconnector/v1_20_1/compat/create/FluidIngredients1201	serialize	-
 net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	read	(Lnet/minecraft/network/FriendlyByteBuf;)Lnet/neoforged/neoforge/fluids/crafting/SizedFluidIngredient;	org/kylebeep/legacyconnector/v1_20_1/compat/create/FluidIngredients1201	read	-
 net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	write	(Lnet/minecraft/network/FriendlyByteBuf;)V	org/kylebeep/legacyconnector/v1_20_1/compat/create/FluidIngredients1201	write	-
-net/neoforged/neoforge/fluids/crafting/SizedFluidIngredient	getRequiredAmount	()I	org/kylebeep/legacyconnector/v1_20_1/compat/create/FluidIngredients1201	getRequiredAmount	-
