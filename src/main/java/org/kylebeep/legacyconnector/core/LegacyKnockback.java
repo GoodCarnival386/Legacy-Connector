@@ -4,6 +4,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
+import org.kylebeep.legacyconnector.util.LegacyCallers;
 
 /**
  * How a blow pushed a mob up to 1.12.2 ({@code EntityLivingBase.knockBack}, read in the bytecode of each version). The resistance is the chance to stand
@@ -16,6 +18,28 @@ public final class LegacyKnockback {
     /** Whether the mob stands a blow; {@code roll} is a random number from 0 to below 1. */
     public static boolean stands(double roll, double resistance) {
         return roll < resistance;
+    }
+
+    /**
+     * The strength to hand to the modern {@code knockback}, which takes {@code 1 - resistance} of it: nothing for a mob that stands the blow, else as much as
+     * comes out whole.
+     */
+    public static float chance(float strength, double resistance, double roll) {
+        if (resistance <= 0.0D) return strength;
+        return stands(roll, resistance) ? 0.0F : (float) (strength / (1.0D - resistance));
+    }
+
+    /** Whether a jar of this version (empty: not one of the in-place pipeline's older ones) has the chance: 1.13 to 1.15.2, by the bytecode of 1.13.2 to 1.15.2. */
+    static boolean byChance(String sourceVersion) {
+        return sourceVersion.startsWith("1.13") || sourceVersion.startsWith("1.14") || sourceVersion.startsWith("1.15");
+    }
+
+    /** Mobs of mods for 1.13 to 1.15.2 keep the game's class, so their chance is rolled here, after every mod has had its say on the push. */
+    public static void onKnockBack(LivingKnockBackEvent event) {
+        LivingEntity mob = event.getEntity();
+        double resistance = mob.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+        if (resistance <= 0.0D || !byChance(LegacyCallers.sourceVersion(mob.getClass()))) return;
+        event.setStrength(chance(event.getStrength(), resistance, mob.getRandom().nextDouble()));
     }
 
     /** The motion after a blow that gets through; {@code x} and {@code z} point from the mob to where the blow comes from. */
