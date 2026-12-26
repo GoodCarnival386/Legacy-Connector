@@ -31,11 +31,15 @@ expect ^BLOCK immersive_weathering:fulgurite$ :: server.submit(new (Java.type('j
 wait 10
 shot weathering
 expect ^RECIPE immersive_weathering:weathered_plate_iron_stairs :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var o=server.getRecipeManager().byKey(Java.type('net.minecraft.resources.ResourceLocation').parse('immersive_weathering:weathered_plate_iron_stairs'));return o.isPresent()?'RECIPE immersive_weathering:weathered_plate_iron_stairs '+o.get().value().getClass().getSimpleName():'ABSENT';}catch(e){return 'ERR '+e;}}})).get()
-cmd /fill -3 149 7 3 151 7 immersive_weathering:cut_iron
-cmd /weather rain
+cmd /fill -11 149 7 11 149 9 minecraft:water
+cmd /setblock -10 149 8 immersive_weathering:cut_iron
+cmd /setblock -5 149 8 immersive_weathering:cut_iron
+cmd /setblock 0 149 8 immersive_weathering:cut_iron
+cmd /setblock 5 149 8 immersive_weathering:cut_iron
+cmd /setblock 10 149 8 immersive_weathering:cut_iron
 cmd /gamerule randomTickSpeed 3000
 wait 200
-expect ^RUST [1-9] :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var n=0;for(var x=-3;x<4;x++)for(var y=149;y<152;y++)if((''+BR.BLOCK.getKey(p.serverLevel().getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(x,y,7)).getBlock()))!='immersive_weathering:cut_iron')n++;return 'RUST '+n;}catch(e){return 'ERR '+e;}}})).get()
+expect ^RUST [1-9] :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var p=server.getPlayerList().getPlayers().get(0),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries'),RL=Java.type('net.minecraft.resources.ResourceLocation');var n=0;for(var x=-10;x<11;x+=5)if((''+BR.BLOCK.getKey(p.serverLevel().getBlockState(new (Java.type('net.minecraft.core.BlockPos'))(x,149,8)).getBlock()))!='immersive_weathering:cut_iron')n++;return 'RUST '+n;}catch(e){return 'ERR '+e;}}})).get()
 cmd /gamerule randomTickSpeed 3
 wait 10
 shot rusted

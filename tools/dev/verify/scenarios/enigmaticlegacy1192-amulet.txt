@@ -1,7 +1,8 @@
-# Enigmatic Legacy with the native Curios and Patchouli: the amulet goes into its Curios slot, The Acknowledgment opens as a book, the lore inscriber opens its screen.
+# Enigmatic Legacy with the native Curios, Caelus and Patchouli: the amulet goes into its Curios slot, The Acknowledgment opens as a book, the lore inscriber opens its screen.
 failures: all
 mods: 1.19.2 EnigmaticLegacy-2.26.5
 mods: . curios-neoforge-9.5.1
+mods: . caelus-neoforge-7.0.1+1.21.1.jar
 mods: . Patchouli-1.21.1-93-NEOFORGE.jar
 world: minecraft:flat
 expect ^LOADED true true true$ :: 'LOADED'+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('enigmaticlegacy')+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('curios')+' '+Java.type('net.neoforged.fml.ModList').get().isLoaded('patchouli')
