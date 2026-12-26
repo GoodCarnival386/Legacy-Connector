@@ -2,7 +2,7 @@
 # jars: audit jars whose mobs override/use the member (1.12.2: 149 jars with mobs, 1.7.10: 161, the count of "all" is 1.7.10's); - = no member of its own. how: bytecode = original method read in every version named.
 version	rule	jars	how	original	ours	verdict
 all	eye height and size	setSize 8/99 + getEyeHeight 34/40	bytecode	height * 0.85 unless the mob says other; setSize	both are asked	differs, handled
-all	reach and pace of a blow	attackEntityAsMob 59/40	bytecode	(2 * width)^2 + width of the target (not in 1.4.7 and 1.5.2), 20 ticks; EntityMob.attackEntity below 2 blocks	the shim runs the old tasks, with the width of the target for 1.4.7 and 1.5.2 too	same but for 1.4.7 and 1.5.2: Open, a third of a block at most
+all	reach and pace of a blow	attackEntityAsMob 59/40	bytecode	(2 * width)^2 + width of the target (not in 1.4.7 and 1.5.2), 20 ticks; EntityMob.attackEntity below 2 blocks	the shim runs the old tasks; the width of the target counted for 1.4.7 and 1.5.2 too	same; 1.4.7 and 1.5.2 differed by a third of a block at most, fixed: EntityAIAttackOnCollide.mcc$reach
 all	gravity and drag in the air	motionY 0/94	bytecode	motionY = (motionY - 0.08) * 0.98; x, z * 0.91 * ground friction	LivingEntity.travel, the same numbers	same
 all	smallest motion	motionY 0/94	bytecode	below 0.005 it stops, from 1.9 below 0.003	0.003	modern rule kept on purpose: cannot be seen
 1.4.7-1.7.10	push in water	isAIEnabled 90/2 + moveFlying 2/33	bytecode	isAIEnabled() ? 0.04 : 0.02	0.02 for all	differs, fixed: LegacyMobRules.paddle
