@@ -35,8 +35,8 @@ import org.kylebeep.legacyconnector.v1_19_2.migrate.Worldgen1192;
 
 /** 1.16 biomes' own surface in 1.21.1's overworld: the builder reaches the biome's id, and lays a column whose caves are already there. */
 class LegacySurface1165Test {
-    private static final BlockState STONE = Blocks.STONE.defaultBlockState();
-    private static final BlockState WATER = Blocks.WATER.defaultBlockState();
+    private static BlockState STONE;
+    private static BlockState WATER;
 
     @BeforeAll
     static void bootstrap() throws Exception {
@@ -46,6 +46,9 @@ class LegacySurface1165Test {
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+        // not in the constants: a run of this class alone has no registries before this
+        STONE = Blocks.STONE.defaultBlockState();
+        WATER = Blocks.WATER.defaultBlockState();
     }
 
     /** Forge 36's {@code event.getRegistry().register(biome)}: the event's registry is the stand-in, written without BuiltinRegistries.register. */

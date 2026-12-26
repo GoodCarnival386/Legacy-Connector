@@ -30,9 +30,11 @@ import org.kylebeep.legacyconnector.v1_16_5.migrate.SurfaceBuilderConfiguration1
  * <p>{@code overworld} is for 1.16 biomes in 1.21.1's own overworld, whose noise already holds caves and which is deepslate below: 1.16 carved its caves
  * after the surface, so the builder sees the column without them (it would lay gravel on every cave floor), and the stone it leaves becomes
  * deepslate where vanilla's does.
+ * <p>{@code seed} is the seed of a 1.16 dimension's generator, which 1.16 made the surface noise from (the world's without one).
  */
 public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockState> top, Optional<BlockState> under, Optional<BlockState> underwater,
-        BlockState defaultBlock, BlockState defaultFluid, int seaLevel, boolean simplexSurfaceNoise, boolean overworld) implements SurfaceRules.RuleSource {
+        BlockState defaultBlock, BlockState defaultFluid, int seaLevel, boolean simplexSurfaceNoise, boolean overworld,
+        Optional<Long> seed) implements SurfaceRules.RuleSource {
     public static final MapCodec<LegacySurfaceRule1165> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             com.mojang.serialization.Codec.STRING.optionalFieldOf("builder").forGetter(LegacySurfaceRule1165::builder),
             BlockState.CODEC.optionalFieldOf("top").forGetter(LegacySurfaceRule1165::top),
@@ -42,13 +44,14 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
             BlockState.CODEC.fieldOf("default_fluid").forGetter(LegacySurfaceRule1165::defaultFluid),
             com.mojang.serialization.Codec.INT.fieldOf("sea_level").forGetter(LegacySurfaceRule1165::seaLevel),
             com.mojang.serialization.Codec.BOOL.optionalFieldOf("simplex_surface_noise", true).forGetter(LegacySurfaceRule1165::simplexSurfaceNoise),
-            com.mojang.serialization.Codec.BOOL.optionalFieldOf("overworld", false).forGetter(LegacySurfaceRule1165::overworld))
+            com.mojang.serialization.Codec.BOOL.optionalFieldOf("overworld", false).forGetter(LegacySurfaceRule1165::overworld),
+            com.mojang.serialization.Codec.LONG.optionalFieldOf("seed").forGetter(LegacySurfaceRule1165::seed))
             .apply(i, LegacySurfaceRule1165::new));
 
     /** The rule with 1.16's default surface noise (simplex, as the overworld's settings had it). */
     public LegacySurfaceRule1165(Optional<String> builder, Optional<BlockState> top, Optional<BlockState> under, Optional<BlockState> underwater,
             BlockState defaultBlock, BlockState defaultFluid, int seaLevel) {
-        this(builder, top, under, underwater, defaultBlock, defaultFluid, seaLevel, true, false);
+        this(builder, top, under, underwater, defaultBlock, defaultFluid, seaLevel, true, false, Optional.empty());
     }
 
     private static final SurfaceRules.RuleSource DEEPSLATE = SurfaceRules.ifTrue(SurfaceRules.verticalGradient("deepslate",
@@ -134,8 +137,9 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
             Holder<Biome> biome = context.biome.get();
             ChunkAccess chunk = context.chunk;
             if (random == null) {
-                // 1.16 seeded one random per chunk (setBaseChunkSeed) and passed the world seed, which a 1.21 rule cannot read: a seed of this world
-                seed = context.randomState.getOrCreateRandomFactory(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "surface_builder_1165"))
+                // 1.16 seeded one random per chunk (setBaseChunkSeed) and passed the world seed; in the overworld a seed of this world stands for it,
+                // which the land of worlds made before has
+                seed = !rule.overworld ? SurfaceNoises1165.worldSeed() : context.randomState.getOrCreateRandomFactory(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "surface_builder_1165"))
                         .at(0, 0, 0).nextLong();
                 int cx = chunk.getPos().x;
                 int cz = chunk.getPos().z;
@@ -145,8 +149,9 @@ public record LegacySurfaceRule1165(Optional<String> builder, Optional<BlockStat
             // biomes differ by height too: in a column whose surface another biome's rules laid, a 1.16 biome further down lays nothing (its builder
             // would put a second surface under the first)
             if (rule.overworld && !bareAbove(chunk, x, y, z, height)) return false;
-            // 1.16's own surface noise (simplex or Perlin as the dimension's settings chose), seeded with the world seed
-            double noise = SurfaceNoises1165.builderValue(rule.simplexSurfaceNoise, x, z);
+            // 1.16's own surface noise (simplex or Perlin as the dimension's settings chose), seeded as its generator was
+            double noise = SurfaceNoises1165.builderValue(rule.simplexSurfaceNoise, rule.seed.isPresent() ? rule.seed.get() : SurfaceNoises1165.worldSeed(),
+                    x, z);
             if (rule.overworld) {
                 if (caves == null) caves = new Caves(chunk.getHeight());
                 caves.fill(chunk, x, z, Math.min(y, context.getMinSurfaceLevel()) - 1, rule.defaultBlock);
