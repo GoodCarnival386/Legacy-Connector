@@ -921,6 +921,7 @@
     "Am2PlayerModelMixin",
     "ClientLevelSkyColorMixin", "FogRendererVoidFactorMixin",
     "ClientLevelDimensionSky1144Mixin",
+    "LightmapDimension1144Mixin",
     "ClientLevelDimensionEffects1152Mixin",
     "ClientLevelHorizonB173Mixin",
     "ClientLevelHorizonLegacyMixin",

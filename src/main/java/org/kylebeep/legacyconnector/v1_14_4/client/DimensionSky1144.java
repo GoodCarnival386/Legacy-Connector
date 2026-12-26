@@ -49,6 +49,49 @@ public final class DimensionSky1144 {
         }
     }
 
+    private static final Map<Class<?>, java.util.Optional<java.lang.reflect.Method>> LIGHTMAP = new ConcurrentHashMap<>();
+
+    /**
+     * Forge 1.14 and 1.15's {@code dimension.getLightmapColors(partialTicks, sunBrightness, skyLight, blockLight, colors)}, asked for each texel of the
+     * light map of a level with a mod's dimension; the colours are a {@code float[3]} in 1.14 and a vector since 1.15.
+     */
+    public static void lightmap(ClientLevel level, float partialTicks, float sunBrightness, float skyLight, float blockLight, org.joml.Vector3f colours) {
+        LegacyDimension1152 dimension = LegacyDimension1152.ofMod(level);
+        if (dimension != null) lightmapOf(dimension, partialTicks, sunBrightness, skyLight, blockLight, colours);
+    }
+
+    /** The call itself, on any object that declares the method. */
+    static void lightmapOf(Object dimension, float partialTicks, float sunBrightness, float skyLight, float blockLight, org.joml.Vector3f colours) {
+        java.lang.reflect.Method method = LIGHTMAP.computeIfAbsent(dimension.getClass(), DimensionSky1144::lightmapMethod).orElse(null);
+        if (method == null) return;
+        try {
+            if (method.getParameterTypes()[4] == float[].class) {
+                float[] rgb = {colours.x(), colours.y(), colours.z()};
+                method.invoke(dimension, partialTicks, sunBrightness, skyLight, blockLight, rgb);
+                colours.set(rgb[0], rgb[1], rgb[2]);
+            } else {
+                method.invoke(dimension, partialTicks, sunBrightness, skyLight, blockLight, colours);
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LIGHTMAP.put(dimension.getClass(), java.util.Optional.empty());
+            LoggerFactory.getLogger("LegacyConnector/1.14.4").error("{}.getLightmapColors failed; the game's own light is used from now on",
+                    dimension.getClass().getName(), e);
+        }
+    }
+
+    private static java.util.Optional<java.lang.reflect.Method> lightmapMethod(Class<?> type) {
+        for (Class<?> c = type; c != null && c != LegacyDimension1152.class && c != Object.class; c = c.getSuperclass()) {
+            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (!m.getName().equals("getLightmapColors") || p.length != 5 || p[4] != float[].class && p[4] != org.joml.Vector3f.class) continue;
+                if (p[0] != float.class || p[1] != float.class || p[2] != float.class || p[3] != float.class) continue;
+                m.setAccessible(true);
+                return java.util.Optional.of(m);
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
     /** Which of the four a dimension class declares itself (or a class between it and the layer's). */
     public static Set<String> overridden(Class<?> type) {
         return OVERRIDDEN.computeIfAbsent(type, t -> {
