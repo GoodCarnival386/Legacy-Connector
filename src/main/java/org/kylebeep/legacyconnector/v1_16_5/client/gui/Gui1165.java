@@ -161,24 +161,26 @@ public final class Gui1165 {
     public static void drawHoveringText(ItemStack stack, PoseStack pose, List lines, int mouseX, int mouseY, int screenWidth, int screenHeight, int maxTextWidth,
             int backgroundColor, int borderColorStart, int borderColorEnd, Font font) {
         TooltipStyle1165.drawing(new TooltipStyle1165.Drawing(maxTextWidth, true, backgroundColor, borderColorStart, borderColorEnd),
-                () -> draw(stack, pose, lines, mouseX, mouseY, font));
+                () -> draw(stack, pose, lines, mouseX, mouseY, screenWidth, screenHeight, maxTextWidth, font));
     }
 
     /** {@code drawHoveringText(stack, pose, lines, ..., maxTextWidth, font)}: the call's maximum width; the colours are the event's (Forge 36's defaults were vanilla's). */
     @SuppressWarnings("rawtypes")
     public static void drawHoveringText(ItemStack stack, PoseStack pose, List lines, int mouseX, int mouseY, int screenWidth, int screenHeight, int maxTextWidth,
             Font font) {
-        TooltipStyle1165.drawing(new TooltipStyle1165.Drawing(maxTextWidth, false, 0, 0, 0), () -> draw(stack, pose, lines, mouseX, mouseY, font));
+        TooltipStyle1165.drawing(new TooltipStyle1165.Drawing(maxTextWidth, false, 0, 0, 0), () -> draw(stack, pose, lines, mouseX, mouseY, screenWidth, screenHeight, maxTextWidth, font));
     }
 
-    /** The vanilla tooltip at the pose the caller drew with (it wraps and keeps itself on screen). */
+    /** The vanilla tooltip at the pose the caller drew with (it wraps and keeps itself on screen); inside the size the caller names when that is not the window's. */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void draw(ItemStack stack, PoseStack pose, List lines, int mouseX, int mouseY, Font font) {
+    private static void draw(ItemStack stack, PoseStack pose, List lines, int mouseX, int mouseY, int screenWidth, int screenHeight, int maxTextWidth, Font font) {
         if (lines == null || lines.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
         g.pose().last().pose().mul(pose.last().pose());
-        g.renderComponentTooltip(font, (List<? extends FormattedText>) lines, mouseX, mouseY, stack == null ? ItemStack.EMPTY : stack);
+        if (org.kylebeep.legacyconnector.client.HoveringBox.ownSize(g, screenWidth, screenHeight)) {
+            org.kylebeep.legacyconnector.client.HoveringBox.draw(g, font, (List<? extends FormattedText>) lines, mouseX, mouseY, screenWidth, screenHeight, maxTextWidth);
+        } else g.renderComponentTooltip(font, (List<? extends FormattedText>) lines, mouseX, mouseY, stack == null ? ItemStack.EMPTY : stack);
         g.flush();
     }
 }

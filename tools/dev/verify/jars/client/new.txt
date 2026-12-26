@@ -115,3 +115,13 @@ inventorypets1710-pets
 divinerpg1710-eden
 novacraft1710-pack-world
 recurrent1710-broken-buildings
+srparasites1122-terrablender
+chestlid1122-blocks
+falling1122-chandelier
+real1122-culinary-construct
+real1122-enchanting-plus
+real1122-first-aid
+real1122-opencomputers
+real1122-scaling-health
+real1122-spartan-shields
+real1122-techguns

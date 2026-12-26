@@ -107,6 +107,12 @@ public class GuiUtils {
         if (gui == null || textLines == null || textLines.isEmpty()) return;
         var own = org.kylebeep.legacyconnector.v1_12_2.client.LegacyFont1122.of(font);
         var modernFont = own != null ? own : net.minecraft.client.Minecraft.getInstance().font;
+        if (org.kylebeep.legacyconnector.client.HoveringBox.ownSize(gui, screenWidth, screenHeight)) {
+            java.util.List<net.minecraft.network.chat.Component> whole = new java.util.ArrayList<>();
+            for (Object o : textLines) whole.add(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.legacyText(String.valueOf(o)));
+            org.kylebeep.legacyconnector.client.HoveringBox.draw(gui, modernFont, whole, mouseX, mouseY, screenWidth, screenHeight, maxTextWidth);
+            return;
+        }
         java.util.List<net.minecraft.util.FormattedCharSequence> lines = new java.util.ArrayList<>();
         for (Object o : textLines) {
             var c = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.legacyText(String.valueOf(o));
