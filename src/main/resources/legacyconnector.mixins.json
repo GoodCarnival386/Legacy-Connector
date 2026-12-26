@@ -485,6 +485,7 @@
     "OwnBoat1122Mixin",
     "LevelRainHookMixin",
     "LevelRainingAtHookMixin",
+    "LevelRainRule1710Mixin",
     "FallingBlockFreeHookMixin",
     "LivingEntityEffectParticlesHookMixin",
     "EntityMoveHookMixin",
