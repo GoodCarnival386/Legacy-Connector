@@ -22,10 +22,23 @@ class KeptPackTextureTest {
         assertNull(ClasspathTextures.kept("keptpack:textures/other.png"));
     }
 
+    /** The reload at start: the game has the file through the mod's own pack; when a world starts the mod drops it (nightlies 736 to 767 lost the texture here). */
     @Test
-    void aFileTheGameHasIsTheGames() {
-        ClasspathTextures.mcc$loadedForTest("keptpack:textures/own.png", SERVED.withSuffix("x"), true);
-        assertNull(ClasspathTextures.kept("keptpack:textures/own.png"));
+    void aTextureTheGameHadThroughTheModsPackStaysWhenTheModDropsTheFile() {
+        ClasspathTextures.mcc$loadedForTest("keptpack:textures/own.png", SERVED.withSuffix("x"), false);
+        ClasspathTextures.reloaded();
+        ClasspathTextures.mcc$loadedForTest("keptpack:textures/own.png", SERVED.withSuffix("x"), true); // asked after the reload
+        assertEquals(SERVED.withSuffix("x"), ClasspathTextures.kept("keptpack:textures/own.png"));
+    }
+
+    @Test
+    void aReloadReadsAResourcePacksOwnPicture() {
+        String mods = org.kylebeep.legacyconnector.v1_7_10.LegacyModPacks.CONTAINERS_ID;
+        assertEquals(ClasspathTextures.Reread.FROM_PACK, ClasspathTextures.reread(true, null, true));
+        assertEquals(ClasspathTextures.Reread.KEEP, ClasspathTextures.reread(false, null, false), "the file is gone, the texture is not");
+        assertEquals(ClasspathTextures.Reread.KEEP, ClasspathTextures.reread(false, mods, true), "read from that pack a moment ago");
+        assertEquals(ClasspathTextures.Reread.FROM_GAME, ClasspathTextures.reread(false, mods, false), "a pack switched off, or an edited file");
+        assertEquals(ClasspathTextures.Reread.FROM_GAME, ClasspathTextures.reread(false, "file/override", true));
     }
 
     @Test

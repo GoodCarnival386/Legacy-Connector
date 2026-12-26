@@ -64,10 +64,23 @@ public class TileEntityRendererDispatcher {
     }
 
     /** Draws a tile entity at the current matrix (the legacy offsets are relative to it). */
+    /** Draws a tile entity where it stands, seen from the render position ({@code staticPlayerX/Y/Z}), lit as its block, within its render distance. */
     public void render(TileEntity tileentityIn, float partialTicks, int destroyStage) {
         var drawSite = org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesRender1122.TILE_DRAW; // coremod hook site (no-op unless listed)
         if (drawSite.listed() && drawSite.active() && tileentityIn != null) drawSite.fire(tileentityIn);
-        render(tileentityIn, 0.0D, 0.0D, 0.0D, partialTicks, destroyStage, 1.0F);
+        if (tileentityIn == null || !(tileentityIn.getDistanceSq(entityX, entityY, entityZ) < tileentityIn.getMaxRenderDistanceSquared())) return;
+        var pos = tileentityIn.getPos();
+        if (!drawingBatch || !tileentityIn.hasFastRenderer()) {
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderHelper.enableStandardItemLighting();
+            World lit = world != null ? world : tileentityIn.getWorld();
+            if (lit != null) {
+                int light = lit.getCombinedLight(pos, 0);
+                legacyconnector.v1_12_2.net.minecraft.client.renderer.OpenGlHelper.setLightmapTextureCoords(
+                        legacyconnector.v1_12_2.net.minecraft.client.renderer.OpenGlHelper.lightmapTexUnit, light & 0xFFFF, light >>> 16);
+            }
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        }
+        render(tileentityIn, pos.getX() - staticPlayerX, pos.getY() - staticPlayerY, pos.getZ() - staticPlayerZ, partialTicks, destroyStage, 1.0F);
     }
 
     public void render(TileEntity tileEntityIn, double x, double y, double z, float partialTicks) {

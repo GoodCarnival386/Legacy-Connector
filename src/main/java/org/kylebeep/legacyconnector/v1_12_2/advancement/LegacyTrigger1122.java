@@ -42,7 +42,12 @@ public final class LegacyTrigger1122 implements CriterionTrigger<LegacyTrigger11
             return GSON.fromJson(json, typeOfT);
         }
     };
-    private static final Codec<JsonElement> JSON = Codec.PASSTHROUGH.xmap(d -> d.convert(JsonOps.INSTANCE).getValue(), j -> new Dynamic<>(JsonOps.INSTANCE, j));
+    /**
+     * The conditions as they stand in the file. Not converted between registry ops and plain JSON: JsonOps loses the nulls of lists and maps on the
+     * way and throws on them, and 1.12.2's predicates read null as "any" ({@code "items": [null]}, SuperMartijn642's generated recipe advancements).
+     */
+    private static final Codec<JsonElement> JSON = Codec.PASSTHROUGH.xmap(
+            d -> d.getValue() instanceof JsonElement json ? json : d.convert(JsonOps.INSTANCE).getValue(), j -> new Dynamic<>(JsonOps.INSTANCE, j));
     private static final Codec<Instance> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("trigger").forGetter(Instance::trigger),
             JSON.optionalFieldOf("conditions", new JsonObject()).forGetter(Instance::conditions)).apply(i, Instance::new));

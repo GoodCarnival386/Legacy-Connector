@@ -56,6 +56,7 @@ public final class RenderEvents1710 {
             pinEye(e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
             LegacyEntityRenderer.updateRenderManager(cam, null);
             renderPosition(cam);
+            LegacyBlockEntityRenderer.startFrame();
         }
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES && CoremodSites.Client.BEFORE_PARTICLES.listed()) CoremodClientSites.worldStage(e);
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
