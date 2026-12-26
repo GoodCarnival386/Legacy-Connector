@@ -72,7 +72,8 @@ public final class SavedNumbers {
         forget();
         file = levelDat;
         for (String key : root.getAllKeys()) if (key.startsWith(UNREADABLE)) UNREAD.put(key, root.get(key).copy());
-        CompoundTag saved = new CompoundTag();
+        // a world the original game wrote starts with the numbers it gave there
+        CompoundTag saved = org.kylebeep.legacyconnector.core.original.OriginalNumbers.saved();
         earlier = root.contains(KEY) ? root.getBoolean(EARLIER) : playedBefore(root);
         if (root.contains(KEY)) {
             try {

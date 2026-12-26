@@ -47,7 +47,7 @@ public final class ContentKeys {
                 if (legacy.isEmpty()) return Optional.empty();
                 var item = legacy.getItem();
                 var name = item.getRegistryName();
-                return Optional.of(new LegacyItemKey(version, name == null ? null : name.toString(), legacy.getMetadata(), item));
+                return Optional.of(new LegacyItemKey(version, name == null ? null : name.toString(), legacy.mcc$rawDamage(), item));
             }
         }
     }

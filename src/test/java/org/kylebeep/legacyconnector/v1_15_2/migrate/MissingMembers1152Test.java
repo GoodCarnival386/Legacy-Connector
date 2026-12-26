@@ -119,7 +119,7 @@ class MissingMembers1152Test {
     void aDimensionsOwnSkyMethods() {
         assertEquals(java.util.Set.of("getStarBrightness", "getSkyColor"), org.kylebeep.legacyconnector.v1_14_4.client.DimensionSky1144.overridden(Planet.class));
         assertEquals(java.util.Set.of(), org.kylebeep.legacyconnector.v1_14_4.client.DimensionSky1144.overridden(LegacyDimension1152.View.class));
-        assertEquals(java.util.Set.of("getClearColorScale"), org.kylebeep.legacyconnector.v1_14_4.client.DimensionSky1144.overridden(Islands.class));
+        assertEquals(java.util.Set.of("getStarBrightness", "getClearColorScale"), org.kylebeep.legacyconnector.v1_14_4.client.DimensionSky1144.overridden(Islands.class));
     }
 
     /** The game's registries: the layers read biome numbers from them. */

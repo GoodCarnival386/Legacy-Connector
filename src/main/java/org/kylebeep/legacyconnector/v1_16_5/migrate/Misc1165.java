@@ -1,5 +1,9 @@
 package org.kylebeep.legacyconnector.v1_16_5.migrate;
 
+import org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.Optional;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
@@ -102,13 +106,30 @@ public final class Misc1165 {
         inventory.player.containerMenu.setCarried(stack);
     }
 
-    /** Forge 28 to 36 {@code isAir(world, pos)}: whether the material is air, which a mod's light block may be without being air to the chunk ({@code isAir()}). */
+    private static final Map<Class<?>, Optional<OwnMethods1201.Own>> OWN_AIR = new ConcurrentHashMap<>();
+
+    /**
+     * Forge 25 to 36 {@code isAir(world, pos)}: the block's own answer where its class wrote one, else whether its material is air, which a mod's
+     * light block may be without being air to the chunk ({@code isAir()}). A Forge block or state call and {@code isEmptyBlock} ask this.
+     */
     public static boolean isAir(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.isAir() || org.kylebeep.legacyconnector.v1_19_2.migrate.Materials1192.given(state) == org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyMaterial1192.AIR;
+        Block block = state.getBlock();
+        OwnMethods1201.Own own = OWN_AIR.computeIfAbsent(block.getClass(), c -> Optional.ofNullable(OwnMethods1201.nearest(c,
+                OwnMethods1201::belowTheGame, "isAir", boolean.class, BlockState.class, BlockGetter.class, BlockPos.class))).orElse(null);
+        return own != null ? (Boolean) OwnMethods1201.invoke(own.handle(), block, state, level, pos) : defaultAir(state);
     }
 
     public static boolean isAir(Block block, BlockState state, BlockGetter level, BlockPos pos) {
         return isAir(state, level, pos);
+    }
+
+    /** {@code super.isAir(state, world, pos)} of a mod's override: what Forge's own answered, without asking the override again. */
+    public static boolean plainAir(Object block, BlockState state, BlockGetter level, BlockPos pos) {
+        return defaultAir(state);
+    }
+
+    private static boolean defaultAir(BlockState state) {
+        return state.isAir() || org.kylebeep.legacyconnector.v1_19_2.migrate.Materials1192.given(state) == org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyMaterial1192.AIR;
     }
 
     /** {@code LevelReader.isEmptyBlock(pos)}, which Forge 28 to 36 patched to ask {@code isAir(world, pos)}. The game's own calls ask 1.21.1's. */
@@ -658,6 +679,16 @@ public final class Misc1165 {
     /** {@code type.isValid(block)} (1.17: by state). */
     public static boolean isValid(net.minecraft.world.level.block.entity.BlockEntityType<?> type, Block block) {
         return type.isValid(block.defaultBlockState());
+    }
+
+    /** {@code super.isValid(block)} of a mod's own type: the set it was made with, without asking the type again. */
+    public static boolean plainValid(Object type, Block block) {
+        return ((net.minecraft.world.level.block.entity.BlockEntityType<?>) type).getValidBlocks().contains(block);
+    }
+
+    /** The block a mod's {@code isValid(block)} override is asked about when the game asks by state. */
+    public static Block blockOf(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getBlock();
     }
 
     /** {@code Entity.getHorizontalDistanceSqr(vec)}. */

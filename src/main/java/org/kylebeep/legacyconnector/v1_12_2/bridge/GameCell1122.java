@@ -44,7 +44,7 @@ public final class GameCell1122 {
     public Boolean takes(ItemStack input) {
         if (input.isEmpty()) return false;
         // an item 1.12.2 calls the same (its ink sac was the black dye)
-        for (ItemStack s : stacks) if (s.getItem() == input.getItem() && s.getMetadata() == input.getMetadata()) return true;
+        for (ItemStack s : stacks) if (s.getItem() == input.getItem() && s.mcc$rawDamage() == input.mcc$rawDamage()) return true;
         Item item = modern(input);
         if (item == null) return null;
         if (items.contains(item)) return true;
@@ -60,12 +60,12 @@ public final class GameCell1122 {
 
     private static Item modern(ItemStack input) {
         Last last = LAST.get();
-        if (last != null && last.stack() == input && last.item() == input.getItem() && last.meta() == input.getMetadata() && last.tag() == input.getTagCompound()) {
+        if (last != null && last.stack() == input && last.item() == input.getItem() && last.meta() == input.mcc$rawDamage() && last.tag() == input.getTagCompound()) {
             return last.modern();
         }
         var stack = Stacks1122.toModern(input);
         Item modern = stack == null || stack.isEmpty() ? null : stack.getItem();
-        LAST.set(new Last(input, input.getItem(), input.getMetadata(), input.getTagCompound(), modern));
+        LAST.set(new Last(input, input.getItem(), input.mcc$rawDamage(), input.getTagCompound(), modern));
         return modern;
     }
 }

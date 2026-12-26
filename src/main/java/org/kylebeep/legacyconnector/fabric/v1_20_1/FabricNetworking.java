@@ -23,6 +23,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.neoforged.neoforge.common.extensions.ICommonPacketListener;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import org.kylebeep.legacyconnector.core.network.PacketFailures;
 import org.kylebeep.legacyconnector.core.network.PeerNames;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyRawPayload;
 import org.slf4j.Logger;
@@ -63,7 +64,12 @@ public final class FabricNetworking {
             return true;
         }
         ServerPlayer player = listener.player;
-        handler.receive(player.server, player, listener, read(payload, player.registryAccess()), ServerPlayNetworking.getSender(listener));
+        try {
+            handler.receive(player.server, player, listener, read(payload, player.registryAccess()), ServerPlayNetworking.getSender(listener));
+        } catch (RuntimeException | Error e) {
+            PacketFailures.failed(PacketFailures.Step.HANDLE, null, handler instanceof TypedReceiver<?> typed ? typed.handler().getClass() : handler.getClass(), payload.id().toString(), e);
+            throw e;
+        }
         return true;
     }
 
@@ -78,7 +84,12 @@ public final class FabricNetworking {
 
     static LegacyRawPayload payload(LegacyFabricPacket packet) {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        packet.write(buf);
+        try {
+            packet.write(buf);
+        } catch (RuntimeException | Error e) {
+            PacketFailures.failed(PacketFailures.Step.WRITE, null, packet.getClass(), String.valueOf(packet.getType().getId()), e);
+            throw e;
+        }
         return payload(packet.getType().getId(), buf);
     }
 

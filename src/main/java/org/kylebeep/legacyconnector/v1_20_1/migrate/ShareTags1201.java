@@ -54,6 +54,11 @@ public final class ShareTags1201 {
         }
     }
 
+    /** A translated mod's override of a Forge method that 1.21.1 lacks, by its signature; null for another class or without one. */
+    static Method hosted(Class<?> type, Class<?> result, String name, Class<?>... args) {
+        return hosted.test(type) ? find(type, result, name, args) : null;
+    }
+
     // ------------------------------------------------------------------ the network
 
     /**

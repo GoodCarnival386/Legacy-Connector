@@ -1,0 +1,73 @@
+package org.kylebeep.legacyconnector.loader.transform;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Predicate;
+import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
+import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
+import org.apache.maven.artifact.versioning.VersionRange;
+import org.kylebeep.legacyconnector.loader.LegacyModDecl;
+
+/** The mods of the set as a legacy mod asks for them while it decides which of its mixins apply: is a mod there, in which version, under which name. */
+public final class LegacyModSet {
+    private record Known(String name, String version) {}
+
+    private final Predicate<String> present;
+    private final Map<String, Known> known = new HashMap<>();
+
+    private LegacyModSet(Predicate<String> present) {
+        this.present = present;
+    }
+
+    /** {@code present} answers for an id in any case; {@code mods} are the installed mods whose name and version are known. */
+    public static LegacyModSet of(Predicate<String> present, Collection<LegacyModDecl> mods, String minecraft) {
+        LegacyModSet out = new LegacyModSet(present);
+        if (minecraft != null) {
+            out.known.put("minecraft", new Known("Minecraft", minecraft));
+            out.known.put("forge", new Known("Minecraft Forge", null));
+            out.known.put("fml", new Known("Forge Mod Loader", null));
+        }
+        for (LegacyModDecl m : mods) if (m.legacyId != null) out.known.putIfAbsent(key(m.legacyId), new Known(m.name, m.version));
+        return out;
+    }
+
+    private static String key(String id) {
+        return id.toLowerCase(Locale.ROOT);
+    }
+
+    public boolean present(String id) {
+        return id != null && !id.isEmpty() && (known.containsKey(key(id)) && isGame(key(id)) || present.test(id));
+    }
+
+    private static boolean isGame(String id) {
+        return id.equals("minecraft") || id.equals("forge") || id.equals("fml");
+    }
+
+    /** Whether the mod is there in a version of {@code range} (Maven's syntax, as FML's); false when its version is not known. */
+    public boolean inRange(String id, String range) {
+        Known k = id == null || range == null || !present(id) ? null : known.get(key(id));
+        if (k == null || k.version == null) return false;
+        if (range.equals(k.version)) return true;
+        try {
+            return VersionRange.createFromVersionSpec(range).containsVersion(new DefaultArtifactVersion(k.version));
+        } catch (InvalidVersionSpecificationException e) {
+            return false;
+        }
+    }
+
+    public boolean named(String id, String name) {
+        Known k = id == null || name == null || !present(id) ? null : known.get(key(id));
+        return k != null && name.equals(k.name);
+    }
+
+    static boolean validRange(String range) {
+        try {
+            VersionRange.createFromVersionSpec(range);
+            return true;
+        } catch (InvalidVersionSpecificationException e) {
+            return false;
+        }
+    }
+}

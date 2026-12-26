@@ -3840,10 +3840,11 @@ public final class Forge1201Transformer {
         for (String line : text.split("\\R", -1)) {
             Matcher m = AT_LINE.matcher(line);
             if (m.matches() && srg.containsKey(m.group(2))) line = m.group(1) + srg.get(m.group(2)) + m.group(3);
+            line = renamedAtClassLine(line);
             if (olderSource()) line = renamedAtMember(line);
             else {
                 Matcher member = AT_RENAMABLE.matcher(line);
-                if (member.matches()) line = redescribedAtMember(member, member.group(2).replace('.', '/'), member.group(4), member.group(5));
+                if (member.matches()) line = redescribedAtMember(member, hostClass(member.group(2).replace('.', '/')), member.group(4), hostDesc(member.group(5)));
             }
             String redirected = getterRedirectedField(line);
             if (redirected != null) {
@@ -3912,7 +3913,28 @@ public final class Forge1201Transformer {
         String name = m.group(4);
         String desc = m.group(5);
         String renamed = tables().renamedMember(owner, name, desc == null ? ":*" : desc);
-        return redescribedAtMember(m, owner, renamed, desc);
+        return redescribedAtMember(m, hostClass(owner), renamed, hostDesc(desc));
+    }
+
+    /** The host's name of a game class an access transformer names: the Forge renames, then {@code mc-classes.tsv} (MaterialColor is MapColor). */
+    private String hostClass(String name) {
+        String mapped = mapClass(name);
+        return tables().classes.getOrDefault(mapped, mapped);
+    }
+
+    private static final Pattern DESC_CLASS = Pattern.compile("L([^;]+);");
+
+    private String hostDesc(String desc) {
+        if (desc == null) return null;
+        return DESC_CLASS.matcher(desc).replaceAll(r -> Matcher.quoteReplacement("L" + hostClass(r.group(1)) + ";"));
+    }
+
+    private static final Pattern AT_CLASS = Pattern.compile("^(\\s*(?:public|protected|private|default)(?:[-+]f)?\\s+)([\\w.$]+)(\\s*(?:#.*)?)$");
+
+    /** A line that opens a class itself, under the class's host name. */
+    private String renamedAtClassLine(String line) {
+        Matcher m = AT_CLASS.matcher(line);
+        return m.matches() ? m.group(1) + hostClass(m.group(2).replace('.', '/')).replace('/', '.') + m.group(3) : line;
     }
 
     /**

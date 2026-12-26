@@ -20,6 +20,7 @@ net/minecraft/block/Block	isLeaves	(Lnet/minecraft/world/World;III)Z	isLeaves	(L
 net/minecraft/block/Block	isWood	(Lnet/minecraft/world/World;III)Z	isWood	(Lnet/minecraft/world/IBlockAccess;III)Z
 net/minecraft/block/Block	isAirBlock	(Lnet/minecraft/world/World;III)Z	isAir	(Lnet/minecraft/world/IBlockAccess;III)Z
 net/minecraft/block/Block	isBlockReplaceable	(Lnet/minecraft/world/World;III)Z	isReplaceable	(Lnet/minecraft/world/IBlockAccess;III)Z
+net/minecraft/block/Block	isBeaconBase	(Lnet/minecraft/world/World;IIIIII)Z	isBeaconBase	(Lnet/minecraft/world/IBlockAccess;IIIIII)Z
 net/minecraft/block/Block	canBeReplacedByLeaves	(Lnet/minecraft/world/World;III)Z	canBeReplacedByLeaves	(Lnet/minecraft/world/IBlockAccess;III)Z
 net/minecraft/block/Block	canSustainLeaves	(Lnet/minecraft/world/World;III)Z	canSustainLeaves	(Lnet/minecraft/world/IBlockAccess;III)Z
 net/minecraft/block/Block	getLightOpacity	(Lnet/minecraft/world/World;III)I	getLightOpacity	(Lnet/minecraft/world/IBlockAccess;III)I

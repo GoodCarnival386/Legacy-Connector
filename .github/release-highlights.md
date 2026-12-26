@@ -1,9 +1,12 @@
 <!-- The biggest changes since the last stable release, as bullets. Both the nightly and the Release workflow print this file at the top of the release notes, -->
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
 
+- **Worlds of the original 1.7.10 and 1.12.2 Forge can be opened with their mods:** land, the mods' blocks and creatures, chests, machines and inventories come over, after a backup. Dimensions and biomes of mods do not yet, and worlds made with an ID extender stay closed.
 - **Creatures and lit TNT that carry a mod's block no longer throw you out of the world** (1.13.2 to 1.19.2, XPlosives for example), and a world that could not be opened because of one can be opened again.
 - **Tools and other items of 1.7.10 and older mods wear out and stack as their mod says,** also when it sets that late; some never wore out and stacked to 64.
 - **Block breakers and similar machines of 1.7.10 and older mods get the drops** of stone and ore again (TubeStuff for example).
+- **1.12.2 mods that replace one of the game's own blocks get their way:** the new block's light, drops, resistance and reactions count, not the old one's.
+- **Wireless Redstone (1.15.2) no longer crashes the game at the start,** and neither do other 1.13.2 to 1.20.1 mods that register machines the same way.
 - **You are asked before a world loses the content of a mod that failed to load,** now for 1.16.5 to 1.20.1 mods too.
 - **Worlds with old mods are safer:** when a mod cannot read its saved data, a copy is kept before anything replaces it, and a mod that fails while saving keeps what it saved last and no longer stops the rest (1.7.10, 1.12.2 and the versions that run on them; data on players, creatures and machines up to 1.20.1, also when the mod cannot read it).
 - **Machines of 1.12.2 mods keep what is in them:** a change the mod never announced to the game was lost when you left the world (1.8.9 to 1.12.2 and Beta 1.7.3).
@@ -46,7 +49,7 @@
 - **Machine slots of 1.13.2 to 1.20.1 mods take full stacks again** instead of one item per click (by maxgamer134).
 - **Worlds with C2ME close, save and unload dimensions without hanging,** and old mods keep their chunk data beside it (by maxgamer134).
 - **MineFactory Reloaded's harvester no longer locks up the server** beside a generator that claims to have free slots but takes nothing, and the moving pictures of 1.4.7 mods (conveyor belts, computer screens) are no longer painted over the game's own items.
-- **A question before a world of the original 1.7.10 or 1.12.2 Forge is opened,** with a backup: the blocks of its mods cannot be converted. Extra data that Forge mods kept on players and on the game's own mobs stays.
+- **Extra data that Forge mods kept on players and on the game's own mobs stays** when a world of the original 1.7.10 or 1.12.2 is opened.
 - **1.12.2 observers notice what mods change, and 1.7.10 mods that listen to the world hear block changes, sounds and particles of old mods;** item counts are drawn in a mod's own font.
 - **Potion effects, attributes and biome sounds** are found again by 1.16.5 to 1.20.1 mods that look them up themselves, such as Vampirism.
 - **Items can be put into Storage Drawers of 1.8.9 to 1.10.2 again,** and other mods of those versions that remember an item without having one.
@@ -78,3 +81,5 @@
 - **Skies that 1.7.10 mods draw themselves are shown** in the game's own dimensions too, such as those of HBM's Nuclear Tech Mod.
 - **Marked text in the text boxes of 1.7.10 and 1.12.2 mods can be read again:** blue letters on a light ground, as it was.
 - **Things dropped by creatures and machines of 1.7.10 mods wait a moment before they are picked up,** sounds no longer play twice, and items with a durability of their own wear out.
+- **SRPMixins and other FermiumBooter mods load with the mod they patch** (1.12.2): only the changes meant for the installed versions are applied.
+- **Items show what the server knows about them** (1.13.2 to 1.20.1), such as the arrows in a quiver.

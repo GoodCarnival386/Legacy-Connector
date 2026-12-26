@@ -49,7 +49,7 @@ public class OreIngredient extends Ingredient {
         for (ItemStack s : OreDictionary.getOres(ore)) {
             if (s.isEmpty()) continue;
             var item = s.getItem();
-            int meta = s.getMetadata() == OreDictionary.WILDCARD_VALUE || item.isDamageable() ? 0 : s.getMetadata() & 0xFFFF;
+            int meta = s.mcc$rawDamage() == OreDictionary.WILDCARD_VALUE || item.isDamageable() ? 0 : s.mcc$rawDamage() & 0xFFFF;
             packed.add(legacyconnector.v1_12_2.net.minecraft.item.Item.getIdFromItem(item) << 16 | meta);
         }
         return new it.unimi.dsi.fastutil.ints.IntArrayList(packed);

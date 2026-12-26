@@ -57,7 +57,7 @@ public abstract class BlockStoneSlabNew extends BlockSlab {
 
     @Override
     public Comparable<?> getTypeForItem(ItemStack stack) {
-        return EnumType.byMetadata(stack.getMetadata() & 7);
+        return EnumType.byMetadata(stack.mcc$rawDamage() & 7);
     }
 
     @Override

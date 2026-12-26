@@ -43,6 +43,23 @@ class DataWatcherServerValuesTest {
     }
 
     @Test
+    void theEntityIsToldOfAChangeItMakesItself() {
+        java.util.List<Integer> told = new java.util.ArrayList<>();
+        DataWatcher watcher = new DataWatcher(new Entity((legacyconnector.v1_7_10.net.minecraft.world.World) null) {
+            @Override
+            public void func_145781_i(int id) {
+                told.add(id);
+            }
+        });
+        watcher.addObject(20, Byte.valueOf((byte) 7));
+
+        watcher.updateObject(20, Byte.valueOf((byte) 3));
+        watcher.updateObject(20, Byte.valueOf((byte) 3));
+
+        assertEquals(java.util.List.of(20), told);
+    }
+
+    @Test
     void anUnchangedValueIsNoChange() {
         DataWatcher watcher = new DataWatcher(null);
         watcher.addObject(20, Byte.valueOf((byte) 7));

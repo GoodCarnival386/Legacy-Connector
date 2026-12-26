@@ -12,3 +12,4 @@ org/kylebeep/legacyconnector/v1_13_2/client/PerspectiveMapWrapper1132	org/kylebe
 org/kylebeep/legacyconnector/v1_13_2/migrate/Animal1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/ConfirmCallback1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/WorldListener1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/HorseArmorType1132	java/lang/Enum

@@ -390,7 +390,16 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
 
     @Override
     public boolean mcc$superHurt(DamageSource source, float amount) {
-        return super.hurt(source, amount);
+        DamageSource before = hitBy;
+        float beforeAmount = hitAmount;
+        hitBy = source;
+        hitAmount = amount;
+        try {
+            return super.hurt(source, amount);
+        } finally {
+            hitBy = before;
+            hitAmount = beforeAmount;
+        }
     }
 
     private static final java.util.concurrent.ConcurrentHashMap<Class<?>, Boolean> ARMOR_OVERRIDES = new java.util.concurrent.ConcurrentHashMap<>();
@@ -1594,5 +1603,28 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     public boolean shouldRenderAtSqrDistance(double distanceSq) {
         Boolean own = HostForwards1710.inRenderRange(legacy, distanceSq);
         return own != null ? own : super.shouldRenderAtSqrDistance(distanceSq);
+    }
+
+    @Override
+    public boolean isIgnoringBlockTriggers() {
+        Boolean own = HostForwards1710.ignoresTriggers(legacy);
+        return own != null ? own : super.isIgnoringBlockTriggers();
+    }
+
+    @Override
+    public boolean isInvisibleTo(net.minecraft.world.entity.player.Player viewer) {
+        Boolean own = HostForwards1710.invisibleTo(legacy, viewer);
+        return own != null ? own : super.isInvisibleTo(viewer);
+    }
+
+    /** The hit being taken: its push asks the mob's {@code knockBack}, other pushes (a sprinting player's extra one) never did. */
+    @javax.annotation.Nullable
+    private DamageSource hitBy;
+    private float hitAmount;
+
+    @Override
+    public void knockback(double strength, double x, double z) {
+        if (hitBy != null && HostForwards1710.knockBack(legacy, hitBy.getEntity(), hitAmount, x, z)) return;
+        super.knockback(strength, x, z);
     }
 }

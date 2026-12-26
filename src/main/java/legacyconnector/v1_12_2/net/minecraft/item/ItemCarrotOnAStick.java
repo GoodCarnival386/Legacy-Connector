@@ -33,7 +33,7 @@ public class ItemCarrotOnAStick extends Item {
     /** Spurs a mod's pig for 7 of the stick's 25 uses; what is held afterwards (a fishing rod once the carrot is gone), or null when it did nothing. */
     public static ItemStack mcc$spur(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityPig pig,
             legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, ItemStack stack) {
-        if (stack.getMaxDamage() - stack.getMetadata() < 7 || !pig.boost()) return null;
+        if (stack.getMaxDamage() - stack.mcc$rawDamage() < 7 || !pig.boost()) return null;
         stack.damageItem(7, player);
         if (!stack.isEmpty()) return stack;
         ItemStack rod = new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.FISHING_ROD);

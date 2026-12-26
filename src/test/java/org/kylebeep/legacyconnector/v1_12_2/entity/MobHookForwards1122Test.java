@@ -90,4 +90,21 @@ class MobHookForwards1122Test {
         assertNull(HostForwards1122.maxFall(plain));
         assertFalse(HostForwards1122.revenge(plain, null));
     }
+
+    @Test
+    void platesSightAndPushesAskTheMod() throws ReflectiveOperationException {
+        var ghost = hosted(HostHooks1122.Ghost.class);
+        var host = (MobHost1122) ghost.mcc$entity;
+        var other = hosted(HostHooks1122.Ghost.class);
+        var attacker = other.mcc$entity;
+        assertTrue(host.isIgnoringBlockTriggers());
+        assertTrue(host.isInvisibleTo(null));
+        assertFalse(HostForwards1122.knockBack(ghost, null, 4.0F, 1.0D, 0.0D)); // a push nobody gave
+        assertTrue(HostForwards1122.knockBack(ghost, attacker, 4.0F, 1.0D, 0.0D));
+        org.junit.jupiter.api.Assertions.assertSame(other, ghost.knockedBy);
+        var silent = hosted(HostHooks1122.SaysWet.class);
+        assertNull(HostForwards1122.ignoresTriggers(silent));
+        assertNull(HostForwards1122.invisibleTo(silent, null));
+        assertFalse(HostForwards1122.knockBack(silent, attacker, 4.0F, 1.0D, 0.0D));
+    }
 }

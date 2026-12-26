@@ -231,7 +231,7 @@ public final class Tinkers1122On1710 {
     /** The shape of a cast made by {@link #casts}, or null. */
     static String castShape(Object stack) {
         return stack instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemStack s && cast != null && s.getItem() == cast
-                && s.getMetadata() >= 0 && s.getMetadata() < CASTS.size() ? CASTS.get(s.getMetadata()) : null;
+                && s.mcc$rawDamage() >= 0 && s.mcc$rawDamage() < CASTS.size() ? CASTS.get(s.mcc$rawDamage()) : null;
     }
 
     /** The original's modules whose content add-ons use reaches 1.7.10 or the native Tinkers. */

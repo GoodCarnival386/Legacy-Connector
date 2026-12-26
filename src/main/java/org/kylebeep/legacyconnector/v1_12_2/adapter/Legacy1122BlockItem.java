@@ -112,7 +112,7 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
             var pos = context.getClickedPos();
             var hit = context.getClickLocation();
             var placer = context.getPlayer() == null ? null : ItemCallbacks1122.living(context.getPlayer());
-            int meta = legacy.getMetadata(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(context.getItemInHand()).getMetadata());
+            int meta = legacy.getMetadata(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(context.getItemInHand()).mcc$rawDamage());
             var state = block.getStateForPlacement(ItemCallbacks1122.world(context.getLevel()), legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos),
                     legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.mcc$of(context.getClickedFace()), (float) (hit.x - pos.getX()), (float) (hit.y - pos.getY()),
                     (float) (hit.z - pos.getZ()), meta, placer, ItemCallbacks1122.hand(context.getHand()));
@@ -289,6 +289,12 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
     @Override
     public ItemStack getCraftingRemainingItem(ItemStack stack) {
         return cb().remainder(stack);
+    }
+
+    @Override
+    public boolean isEnchantable(ItemStack stack) {
+        Boolean own = cb().enchantable ? cb().enchantable(stack) : null;
+        return own != null ? own : super.isEnchantable(stack);
     }
 
     @Override

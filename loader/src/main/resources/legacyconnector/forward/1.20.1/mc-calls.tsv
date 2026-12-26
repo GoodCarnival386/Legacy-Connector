@@ -400,6 +400,7 @@ net/minecraft/world/item/Item	readShareTag	(Lnet/minecraft/world/item/ItemStack;
 net/minecraft/world/item/Item	shouldOverrideMultiplayerNbt	()Z	MiddleCompat	shouldOverrideMultiplayerNbt
 net/minecraft/world/item/Item	verifyTagAfterLoad	(Lnet/minecraft/nbt/CompoundTag;)V	MiddleCompat	verifyTagAfterLoad
 net/minecraft/world/item/Item	getDefaultTooltipHideFlags	(Lnet/minecraft/world/item/ItemStack;)I	MiddleCompat	getDefaultTooltipHideFlags
+net/minecraft/world/item/Item	getDefaultTooltipHideFlags	(Lnet/minecraft/world/item/ItemStack;)I@special	MiddleCompat	superGetDefaultTooltipHideFlags
 net/minecraft/world/item/Item	canBeDepleted	()Z	MiddleCompat	canBeDepleted
 net/minecraft/world/item/Item	getMaxStackSize	()I	MiddleCompat	itemMaxStackSize
 # An empty stack stacked to 64 (the air item's size) before 1.20.5; with components it answers 1. Inventories ask the stack already in a slot for the
@@ -1482,7 +1483,17 @@ net/minecraft/client/renderer/LevelRenderer	countRenderedChunks	()I	=	countRende
 net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V	ClientCompat	renderChunkLayer	-
 net/minecraft/client/renderer/LevelRenderer	getChunkRenderDispatcher	()Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;	=	getSectionRenderDispatcher
 # --- round 15 client batch 2: widgets, layouts, shaders
-net/minecraft/client/gui/components/StateSwitchingButton	initTextureValues	(IIIILnet/minecraft/resources/ResourceLocation;)V	Round15ClientCompat	initTextureValues	-
+net/minecraft/client/gui/components/StateSwitchingButton	initTextureValues	(IIIILnet/minecraft/resources/ResourceLocation;)V	StateSheet1201	init	-
+net/minecraft/client/gui/components/StateSwitchingButton	$get$resourceLocation	()Lnet/minecraft/resources/ResourceLocation;	StateSheet1201	getTexture	-
+net/minecraft/client/gui/components/StateSwitchingButton	$set$resourceLocation	(Lnet/minecraft/resources/ResourceLocation;)V	StateSheet1201	setTexture	-
+net/minecraft/client/gui/components/StateSwitchingButton	$get$xTexStart	()I	StateSheet1201	getX	-
+net/minecraft/client/gui/components/StateSwitchingButton	$set$xTexStart	(I)V	StateSheet1201	setX	-
+net/minecraft/client/gui/components/StateSwitchingButton	$get$yTexStart	()I	StateSheet1201	getY	-
+net/minecraft/client/gui/components/StateSwitchingButton	$set$yTexStart	(I)V	StateSheet1201	setY	-
+net/minecraft/client/gui/components/StateSwitchingButton	$get$xDiffTex	()I	StateSheet1201	getXDiff	-
+net/minecraft/client/gui/components/StateSwitchingButton	$set$xDiffTex	(I)V	StateSheet1201	setXDiff	-
+net/minecraft/client/gui/components/StateSwitchingButton	$get$yDiffTex	()I	StateSheet1201	getYDiff	-
+net/minecraft/client/gui/components/StateSwitchingButton	$set$yDiffTex	(I)V	StateSheet1201	setYDiff	-
 net/minecraft/client/gui/components/MultiLineEditBox	tick	()V	Round15ClientCompat	editBoxTick	-
 net/minecraft/client/gui/screens/inventory/AbstractFurnaceScreen	<init>	(Lnet/minecraft/world/inventory/AbstractFurnaceMenu;Lnet/minecraft/client/gui/screens/recipebook/AbstractFurnaceRecipeBookComponent;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/chat/Component;Lnet/minecraft/resources/ResourceLocation;)V	=args	0,1,2,3,4,Round15ClientCompat.furnaceLitSprite@4,Round15ClientCompat.furnaceBurnSprite@4	(Lnet/minecraft/world/inventory/AbstractFurnaceMenu;Lnet/minecraft/client/gui/screens/recipebook/AbstractFurnaceRecipeBookComponent;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/chat/Component;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/resources/ResourceLocation;Lnet/minecraft/resources/ResourceLocation;)V
 net/minecraft/client/gui/layouts/LinearLayout	<init>	(IIIILnet/minecraft/client/gui/layouts/LinearLayout$Orientation;)V	Round15ClientCompat	newLinearLayout	-
@@ -3232,8 +3243,9 @@ net/minecraft/world/item/alchemy/Potion	isFoil	(Lnet/minecraft/world/item/ItemSt
 net/minecraft/world/level/biome/MultiNoiseBiomeSourceParameterList$Preset	possibleBiomes	()Ljava/util/stream/Stream;	MiscCompat	presetBiomes	-
 net/minecraft/world/level/storage/loot/LootTable$Builder	pool	(Lnet/minecraft/world/level/storage/loot/LootPool;)Lnet/minecraft/world/level/storage/loot/LootTable$Builder;	Round11Compat	tablePool	-
 net/minecraft/world/entity/ai/goal/FollowOwnerGoal	canTeleportTo	(Lnet/minecraft/core/BlockPos;)Z	Round11Compat	canTeleportTo	-
-# Forge's default of onInventoryTick did nothing for a slot that is not armour (armour ran onArmorTick, bridged above)
-net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V	MiscCompat	noInventoryTick	-
+# Forge's onInventoryTick: a mod's own call reaches the override; its super call did nothing outside the armour (armour ran onArmorTick, bridged above)
+net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V	InventoryTicks1201	onInventoryTick	-
+net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V@special	InventoryTicks1201	superOnInventoryTick	-
 # --- Forge's onDestroyedByPlayer default told the block (playerWillDestroy) before it took it away; NeoForge's does not, its game mode does
 net/minecraft/world/level/block/Block	onDestroyedByPlayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z	BlockBreaks1201	removed	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z
 net/minecraft/world/level/block/Block	onDestroyedByPlayer	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z@special	BlockBreaks1201	removedDefault	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;ZLnet/minecraft/world/level/material/FluidState;)Z

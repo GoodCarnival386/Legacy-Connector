@@ -131,7 +131,7 @@ public final class GameRecipes1122 {
         List<ItemStack> all = new ArrayList<>(), known = new ArrayList<>();
         for (var option : withOldDyes(options)) {
             ItemStack stack = Stacks1122.fromModern(new net.minecraft.world.item.ItemStack(option));
-            if (stack.isEmpty() || all.stream().anyMatch(s -> s.getItem() == stack.getItem() && s.getMetadata() == stack.getMetadata())) continue;
+            if (stack.isEmpty() || all.stream().anyMatch(s -> s.getItem() == stack.getItem() && s.mcc$rawDamage() == stack.mcc$rawDamage())) continue;
             all.add(stack);
             if (in1122(stack)) known.add(stack);
         }
@@ -217,7 +217,7 @@ public final class GameRecipes1122 {
 
         private static boolean is(Object[] entry, ItemStack stack) {
             return entry[0].equals(name(stack))
-                    && ((Integer) entry[1] == ANY || (Integer) entry[1] == stack.getMetadata());
+                    && ((Integer) entry[1] == ANY || (Integer) entry[1] == stack.mcc$rawDamage());
         }
 
         boolean excluded(ItemStack result) {

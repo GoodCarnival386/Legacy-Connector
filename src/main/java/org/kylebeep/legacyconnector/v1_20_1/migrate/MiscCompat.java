@@ -2025,18 +2025,4 @@ public final class MiscCompat {
     public static java.util.Set<net.minecraft.core.Direction> allFaces() {
         return java.util.EnumSet.allOf(net.minecraft.core.Direction.class);
     }
-
-    /** The player whose inventory ticks a stack, else null (Forge's {@code onInventoryTick} ran for players only). */
-    public static net.minecraft.world.entity.player.Player tickingPlayer(Entity entity) {
-        return entity instanceof net.minecraft.world.entity.player.Player player ? player : null;
-    }
-
-    /** The hotbar slot the ticking player holds, the last argument of {@code onInventoryTick}. */
-    public static int selectedSlot(Entity entity) {
-        return entity instanceof net.minecraft.world.entity.player.Player player ? player.getInventory().selected : 0;
-    }
-
-    /** {@code super.onInventoryTick(...)}: Forge's default, nothing outside the armour. */
-    public static void noInventoryTick(net.minecraft.world.item.Item item, ItemStack stack, net.minecraft.world.level.Level level,
-            net.minecraft.world.entity.player.Player player, int slot, int selected) {}
 }

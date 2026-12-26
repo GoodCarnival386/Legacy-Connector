@@ -186,7 +186,7 @@ public class PacketBuffer extends ByteBuf {
         } else {
             writeShort(Item.getIdFromItem(stack.getItem()));
             writeByte(stack.getCount());
-            writeShort(stack.getMetadata());
+            writeShort(stack.mcc$rawDamage());
             writeCompoundTag(org.kylebeep.legacyconnector.v1_12_2.bridge.ShareTags1122.sentTag(stack.getItem(), stack));
         }
         return this;

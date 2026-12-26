@@ -103,7 +103,7 @@ public class ItemFishFood extends ItemFood {
             Item item = stack.getItem();
             boolean fish = item instanceof ItemFishFood || item == legacyconnector.v1_12_2.net.minecraft.init.Items.FISH
                     || item == legacyconnector.v1_12_2.net.minecraft.init.Items.COOKED_FISH;
-            return fish ? byMetadata(stack.getMetadata()) : COD;
+            return fish ? byMetadata(stack.mcc$rawDamage()) : COD;
         }
     }
 }
