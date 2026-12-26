@@ -169,4 +169,50 @@ class LegacyFieldOrderTest {
         assertEquals("b", out[1].getName());
         assertTrue(Arrays.stream(out).skip(2).anyMatch(f -> f.getName().equals("extra")));
     }
+
+    /** GregTech's dummy world empties {@code World.lightUpdateBlockList}, which the shim has not; plain reflection by either name, 1.12.2 and 1.7.10. */
+    @Test
+    void aFieldTheShimLacksIsFoundByItsName() throws Exception {
+        Class<?> world = type("world.World");
+        Field f = ReflectionCompat.getDeclaredField(world, "lightUpdateBlockList");
+        assertTrue(org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(f));
+        assertEquals(f, ReflectionCompat.getDeclaredField(world, "field_72994_J"));
+        Object one = new Object(), two = new Object();
+        ReflectionCompat.set(f, one, new int[3]);
+        assertEquals(3, ((int[]) ReflectionCompat.get(f, one)).length);
+        org.junit.jupiter.api.Assertions.assertNull(ReflectionCompat.get(f, two));
+
+        Class<?> global = type("client.renderer.RenderGlobal");
+        Field x = ReflectionCompat.getDeclaredField(global, "prevRenderSortX");
+        assertEquals(0.0D, ReflectionCompat.getDouble(x, one));
+        ReflectionCompat.setDouble(x, one, 4.5D);
+        assertEquals(4.5D, ReflectionCompat.getDouble(x, one));
+        assertEquals(0.0D, ReflectionCompat.getDouble(x, two));
+
+        // a name the game never had is still not there: mods look for other mods' and OptiFine's fields that way
+        org.junit.jupiter.api.Assertions.assertThrows(NoSuchFieldException.class, () -> ReflectionCompat.getDeclaredField(world, "lightingEngineOfNobody"));
+    }
+
+    /** Forge's helper gave one field for all that were missing: what a mod kept in the first came out of the second. */
+    @Test
+    void theHelpersStandInsAreNotOneField() throws Exception {
+        Class<?> registry = Class.forName("legacyconnector.v1_12_2.net.minecraftforge.fluids.FluidRegistry", false, getClass().getClassLoader());
+        Field a = legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.ReflectionHelper.findField(registry, "noSuchFieldA");
+        Field b = legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.ReflectionHelper.findField(registry, "noSuchFieldB");
+        ReflectionCompat.set(a, null, "kept");
+        assertEquals("kept", ReflectionCompat.get(a, null));
+        org.junit.jupiter.api.Assertions.assertNull(ReflectionCompat.get(b, null));
+        assertEquals(0, ReflectionCompat.getInt(b, null));
+    }
+
+    /** Its method that does nothing took one array and threw on the arguments the mod meant for the real one. */
+    @Test
+    void theHelpersMissingMethodDoesNothing() throws Exception {
+        Class<?> world = type("world.World");
+        var m = legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.ReflectionHelper.findMethod(world, "noSuchMethod", "func_0_a", int.class, String.class);
+        org.junit.jupiter.api.Assertions.assertNull(ReflectionCompat.invoke(m, new Object(), 1, "a"));
+        org.junit.jupiter.api.Assertions.assertNull(ReflectionCompat.invoke(m, null));
+        var real = legacyconnector.v1_12_2.net.minecraftforge.fml.relauncher.ReflectionHelper.findMethod(type("entity.Entity"), "setSize", "func_70105_a", float.class, float.class);
+        assertEquals("setSize", real.getName());
+    }
 }
