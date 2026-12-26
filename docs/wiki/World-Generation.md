@@ -54,6 +54,20 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   `GenLayerBiome` drew from on 1.7.10. Mod biomes in no list never generated in a 1.7.10 default overworld (they belong to
   the mod's own dimension or world type), so they are not placed here. The log lists both groups once
   ("Legacy biome climate placement ...").
+- **1.7.10 and 1.12.2 families: the old biome map itself** (`core/worldgen/OldBiomeMap`, with and without TerraBlender). The old version's layer stack
+  (`GenLayer.mcc$stack`, `v1_7_10/bridge/OldBiomeMap1710`, `v1_12_2/bridge/OldBiomeMap1122`) draws the mods' biomes over the modern overworld: climate
+  lists with their weights, special places (ChromatiCraft's Luminous Cliffs), hill variants, and the layers mods put on the map with
+  `WorldTypeEvent.InitBiomeGens`. A biome so has the share of its climate and the size of area it had. What comes from the modern world:
+  - Only the beginning of the stack is replaced: each cell of the climate layer (1024 blocks at the default biome size) is land and has the modern
+    temperature there as hot, warm, cool or icy. The borders are measured, so that the land is shared out as in the old game: 20 % hot, 35 % warm, 36 %
+    cool, 9 % icy.
+  - A place gets a biome only where the map has a **mod's** biome. Where it has one of the game's own, the modern choice stays: vanilla's, or that of
+    TerraBlender's regions and other world mods.
+  - Oceans, shores, peaks and caves stay as the modern terrain has them, and so do rivers, unless a coremod gives a river through that biome a biome of
+    its own (rainbow streams). A biome without relief needs flat ground (#339), a swamp too, but also near the coast and on low land that rises a little; steep slopes only get mountainous biomes, and a biome does not stand
+    where the place's own temperature is two steps from the cell's.
+  - `legacyBiomeFrequency` below 1 leaves the map out in that share of areas; above 1 a second map with another seed fills in where the first has none.
+  The rest of this list is about the other versions' biomes (1.16.5 and near it) and about biomes that took the place of an ocean (BuildCraft's oil ocean).
 - **With TerraBlender installed (the default way).** TerraBlender (LGPL-3.0) is optional and not bundled. The legacy biomes form TerraBlender overworld
   regions (`compat/terrablender/LegacyRegion`), which it mixes with the vanilla region and other mods' regions (Biomes O' Plenty...). Each region
   holds the vanilla layout with all points of an analog given to one legacy biome modelled on it (`BiomePlacement.region`): there are as many

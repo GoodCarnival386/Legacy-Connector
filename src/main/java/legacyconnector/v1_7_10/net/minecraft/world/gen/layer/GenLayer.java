@@ -26,6 +26,16 @@ public abstract class GenLayer {
 
     /** The standard 1.7.10 overworld stack; index 0 is the 1:4 biome map, 1 the per-block map. */
     public static GenLayer[] initializeAllBiomeGenerators(long seed, WorldType worldType) {
+        return mcc$stack(seed, worldType, null, null);
+    }
+
+    /**
+     * The same stack with its beginning and its rivers from outside, for the old biome map over the modern overworld (core/worldgen/OldBiomeMap).
+     *
+     * @param mcc$climates the land and climate cells in the place of all layers before the climate edges, null for the original ones
+     * @param mcc$rivers the river map laid over the biomes, null for the original one
+     */
+    public static GenLayer[] mcc$stack(long seed, WorldType worldType, GenLayer mcc$climates, GenLayer mcc$rivers) {
         GenLayer layer = new GenLayerIsland(1L);
         layer = new GenLayerFuzzyZoom(2000L, layer);
         layer = new GenLayerAddIsland(1L, layer);
@@ -36,6 +46,7 @@ public abstract class GenLayer {
         layer = new GenLayerRemoveTooMuchOcean(2L, layer);
         layer = new GenLayerAddSnow(2L, layer);
         layer = new GenLayerAddIsland(3L, layer);
+        if (mcc$climates != null) layer = mcc$climates;
         layer = new GenLayerEdge(2L, layer, GenLayerEdge.Mode.COOL_WARM);
         layer = new GenLayerEdge(2L, layer, GenLayerEdge.Mode.HEAT_ICE);
         layer = new GenLayerEdge(3L, layer, GenLayerEdge.Mode.SPECIAL);
@@ -58,7 +69,7 @@ public abstract class GenLayer {
             if (i == 0) chain = new GenLayerAddIsland(3L, chain);
             if (i == 1) chain = new GenLayerShore(1000L, chain);
         }
-        GenLayerRiverMix mix = new GenLayerRiverMix(100L, new GenLayerSmooth(1000L, chain), river);
+        GenLayerRiverMix mix = new GenLayerRiverMix(100L, new GenLayerSmooth(1000L, chain), mcc$rivers != null ? mcc$rivers : river);
         GenLayer voronoi = new GenLayerVoronoiZoom(10L, mix);
         mix.initWorldGenSeed(seed);
         voronoi.initWorldGenSeed(seed);

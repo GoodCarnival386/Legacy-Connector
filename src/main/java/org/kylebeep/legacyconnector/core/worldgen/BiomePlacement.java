@@ -26,7 +26,8 @@ import org.slf4j.LoggerFactory;
  * the legacy climate and type tags) and shares that biome's climate.
  *
  * <p>When TerraBlender is installed the biomes are TerraBlender regions ({@link #region}), which share the world with other mods' regions. Without it, or
- * when no region could be registered, {@link OwnBiomePlacement} places them. Never both.
+ * when no region could be registered, {@link OwnBiomePlacement} places them. Never both. The land biomes of versions with a layered biome map (1.7.10 and
+ * 1.12.2 families) are placed by that map instead, with and without TerraBlender ({@link OldBiomeMap}).
  */
 public final class BiomePlacement {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Biomes");
@@ -93,7 +94,7 @@ public final class BiomePlacement {
         suppliers.remove(supplier);
     }
 
-    /** The legacy biomes to place in the overworld (empty when there are none or they cannot be read). */
+    /** The legacy biomes to place in the overworld by climate, without those {@link OldBiomeMap} places (empty when there are none or they cannot be read). */
     public static List<Entry> entries() {
         List<Entry> all = new ArrayList<>();
         for (Supplier<List<Entry>> supplier : suppliers) {
@@ -104,7 +105,7 @@ public final class BiomePlacement {
                 LOG.warn("Legacy biome placement data could not be read: {}", e.toString());
             }
         }
-        return all;
+        return OldBiomeMap.uncovered(all);
     }
 
     private static boolean commonSetupDone;
@@ -120,8 +121,14 @@ public final class BiomePlacement {
                 commonSetupDone = true;
             }
             registerTerraBlender();
-            NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> OwnBiomePlacement.bind(e.getServer()));
-            NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> OwnBiomePlacement.clear());
+            NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
+                OwnBiomePlacement.bind(e.getServer());
+                OldBiomeMap.bind(e.getServer());
+            });
+            NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+                OwnBiomePlacement.clear();
+                OldBiomeMap.clear();
+            });
             if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("terrablender")) {
                 try {
                     // looked up by name, as the region: 1.16 biomes' own surface builders in the overworld
