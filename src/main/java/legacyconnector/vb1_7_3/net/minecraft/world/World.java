@@ -697,6 +697,32 @@ public class World implements BlockView {
         return mcc$level == null ? properties.mcc$ownTime() : mcc$level.getGameTime();
     }
 
+    /** Beta's {@code getCelestialAngle}. */
+    public float getTime(float partial) {
+        return dimension.getTimeOfDay(mcc$level == null ? properties.mcc$ownTime() : mcc$level.getDayTime(), partial);
+    }
+
+    public float getRainGradient(float partial) {
+        return mcc$level == null ? 0.0F : mcc$level.getRainLevel(partial);
+    }
+
+    /** As in Beta, thunder counts by how hard it rains. */
+    public float getThunderGradient(float partial) {
+        return mcc$level == null ? 0.0F : mcc$level.getThunderLevel(partial);
+    }
+
+    /** Beta's {@code calculateSkylightSubtracted}: how much darker than noon the sky is, 0 to 11. */
+    public int getAmbientDarkness(float partial) {
+        float light = Math.clamp((float) Math.cos(getTime(partial) * Math.PI * 2) * 2.0F + 0.5F, 0.0F, 1.0F);
+        light *= 1.0F - getRainGradient(partial) * 5.0F / 16.0F;
+        light *= 1.0F - getThunderGradient(partial) * 5.0F / 16.0F;
+        return (int) ((1.0F - light) * 11.0F);
+    }
+
+    public legacyconnector.vb1_7_3.net.minecraft.util.math.Vec3d getFogColor(float partial) {
+        return dimension.getFogColor(getTime(partial), partial);
+    }
+
     /** Beta's {@code setWorldTime}: the world clock (also moves the modern day time). */
     public void setTime(long time) { properties.setTime(time); }
 
