@@ -362,7 +362,8 @@ gate failed): check the last line, do not chain after a pipe (or use `set -o pip
 
 `python -I tools/dev/shim_answers.py 1.7.10|1.12.2 --vanilla <run dir>/.legacyconnector/vanilla --classes build/classes/java/main --mappings <mappings> --mods <jars>` lists
 the shim methods that return a constant or never read a parameter although the original (the game with Forge's patches, read from the user's own copies) did more,
-ranked by the mod jars that call them. A finding is a question, not a defect: the layer may do the work elsewhere.
+ranked by the mod jars that call them. A finding is a question, not a defect: the layer may do the work elsewhere. Those answered that way are in
+`tools/dev/shim-answers-cleared.tsv` (version, `Class.method`, one line of reason) and hidden, so a run shows what is still open; `--all` prints them too.
 
 `python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
 count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects.

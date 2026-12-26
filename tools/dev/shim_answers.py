@@ -11,6 +11,9 @@ One line per finding, ranked by the number of mod jars that call the method on t
   CONST    the shim answers a constant or does nothing, the original did more
   IGNORES  the shim never reads these parameters, the original did
   MISSING  the original class had its own version of a method, the shim class inherits another one
+
+Findings that are no gaps (the modern game or another part of the layer does the work) are listed with their reason in shim-answers-cleared.tsv beside
+this file and left out; --all prints them too, with the reason. A line there that hides nothing is named at the end when --mods is given.
 """
 import argparse, collections, csv, glob, io, os, struct, sys, zipfile
 
@@ -205,12 +208,26 @@ def callers(folder, wanted):
     return game
 
 
+def cleared(path, version):
+    """{Class.method: reason} of one version"""
+    out = {}
+    if not os.path.exists(path): return out
+    for n, line in enumerate(open(path, encoding='utf-8'), 1):
+        if not line.strip() or line.startswith('#'): continue
+        p = line.rstrip('\r\n').split('\t')
+        if len(p) != 3 or p[0] not in ('1.7.10', '1.12.2') or '.' not in p[1] or not p[2].strip(): raise SystemExit('%s:%d: version, Class.method, reason' % (path, n))
+        if p[0] == version: out[p[1]] = p[2]
+    return out
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument('version', choices=['1.7.10', '1.12.2'])
     for o in ('--vanilla', '--classes', '--mappings'): a.add_argument(o, required=True)
+    a.add_argument('--cleared', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shim-answers-cleared.tsv')); a.add_argument('--all', action='store_true')
     a.add_argument('--mods'); a.add_argument('--dump'); a.add_argument('--min', type=int, default=5)
     a = a.parse_args()
+    known, used = cleared(a.cleared, a.version), set()
     prefix = 'legacyconnector/v%s/' % a.version.replace('.', '_')
     mcp = {}
     for r in csv.reader(open(os.path.join(a.mappings, a.version, 'methods.csv'), encoding='utf-8')): mcp[r[0]] = r[1]
@@ -263,10 +280,15 @@ def main():
         return len(own), len(base - own)
     rows = sorted(((count(r), r) for r in rows), key=lambda x: (-x[0][0], -x[0][1], x[1][1], x[1][2]))
     for (own, base), r in rows:
-        if a.mods and own < a.min: continue
+        name = r[1].split('/')[-1] + '.' + r[2]
+        why = known.get(name)
+        if why: used.add(name)
+        if a.mods and own < a.min or why and not a.all: continue
         o = r[6]
-        print('%d+%d' % (own, base), r[0], r[1].split('/')[-1] + '.' + r[2], r[3] if r[3] != r[2] else '', r[4].replace('net/minecraft/', ''), '|', r[5], '| original:',
-              o[0] if o[0] is not None else '%d instructions, calls %s' % (o[2], ' '.join(dict.fromkeys(o[3]))[:90]))
+        print('%d+%d' % (own, base), r[0], name, r[3] if r[3] != r[2] else '', r[4].replace('net/minecraft/', ''), '|', r[5], '| original:',
+              o[0] if o[0] is not None else '%d instructions, calls %s' % (o[2], ' '.join(dict.fromkeys(o[3]))[:90]), *(['| cleared:', why] if why else []))
+    print('%d methods cleared' % len(used), file=sys.stderr)
+    if a.mods and set(known) - used: print('cleared, but no finding any more:', ' '.join(sorted(set(known) - used)), file=sys.stderr)
 
 
 if __name__ == '__main__': main()
