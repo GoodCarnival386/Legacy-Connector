@@ -72,6 +72,8 @@ public interface Legacy1122BlockHostBase {
 
     void mcc$super$onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor);
 
+    BlockState mcc$super$updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos);
+
     boolean mcc$super$getWeakChanges(BlockState state, LevelReader level, BlockPos pos);
 
     Integer mcc$super$getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos);

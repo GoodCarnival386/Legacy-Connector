@@ -148,7 +148,7 @@ public final class Legacy1122BlockCore {
     private final boolean strongPower;
     private final boolean landingEffects;
     private final boolean runningEffects;
-    private final boolean neighborChange;
+    private final boolean neighborChange, observes;
     private final boolean weakChanges;
     private final boolean beaconColor;
     private final boolean selectedBox;
@@ -250,6 +250,7 @@ public final class Legacy1122BlockCore {
         this.landingEffects = overrides(legacy, "addLandingEffects", S, legacyconnector.v1_12_2.net.minecraft.world.WorldServer.class, P, S, EntityLivingBase.class, int.class);
         this.runningEffects = overrides(legacy, "addRunningEffects", S, W, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
         this.neighborChange = overrides(legacy, "onNeighborChange", A, P, P);
+        this.observes = overrides(legacy, "observedNeighborChange", S, W, P, Block.class, P);
         this.weakChanges = overrides(legacy, "getWeakChanges", A, P);
         this.beaconColor = overrides(legacy, "getBeaconColorMultiplier", S, W, P, P);
         this.selectedBox = overrides(legacy, "getSelectedBoundingBox", S, W, P);
@@ -548,6 +549,23 @@ public final class Legacy1122BlockCore {
             }
         }
         host.mcc$super$onNeighborChange(state, level, pos, neighbor);
+    }
+
+    /**
+     * 1.12's {@code observedNeighborChange}: a neighbour's state changed, told apart from {@code neighborChanged} (a mod's own observers, crops and
+     * detectors). The old world told all six neighbours on the server, where the modern one asks them for their shape; not while a chunk is made.
+     */
+    @HostOverride
+    protected BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level,
+            BlockPos pos, BlockPos neighborPos) {
+        if (observes && level instanceof ServerLevel server) {
+            try {
+                legacy.observedNeighborChange(state(state, server, pos), world(server), pos(pos), StatesBridge1122.toLegacy(neighbor).getBlock(), pos(neighborPos));
+            } catch (RuntimeException | LinkageError e) {
+                failure("observedNeighborChange", e);
+            }
+        }
+        return host.mcc$super$updateShape(state, direction, neighbor, level, pos, neighborPos);
     }
 
     /** Forge's {@code getWeakChanges}: whether the block hears {@link #onNeighborChange} through a solid block next to it. */
