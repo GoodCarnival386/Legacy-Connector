@@ -14,49 +14,33 @@ import net.minecraft.world.item.TridentItem;
 
 /**
  * Stands in for 1.20.1's {@code EnchantmentCategory} (gone in 1.21.1, where an enchantment lists its supported items). Forge added {@code create(name, predicate)}
- * to the enum; mods used it for their own categories.
+ * to the enum; mods used it for their own categories. It is an enum here too: mods keep categories in an {@code EnumSet} or {@code EnumMap}. What Fabric mods
+ * added with Fabric-ASM is appended when the class is first used.
  */
-public class LegacyEnchantmentCategory {
-    /** Every category in creation order ({@code EnchantmentCategory.values()}). */
-    private static final java.util.List<LegacyEnchantmentCategory> ALL = new java.util.ArrayList<>();
+public enum LegacyEnchantmentCategory {
+    ARMOR(i -> i instanceof ArmorItem),
+    ARMOR_FEET(i -> i instanceof ArmorItem a && a.getType() == ArmorItem.Type.BOOTS),
+    ARMOR_LEGS(i -> i instanceof ArmorItem a && a.getType() == ArmorItem.Type.LEGGINGS),
+    ARMOR_CHEST(i -> i instanceof ArmorItem a && a.getType() == ArmorItem.Type.CHESTPLATE),
+    ARMOR_HEAD(i -> i instanceof ArmorItem a && a.getType() == ArmorItem.Type.HELMET),
+    WEAPON(i -> i instanceof SwordItem),
+    DIGGER(i -> i instanceof DiggerItem),
+    FISHING_ROD(i -> i instanceof FishingRodItem),
+    TRIDENT(i -> i instanceof TridentItem),
+    BREAKABLE(i -> damageable(i)),
+    BOW(i -> i instanceof BowItem),
+    WEARABLE(i -> wearable(i)),
+    CROSSBOW(i -> i instanceof CrossbowItem),
+    VANISHABLE(i -> damageable(i) || wearable(i));
 
-    public static final LegacyEnchantmentCategory ARMOR = new LegacyEnchantmentCategory("ARMOR", i -> i instanceof ArmorItem);
-    public static final LegacyEnchantmentCategory ARMOR_FEET = new LegacyEnchantmentCategory("ARMOR_FEET", i -> i instanceof ArmorItem a && a.getType() == ArmorItem.Type.BOOTS);
-    public static final LegacyEnchantmentCategory ARMOR_LEGS = new LegacyEnchantmentCategory("ARMOR_LEGS", i -> i instanceof ArmorItem a && a.getType() == ArmorItem.Type.LEGGINGS);
-    public static final LegacyEnchantmentCategory ARMOR_CHEST = new LegacyEnchantmentCategory("ARMOR_CHEST", i -> i instanceof ArmorItem a && a.getType() == ArmorItem.Type.CHESTPLATE);
-    public static final LegacyEnchantmentCategory ARMOR_HEAD = new LegacyEnchantmentCategory("ARMOR_HEAD", i -> i instanceof ArmorItem a && a.getType() == ArmorItem.Type.HELMET);
-    public static final LegacyEnchantmentCategory WEAPON = new LegacyEnchantmentCategory("WEAPON", i -> i instanceof SwordItem);
-    public static final LegacyEnchantmentCategory DIGGER = new LegacyEnchantmentCategory("DIGGER", i -> i instanceof DiggerItem);
-    public static final LegacyEnchantmentCategory FISHING_ROD = new LegacyEnchantmentCategory("FISHING_ROD", i -> i instanceof FishingRodItem);
-    public static final LegacyEnchantmentCategory TRIDENT = new LegacyEnchantmentCategory("TRIDENT", i -> i instanceof TridentItem);
-    public static final LegacyEnchantmentCategory BREAKABLE = new LegacyEnchantmentCategory("BREAKABLE", LegacyEnchantmentCategory::damageable);
-    public static final LegacyEnchantmentCategory BOW = new LegacyEnchantmentCategory("BOW", i -> i instanceof BowItem);
-    public static final LegacyEnchantmentCategory WEARABLE = new LegacyEnchantmentCategory("WEARABLE", LegacyEnchantmentCategory::wearable);
-    public static final LegacyEnchantmentCategory CROSSBOW = new LegacyEnchantmentCategory("CROSSBOW", i -> i instanceof CrossbowItem);
-    public static final LegacyEnchantmentCategory VANISHABLE = new LegacyEnchantmentCategory("VANISHABLE", i -> damageable(i) || wearable(i));
+    static {
+        org.kylebeep.legacyconnector.fabric.v1_20_1.GoneEnums.Stand.categories();
+    }
 
-    private final String name;
     private final Predicate<Item> delegate;
-    private final int ordinal;
 
-    private LegacyEnchantmentCategory(String name, Predicate<Item> delegate) {
-        this.name = name;
+    LegacyEnchantmentCategory(Predicate<Item> delegate) {
         this.delegate = delegate;
-        synchronized (ALL) {
-            this.ordinal = ALL.size();
-            ALL.add(this);
-        }
-    }
-
-    public static LegacyEnchantmentCategory[] values() {
-        org.kylebeep.legacyconnector.fabric.v1_20_1.GoneEnums.Stand.categories(); // what Fabric mods added through Fabric-ASM
-        synchronized (ALL) {
-            return ALL.toArray(new LegacyEnchantmentCategory[0]);
-        }
-    }
-
-    public static LegacyEnchantmentCategory valueOf(String name) {
-        return org.kylebeep.legacyconnector.core.LegacyEnums.valueOf(LegacyEnchantmentCategory.class, values(), LegacyEnchantmentCategory::name, name);
     }
 
     private static boolean damageable(Item i) {
@@ -69,25 +53,15 @@ public class LegacyEnchantmentCategory {
 
     /** Forge's enum extension: a name that is there already, in any case, answers its category. */
     public static LegacyEnchantmentCategory create(String name, Predicate<Item> delegate) {
-        for (LegacyEnchantmentCategory c : values()) if (c.name.equalsIgnoreCase(name)) return c;
-        return new LegacyEnchantmentCategory(name, delegate);
+        return org.kylebeep.legacyconnector.core.LegacyEnums.create(LegacyEnchantmentCategory.class, name, new Class<?>[] {Predicate.class}, new Object[] {delegate});
+    }
+
+    /** A category a mod added: its test may read what is not there while the pack is written (item tags), so it is asked again in the world. */
+    boolean added() {
+        return ordinal() > VANISHABLE.ordinal();
     }
 
     public boolean canEnchant(Item item) {
         return delegate.test(item);
-    }
-
-    public String name() {
-        return name;
-    }
-
-    /** The enum's {@code ordinal()}: the position in {@link #values()} (javac's switch maps index by it). */
-    public int ordinal() {
-        return ordinal;
-    }
-
-    @Override
-    public String toString() {
-        return name;
     }
 }

@@ -59,15 +59,13 @@ public class ItemArmor extends Item {
     }
 
     /** Armour tiers (an enum in 1.12.2; a class here so mods can add their own through EnumHelper). */
-    public static final class ArmorMaterial {
-        private static final java.util.List<ArmorMaterial> ALL = new java.util.ArrayList<>();
-        private final int ordinal;
+    public enum ArmorMaterial {
+        LEATHER("leather", 5, new int[] {1, 2, 3, 1}, 15, SoundEvents.ITEM_ARMOR_EQUIP_LEATHER, 0.0F),
+        CHAIN("chainmail", 15, new int[] {1, 4, 5, 2}, 12, SoundEvents.ITEM_ARMOR_EQUIP_CHAIN, 0.0F),
+        IRON("iron", 15, new int[] {2, 5, 6, 2}, 9, SoundEvents.ITEM_ARMOR_EQUIP_IRON, 0.0F),
+        GOLD("gold", 7, new int[] {1, 3, 5, 2}, 25, SoundEvents.ITEM_ARMOR_EQUIP_GOLD, 0.0F),
+        DIAMOND("diamond", 33, new int[] {3, 6, 8, 3}, 10, SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND, 2.0F);
 
-        public static final ArmorMaterial LEATHER = new ArmorMaterial("leather", 5, new int[] {1, 2, 3, 1}, 15, SoundEvents.ITEM_ARMOR_EQUIP_LEATHER, 0.0F);
-        public static final ArmorMaterial CHAIN = new ArmorMaterial("CHAIN", "chainmail", 15, new int[] {1, 4, 5, 2}, 12, SoundEvents.ITEM_ARMOR_EQUIP_CHAIN, 0.0F);
-        public static final ArmorMaterial IRON = new ArmorMaterial("iron", 15, new int[] {2, 5, 6, 2}, 9, SoundEvents.ITEM_ARMOR_EQUIP_IRON, 0.0F);
-        public static final ArmorMaterial GOLD = new ArmorMaterial("gold", 7, new int[] {1, 3, 5, 2}, 25, SoundEvents.ITEM_ARMOR_EQUIP_GOLD, 0.0F);
-        public static final ArmorMaterial DIAMOND = new ArmorMaterial("diamond", 33, new int[] {3, 6, 8, 3}, 10, SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND, 2.0F);
         private static final int[] MAX_DAMAGE_ARRAY = {13, 15, 16, 11};
 
         private final String name;
@@ -78,19 +76,8 @@ public class ItemArmor extends Item {
         private final float toughness;
         private ItemStack repairMaterial = ItemStack.EMPTY;
 
-        /** The enum constant's own name when it differs from the texture name (Forge's EnumHelper.addArmorMaterial(name, textureName, ...)). */
-        private String constantName;
-
-        /** Forge's {@code EnumHelper.addArmorMaterial}: the constant is called {@code constantName}, its texture name ({@link #getName}) is {@code textureName}. */
-        public ArmorMaterial(String constantName, String textureName, int maxDamageFactor, int[] damageReductionAmountArray, int enchantability, SoundEvent soundEvent,
-                float toughness) {
-            this(textureName == null ? constantName : textureName, maxDamageFactor, damageReductionAmountArray, enchantability, soundEvent, toughness);
-            this.constantName = constantName;
-        }
-
-        public ArmorMaterial(String name, int maxDamageFactor, int[] damageReductionAmountArray, int enchantability, SoundEvent soundEvent, float toughness) {
-            this.ordinal = ALL.size();
-            ALL.add(this);
+        /** {@code name}: the texture name ({@link #getName}); the constant has its own ({@code LEATHER}, or what EnumHelper was given). */
+        ArmorMaterial(String name, int maxDamageFactor, int[] damageReductionAmountArray, int enchantability, SoundEvent soundEvent, float toughness) {
             this.name = name;
             this.maxDamageFactor = maxDamageFactor;
             this.damageReductionAmountArray = damageReductionAmountArray;
@@ -138,29 +125,6 @@ public class ItemArmor extends Item {
 
         public float getToughness() {
             return toughness;
-        }
-
-        public String name() {
-            return constantName != null ? constantName : name.toUpperCase(java.util.Locale.ROOT);
-        }
-
-        public static ArmorMaterial[] values() {
-            synchronized (ALL) {
-                return ALL.toArray(new ArmorMaterial[0]);
-            }
-        }
-
-        /** {@code Enum.compareTo}: legacy calls taking an Enum are linked here. */
-        public int compareTo(Object other) {
-            return Integer.compare(ordinal(), ((ArmorMaterial) other).ordinal());
-        }
-
-        public int ordinal() {
-            return ordinal;
-        }
-
-        public static ArmorMaterial valueOf(String name) {
-            return org.kylebeep.legacyconnector.core.LegacyEnums.valueOf(ArmorMaterial.class, values(), ArmorMaterial::name, name);
         }
     }
 

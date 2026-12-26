@@ -65,9 +65,14 @@ cmd /clear @s
 cmd /fill -8 149 -8 8 156 8 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 20
 wait 10
-# EnchantedShulkers: its category asks an item tag, so the enchantment goes on by a component here, not by /enchant
+# EnchantedShulkers: its category asks an item tag; /enchant puts it on
 cmd /gamemode survival @s
-cmd /item replace entity @s hotbar.1 with minecraft:shulker_box[enchantments={levels:{"enchantedshulkers:siphon":1}},container=[{slot:0,item:{id:"minecraft:cobblestone",count:1}}]]
+cmd /item replace entity @s hotbar.1 with minecraft:shulker_box[container=[{slot:0,item:{id:"minecraft:cobblestone",count:1}}]]
+slot 1
+wait 5
+cmd /enchant @s enchantedshulkers:siphon
+wait 5
+expect siphon :: ''+mc.player.getInventory().getItem(1).get(Java.type('net.minecraft.core.component.DataComponents').ENCHANTMENTS)
 slot 0
 wait 10
 cmd /summon item ~ ~ ~ {Item:{id:"minecraft:cobblestone",count:5},PickupDelay:0s}
@@ -76,6 +81,25 @@ expect 6 minecraft:cobblestone|[Cc]ount:6 :: (function(){var DC=Java.type('net.m
 inv
 wait 20
 shot fabric1182-use-b-shulker
+close
+close
+# the anvil takes the Siphon book on a shulker box (survival: creative takes anything)
+cmd /clear @s
+cmd /setblock 0 149 2 minecraft:anvil
+cmd /tp @s 0.5 149 0.5 0 35
+cmd /xp set @s 30 levels
+cmd /item replace entity @s hotbar.0 with minecraft:shulker_box
+cmd /item replace entity @s hotbar.1 with minecraft:enchanted_book[stored_enchantments={levels:{"enchantedshulkers:siphon":1}}]
+slot 8
+wait 20
+holduse 2
+wait 20
+expect AnvilScreen :: mc.screen == null ? 'none' : ''+mc.screen.getClass().getName()
+js (function(){mc.executeBlocking(function(){var C=Java.type('net.minecraft.world.inventory.ClickType'),m=mc.player.containerMenu;mc.gameMode.handleInventoryMouseClick(m.containerId,30,0,C.QUICK_MOVE,mc.player);mc.gameMode.handleInventoryMouseClick(m.containerId,31,0,C.QUICK_MOVE,mc.player);});return 'moved';})()
+wait 20
+expect shulker_box.*siphon :: (function(){var x=mc.player.containerMenu.getSlot(2).getItem();return 'result '+x.getItem()+' '+x.get(Java.type('net.minecraft.core.component.DataComponents').ENCHANTMENTS);})()
+wait 10
+shot fabric1182-use-b-anvil
 close
 logabsent NoSuchMethodError
 logabsent NoSuchFieldError

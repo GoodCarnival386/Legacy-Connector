@@ -377,7 +377,7 @@ public class LegacyEnchantment {
         } catch (IllegalStateException e) { // the world has no entry for it (removed by a data pack)
             return category != null && category.canEnchant(stack.getItem());
         }
-        return stack.getItem().isPrimaryItemFor(stack, h);
+        return stack.getItem().isPrimaryItemFor(stack, h) || category != null && category.added() && category.canEnchant(stack.getItem());
     }
 
     public void doPostAttack(LivingEntity attacker, Entity target, int level) {

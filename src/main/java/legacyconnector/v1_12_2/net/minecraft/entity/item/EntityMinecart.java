@@ -630,7 +630,7 @@ public abstract class EntityMinecart extends Entity implements legacyconnector.v
 
     private static net.minecraft.world.level.block.state.BlockState mcc$modernState(World world,
             legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-        var level = world == null ? null : world.mcc$level();
+        var level = world == null ? null : world.mcc$access(); // the region while a chunk generates
         return level == null || pos == null ? null : level.getBlockState(pos.mcc$modern());
     }
 

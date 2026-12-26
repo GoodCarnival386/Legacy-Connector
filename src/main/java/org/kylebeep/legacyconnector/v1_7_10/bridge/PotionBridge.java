@@ -71,7 +71,7 @@ public final class PotionBridge {
         LegacyModContainer1710 owner = LegacyModContainer1710.active();
         synchronized (PENDING) {
             PENDING.put(potion.id, new Pending(potion, owner == null ? "legacyconnector" : owner.record().modernId,
-                    owner == null ? null : owner.record().legacyId));
+                    owner == null ? null : owner.record().contentId));
         }
     }
 

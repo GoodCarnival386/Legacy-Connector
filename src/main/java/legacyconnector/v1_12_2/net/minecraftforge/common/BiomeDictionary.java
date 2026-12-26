@@ -37,91 +37,40 @@ public class BiomeDictionary {
         });
     }
 
-    /** A biome type (HOT, FOREST, ...); mods can create their own. */
-    public static final class Type {
-        private static final Map<String, Type> byName = new java.util.LinkedHashMap<>();
-        private final String name;
+    /** A biome type (HOT, FOREST, ...); mods can create their own. A class in Forge 1.12.2, an enum until 1.10.2: an enum here, which serves both. */
+    public enum Type {
+        HOT, COLD, SPARSE, DENSE, WET, DRY, SAVANNA, CONIFEROUS, JUNGLE, SPOOKY, DEAD, LUSH, NETHER, END, MUSHROOM, MAGICAL, RARE, OCEAN, RIVER,
+        WATER(OCEAN, RIVER), MESA, FOREST, PLAINS, MOUNTAIN, HILLS, SWAMP, SANDY, SNOWY, WASTELAND, BEACH, VOID;
+
+        private static final Map<String, Type> byName = new HashMap<>();
         /** The narrower types: a biome of one of them is of this type too. */
         private final java.util.List<Type> subTypes;
 
-        public static final Type HOT = getType("HOT");
-        public static final Type COLD = getType("COLD");
-        public static final Type SPARSE = getType("SPARSE");
-        public static final Type DENSE = getType("DENSE");
-        public static final Type WET = getType("WET");
-        public static final Type DRY = getType("DRY");
-        public static final Type SAVANNA = getType("SAVANNA");
-        public static final Type CONIFEROUS = getType("CONIFEROUS");
-        public static final Type JUNGLE = getType("JUNGLE");
-        public static final Type SPOOKY = getType("SPOOKY");
-        public static final Type DEAD = getType("DEAD");
-        public static final Type LUSH = getType("LUSH");
-        public static final Type NETHER = getType("NETHER");
-        public static final Type END = getType("END");
-        public static final Type MUSHROOM = getType("MUSHROOM");
-        public static final Type MAGICAL = getType("MAGICAL");
-        public static final Type RARE = getType("RARE");
-        public static final Type OCEAN = getType("OCEAN");
-        public static final Type RIVER = getType("RIVER");
-        public static final Type WATER = getType("WATER", OCEAN, RIVER);
-        public static final Type MESA = getType("MESA");
-        public static final Type FOREST = getType("FOREST");
-        public static final Type PLAINS = getType("PLAINS");
-        public static final Type MOUNTAIN = getType("MOUNTAIN");
-        public static final Type HILLS = getType("HILLS");
-        public static final Type SWAMP = getType("SWAMP");
-        public static final Type SANDY = getType("SANDY");
-        public static final Type SNOWY = getType("SNOWY");
-        public static final Type WASTELAND = getType("WASTELAND");
-        public static final Type BEACH = getType("BEACH");
-        public static final Type VOID = getType("VOID");
+        static {
+            for (Type type : values()) byName.put(type.name(), type);
+        }
 
-        private Type(String name, Type... subTypes) {
-            this.name = name;
+        Type(Type... subTypes) {
             this.subTypes = subTypes == null ? java.util.List.of() : new java.util.ArrayList<>(java.util.Arrays.asList(subTypes));
         }
 
         public String getName() {
-            return name;
+            return name();
         }
 
         /** The type of that name in any case, made with these narrower types when it is new. */
         public static synchronized Type getType(String name, Type... subTypes) {
-            return byName.computeIfAbsent(name.toUpperCase(java.util.Locale.ROOT), n -> new Type(n, subTypes));
+            return byName.computeIfAbsent(name.toUpperCase(java.util.Locale.ROOT), n -> org.kylebeep.legacyconnector.core.LegacyEnums.add(Type.class, n,
+                    new Class<?>[] {Type[].class}, new Object[] {subTypes}));
         }
 
         public static Type fromVanilla(String name) {
             return getType(name);
         }
 
-        // an enum until 1.10
-
-        public String name() {
-            return name;
-        }
-
-        public int ordinal() {
-            return java.util.Arrays.asList(values()).indexOf(this);
-        }
-
-        public static Type[] values() {
-            return getAll().toArray(new Type[0]);
-        }
-
-        public static synchronized Type valueOf(String name) {
-            Type type = byName.get(name);
-            if (type == null) throw new IllegalArgumentException("No enum constant BiomeDictionary.Type." + name);
-            return type;
-        }
-
         /** Every type, vanilla's and the ones mods added, in the order they were made. */
-        public static synchronized java.util.Collection<Type> getAll() {
-            return Collections.unmodifiableCollection(new java.util.ArrayList<>(byName.values()));
-        }
-
-        @Override
-        public String toString() {
-            return name;
+        public static java.util.Collection<Type> getAll() {
+            return Collections.unmodifiableList(java.util.Arrays.asList(values()));
         }
     }
 

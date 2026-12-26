@@ -59,7 +59,26 @@ class RegistryNumbers1201Test {
         MappedRegistry copy = new MappedRegistry(key, com.mojang.serialization.Lifecycle.stable());
         ((HolderLookup.RegistryLookup<Object>) vanilla.lookupOrThrow(key)).listElements().forEach(e -> copy.register(e.key(), e.value(), RegistrationInfo.BUILT_IN));
         if (key == (Object) Registries.PAINTING_VARIANT) copy.register(ResourceKey.create(key, OWN), IN_WORLD, RegistrationInfo.BUILT_IN);
+        if (key == (Object) Registries.BIOME) copy.register(ResourceKey.create(key, OWN), biome(), RegistrationInfo.BUILT_IN);
         return copy.freeze();
+    }
+
+    private static net.minecraft.world.level.biome.Biome biome() {
+        return new net.minecraft.world.level.biome.Biome.BiomeBuilder().hasPrecipitation(true).temperature(0.5F).downfall(0.5F)
+                .specialEffects(new net.minecraft.world.level.biome.BiomeSpecialEffects.Builder().fogColor(1).waterColor(2).waterFogColor(3).skyColor(4).build())
+                .mobSpawnSettings(net.minecraft.world.level.biome.MobSpawnSettings.EMPTY)
+                .generationSettings(net.minecraft.world.level.biome.BiomeGenerationSettings.EMPTY).build();
+    }
+
+    /** A 1.19.2 mod asks for the key of its biome in the world: {@code getKey(getID(biome))}, with the object it registered in code. */
+    @Test
+    void aBiomeRegisteredInCodeHasItsNumberInTheWorld() {
+        net.minecraft.world.level.biome.Biome inCode = biome();
+        org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.registerData(Registries.BIOME, OWN, inCode);
+        ForgeRegistry biomes = (ForgeRegistry) ForgeRegistries.BIOMES;
+        int number = biomes.getID(inCode);
+        assertEquals(OWN, biomes.getKey(number));
+        assertEquals("ResourceKey[minecraft:worldgen/biome / numbers_test:own]", "" + MemberGaps1201.registryKeyById(biomes, number));
     }
 
     @BeforeEach

@@ -148,7 +148,7 @@ public final class RecipeBridge1122 {
         var listed = legacyconnector.v1_12_2.net.minecraft.item.crafting.FurnaceRecipes.instance().getSmeltingList();
         Set<SmeltingContent.Entry> smelts = SmeltingContent.set(smeltingEntries(listed));
         Map<Object, net.minecraft.resources.ResourceLocation> ids = new java.util.IdentityHashMap<>();
-        Set<String> used = new java.util.HashSet<>();
+        var used = new org.kylebeep.legacyconnector.core.pack.UniqueNames();
         int emptyResults = 0;
         for (IRecipe r : RECIPES) {
             if (!Registries1122.RECIPES.containsValue(r)) continue; // removed (CraftTweaker, mods)
@@ -194,9 +194,7 @@ public final class RecipeBridge1122 {
                 o.addProperty("cookingtime", 200);
                 byte[] bytes = GSON.toJson(o).getBytes(StandardCharsets.UTF_8);
                 var outId = BuiltInRegistries.ITEM.getKey(Stacks1122.toModern((ItemStack) s[1]).getItem());
-                String base = "smelting_1122/" + outId.getNamespace() + "/" + outId.getPath();
-                String path = base;
-                for (int k = 2; !used.add(path); k++) path = base + "_" + k;
+                String path = used.of("legacyconnector", "smelting_1122/" + outId.getNamespace() + "/" + outId.getPath());
                 out.put("data/legacyconnector/recipe/" + path + ".json", () -> bytes);
                 ids.put(s[0], net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", path));
             } catch (RuntimeException e) {

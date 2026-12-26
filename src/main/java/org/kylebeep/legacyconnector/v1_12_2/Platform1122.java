@@ -89,10 +89,16 @@ public final class Platform1122 implements LegacyPlatform {
         org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer::mcc$stopped);
     }
 
+    /** A mod of this version that gets the events after loading: one that failed before its content was there is disabled, a partly loaded one goes on. */
+    private static boolean running(LegacyModRecord mod) {
+        return "1.12.2".equals(mod.version) && mod.instance != null && mod.platformData instanceof LegacyModContainer1122
+                && !org.kylebeep.legacyconnector.core.LegacyLifecycle.isDisabled(mod);
+    }
+
     private static void dispatchAll(LoaderState state, java.util.function.Supplier<FMLEvent> event) {
         boolean any = false;
         for (LegacyModRecord mod : LegacyMods.ordered()) {
-            if (!"1.12.2".equals(mod.version) || mod.instance == null || !(mod.platformData instanceof LegacyModContainer1122)) continue;
+            if (!running(mod)) continue;
             if (!any) {
                 Loader.mcc$setState(state);
                 any = true;
@@ -121,7 +127,7 @@ public final class Platform1122 implements LegacyPlatform {
     public java.util.List<org.kylebeep.legacyconnector.v1_12_2.bridge.Numbers1122> savedNumbers() {
         return java.util.List.of(new org.kylebeep.legacyconnector.v1_12_2.bridge.Numbers1122(event -> {
             for (LegacyModRecord mod : LegacyMods.ordered()) {
-                if (!"1.12.2".equals(mod.version) || mod.instance == null || !(mod.platformData instanceof LegacyModContainer1122)) continue;
+                if (!running(mod)) continue;
                 try {
                     dispatch(mod, event);
                 } catch (Exception | LinkageError e) {
@@ -135,7 +141,7 @@ public final class Platform1122 implements LegacyPlatform {
     public org.kylebeep.legacyconnector.core.MissingContent.Lane missingContent() {
         return new org.kylebeep.legacyconnector.v1_12_2.bridge.MissingContent1122(event -> {
             for (LegacyModRecord mod : LegacyMods.ordered()) {
-                if (!"1.12.2".equals(mod.version) || mod.instance == null || !(mod.platformData instanceof LegacyModContainer1122 container)) continue;
+                if (!running(mod) || !(mod.platformData instanceof LegacyModContainer1122 container)) continue;
                 event.applyModContainer(container);
                 try {
                     dispatch(mod, event);

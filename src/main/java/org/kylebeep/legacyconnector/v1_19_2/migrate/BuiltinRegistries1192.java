@@ -320,6 +320,12 @@ public final class BuiltinRegistries1192 {
         return ((MappedRegistry<Object>) (MappedRegistry<?>) local(key)).getId(value);
     }
 
+    /** The id of the mod entry with a number of {@link #idBeforeWorld} (null for any other number). */
+    public static ResourceLocation keyBeforeWorld(ResourceKey<? extends Registry<?>> key, int number) {
+        Object value = KEYS.containsValue(key) ? local(key).byId(number) : null;
+        return value == null ? null : keyBeforeWorld(key, value);
+    }
+
     /** The id of a mod entry registered in code before any world (null for any other value). */
     @SuppressWarnings("unchecked")
     public static ResourceLocation keyBeforeWorld(ResourceKey<? extends Registry<?>> key, Object value) {
@@ -349,7 +355,7 @@ public final class BuiltinRegistries1192 {
     }
 
     /** Whether {@code key} is one of 1.19.2's built-in world generation registries (a stand-in exists for it). */
-    static boolean isStandInKey(ResourceKey<?> key) {
+    public static boolean isStandInKey(ResourceKey<?> key) {
         return KEYS.containsValue(key);
     }
 

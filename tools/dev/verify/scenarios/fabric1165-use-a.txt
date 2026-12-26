@@ -31,7 +31,7 @@ js (function(){var s=mc.getSingleplayerServer();var r=[];var id=[-1];s.executeBl
 sneak 20
 wait 20
 cmd /tp @s 0.5 149 0.5 0 20
-js (function(){var s=mc.getSingleplayerServer();s.executeBlocking(function(){var p=s.getPlayerList().getPlayers().get(0);var RL=Java.type('net.minecraft.resources.ResourceLocation');var item=Java.type('net.minecraft.core.registries.BuiltInRegistries').ITEM.get(RL.parse('campanion:day_pack'));var St=Java.type('net.minecraft.world.item.ItemStack');p.setItemSlot(Java.type('net.minecraft.world.entity.EquipmentSlot').CHEST,new St(item));});return 'put on';})()
+cmd /item replace entity @s armor.chest with campanion:day_pack
 wait 20
 js (function(){return 'worn '+mc.player.getItemBySlot(Java.type('net.minecraft.world.entity.EquipmentSlot').CHEST)+' known '+Java.type('net.minecraft.core.registries.BuiltInRegistries').ITEM.containsKey(Java.type('net.minecraft.resources.ResourceLocation').parse('campanion:day_pack'));})()
 js (function(){var r='no key';mc.executeBlocking(function(){var K=Java.type('net.minecraft.client.KeyMapping');var a=mc.options.keyMappings;for(var i=0;i<a.length;i++){if((''+a[i].getName()).indexOf('campanion')>=0){K.set(a[i].getKey(),true);r=''+a[i].getName();}}});return r;})()

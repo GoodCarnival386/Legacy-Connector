@@ -275,7 +275,14 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
         return org.kylebeep.legacyconnector.client.SecondWorldView.drawLayer(blockLayerIn.ordinal(), entityIn.mcc$entity, partialTicks);
     }
 
+    /**
+     * Draws nothing itself (the modern renderer has drawn the entities); for mods' mixins it runs at its place of the frame
+     * ({@code WorldPasses1122}), with the tile entity batch 1.12.2 opened and closed here, where they inject.
+     */
     public void renderEntities(Entity renderViewEntity, legacyconnector.v1_12_2.net.minecraft.client.renderer.culling.ICamera camera, float partialTicks) {
+        var tiles = legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher.instance;
+        tiles.preDrawBatch();
+        tiles.drawBatch(legacyconnector.v1_12_2.net.minecraftforge.client.MinecraftForgeClient.getRenderPass());
     }
 
     public void renderWorldBorder(Entity entityIn, float partialTicks) {

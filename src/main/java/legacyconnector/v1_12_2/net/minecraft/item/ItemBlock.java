@@ -57,13 +57,13 @@ public class ItemBlock extends Item {
             legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY,
             float hitZ) {
-        var level = world.mcc$level();
+        var level = world.mcc$access(); // the region while a chunk generates
         if (!world.getBlockState(pos).getBlock().isReplaceable(world, pos)) pos = pos.offset(facing);
         ItemStack stack = mcc$held(player, hand);
         var target = pos.mcc$modern();
         boolean editable = !(player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p)
                 || p.mayUseItemAt(target, facing.mcc$modern(), org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModernLive(stack));
-        if (stack.isEmpty() || !editable || !level.isInWorldBounds(target) || !world.mayPlace(block, pos, false, facing, player)) {
+        if (stack.isEmpty() || !editable || !world.mcc$levelObject().isInWorldBounds(target) || !world.mayPlace(block, pos, false, facing, player)) {
             return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
         }
         int meta = mcc$placedMeta(stack);

@@ -19,6 +19,7 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext;
 
 /** Fabric API's resource conditions as 1.20.1 had them: a predicate of the condition's JSON object, where 1.21.1 has a type with a codec. */
 public final class FabricConditions {
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     private static final Map<ResourceLocation, Predicate<JsonObject>> LEGACY = new ConcurrentHashMap<>();
 
     /** Fabric API 1.20.1's {@code CONDITION_ID_KEY}; 1.21.1's codec dispatches on the same key without a constant for it. */
@@ -52,10 +53,36 @@ public final class FabricConditions {
         });
     }
 
+    /** The layer's condition over a file's old list, written by the loader's {@code DataConverter1201}: {@code {"condition": ..., "conditions": [...]}}. */
+    public static final String IN_ORDER = "legacyconnector:in_order";
+
+    /**
+     * Fabric API 1.20.1 tested a file's conditions one after the other and looked a type up only when it was reached, so a list may name, behind
+     * {@code fabric:all_mods_loaded}, a type of that other mod. 1.21.1 reads the whole list first and loads the file unconditionally when a type is unknown.
+     */
+    public static void registerInOrder() {
+        if (LEGACY.containsKey(ResourceLocation.parse(IN_ORDER))) return;
+        register(ResourceLocation.parse(IN_ORDER), json -> {
+            try {
+                return conditionsMatch(GsonHelper.getAsJsonArray(json, "conditions"), true);
+            } catch (JsonParseException e) {
+                LOGGER.error("[LegacyConnector] A data file's conditions cannot be read, it is left out: {}", e.getMessage());
+                return false;
+            }
+        });
+    }
+
     /** The condition of an id, or null. */
     public static Predicate<JsonObject> get(ResourceLocation id) {
         Predicate<JsonObject> own = LEGACY.get(id);
         if (own != null) return own;
+        // 1.21.1's codecs of these read everything inside at once
+        switch (id.toString()) {
+            case "fabric:and": return json -> conditionsMatch(GsonHelper.getAsJsonArray(json, "values"), true);
+            case "fabric:or": return json -> conditionsMatch(GsonHelper.getAsJsonArray(json, "values"), false);
+            case "fabric:not": return json -> !conditionMatches(GsonHelper.getAsJsonObject(json, "value"));
+            default: break;
+        }
         ResourceConditionType<?> type = ResourceConditions.getConditionType(id);
         return type == null ? null : json -> type.codec().codec().parse(JsonOps.INSTANCE, json).getOrThrow(JsonParseException::new).test(MigrateContext.provider());
     }

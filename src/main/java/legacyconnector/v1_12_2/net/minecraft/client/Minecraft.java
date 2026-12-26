@@ -177,12 +177,18 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     }
 
     public com.google.common.util.concurrent.ListenableFuture<Object> addScheduledTask(Runnable task) {
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
-            mc().execute(task);
-        } else {
-            task.run();
-        }
+        // as 1.12: at once when already on the client thread (a queued task would run behind packets that arrived later), else queued
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) return ClientTasks.add(task);
+        task.run();
         return com.google.common.util.concurrent.Futures.immediateFuture(null);
+    }
+
+    /** Handing the client over as an executor makes the verifier load its class, which a dedicated server refuses: only touched on a client. */
+    @net.neoforged.api.distmarker.OnlyIn(net.neoforged.api.distmarker.Dist.CLIENT)
+    private static final class ClientTasks {
+        static com.google.common.util.concurrent.ListenableFuture<Object> add(Runnable task) {
+            return legacyconnector.v1_12_2.net.minecraft.util.IThreadListener.mcc$of(mc()).addScheduledTask(task);
+        }
     }
 
     /** Runs the task on the client thread; the future completes with its result. */

@@ -90,6 +90,11 @@ class OriginalBodiesB173Test {
     }
 
     @Test
+    void theGamesDeathSoundIsNotHeardWithTheMobsOwn() throws Exception {
+        assertNull(org.kylebeep.legacyconnector.Allocated.of(LegacyB173Animal.class).getDeathSound());
+    }
+
+    @Test
     void aMobLooksAtTheMiddleOfAThing() {
         World world = new LitWorld();
         Actor actor = new Actor(world);

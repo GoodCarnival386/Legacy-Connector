@@ -6,6 +6,9 @@ import com.google.gson.JsonObject;
 import com.mojang.brigadier.ResultConsumer;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
+import java.util.function.Function;
+import java.util.Set;
+import java.util.Collections;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -193,32 +196,82 @@ public final class Round17Compat {
         return (flags & part.getMask()) == 0;
     }
 
-    /** {@code BeaconBlockEntity.BEACON_EFFECTS} as the 1.20.1 array of effect arrays (one per pyramid tier). */
-    public static MobEffect[][] beaconEffects(List<List<Holder<MobEffect>>> tiers) {
+    /** The array a mod holds as {@code BeaconBlockEntity.BEACON_EFFECTS}, and the list over it that 1.21.1 reads. */
+    private static MobEffect[][] beaconTiers;
+    private static List<List<Holder<MobEffect>>> beaconView;
+
+    /**
+     * {@code BeaconBlockEntity.BEACON_EFFECTS} as the 1.20.1 array of effect arrays (one per pyramid tier). Mods add effects by storing into it, so it is
+     * one array and 1.21.1's list reads through to it.
+     */
+    public static synchronized MobEffect[][] beaconEffects(List<List<Holder<MobEffect>>> tiers) {
+        if (beaconTiers != null && tiers == beaconView) return beaconTiers;
         MobEffect[][] out = new MobEffect[tiers.size()][];
-        for (int i = 0; i < tiers.size(); i++) {
-            List<Holder<MobEffect>> tier = tiers.get(i);
-            out[i] = new MobEffect[tier.size()];
-            for (int j = 0; j < tier.size(); j++) out[i][j] = tier.get(j).value();
-        }
+        for (int i = 0; i < tiers.size(); i++) out[i] = tiers.get(i).stream().map(Holder::value).toArray(MobEffect[]::new);
+        installBeaconTiers(out);
         return out;
     }
 
-    /**
-     * {@code BeaconBlockEntity.BEACON_EFFECTS = tiers} (a mod adding its effect to a tier). The set of effects a beacon accepts follows the tiers: 1.21.1 keeps
-     * holders there, so the effect a mod adds to that set itself would never match.
-     */
-    public static void setBeaconEffects(MobEffect[][] tiers) {
-        List<List<Holder<MobEffect>>> out = new java.util.ArrayList<>();
-        java.util.Set<Holder<MobEffect>> valid = new java.util.LinkedHashSet<>(net.minecraft.world.level.block.entity.BeaconBlockEntity.VALID_EFFECTS);
-        for (MobEffect[] tier : tiers) {
-            List<Holder<MobEffect>> holders = new java.util.ArrayList<>();
-            for (MobEffect effect : tier) if (effect != null) holders.add(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect));
-            valid.addAll(holders);
-            out.add(List.copyOf(holders));
+    /** {@code BeaconBlockEntity.BEACON_EFFECTS = tiers}. */
+    public static synchronized void setBeaconEffects(MobEffect[][] tiers) {
+        installBeaconTiers(tiers);
+        acceptBeaconEffects();
+    }
+
+    private static void installBeaconTiers(MobEffect[][] tiers) {
+        if (beaconTiers == null) {
+            // the mod's stores come after this call: the set of accepted effects is brought up to date when a server starts
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerAboutToStartEvent.class, e -> acceptBeaconEffects());
         }
-        net.minecraft.world.level.block.entity.BeaconBlockEntity.BEACON_EFFECTS = List.copyOf(out);
-        net.minecraft.world.level.block.entity.BeaconBlockEntity.VALID_EFFECTS = java.util.Collections.unmodifiableSet(valid);
+        beaconTiers = tiers;
+        beaconView = liveTiers(tiers, effect -> {
+            acceptBeaconEffects();
+            return net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect);
+        });
+        net.minecraft.world.level.block.entity.BeaconBlockEntity.BEACON_EFFECTS = beaconView;
+    }
+
+    /**
+     * The set of effects a beacon accepts follows the tiers: 1.21.1 keeps holders there, so an effect a mod put there itself (its own {@code @Accessor} of
+     * the set takes the bare effects) would never match.
+     */
+    private static synchronized void acceptBeaconEffects() {
+        Set<Holder<MobEffect>> valid = holders(net.minecraft.world.level.block.entity.BeaconBlockEntity.VALID_EFFECTS, beaconTiers,
+                net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT::wrapAsHolder);
+        if (valid != null) net.minecraft.world.level.block.entity.BeaconBlockEntity.VALID_EFFECTS = Collections.unmodifiableSet(valid);
+    }
+
+    /** A list of lists that reads the arrays as they are now; empty places are left out. */
+    static <A, B> List<List<B>> liveTiers(A[][] tiers, Function<A, B> holder) {
+        return new java.util.AbstractList<>() {
+            @Override
+            public List<B> get(int tier) {
+                List<B> out = new java.util.ArrayList<>();
+                for (A value : tiers[tier]) if (value != null) out.add(holder.apply(value));
+                return out;
+            }
+
+            @Override
+            public int size() {
+                return tiers.length;
+            }
+        };
+    }
+
+    /** {@code set} as holders, with every effect of the tiers in it; null when it already is that. Bare values in the set are wrapped. */
+    @SuppressWarnings("unchecked") // a mod's accessor writes bare values into the typed set
+    static <A, B> Set<B> holders(Set<B> set, A[][] tiers, Function<A, B> holder) {
+        Set<B> out = new java.util.LinkedHashSet<>();
+        boolean bare = false;
+        for (Object value : set) {
+            boolean raw = value instanceof MobEffect;
+            bare |= raw;
+            out.add(raw ? holder.apply((A) value) : (B) value);
+        }
+        for (A[] tier : tiers) {
+            for (A value : tier) if (value != null) bare |= out.add(holder.apply(value));
+        }
+        return bare ? out : null;
     }
 
     /** Whether an SNBT value is a compound (the shape the predicate readers expect). */

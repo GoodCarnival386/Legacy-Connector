@@ -24,6 +24,9 @@ public final class TranslatedRenderGuard {
     private static final Set<Class<?>> TRANSLATED = ConcurrentHashMap.newKeySet();
     private static final Set<Class<?>> LEAKED = ConcurrentHashMap.newKeySet();
 
+    /** A renderer left out for now (the development survey compares the picture with and without it). */
+    public static volatile Object suppressed;
+
     private TranslatedRenderGuard() {}
 
     /** Draws through {@code draw} unless the renderer already failed; contains a translated renderer's failure. */
@@ -33,7 +36,7 @@ public final class TranslatedRenderGuard {
 
     static void render(Object renderer, PoseStack pose, Runnable draw, Predicate<Class<?>> translated) {
         Class<?> type = renderer.getClass();
-        if (FAILED.contains(type)) return;
+        if (renderer == suppressed || FAILED.contains(type)) return;
         if (!translated.test(type)) {
             draw.run();
             return;
@@ -86,8 +89,8 @@ public final class TranslatedRenderGuard {
         return LEAKED.contains(type);
     }
 
-    /** Whether the renderer is left out (tests). */
-    static boolean failed(Class<?> type) {
+    /** Whether a renderer of this class failed and is left out. */
+    public static boolean failed(Class<?> type) {
         return FAILED.contains(type);
     }
 }

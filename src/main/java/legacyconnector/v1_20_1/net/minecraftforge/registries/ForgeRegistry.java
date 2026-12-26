@@ -68,6 +68,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     public V getValue(int id) {
         if (mcc$enchantments()) return mcc$byWireId(id);
+        if (mcc$beforeWorld()) return getValue(getKey(id));
         V v = mcc$byId(mcc$registry(), id);
         return v == null ? null : mcc$legacy(v);
     }
@@ -77,8 +78,14 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
         return org.kylebeep.legacyconnector.v1_16_5.migrate.TagFolders1165.folder(mcc$key());
     }
 
+    /** Whether this is a data-driven world generation registry before any world: its numbers are those {@link #getID(Object)} gives the mods' entries then. */
+    private boolean mcc$beforeWorld() {
+        return org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.isStandInKey(mcc$key()) && mcc$registryOrNull() == null;
+    }
+
     public ResourceLocation getKey(int id) {
         if (mcc$enchantments()) return getKey(mcc$byWireId(id));
+        if (mcc$beforeWorld()) return org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.keyBeforeWorld(mcc$key(), id);
         V v = mcc$byId(mcc$registry(), id);
         return v == null ? null : mcc$registry().getKey(v);
     }

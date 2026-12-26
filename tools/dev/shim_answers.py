@@ -184,8 +184,9 @@ def originals(folder, version, dump):
     return out
 
 
-def callers(folder, wanted):
-    """{(game class, name, descriptor): jars}: calls, super calls included, on the class or on a mod's class whose nearest game ancestor it is"""
+def callers(folder, wanted, game_classes=()):
+    """{(game class, name, descriptor): jars}: calls, super calls included, on the class or on a mod's class whose nearest game ancestor it is.
+    {@code game_classes}: names of the game's classes, which some mods ship changed copies of"""
     out, parent = collections.defaultdict(set), {}
     for j in glob.glob(os.path.join(folder, '**', '*'), recursive=True):
         if not j.lower().endswith(('.jar', '.zip')): continue
@@ -195,7 +196,7 @@ def callers(folder, wanted):
                     if not e.filename.endswith('.class') or e.file_size > 3000000 or e.filename.startswith('net/minecraft'): continue
                     try: c = Class(z.read(e))
                     except Exception: continue
-                    parent[c.name] = c.super
+                    if c.name not in game_classes: parent[c.name] = c.super
                     for r in c.refs():
                         if r[1:] in wanted: out[r].add(os.path.basename(j))
         except Exception as ex: print('unreadable', j, ex, file=sys.stderr)

@@ -335,6 +335,20 @@ public final class LegacyMods {
         return id == null ? null : BY_LEGACY_ID.get(id.toLowerCase(Locale.ROOT));
     }
 
+    /** The id the content of the mod {@code legacyId} is named after ({@link LegacyModRecord#contentId}); {@code legacyId} itself for an unknown mod. */
+    public static String contentId(String legacyId) {
+        LegacyModRecord mod = byLegacyId(legacyId);
+        return mod == null || mod.contentId.equals(mod.legacyId) ? legacyId : mod.contentId;
+    }
+
+    /** A block's or item's name with the id of the mod its content is named after, or null when that is the same name. */
+    public static String contentName(String full) {
+        int colon = full.indexOf(':');
+        if (colon <= 0) return null;
+        String domain = full.substring(0, colon), content = contentId(domain);
+        return content.equals(domain) ? null : content + full.substring(colon);
+    }
+
     /** Resolves either a legacy id ({@code BuildCraft|Core}) or a modern id ({@code buildcraft_core}). */
     public static synchronized LegacyModRecord find(String id) {
         if (id == null) return null;

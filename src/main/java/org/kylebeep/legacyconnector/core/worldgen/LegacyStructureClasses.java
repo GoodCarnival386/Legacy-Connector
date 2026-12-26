@@ -146,7 +146,7 @@ public final class LegacyStructureClasses {
             if (family == null || mod.container == null) continue;
             var file = mod.container.getModInfo().getOwningFile().getFile();
             if (!seenFiles.add(file)) continue;
-            String ownId = namespace(mod.legacyId), ns = namespace(mod.modernId);
+            String ownId = namespace(mod.contentId), ns = namespace(mod.modernId);
             for (var data : file.getScanResult().getClasses()) {
                 String name = data.clazz().getInternalName();
                 if (name.startsWith("legacyconnector/") || name.startsWith("org/kylebeep/") || name.startsWith("net/minecraft/")) continue;

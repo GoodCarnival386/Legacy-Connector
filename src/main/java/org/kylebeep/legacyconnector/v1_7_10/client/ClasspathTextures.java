@@ -31,6 +31,8 @@ public final class ClasspathTextures {
     private static final Set<ResourceLocation> DONE = ConcurrentHashMap.newKeySet();
     /** Locations whose image was found and is registered. */
     private static final Set<ResourceLocation> LOADED = ConcurrentHashMap.newKeySet();
+    /** Locations whose image was read from a mod's pack since the last resource reload: a reload that follows at once need not read them again. */
+    private static final Set<ResourceLocation> FRESH = ConcurrentHashMap.newKeySet();
     /** Locations waiting for the render thread. */
     private static final Set<ResourceLocation> QUEUED = ConcurrentHashMap.newKeySet();
 
@@ -103,6 +105,7 @@ public final class ClasspathTextures {
         }
         manager.register(rl, new DynamicTexture(image));
         LOADED.add(rl);
+        if (opener != null) FRESH.add(rl);
     }
 
     /**
@@ -136,13 +139,28 @@ public final class ClasspathTextures {
     }
 
     /**
-     * The texture read earlier from a pack that no longer has the file, or null. 1.7.10 kept a loaded texture under its location until the next
-     * resource reload, so a mod may load its pack's textures at start and then drop the files (#151: a mod forgets its add-on packs' files when a
-     * world starts). A file the game has itself is the game's.
+     * The texture read earlier from a mod's pack, or null. 1.7.10 kept a loaded texture under its location until the next resource reload, so a mod
+     * may load its packs' textures at start and then drop the files (#151: a mod forgets its add-on packs' files when a world starts). That the
+     * game has the file says nothing here: it has it through {@code LegacyModPacks}, from the same pack, only until the mod drops it. A resource
+     * pack's own picture for it is read into this texture by {@link #forgetDomain} at the reload.
      */
     static ResourceLocation kept(String key) {
         ResourceLocation rl = LOCATIONS.get(key);
-        return rl != null && LOADED.contains(rl) && !Boolean.TRUE.equals(GAME_HAS.get(key)) ? rl : null;
+        return rl != null && LOADED.contains(rl) ? rl : null;
+    }
+
+    /** What a resource reload does with a texture that was read from a mod's pack. */
+    enum Reread { KEEP, FROM_PACK, FROM_GAME }
+
+    /**
+     * @param packOnly a legacy pack has the file and the game does not
+     * @param gamePack the pack the game takes the file from; null when the game does not have it
+     * @param fresh read from the mod's pack since the reload before
+     */
+    static Reread reread(boolean packOnly, String gamePack, boolean fresh) {
+        if (packOnly) return Reread.FROM_PACK;
+        if (gamePack == null) return Reread.KEEP; // nothing has it any more
+        return fresh && gamePack.equals(org.kylebeep.legacyconnector.v1_7_10.LegacyModPacks.CONTAINERS_ID) ? Reread.KEEP : Reread.FROM_GAME;
     }
 
     /** Test access: {@code key} was read and registered as {@code rl}; {@code gameHas} is what the game answered for it. */
@@ -169,9 +187,7 @@ public final class ClasspathTextures {
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 // a 1.4.7 sheet bound as "/eloraam/machine/machine1.png" is "minecraft:/eloraam/...": without its leading slash, as
                 // TextureLocations.modern reads it (the packs log "Invalid segment ''" for a path that starts with one)
-                String p = Ids.normalizePath(path);
-                while (p.startsWith("/")) p = p.substring(1);
-                ResourceLocation rl = ResourceLocation.tryBuild(Ids.namespace(domain), p);
+                ResourceLocation rl = gameLocation(domain, path);
                 return mc == null || rl == null || mc.getResourceManager().getResource(rl).isPresent();
             });
             if (gameHas) return null;
@@ -196,6 +212,12 @@ public final class ClasspathTextures {
         }
         NOT_IN_PACKS.put(key, System.currentTimeMillis());
         return null;
+    }
+
+    private static ResourceLocation gameLocation(String domain, String path) {
+        String p = Ids.normalizePath(path);
+        while (p.startsWith("/")) p = p.substring(1);
+        return ResourceLocation.tryBuild(Ids.namespace(domain), p);
     }
 
     private static volatile int generation;
@@ -229,7 +251,7 @@ public final class ClasspathTextures {
     /**
      * A pack was added to {@code domain} at run time: the game is asked again which files it has, and the domain's textures that were
      * read from packs already are read again, under the same names (legacy locations keep the modern name they map to), from the packs
-     * as they are now (a reloaded pack's edited files).
+     * as they are now (a reloaded pack's edited files), or from the game when it has them now (a resource pack's own picture).
      */
     public static void forgetDomain(String domain) {
         String prefix = domain + ":";
@@ -243,14 +265,19 @@ public final class ClasspathTextures {
             RenderSystem.recordRenderCall(() -> {
                 var legacy = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation(domain, path);
                 if (modManager(domain) != null) return; // a mod's own manager: it answers as before
+                boolean fresh = FRESH.remove(rl);
                 var pack = legacyPackOnly(domain, path, legacy);
-                if (pack == null) return; // the game has the file now, or nothing does: the texture read before stays
                 var mc = net.minecraft.client.Minecraft.getInstance();
                 if (mc == null || mc.getTextureManager() == null) return;
+                ResourceLocation inGame = pack == null ? gameLocation(domain, path) : null;
+                var game = inGame == null ? null : mc.getResourceManager().getResource(inGame).orElse(null);
+                Reread from = reread(pack != null, game == null ? null : game.sourcePackId(), fresh);
+                if (from == Reread.KEEP) return;
                 mc.getTextureManager().release(rl); // the name is the layer's own: the image read before goes
                 DONE.remove(rl);
                 LOADED.remove(rl);
-                ensure(rl, e.getKey(), () -> pack.getInputStream(legacy));
+                ensure(rl, e.getKey(), from == Reread.FROM_PACK ? () -> pack.getInputStream(legacy) : game::open);
+                if (from == Reread.FROM_GAME) FRESH.remove(rl); // perhaps a resource pack's picture: read again when that pack is switched off
             });
         }
     }

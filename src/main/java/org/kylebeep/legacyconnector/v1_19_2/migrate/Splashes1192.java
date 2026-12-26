@@ -14,6 +14,16 @@ public final class Splashes1192 {
         return renderer == null ? null : text(renderer);
     }
 
+    /** What a mixin handler of {@code getSplash()} reads from its callback: the text (loader {@code CallbackReturns1201}). */
+    public static Object fromReturnValue(Object value) {
+        return value instanceof SplashRenderer renderer ? text(renderer) : value;
+    }
+
+    /** What such a handler gives the game back: a renderer of its text. */
+    public static Object toReturnValue(Object value) {
+        return value instanceof String text ? new SplashRenderer(text) : value;
+    }
+
     private static volatile Field titleSplashField;
 
     /** A read of {@code TitleScreen.splash} (the text until 1.19.2; 1.20 keeps a {@code SplashRenderer}, null until the screen's first init). */

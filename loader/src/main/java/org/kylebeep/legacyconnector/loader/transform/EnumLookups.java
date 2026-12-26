@@ -12,8 +12,8 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 
 /**
- * Enum lookups by name that the shim's class-backed enums must pass through. Several legacy enums are classes in the shim (item rarity, tool
- * and armor materials: Forge's EnumHelper adds constants to them), so {@code Enum.valueOf(EnumRarity.class, name)} fails with "is not an enum
+ * Enum lookups by name that the shim's class-backed enums must pass through. A legacy enum that is a class in the layer (none of the shims' since
+ * {@code tools/dev/check_former_enums.py} looks for them; its ALLOWED list names the rest) makes {@code Enum.valueOf(Type.class, name)} fail with "is not an enum
  * class", and its result could not even be held as a {@code java.lang.Enum}. Rewritten, keeping the stack shape and every frame:
  * <ul>
  *   <li>{@code Enum.valueOf(Class, String)} whose result is cast straight to another type calls {@code EnumCompat.valueOf}, which returns Object

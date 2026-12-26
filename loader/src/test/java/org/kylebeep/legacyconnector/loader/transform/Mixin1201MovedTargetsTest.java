@@ -92,6 +92,22 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         assertTrue(named);
     }
 
+    @Test
+    void theSplashEffectsArriveAsTheListTheyWere() {
+        String potion = "net/minecraft/world/entity/projectile/ThrownPotion", old = "(Ljava/util/List;Lnet/minecraft/world/entity/Entity;";
+        ClassNode n = mixin("m/SplashMixin", potion);
+        handler(n, 0, "splash", old + CI + ")V", INJECT, "applySplash" + old + ")V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        MethodNode w = n.methods.stream().filter(m -> m.name.equals("splash$mcc1201")).findFirst().orElse(null);
+        assertNotNull(w, String.valueOf(st.repair.notes));
+        assertTrue(w.desc.startsWith("(Ljava/lang/Iterable;Lnet/minecraft/world/entity/Entity;"), w.desc);
+        boolean listed = false;
+        for (AbstractInsnNode i : w.instructions) listed |= i instanceof MethodInsnNode mi && mi.name.equals("effectList");
+        assertTrue(listed);
+    }
+
+
     private static final String MIGRATE = "org/kylebeep/legacyconnector/v1_20_1/migrate/";
 
     /** Ad Astra draws its own clouds: with the game's builder of them, and with the view matrix, which the pose stack held. */

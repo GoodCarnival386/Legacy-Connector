@@ -121,6 +121,30 @@ class StandInCoercions1201Test {
         assertEquals(List.of("CallbackInfoReturnable.getReturnValue"), calls(other));
     }
 
+    /** Blueprint 1.19.2 on SplashManager.getSplash, a String then and a SplashRenderer now: the cast in the handler ended the game on its title screen. */
+    @Test
+    void aHandlerOfTheSplashTextReadsAndGivesText() {
+        String cir = CallbackReturns1201.CIR;
+        for (String target : List.of("net/minecraft/client/resources/SplashManager", "net/minecraft/client/User")) {
+            ClassNode c = cls("x/SplashMixin");
+            var mixin = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+            mixin.values = new java.util.ArrayList<>(List.of("value", List.of(org.objectweb.asm.Type.getObjectType(target))));
+            c.invisibleAnnotations = new java.util.ArrayList<>(List.of(mixin));
+            MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "splash", "(L" + cir + ";)V", "(L" + cir + "<Ljava/lang/String;>;)V", null);
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, cir, "getReturnValue", "()Ljava/lang/Object;", false));
+            m.instructions.add(new TypeInsnNode(Opcodes.CHECKCAST, "java/lang/String"));
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, cir, "setReturnValue", "(Ljava/lang/Object;)V", false));
+            m.instructions.add(new InsnNode(Opcodes.RETURN));
+            c.methods.add(m);
+            boolean splash = target.endsWith("SplashManager");
+            assertEquals(splash ? 2 : 0, CallbackReturns1201.apply(c));
+            assertEquals(splash ? List.of("CallbackInfoReturnable.getReturnValue", "Splashes1192.fromReturnValue", "Splashes1192.toReturnValue",
+                    "CallbackInfoReturnable.setReturnValue") : List.of("CallbackInfoReturnable.getReturnValue", "CallbackInfoReturnable.setReturnValue"), calls(m));
+        }
+    }
+
     @Test
     void aHandlerOfTheBakeryOrOfModelDataHandsTheGameItsOwnClass() {
         String cir = CallbackReturns1201.CIR;

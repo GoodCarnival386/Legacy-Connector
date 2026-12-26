@@ -354,19 +354,16 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     }
 
     /** Tool tiers (an enum in 1.12.2; a class here so mods can add their own through EnumHelper). */
-    public static final class ToolMaterial {
-        private static final java.util.List<ToolMaterial> ALL = new java.util.ArrayList<>();
-        private final int ordinal;
+    public enum ToolMaterial {
+        WOOD(0, 59, 2.0F, 0.0F, 15),
+        STONE(1, 131, 4.0F, 1.0F, 5),
+        IRON(2, 250, 6.0F, 2.0F, 14),
+        DIAMOND(3, 1561, 8.0F, 3.0F, 10),
+        GOLD(0, 32, 12.0F, 0.0F, 22);
 
-        public static final ToolMaterial WOOD = new ToolMaterial("WOOD", 0, 59, 2.0F, 0.0F, 15);
-        public static final ToolMaterial STONE = new ToolMaterial("STONE", 1, 131, 4.0F, 1.0F, 5);
-        public static final ToolMaterial IRON = new ToolMaterial("IRON", 2, 250, 6.0F, 2.0F, 14);
-        public static final ToolMaterial DIAMOND = new ToolMaterial("DIAMOND", 3, 1561, 8.0F, 3.0F, 10);
         /** 1.8's name of the diamond tier. */
         public static final ToolMaterial EMERALD = DIAMOND;
-        public static final ToolMaterial GOLD = new ToolMaterial("GOLD", 0, 32, 12.0F, 0.0F, 22);
 
-        private final String name;
         private final int harvestLevel;
         private final int maxUses;
         private final float efficiency;
@@ -374,10 +371,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         private final int enchantability;
         private ItemStack repairMaterial = ItemStack.EMPTY;
 
-        public ToolMaterial(String name, int harvestLevel, int maxUses, float efficiency, float attackDamage, int enchantability) {
-            this.ordinal = ALL.size();
-            ALL.add(this);
-            this.name = name;
+        ToolMaterial(int harvestLevel, int maxUses, float efficiency, float attackDamage, int enchantability) {
             this.harvestLevel = harvestLevel;
             this.maxUses = maxUses;
             this.efficiency = efficiency;
@@ -421,34 +415,6 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
 
         public Item getRepairItem() {
             return repairMaterial.getItem();
-        }
-
-        public String name() {
-            return name;
-        }
-
-        @Override
-        public String toString() {
-            return name;
-        }
-
-        public static ToolMaterial[] values() {
-            synchronized (ALL) {
-                return ALL.toArray(new ToolMaterial[0]);
-            }
-        }
-
-        /** {@code Enum.compareTo}: legacy calls taking an Enum are linked here. */
-        public int compareTo(Object other) {
-            return Integer.compare(ordinal(), ((ToolMaterial) other).ordinal());
-        }
-
-        public int ordinal() {
-            return ordinal;
-        }
-
-        public static ToolMaterial valueOf(String name) {
-            return org.kylebeep.legacyconnector.core.LegacyEnums.valueOf(ToolMaterial.class, values(), ToolMaterial::name, name);
         }
     }
 

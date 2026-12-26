@@ -125,17 +125,9 @@ public class TileEntitySkull extends TileEntity implements ITickable, org.kylebe
         markDirty();
     }
 
-    /** A player profile with its skin: the game's profile cache answers when it knows the name (null-safe, never blocks). */
+    /** A player profile with its skin; never blocks: a skin that is still looked up is added to the returned profile when it arrives. */
     public static GameProfile updateGameProfile(GameProfile input) {
-        if (input == null || input.getName() == null || input.getName().isEmpty()) return input;
-        if (input.getProperties().containsKey("textures")) return input;
-        try {
-            var future = net.minecraft.world.level.block.entity.SkullBlockEntity.fetchGameProfile(input.getName());
-            var result = future.getNow(java.util.Optional.empty());
-            return result.isPresent() ? result.get() : input;
-        } catch (RuntimeException e) {
-            return input;
-        }
+        return org.kylebeep.legacyconnector.core.FilledProfiles.of(input);
     }
 
     public int getSkullType() {

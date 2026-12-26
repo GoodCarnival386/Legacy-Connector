@@ -31,6 +31,7 @@ public class EnumHelperClient extends legacyconnector.v1_12_2.net.minecraftforge
 
     public static legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType addMusicType(String name,
             legacyconnector.v1_12_2.net.minecraft.util.SoundEvent sound, int minDelay, int maxDelay) {
-        return new legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType(name, sound, minDelay, maxDelay);
+        return org.kylebeep.legacyconnector.core.LegacyEnums.add(legacyconnector.v1_12_2.net.minecraft.client.audio.MusicTicker.MusicType.class, name,
+                new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.util.SoundEvent.class, int.class, int.class}, new Object[] {sound, minDelay, maxDelay});
     }
 }

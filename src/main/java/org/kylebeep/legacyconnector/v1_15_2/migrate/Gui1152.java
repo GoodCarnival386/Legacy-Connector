@@ -54,7 +54,19 @@ public final class Gui1152 {
     }
 
     public static int drawShadow(Font font, String text, float x, float y, int color) {
-        return Gui1192.drawShadow(font, pose(), text, x, y, color);
+        return Gui1192.drawShadow(font, Gui1192.current() != null ? level(pose()) : pose(), text, x, y, color);
+    }
+
+    /**
+     * The matrix for shadowed text of a screen. Today's font lifts the letters 0.03 above their shadow; the fonts of 1.13 and 1.14 drew both at one depth,
+     * and mods lay a picture at the text's own depth over it: a text box's marked words are a rectangle under a logic operation, which passed the
+     * shadow and missed the letters. Depth is scaled down so the step is lost in the depth buffer; a tilted matrix keeps it (letters and shadow would
+     * flicker), and so does text in the world.
+     */
+    static PoseStack level(PoseStack pose) {
+        Matrix4f m = pose.last().pose();
+        if (m.m02() != 0.0F || m.m12() != 0.0F) return pose;
+        return stack(new Matrix4f(m).scale(1.0F, 1.0F, 1.0F / 1024.0F));
     }
 
     public static void drawWordWrap(Font font, String text, int x, int y, int width, int color) {
@@ -112,15 +124,15 @@ public final class Gui1152 {
     }
 
     public static void drawCenteredString(Object self, Font font, String text, int x, int y, int color) {
-        Gui1192.drawCenteredString(pose(), font, text, x, y, color);
+        drawShadow(font, text, x - font.width(text) / 2, y, color);
     }
 
     public static void drawRightAlignedString(Object self, Font font, String text, int x, int y, int color) {
-        Gui1192.drawString(pose(), font, text, x - font.width(text), y, color);
+        drawShadow(font, text, x - font.width(text), y, color);
     }
 
     public static void drawString(Object self, Font font, String text, int x, int y, int color) {
-        Gui1192.drawString(pose(), font, text, x, y, color);
+        drawShadow(font, text, x, y, color);
     }
 
     public static void blit(int x, int y, int z, int width, int height, TextureAtlasSprite sprite) {
