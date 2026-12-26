@@ -58,6 +58,7 @@
     "FunctionReloadHook1122Mixin",
     "DimensionStorageFolderMixin",
     "GenerationChunkHolderLegacyStatusMixin",
+    "GenerationChunkHolderStallMixin",
     "ChunkMapWorldGenContextAccess",
     "StructureManagerLevelAccess",
     "PlayerJumpTriggerAccess",
