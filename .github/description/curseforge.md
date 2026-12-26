@@ -6,7 +6,7 @@
 
 **Run unmodified legacy Forge mods on NeoForge 1.21.1.**
 
-Legacy Connector loads mods built for **Minecraft Forge 1.20.1, 1.19.2, 1.18.2, 1.17.x, 1.16.5, 1.15.x, 1.14.4, 1.13.2, 1.12.x, 1.11.x, 1.10.x, 1.9.x, 1.8.9, 1.7.x, 1.6.4, 1.5.2, 1.4.7, 1.3.2, 1.2.5, 1.1, 1.0, and Beta 1.7.3** next to modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod. It's the same idea as Sinytra Connector, but for old Forge mods instead of Fabric. Your original jars are never modified.
+Legacy Connector loads mods built for **Minecraft Forge 1.20.1, 1.19.2, 1.18.2, 1.17.x, 1.16.5, 1.15.x, 1.14.4, 1.13.2, 1.12.x, 1.11.x, 1.10.x, 1.9.x, 1.8.x, 1.7.x, 1.6.4, 1.5.2, 1.4.7, 1.3.2, 1.2.5, 1.1, 1.0, and Beta 1.7.3** next to modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod. It's the same idea as Sinytra Connector, but for old Forge mods instead of Fabric. Your original jars are never modified.
 
 Old **Fabric** mods of 1.20.1, 1.19.2, 1.18.2 and 1.16.5 are an experimental addition that works together with Sinytra Connector (see "Fabric mods" below).
 
@@ -45,7 +45,7 @@ Maturity differs per version (table below), so back up your worlds before you tr
 | 1.11.x | `mods/1.11.2/` (also for 1.11 and 1.11.1) | 🧪 Alpha | Translated as 1.12.2 with 1.11.2 names, signatures and registration calls on top |
 | 1.10.x | `mods/1.10.2/` (also for 1.10 and 1.10.1) | 🧪 Alpha | Translated as 1.12.2 with the 1.11.2 tables and 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top |
 | 1.9.x | `mods/1.9.4/` (also for 1.9 to 1.9.3) | 🧪 Alpha | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables on top |
-| 1.8.9 | `mods/1.8.9/` | 🧪 Alpha | Translated as 1.12.2 with the 1.9.4 to 1.11.2 tables and 1.8.9 ones on top; some mods load on a headless server |
+| 1.8.x | `mods/1.8.9/` (also for 1.8 to 1.8.8) | 🧪 Alpha | Translated as 1.12.2 with the 1.9.4 to 1.11.2 tables and 1.8.9 ones on top; some mods load on a headless server |
 | **1.7.x** | `mods/1.7.10/` | ✅ Beta (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft |
 | **1.6.4** | `mods/1.6.4/` | ✅ Beta | Tinkers' Construct, Mo' Creatures, Twilight Forest, Forestry |
 | **1.5.2** | `mods/1.5.2/` | ✅ Beta | Twilight Forest, Applied Energistics 1, BuildCraft, ComputerCraft |
@@ -266,7 +266,7 @@ Every key (textures, ore backgrounds, world height, coremods, energy rates, perf
 
 ## FAQ
 
-**What does it do?** It runs mods that were built for older Minecraft versions (Forge 1.20.1, 1.19.2, 1.18.2, 1.17.x, 1.16.5, 1.15.x, 1.14.4, 1.13.2, 1.12.x, 1.11.x, 1.10.x, 1.9.x, 1.8.9, 1.7.x, 1.6.4, 1.5.2, 1.4.7, 1.3.2, 1.2.5, 1.1, 1.0, and ModLoader-era Beta 1.7.3) on NeoForge 1.21.1, next to modern mods. Legacy jars are translated when the game loads; the original file is never modified.
+**What does it do?** It runs mods that were built for older Minecraft versions (Forge 1.20.1, 1.19.2, 1.18.2, 1.17.x, 1.16.5, 1.15.x, 1.14.4, 1.13.2, 1.12.x, 1.11.x, 1.10.x, 1.9.x, 1.8.x, 1.7.x, 1.6.4, 1.5.2, 1.4.7, 1.3.2, 1.2.5, 1.1, 1.0, and ModLoader-era Beta 1.7.3) on NeoForge 1.21.1, next to modern mods. Legacy jars are translated when the game loads; the original file is never modified.
 
 **How is it different from Retromod and Retrofit?** They are different tools. These summaries come from their own project pages, so check those for the details.
 - [Retromod](https://modrinth.com/mod/retromod) (MIT) also rewrites old mods' bytecode when the game loads. It supports Forge, NeoForge, Fabric and Quilt, and its pages recommend it for content, quality-of-life and library mods, not for mods that hook deep into the game (Create, Tinkers, Applied Energistics and similar).

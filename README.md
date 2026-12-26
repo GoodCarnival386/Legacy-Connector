@@ -28,7 +28,7 @@
 
 ## About
 
-Legacy Connector loads mods built for **Minecraft Forge 1.20.1, 1.19.2, 1.18.2, 1.17.x, 1.16.5, 1.15.x, 1.14.4, 1.13.2, 1.12.x, 1.11.x, 1.10.x, 1.9.x, 1.8.9, 1.7.x, 1.6.4, 1.5.2, 1.4.7, 1.3.2, 1.2.5, 1.1, 1.0, and Beta 1.7.3** next to
+Legacy Connector loads mods built for **Minecraft Forge 1.20.1, 1.19.2, 1.18.2, 1.17.x, 1.16.5, 1.15.x, 1.14.4, 1.13.2, 1.12.x, 1.11.x, 1.10.x, 1.9.x, 1.8.x, 1.7.x, 1.6.4, 1.5.2, 1.4.7, 1.3.2, 1.2.5, 1.1, 1.0, and Beta 1.7.3** next to
 modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod, the same way
 [Sinytra Connector](https://github.com/Sinytra/Connector) runs Fabric mods on NeoForge. The original jars are never modified.
 
@@ -64,7 +64,7 @@ Old **Fabric** mods of 1.20.1, 1.19.2, 1.18.2 and 1.16.5 are an experimental add
 | 1.11.x | `mods/1.11.2/` (also for 1.11 and 1.11.1) | Alpha (started) | Translated as 1.12.2 with the 1.11.2 names, signatures and registration calls on top; link-checked and server-tested ([status and limits](docs/wiki/Legacy-1.11.2.md)) |
 | 1.10.x | `mods/1.10.2/` (also for 1.10 and 1.10.1) | Alpha (started) | Translated as 1.12.2 with the 1.11.2 tables and the 1.10.2 ones (held-stack hooks, null-as-empty item stacks) on top; link-checked and server-tested ([status and limits](docs/wiki/Legacy-1.10.2.md)) |
 | 1.9.x | `mods/1.9.4/` (also for 1.9 to 1.9.3) | Alpha (started) | Translated as 1.12.2 through the 1.9.4, 1.10.2 and 1.11.2 tables (registration, string-named entities, old fluid API, null-as-empty item stacks); link-checked and server-tested ([status and limits](docs/wiki/Legacy-1.9.4.md)) |
-| 1.8.9 | `mods/1.8.9/` | Alpha (started) | Translated as 1.12.2 with the 1.9.4, 1.9-1.10, 1.10.2 and 1.11.2 tables and the 1.8.9 ones (hands, sounds, `DataWatcher`, biome and sound-type constants) on top; some mods load on a headless server (BiomesOPlenty and BuildCraft Energy do not yet) ([status and limits](docs/wiki/Legacy-1.8.9.md)) |
+| 1.8.x | `mods/1.8.9/` (also for 1.8 to 1.8.8) | Alpha (started) | Translated as 1.12.2 with the 1.9.4, 1.9-1.10, 1.10.2 and 1.11.2 tables and the 1.8.9 ones (hands, sounds, `DataWatcher`, biome and sound-type constants) on top; some mods load on a headless server (BiomesOPlenty and BuildCraft Energy do not yet) ([status and limits](docs/wiki/Legacy-1.8.9.md)) |
 | 1.7.x | `mods/1.7.10/` | **Beta** (the most complete) | Thaumcraft 4, Witchery, HBM's Nuclear Tech, the Reika mods, OreSpawn, Fisk's Superheroes, Morph, Galacticraft and its addons; GT New Horizons loads most of its mods |
 | 1.6.4 | `mods/1.6.4/` | **Beta** | Tinkers' Construct (smeltery included), Mo' Creatures, Twilight Forest, Forestry (played in survival) |
 | 1.5.2 | `mods/1.5.2/` | **Beta** | Twilight Forest, Applied Energistics 1, BuildCraft, ComputerCraft, Forestry |

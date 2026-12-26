@@ -10,7 +10,7 @@ This page says what happens with mods made for the other releases of a line, suc
 - **Fits** counts mods that find everything they use after translation (the offline link check, see [Development](Development.md)). It is not a
   test in the game: a mod that fits can still have faults.
 - **Server test** means that a small set of mods made only for the releases in between also starts on a dedicated server and registers its content.
-  So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. The other lines follow.
+  So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. For 1.15.x, eight mods loaded and all 2045 blocks passed the check. The other lines follow.
 - The samples are up to about 60 of the most downloaded Forge builds on Modrinth that do **not** also name the supported release.
 - A line gets an **x** (1.12.x) when mods for all its releases fit about as well as those for the supported one.
 
@@ -33,7 +33,7 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.16.2 | 1.16.5 | 53 of 54 | 36 of 37 | works like 1.16.5 |
 | | 1.16.1 | 1.16.5 | 28 of 51 | 36 of 37 | partly: 1.16.2 changed biomes, registries and screens; a step is in work |
 | | 1.16 | 1.16.5 | 37 of 45 | 36 of 37 | partly: misses the same things as 1.16.1 |
-| **1.15.x** | 1.15 | 1.15.2 | 29 of 31 | 37 of 41 | works like 1.15.2 |
+| **1.15.x** | 1.15 | 1.15.2 | 29 of 31 | 37 of 41 | works like 1.15.2 (server test passed) |
 | | 1.15.1 | 1.15.2 | 45 of 51 | 37 of 41 | works like 1.15.2 |
 | **1.14** | 1.14.3 | 1.14.4 | 22 of 32 | 30 of 43 | like 1.14.4, which itself still misses a lot |
 | | 1.14.2 | 1.14.4 | 17 of 32 | 30 of 43 | behind 1.14.4: some names were changed in 1.14.4 |
@@ -45,7 +45,10 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.10.1 | 1.10.2 | 3 of 3 | 48 of 54 | works like 1.10.2 |
 | **1.9.x** | 1.9 | 1.9.4 | 54 of 57 | 48 of 49 | works like 1.9.4 |
 | | 1.9.1 to 1.9.3 | 1.9.4 | hardly any mods exist | 48 of 49 | taken |
-| **1.8** | 1.8 to 1.8.8 | 1.8.9 | not measured yet | | taken |
+| **1.8.x** | 1.8 | 1.8.9 | 39 of 42 | 44 of 46 | works like 1.8.9 |
+| | 1.8.8 | 1.8.9 | 16 of 18 | 44 of 46 | works like 1.8.9 |
+| | 1.8.1, 1.8.2 | 1.8.9 | 3 of 3 | 44 of 46 | works like 1.8.9 |
+| | 1.8.3 to 1.8.7 | 1.8.9 | no mods made only for these exist | 44 of 46 | such a mod would be read as 1.8.9 |
 | **1.7.x** | 1.7.2 | 1.7.10 | 39 of 40 | 50 of 51 | works like 1.7.10 |
 | | 1.7.3 to 1.7.9 | 1.7.10 | no mods made only for these exist | 50 of 51 | such a mod would be read as 1.7.10 |
 | **1.6** | 1.6.1, 1.6.2 | 1.6.4, with a name table of their own | not measured yet | | taken |
