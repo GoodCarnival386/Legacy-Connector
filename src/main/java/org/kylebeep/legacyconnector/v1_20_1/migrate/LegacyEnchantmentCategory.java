@@ -38,6 +38,8 @@ public class LegacyEnchantmentCategory {
     private final String name;
     private final Predicate<Item> delegate;
     private final int ordinal;
+    /** A category a mod added: its test may read what is not there while the pack is written (item tags), so it is asked again in the world. */
+    private boolean added;
 
     private LegacyEnchantmentCategory(String name, Predicate<Item> delegate) {
         this.name = name;
@@ -70,7 +72,13 @@ public class LegacyEnchantmentCategory {
     /** Forge's enum extension: a name that is there already, in any case, answers its category. */
     public static LegacyEnchantmentCategory create(String name, Predicate<Item> delegate) {
         for (LegacyEnchantmentCategory c : values()) if (c.name.equalsIgnoreCase(name)) return c;
-        return new LegacyEnchantmentCategory(name, delegate);
+        LegacyEnchantmentCategory c = new LegacyEnchantmentCategory(name, delegate);
+        c.added = true;
+        return c;
+    }
+
+    boolean added() {
+        return added;
     }
 
     public boolean canEnchant(Item item) {

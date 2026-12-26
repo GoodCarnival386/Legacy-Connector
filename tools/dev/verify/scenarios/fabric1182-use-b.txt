@@ -65,9 +65,14 @@ cmd /clear @s
 cmd /fill -8 149 -8 8 156 8 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 20
 wait 10
-# EnchantedShulkers: its category asks an item tag, so the enchantment goes on by a component here, not by /enchant
+# EnchantedShulkers: its category asks an item tag; /enchant puts it on
 cmd /gamemode survival @s
-cmd /item replace entity @s hotbar.1 with minecraft:shulker_box[enchantments={levels:{"enchantedshulkers:siphon":1}},container=[{slot:0,item:{id:"minecraft:cobblestone",count:1}}]]
+cmd /item replace entity @s hotbar.1 with minecraft:shulker_box[container=[{slot:0,item:{id:"minecraft:cobblestone",count:1}}]]
+slot 1
+wait 5
+cmd /enchant @s enchantedshulkers:siphon
+wait 5
+expect siphon :: ''+mc.player.getInventory().getItem(1).get(Java.type('net.minecraft.core.component.DataComponents').ENCHANTMENTS)
 slot 0
 wait 10
 cmd /summon item ~ ~ ~ {Item:{id:"minecraft:cobblestone",count:5},PickupDelay:0s}
