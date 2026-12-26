@@ -96,7 +96,7 @@ js lgDo([[37, 0], [1, 1], [1, 1], [1, 1], [37, 0]])
 wait 10
 js lgDo([[0, 0], [0, 0, "PICKUP_ALL"]])
 wait 10
-js lgSay('double')
+expect ^double BOTH flint 5 clay 27 ingot 5 nugget 27 result 9 minecraft:clay_ball :: lgSay('double')
 js mc.executeBlocking(function(){mc.player.closeContainer();}); 'closed'
 wait 10
 useitem
