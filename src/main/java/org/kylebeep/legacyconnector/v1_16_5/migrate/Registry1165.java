@@ -102,4 +102,10 @@ public final class Registry1165 {
         if (r == null) throw new IllegalStateException("Legacy Connector: no registry " + key.location());
         return r;
     }
+
+    /** {@code new DefaultedRegistry(name, key, lifecycle)}: a mod's own registry that answers its default entry for an unknown one. */
+    public static <T> net.minecraft.core.DefaultedMappedRegistry<T> newDefaultedRegistry(String name,
+            net.minecraft.resources.ResourceKey<? extends net.minecraft.core.Registry<T>> key, com.mojang.serialization.Lifecycle lifecycle) {
+        return new net.minecraft.core.DefaultedMappedRegistry<>(name, key, lifecycle, false);
+    }
 }
