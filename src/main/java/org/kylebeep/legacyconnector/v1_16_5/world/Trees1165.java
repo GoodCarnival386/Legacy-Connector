@@ -9,12 +9,14 @@ import java.util.Set;
 import java.util.function.BiConsumer;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelSimulatedRW;
 import net.minecraft.world.level.LevelSimulatedReader;
 import net.minecraft.world.level.LevelWriter;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.levelgen.feature.TreeFeature;
@@ -232,6 +234,51 @@ public final class Trees1165 {
     /** 1.16 {@code TreeDecorator.placeVine(level, pos, side, decorations, box)}: a vine hanging on that side. */
     public static void placeVine(TreeDecorator decorator, LevelWriter level, BlockPos pos, BooleanProperty side, Set<BlockPos> set, BoundingBox box) {
         setBlock(level, pos, Blocks.VINE.defaultBlockState().setValue(side, true), set, box);
+    }
+
+    /**
+     * A 1.16 leaf or trunk vine decorator with its own {@code placeVine}: the game's decorator now places the vine block itself, so these two walk
+     * the tree as 1.16 did and hand every vine to the mod's method.
+     */
+    public interface VinePlacer {
+        void placeVine(LevelWriter level, BlockPos pos, BooleanProperty side, Set<BlockPos> set, BoundingBox box);
+    }
+
+    /** The order 1.16's decorators drew their random numbers in. */
+    private static Direction[] sides() {
+        return new Direction[] {Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH};
+    }
+
+    /** 1.16 {@code LeaveVineDecorator.place}: beside a leaf, one time in four a side, a vine hanging down to four blocks. */
+    public static void leaveVines(Object decorator, TreeDecorator.Context context) {
+        VinePlacer own = (VinePlacer) decorator;
+        Set<BlockPos> placed = new Recording(context.level(), context::setBlock);
+        for (BlockPos leaf : context.leaves()) {
+            for (Direction side : sides()) {
+                if (context.random().nextInt(4) != 0) continue;
+                BlockPos pos = leaf.relative(side);
+                if (!context.isAir(pos)) continue;
+                BooleanProperty face = VineBlock.getPropertyForFace(side.getOpposite());
+                own.placeVine((LevelWriter) context.level(), pos, face, placed, null);
+                BlockPos below = pos.below();
+                for (int left = 4; left > 0 && context.isAir(below); left--, below = below.below()) {
+                    own.placeVine((LevelWriter) context.level(), below, face, placed, null);
+                }
+            }
+        }
+    }
+
+    /** 1.16 {@code TrunkVineDecorator.place}: beside a log, two times in three a side, one vine. */
+    public static void trunkVines(Object decorator, TreeDecorator.Context context) {
+        VinePlacer own = (VinePlacer) decorator;
+        Set<BlockPos> placed = new Recording(context.level(), context::setBlock);
+        for (BlockPos log : context.logs()) {
+            for (Direction side : sides()) {
+                if (context.random().nextInt(3) <= 0) continue;
+                BlockPos pos = log.relative(side);
+                if (context.isAir(pos)) own.placeVine((LevelWriter) context.level(), pos, VineBlock.getPropertyForFace(side.getOpposite()), placed, null);
+            }
+        }
     }
 
     private static void setBlock(LevelWriter level, BlockPos pos, BlockState state, Set<BlockPos> set, BoundingBox box) {

@@ -1966,4 +1966,30 @@ public final class MiscCompat {
             return false;
         }
     }
+
+    /** 1.20.1's {@code AnimalPanic(float, Predicate)}: the predicate decides when panic starts, where 1.21.1 only takes a damage tag. */
+    public static <E extends net.minecraft.world.entity.PathfinderMob> net.minecraft.world.entity.ai.behavior.AnimalPanic<E> animalPanic(float speed,
+            java.util.function.Predicate<E> shouldPanic) {
+        return new net.minecraft.world.entity.ai.behavior.AnimalPanic<E>(speed) {
+            @Override
+            protected boolean checkExtraStartConditions(ServerLevel level, E owner) {
+                return shouldPanic.test(owner) || owner.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.IS_PANICKING);
+            }
+        };
+    }
+
+    /** 1.15's {@code noCollision(entity, box, ignored)}: blocks, the world border and every entity in the box that is not in {@code ignored}. */
+    public static boolean noCollision(net.minecraft.world.level.LevelAccessor level, Entity entity, net.minecraft.world.phys.AABB box,
+            java.util.Set<Entity> ignored) {
+        if (!level.noBlockCollision(entity, box)) return false;
+        java.util.function.Predicate<Entity> solid = entity == null ? net.minecraft.world.entity.EntitySelector.CAN_BE_COLLIDED_WITH
+                : net.minecraft.world.entity.EntitySelector.NO_SPECTATORS.and(entity::canCollideWith);
+        for (Entity other : level.getEntities(entity, box.inflate(1.0E-7), solid)) {
+            if (!ignored.contains(other)) return false;
+        }
+        if (entity == null) return true;
+        net.minecraft.world.level.border.WorldBorder border = level.getWorldBorder();
+        return !border.isInsideCloseToBorder(entity, box) || !net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(border.getCollisionShape(),
+                net.minecraft.world.phys.shapes.Shapes.create(box), net.minecraft.world.phys.shapes.BooleanOp.AND);
+    }
 }
