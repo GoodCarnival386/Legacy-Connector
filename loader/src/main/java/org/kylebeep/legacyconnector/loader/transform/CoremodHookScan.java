@@ -90,8 +90,8 @@ public final class CoremodHookScan {
         return out;
     }
 
-    /** The classes of an old client jar as Forge patched them ({@code obfuscated name -> bytes}) and the names FML's deobfuscation gave them. */
-    public record OldClasses(Map<String, byte[]> classes, Remapper srg) {}
+    /** The classes of an old client jar as Forge patched them ({@code obfuscated name -> bytes}), the names FML's deobfuscation gave them, and that jar. */
+    public record OldClasses(Map<String, byte[]> classes, Remapper srg, Path jar) {}
 
     /** Reads {@code vanillaJar} with the patches of {@code forge} applied; also what the offline copy survey ({@code tools/copysurvey}) reads. */
     public static OldClasses oldClasses(Path vanillaJar, String mc, ForgeBinPatches forge) throws IOException {
@@ -143,7 +143,7 @@ public final class CoremodHookScan {
                 return s != null ? s : name;
             }
         };
-        return new OldClasses(vanilla, srg);
+        return new OldClasses(vanilla, srg, vanillaJar);
     }
 
     /** The hooks of every change, each once. */

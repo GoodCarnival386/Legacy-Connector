@@ -1,6 +1,9 @@
 package org.kylebeep.legacyconnector.loader.transform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,11 +16,13 @@ import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
 import org.kylebeep.legacyconnector.loader.LegacyJar;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
+import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.commons.Remapper;
+import org.objectweb.asm.tree.ClassNode;
 
 /**
  * The scan shows a class under its obfuscated and its deobfuscated name, since it cannot know which one a coremod expects. A transformer that patched the class under
@@ -199,6 +204,76 @@ class CoremodShownOnceTest {
         assertEquals("a(Lqb;)V", System.clearProperty(ASKED), "a mod's own classes have SRG names already");
     }
 
+    /** Notes where its own class came from, and the last URL of the loader behind the launch class loader (LaunchWrapper's: the JVM's class path). */
+    private static byte[] locator() {
+        ClassWriter w = type("my/Transformer", "net/minecraft/launchwrapper/IClassTransformer");
+        MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "transform", "(Ljava/lang/String;Ljava/lang/String;[B)[B", null, null);
+        m.visitCode();
+        m.visitLdcInsn(ASKED);
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Object", "getClass", "()Ljava/lang/Class;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Class", "getProtectionDomain", "()Ljava/security/ProtectionDomain;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/security/ProtectionDomain", "getCodeSource", "()Ljava/security/CodeSource;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/security/CodeSource", "getLocation", "()Ljava/net/URL;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/net/URL", "toString", "()Ljava/lang/String;", false);
+        m.visitFieldInsn(Opcodes.GETSTATIC, "net/minecraft/launchwrapper/Launch", "classLoader", "Lnet/minecraft/launchwrapper/LaunchClassLoader;");
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Object", "getClass", "()Ljava/lang/Class;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Class", "getClassLoader", "()Ljava/lang/ClassLoader;", false);
+        m.visitTypeInsn(Opcodes.CHECKCAST, "java/net/URLClassLoader");
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/net/URLClassLoader", "getURLs", "()[Ljava/net/URL;", false);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/util/Arrays", "asList", "([Ljava/lang/Object;)Ljava/util/List;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Object", "toString", "()Ljava/lang/String;", false);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "concat", "(Ljava/lang/String;)Ljava/lang/String;", false);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/System", "setProperty", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
+        m.visitInsn(Opcodes.POP);
+        m.visitVarInsn(Opcodes.ALOAD, 3);
+        m.visitInsn(Opcodes.ARETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    @Test
+    void aCoremodFindsItsJarAndTheMinecraftJar(@TempDir(cleanup = CleanupMode.NEVER) Path dir) throws Exception {
+        var transformers = load(dir, locator());
+        CoremodHookScan.changes(transformers, oldClasses(), "1.12.2", c -> {});
+        String said = System.clearProperty(ASKED);
+        assertNotNull(said, "the transformer ran through");
+        assertTrue(said.startsWith("jar:file:") && said.contains("my.jar!/my/Transformer.class["), said);
+        assertTrue(said.endsWith("/client-old.jar]"), said);
+        transformers.applyToVanilla("qa", "net.minecraft.test.Patched", oldClasses().classes().get("qa"), false, "1.12.2", true, (name, result) -> {});
+        assertFalse(System.clearProperty(ASKED).contains("client-old.jar"), "only while Minecraft's classes are shown");
+    }
+
+    @Test
+    void aWriterTakesMethodsBeforeItsClassIsRead() {
+        byte[] old = type("my/Player", "java/lang/Runnable").toByteArray();
+        ClassReader reader = new ClassReader(old);
+        ClassWriter w = new CompatClassWriter(reader, ClassWriter.COMPUTE_MAXS);
+        MethodVisitor m = w.visitMethod(Opcodes.ACC_PUBLIC, "added", "(Z)Z", null, null);
+        m.visitCode();
+        var end = new org.objectweb.asm.Label();
+        m.visitVarInsn(Opcodes.ILOAD, 1);
+        m.visitJumpInsn(Opcodes.IFEQ, end);
+        m.visitInsn(Opcodes.ICONST_1);
+        m.visitInsn(Opcodes.IRETURN);
+        m.visitLabel(end);
+        m.visitFrame(Opcodes.F_SAME, 0, null, 0, null);
+        m.visitInsn(Opcodes.ICONST_0);
+        m.visitInsn(Opcodes.IRETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        reader.accept(w, 0);
+        ClassReader result = new ClassReader(w.toByteArray());
+        assertEquals("my/Player", result.getClassName());
+        assertEquals(List.of("java/lang/Runnable"), List.of(result.getInterfaces()));
+        ClassNode node = new ClassNode();
+        result.accept(node, 0);
+        assertEquals(reader.readUnsignedShort(6), node.version & 0xFFFF, "the class's own version, not the placeholder's");
+        assertTrue(node.methods.stream().anyMatch(x -> x.name.equals("added")));
+    }
+
     private static LegacyCoreModTransformers load(Path dir, byte[] transformer) throws Exception {
         Path file = dir.resolve("my.jar");
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file))) {
@@ -232,6 +307,6 @@ class CoremodShownOnceTest {
                 return owner.equals("qa") && name.equals("a") && desc.equals("(Lqb;)V") ? "func_1_a" : name;
             }
         };
-        return new CoremodHookScan.OldClasses(classes, srg);
+        return new CoremodHookScan.OldClasses(classes, srg, Path.of("client-old.jar"));
     }
 }

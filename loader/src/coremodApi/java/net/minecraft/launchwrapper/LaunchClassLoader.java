@@ -292,9 +292,18 @@ public class LaunchClassLoader extends URLClassLoader {
                 }
             }
         }
-        Class<?> c = defineClass(name, bytes, 0, bytes.length);
+        Class<?> c = defineClass(name, bytes, 0, bytes.length, mcc$source(name));
         mcc$cache().put(name, c);
         return c;
+    }
+
+    /**
+     * Where a class came from, as LaunchWrapper told it: the URL of the class file ({@code jar:file:/mods/mod.jar!/pkg/Name.class}). Coremod plugins find their own
+     * jar by it (Replay Mod, Dynamic Surroundings, Fisk's Superheroes) and failed on a null location. Null for a class no jar of the set has.
+     */
+    private java.security.CodeSource mcc$source(String name) {
+        URL url = findResource(name.replace('.', '/') + ".class");
+        return url == null ? null : new java.security.CodeSource(url, (java.security.cert.Certificate[]) null);
     }
 
     /** A class literal in getASMTransformerClass is defined before its name is returned. Only

@@ -163,11 +163,41 @@ public final class LegacyCoreModTransformers {
      */
     void obfuscatedClasses(CoremodHookScan.OldClasses classes) {
         if (shimClasses != null) shimClasses.obfuscated = classes == null ? Map.of() : classes.classes();
+        if (gameUrls != null) gameUrls.game = classes == null ? null : classes.jar();
         if (fmlRemapper == null) return;
         try {
             fmlRemapper.getField("mcc$srg").set(null, classes == null ? null : classes.srg());
         } catch (ReflectiveOperationException e) {
             LOG.debug("Legacy Connector: the coremod remapper has no SRG names: {}", e.toString());
+        }
+    }
+
+    private ApiLoader gameUrls;
+
+    /**
+     * The loader of the coremod API's classes, in LaunchWrapper's place of the JVM's own class loader. That one had the Minecraft jar on its class path, and
+     * coremods build a class loader of their own from its URLs to compare Minecraft's obfuscated types in their frames (Random Things): while Minecraft's
+     * classes are shown it names the old client jar too. It never loads from it itself.
+     */
+    private static final class ApiLoader extends URLClassLoader {
+        private volatile Path game;
+
+        ApiLoader(URL api, ClassLoader parent) {
+            super("legacyconnector-coremod-api", new URL[] {api}, parent);
+        }
+
+        @Override
+        public URL[] getURLs() {
+            URL[] own = super.getURLs();
+            Path jar = game;
+            if (jar == null) return own;
+            try {
+                URL[] all = java.util.Arrays.copyOf(own, own.length + 1);
+                all[own.length] = jar.toUri().toURL();
+                return all;
+            } catch (java.net.MalformedURLException e) {
+                return own;
+            }
         }
     }
 
@@ -271,7 +301,7 @@ public final class LegacyCoreModTransformers {
             System.setProperty("java.awt.headless", "true");
             if (side != null) LoaderFlags.SIDE.set(side);
             ClassLoader parent = LegacyCoreModTransformers.class.getClassLoader();
-            URLClassLoader apiLoader = new URLClassLoader("legacyconnector-coremod-api", new URL[] {apiJar.toUri().toURL()}, parent);
+            ApiLoader apiLoader = new ApiLoader(apiJar.toUri().toURL(), parent);
             Path runtimeClasses = runtimeJar != null ? runtimeJar
                     : LoaderFlags.RUNTIME_CLASSES.get() != null ? Path.of(LoaderFlags.RUNTIME_CLASSES.get()) : null;
             ClassLoader fml = runtimeClasses == null ? apiLoader : new ShimLoader(runtimeClasses, apiLoader, api);
@@ -542,6 +572,7 @@ public final class LegacyCoreModTransformers {
             LegacyCoreModTransformers result = new LegacyCoreModTransformers(out, exclusions, transform);
             result.mixinRequests = List.copyOf(requests);
             result.frames = frames;
+            result.gameUrls = apiLoader;
             result.fmlRemapper = apiLoader.loadClass(remapperClass(api));
             result.shimClasses = fml instanceof ShimLoader shim ? shim : null;
             if (api == LegacyVersion.V1_12_2) {
