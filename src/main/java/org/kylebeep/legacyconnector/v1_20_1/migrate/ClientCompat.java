@@ -414,6 +414,12 @@ public final class ClientCompat {
         return player.getSkin().texture();
     }
 
+    /** {@code ItemProperties.register} with a clamped function, closed in 1.21.1: the open form takes it as it is. */
+    public static void registerItemProperty(net.minecraft.world.item.Item item, net.minecraft.resources.ResourceLocation id,
+            net.minecraft.client.renderer.item.ClampedItemPropertyFunction function) {
+        net.minecraft.client.renderer.item.ItemProperties.register(item, id, (net.minecraft.client.renderer.item.ItemPropertyFunction) function);
+    }
+
     public static net.minecraft.client.renderer.item.ItemPropertyFunction itemProperty(net.minecraft.world.item.Item item, net.minecraft.resources.ResourceLocation name) {
         return net.minecraft.client.renderer.item.ItemProperties.getProperty(item.getDefaultInstance(), name);
     }
