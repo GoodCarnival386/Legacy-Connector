@@ -140,13 +140,12 @@ public final class ItemCallbacks {
      */
     static boolean foil(Item legacy, net.minecraft.world.item.ItemStack stack) {
         ItemStack view = ItemStack.mcc$wrap(stack);
-        return view != null && foil(legacy, view);
+        if (view == null) return false;
+        if (legacy.hasEffect(view, 0)) return true;
+        return legacy.requiresMultipleRenderPasses() && laterPassShimmers(legacy, view, Math.min(8, legacy.getRenderPasses(view.getItemDamage())));
     }
 
-    static boolean foil(Item legacy, ItemStack view) {
-        if (legacy.hasEffect(view, 0)) return true;
-        if (!legacy.requiresMultipleRenderPasses()) return false;
-        int passes = Math.min(8, legacy.getRenderPasses(view.getItemDamage()));
+    static boolean laterPassShimmers(Item legacy, ItemStack view, int passes) {
         for (int pass = 1; pass < passes; pass++) {
             if (legacy.hasEffect(view, pass)) return true;
         }

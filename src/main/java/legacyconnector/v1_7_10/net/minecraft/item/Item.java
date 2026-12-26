@@ -746,7 +746,7 @@ public class Item {
 
     private static final java.util.Map<String, IIcon> MODERN_ICONS = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public final IIcon getIconIndex(ItemStack stack) {
+    public IIcon getIconIndex(ItemStack stack) {
         return getIconFromDamage(stack.getItemDamage());
     }
 
