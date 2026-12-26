@@ -336,11 +336,16 @@ public final class Render1165 {
 
     /** {@code BufferBuilder.begin(int glMode, VertexFormat)}: the mode as 1.17's enum, and the shader of the format (fixed function needed none). */
     public static void begin(CompatBufferBuilder builder, int glMode, VertexFormat format) {
+        useShader(format);
+        builder.begin(mode(glMode, format), format);
+    }
+
+    /** The core shader that draws vertices of {@code format}, as fixed-function GL drew whatever it was handed. */
+    public static void useShader(VertexFormat format) {
         // the 1.16 alpha test where it differs from what the format's core shader discards (AlphaTest1165)
         ShaderInstance tested = org.kylebeep.legacyconnector.v1_16_5.client.AlphaTest1165.program(format);
         Supplier<ShaderInstance> shader = tested != null ? () -> tested : shaderFor(format);
         if (shader != null) RenderSystem.setShader(shader);
-        builder.begin(mode(glMode, format), format);
     }
 
     static VertexFormat.Mode mode(int glMode, VertexFormat format) {
