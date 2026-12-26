@@ -80,6 +80,7 @@ public abstract class BlockRedstoneDiode extends BlockHorizontal {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (canBlockStay(worldIn, pos)) {
             updateState(worldIn, pos, state);
         } else {

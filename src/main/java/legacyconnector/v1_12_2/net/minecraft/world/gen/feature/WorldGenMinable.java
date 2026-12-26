@@ -52,6 +52,10 @@ public class WorldGenMinable extends WorldGenerator {
 
     @Override
     public boolean generate(World worldIn, Random rand, BlockPos position) {
+        return org.kylebeep.legacyconnector.core.worldgen.OreSpread.vein(position.getX(), position.getY(), position.getZ(), () -> mcc$vein(worldIn, rand, position));
+    }
+
+    private boolean mcc$vein(World worldIn, Random rand, BlockPos position) {
         float f = rand.nextFloat() * (float) Math.PI;
         double d0 = position.getX() + 8 + MathHelper.sin(f) * numberOfBlocks / 8.0F;
         double d1 = position.getX() + 8 - MathHelper.sin(f) * numberOfBlocks / 8.0F;

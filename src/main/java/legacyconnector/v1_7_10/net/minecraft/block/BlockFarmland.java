@@ -94,6 +94,10 @@ public class BlockFarmland extends Block {
 
     @Override
     public void onNeighborBlockChange(World world, int x, int y, int z, Block neighbor) {
+        if (mcc$vanilla != null) {
+            super.onNeighborBlockChange(world, x, y, z, neighbor);
+            return;
+        }
         super.onNeighborBlockChange(world, x, y, z, neighbor);
         if (world.getBlock(x, y + 1, z).getMaterial().isSolid()) world.setBlock(x, y, z, Blocks.dirt);
     }

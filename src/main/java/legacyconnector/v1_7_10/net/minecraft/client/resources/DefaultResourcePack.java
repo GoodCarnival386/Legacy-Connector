@@ -36,7 +36,7 @@ public class DefaultResourcePack implements IResourcePack {
     public InputStream getInputStream(ResourceLocation location) throws IOException {
         var supplier = find(location);
         if (supplier == null) throw new FileNotFoundException(String.valueOf(location));
-        return supplier.get();
+        return org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(supplier.get(), location.getResourcePath());
     }
 
     @Override

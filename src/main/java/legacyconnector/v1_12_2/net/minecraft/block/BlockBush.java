@@ -46,6 +46,7 @@ public class BlockBush extends Block implements IPlantable {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         super.neighborChanged(state, worldIn, pos, blockIn, fromPos);
         checkAndDropBlock(worldIn, pos, state);
     }

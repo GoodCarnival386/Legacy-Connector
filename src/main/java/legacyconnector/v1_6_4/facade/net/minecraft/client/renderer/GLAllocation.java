@@ -6,7 +6,7 @@ public final class GLAllocation {
 
     /** {@code generateTextureNames()}: a fresh OpenGL texture name (1.4.7 and 1.5.2 had this instead of {@code TextureUtil.glGenTextures}). */
     public static int generateTextureNames() {
-        return legacyconnector.v1_7_10.org.lwjgl.opengl.GL11Guard.glGenTextures();
+        return legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glGenTextures();
     }
 
     /** {@code generateTextureNames(buffer)} (1.4.7): fills the buffer, from its position to its limit, with fresh OpenGL texture names. */

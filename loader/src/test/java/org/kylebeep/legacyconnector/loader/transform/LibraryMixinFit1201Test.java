@@ -140,6 +140,25 @@ class LibraryMixinFit1201Test implements Opcodes {
         assertEquals(0, helper.tryCatchBlocks.size());
     }
 
+    /** BYG's hook of the hills layer threw, and Project: Vibrant Journeys' hook of the same pixel was never reached. */
+    @Test
+    void everyHookOfABiomeLayerIsGuardedAgainstEverything() throws Exception {
+        ClassNode n = mixin(LibraryHookGuard1201.LAYERS + "RegionHillsLayer", ACC_PUBLIC);
+        MethodNode m = new MethodNode(ACC_PRIVATE, "hills", "(" + CI + ")V", null, null);
+        m.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode(INJECT)));
+        m.visitInsn(ACONST_NULL);
+        m.visitMethodInsn(INVOKEVIRTUAL, "java/lang/Object", "hashCode", "()I", false);
+        m.visitInsn(POP);
+        m.visitInsn(RETURN);
+        m.maxStack = 1;
+        m.maxLocals = 2;
+        n.methods.add(m);
+        assertEquals(1, LibraryHookGuard1201.contain(n));
+        assertEquals("layerHookFailed", java.util.Arrays.stream(m.instructions.toArray()).filter(i -> i.getOpcode() == INVOKESTATIC)
+                .map(i -> ((org.objectweb.asm.tree.MethodInsnNode) i).name).findFirst().orElseThrow());
+        new org.objectweb.asm.tree.analysis.Analyzer<>(new org.objectweb.asm.tree.analysis.BasicVerifier()).analyze(n.name, m);
+    }
+
     /** Veil's shaders in place of the core shaders: one that cannot be made must not fail the game's shader reload. */
     @Test
     void aRedirectedObjectFallsBackToTheGames() throws Exception {

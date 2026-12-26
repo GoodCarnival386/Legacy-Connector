@@ -737,6 +737,18 @@ class RunTest(unittest.TestCase):
         with open(os.path.join(self.tmp, "build", "devtools", "verify-client", "report.txt")) as f:
             self.assertEqual(f.read().split("\n")[:4], ["a PASS", "s PASS", "b FAIL", "c PASS"])   # the order asked for
 
+    def test_a_skipped_scenario_is_no_pass(self):
+        client.PERFMODS = self.tmp
+        status = {"a": "PASS", "b": "SKIP", "c": "FAIL"}
+        client.run_named = lambda n, out: (client.format_result(n, status[n], "missing: Foo" if n == "b" else ""), n == "c")
+        for names, code, last in ((["a"], 0, "1 scenario(s): 1 passed, 0 failed"),
+                                  (["a", "b"], 3, "2 scenario(s): 1 passed, 0 failed, 1 SKIPPED, NOT TESTED: b"),
+                                  (["a", "b", "c"], 1, "3 scenario(s): 1 passed, 1 failed, 1 SKIPPED, NOT TESTED: b")):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(code, client.main(names))
+            self.assertEqual(last, out.getvalue().splitlines()[-1])
+
     def test_has_server(self):
         self.assertFalse(client.has_server("no-such-scenario"))
 

@@ -27,6 +27,7 @@ public class BlockNote extends BlockContainer {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         boolean powered = worldIn.isBlockPowered(pos);
         TileEntity te = worldIn.getTileEntity(pos);
         if (te instanceof TileEntityNote note && note.previousRedstoneState != powered) {

@@ -1276,6 +1276,18 @@ public final class MixinTargetCompat {
         return result instanceof net.minecraft.world.item.crafting.Recipe<?> r ? AbstractGaps1201.recipeHolder(r) : result;
     }
 
+    /** A retyped local ({@code V}): the potion of the {@code Holder} 1.21.1 keeps, for a handler of the 1.20.1 {@code Potion} local (none yet stays null). */
+    public static Object localPotion(Object holder) {
+        return holder instanceof net.minecraft.core.Holder<?> h ? h.value() : holder;
+    }
+
+    /** The handler's potion back as a holder: the original one when the handler left it alone. */
+    public static Object localPotionHolder(Object result, Object original) {
+        if (result == null) return null;
+        if (original instanceof net.minecraft.core.Holder<?> h && h.value() == result) return original;
+        return result instanceof net.minecraft.world.item.alchemy.Potion p ? net.minecraft.core.registries.BuiltInRegistries.POTION.wrapAsHolder(p) : result;
+    }
+
     /** A retyped list local: 1.21.1's list of recipe holders as the list of recipes 1.20.1 kept (other elements stay as they are). */
     public static Object localRecipes(Object holders) {
         if (!(holders instanceof java.util.List<?> list)) return holders;

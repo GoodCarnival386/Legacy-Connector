@@ -131,6 +131,35 @@ public final class Loot1192 {
         return context.enterElement(name, lootTableKey(id));
     }
 
+    /** 1.19.2 {@code ValidationContext.hasVisitedCondition(id)}: predicates are a registry now. */
+    public static boolean hasVisitedCondition(net.minecraft.world.level.storage.loot.ValidationContext context, ResourceLocation id) {
+        return context.hasVisitedElement(predicateKey(id));
+    }
+
+    /** 1.19.2 {@code ValidationContext.enterCondition(name, id)}. */
+    public static net.minecraft.world.level.storage.loot.ValidationContext enterCondition(net.minecraft.world.level.storage.loot.ValidationContext context,
+            String name, ResourceLocation id) {
+        return context.enterElement(name, predicateKey(id));
+    }
+
+    /** 1.19.2 {@code ValidationContext.resolveCondition(id)}: null when there is none. */
+    public static net.minecraft.world.level.storage.loot.predicates.LootItemCondition resolveCondition(
+            net.minecraft.world.level.storage.loot.ValidationContext context, ResourceLocation id) {
+        if (!context.allowsReferences()) return null;
+        return context.resolver().get(net.minecraft.core.registries.Registries.PREDICATE, predicateKey(id))
+                .map(net.minecraft.core.Holder::value).orElse(null);
+    }
+
+    /** {@code ValidationContext.getProblems()} (removed in 1.20.5): what the context's collecting reporter holds. */
+    public static com.google.common.collect.Multimap<String, String> problems(net.minecraft.world.level.storage.loot.ValidationContext context) {
+        return context.reporter() instanceof net.minecraft.util.ProblemReporter.Collector collector
+                ? collector.get() : com.google.common.collect.ImmutableMultimap.of();
+    }
+
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.predicates.LootItemCondition> predicateKey(ResourceLocation id) {
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PREDICATE, id);
+    }
+
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> lootTableKey(ResourceLocation id) {
         return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
     }

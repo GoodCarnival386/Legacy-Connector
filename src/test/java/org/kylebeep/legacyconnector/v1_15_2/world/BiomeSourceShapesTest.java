@@ -6,11 +6,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.world.level.biome.Biome;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** The game asks a mod's biome source for a cell; the mod wrote 1.15's question for it, or one of the two of 1.14.4. */
 class BiomeSourceShapesTest {
     private static final List<String> ASKED = new ArrayList<>();
+
+    /** BiomeSource reads the registries when it loads: without a started game they stay broken for every later test of the run. */
+    @BeforeAll
+    static void bootstrap() {
+        net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), java.util.Map.of());
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
 
     @Test
     void whicheverQuestionTheModWroteIsAsked() {

@@ -86,6 +86,7 @@ public class BlockLadder extends Block {
 
     @Override
     public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block, BlockPos fromPos) {
+        if (mcc$tellGame(world, pos, block, fromPos)) return;
         if (!hangsOn(world, pos, state.getValue(FACING))) {
             dropBlockAsItem(world, pos, state, 0);
             world.setBlockToAir(pos);

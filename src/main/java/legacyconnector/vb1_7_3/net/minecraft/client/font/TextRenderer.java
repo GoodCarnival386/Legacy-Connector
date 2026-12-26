@@ -31,32 +31,40 @@ public class TextRenderer {
         return RendererContextB173.active()?RendererContextB173.width(text):GuiDrawB173.width(text);
     }
 
-    /** MCP {@code drawSplitString}: word-wrapped at {@code width}. */
+    /** MCP {@code drawSplitString}: word-wrapped at {@code width}, a word wider than that is cut. */
     public void drawSplit(String text, int x, int y, int width, int color) {
-        for (String line : wrap(text, width)) {
-            draw(line, x, y, color);
-            y += 8;
+        for (String part : text.split("\n")) {
+            int line = y;
+            for (String s : wrap(part, width)) {
+                draw(s, x, line, color);
+                line += 8;
+            }
+            y += Math.max(8, line - y);
         }
     }
 
+    /** The height {@link #drawSplit} takes; an empty line is one line high. */
     public int splitAndGetHeight(String text, int width) {
-        return wrap(text, width).size() * 8;
+        int height = 0;
+        for (String part : text.split("\n")) height += Math.max(8, wrap(part, width).size() * 8);
+        return Math.max(8, height);
     }
 
+    /** One paragraph's lines as Beta broke them: each word with the space behind it, blank lines left out. */
     private java.util.List<String> wrap(String text, int width) {
         java.util.List<String> lines = new java.util.ArrayList<>();
-        for (String paragraph : text.split("\n")) {
-            StringBuilder line = new StringBuilder();
-            for (String word : paragraph.split(" ")) {
-                String next = line.length() == 0 ? word : line + " " + word;
-                if (line.length() > 0 && getWidth(next) > width) {
-                    lines.add(line.toString());
-                    line = new StringBuilder(word);
-                } else {
-                    line = new StringBuilder(next);
-                }
+        String[] words = text.split(" ");
+        for (int next = 0; next < words.length;) {
+            String line = words[next++] + " ";
+            while (next < words.length && getWidth(line + words[next]) < width) line += words[next++] + " ";
+            while (getWidth(line) > width) {
+                int cut = 0;
+                while (cut < line.length() && getWidth(line.substring(0, cut + 1)) <= width) cut++;
+                if (cut == 0) cut = 1; // narrower than a character: Beta never came back from this
+                if (!line.substring(0, cut).isBlank()) lines.add(line.substring(0, cut));
+                line = line.substring(cut);
             }
-            lines.add(line.toString());
+            if (!line.isBlank()) lines.add(line);
         }
         return lines;
     }

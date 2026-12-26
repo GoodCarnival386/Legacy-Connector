@@ -101,6 +101,10 @@ public class BlockSign extends BlockContainer {
 
     @Override
     public void onNeighborBlockChange(World world, int x, int y, int z, Block neighbor) {
+        if (mcc$vanilla != null) {
+            super.onNeighborBlockChange(world, x, y, z, neighbor);
+            return;
+        }
         boolean lost;
         if (field_149967_b) {
             lost = !world.getBlock(x, y - 1, z).getMaterial().isSolid();

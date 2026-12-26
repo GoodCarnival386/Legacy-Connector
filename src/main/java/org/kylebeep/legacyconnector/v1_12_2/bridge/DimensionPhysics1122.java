@@ -75,6 +75,15 @@ public final class DimensionPhysics1122 {
     private static long cachedTick = Long.MIN_VALUE;
     private static Float cachedReduction;
 
+    static {
+        org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(DimensionPhysics1122::forget);
+    }
+
+    /** The level asked last leads to its whole server: it is not kept once it is unloaded. */
+    static synchronized void forget(net.minecraft.world.level.LevelAccessor level) {
+        if (cachedLevel == level) cachedLevel = null;
+    }
+
     /** The provider's gravity reduction of the level, asked once per level and tick (items tick by the hundred). */
     private static synchronized Float reductionCached(Level level) {
         long tick = level.getGameTime();

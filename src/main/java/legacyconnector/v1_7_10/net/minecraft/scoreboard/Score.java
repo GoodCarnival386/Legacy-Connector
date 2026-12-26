@@ -24,14 +24,21 @@ public class Score {
     }
 
     private net.minecraft.world.scores.ScoreAccess access() {
-        return scoreboard.modern.getOrCreatePlayerScore(ScoreHolder.forNameOnly(name), objective.modern);
+        return scoreboard.modern.getOrCreatePlayerScore(ScoreHolder.forNameOnly(name), objective.modern, true); // true: also the scores the game keeps itself (health)
     }
 
     public void increseScore(int amount) {
+        refuseReadOnly();
         setScorePoints(getScorePoints() + amount);
     }
 
+    /** 1.7.10 let a mod set the scores the game keeps itself, not count them up or down. */
+    private void refuseReadOnly() {
+        if (objective != null && objective.getCriteria().isReadOnly()) throw new IllegalStateException("Cannot modify read-only score");
+    }
+
     public void decreaseScore(int amount) {
+        refuseReadOnly();
         setScorePoints(getScorePoints() - amount);
     }
 

@@ -143,6 +143,11 @@ public final class ItemStack {
     private static final int RECENT_SIZE = 64;
     private static final ThreadLocal<Object[]> RECENT = ThreadLocal.withInitial(() -> new Object[RECENT_SIZE * 2]);
 
+    static {
+        // the client's thread outlives the world, and a stack that was drawn as an item entity knows its level
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(RECENT::remove);
+    }
+
     /**
      * Wraps a modern stack without copying. Returns null for empty stacks (legacy code expects null), except for a stack legacy code
      * just decremented to 0 through a view of it: 1.7.10 kept that object in the slot until the caller removed it, and mods fetch it

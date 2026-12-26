@@ -37,6 +37,18 @@ final class ItemCallbacksB173 {
         }
     }
 
+    /** What a crafting grid gets back for the item, empty for none: Beta's own crafting slot asked the item the same two questions. */
+    ItemStack remainder(){
+        try{
+            if(!legacy.hasCraftingReturnItem())return ItemStack.EMPTY;
+            var back=legacy.getCraftingReturnItem();
+            return back==null?ItemStack.EMPTY:StacksB173.toModern(new legacyconnector.vb1_7_3.net.minecraft.item.ItemStack(back));
+        }catch(RuntimeException|LinkageError e){
+            if(failures++<3)LoggerFactory.getLogger("LegacyConnector/b1.7.3").warn("The crafting remainder of {} failed",legacy,e);
+            return ItemStack.EMPTY;
+        }
+    }
+
      public net.minecraft.world.entity.EquipmentSlot getEquipmentSlot(ItemStack stack){
         if(legacy instanceof legacyconnector.vb1_7_3.net.minecraft.item.ArmorItem armor)
             return new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD,

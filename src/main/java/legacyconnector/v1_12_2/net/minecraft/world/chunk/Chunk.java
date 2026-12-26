@@ -135,7 +135,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
             if (standInGenerations++ < STAND_IN_GENERATIONS_PER_TICK)
                 return mcc$lightHeight(sl.getChunk(x, z), bx, bz);
         }
-        if (access != null) return mcc$lightHeight(access, bx, bz) - World.mcc$shift();
+        if (access != null) return mcc$lightHeight(access, bx, bz); // in a shifted pass too, see World#surface
         int y = primer.findGroundBlockIdx(bx & 15, bz & 15) + 1;
         // the height map 1.12 made of a generator's blocks; the empty stand-in keeps its answer
         while (!unloadedStandIn && y > 0 && primer.getBlockState(bx & 15, y - 1, bz & 15).getLightOpacity() == 0) y--;
@@ -465,7 +465,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
                 var state = access.getBlockState(p.setY(top - 1));
                 if (state.blocksMotion() || !state.getFluidState().isEmpty()) break;
             }
-            top = top <= min ? org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK : top - World.mcc$shift();
+            top = top <= min ? org.kylebeep.legacyconnector.core.worldgen.WorldFloor.NO_BLOCK : top;
         }
         return new BlockPos(pos.getX(), top, pos.getZ());
     }

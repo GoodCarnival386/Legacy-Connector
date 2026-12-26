@@ -138,6 +138,21 @@ public final class RemovedClient1152 {
         return text != null && screen.handleComponentClicked(text.getStyle());
     }
 
+    /** The style of a clicked text, for a mod's screen that passes the click on to {@code super}. */
+    public static net.minecraft.network.chat.Style styleOf(Component text) {
+        return text == null ? null : text.getStyle();
+    }
+
+    /** A text of the clicked style, for a mod's screen that answers clicks itself; null beside every text, as 1.15 gave it. */
+    public static Component textOf(net.minecraft.network.chat.Style style) {
+        return style == null ? null : Component.empty().withStyle(style);
+    }
+
+    /** 1.15's {@code chat.getClickedComponentAt(x, y)}: the game keeps the style of the text there (its link, hover text and insertion), not the text. */
+    public static Component clickedComponent(net.minecraft.client.gui.components.ChatComponent chat, double x, double y) {
+        return textOf(chat.getClickedComponentStyleAt(x, y));
+    }
+
     /** Forge 31's {@code slider.dispString} (a component since 1.16). */
     public static String sliderText(org.kylebeep.legacyconnector.v1_16_5.client.gui.Slider1165 slider) {
         return slider.dispString == null ? null : slider.dispString.getString();
@@ -147,9 +162,9 @@ public final class RemovedClient1152 {
         slider.dispString = Gui1152.literal(text);
     }
 
-    /** 1.15's {@code font.indexAtWidth(text, width)}: how many characters fit. */
+    /** 1.15's {@code font.indexAtWidth(text, width)}: where a line of that width ends, at its last space when it has one. */
     public static int indexAtWidth(net.minecraft.client.gui.Font font, String text, int width) {
-        return font.plainSubstrByWidth(text, width).length();
+        return Wrap1152.indexAtWidth(c -> Gui1152.charWidth(font, c), text, width);
     }
 
     /** 1.15's private {@code font.drawInternal(text, x, y, colour, matrix, shadow)}: 1.16 added the text direction. */

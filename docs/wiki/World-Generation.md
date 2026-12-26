@@ -56,6 +56,20 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   `GenLayerBiome` drew from on 1.7.10. Mod biomes in no list never generated in a 1.7.10 default overworld (they belong to
   the mod's own dimension or world type), so they are not placed here. The log lists both groups once
   ("Legacy biome climate placement ...").
+- **1.7.10 and 1.12.2 families: the old biome map itself** (`core/worldgen/OldBiomeMap`, with and without TerraBlender). The old version's layer stack
+  (`GenLayer.mcc$stack`, `v1_7_10/bridge/OldBiomeMap1710`, `v1_12_2/bridge/OldBiomeMap1122`) draws the mods' biomes over the modern overworld: climate
+  lists with their weights, special places (ChromatiCraft's Luminous Cliffs), hill variants, and the layers mods put on the map with
+  `WorldTypeEvent.InitBiomeGens`. A biome so has the share of its climate and the size of area it had. What comes from the modern world:
+  - Only the beginning of the stack is replaced: each cell of the climate layer (1024 blocks at the default biome size) is land and has the modern
+    temperature there as hot, warm, cool or icy. The borders are measured, so that the land is shared out as in the old game: 20 % hot, 35 % warm, 36 %
+    cool, 9 % icy.
+  - A place gets a biome only where the map has a **mod's** biome. Where it has one of the game's own, the modern choice stays: vanilla's, or that of
+    TerraBlender's regions and other world mods.
+  - Oceans, shores, peaks and caves stay as the modern terrain has them, and so do rivers, unless a coremod gives a river through that biome a biome of
+    its own (rainbow streams). A biome without relief needs flat ground (#339), a swamp too, but also near the coast and on low land that rises a little; steep slopes only get mountainous biomes, and a biome does not stand
+    where the place's own temperature is two steps from the cell's.
+  - `legacyBiomeFrequency` below 1 leaves the map out in that share of areas; above 1 a second map with another seed fills in where the first has none.
+  The rest of this list is about the other versions' biomes (1.16.5 and near it) and about biomes that took the place of an ocean (BuildCraft's oil ocean).
 - **With TerraBlender installed (the default way).** TerraBlender (LGPL-3.0) is optional and not bundled. The legacy biomes form TerraBlender overworld
   regions (`compat/terrablender/LegacyRegion`), which it mixes with the vanilla region and other mods' regions (Biomes O' Plenty...). Each region
   holds the vanilla layout with all points of an analog given to one legacy biome modelled on it (`BiomePlacement.region`): there are as many
@@ -86,11 +100,21 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   while the world runs.
 - `legacyBiomeFrequency` (config, default 1.0) scales the weights either way. Biomes in no `BiomeManager` list and not on the map (Thaumcraft's Eerie and Eldritch) never
   generated in the 1.7.10 overworld and are not placed.
-- **Hill variants (1.16.5).** 1.16's hills layer turned the inside of a biome's areas into its hill variant; mods add theirs by hooking that layer
-  (abnormals_core's `HillsLayerMixin`, which applies to the layer's 1.16 hills layer). The vanilla overworld runs no layer stack, so each placed 1.16
-  biome is asked once for its variant (`v1_16_5/newbiome/HillVariants1165`: one pixel of the hills layer inside an area of that biome alone), and the
-  variant takes the biome's points on hilly terrain (erosion bands 1 and 2, -0.78 to -0.2225), where 1.21's terrain has the relief the variant had.
-  The biome keeps its other points. As with flat biomes, the terrain follows the climate point, so this is how the variant keeps its hills.
+- **Hills, edges, shores and islands (1.16.5).** 1.16 placed only a mod's main biomes from its biome list. Its hills, edges, beaches, rivers and islands
+  came from the biome layers, which the mods hooked. The vanilla overworld runs no layer stack, so `v1_16_5/newbiome/LayerVariants1165` asks the hooked
+  layers what they make of a biome, with every answer and its chance (`LayerDraws1165` walks through the layer's random draws), and
+  `core/worldgen/BiomeVariants` places the answers after the land biome is chosen:
+  - variants that are raised (by their 1.16 depth and scale) or that filled nearly the whole inside share the biome's hilly ground (erosion bands 1 and 2,
+    -0.78 to -0.2225) by their weights; the others take patches of 64 blocks, one pixel of that layer, as often as the original did;
+  - an edge or shore is asked for with the real neighbours 16 blocks away, one pixel of that layer. A beach or a river takes the variant of the land beside it;
+  - land that a mod put into an ocean shares the mushroom fields, the only land 1.21.1 has out there.
+
+  Terrain follows the climate point and not the biome, so the shares on hilly ground follow 1.21.1's relief and not 1.16's one pixel in nine. A biome that a
+  mod registers but that no list and no layer hook ever names was not generated by the original either (Oh The Biomes You'll Go: `dummy`, `marshlands`).
+  A layer hook that throws is reported once and leaves out its own work only (the loader's `LibraryHookGuard1201`).
+- **The end of a 1.15.2 mod.** 1.15 mods replaced the end by putting their own `Dimension` into the end type's factory (Endergetic Expansion). The end then
+  takes its biomes from the generator of that dimension (`v1_15_2/world/ModDimensions1152`); the terrain and the dragon fight stay 1.21.1's. End biomes that
+  other mods add through TerraBlender are not in such an end.
 
 Biome registry ids are unchanged (`thaumcraft:magical_forest`, ...), so existing worlds keep their already generated biomes.
 New chunks of worlds made with older versions use the new placement, so biome borders can show where old and new chunks meet.
@@ -191,11 +215,14 @@ the normal pass (the mod's own heights) and `spreadSteps - 1` deep passes with l
 placed feature `<generator>_s<k>` at a different `above_bottom`. Each ore VEIN is kept whole by exactly one pass: a vein whose first block is at or above legacy y=64 stays at its
 own height (normal pass: hills and mountains keep their ores); a vein that starts below y=64 goes, by a hash of where it starts, to one of the passes with equal chance. The
 shifted copies of an ore's height range, at most 16 apart, overlap into one continuous band from (range bottom - 64) to the range top, so no height is left without ore, also
-for an ore whose own range starts high (copper 40-75 now has ore from -24 to 75). A vein is the run of ore writes within 10 blocks of its first write, is never cut at a line,
+for an ore whose own range starts high (copper 40-75 now has ore from -24 to 75). A vein that starts above the ground of its column (the
+terrain before any feature; the floor under an ocean) stays at its own height too: the old game put it into water or air, so there was none, and a deeper pass would make one
+(copper was 5.6 times as common under oceans as in 1.7.10). Every pass tells a generator the height of the real surface, because mods draw the heights of veins from it (Thaumcraft's
+amber and infused stone). A vein is the run of ore writes within 10 blocks of its first write, is never cut at a line,
 and follows its origin also where it reaches above y=64. The same holds for ore written past the generation region (wide floating islands), and such ore is placed only where rock is once its chunk is there (its generator saw the predicted terrain). `World.blockExists` is true, while a chunk is populated, for that chunk, the ones beside it and chunks that are finished: in 1.7.10 a chunk existed with its terrain or not at all. So a generator that spreads until the next chunk is missing does not go on into land that is not made yet. Bedrock ores (a bedrock-floor ore, HBM's depth rock, #380) are not spread: they always land on the real floor (the bottom
 pass). Density: the mod's ore count per chunk is unchanged (each vein is written once), but 64 legacy layers now cover 128 modern ones, so an ore band is about half as dense per
 layer than the mod meant; ores meant for y 64+ keep their density, but only where the real terrain has stone. Where the passes disagree about the first block of a vein (the normal
-pass sees real terrain), a vein can be written twice or lost, which is rare (probe: -3% to -16% ore blocks against the pure shift). Cost: every pass is one more run of the mod's
+pass sees real terrain), a vein can be written twice or lost, which is rare. Probe, 361 chunks of 1.12.2 Thermal Foundation against the pure shift: tin and nickel the same, silver and lead 5.6 % fewer; copper 24 % fewer, because the pure shift takes it from the surface into solid rock. Against the original server on the same kinds of land all five are between 0.96 and 1.06, copper on plains 1.25 (higher ground). Cost: every pass is one more run of the mod's
 generator per chunk. Measured on 1.12.2 Thermal Foundation (spawn area generation, all worldgen): pure shift 3319 ms, 2 steps 3551 ms (+7%), 3 steps 3675 ms (+11%), 5 steps
 3925 ms (+18%); a heavier generator costs more per pass. `deepLayer.spreadSteps = 2` keeps the cost of one extra pass (copies 64 apart leave a gap for ores whose range starts
 above 0); `deepLayer.spread = false` gives the pure shift back (every ore at legacy y - 64: an ore meant for y 40-96 ended at -24..32, #311 #293), and
@@ -218,7 +245,7 @@ minimum build height), not a constant -64: the Nether and the End (bottom 0) run
 floor, and a data pack can move it per generator. Legacy y=0 is the floor, so the top the generator may use is the modern top minus the shift
 (384 in the overworld). Until 0.5.1 the pass reported the unshifted height (1.7.10: 256, 1.12.2: 320), so veins that reached for the old
 or modern limit stopped at modern y=192 (1.7.10) or 256 (1.12.2), a flat face (CustomOreGen #82, #295); `World.getHeight()` (1.12.2) and the 1.7.10 top of the shifted view (`getHeight`, the air-above-the-world line) now answer the shifted range,
-and only during the shifted pass (`WorldProvider.getHeight()` keeps 256). The probe `ORE_PROBE_TALL=1 tools/dev/ore-probe.sh` generates an all-stone overworld (veins only replace stone) and prints the highest ore per type.
+and only during the shifted pass of a generator that is not spread (`deepLayer.spread = false`, `deepLayer.unspreadMods`, Custom Ore Generation). Every pass of a spread generator, and all generation in 1.12.2, answers the old 256: Thaumcraft draws cinnabar at `nextInt(world.getHeight() / 5)`, and passes that said 272 to 320 drew other veins from a taller range, of which those above y=64 were kept by none. `World.getActualHeight()` answers what the provider says in every pass (256), as the old games did: Forestry scales the heights of its ores by it, and every pass has to make the same veins. Which pass keeps a vein is decided by the position the generator starts it at, not by the first block that finds stone. The probe `ORE_PROBE_TALL=1 tools/dev/ore-probe.sh` generates an all-stone overworld (veins only replace stone) and prints the highest ore per type.
 
 The probe `tools/dev/ore-probe.sh` (with `tools/dev/server-scripts/ore-connectivity.js`, `tools/dev/render_ore_slice.py`) counts ores and
 measures vein connectivity over 11x11 chunks of one seed, for before/after comparisons.
@@ -308,6 +335,12 @@ Left to chance by the old game itself, and here too: whatever a mod draws from a
 1.7.10, not in 1.12.2; the Aether's quicksoil shelves, which use the unseeded random of `MapGenBase`), and what a populator does after looking at blocks its
 neighbours may have changed (the Aether's bronze dungeons need a solid box; DivineRPG's trees and ores reach back into the chunks before them).
 The game without mods has the same: ore veins, boulders and trees cross chunk borders. The suite `owed-samegen-control` measures how much.
+
+Measured for 1.12.2 on 25 December 2026 (Immersive Engineering, Forestry, Actually Additions, Waystones, Signpost; two worlds of seed 1710 each, the 225 chunks
+in the middle, whose neighbours were all made): two worlds of the original Forge 1.12.2 differ in 145 chunks, two of ours in 174, in 158 once a vein's height no
+longer depends on the block it starts in. The ground of 1.21.1 adds dripstone and patches of other stone, which differ too. The largest single
+differences are the same in both games: Actually Additions' lush caves, halls of up to 1,900 blocks, stand higher in one world than in the other. The mod draws their height
+from 15 up to 15 below the ground of one column, and a trunk counts as ground there: one other tree, and the cave moves.
 
 ## Structures, fluids and input
 
@@ -407,7 +440,8 @@ does not change: the same generator builds at the same places in the same decora
   air, water or plants (or removed), of which 8 or more are not natural, gets a start: one `legacyconnector:legacy_marker` piece
   whose box is the built area, in the chunk at the middle of the build. Natural blocks are ground, stone, sand, ores, logs, leaves,
   plants, vines, snow, ice and fluids (legacy blocks by their class and material), so trees, flowers, lakes and ores are not
-  structures. A run that puts 1500 or more solid blocks in at once is a structure whatever it is made of (a giant tree such as
+  structures. A block with a tile entity counts wherever it is put, stone too; the old block says so per state, not its class (Immersive Engineering's 1.7.10 ores are of a class with
+  tile entities and have none). A run that puts 1500 or more solid blocks in at once is a structure whatever it is made of (a giant tree such as
   ExtrabiomesXL's legend oak). The piece places nothing. The start is saved with the chunk and the structure check is refreshed, so `/locate`, maps
   and structure-aware mods see it like any modern structure.
 - A generator whose runs "build" in more than a quarter of 256 or more chunks is no structure generator; it is no longer recorded

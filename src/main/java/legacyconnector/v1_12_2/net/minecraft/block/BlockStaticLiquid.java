@@ -17,6 +17,7 @@ public class BlockStaticLiquid extends BlockLiquid {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (!checkForMixing(worldIn, pos, state)) updateLiquid(worldIn, pos, state);
     }
 

@@ -102,6 +102,7 @@ public class BlockHopper extends BlockContainer {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         updateState(worldIn, pos, state);
     }
 

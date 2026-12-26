@@ -113,6 +113,7 @@ public class BlockRedstoneTorch extends BlockTorch {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (!onNeighborChangeInternal(worldIn, pos, state)) {
             if (isOn == shouldBeOff(worldIn, pos, state)) worldIn.scheduleUpdate(pos, this, tickRate(worldIn));
         }

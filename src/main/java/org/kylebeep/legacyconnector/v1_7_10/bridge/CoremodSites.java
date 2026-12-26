@@ -1367,7 +1367,7 @@ public final class CoremodSites {
     public static net.minecraft.sounds.SoundEvent playerHurtSound(net.minecraft.world.entity.player.Player player, net.minecraft.sounds.SoundEvent original) {
         if (!PLAYER_HURT_SOUND.active()) return original;
         if (!(PLAYER_HURT_SOUND.modify(1, EntityBridge.wrap(player), "game.player.hurt") instanceof String name) || name.equals("game.player.hurt")) return original;
-        net.minecraft.sounds.SoundEvent named = SoundBridge.sound(name);
+        net.minecraft.sounds.SoundEvent named = SoundBridge.soundOrSilence(name);
         return named != null ? named : original;
     }
 

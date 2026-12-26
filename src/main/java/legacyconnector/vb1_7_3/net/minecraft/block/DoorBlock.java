@@ -32,7 +32,7 @@ public class DoorBlock extends Block {
         w.notifyNeighbors(x,y,z,id);w.notifyNeighbors(x,y+1,z,id);
         if(w.mcc$level()!=null)w.mcc$level().playSound(null,new net.minecraft.core.BlockPos(x,y,z),open?net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN:net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE,net.minecraft.sounds.SoundSource.BLOCKS,1,1);
     }
-    @Override public void neighborUpdate(World w,int x,int y,int z,int other){
+    @Override public void neighborUpdate(World w,int x,int y,int z,int other){ if(mcc$tellGame(w,x,y,z,other))return;
         int meta=w.getBlockMeta(x,y,z);
         if((meta&8)!=0){if(w.getBlockId(x,y-1,z)!=id)w.setBlock(x,y,z,0);else if(other!=id)neighborUpdate(w,x,y-1,z,other);return;}
         if(w.getBlockId(x,y+1,z)!=id || !w.method_1783(x,y-1,z)){

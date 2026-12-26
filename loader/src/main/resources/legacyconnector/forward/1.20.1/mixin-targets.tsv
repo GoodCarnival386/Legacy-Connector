@@ -1725,3 +1725,5 @@ constant	net/minecraft/client/gui/components/AbstractSelectionList	render	(Lcom/
 Q	net/minecraft/server/players/PlayerList	Lnet/minecraft/server/level/ServerPlayer;initMenu()V	Lnet/minecraft/server/level/ServerPlayer;initInventoryMenu()V
 # 1.16 made a PlayerRenderer with the dispatcher, 1.17+ with a context that holds it (hooks that add their layers there)
 M	net/minecraft/client/renderer/entity/player/PlayerRenderer	<init>	(Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;Z)V	(Lnet/minecraft/client/renderer/entity/EntityRendererProvider$Context;Z)V	MixinTargetClientCompat.renderDispatcher@0,1
+# the witch keeps the potion it drinks as a Holder (aiStep's one Holder local)
+V	net/minecraft/world/entity/monster/Witch	aiStep	()V	Lnet/minecraft/world/item/alchemy/Potion;	Lnet/minecraft/core/Holder;	MixinTargetCompat.localPotion	MixinTargetCompat.localPotionHolder

@@ -2278,3 +2278,7 @@ org/kylebeep/legacyconnector/v1_19_2/migrate/RunIf1192	<init>	(Ljava/util/Map;Ln
 # Biome enums' byName, removed with 1.19
 net/minecraft/world/level/biome/Biome$Precipitation	byName	(Ljava/lang/String;)Lnet/minecraft/world/level/biome/Biome$Precipitation;	org/kylebeep/legacyconnector/v1_19_2/migrate/RemovedCalls1192	precipitationByName	-
 net/minecraft/world/level/biome/Biome$TemperatureModifier	byName	(Ljava/lang/String;)Lnet/minecraft/world/level/biome/Biome$TemperatureModifier;	org/kylebeep/legacyconnector/v1_19_2/migrate/RemovedCalls1192	temperatureModifierByName	-
+# predicates in loot validation (1.15.2-1.19.2), as the tables above
+net/minecraft/world/level/storage/loot/ValidationContext	hasVisitedCondition	(Lnet/minecraft/resources/ResourceLocation;)Z	Loot1192	hasVisitedCondition	-
+net/minecraft/world/level/storage/loot/ValidationContext	enterCondition	(Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/ValidationContext;	Loot1192	enterCondition	-
+net/minecraft/world/level/storage/loot/ValidationContext	resolveCondition	(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;	Loot1192	resolveCondition	-

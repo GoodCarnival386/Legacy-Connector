@@ -6,3 +6,4 @@ net/minecraft/entity/IEntityMultiPart	org/kylebeep/legacyconnector/v1_13_2/migra
 net/minecraft/entity/IEntityOwnable	net/minecraft/world/entity/OwnableEntity	hand
 net/minecraft/entity/passive/IAnimal	org/kylebeep/legacyconnector/v1_13_2/migrate/Animal1132	hand
 net/minecraft/client/gui/GuiYesNoCallback	org/kylebeep/legacyconnector/v1_13_2/migrate/ConfirmCallback1132	hand
+net/minecraft/world/IWorldEventListener	org/kylebeep/legacyconnector/v1_13_2/migrate/WorldListener1132	hand

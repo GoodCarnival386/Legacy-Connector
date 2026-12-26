@@ -93,6 +93,7 @@ public final class LegacyBiomeLayers {
         if (registered) return;
         registered = true;
         BiomePlacement.setEntries(LegacyBiomeClimate::entries);
+        org.kylebeep.legacyconnector.core.worldgen.OldBiomeMap.add(new OldBiomeMap1710());
         NeoForge.EVENT_BUS.addListener( LegacyBiomeLayers::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> unbind());
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> {
@@ -123,7 +124,7 @@ public final class LegacyBiomeLayers {
                 } else if (source instanceof LegacyLayeredBiomeSource layered) {
                     bindLayers(server, layered);
                 } else if (source instanceof MultiNoiseBiomeSource) {
-                    mode = BiomePlacement.hasTerraBlenderRegion() ? "TerraBlender regions" : "Legacy Connector's own placement";
+                    mode = "the old biome map";
                 } else {
                     mode = "custom biome source (legacy biomes are not placed)";
                     warnOldLayeredWorld(stem);

@@ -26,41 +26,22 @@ import org.slf4j.LoggerFactory;
  * the legacy climate and type tags) and shares that biome's climate.
  *
  * <p>When TerraBlender is installed the biomes are TerraBlender regions ({@link #region}), which share the world with other mods' regions. Without it, or
- * when no region could be registered, {@link OwnBiomePlacement} places them. Never both.
+ * when no region could be registered, {@link OwnBiomePlacement} places them. Never both. The land biomes of versions with a layered biome map (1.7.10 and
+ * 1.12.2 families) are placed by that map instead, with and without TerraBlender ({@link OldBiomeMap}).
  */
 public final class BiomePlacement {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Biomes");
 
-    /**
-     * A legacy biome, the vanilla biome whose climate points it shares, its legacy generation weight (> 0), and its hill variant or null (1.16's hills
-     * layer turned the inside of a biome's areas into its hill variant; here the variant takes the biome's points on hilly terrain, {@link #hillyTerrain}).
-     */
-    public record Entry(ResourceKey<Biome> biome, ResourceKey<Biome> analog, int weight, boolean flat, ResourceKey<Biome> hill) {
+    /** A legacy biome, the vanilla biome whose climate points it shares and its legacy generation weight (> 0). Its variants: {@link BiomeVariants}. */
+    public record Entry(ResourceKey<Biome> biome, ResourceKey<Biome> analog, int weight, boolean flat) {
         public Entry(ResourceKey<Biome> biome, ResourceKey<Biome> analog, int weight) {
             this(biome, analog, weight, false);
-        }
-
-        public Entry(ResourceKey<Biome> biome, ResourceKey<Biome> analog, int weight, boolean flat) {
-            this(biome, analog, weight, flat, null);
-        }
-
-        /** This entry with a hill variant ({@code null}: none). */
-        public Entry withHill(ResourceKey<Biome> variant) {
-            return new Entry(biome, analog, weight, flat, variant);
         }
     }
 
     /** Erosion of vanilla's hilly bands 1 and 2 (-0.78 to -0.2225, quantised): rolling hills to steep slopes, below the peaks of band 0. */
     public static final long HILL_EROSION_MIN = -7800L;
     public static final long HILL_EROSION_MAX = -2225L;
-
-    /**
-     * Whether a point lies on hilly terrain (its erosion inside vanilla's bands 1 and 2): there a legacy biome's hill variant takes the point. 1.21's
-     * terrain follows the climate point, so the variant gets the hills 1.16 gave it, as a flat biome gets flat ground ({@link #flatTerrain}).
-     */
-    static boolean hillyTerrain(Climate.ParameterPoint p) {
-        return p.erosion().min() >= HILL_EROSION_MIN && p.erosion().max() <= HILL_EROSION_MAX;
-    }
 
     /**
      * A legacy biome with (almost) no relief (root height near sea level, height variation <= 0.1) only takes the analog's points where
@@ -93,7 +74,7 @@ public final class BiomePlacement {
         suppliers.remove(supplier);
     }
 
-    /** The legacy biomes to place in the overworld (empty when there are none or they cannot be read). */
+    /** The legacy biomes to place in the overworld by climate, without those {@link OldBiomeMap} places (empty when there are none or they cannot be read). */
     public static List<Entry> entries() {
         List<Entry> all = new ArrayList<>();
         for (Supplier<List<Entry>> supplier : suppliers) {
@@ -104,7 +85,7 @@ public final class BiomePlacement {
                 LOG.warn("Legacy biome placement data could not be read: {}", e.toString());
             }
         }
-        return all;
+        return OldBiomeMap.uncovered(all);
     }
 
     private static boolean commonSetupDone;
@@ -120,8 +101,17 @@ public final class BiomePlacement {
                 commonSetupDone = true;
             }
             registerTerraBlender();
-            NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> OwnBiomePlacement.bind(e.getServer()));
-            NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> OwnBiomePlacement.clear());
+            NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
+                OwnBiomePlacement.bind(e.getServer());
+                OldBiomeMap.bind(e.getServer());
+            });
+            NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+                OwnBiomePlacement.clear();
+                OldBiomeMap.clear();
+                BiomeVariants.clear();
+            });
+            // last: TerraBlender and the lines above have placed the biomes these are variants of
+            NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (ServerAboutToStartEvent e) -> BiomeVariants.bind(e.getServer()));
             if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("terrablender")) {
                 try {
                     // looked up by name, as the region: 1.16 biomes' own surface builders in the overworld
@@ -185,11 +175,10 @@ public final class BiomePlacement {
         return weights;
     }
 
-    /** The entries whose biomes are in {@code registry} (a hill variant that is not is left out). */
+    /** The entries whose biomes are in {@code registry}. */
     static List<Entry> entries(Registry<Biome> registry) {
         return entries().stream()
-                .filter(e -> registry.containsKey(e.biome()) && registry.containsKey(e.analog()))
-                .map(e -> e.hill() == null || registry.containsKey(e.hill()) ? e : e.withHill(null)).toList();
+                .filter(e -> registry.containsKey(e.biome()) && registry.containsKey(e.analog())).toList();
     }
 
     /** Region {@code index} of {@code count}: the vanilla overworld's climate layout with the legacy biomes this world knows in it. */
@@ -220,11 +209,7 @@ public final class BiomePlacement {
         if (frequency <= 0 || entries.isEmpty()) return base;
         Map<ResourceKey<Biome>, List<ResourceKey<Biome>>> chosen = chosen(entries, index, count, frequency);
         java.util.Set<ResourceKey<Biome>> flatBiomes = new java.util.HashSet<>();
-        Map<ResourceKey<Biome>, ResourceKey<Biome>> hills = new HashMap<>();
-        for (Entry e : entries) {
-            if (e.flat()) flatBiomes.add(e.biome());
-            if (e.hill() != null) hills.put(e.biome(), e.hill());
-        }
+        for (Entry e : entries) if (e.flat()) flatBiomes.add(e.biome());
         Map<ResourceKey<Biome>, T> values = new HashMap<>();
         List<Pair<Climate.ParameterPoint, T>> out = new ArrayList<>(base.size());
         for (Pair<Climate.ParameterPoint, T> pair : base) {
@@ -241,8 +226,6 @@ public final class BiomePlacement {
                 out.add(pair);
                 continue;
             }
-            ResourceKey<Biome> hill = hills.get(pick);
-            if (hill != null && hillyTerrain(pair.getFirst())) pick = hill;
             out.add(Pair.of(pair.getFirst(), values.computeIfAbsent(pick, valueOf)));
         }
         return out;

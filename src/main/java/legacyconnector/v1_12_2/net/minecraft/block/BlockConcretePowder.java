@@ -37,6 +37,7 @@ public class BlockConcretePowder extends BlockFalling {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (!tryTouchWater(worldIn, pos, state)) super.neighborChanged(state, worldIn, pos, blockIn, fromPos);
     }
 

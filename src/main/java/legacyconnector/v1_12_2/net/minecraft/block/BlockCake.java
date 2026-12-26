@@ -68,6 +68,7 @@ public class BlockCake extends Block {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (!canBlockStay(worldIn, pos)) worldIn.setBlockToAir(pos);
     }
 

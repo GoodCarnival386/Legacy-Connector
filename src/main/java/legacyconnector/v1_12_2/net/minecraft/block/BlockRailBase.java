@@ -88,6 +88,7 @@ public abstract class BlockRailBase extends Block {
     /** Drops the rail when its support (or the one of its raised end) is gone; otherwise lets the rail react. */
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         if (worldIn.isRemote || worldIn.getBlockState(pos).getBlock() != this) return;
         EnumRailDirection dir = getRailDirection(worldIn, pos, worldIn.getBlockState(pos), null);
         boolean drop = !worldIn.getBlockState(pos.down()).isSideSolid(worldIn, pos.down(), EnumFacing.UP);

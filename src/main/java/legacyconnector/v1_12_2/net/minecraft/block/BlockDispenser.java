@@ -109,6 +109,7 @@ public class BlockDispenser extends BlockContainer {
     /** A rising redstone edge schedules the dispense; a falling one clears TRIGGERED. */
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
+        if (mcc$tellGame(worldIn, pos, blockIn, fromPos)) return;
         boolean powered = worldIn.isBlockPowered(pos) || worldIn.isBlockPowered(pos.up());
         boolean triggered = state.getValue(TRIGGERED);
         if (powered && !triggered) {

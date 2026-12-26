@@ -75,9 +75,12 @@ final class BakedLists {
         final float[] setsColor;
         /** The box of all vertices in list space (min x, y, z, max x, y, z), null when unknown. */
         final float[] bounds;
+        /** The lights, in list space, that its tinted corners were coloured for ({@link LitTint}), null when there are none. */
+        final Vector3f[] litFor;
 
-        Baked(RenderContext.BakeState key, Seg[] segs, long bytes, boolean colorDependent, float[] setsColor, float[] bounds) {
+        Baked(RenderContext.BakeState key, Seg[] segs, long bytes, boolean colorDependent, float[] setsColor, float[] bounds, Vector3f[] litFor) {
             this.bounds = bounds;
+            this.litFor = litFor;
             this.key = key;
             this.keyNoColor = RenderContext.withoutColor(key);
             this.segs = segs;
@@ -87,7 +90,11 @@ final class BakedLists {
         }
 
         boolean matches(RenderContext.BakeState now) {
-            return colorDependent ? key.equals(now) : keyNoColor.equals(RenderContext.withoutColor(now));
+            if (key.light() != now.light()) return false; // what differs most often, before all the rest is compared
+            if (!(colorDependent ? key.equals(now) : keyNoColor.equals(RenderContext.withoutColor(now)))) return false;
+            if (litFor == null) return true;
+            Vector3f[] lights = RenderContext.callerLights();
+            return lights != null && litFor[0].distanceSquared(lights[0]) < 1.0E-4F && litFor[1].distanceSquared(lights[1]) < 1.0E-4F;
         }
     }
 
@@ -230,10 +237,12 @@ final class BakedLists {
         long quads0 = RenderContext.quads();
         boolean dep = true;
         float[] sets = null;
+        Vector3f[] litFor = null;
         try {
             DisplayLists.runActions(e);
             dep = RenderContext.bakeColorDependent(run);
             sets = RenderContext.bakeColorSet(run);
+            litFor = RenderContext.bakeLights(run);
             if (rec.sorted != null) why = "translucent render type " + rec.sorted;
             else if (!run.clean()) why = "changes real GL state or leaves attributes pushed";
             else if (!RenderContext.bakeStateIs(now, !dep)) why = "leaves the emulated state changed: " + RenderContext.bakeStateDiff(now);
@@ -288,7 +297,7 @@ final class BakedLists {
             LOG.info("display list baked: {} actions, {} bytes, replay drew {} primitives, segments {}, key lineMode={} colour={},{},{},{} light={}", e.actions.length,
                     bytes, RenderContext.quads() - quads0, sb, now.lineMode(), now.r(), now.g(), now.b(), now.a(), now.light());
         }
-        Baked nb = new Baked(now, segs.toArray(new Seg[0]), bytes, dep, dep ? null : sets, bounds[0] <= bounds[3] ? bounds : null);
+        Baked nb = new Baked(now, segs.toArray(new Seg[0]), bytes, dep, dep ? null : sets, bounds[0] <= bounds[3] ? bounds : null, litFor);
         Baked old = (Baked) e.baked;
         e.baked = nb;
         BYTES.addAndGet(bytes);

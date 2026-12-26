@@ -1199,7 +1199,9 @@ public class Block {
     }
 
     public void onNeighborBlockChange(World world, int x, int y, int z, Block neighbor) {
-        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onNeighborBlockChange"); // a mod's block running in a vanilla one passed the call on
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onNeighborBlockChange")) return; // a mod's block running in a vanilla one passed the call on
+        // a mod tells a block of the game itself (RedPower's wires and gates do, and never ask the world to): the game's block looks around, as it did there
+        if (mcc$vanilla != null && world != null) world.mcc$tellGame(x, y, z, this, neighbor);
     }
 
     public void onNeighborChange(IBlockAccess world, int x, int y, int z, int tileX, int tileY, int tileZ) {

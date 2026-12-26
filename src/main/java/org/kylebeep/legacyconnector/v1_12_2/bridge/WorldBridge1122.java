@@ -50,23 +50,18 @@ public final class WorldBridge1122 {
      * The view of a generation region, per thread. Regions live for one generation step; kept in {@link #WORLDS} they would never
      * be released (the view holds its region and all its proto chunks).
      */
-    private static final ThreadLocal<org.kylebeep.legacyconnector.core.worldgen.RegionRef.Current<World>> REGION_VIEW = new ThreadLocal<>();
+    private static final org.kylebeep.legacyconnector.core.worldgen.ThreadRegion<World> REGION_VIEW = new org.kylebeep.legacyconnector.core.worldgen.ThreadRegion<>();
 
     /** A level, or a generation region (its own view: blocks read and written through the region). */
     public static World wrap(LevelAccessor access) {
         if (access == null) return null;
         if (access instanceof Level level) return wrap(level);
-        var cached = REGION_VIEW.get();
-        if (cached != null && cached.region() == access) return cached.view();
-        World view = new WorldServer(access);
-        REGION_VIEW.set(new org.kylebeep.legacyconnector.core.worldgen.RegionRef.Current<>(access, view));
-        return view;
+        return REGION_VIEW.view(access, WorldServer::new);
     }
 
     /** The region this thread's view stands for, or null. */
     public static LevelAccessor mcc$currentRegion() {
-        var cached = REGION_VIEW.get();
-        return cached == null ? null : cached.region();
+        return REGION_VIEW.region();
     }
 
     /** Drops this thread's region view (called when a generation step is done). */

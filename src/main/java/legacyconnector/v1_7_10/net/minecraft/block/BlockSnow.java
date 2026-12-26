@@ -78,6 +78,10 @@ public class BlockSnow extends Block {
 
     @Override
     public void onNeighborBlockChange(World world, int x, int y, int z, Block neighbor) {
+        if (mcc$vanilla != null) {
+            super.onNeighborBlockChange(world, x, y, z, neighbor);
+            return;
+        }
         func_150155_m(world, x, y, z);
     }
 

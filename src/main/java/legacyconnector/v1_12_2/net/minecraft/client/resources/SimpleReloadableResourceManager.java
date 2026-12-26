@@ -183,17 +183,23 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
         String ns = location.getNamespace();
         String raw = location.getPath();
         String lower = org.kylebeep.legacyconnector.core.Ids.normalizePath(raw);
+        boolean client = net.neoforged.fml.loading.FMLEnvironment.dist.isClient();
+        // a resource pack the player chose lies above the mods' jars
+        if (client && first && Client.chosen(location, ns, lower, out, true)) return out;
         for (var file : archivesForNamespace(ns)) {
             java.util.Set<String> names = namesOf(file, ns);
             Path p = findModResource(names == null ? file.getFile()::findResource
                     : parts -> names.contains(String.join("/", parts)) ? file.getFile().findResource(parts) : null, ns, raw, lower);
             if (p != null) {
                 Path meta = p.resolveSibling(p.getFileName() + ".mcmeta");
-                out.add(new Resource(location, org.kylebeep.legacyconnector.v1_12_2.Assets1122.ownModelRead(ns, lower, Files.readAllBytes(p)), Files.isRegularFile(meta) ? Files.readAllBytes(meta) : null, file.getFile().getFileName()));
+                byte[] stored = Files.readAllBytes(p);
+                if (ns.equals("minecraft") && file.getMods().stream().anyMatch(m -> m.getModId().equals("minecraft"))) stored = org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(stored);
+                out.add(new Resource(location, org.kylebeep.legacyconnector.v1_12_2.Assets1122.ownModelRead(ns, lower, stored), Files.isRegularFile(meta) ? Files.readAllBytes(meta) : null, file.getFile().getFileName()));
                 if (first) return out;
             }
         }
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Client.find(location, out, first);
+        if (client) Client.find(location, out, first);
+        if (client && !first) Client.chosen(location, ns, lower, out, false);
         return out;
     }
 
@@ -297,20 +303,39 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
 
     /** The game's own packs (vanilla assets, resource packs), client only. */
     private static final class Client {
+        /** Adds the file from the resource packs the player chose; true when one has it. A vanilla texture may have its 1.12 name there or today's. */
+        static boolean chosen(ResourceLocation location, String ns, String lower, List<IResource> out, boolean first) {
+            String today = today(ns, lower);
+            for (String path : today.equals(lower) ? List.of(lower) : List.of(lower, today)) {
+                var id = net.minecraft.resources.ResourceLocation.tryBuild(ns, path);
+                var found = first ? org.kylebeep.legacyconnector.core.pack.ChosenPacks.find(id) : null;
+                var all = first ? found == null ? List.<org.kylebeep.legacyconnector.core.pack.ChosenPacks.Found>of() : List.of(found)
+                        : org.kylebeep.legacyconnector.core.pack.ChosenPacks.all(id);
+                for (var f : all) out.add(new Resource(location, f.bytes(), f.mcmeta(), f.pack()));
+                if (!all.isEmpty()) return true;
+            }
+            return false;
+        }
+
+        /** A vanilla texture under its 1.12 folder and name (minecraft:textures/blocks/gravel.png: Extra Utilities 2 reads them to draw its own) by today's. */
+        private static String today(String namespace, String path) {
+            if (!namespace.equals("minecraft") || !path.endsWith(".png") || !path.startsWith("textures/blocks/") && !path.startsWith("textures/items/")) return path;
+            return "textures/" + org.kylebeep.legacyconnector.v1_12_2.VanillaTextures1122.modern(path.substring("textures/".length(), path.length() - 4)) + ".png";
+        }
+
         static void find(ResourceLocation location, List<IResource> out, boolean first) throws IOException {
             var manager = net.minecraft.client.Minecraft.getInstance().getResourceManager();
-            String path = location.getPath();
-            // a vanilla texture under its 1.12 folder and name (minecraft:textures/blocks/gravel.png: Extra Utilities 2 reads them to draw its own)
-            if (location.getNamespace().equals("minecraft") && path.endsWith(".png") && (path.startsWith("textures/blocks/") || path.startsWith("textures/items/"))) {
-                path = "textures/" + org.kylebeep.legacyconnector.v1_12_2.VanillaTextures1122.modern(path.substring("textures/".length(), path.length() - 4)) + ".png";
-            }
+            String path = today(location.getNamespace(), location.getPath());
             var id = net.minecraft.resources.ResourceLocation.tryBuild(location.getNamespace(), path);
             if (id == null) id = location.mcc$modern();
             for (var r : manager.getResourceStack(id)) {
+                // asked in their own place, as chosen for the reload that is running
+                if (org.kylebeep.legacyconnector.core.pack.ChosenPacks.chosen(r.sourcePackId())) continue;
                 byte[] bytes;
                 try (var in = r.open()) {
                     bytes = in.readAllBytes();
                 }
+                if (id.getNamespace().equals("minecraft")) bytes = org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(bytes);
                 byte[] meta = null;
                 var metaResource = manager.getResource(id.withPath(id.getPath() + ".mcmeta"));
                 if (metaResource.isPresent()) {
@@ -328,7 +353,7 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
                         .getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES, id);
                 if (supplier != null) {
                     try (var in = supplier.get()) {
-                        out.add(new Resource(location, in.readAllBytes(), null, "vanilla"));
+                        out.add(new Resource(location, org.kylebeep.legacyconnector.core.pack.GreyPng.coloured(in.readAllBytes()), null, "vanilla"));
                     }
                 } else if (location.getNamespace().equals("minecraft") && path.equals("textures/painting/paintings_kristoffer_zetterstrand.png")) {
                     // 1.12's sheet of all paintings, split into a file per painting since: composed, as it is for binding
