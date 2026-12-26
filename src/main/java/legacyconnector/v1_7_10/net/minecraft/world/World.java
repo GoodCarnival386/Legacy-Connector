@@ -1904,6 +1904,10 @@ public class World implements IBlockAccess {
         if (outsideRegion(pos(x, y, z)) || mcc$pastTheEdge(lvl(), x, y, z)) return false;
         mcc$replacesWaiting(lvl(), pos(x, y, z));
         TileEntityBridge.beforeBlockChange(this, pos(x, y, z));
+        if (drop && lvl() instanceof ServerLevel sl
+                && sl.getBlockState(pos(x, y, z)).getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockHostBase) {
+            org.kylebeep.legacyconnector.core.BreakExperience.noneFor(sl, pos(x, y, z));
+        }
         return lvl().destroyBlock(pos(x, y, z), drop);
     }
 
