@@ -103,4 +103,64 @@ public final class Loot1132 {
     public static void setWeight(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer entry, int weight) {
         if (entry instanceof net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer single) single.weight = weight;
     }
+
+    // ------------------------------------------------------------------ loot made in code
+
+    /** {@code builder.withPlayer(player)}: who killed it. */
+    public static org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyLootContextBuilder1192 withPlayer(
+            org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyLootContextBuilder1192 builder, net.minecraft.world.entity.player.Player player) {
+        return builder.withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.LAST_DAMAGE_PLAYER, player);
+    }
+
+    /** {@code builder.withLootedEntity(entity)}; later loot also asks where that is. */
+    public static org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyLootContextBuilder1192 withLooted(
+            org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyLootContextBuilder1192 builder, net.minecraft.world.entity.Entity entity) {
+        return builder.withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, entity)
+                .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, entity == null ? null : entity.position());
+    }
+
+    /** {@code table.generateLootForPools(random, context)}: the context has a random of its own since 1.14. */
+    public static java.util.List<net.minecraft.world.item.ItemStack> roll(net.minecraft.world.level.storage.loot.LootTable table, java.util.Random random,
+            net.minecraft.world.level.storage.loot.LootContext context) {
+        java.util.List<net.minecraft.world.item.ItemStack> out = new java.util.ArrayList<>();
+        table.getRandomItems(context, out::add);
+        return out;
+    }
+
+    /** {@code new LootEntryItem(item, weight, quality, functions, conditions, name)}: an entry has no name any more. */
+    public static net.minecraft.world.level.storage.loot.entries.LootItem item(net.minecraft.world.item.Item item, int weight, int quality,
+            net.minecraft.world.level.storage.loot.functions.LootItemFunction[] functions,
+            net.minecraft.world.level.storage.loot.predicates.LootItemCondition[] conditions, String name) {
+        var builder = net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(item).setWeight(weight).setQuality(quality);
+        for (var function : functions) builder.apply(() -> function);
+        for (var condition : conditions) builder.when(() -> condition);
+        return (net.minecraft.world.level.storage.loot.entries.LootItem) builder.build();
+    }
+
+    /** {@code new SetCount(conditions, range)}. */
+    public static net.minecraft.world.level.storage.loot.functions.SetItemCountFunction count(net.minecraft.world.level.storage.loot.predicates.LootItemCondition[] conditions,
+            net.minecraft.world.level.storage.loot.providers.number.UniformGenerator range) {
+        var builder = net.minecraft.world.level.storage.loot.functions.SetItemCountFunction.setCount(range);
+        for (var condition : conditions) builder.when(() -> condition);
+        return (net.minecraft.world.level.storage.loot.functions.SetItemCountFunction) builder.build();
+    }
+
+    /** {@code new LootPool(entries, conditions, rolls, bonusRolls, name)}. */
+    public static net.minecraft.world.level.storage.loot.LootPool pool(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] entries,
+            net.minecraft.world.level.storage.loot.predicates.LootItemCondition[] conditions, net.minecraft.world.level.storage.loot.providers.number.UniformGenerator rolls,
+            net.minecraft.world.level.storage.loot.providers.number.UniformGenerator bonus, String name) {
+        var builder = net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(rolls).setBonusRolls(bonus).name(name);
+        for (var condition : conditions) builder.when(() -> condition);
+        var pool = builder.build();
+        org.kylebeep.legacyconnector.v1_20_1.migrate.Round6Compat.setPoolEntries(pool, entries);
+        return pool;
+    }
+
+    /** Forge's {@code pool.addEntry(entry)}. */
+    public static void addEntry(net.minecraft.world.level.storage.loot.LootPool pool, net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer entry) {
+        var entries = new java.util.ArrayList<>(pool.entries);
+        entries.add(entry);
+        org.kylebeep.legacyconnector.v1_20_1.migrate.Round6Compat.setPoolEntries(pool,
+                entries.toArray(net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[]::new));
+    }
 }

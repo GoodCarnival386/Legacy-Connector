@@ -270,7 +270,7 @@ public final class Blocks1132 {
             return new ArrayList<>(List.of(new ItemStack(leaves)));
         }
         int fortune = enchantment(level, tool, Enchantments.FORTUNE);
-        var ownDrop = BlockQueries1132.own(block, "func_196255_a", void.class, BlockState.class, Level.class, BlockPos.class, float.class, int.class);
+        var ownDrop = ownDrop(block);
         if (ownDrop != null) {
             // dropBlockAsItemWithChance of the mod: it puts its items into the world itself
             Float blast = params.getOptionalParameter(LootContextParams.EXPLOSION_RADIUS);
@@ -416,9 +416,27 @@ public final class Blocks1132 {
 
     /** {@code block.dropBlockAsItemWithChance(state, world, pos, chance, fortune)}: its drops into the world, each with that chance. */
     public static void dropWithChance(Object block, BlockState state, Level level, BlockPos pos, float chance, int fortune) {
+        var own = ownDrop(block);
+        if (own != null) org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own, block, state, level, pos, chance, fortune);
+        else superDropWithChance(block, state, level, pos, chance, fortune);
+    }
+
+    /** {@code state.dropBlockAsItem(world, pos, fortune)}: everything, for certain. */
+    public static void dropAll(BlockState state, Level level, BlockPos pos, int fortune) {
+        dropWithChance(state.getBlock(), state, level, pos, 1.0F, fortune);
+    }
+
+    private static java.lang.invoke.MethodHandle ownDrop(Object block) {
+        return BlockQueries1132.own(block, "func_196255_a", void.class, BlockState.class, Level.class, BlockPos.class, float.class, int.class);
+    }
+
+    /** The game's own. A block with a method of its own is asked by that name from the loot table's place too, so its super call must not go back there. */
+    public static void superDropWithChance(Object block, BlockState state, Level level, BlockPos pos, float chance, int fortune) {
         if (level.isClientSide) return;
         NonNullList<ItemStack> drops = NonNullList.create();
-        callDrops(block, state, drops, level, pos, fortune);
+        if (ownDrop(block) == null) callDrops(block, state, drops, level, pos, fortune);
+        else if (block instanceof DropList list) list.getDrops(state, drops, level, pos, fortune);
+        else plainDrops(block, state, drops, level, pos, fortune);
         for (ItemStack stack : drops) if (!stack.isEmpty() && level.random.nextFloat() <= chance) Block.popResource(level, pos, stack);
     }
 

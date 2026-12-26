@@ -223,4 +223,30 @@ public final class Members1132 {
             net.minecraft.core.Direction side, float x, float y, float z) {
         return activate(state, level, pos, player, hand, side, x, y, z);
     }
+
+    // ------------------------------------------------------------------ distances and places
+
+    /** {@code pos.getDistance(other)}. */
+    public static double distance(net.minecraft.core.Vec3i pos, net.minecraft.core.Vec3i other) {
+        return World1132.distance(pos, other.getX(), other.getY(), other.getZ());
+    }
+
+    /** {@code entity.getDistanceSqToCenter(pos)}. */
+    public static double distanceToCenter(net.minecraft.world.entity.Entity entity, net.minecraft.core.BlockPos pos) {
+        return entity.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+    }
+
+    /** {@code world.isTopSolid(pos)}: false where the chunk is not loaded. */
+    public static boolean isTopSolid(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        return level.isLoaded(pos) && isTopSolid(level.getBlockState(pos));
+    }
+
+    /** {@code world.isAreaLoaded(center, radius)}. */
+    public static boolean isAreaLoaded(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos center, int radius) {
+        return level.hasChunksAt(center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius));
+    }
+
+    public static net.minecraft.world.entity.EntityType<net.minecraft.world.entity.vehicle.Boat> boat() {
+        return net.minecraft.world.entity.EntityType.BOAT;
+    }
 }

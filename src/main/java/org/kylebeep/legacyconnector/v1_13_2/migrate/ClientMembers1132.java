@@ -59,4 +59,19 @@ public final class ClientMembers1132 {
             float age, float yaw, float pitch, float scale) {
         org.kylebeep.legacyconnector.v1_14_4.migrate.ClientLeftovers1144.render(model, limbSwing, limbSwingAmount, age, yaw, pitch, scale);
     }
+
+    /** {@code GlStateManager.clear(mask)}. */
+    public static void clear(int mask) {
+        com.mojang.blaze3d.systems.RenderSystem.clear(mask, net.minecraft.client.Minecraft.ON_OSX);
+    }
+
+    /** {@code gameSettings.ambientOcclusion}: 0 off, 1 minimum, 2 maximum; the game has only off and on now. */
+    public static int ambientOcclusion(net.minecraft.client.Options options) {
+        return options.ambientOcclusion().get() ? 2 : 0;
+    }
+
+    /** {@code event.getPlayer()} of the block outline: whose view it is. */
+    public static net.minecraft.world.entity.player.Player highlightPlayer(net.neoforged.neoforge.client.event.RenderHighlightEvent event) {
+        return event.getCamera().getEntity() instanceof net.minecraft.world.entity.player.Player player ? player : net.minecraft.client.Minecraft.getInstance().player;
+    }
 }
