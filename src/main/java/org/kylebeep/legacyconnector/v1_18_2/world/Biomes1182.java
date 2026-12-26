@@ -244,6 +244,23 @@ public final class Biomes1182 {
         return builder;
     }
 
+    /**
+     * {@code OverworldBiomes.biome(precipitation, category, temperature, downfall, spawns, generation, music)} of 1.18.2: the overworld's usual water and
+     * fog colours, a sky colour from the temperature and the cave mood sound around the mod's own spawns and features.
+     */
+    public static Biome overworldBiome(Biome.Precipitation precipitation, BiomeCategory1182 category, float temperature, float downfall,
+            net.minecraft.world.level.biome.MobSpawnSettings.Builder spawns, net.minecraft.world.level.biome.BiomeGenerationSettings.Builder generation,
+            net.minecraft.sounds.Music music) {
+        float warmth = net.minecraft.util.Mth.clamp(temperature / 3.0F, -1.0F, 1.0F);
+        int sky = net.minecraft.util.Mth.hsvToRgb(0.62222224F - warmth * 0.05F, 0.5F + warmth * 0.1F, 1.0F);
+        net.minecraft.world.level.biome.BiomeSpecialEffects.Builder effects = new net.minecraft.world.level.biome.BiomeSpecialEffects.Builder()
+                .waterColor(4159204).waterFogColor(329011).fogColor(12638463).skyColor(sky)
+                .ambientMoodSound(net.minecraft.world.level.biome.AmbientMoodSettings.LEGACY_CAVE_SETTINGS).backgroundMusic(music);
+        Biome.BiomeBuilder builder = new Biome.BiomeBuilder().hasPrecipitation(precipitation != Biome.Precipitation.NONE).temperature(temperature)
+                .downfall(downfall).specialEffects(effects.build()).mobSpawnSettings(spawns.build()).generationSettings(generation.build());
+        return biomeCategory(builder, category).build();
+    }
+
     static void unsupported(String what) {
         if (WARNED.add(what)) LOG.warn("1.18.2: {} has no NeoForge counterpart and is ignored", what);
     }
