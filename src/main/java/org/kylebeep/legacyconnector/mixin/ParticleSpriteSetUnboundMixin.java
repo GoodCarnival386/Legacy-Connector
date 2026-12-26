@@ -26,7 +26,10 @@ public abstract class ParticleSpriteSetUnboundMixin {
             "get(Lnet/minecraft/util/RandomSource;)Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;"}, at = @At("HEAD"), cancellable = true)
     private void legacyconnector$unbound(CallbackInfoReturnable<TextureAtlasSprite> cir) {
         if (sprites == null || sprites.isEmpty()) {
-            cir.setReturnValue(Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_PARTICLES).apply(ResourceLocation.withDefaultNamespace("generic_0")));
+            // the particle atlas is the particle engine's own: the model manager's atlas lookup does not know it
+            if (Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES) instanceof TextureAtlas atlas) {
+                cir.setReturnValue(atlas.getSprite(ResourceLocation.withDefaultNamespace("generic_0")));
+            }
         }
     }
 }
