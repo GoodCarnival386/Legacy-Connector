@@ -148,6 +148,8 @@ class NumbersIdEraTest {
         var tables = lane.build(Map.of(), false);
         lane.use(tables, true);
         for (var modern : BuiltInRegistries.BLOCK) {
+            // (another test's blocks stay in the registry and were never numbered)
+            if (!BuiltInRegistries.BLOCK.getKey(modern).getNamespace().equals("minecraft")) continue;
             Block b = block(modern);
             if (b == legacyconnector.v1_7_10.net.minecraft.init.Blocks.air) continue;
             int id = Ids.blockId(b);
@@ -261,6 +263,8 @@ class NumbersIdEraTest {
         Map<Integer, Object> all = new HashMap<>();
         Map<Object, Object> today = new java.util.IdentityHashMap<>();
         for (var modern : BuiltInRegistries.BLOCK) {
+            // (another test's blocks stay in the registry and were never numbered)
+            if (!BuiltInRegistries.BLOCK.getKey(modern).getNamespace().equals("minecraft")) continue;
             all.put(Ids.blockId(block(modern)), block(modern));
             today.putIfAbsent(block(modern), modern);
         }
