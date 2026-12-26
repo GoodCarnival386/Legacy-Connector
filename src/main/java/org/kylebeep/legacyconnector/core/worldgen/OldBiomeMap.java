@@ -35,7 +35,8 @@ import org.slf4j.LoggerFactory;
  * <p>Only the start of the stack is the modern world's: which climate a cell has (hot, warm, cool, icy) comes from the modern temperature, and every
  * cell is land. Where the map then says a mod's biome and the modern place is ordinary land, the place gets it. Oceans, shores, peaks and caves stay as the
  * modern terrain has them (a mod may have its own biome for a shore or a river), and so does all land for which the map says one of the game's own biomes: that is the modern game's to choose, or
- * TerraBlender's and other mods'. This is the same with and without TerraBlender.
+ * TerraBlender's and other mods'. What rivers, shores and unfit ground take from
+ * a mod's biome is made up for on land of the game's own biomes ({@link OldBiomeShares}). This is the same with and without TerraBlender.
  */
 public final class OldBiomeMap {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Biomes");
@@ -79,6 +80,20 @@ public final class OldBiomeMap {
         List<Drawn> biomes();
 
         Layers open(long seed, Cells cells);
+
+        /** The weights of the biomes by climate. */
+        default List<ClimateList> lists() {
+            return List.of();
+        }
+    }
+
+    /** A climate's list: the weights of all the game's own biomes, of its swamp among them, and of the mods' biomes by id. */
+    public record ClimateList(int climate, int game, int swamp, Map<Integer, Integer> mods) {
+        int all() {
+            int all = game;
+            for (int weight : mods.values()) all += weight;
+            return all;
+        }
     }
 
     private static final List<Source> SOURCES = new CopyOnWriteArrayList<>();
@@ -137,6 +152,8 @@ public final class OldBiomeMap {
         private final Map<Long, int[]> tiles = new ConcurrentHashMap<>();
         private final Map<Long, Integer> climates = new ConcurrentHashMap<>();
         private volatile boolean failed;
+        private final List<ClimateList> swamps;
+        private final BiomeAreas swampAreas;
 
         Laid(Source source, long seed, Cells modern) {
             version = source.version();
@@ -147,6 +164,8 @@ public final class OldBiomeMap {
             };
             for (Drawn d : source.biomes()) biomes.putIfAbsent(d.id, d);
             layers = source.open(seed, cells);
+            swampAreas = new BiomeAreas(BiomeAreas.mix(seed ^ 0x5357414D50L));
+            swamps = OldBiomeShares.swampLists(source.lists(), source.biomes());
         }
 
         /** The mod's biome of a place, or null. */
@@ -156,6 +175,19 @@ public final class OldBiomeMap {
             int[] tile = tiles.get(key(tx, tz));
             if (tile == null) tile = read(tx, tz);
             return tile == null ? null : biomes.get(tile[Math.floorMod(x, TILE) + Math.floorMod(z, TILE) * TILE]);
+        }
+
+        /** The mod's swamp that has a modern swamp the map says nothing about, or null: an area goes to the mods' swamps and to the game's own by their weights. */
+        Drawn swamp(int climate, int x, int z, OldBiomeShares shares, double frequency) {
+            ClimateList list = OldBiomeShares.swampList(swamps, climate);
+            if (list == null) return null;
+            double at = BiomeAreas.fraction(BiomeAreas.mix(swampAreas.at(x, z) ^ list.climate)) * list.all();
+            for (var e : list.mods.entrySet()) {
+                Drawn d = biomes.get(e.getKey());
+                if (d != null && at >= 0 && at < e.getValue() * shares.swamps(d.biome) * Math.min(1, frequency)) return d;
+                at -= e.getValue();
+            }
+            return null;
         }
 
         /** The climate the map went by at a place. */
@@ -184,7 +216,8 @@ public final class OldBiomeMap {
         }
     }
 
-    enum Kind { STAYS, RIVER, SHORE, SLOPE, LAND }
+    /** {@code SWAMP}: land with one of the game's own swamps. */
+    enum Kind { STAYS, RIVER, SHORE, SLOPE, LAND, SWAMP }
 
     /**
      * What a place gets, or null when it keeps its biome.
@@ -193,19 +226,89 @@ public final class OldBiomeMap {
      * @param climate the place's own climate
      */
     static ResourceKey<Biome> choose(List<Laid> maps, Kind kind, Climate.TargetPoint climate, int x, int z) {
+        return choose(maps, kind, climate, x, z, d -> true);
+    }
+
+    private static ResourceKey<Biome> choose(List<Laid> maps, Kind kind, Climate.TargetPoint climate, int x, int z, java.util.function.Predicate<Drawn> taken) {
         if (kind == Kind.STAYS) return null;
         for (Laid map : maps) {
             Drawn d = map.at(x, z);
-            if (d == null) continue;
+            if (d == null || !taken.test(d)) continue;
             if (kind == Kind.RIVER) return d.river;
             if (kind == Kind.SHORE) return d.shore;
             // a cell has one climate, the modern one changes inside it: next to each other yes, a snowy biome in the desert no
             if (Math.abs(climate(climate.temperature()) - map.climate(x, z)) > 1) continue;
             // the modern terrain does not follow the biome: a flat biome only where it is flat (#339), and the steep slopes for high ones
-            if (d.relief == Relief.FLAT && !flat(climate) || d.relief == Relief.LOW && !low(climate) || kind == Kind.SLOPE && d.relief != Relief.HIGH) continue;
-            return d.biome;
+            if (stands(d, kind, climate)) return d.biome;
         }
         return null;
+    }
+
+    /** Whether the modern ground suits a biome of the map. */
+    static boolean stands(Drawn d, Kind kind, Climate.TargetPoint climate) {
+        return switch (kind) {
+            case STAYS -> false;
+            case RIVER -> d.biome.equals(d.river);
+            case SHORE -> d.biome.equals(d.shore);
+            case SLOPE, LAND, SWAMP -> (d.relief != Relief.FLAT || flat(climate)) && (d.relief != Relief.LOW || low(climate)) && (kind != Kind.SLOPE || d.relief == Relief.HIGH);
+        };
+    }
+
+    /** The old maps of one world, first the one that counts, then those that make up for what the modern land takes from it. */
+    static final class Overlay {
+        private final List<List<Laid>> rounds = new ArrayList<>();
+        private final double frequency;
+        private final OldBiomeShares shares;
+        /** What part of the land a map is asked for, in small areas for a frequency below 1; the further maps in wide ones, which cut few of their biomes' areas. */
+        private final BiomeAreas areas, wide;
+
+        Overlay(List<Source> sources, long seed, double frequency, Climate.Sampler sampler, OldBiomeShares shares) {
+            this.frequency = frequency;
+            this.shares = shares;
+            areas = new BiomeAreas(seed);
+            wide = new BiomeAreas(BiomeAreas.mix(seed), 4 * BiomeAreas.SIZE);
+            for (int i = 0; i < frequency * (1 + shares.most()); i++) {
+                List<Laid> maps = new ArrayList<>();
+                for (Source s : sources) {
+                    int cell = s.cell();
+                    maps.add(new Laid(s, i == 0 ? seed : BiomeAreas.mix(seed + i), (x, z) -> {
+                        Climate.TargetPoint c = sampler.sample(x * cell + cell / 2, 16, z * cell + cell / 2);
+                        return OldBiomeMap.climate(c.temperature());
+                    }));
+                }
+                rounds.add(maps);
+            }
+        }
+
+        /** {@code game}: the place has one of the game's own biomes, which alone give land away beyond the first map. */
+        ResourceKey<Biome> at(Kind kind, boolean game, int x, int z, java.util.function.Supplier<Climate.TargetPoint> climates) {
+            if (kind == Kind.STAYS) return null;
+            Climate.TargetPoint climate = null;
+            for (int i = 0; i < rounds.size(); i++) {
+                List<Laid> maps = rounds.get(i);
+                double all = frequency - i, most = game ? frequency * (1 + shares.most()) - i : all;
+                if (most <= 0) break;
+                boolean any = false;
+                for (Laid map : maps) any |= map.at(x, z) != null;
+                if (any) {
+                    double roll = all >= 1 ? 0 : BiomeAreas.fraction(BiomeAreas.mix((i == 0 ? areas : wide).at(x, z) ^ i));
+                    if (roll < most) {
+                        if (climate == null) climate = climates.get();
+                        int round = i;
+                        ResourceKey<Biome> biome = choose(maps, kind, climate, x, z, d -> roll < all || game && roll < frequency * (1 + shares.maps(d.biome)) - round);
+                        if (biome != null) return biome;
+                    }
+                }
+                if (i > 0 || kind != Kind.SWAMP || !game || any) continue;
+                for (Laid map : maps) {
+                    if (map.swamps.isEmpty()) continue;
+                    if (climate == null) climate = climates.get();
+                    Drawn d = map.swamp(OldBiomeMap.climate(climate.temperature()), x, z, shares, frequency);
+                    if (d != null) return d.biome;
+                }
+            }
+            return null;
+        }
     }
 
     private static boolean flat(Climate.TargetPoint c) {
@@ -228,8 +331,7 @@ public final class OldBiomeMap {
     /** Where 1.21's near inland begins, -0.11. */
     private static final long NEAR_INLAND = -1100;
 
-    /** {@code rounds}: the maps by how often they are asked; more than one of a version only with a {@code legacyBiomeFrequency} above 1. */
-    private record World(MultiNoiseBiomeSource source, List<List<Laid>> rounds, double frequency, BiomeAreas areas, Map<ResourceKey<Biome>, Holder<Biome>> holders,
+    private record World(MultiNoiseBiomeSource source, Overlay maps, Map<ResourceKey<Biome>, Holder<Biome>> holders,
             Map<Holder<Biome>, Kind> kinds) {}
 
     /** The biome at a quart position: the old map's where it has a mod's biome that fits there, else {@code own}. */
@@ -239,22 +341,15 @@ public final class OldBiomeMap {
             Kind kind = w.kinds.get(own);
             if (kind == null) w.kinds.put(own, kind = kindOf(own));
             if (kind == Kind.STAYS) return own;
-            Climate.TargetPoint climate = null;
-            for (int i = 0; i < w.rounds.size(); i++) {
-                double chance = w.frequency - i;
-                if (chance < 1 && BiomeAreas.fraction(BiomeAreas.mix(w.areas.at(x, z) ^ i)) >= chance) continue;
-                List<Laid> maps = w.rounds.get(i);
-                boolean any = false;
-                for (Laid map : maps) any |= map.at(x, z) != null;
-                if (!any) continue;
-                if (climate == null) climate = sampler.sample(x, y, z);
-                ResourceKey<Biome> biome = choose(maps, kind, climate, x, z);
-                Holder<Biome> holder = biome == null ? null : w.holders.get(biome);
-                if (holder != null) return holder;
-            }
-            return own;
+            ResourceKey<Biome> biome = w.maps.at(kind, games(own), x, z, () -> sampler.sample(x, y, z));
+            Holder<Biome> holder = biome == null ? null : w.holders.get(biome);
+            return holder == null ? own : holder;
         }
         return own;
+    }
+
+    private static boolean games(Holder<Biome> own) {
+        return own.unwrapKey().map(k -> k.location().getNamespace().equals("minecraft")).orElse(false);
     }
 
     private static Kind kindOf(Holder<Biome> own) {
@@ -262,6 +357,7 @@ public final class OldBiomeMap {
         if (own.is(BiomeTags.IS_BEACH) || own.is(Biomes.STONY_SHORE)) return Kind.SHORE;
         if (own.is(BiomeTags.IS_OCEAN) || own.is(Biomes.MUSHROOM_FIELDS)
                 || own.is(Tags.Biomes.IS_MOUNTAIN_PEAK) || own.is(Tags.Biomes.IS_UNDERGROUND) || own.is(Tags.Biomes.IS_CAVE)) return Kind.STAYS;
+        if (own.is(Biomes.SWAMP) || own.is(Biomes.MANGROVE_SWAMP)) return Kind.SWAMP;
         return own.is(Tags.Biomes.IS_MOUNTAIN_SLOPE) ? Kind.SLOPE : Kind.LAND;
     }
 
@@ -302,25 +398,20 @@ public final class OldBiomeMap {
                 if (!stem.type().is(BuiltinDimensionTypes.OVERWORLD) || !(stem.generator() instanceof NoiseBasedChunkGenerator generator)
                         || !(generator.getBiomeSource() instanceof MultiNoiseBiomeSource source)) continue;
                 Climate.Sampler sampler = RandomState.create(generator.generatorSettings().value(), server.registryAccess().lookupOrThrow(Registries.NOISE), seed).sampler();
-                List<List<Laid>> rounds = new ArrayList<>();
-                for (int i = 0; i < frequency; i++) {
-                    List<Laid> maps = new ArrayList<>();
-                    for (Source s : sources) {
-                        int cell = s.cell();
-                        maps.add(new Laid(s, i == 0 ? seed : BiomeAreas.mix(seed + i), (x, z) -> {
-                            Climate.TargetPoint c = sampler.sample(x * cell + cell / 2, 16, z * cell + cell / 2);
-                            return climate(c.temperature());
-                        }));
-                    }
-                    rounds.add(maps);
-                }
+                // the biome of the ground, high enough to be in no cave; its climate at the sea's level, as the maps' cells
+                OldBiomeShares shares = OldBiomeShares.measure(sources, (x, z) -> {
+                    Holder<Biome> own = source.getNoiseBiome(x, 64, z, sampler);
+                    return new OldBiomeShares.Ground(kindOf(own), sampler.sample(x, 16, z), !own.is(BiomeTags.IS_OCEAN) && !own.is(Biomes.MUSHROOM_FIELDS));
+                }, (x, z) -> climate(sampler.sample(x, 16, z).temperature()));
+                LOG.info("Legacy biomes: what the land of {} takes from them is made up for on the game's own land: {}", stem.type().unwrapKey().map(k -> k.location().toString()).orElse("?"), shares);
+                Overlay maps = new Overlay(sources, seed, frequency, sampler, shares);
                 Set<Holder<Biome>> all = new LinkedHashSet<>(source.possibleBiomes());
                 all.addAll(holders.values());
                 Set<Holder<Biome>> fixed = java.util.Collections.unmodifiableSet(all);
                 // trees, ores and structures only generate in biomes the source lists
                 ((BiomeSourcePossibleBiomesAccessor) source).legacyconnector$setPossibleBiomes(() -> fixed);
                 generator.refreshFeaturesPerStep();
-                made.add(new World(source, rounds, frequency, new BiomeAreas(seed), holders, new ConcurrentHashMap<>()));
+                made.add(new World(source, maps, holders, new ConcurrentHashMap<>()));
             }
             worlds = List.copyOf(made);
             LOG.info("Legacy biomes: {} biome(s) placed by the biome map of {} in {} dimension(s)", holders.size(), sources.stream().map(Source::version).toList(), made.size());

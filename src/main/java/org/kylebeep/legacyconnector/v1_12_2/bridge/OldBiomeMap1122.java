@@ -50,6 +50,24 @@ final class OldBiomeMap1122 implements OldBiomeMap.Source {
         return out;
     }
 
+    @Override
+    public List<OldBiomeMap.ClimateList> lists() {
+        List<OldBiomeMap.ClimateList> out = new ArrayList<>();
+        for (BiomeManager.BiomeType type : BiomeManager.BiomeType.values()) {
+            if (type.ordinal() >= OldBiomeMap.ICY) continue; // a mod's own type has no climate of the layers
+            int game = 0, swamp = 0;
+            var mods = new java.util.HashMap<Integer, Integer>();
+            for (BiomeManager.BiomeEntry e : BiomeManager.getBiomes(type)) {
+                if (e.biome == null || e.itemWeight <= 0) continue;
+                if (e.biome == Biomes.SWAMPLAND) swamp += e.itemWeight;
+                if (!BiomeBridge1122.isModBiome(e.biome)) game += e.itemWeight;
+                else mods.merge(Biome.getIdForBiome(e.biome), e.itemWeight, Integer::sum);
+            }
+            out.add(new OldBiomeMap.ClimateList(type.ordinal() + 1, game, swamp, mods));
+        }
+        return out;
+    }
+
     private static boolean onLand(Biome b) {
         return b != null && b != Biomes.OCEAN && b != Biomes.DEEP_OCEAN && b != Biomes.FROZEN_OCEAN && b != Biomes.MUSHROOM_ISLAND && b != Biomes.MUSHROOM_ISLAND_SHORE
                 && b != Biomes.RIVER && b != Biomes.FROZEN_RIVER;

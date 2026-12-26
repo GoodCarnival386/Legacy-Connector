@@ -70,6 +70,11 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
     shore between it and the sea, a biome of its own (rainbow streams, the shore of the luminous cliffs). Where a coremod lets no
     river through a biome (the luminous cliffs), the biome lies over the modern river too. A biome without relief needs flat ground (#339), a swamp too, but also near the coast and on low land that rises a little; steep slopes only get mountainous biomes, and a biome does not stand
     where the place's own temperature is two steps from the cell's.
+  - **What the modern land takes away is made up for** (`OldBiomeShares`). Modern rivers, shores, slopes and unfit ground cost a mod's biome a tenth to a half of
+    its old share. When the server starts, the layer measures in the world itself how much of the land suits each biome, and compares it with the share the old
+    climate lists gave it. The missing part comes out of the game's own biomes: a swamp first takes modern swamps, up to its weight beside the game's swamp on the
+    old list; the rest comes from further old maps, drawn by the same layers with other seeds, so the areas keep their old shapes. Other mods' modern biomes give
+    nothing away, and a biome that has its share takes no more.
   - `legacyBiomeFrequency` below 1 leaves the map out in that share of areas; above 1 a second map with another seed fills in where the first has none.
   The rest of this list is about the other versions' biomes (1.16.5 and near it) and about biomes that took the place of an ocean (BuildCraft's oil ocean).
 - **With TerraBlender installed (the default way).** TerraBlender (LGPL-3.0) is optional and not bundled. The legacy biomes form TerraBlender overworld
