@@ -89,9 +89,9 @@ public class ItemBlock extends Item {
                 : org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.VanillaItemBlock.placeModern(player, world, pos, hand, facing, hitX, hitY, hitZ);
     }
 
-    /** The key of one of the game's own items, which the table has; null for a mod's (its class names the subtypes). */
+    /** The key of one of the game's own items when the table names its subtypes; null for a mod's and for the leaves, whose class names them. */
     protected final String mcc$gamesKey(ItemStack stack) {
-        return mcc$vanilla == null || stack == null ? null : mcc$blockKey(stack.mcc$rawDamage());
+        return mcc$vanilla == null || stack == null || mcc$vanillaKey(stack.mcc$rawDamage()) == null ? null : mcc$blockKey(stack.mcc$rawDamage());
     }
 
     /** The metadata 1.12.2 placed with: the block item's mapping of what the stack answers ({@code getMetadata(stack.getMetadata())}). */
