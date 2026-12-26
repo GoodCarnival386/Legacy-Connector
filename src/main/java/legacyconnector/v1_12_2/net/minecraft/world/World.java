@@ -82,7 +82,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
     public java.util.ArrayList<Object> capturedBlockSnapshots = new java.util.ArrayList<>();
     public final List<Object> eventListeners = new ArrayList<>();
-    public final List<Entity> weatherEffects = new ArrayList<>();
+    public final List<Entity> weatherEffects = new org.kylebeep.legacyconnector.v1_12_2.bridge.WeatherEffects1122.Effects(this);
 
     /** Phantom: redirected to {@link #mcc$get$worldBorder}. */
     @Deprecated
@@ -2617,11 +2617,15 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public boolean addWeatherEffect(Entity entity) {
-        boolean added = spawnEntity(entity);
-        if (added) {
+        if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.effect.EntityLightningBolt && entity.mcc$hosted() && mcc$liveLevel() != null) {
+            // a mod's own kind of bolt was never an entity of the world, only ticked from this list; every client was shown a plain bolt for it
+            if (legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent(entity, this))) return false;
             weatherEffects.add(entity);
-            org.kylebeep.legacyconnector.v1_12_2.bridge.WeatherEffects1122.track(this, mcc$liveLevel());
+            org.kylebeep.legacyconnector.v1_12_2.bridge.WeatherEffects1122.draw(mcc$liveLevel(), entity);
+            return true;
         }
+        boolean added = spawnEntity(entity);
+        if (added) ((org.kylebeep.legacyconnector.v1_12_2.bridge.WeatherEffects1122.Effects) weatherEffects).keep(entity);
         return added;
     }
 

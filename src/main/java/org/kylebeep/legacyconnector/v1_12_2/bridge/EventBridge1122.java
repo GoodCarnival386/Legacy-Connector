@@ -146,7 +146,7 @@ public final class EventBridge1122 {
         });
 
         bus.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
-            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent.class)) return;
+            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent.class) || WeatherEffects1122.picture(e.getEntity())) return;
             Side side = e.getLevel() instanceof net.minecraft.server.level.ServerLevel
                     ? Side.SERVER
                     : e.getLevel().isClientSide() ? Side.CLIENT : null;

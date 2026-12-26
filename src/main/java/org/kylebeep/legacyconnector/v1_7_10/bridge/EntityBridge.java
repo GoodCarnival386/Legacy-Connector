@@ -306,11 +306,7 @@ public final class EntityBridge {
         }
         // a client world refuses addFreshEntity (the server sends entities); 1.6.4 mods spawn client-side helpers themselves (Crafting
         // Dead's hit boxes around every mob, the targets of its client-side bullet ray trace)
-        if (level.isClientSide() && level instanceof net.minecraft.client.multiplayer.ClientLevel client) {
-            assignClientOnlyId(entity.mcc$entity);
-            client.addEntity(entity.mcc$entity);
-            return true;
-        }
+        if (level.isClientSide() && addOnClient(level, entity.mcc$entity)) return true;
         var target = world.mcc$level();
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.spawnedInPreview(target, entity.mcc$entity)) return true;
         // A generator that spawns outside the chunks of its generation region (CandyCraft's underground village places its villagers
@@ -415,6 +411,14 @@ public final class EntityBridge {
 
     static int nextClientEntityId() {
         return CLIENT_ENTITY_IDS.decrementAndGet();
+    }
+
+    /** Puts an entity of its own into a client's world; false when the level is none. */
+    public static boolean addOnClient(Level level, net.minecraft.world.entity.Entity modern) {
+        if (!(level instanceof net.minecraft.client.multiplayer.ClientLevel client)) return false;
+        assignClientOnlyId(modern);
+        client.addEntity(modern);
+        return true;
     }
 
     /** Client-only entities must use negative IDs so they never collide with server-assigned positive entity IDs. */

@@ -4324,10 +4324,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** Lightning a mod creates strikes as a modern lightning bolt (fire, damage, sound and flash included). */
     public boolean addWeatherEffect(Entity entity) {
-        if (!(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt)
-                || !(mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level)) {
-            return false;
-        }
+        Level level = mcc$liveLevel();
+        if (!(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt) || level == null) return false;
         var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
         if (bolt == null) return false;
         bolt.moveTo(Entity.mcc$get$posX(entity), Entity.mcc$get$posY(entity), Entity.mcc$get$posZ(entity));
@@ -4336,7 +4334,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             bolt.setVisualOnly(true);
             org.kylebeep.legacyconnector.v1_7_10.bridge.WeatherEffects1710.add(level, entity);
         }
-        return level.addFreshEntity(bolt);
+        return level.isClientSide() ? EntityBridge.addOnClient(level, bolt) : level.addFreshEntity(bolt); // a client's own bolt is its own
     }
 
     /** The legacy entity update; see {@link org.kylebeep.legacyconnector.core.EntityUpdates}. */
