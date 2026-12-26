@@ -161,6 +161,7 @@ public final class ShimLinker {
                 }
             }
         }
+        NumberTables.apply(node, hierarchy);
         // Supertypes are the most important links: a missing shim superclass fails at class load.
         if (node.superName != null && isShimNamespace(node.superName) && !hierarchy.isShim(node.superName)) {
             report.missingClass(node.superName, node.name);
