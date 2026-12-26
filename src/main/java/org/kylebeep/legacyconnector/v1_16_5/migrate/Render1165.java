@@ -412,11 +412,12 @@ public final class Render1165 {
      * The context a 1.17+ entity renderer is built with, for a legacy renderer built with the dispatcher. 1.16 mods built renderers during client
      * setup, before the game's model set has its layers; the context's models are {@link #entityModels()} (the early set until then), so a 1.17
      * super constructor that bakes layers (a humanoid renderer's head layer bakes the skull models) builds instead of failing on an empty set.
+     * A renderer built in a client entrypoint comes before the game has its dispatcher: the mod got none then either, and none is handed on.
      */
     public static EntityRendererProvider.Context entityContext(EntityRenderDispatcher dispatcher) {
         Minecraft mc = Minecraft.getInstance();
         EntityRenderDispatcher d = dispatcher != null ? dispatcher : mc.getEntityRenderDispatcher();
-        return new EntityRendererProvider.Context(d, mc.getItemRenderer(), mc.getBlockRenderer(), d.getItemInHandRenderer(), mc.getResourceManager(),
+        return new EntityRendererProvider.Context(d, mc.getItemRenderer(), mc.getBlockRenderer(), d == null ? null : d.getItemInHandRenderer(), mc.getResourceManager(),
                 entityModels(), mc.font);
     }
 
