@@ -19,11 +19,11 @@ cmd /item replace entity @a weapon.mainhand with apertureprops:single_chamber_li
 wait 10
 look -8 8
 wait 5
-use
+button 1
 wait 10
 look 8 8
 wait 5
-use
+button 1
 wait 10
 look 0 5
 wait 60
