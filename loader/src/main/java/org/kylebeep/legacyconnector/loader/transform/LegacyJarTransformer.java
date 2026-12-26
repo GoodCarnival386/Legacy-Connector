@@ -736,6 +736,13 @@ public final class LegacyJarTransformer {
         return dropped;
     }
 
+    /** The report line of the game classes a jar carries (base class edits), which are left out: {@code letters} are their names in the jar. */
+    static String leftOutNote(java.util.Collection<String> letters, java.util.function.UnaryOperator<String> mcp) {
+        return "Left out " + letters.size() + " modified Minecraft class(es), so what the mod changed in them does not happen: "
+                + letters.stream().map(n -> String.valueOf(mcp.apply(n)).replace('/', '.')).limit(8).collect(java.util.stream.Collectors.joining(", "))
+                + (letters.size() > 8 ? ", ..." : "");
+    }
+
     /** {@code [super, interfaces...]} of the classes of the jar and of the other jars, so a renamed member is found through a mod's own superclass. */
     private static Map<String, String[]> supers(Map<String, byte[]> classes, Map<String, ClassInfo> peers) {
         Map<String, String[]> supers = new java.util.HashMap<>();
@@ -836,7 +843,10 @@ public final class LegacyJarTransformer {
         if (platformCopies > 0) result.notes.add("Dropped " + platformCopies + " bundled Mixin class(es) and launcher service file(s) (NeoForge provides Mixin)");
         int movedServices = relocateInvalidServices(other, remapper::redirectResource);
         if (movedServices > 0) result.notes.add("Moved " + movedServices + " service file(s) with comma-separated entries (XmlPull style) out of META-INF/services; the JDK's module scanner rejects them");
+        java.util.Set<String> beforeLocals = new java.util.TreeSet<>(classes.keySet());
         notchLocals(classes, remapper, peers);
+        beforeLocals.removeAll(classes.keySet());
+        if (!beforeLocals.isEmpty()) result.notes.add(leftOutNote(beforeLocals, org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(version.id())::mcpClass));
         result.droppedShimDuplicates = relocateBundled(jar, classes, remapper);
         // another jar's default-package classes (ModLoader mods share a base mod: mod_bspkrsCore) moved into a package of theirs: this jar names them by the old name
         for (ClassInfo peer : peers.values()) {

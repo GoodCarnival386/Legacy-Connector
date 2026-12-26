@@ -151,3 +151,5 @@ S	net/minecraft/item/ItemTool	damageVsEntity	I	org/kylebeep/legacyconnector/v1_6
 # the icon of a liquid and of the wire by 1.5's texture names
 R	net/minecraft/block/BlockLiquid	func_94424_b	(Ljava/lang/String;)Lnet/minecraft/util/IIcon;	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	liquidIcon	(Ljava/lang/String;)Lnet/minecraft/util/IIcon;
 R	net/minecraft/block/BlockRedstoneWire	func_94409_b	(Ljava/lang/String;)Lnet/minecraft/util/IIcon;	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	redstoneWireIcon	(Ljava/lang/String;)Lnet/minecraft/util/IIcon;
+# ModLoader's addOverride(sheet, file) gave the Icon in 1.5 (1.4.7's gave the sheet index)
+R	net/minecraft/src/ModLoader	addOverride	(Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/util/IIcon;	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	addOverrideIcon	(Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/util/IIcon;
