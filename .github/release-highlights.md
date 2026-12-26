@@ -5,6 +5,8 @@
 - **Creatures and lit TNT that carry a mod's block no longer throw you out of the world** (1.13.2 to 1.19.2, XPlosives for example), and a world that could not be opened because of one can be opened again.
 - **Tools and other items of 1.7.10 and older mods wear out and stack as their mod says,** also when it sets that late; some never wore out and stacked to 64.
 - **Block breakers and similar machines of 1.7.10 and older mods get the drops** of stone and ore again (TubeStuff for example).
+- **1.12.2 mods that replace one of the game's own blocks get their way:** the new block's light, drops, resistance and reactions count, not the old one's.
+- **Wireless Redstone (1.15.2) no longer crashes the game at the start,** and neither do other 1.13.2 to 1.20.1 mods that register machines the same way.
 - **You are asked before a world loses the content of a mod that failed to load,** now for 1.16.5 to 1.20.1 mods too.
 - **Worlds with old mods are safer:** when a mod cannot read its saved data, a copy is kept before anything replaces it, and a mod that fails while saving keeps what it saved last and no longer stops the rest (1.7.10, 1.12.2 and the versions that run on them; data on players, creatures and machines up to 1.20.1, also when the mod cannot read it).
 - **Machines of 1.12.2 mods keep what is in them:** a change the mod never announced to the game was lost when you left the world (1.8.9 to 1.12.2 and Beta 1.7.3).
