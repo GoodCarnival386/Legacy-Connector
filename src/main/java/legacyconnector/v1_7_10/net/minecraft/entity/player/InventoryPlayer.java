@@ -42,7 +42,7 @@ public class InventoryPlayer implements IInventory {
 
     public static ItemStack[] mcc$get$armorInventory(InventoryPlayer inv) {
         ItemStack[] out = new ItemStack[4];
-        for (int i = 0; i < 4; i++) out[i] = ItemStack.mcc$wrap(inv.mcc$inv.armor.get(i));
+        for (int i = 0; i < 4; i++) out[i] = org.kylebeep.legacyconnector.v1_7_10.bridge.ModelHookArmor.seen(ItemStack.mcc$wrap(inv.mcc$inv.armor.get(i)), i);
         return out;
     }
 
@@ -139,7 +139,7 @@ public class InventoryPlayer implements IInventory {
     }
 
     public ItemStack armorItemInSlot(int slot) {
-        return ItemStack.mcc$wrap(mcc$inv.armor.get(slot));
+        return org.kylebeep.legacyconnector.v1_7_10.bridge.ModelHookArmor.seen(ItemStack.mcc$wrap(mcc$inv.armor.get(slot)), slot);
     }
 
     public int getTotalArmorValue() {
