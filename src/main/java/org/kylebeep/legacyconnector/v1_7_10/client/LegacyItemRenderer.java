@@ -133,10 +133,10 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         try {
         synchronized (renderer) {
         pose.pushPose();
-        boolean outerCull = RenderContext.cull();
+        int outer = RenderContext.saveCull();
         RenderContext.beginItem(pose, buffers, light, overlay);
         try {
-            RenderContext.setCull(culls(context, view, outerCull));
+            RenderContext.setCull(culls(context, view, (outer & 1) != 0));
             // 1.7.10's RenderItem / ItemRenderer bound the stack's sprite sheet (blocks or items atlas) before calling an IItemRenderer, so
             // renderers that never bind one (CoFH's cells, tesseracts: RenderUtils.preItemRender only sets blend and light) drew on it. Without
             // this they drew on whatever the thread's state still held: nothing at first, then the texture the previous item's renderer left
@@ -219,7 +219,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             logOnce(renderer.getClass().getName(), e);
         } finally {
             RenderContext.setFlatSlot(null);
-            RenderContext.setCull(outerCull); // an item drawn inside a legacy screen or tile renderer leaves its state alone
+            RenderContext.restoreCull(outer); // an item drawn inside a legacy screen or tile renderer leaves its state alone
             RenderContext.endItem();
             pose.popPose();
         }
@@ -332,10 +332,10 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         try {
         synchronized (handler) {
         pose.pushPose();
-        boolean outerCull = RenderContext.cull();
+        int outer = RenderContext.saveCull();
         RenderContext.beginItem(pose, buffers, light, overlay);
         try {
-            RenderContext.setCull(culls(context, view, outerCull));
+            RenderContext.setCull(culls(context, view, (outer & 1) != 0));
             if (!handler.shouldRender3DInInventory(renderId)) return false;
             RenderContext.bindTexture(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
             // 1.4.7/1.5.2: Forge bound the block's own sprite sheet before an inventory handler ran; one that draws raw sheet UVs itself (Applied
@@ -382,7 +382,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         } finally {
             RenderContext.setSheet(null);
             RenderContext.setFlatSlot(null);
-            RenderContext.setCull(outerCull); // an item drawn inside a legacy screen or tile renderer leaves its state alone
+            RenderContext.restoreCull(outer); // an item drawn inside a legacy screen or tile renderer leaves its state alone
             RenderContext.endItem();
             pose.popPose();
         }

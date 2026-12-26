@@ -70,7 +70,9 @@ public class ItemRenderer {
                 stack == null ? net.minecraft.world.item.ItemStack.EMPTY : org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack), equippedProgress);
     }
 
+    /** Both hands with their items: a mod that draws over them ({@code RenderHandEvent}) cancels the game's and calls this itself. */
     public void renderItemInFirstPerson(float partialTicks) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Hands1122.renderHands(partialTicks);
     }
 
     /** Replays the item's raise animation (after switching items or using one). */

@@ -45,6 +45,15 @@ public final class LineStipple {
         return enabled;
     }
 
+    public static int factor() {
+        return factor;
+    }
+
+    /** The pattern's 16 bits. */
+    public static int pattern() {
+        return pattern;
+    }
+
     /** The mesh to upload: {@code mesh} itself, or when stipple applies a new mesh of the drawn pieces ({@code mesh} is then closed). */
     public static MeshData prepare(MeshData mesh) {
         if (!enabled || pattern == 0xFFFF || mesh == null || mesh.indexBuffer() != null) return mesh;

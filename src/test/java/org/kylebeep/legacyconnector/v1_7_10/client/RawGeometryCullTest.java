@@ -71,6 +71,17 @@ class RawGeometryCullTest {
     }
 
     @Test
+    void anItemDrawnByATileRendererLeavesItsCullingAlone() {
+        assertEquals(Map.of("culled", 4), drawn(() -> {
+            RenderContext.startCulled();
+            int outer = RenderContext.saveCull();
+            RenderContext.setCull(false); // the item's own start state
+            RenderContext.restoreCull(outer);
+            quad();
+        }));
+    }
+
+    @Test
     void aRendererThatSwitchedCullingOffShowsBothSides() {
         assertEquals(Map.of("both", 4), drawn(() -> {
             RenderContext.startCulled();
@@ -89,7 +100,7 @@ class RawGeometryCullTest {
         }));
     }
 
-    private record Counter(Map<String, Integer> count, String key) implements VertexConsumer {
+    record Counter(Map<String, Integer> count, String key) implements VertexConsumer {
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
             count.merge(key, 1, Integer::sum);

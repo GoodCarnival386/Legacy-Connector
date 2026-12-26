@@ -391,6 +391,10 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   list that switches it on is not baked. Lines drawn while no camera is known (captured blocks) stay whole.
 - *Queries*: `glGet*` and `glIsEnabled` answer the state legacy code set: the alpha function and reference, fog, shade model, matrix mode, and inside a
   legacy frame blend and depth state, which the render types change in the real context. What a renderer reads and writes back is what was there.
+- *Logic op*: `GL_COLOR_LOGIC_OP` with `glLogicOp` travels with the render type (the game's types switch it off when they are set up): text
+  boxes of mods mark selected text by inverting it.
+- *Texture units of client arrays*: `glClientActiveTexture` and `OpenGlHelper.setClientActiveTexture` choose what `glTexCoordPointer` and
+  `GL_TEXTURE_COORD_ARRAY` mean: the texture's coordinates, or the lightmap's, which each vertex is then lit with. Arrays of other units are ignored.
 - *Blending off*: no type blends while `GL_BLEND` is off, whatever the blend function or the alpha (solid untextured and screen types).
 - *Culling*: `GL_CULL_FACE`, `glCullFace` and `glFrontFace` travel with the render type, for raw geometry and for model boxes
   (`ModelRenderer`); lines and points are never culled. A hosted screen starts with culling on, as 1.7.10's `renderWorld` left it; a world render
@@ -398,7 +402,9 @@ set only what differs from the defaults, so a leftover depth or colour mask made
   as both games posted it; an item drawn by an `IItemRenderer` or a block handler
   starts with 1.7.10's state (on in slots, first person, dropped and framed; in third person and on the head only for blocks of render pass 1).
   In a tile entity's or entity's renderer that has not set the state, raw geometry is culled as in the old game, and so are blended model boxes and
-  those without thickness: two faces that share one plane flickered through each other. Other model boxes are drawn from both sides there.
+  those without thickness: two faces that share one plane flickered through each other. Other model boxes are drawn from both sides there. An item or a mob drawn
+  inside such a renderer leaves this as it was. `glIsEnabled(GL_CULL_FACE)` answers the old game's state, on, until legacy code sets it, whatever
+  the emulation draws until then.
 - *Lighting off*: with `GL_LIGHTING` off in the world, model boxes (`ModelRenderer`) take the same normal as raw geometry (straight up, or
   the slot's normal for an item), which the entity shader lights fully. With their face normals the shader darkened the faces turned away
   from its lights, though GL drew them unshaded (Advanced Lightsabers' white blade core had a grey side).
