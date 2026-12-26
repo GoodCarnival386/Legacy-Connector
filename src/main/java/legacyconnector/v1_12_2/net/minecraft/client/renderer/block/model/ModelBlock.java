@@ -152,6 +152,7 @@ public class ModelBlock {
     // ------------------------------------------------------------------ JSON
 
     static ModelBlock fromJson(JsonObject json, com.google.gson.JsonDeserializationContext ctx) {
+        org.kylebeep.legacyconnector.v1_12_2.Assets1122.ownText(json, org.kylebeep.legacyconnector.util.LegacyCallers::callerWrittenFor);
         List<BlockPart> elements = Lists.newArrayList();
         if (json.has("elements")) {
             for (JsonElement e : json.getAsJsonArray("elements")) elements.add(ctx != null ? ctx.deserialize(e, BlockPart.class) : part(e.getAsJsonObject(), null));

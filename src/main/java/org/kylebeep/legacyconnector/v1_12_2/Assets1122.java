@@ -559,6 +559,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         return false;
     }
 
+    /**
+     * A model a mod hands to the game's reader as text of its own, not through a resource ({@link #ownModelRead} converts those): 1.8's hand keys count when
+     * the mod was {@code writtenFor} 1.8, and are left where they are for 1.9 to 1.12.2, whose reader did not know them.
+     */
+    public static void ownText(JsonObject json, java.util.function.Supplier<String> writtenFor) {
+        if (!json.has("display") || !json.get("display").isJsonObject()) return;
+        JsonObject display = json.getAsJsonObject("display");
+        boolean old = false;
+        for (String k : new String[] {"thirdperson", "firstperson"}) old |= display.has(k) && !display.has(k + "_righthand");
+        if (old && writtenFor.get().startsWith("1.8")) convertDisplay18(json, true, parent -> readJson(modelFile(parent, "minecraft")));
+    }
+
     /** A 1.8 model file with its camera transforms in 1.9+ form; the same bytes when there are none or the file cannot be read. */
     static byte[] display18(byte[] bytes, java.util.function.Function<String, JsonObject> parents) {
         try {
