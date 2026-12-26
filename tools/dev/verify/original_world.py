@@ -353,7 +353,7 @@ def fill(command, ids, base):
         return str(ids[match.group(1)])
 
     command = re.sub(r"<([xz])\+(\d+)>", lambda m: str(base[m.group(1) == "z"] + int(m.group(2))), command)
-    return re.sub(r"<(\w+:\w+)>", number, command)
+    return re.sub(r"<([\w|]+:\w+)>", number, command)
 
 
 def start(folder, jar, before):

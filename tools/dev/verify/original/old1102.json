@@ -1,0 +1,19 @@
+{
+ "mc": "1.10.2",
+ "forge": "1.10.2-12.18.3.2511",
+ "level-type": "FLAT",
+ "seed": 1234,
+ "spawn": [
+  8,
+  4,
+  8
+ ],
+ "census": 5,
+ "commands": [
+  "setblock 3 4 3 minecraft:chest 0 replace {Items:[{Slot:0b,id:\"Mekanism:Ingot\",Count:17b,Damage:1s},{Slot:1b,id:\"minecraft:stone\",Count:7b,Damage:0s}]}",
+  "setblock 5 4 3 Mekanism:OreBlock 1",
+  "setblock 7 4 3 Mekanism:MachineBlock 0 replace {Items:[{Slot:0b,id:\"minecraft:iron_ore\",Count:5b,Damage:0s}]}",
+  "setblock 9 4 3 Mekanism:EnergyCube 0 replace {electricityStored:1000.0d}",
+  "setblock 11 4 3 Mekanism:BasicBlock 0"
+ ]
+}
