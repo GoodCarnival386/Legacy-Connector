@@ -90,8 +90,8 @@ public final class OriginalWorld {
     }
 
     /**
-     * Whether the saved chunks are in a format that cannot be read, as an ID extender's are: its sections have no {@code Blocks}, or their bytes are
-     * places in a palette. Reads a few chunks of the overworld and writes nothing.
+     * Whether the saved chunks store their blocks in a way {@code core.original.OriginalSections} does not know. Reads a few chunks of the overworld
+     * and writes nothing.
      */
     static boolean unreadable(Path world) {
         for (Path region : list(world.resolve("region"))) {
@@ -115,7 +115,7 @@ public final class OriginalWorld {
                         looked++;
                         for (int s = 0; s < sections.size(); s++) {
                             CompoundTag section = sections.getCompound(s);
-                            if (section.contains("Palette") || !section.contains("Blocks")) return true;
+                            if (!org.kylebeep.legacyconnector.core.original.OriginalSections.readable(section)) return true;
                         }
                     }
                 }

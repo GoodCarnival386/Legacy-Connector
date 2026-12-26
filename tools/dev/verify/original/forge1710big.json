@@ -9,7 +9,16 @@
   "setblock <x+3> 150 <z+1> IronChest:BlockIronChest 1 replace {Items:[{Slot:0,id:<ActuallyAdditions:itemDust>,Count:5,Damage:0},{Slot:40,id:264,Count:9,Damage:0}]}",
   "setblock <x+5> 150 <z+1> ActuallyAdditions:blockGrinder 0 replace {Items:[{Slot:0,id:15,Count:11,Damage:0}]}",
   "setblock <x+7> 149 <z+1> stone 0",
-  "summon BiomesOPlenty.Wasp <x+7> 150 <z+1>",
+  "setblock <x+6> 150 <z+1> glass",
+  "setblock <x+8> 150 <z+1> glass",
+  "setblock <x+7> 150 <z+0> glass",
+  "setblock <x+7> 150 <z+2> glass",
+  "setblock <x+6> 151 <z+1> glass",
+  "setblock <x+8> 151 <z+1> glass",
+  "setblock <x+7> 151 <z+0> glass",
+  "setblock <x+7> 151 <z+2> glass",
+  "setblock <x+7> 152 <z+1> glass",
+  "summon BiomesOPlenty.Wasp <x+7> 150 <z+1> {PersistenceRequired:1}",
   "summon Item <x+9> 150 <z+1> {Item:{id:<ActuallyAdditions:itemDust>,Count:4,Damage:0}}"
  ]
 }

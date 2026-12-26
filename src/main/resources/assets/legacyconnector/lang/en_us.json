@@ -173,7 +173,7 @@
   "legacyconnector.missing.removed": "Mods that are not installed:",
   "legacyconnector.missing.dropped": "No longer in the installed version of their mod:",
   "legacyconnector.missing.original.title": "World from the original game",
-  "legacyconnector.missing.original.unreadable": "This world was saved with an ID extender, whose way of storing blocks cannot be read: converted, its land would be empty. It cannot be opened. Nothing in it was changed.",
+  "legacyconnector.missing.original.unreadable": "This world stores its blocks in a way that cannot be read, as some mods that extend the block numbers do: converted, its land would be empty. It cannot be opened. Nothing in it was changed.",
   "legacyconnector.missing.original.converts": "This world was saved by the original Minecraft (1.12.2 or older) with Forge. Legacy Connector converts it: the blocks, block entities (chests, machines), creatures and other entities and items of the mods installed here come over, also the items players carry. Land nobody has visited yet is made by today's game, so it need not fit the old land at its edges.",
   "legacyconnector.missing.original.lost": "This world was saved by the original Minecraft with Forge, 1.6.4 or older. It does not say which number meant which block, so the content of its mods cannot be carried over: their blocks and items are lost from it.",
   "legacyconnector.missing.original.not": "Not converted, so it will be missing in the game:",

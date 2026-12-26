@@ -10,11 +10,11 @@ way and have not been tried.
 
 **Comes over**, for the mods installed here:
 
-- blocks with their metadata, also with numbers above 255;
+- blocks with their metadata, also with numbers above 255 and, with an ID extender, above 4095 (metadata above 15 is not);
 - chests, machines and other block entities with their data;
 - items in containers, frames, dropped items and on mobs, and in each player's inventory, armour and ender chest (every player's own file, also of
   players who were offline, and the single player in `level.dat`);
-- the mods' creatures and other entities;
+- the mods' creatures and other entities, with their data (checked for one kind per version so far);
 - the Nether and the End.
 
 The numbers are read from the world itself, so it does not matter that a server used other ID settings than this computer.
@@ -30,10 +30,12 @@ The numbers are read from the world itself, so it does not matter that a server 
 - items that a mod keeps in its own data and that belong to a mod that is not installed.
 
 Maps and the game's own saved data are upgraded by the game; this has not been checked here. Land that nobody has visited is made by today's game
-with the world's seed and the mods' generators, so its edges need not fit the old land.
+with the world's seed and the mods' generators, so its edges need not fit the old land. Below the old bedrock (y 0) today's game adds the
+new deep underground, ores of the mods included.
 
-**Cannot be opened at all:** worlds saved with an ID extender (NotEnoughIDs, JustEnoughIDs), which is what numbers above 4095 take: converted, their
-land would be empty, so they stay closed and untouched. Worlds of 1.6.4 and older open without their mods' content.
+**ID extenders:** the chunks of NotEnoughIDs and EndlessIDs (1.7.10) and of JustEnoughIDs and RoughlyEnoughIDs (1.12.2) are read, as their public
+sources write them; checked with hand-made chunk data, not yet with worlds they saved. A world that stores its blocks in any other way stays closed
+and untouched. Worlds of 1.6.4 and older open without their mods' content.
 
 **The original world** is not left as it was: before anything is written the whole world folder is saved as a zip file beside it (about as much free
 disk space as the world takes; if that fails, the world stays closed), and then the world itself is converted. Conversion happens chunk by chunk as
@@ -105,8 +107,8 @@ it is moved. It becomes the mod's item when the player, entity or chunk that hol
 
 For a world as if the mod had been there from the start, restore the backup, install the mod and open the world again.
 
-An ID extender's sections (`Blocks16`, or a `Palette` beside `Blocks`) are found by looking into a few chunks before the question
-(`OriginalWorld.unreadable`), and the world is refused.
+A few chunks are looked into before the question (`OriginalWorld.unreadable`): a section whose blocks `OriginalSections` cannot read refuses the
+world.
 
 ## Checked against the original game
 
@@ -127,7 +129,6 @@ passed in a game, as have `original-server-forge1710` and `-forge1122`. The terr
 |---|---|---|
 | Scheduled ticks of mod blocks | `TileTicks` entries, same id table. | Easy to medium |
 | Biomes of mods | Chunk biome bytes, by the numbers the mods register now (same configs as then, else wrong). | Medium |
-| ID extenders | Read `Blocks16`/`Data16` (1.7.10) and the palettes (1.12.2), checked against worlds they saved. | Medium |
 | Mod dimensions | `DIM<n>` folders to `dimensions/<namespace>/<path>`. FML saved no names for dimension numbers: only the numbers installed mods register now can be matched. Needs a folder move, so only after the question. | Medium to hard |
 | `WorldSavedData` in `data/` | Same files; check that each name loads. | Unknown |
 | Extended properties (1.7.10), capabilities (1.12.2) of players | Keep the old tags and hand them to the mod on first load. | Hard |
