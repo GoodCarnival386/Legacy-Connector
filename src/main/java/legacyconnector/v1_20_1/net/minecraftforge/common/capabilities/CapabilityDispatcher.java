@@ -108,6 +108,11 @@ public final class CapabilityDispatcher implements ICapabilityProvider, ICapabil
         return first;
     }
 
+    /** The names the serializable providers are saved under. */
+    public java.util.Set<String> mcc$names() {
+        return java.util.Set.copyOf(names);
+    }
+
     /** True when at least one provider saves data. */
     public boolean hasWriters() {
         return !writers.isEmpty();

@@ -1560,6 +1560,17 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         mcc$initExtended();
     }
 
+    public final java.util.Set<String> mcc$extendedIds() {
+        return mcc$extended == null ? java.util.Set.of() : mcc$extended.keySet();
+    }
+
+    /** The names of the capability providers attached to this entity (the keys of its {@code ForgeCaps}). */
+    public final java.util.Set<String> mcc$capNames() {
+        var names = new java.util.HashSet<String>();
+        if (mcc$caps != null) mcc$caps.keySet().forEach(key -> names.add(key.toString()));
+        return names;
+    }
+
     public final boolean mcc$hasExtended() {
         return mcc$extended != null;
     }
@@ -1569,7 +1580,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         if (mcc$extended == null) return;
         mcc$extended.forEach((id, p) -> {
             try {
+                var before = new java.util.HashSet<>(tag.mcc$modern().getAllKeys());
                 mcc$unread.writeShared(id, tag.mcc$modern(), t -> p.saveNBTData(t == tag.mcc$modern() ? tag : new NBTTagCompound(t)));
+                // which keys are whose, so that they can be put aside when the mod is missing for a while
+                if (mcc$entity != null && !mcc$hosted()) {
+                    var wrote = new java.util.HashSet<>(tag.mcc$modern().getAllKeys());
+                    wrote.removeAll(before);
+                    org.kylebeep.legacyconnector.core.AbsentModData.wrote(mcc$entity.getPersistentData(), id, wrote);
+                }
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Extended properties {} failed to save: {}", id, e.toString());
             }

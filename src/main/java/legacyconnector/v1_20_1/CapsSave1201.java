@@ -45,7 +45,9 @@ public final class CapsSave1201 {
 
     /** Attaches the providers of an object being loaded and gives them their saved data back. */
     public static void load(Object object, CompoundTag tag) {
-        if (!active || tag == null || !tag.contains(KEY, 10)) return;
+        if (!active || tag == null) return;
+        boolean aside = object instanceof net.minecraft.world.entity.Entity e && org.kylebeep.legacyconnector.core.AbsentModData.any(e.getPersistentData());
+        if (!tag.contains(KEY, 10) && !aside) return;
         restore(object, tag.getCompound(KEY));
     }
 
@@ -54,6 +56,11 @@ public final class CapsSave1201 {
         try {
             Caps1201.attach(object);
             CapabilityDispatcher saved = Caps1201.saved(object);
+            if (object instanceof net.minecraft.world.entity.Entity entity) {
+                // a missing mod's part is put aside: the next save writes only what has a provider
+                caps = org.kylebeep.legacyconnector.core.AbsentModData.caps(entity.getPersistentData(), caps, saved == null ? java.util.Set.of() : saved.mcc$names(),
+                        org.kylebeep.legacyconnector.core.AbsentModData::installed);
+            }
             Throwable failed = saved == null ? null : saved.mcc$load(caps);
             if (failed != null) warn("load", object, failed);
         } catch (RuntimeException | LinkageError e) {
