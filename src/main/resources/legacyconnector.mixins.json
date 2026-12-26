@@ -617,6 +617,7 @@
     "ItemStackShareTag1122Mixin",
     "BeaconBaseLegacy1122Mixin",
     "OldConnect1132Mixin",
+    "BlockEntityTypeNullBlocksMixin",
     "DamageSourceDeathMessage1122Mixin",
     "EntityLeashHook1122Mixin",
     "CollisionContextOfNullMixin",
