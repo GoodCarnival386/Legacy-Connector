@@ -72,6 +72,40 @@ class Plan(unittest.TestCase):
             self.assertEqual(["s-a_b.png"], os.listdir(os.path.join(d, "out")))
 
 
+class Heap(unittest.TestCase):
+    def test_a_dump_becomes_text_and_is_deleted(self):
+        sc = client.parse_scenario("a", "heap: x.Server x.Level\nexpect ^HELD 1$ :: gcClassHistogram")
+        self.assertEqual(["x.Server", "x.Level"], sc.heap)
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as dest:
+            self.assertIsNone(ci_client.heap_paths("a", sc, folder, dest))
+            dump = os.path.join(folder, client.HEAP_DUMP)
+            with open(dump, "wb") as f:
+                f.write(b"secret")
+            with mock.patch.object(ci_client.subprocess, "run", return_value=mock.Mock(stdout=b"5 objects\nmore", returncode=0)) as ran:
+                self.assertIn("5 objects", ci_client.heap_paths("a", sc, folder, dest))
+            self.assertEqual(["x.Server", "x.Level"], ran.call_args[0][0][-2:])
+            self.assertFalse(os.path.exists(dump))
+            with open(os.path.join(dest, "heap-a.txt"), encoding="utf-8") as f:
+                self.assertEqual("5 objects\nmore", f.read())
+
+    def test_only_a_failed_count_is_dumped_and_only_for_ci(self):
+        sc = client.parse_scenario("a", "heap: x.Server\nexpect ^1$ :: gcClassHistogram\nexpect ^1$ :: other")
+        cl = mock.Mock()
+        cl.send.return_value = "dumped"
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()):
+            with mock.patch.dict(os.environ, VERIFY_HEAP_DUMP=""):
+                client.dump_heap(cl, sc, sc.steps[0], folder)
+            with mock.patch.dict(os.environ, VERIFY_HEAP_DUMP="1"):
+                client.dump_heap(cl, sc, sc.steps[1], folder)
+                cl.send.assert_not_called()
+                client.dump_heap(cl, sc, sc.steps[0], folder)
+        cl.send.assert_called_once()
+
+    def test_a_heap_header_takes_class_names_only(self):
+        with self.assertRaises(client.ScenarioError):
+            client.parse_scenario("a", "heap: x.Server; rm\ncmd /x")
+
+
 class Pins(unittest.TestCase):
     def test_every_pinned_scenario_can_run_and_be_judged(self):
         self.assertIn("thermal1201", ci_client.known())
@@ -125,7 +159,7 @@ class Pins(unittest.TestCase):
     def test_the_workflow_uploads_text_and_pictures_only_and_pastes_no_input(self):
         with open(os.path.join(ci_client.ROOT, ".github", "workflows", "client-scenario.yml"), encoding="utf-8") as f:
             text = f.read()
-        self.assertEqual(["result.json", "report.md", "log.txt", "shots/*.png"], re.findall(r"^ +(?:path: )?build/ci-client/(\S+)$", text, re.M))
+        self.assertEqual(["result.json", "report.md", "log.txt", "heap-*.txt", "shots/*.png"], re.findall(r"^ +(?:path: )?build/ci-client/(\S+)$", text, re.M))
         self.assertRegex(text, r"shots/\*\.png\n.*\n +retention-days: 3\n")
         self.assertNotIn("actions/cache", text)
         self.assertNotRegex(text, r"(?m)^\s*(?:schedule|push|pull_request\w*):")

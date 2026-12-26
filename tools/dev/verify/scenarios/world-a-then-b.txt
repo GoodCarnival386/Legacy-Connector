@@ -6,6 +6,7 @@ mods: 1.7.10 IronChest-6.2.0
 mods: 1.12.2 aether-1.12.2
 world: minecraft:flat
 failures: all
+heap: net.minecraft.client.server.IntegratedServer net.minecraft.server.level.ServerLevel
 wait 40
 cmd /gamerule fallDamage false
 cmd /gamemode creative
