@@ -1,4 +1,4 @@
-# Hearth & Home: columns, barred glass, a large pot and parquet are drawn, a recipe is there.
+# Hearth & Home: columns, barred glass and parquet are drawn, a recipe is there.
 failures: all
 mods: 1.20.1 hearth_and_home-forge-1.20.1-2.0.3
 world: minecraft:flat
