@@ -3289,6 +3289,10 @@ public final class Forge1201Transformer {
                     nested.sourceVersion = LegacyVersion.V1_18_2;
                     nested.release = source;
                 }
+                if (source.equals(ForwardStage.B0_1181.source())) { // a stage with no version of its own
+                    nested.sourceVersion = LegacyVersion.V1_18_2;
+                    nested.release = source;
+                }
             }
             if (!nestedCopies.contains(path) && providedNatively(nested)) {
                 // the native 1.21.1 build of the same mod is installed (a library a native mod nests, such as Create 6's Ponder): FML's JarJar would pick one
