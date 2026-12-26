@@ -616,6 +616,7 @@
     "ProjectileWeaponLegacyArrow1122Mixin",
     "ItemStackShareTag1122Mixin",
     "BeaconBaseLegacy1122Mixin",
+    "OldConnect1132Mixin",
     "DamageSourceDeathMessage1122Mixin",
     "EntityLeashHook1122Mixin",
     "CollisionContextOfNullMixin",
