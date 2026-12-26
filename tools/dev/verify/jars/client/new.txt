@@ -108,3 +108,4 @@ draconic1710-generator
 chickenchunks1710-loader
 inventorypets1710-pets
 divinerpg1710-eden
+novacraft1710-pack-world
