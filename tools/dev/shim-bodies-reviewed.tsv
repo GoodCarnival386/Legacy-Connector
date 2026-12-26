@@ -237,3 +237,51 @@
 1.7.10	World.setWorldTime/1	fixed	fixed after the comparison
 1.7.10	World.spawnParticle/7	ok	matches, or the modern game does the same
 1.12.2	EntityDataManager.set/2	fixed	tells the entity (notifyDataManagerChange) of a changed value on the side that sets it
+1.7.10	Explosion.doExplosionA/0	ok	matches, or the modern game does the same
+1.7.10	Explosion.doExplosionB/1	ok	matches, or the modern game does the same
+1.7.10	ForgeDirection.getOrientation/1	ok	matches, or the modern game does the same
+1.7.10	ForgeDirection.getRotation/1	ok	matches, or the modern game does the same
+1.7.10	Block.setBlockBounds/6	ok	matches, or the modern game does the same
+1.7.10	NBTTagCompound.setTag/2	ok	matches, or the modern game does the same
+1.7.10	NBTTagCompound.setByteArray/2	ok	matches, or the modern game does the same
+1.7.10	ForgeHooks.canHarvestBlock/3	ok	matches, or the modern game does the same
+1.7.10	ForgeHooks.canToolHarvestBlock/3	ok	matches, or the modern game does the same
+1.7.10	ForgeHooks.blockStrength/6	ok	matches, or the modern game does the same
+1.7.10	Block.canSustainPlant/6	ok	matches, or the modern game does the same
+1.7.10	Block.canPlaceTorchOnTop/4	ok	matches, or the modern game does the same
+1.7.10	Block.isNormalCube/0	ok	matches, or the modern game does the same
+1.7.10	Block.isNormalCube/4	ok	matches, or the modern game does the same
+1.7.10	Block.getPlayerRelativeBlockHardness/5	ok	matches, or the modern game does the same
+1.7.10	Block.canPlaceBlockOnSide/5	ok	matches, or the modern game does the same
+1.7.10	Item.isRepairable/0	ok	matches, or the modern game does the same
+1.7.10	Item.setNoRepair/0	ok	matches, or the modern game does the same
+1.7.10	Item.isValidArmor/3	ok	matches, or the modern game does the same
+1.7.10	FluidTank.writeToNBT/1	ok	matches, or the modern game does the same
+1.7.10	OreDictionary.itemMatches/3	ok	matches, or the modern game does the same
+1.7.10	Block.canHarvestBlock/2	ok	matches, or the modern game does the same
+1.7.10	Block.isWood/4	ok	matches, or the modern game does the same
+1.7.10	Block.canSilkHarvest/6	ok	matches, or the modern game does the same
+1.7.10	Block.canSilkHarvest/0	ok	matches, or the modern game does the same
+1.7.10	Block.canBeReplacedByLeaves/4	ok	matches, or the modern game does the same
+1.7.10	Block.canCreatureSpawn/5	ok	matches, or the modern game does the same
+1.7.10	Block.isBed/5	ok	matches, or the modern game does the same
+1.7.10	Block.getLightOpacity/0	ok	matches, or the modern game does the same
+1.7.10	Block.getLightOpacity/4	ok	matches, or the modern game does the same
+1.7.10	Block.dropBlockAsItemWithChance/7	ok	matches, or the modern game does the same
+1.7.10	Block.getDamageValue/4	ok	matches, or the modern game does the same
+1.7.10	Block.getPickBlock/5	ok	matches, or the modern game does the same
+1.7.10	Block.getPickBlock/6	ok	matches, or the modern game does the same
+1.7.10	Block.onBlockExploded/5	ok	matches, or the modern game does the same
+1.7.10	Block.createStackedBlock/1	ok	matches, or the modern game does the same
+1.7.10	Block.getCollisionBoundingBoxFromPool/4	ok	matches, or the modern game does the same
+1.7.10	Block.addCollisionBoxesToList/7	ok	matches, or the modern game does the same
+1.7.10	Block.getSelectedBoundingBoxFromPool/4	ok	matches, or the modern game does the same
+1.7.10	Block.setBlockBoundsBasedOnState/4	ok	matches, or the modern game does the same
+1.7.10	Block.canCollideCheck/2	ok	matches, or the modern game does the same
+1.7.10	TileEntity.validate/0	ok	matches, or the modern game does the same
+1.7.10	MathHelper.cos/1	ok	matches, or the modern game does the same
+1.7.10	MathHelper.wrapAngleTo180_float/1	ok	matches, or the modern game does the same
+1.7.10	MathHelper.getRandomIntegerInRange/3	ok	matches, or the modern game does the same
+1.7.10	MathHelper.ceiling_float_int/1	ok	matches, or the modern game does the same
+1.7.10	FluidTank.fill/2	differs	no FluidFillingEvent is posted; no 1.7.10 audit jar subscribes
+1.7.10	FluidTank.drain/2	differs	no FluidDrainingEvent is posted; no 1.7.10 audit jar subscribes
