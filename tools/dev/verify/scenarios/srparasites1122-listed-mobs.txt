@@ -8,6 +8,8 @@ mods: . citadel-2.7.1-1.21.1
 world: minecraft:flat
 cmd /gamerule doMobSpawning false
 cmd /gamerule mobGriefing false
+# /kill makes the mobs of the step before drop their loot where the next parasite stands, and a fox runs to items
+cmd /gamerule doMobLoot false
 cmd /difficulty normal
 cmd /time set 18000
 cmd /gamemode creative @s
@@ -49,7 +51,7 @@ cmd /kill @e[type=!player]
 wait 10
 js lpSrv(function(l){lpP=lpOne(l,'srparasites:sim_human',0.5,10.5,false);lpM=lpOne(l,'minecraft:fox',0.5,7.5,true);lpD=lpM.distanceTo(lpP);return 'placed fox at '+lpD;})
 wait 80
-expect ^FLEES task true further true :: lpSrv(function(l){return 'FLEES task '+lpHas(lpM.goalSelector,'AvoidEntity')+' further '+(lpM.distanceTo(lpP)>lpD+2)+' '+lpD+' to '+lpM.distanceTo(lpP);})
+expect ^FLEES task true further true :: lpSrv(function(l){return 'FLEES task '+lpHas(lpM.goalSelector,'AvoidEntity')+' further '+(lpM.distanceTo(lpP)>lpD+2)+' '+lpD+' to '+lpM.distanceTo(lpP)+' holds '+lpM.getMainHandItem()+' items '+l.getEntitiesOfClass(lpT('net.minecraft.world.entity.item.ItemEntity').class,lpP.getBoundingBox().inflate(16)).size();})
 cmd /kill @e[type=!player]
 wait 10
 js lpSrv(function(l){lpP=lpOne(l,'srparasites:sim_human',0.5,14.5,false);lpM=lpOne(l,'minecraft:stray',0.5,6.5,true);return 'placed stray';})
