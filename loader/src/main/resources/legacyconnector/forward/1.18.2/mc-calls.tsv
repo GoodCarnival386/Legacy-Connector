@@ -988,3 +988,5 @@ net/minecraft/client/multiplayer/MultiPlayerGameMode	useItemOn	(Lnet/minecraft/c
 net/minecraft/world/level/chunk/ChunkGenerator	getRingPositionsFor	(Lnet/minecraft/world/level/levelgen/structure/placement/ConcentricRingsStructurePlacement;)Ljava/util/List;	org/kylebeep/legacyconnector/v1_19_2/migrate/ProbeGaps1192	ringPositions	-
 # PoiManager.take: its position test takes the point of interest type too since 1.19
 net/minecraft/world/entity/ai/village/poi/PoiManager	take	(Ljava/util/function/Predicate;Ljava/util/function/Predicate;Lnet/minecraft/core/BlockPos;I)Ljava/util/Optional;	org/kylebeep/legacyconnector/v1_18_2/migrate/PoiTypes1182	take	-
+# MultifaceBlock was a plain block in 1.17 and 1.18 (abstract since 1.19)
+net/minecraft/world/level/block/MultifaceBlock	<init>	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)V	org/kylebeep/legacyconnector/v1_18_2/migrate/AbstractGaps1182	multifaceBlock	(Lnet/minecraft/world/level/block/state/BlockBehaviour$Properties;)Lnet/minecraft/world/level/block/MultifaceBlock;
