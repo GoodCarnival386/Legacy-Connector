@@ -31,3 +31,6 @@ net/fabricmc/fabric/api/biome/v1/BiomeModificationContext$WeatherContext	setPrec
 net/fabricmc/fabric/api/biome/v1/BiomeSelectors	builtIn	()Ljava/util/function/Predicate;	FabricBiomes1192	builtIn
 # the accessor of SpawnRestriction.register (gone from Fabric API for 1.21.1)
 net/minecraft/world/entity/SpawnPlacements	callRegister	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/level/levelgen/Heightmap$Types;Lnet/minecraft/world/entity/SpawnPlacements$SpawnPredicate;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/EntityCompat	registerSpawnPlacement
+# its material, gone from the settings (FabricBlockSettings keeps what was asked for)
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	getMaterial	()Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;	org/kylebeep/legacyconnector/v1_19_2/migrate/Materials1192	propertiesMaterial
+net/minecraft/world/level/block/state/BlockBehaviour$Properties	setMaterial	(Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyMaterial1192;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Materials1192	setPropertiesMaterial

@@ -158,3 +158,4 @@ org/ladysnake/cca/api/v3/component/ComponentProvider	fromChunk	(Lnet/minecraft/w
 org/ladysnake/cca/api/v3/component/ComponentProvider	fromWorld	(Lnet/minecraft/world/level/Level;)Lorg/ladysnake/cca/api/v3/component/ComponentProvider;	ComponentProviders	fromWorld	(Lnet/minecraft/world/level/Level;)Ljava/lang/Object;
 # the accessor of SpawnRestriction.register (gone from Fabric API for 1.21.1)
 net/minecraft/world/entity/SpawnPlacements	callRegister	(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/level/levelgen/Heightmap$Types;Lnet/minecraft/world/entity/SpawnPlacements$SpawnPredicate;)V	org/kylebeep/legacyconnector/v1_20_1/migrate/EntityCompat	registerSpawnPlacement
+net/minecraft/advancements/CriteriaTriggers	callRegister	(Lnet/minecraft/advancements/CriterionTrigger;)Lnet/minecraft/advancements/CriterionTrigger;	org/kylebeep/legacyconnector/v1_20_1/migrate/MiscCompat	registerTrigger
