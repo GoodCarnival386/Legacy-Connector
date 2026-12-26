@@ -36,7 +36,7 @@ public final class OldTradeCosts {
     private static ItemCost cost(ItemStack stack, int rule) {
         var wanted = DataComponentPredicate.builder();
         for (var e : stack.getComponentsPatch().entrySet()) e.getValue().ifPresent(value -> expect(wanted, e.getKey(), value));
-        if (rule != 0) wanted.expect(CompatComponents.TRADE_RULE.get(), rule);
+        if (rule != 0) wanted.expect(CompatComponents.TRADE_RULE, rule);
         return new ItemCost(stack.getItemHolder(), Math.max(1, stack.getCount()), wanted.build());
     }
 
@@ -47,13 +47,13 @@ public final class OldTradeCosts {
 
     /** Whether an old trade takes the stack; {@code own} is the game's answer, which stands for every other trade. */
     public static boolean takes(ItemCost cost, ItemStack given, boolean own) {
-        var rule = cost.components().asPatch().get(CompatComponents.TRADE_RULE.get());
+        var rule = cost.components().asPatch().get(CompatComponents.TRADE_RULE);
         if (rule == null || rule.isEmpty() || given.isEmpty()) return own;
         ItemStack price = cost.itemStack();
         if (rule.get() == ANY_KIND) return given.is(price.getItem()) || legacyItem(given) == legacyItem(price);
         if (!given.is(price.getItem()) || price.isDamageableItem() && given.getDamageValue() != price.getDamageValue()) return false;
         for (var e : price.getComponentsPatch().entrySet()) {
-            if (e.getKey() == DataComponents.DAMAGE || e.getKey() == CompatComponents.TRADE_RULE.get() || e.getValue().isEmpty()) continue;
+            if (e.getKey() == DataComponents.DAMAGE || e.getKey() == CompatComponents.TRADE_RULE || e.getValue().isEmpty()) continue;
             boolean held = e.getKey() == DataComponents.CUSTOM_DATA ? NbtUtils.compareNbt(tag(price), tag(given), false)
                     : Objects.equals(e.getValue().get(), given.get(e.getKey()));
             if (!held) return false;
@@ -63,7 +63,7 @@ public final class OldTradeCosts {
 
     /** The stack the window shows, without the rule. */
     public static ItemStack shown(ItemStack stack) {
-        stack.remove(CompatComponents.TRADE_RULE.get());
+        stack.remove(CompatComponents.TRADE_RULE);
         return stack;
     }
 

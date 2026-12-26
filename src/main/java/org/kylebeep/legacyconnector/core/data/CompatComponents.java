@@ -35,8 +35,13 @@ public final class CompatComponents {
             () -> DataComponentType.<net.minecraft.nbt.CompoundTag>builder().persistent(net.minecraft.nbt.CompoundTag.CODEC).build());
 
     /** How an old mod's trade compares its price; part of the price only, never of a stack ({@code OldTradeCosts}). */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TRADE_RULE = REGISTER.register("trade_rule",
-            () -> DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+    // the type itself, not its registry entry: Fabric mods make their trades in the entry point, before anything is registered
+    public static final DataComponentType<Integer> TRADE_RULE =
+            DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build();
+
+    static {
+        REGISTER.register("trade_rule", () -> TRADE_RULE);
+    }
 
     private CompatComponents() {}
 
