@@ -20,6 +20,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.CompatBufferBuilder;
 
@@ -81,16 +82,12 @@ public final class Vertex1165 {
 
     /** {@code format.setupBufferState(pointer)}: the pointer was the offset into client memory, 0 for a bound buffer. */
     public static void setupBufferState(VertexFormat format, long pointer) {
-        format.setupBufferState();
+        org.kylebeep.legacyconnector.v1_16_5.client.ModVertexArray1165.setup(format::setupBufferState);
     }
 
-    /**
-     * {@code format.clearBufferState()}: nothing. In 1.16 it switched GL's one set of client arrays off, and every draw switched its own on again.
-     * Since 1.17 the call switches attributes off in whatever vertex array is bound, and the game sets up its buffers' arrays only when their format
-     * changes: a mod that cleared after its buffer was already unbound switched off the positions of the game's immediate draw buffer for good, so
-     * no block, creature, hand or item picture was drawn any more (PortalMod's portal renderer, once another draw had left that buffer bound).
-     */
+    /** {@code format.clearBufferState()}: see {@link org.kylebeep.legacyconnector.v1_16_5.client.ModVertexArray1165}. */
     public static void clearBufferState(VertexFormat format) {
+        org.kylebeep.legacyconnector.v1_16_5.client.ModVertexArray1165.clear();
     }
 
     // ------------------------------------------------------------------ vertex buffers
@@ -102,6 +99,7 @@ public final class Vertex1165 {
      */
     public static void bind(VertexBuffer buffer) {
         buffer.bind();
+        org.kylebeep.legacyconnector.v1_16_5.client.ModVertexArray1165.bound(GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_VERTEX_ARRAY_BINDING));
         GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, buffer.vertexBufferId);
     }
 

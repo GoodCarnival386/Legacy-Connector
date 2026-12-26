@@ -171,6 +171,7 @@ public final class ClientArrays1165 {
     public static void glBindVertexArray(int array) {
         switchObject(array);
         GL30.glBindVertexArray(array);
+        ModVertexArray1165.bound(array);
     }
 
     static void switchObject(int array) {
