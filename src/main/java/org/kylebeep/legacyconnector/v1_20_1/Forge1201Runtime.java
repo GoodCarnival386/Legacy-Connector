@@ -142,6 +142,7 @@ public final class Forge1201Runtime {
         org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_20_1.migrate.DataDrivenEntries1201::contribute);
         org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_18_2.migrate.Paintings1182::contribute);
         org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_20_1.migrate.DungeonMobs1201::contribute);
+        org.kylebeep.legacyconnector.v1_20_1.migrate.CuriosSlots1201.install();
         // the map icon sheet legacy models and code name (1.20.5 split it into single icons)
         org.kylebeep.legacyconnector.core.pack.GeneratedPack.addContributor(org.kylebeep.legacyconnector.v1_20_1.client.MapIcons1201::contribute);
         // 1.15.2 was the last version whose client read a new world's level data back (IdMappings1201)
