@@ -1,0 +1,6 @@
+# Spartan Shields: the iron shield is craftable and blocks: a mob's hit from the front costs no health and wears the shield.
+# Run: SEARCH_EXTRA=<folder with the jars> tools/dev/verify-client.sh spartanshields1182-block
+mods: 1.18.2 SpartanShields-1.18.2
+world: minecraft:flat
+failures: all
+steps: spartanshields1165-block
