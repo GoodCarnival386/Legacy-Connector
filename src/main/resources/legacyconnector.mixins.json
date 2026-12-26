@@ -25,6 +25,7 @@
     "ForgeSerializable1201Mixin",
     "ChunkTagGuardMixin", "BlockUpdateTagGuardMixin", "ChunkSerializerBackportsMixin", "EntityTypeBackportsMixin", "EntityBackportsMixin", "SavedDataBackportsMixin", "EndDragonFightAccessor", "BeeGrowCropBackportsMixin", "BeeCropsAccessor",
     "ServerPlayerGameModeStartBreak1201Mixin",
+    "ContainerOpenCountLegacy1201Mixin",
     "ExplosionSourceAccess1152",
     "GameEventIdentityMixin",
     "FolderPacksLegacy1182Mixin",
