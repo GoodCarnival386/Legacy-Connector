@@ -155,7 +155,7 @@ public final class SoftLink1201Runtime {
     public static String callerMod() {
         try {
             return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).walk(frames -> frames
-                    .map(f -> ModOwners1201.of(f.getDeclaringClass(), f.getMethodName())).filter(m -> m != null).findFirst().orElse("?"));
+                    .map(f -> ModOwners1201.ofEitherLoader(f.getDeclaringClass(), f.getMethodName())).filter(m -> m != null).findFirst().orElse("?"));
         } catch (RuntimeException | LinkageError e) {
             return "?";
         }

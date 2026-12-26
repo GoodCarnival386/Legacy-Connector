@@ -2286,3 +2286,5 @@ net/minecraft/world/level/storage/loot/ValidationContext	resolveCondition	(Lnet/
 net/minecraft/network/protocol/game/ClientboundOpenSignEditorPacket	<init>	(Lnet/minecraft/core/BlockPos;)V	=args	0,true	(Lnet/minecraft/core/BlockPos;Z)V
 # a system chat message was made from a content (plain text and decoration)
 net/minecraft/network/chat/PlayerChatMessage	system	(Lorg/kylebeep/legacyconnector/v1_19_2/migrate/LegacyChatMessageContent1192;)Lnet/minecraft/network/chat/PlayerChatMessage;	org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyChatMessageContent1192	system	-
+net/minecraft/world/item/ItemStack	getEquipSound	()Lnet/minecraft/sounds/SoundEvent;	org/kylebeep/legacyconnector/v1_19_2/migrate/RemovedCalls1192	getEquipSound	-
+net/minecraft/world/item/Item	getEquipSound	()Lnet/minecraft/sounds/SoundEvent;	org/kylebeep/legacyconnector/v1_19_2/migrate/RemovedCalls1192	getEquipSound	-

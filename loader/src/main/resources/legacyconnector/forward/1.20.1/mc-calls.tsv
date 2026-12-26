@@ -3220,3 +3220,4 @@ net/minecraft/nbt/NbtIo	parse	(Ljava/io/DataInput;Lnet/minecraft/nbt/StreamTagVi
 net/minecraft/world/scores/Scoreboard	getDisplaySlotNames	()[Ljava/lang/String;	MiscCompat	displaySlotNames	-
 net/minecraft/world/entity/ai/behavior/AnimalPanic	<init>	(FLjava/util/function/Predicate;)V	MiscCompat	animalPanic	(FLjava/util/function/Predicate;)Lnet/minecraft/world/entity/ai/behavior/AnimalPanic;
 net/minecraft/world/level/LevelAccessor	noCollision	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Z	MiscCompat	noCollision	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Z
+net/minecraft/network/Connection	setListener	(Lnet/minecraft/network/PacketListener;)V	ConnectionCompat	setListener	-
