@@ -23,6 +23,17 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class RemovedCalls1192 {
     private RemovedCalls1192() {}
 
+    /** {@code itemStack.getEquipSound()} (up to 1.19.2): the sound of the item's equipment slot, or null. */
+    public static net.minecraft.sounds.SoundEvent getEquipSound(net.minecraft.world.item.ItemStack stack) {
+        var equipable = net.minecraft.world.item.Equipable.get(stack);
+        return equipable == null ? null : equipable.getEquipSound().value();
+    }
+
+    /** {@code item.getEquipSound()} (up to 1.19.2). */
+    public static net.minecraft.sounds.SoundEvent getEquipSound(net.minecraft.world.item.Item item) {
+        return item instanceof net.minecraft.world.item.Equipable equipable ? equipable.getEquipSound().value() : null;
+    }
+
     /** {@code Mth.cube(x)}. */
     public static float cube(float x) {
         return x * x * x;
