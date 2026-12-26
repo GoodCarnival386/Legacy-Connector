@@ -462,7 +462,7 @@ public final class BuiltinRegistries1192 {
      * The id of one of the game's own objects as a holder read before a world ({@link #reference}, bound by {@link #bindVanilla}) or a lookup by id
      * handed it out, or null. The bootstrap is not built for the question: before it was, nobody can hold an object of it.
      */
-    static ResourceLocation bootstrapName(ResourceKey<? extends Registry<?>> registry, Object value) {
+    public static ResourceLocation bootstrapName(ResourceKey<? extends Registry<?>> registry, Object value) {
         ResourceLocation id = vanillaName(value);
         if (id == null) id = nameIn(vanillaData, registry, value);
         return id != null ? id : nameIn(vanilla, registry, value);
