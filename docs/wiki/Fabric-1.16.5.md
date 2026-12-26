@@ -67,9 +67,6 @@ Decay); it was not checked offline and has not run yet.
 |---|---|
 | Satin's accessors of render type parts (bundled library, shaders) | 2 (Origins Plus, Phantom Blood) |
 | `FabricRegistry.build`, the old registry constructor | 2 (Mesh and Basic Materials, which bundles it) |
-| `FabricStructureBuilder`, built-in structures in biome modifications | 1 |
-| Fabric Loader's internals | 1 (That Or This) |
-| dimension registry internals | 1 (Some Forge Patches Ported) |
 | `DynamicAttributeTool` | 1 (Supernatural Crops) |
 | one to three other members, a different one each | 8 mods |
 
@@ -97,7 +94,7 @@ From Connector's transformer and Mixin run offline over 77 jars (`tools/dev/conn
 ## Fabric API calls with nothing behind them
 
 References of 431 jars (the most downloaded 1.16.5 Fabric mods of Modrinth) against Forgified Fabric API and the layer's rows, counted by jar.
-Only missing classes and members show this way; an event that exists but is not fired does not.
+Only missing classes and members show this way.
 
 | Missing | Jars | What it needs |
 |---|---|---|
@@ -105,6 +102,25 @@ Only missing classes and members show this way; an event that exists but is not 
 | `OverworldBiomes`, `OverworldClimate` | 3 | adding biomes to the overworld's climate list |
 | `DynamicAttributeTool`, `FabricMaterialBuilder`, `CommandRegistry`, `BlockSettingsInternals`, `FabricBlockInternals` | 1-2 | stand-ins |
 | `TagDelegate`, `ModelLoadingRegistryImpl`, `CreativeGuiExtensions` (Fabric's internals) | 1-2 | stand-ins |
+
+Covered since (not yet seen in a game):
+
+- `FabricStructureBuilder`: the structure feature is registered as a structure type and entered where the Forge 1.16.5 lane keeps a mod's structures
+  (name, step, grid, superflat form, terrain adaption), so its structure sets come from the same data pack path. A grid needs
+  `defaultConfig`, as in Fabric.
+- Structures in `BiomeModifications` (`addStructure`, `addBuiltInStructure`): the biome joins the structure's biomes. Removing a structure from a
+  biome is only logged. A vanilla structure constant added this way is too late for its biome tag (the tag is in the data pack already).
+- `OverworldBiomes` and `OverworldClimate`: continental biomes are placed like every legacy overworld biome (TerraBlender, or the layer's own
+  placement; Fabric's weight 1 is one entry of the climate's vanilla list), hills, shores, edges, rivers and variants as biome variants.
+  A variant's climate filter is not asked.
+
+Events: every Fabric API 1.16.5 event field the 431 jars read is either one of the layer's stand-ins, which fire it, or has a call of its
+invoker in Forgified Fabric API (a static check: whether the hook behind that call applies in this game is not seen by it). The events whose
+class is gone (the old `ServerTickCallback`, `WorldTickCallback`, `ItemTooltipCallback`, the packet type callbacks, ...) are used by none of them.
+
+A client scenario, `fabric1165-armor` (`tools/dev/verify/scenarios`), covers a GeckoLib 3 armour set and the config screen of a mod with a
+bundled old Cloth Config beside NeoForge's. It has not been run. GeckoLib 3 draws armour from its own mixin written for 1.16.5's armour layer;
+whether that applies is one of the things it shows.
 
 ## Next
 
