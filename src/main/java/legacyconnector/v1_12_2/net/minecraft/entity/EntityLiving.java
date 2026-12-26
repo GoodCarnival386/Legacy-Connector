@@ -386,6 +386,14 @@ public abstract class EntityLiving extends EntityLivingBase {
         return 1.0F;
     }
 
+    /** How deep a drop its paths take: after a target, as deep as a third of its health bears, less on an easier difficulty. */
+    @Override
+    public int getMaxFallHeight() {
+        if (getAttackTarget() == null) return 3;
+        int difficulty = mcc$entity == null ? 2 : mcc$entity.level().getDifficulty().getId();
+        return Math.max((int) (getHealth() - getMaxHealth() * 0.33F) - (3 - difficulty) * 4, 0) + 3;
+    }
+
     public int getMaxSpawnedInChunk() {
         return 4;
     }

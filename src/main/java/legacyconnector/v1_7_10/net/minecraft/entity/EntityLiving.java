@@ -361,7 +361,14 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     public int getMaxSafePointTries() {
-        return getAttackTarget() == null ? 3 : 3 + (int) (getHealth() - 1.0F);
+        if (getAttackTarget() == null) return 3;
+        // a mob after its target jumps as deep as a third of its health bears, less on an easier difficulty
+        int more = (int) (getHealth() - getMaxHealth() * 0.33F) - (3 - mcc$difficultyId()) * 4;
+        return Math.max(more, 0) + 3;
+    }
+
+    private int mcc$difficultyId() {
+        return mcc$entity == null ? 2 : mcc$entity.level().getDifficulty().getId();
     }
 
     /** 1.7.10's spawn armour: by the local difficulty a set of one tier, from the boots up, stopping at random. Mobs call it from {@code onSpawnWithEgg}. */

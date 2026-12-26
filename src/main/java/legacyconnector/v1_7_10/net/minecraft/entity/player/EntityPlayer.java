@@ -1044,7 +1044,12 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
 
     @Override
     public void addToPlayerScore(legacyconnector.v1_7_10.net.minecraft.entity.Entity killed, int score) {
-        addScore(score);
+        // the game's own award: the score, the kill statistics and the scoreboard's kill criteria
+        if (killed != null && killed.mcc$entity != null && mcc$player() instanceof net.minecraft.server.level.ServerPlayer player) {
+            player.awardKillScore(killed.mcc$entity, score, player.damageSources().playerAttack(player));
+        } else {
+            addScore(score);
+        }
     }
 
     @Override
