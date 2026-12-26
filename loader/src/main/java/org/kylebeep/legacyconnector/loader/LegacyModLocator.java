@@ -544,6 +544,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     LOG.info("Legacy Connector: this build has no {} name table, so Minecraft {} jars are reported as unsupported and not loaded (use a release or nightly build, or build with -Pmappings125)", era.folder, era.folder);
                 }
             }
+            StartPhases phases = new StartPhases();
             ShimIndex index = loadShimIndex(runtimeJar);
             org.kylebeep.legacyconnector.loader.transform.CoremodInPlaceSwaps.useShim(index);
             org.kylebeep.legacyconnector.loader.audit.LivenessSource liveness = org.kylebeep.legacyconnector.loader.audit.LivenessSource.load(
@@ -554,6 +555,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             unreadableNotes.clear();
             notSupportedNotes.clear();
             leftOutNotes.clear();
+            phases.end("tables");
             List<LegacyJar> legacy = new ArrayList<>();
             List<Path> nativeModArchives = new ArrayList<>();
             java.util.Set<String> seenNames = new java.util.HashSet<>();
@@ -1011,6 +1013,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 warnOptionalMods(checked, LibraryBridges.seenModernIds(), modsDir, pipeline);
             }
             String side = side();
+            phases.end("finding jars");
             LegacyJarTransformer transformer = new LegacyJarTransformer(index, LegacyModLocator.class.getClassLoader()).presentMods(present).side(side);
             // class-only cache: the user's jar serves the files the translation takes over unchanged (not for donors, whose classes are copied
             // elsewhere, nor for a jar that itself lives in the layer's folder: an unpacked folder mod, a nested jar)
@@ -1091,6 +1094,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             java.util.function.Function<LegacyVersion, org.kylebeep.legacyconnector.loader.transform.LegacyCoreModTransformers> coremodsFor = api -> {
                 var transformers = coremods.get(api);
                 if (transformers == null) {
+                    long partStart = System.nanoTime(), partCpu = StartPhases.cpu();
                     if (captureThaumcraftFix && api == LegacyVersion.V1_12_2) {
                         transformers = org.kylebeep.legacyconnector.loader.transform.LegacyCoreModTransformers.load(loading, cacheDir, gameDir, side, runtimeJar, api,
                                 null, true, org.kylebeep.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence::captureClass,
@@ -1102,6 +1106,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                                 null, false, className -> true, null, libraryKeep);
                     }
                     coremods.put(api, transformers);
+                    phases.part("loading the " + api.id() + " coremods", partStart, partCpu);
                     // Coremods' hooks in Minecraft's own classes: listed once per translation for the run time (CoremodSites)
                     if (!transformers.isEmpty()) {
                         Set<String> versions = new java.util.TreeSet<>();
@@ -1114,8 +1119,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             if (list == null) continue;
                             Path vanilla = org.kylebeep.legacyconnector.loader.transform.VanillaJar.find(gameDir, LibraryBridges.readConfig(modsDir), mc);
                             Path forge = vanilla == null ? null : org.kylebeep.legacyconnector.loader.transform.ForgeJar.find(gameDir, LibraryBridges.readConfig(modsDir), mc);
+                            long hooksStart = System.nanoTime(), hooksCpu = StartPhases.cpu();
                             if (vanilla != null) org.kylebeep.legacyconnector.loader.transform.CoremodHookScan.write(transformers, vanilla,
                                     org.kylebeep.legacyconnector.loader.transform.ForgeJar.patches(gameDir, forge, mc), list, mc);
+                            phases.part("coremod hooks in Minecraft " + mc + (vanilla == null ? ", no original jar" : ""), hooksStart, hooksCpu);
                             scanNotes.scanned(mc, org.kylebeep.legacyconnector.loader.transform.CoremodScanNotes.missing(vanilla, forge, mc));
                         }
                     }
@@ -1262,6 +1269,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             var modernLibs = modernRequiredLibraries(loading, legacy, withNeighbours(modsDir, modsDir.resolve("1.4.7"), modsDir.resolve("1.5.2"), modsDir.resolve("1.6.4"), modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             transformer.modernLibraries(modernLibs);
             MixinOnlyJars.adopt(legacy, List.of(modsDir, modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
+            phases.end("links between versions");
             Map<LegacyVersion, byte[]> fullSet = modSetDigests(legacy, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint());
             // 1.20.1 translations are keyed on the jar and the launch-wide inputs only; what each asked about the other jars is in its dependency file
             // (TranslationDeps), so a changed mod set re-translates the jars whose answers changed, not all of them
@@ -1394,6 +1402,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             translatedThisLaunch = uncached > 0;
             TranslationProgress progress = new TranslationProgress(uncached);
+            long translationStart = System.nanoTime();
+            phases.end("cache keys");
             // The jars that are not cached are independent of each other once all classes have been scanned: translate them in parallel.
             TranslationPool pool = new TranslationPool(transformer, TranslationPool.defaultThreads(uncached));
             if (uncached > 1) {
@@ -1414,6 +1424,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     Map<String, ClassInfo> jarPeers = peers.computeIfAbsent(jar.version, v -> scanPeers(transformer, legacy, v, bridges));
                     pool.submit(jar, out, jarPeers, depsFor.apply(jar));
                 }
+                phases.end("reading the classes of all jars");
             }
             for (LegacyJar jar : legacy) {
                 // Claim the original even if we end up skipping it, so FML does not raise its own
@@ -1559,6 +1570,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             }
             progress.close();
             pool.close();
+            phases.end("translating");
+            if (uncached > 0) LOG.info("Legacy Connector: {} jar(s) had no usable translation; reading and translating took {} ms", uncached, (System.nanoTime() - translationStart) / 1_000_000);
             for (var e : audits.entrySet()) {
                 var audit = e.getValue().join();
                 if (audit == null) continue;
@@ -1635,6 +1648,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 keep.add(synthJar);
                 pipeline.addPath(synthJar, ModFileDiscoveryAttributes.DEFAULT, IncompatibleFileReporting.ERROR);
             }
+            phases.end("generated API");
             // embedded stand-in mods (a modern mod id provided on top of a hosted legacy mod), unless the real mod is installed
             for (Path standIn : StandIns.select(cacheDir, legacy, nativeModArchives)) {
                 keep.add(standIn);
@@ -1676,6 +1690,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     split = SplitPackageResolver.resolve(splitInputs, cacheDir, ownerKeeping, Set.copyOf(proofScratch.values()));
                 }
             }
+            phases.end("shared packages");
             org.kylebeep.legacyconnector.loader.transform.VanillaMixinHooks.writeList(translated, mixinHooks);
             if (captureThaumcraftFix && reusedProofOwner != null && coremods.get(LegacyVersion.V1_12_2) == null) {
                 org.kylebeep.legacyconnector.loader.transform.compat.ThaumcraftFixCoreEvidence.bindNotification(reusedProofOwner);
@@ -1708,6 +1723,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             saveRuntimeReads(cacheDir, legacy, modSet, keep);
             warnRiskyMods(pipeline, gameDir, modsDir, risky);
             pruneCache(cacheDir, keep);
+            phases.end("finishing");
+            LOG.info("Legacy Connector: time spent on the legacy jars: {}", phases.summary());
         } catch (IOException e) {
             LOG.error("Legacy Connector: legacy mod discovery failed", e);
         } finally {
@@ -1851,6 +1868,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             providers.add(jar);
         }
         TranslationPool.heartbeat();
+        long started = System.nanoTime();
         // the jars are read in parallel (each scan reads its own jar); the results are added in the jars' order, as one after the other did
         Set<String> owned = java.util.concurrent.ConcurrentHashMap.newKeySet();
         providers.parallelStream().forEach(jar -> {
@@ -1874,6 +1892,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         for (List<ClassInfo> s : scanned) {
             if (s != null) out.add(s);
         }
+        LOG.info("Legacy Connector: read the classes of {} {} jar(s) for the translation in {} ms", providers.size(), version.id(), (System.nanoTime() - started) / 1_000_000);
         return out.classes();
     }
 
