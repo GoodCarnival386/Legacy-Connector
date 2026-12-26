@@ -53,6 +53,7 @@ public class ASMDataTable {
 
     private ASMDataTable(boolean scan) {
         java.util.Set<String> seen = new java.util.HashSet<>();
+        Map<String, String> names = new HashMap<>(); // every annotation of a class is told with new copies of its names
         for (var scanData : ModList.get().getAllScanData()) {
             File file = null;
             try {
@@ -61,7 +62,7 @@ public class ASMDataTable {
                 // file system without java.io.File paths
             }
             ModCandidate candidate = new ModCandidate(file);
-            for (var c : scanData.getClasses()) candidate.mcc$addClass(c.clazz().getInternalName());
+            candidate.mcc$scanned(() -> scanData.getClasses().stream().map(c -> c.clazz().getInternalName()));
             for (String pkg : candidate.getContainedPackages()) byPackage.computeIfAbsent(pkg, k -> new LinkedHashSet<>()).add(candidate);
             // NeoForge's scan lists the annotations nested in a repeatable container ({@code @A({@code @B(1)}, {@code @B(2)})}) as entries of their own; FML's did not
             java.util.Set<String> nested = new java.util.HashSet<>();
@@ -74,8 +75,8 @@ public class ASMDataTable {
             }
             for (var a : scanData.getAnnotations()) {
                 if (!nested.isEmpty() && nested.contains(a.clazz().getClassName() + "|" + a.memberName() + "|" + a.annotationData())) continue;
-                String annotation = a.annotationType().getClassName();
-                String className = a.clazz().getClassName();
+                String annotation = names.computeIfAbsent(a.annotationType().getClassName(), k -> k);
+                String className = names.computeIfAbsent(a.clazz().getClassName(), k -> k);
                 if (Flags.DEBUG_ASM.get() != null && className.contains(Flags.DEBUG_ASM.get())) {
                     org.slf4j.LoggerFactory.getLogger("LegacyConnector/Asm").info("{} on {} member {}: {}", annotation, className, a.memberName(), a.annotationData());
                 }

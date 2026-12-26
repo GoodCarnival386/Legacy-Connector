@@ -141,6 +141,31 @@ class MixinSelfCheckTest {
                 "a required injector is never excused");
     }
 
+    /** After a report a record keeps only the names the mixins ask for; every answer stays the same. */
+    @Test
+    void aRecordCutToTheAskedNamesAnswersTheSame() {
+        ClassNode t = new ClassNode();
+        t.name = "lib/Target";
+        for (String name : List.of("load", "other")) {
+            var m = new org.objectweb.asm.tree.MethodNode(0, name, "()V", null, null);
+            m.instructions.add(new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKEVIRTUAL, "lib/Context", "run", "()V"));
+            m.instructions.add(new org.objectweb.asm.tree.FieldInsnNode(Opcodes.GETFIELD, "lib/Unasked", "field", "I"));
+            t.methods.add(m);
+        }
+        var full = new MixinSelfCheck.TargetRecord(Set.of(), Map.of(), MixinSelfCheck.methodNames(t), MixinSelfCheck.referencedOwners(t));
+        List<MixinSelfCheck.Injector> injectors = new ArrayList<>();
+        for (List<String> methods : List.of(List.<String>of(), List.of("load"), List.of("load()V"), List.of("load()I"), List.of("gone"), List.of("gone", "other"))) {
+            for (Set<String> at : List.of(Set.<String>of(), Set.of("lib/Context", "Llib/Context;run()V"), Set.of("lib/Context", "Llib/Context;run"),
+                    Set.of("lib/Context", "Llib/Context;stop()V"), Set.of("lib/Gone", "Llib/Gone;run()V"))) {
+                injectors.add(new MixinSelfCheck.Injector("h", "Inject", methods, true, at));
+            }
+        }
+        var cut = full.only(MixinSelfCheck.asked(List.of(new MixinSelfCheck.MixinDesc("pkg/M", List.of(t.name), injectors, false, false, false))));
+        for (var inj : injectors) assertEquals(MixinSelfCheck.notApplicable(inj, full), MixinSelfCheck.notApplicable(inj, cut), inj.toString());
+        assertFalse(cut.owners().contains("lib/Unasked"));
+        assertTrue(cut.owners().size() + cut.methods().size() < full.owners().size() + full.methods().size());
+    }
+
     /** {@link ReportUnapplied}: the call another mod took out of the method is a dead feature to warn about, not a guard with nothing to hook. */
     @Test
     void reportUnappliedIsNeverExcused() {
