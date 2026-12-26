@@ -854,6 +854,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 }
                 Set<String> nativePresent = new HashSet<>(LibraryBridges.installedModernIds());
                 for (LibraryBridges.Bridge b : bridges) if (b.legacyModId() != null) nativePresent.add(b.legacyModId().toLowerCase(java.util.Locale.ROOT));
+                nativePresent.addAll(Forge1201Holdbacks.developmentMods(net.neoforged.fml.loading.FMLLoader.isProduction(),
+                        org.kylebeep.legacyconnector.loader.transform.HostLibraries.classPath()));
                 Path nestedScan = gameDir.resolve(".legacyconnector").resolve("nested-mod-scan");
                 Map<LegacyJar, Forge1201Holdbacks.Missing> unmet = Forge1201Holdbacks.unmetRequiredDetails(legacy,
                         j -> skipReason(j) == null && LibraryBridges.replacing(j, bridges) == null && LibraryBridges.obsoleteReason(j) == null,
