@@ -353,6 +353,10 @@ public class SimpleChannel {
     }
 
     void handle(Payload payload, IPayloadContext ctx) {
+        org.kylebeep.legacyconnector.core.network.ReceiverTasks.run(() -> handleNow(payload, ctx));
+    }
+
+    private void handleNow(Payload payload, IPayloadContext ctx) {
         if (payload.handler == null && payload.raw != null) {
             handleShared(payload, ctx);
             return;
