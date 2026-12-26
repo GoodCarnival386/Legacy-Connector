@@ -27,9 +27,9 @@ shot endergetic1144-bud-block
 cmd /setblock 0 150 0 minecraft:air
 js mc.execute(function(){mc.options.hideGui=false;}); 'gui'
 wait 60
-js var HAND=SHOT(0.0,0.45,0.45,0.8); 'taken'
+js var HAND=SHOT(0.0,0.3,0.6,1.0); 'taken'
 cmd /item replace entity @s weapon.offhand with endergetic:bolloom_bud
 wait 60
-expect ^HELD drawn$ :: (function(){var n=DIFF(SHOT(0.0,0.45,0.45,0.8),HAND);return n>100?'HELD drawn':'HELD '+n+' of '+HAND.length+' samples';})()
+expect ^HELD drawn$ :: (function(){var n=DIFF(SHOT(0.0,0.3,0.6,1.0),HAND);return n>100?'HELD drawn':'HELD '+n+' of '+HAND.length+' samples';})()
 shot endergetic1144-bud-held
 logabsent (NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|AbstractMethodError|IllegalAccessError|ClassCastException|Reported exception thrown|failed \(logged once\)|An exception was thrown in the code of legacy)
