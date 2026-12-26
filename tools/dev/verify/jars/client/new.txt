@@ -104,3 +104,7 @@ swapped-blocks1122
 novacraft1710-recurrent-world
 recurrent1710-world
 novacraft1710-world
+draconic1710-generator
+chickenchunks1710-loader
+inventorypets1710-pets
+divinerpg1710-eden
