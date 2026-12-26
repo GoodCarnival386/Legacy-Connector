@@ -364,6 +364,7 @@ class Mixin1201MovedTargetsTest implements Opcodes {
 
     /** The curse questions (put back by the layer), an ingredient that is a test now, and a @ModifyArg whose selector names no parameters. */
     @Test
+    @SuppressWarnings("unchecked")
     void cursesTemptationsAndCuresKeepTheirHooks() {
         String helper = "net/minecraft/world/item/enchantment/EnchantmentHelper", stack = "Lnet/minecraft/world/item/ItemStack;";
         for (String c : new String[] {"hasBindingCurse", "hasVanishingCurse"}) {
@@ -386,6 +387,17 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         MethodNode h = handler(n, 0, "hook", "(" + effect + ")" + effect, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "curePotionEffects");
         at(h, "Lnet/minecraft/world/entity/LivingEntity;onEffectRemoved(" + effect + ")V");
         Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, st.repair.notes.toString());
+        assertTrue(hooks(n, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "removeEffectsCuredBy("), st.repair.notes.toString());
+
+        // the same with a value it shares with another hook of the mixin, as a second parameter
+        n = mixin("m/CureShareMixin", "net/minecraft/world/entity/LivingEntity");
+        h = handler(n, 0, "hook", "(" + effect + "Lcom/llamalad7/mixinextras/sugar/ref/LocalRef;)" + effect, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "curePotionEffects");
+        at(h, "Lnet/minecraft/world/entity/LivingEntity;onEffectRemoved(" + effect + ")V");
+        AnnotationNode share = new AnnotationNode("Lcom/llamalad7/mixinextras/sugar/Share;");
+        share.values = new ArrayList<>(List.of("value", "removed"));
+        h.invisibleParameterAnnotations = new List[] {null, new ArrayList<>(List.of(share))};
+        st = run(n);
         assertEquals(0, st.repair.dropped, st.repair.notes.toString());
         assertTrue(hooks(n, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "removeEffectsCuredBy("), st.repair.notes.toString());
     }

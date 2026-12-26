@@ -3255,17 +3255,23 @@ public final class InjectionRepair {
 
     /**
      * Whether every parameter of the handler from {@code first} on is a {@code @Local(argsOnly = true)} without index, name or ordinal whose type one old and
-     * one new parameter have, and the row passes that old parameter on as that new one: the annotation picks the same value in the new method.
+     * one new parameter have, and the row passes that old parameter on as that new one: the annotation picks the same value in the new method. A
+     * {@code @Share} parameter fits any method.
      */
     private static boolean argumentsByType(MethodNode handler, int first, Type[] ha, Type[] old, Type[] now, List<String> argMap) {
         for (int p = first; p < ha.length; p++) {
-            boolean named = false;
+            boolean named = false, shared = false;
             for (List<AnnotationNode>[] all : Arrays.asList(handler.invisibleParameterAnnotations, handler.visibleParameterAnnotations)) {
                 if (all == null) continue;
                 if (all.length != ha.length) return false;
                 if (all[p] == null) continue;
-                for (AnnotationNode a : all[p]) named |= SUGAR_LOCAL.equals(a.desc) && a.values != null && a.values.equals(List.of("argsOnly", Boolean.TRUE));
+                for (AnnotationNode a : all[p]) {
+                    named |= SUGAR_LOCAL.equals(a.desc) && a.values != null && a.values.equals(List.of("argsOnly", Boolean.TRUE));
+                    shared |= "Lcom/llamalad7/mixinextras/sugar/Share;".equals(a.desc);
+                }
             }
+            // a value the mixin's hooks share among themselves is none of the method's
+            if (shared) continue;
             int from = onlyIndex(old, ha[p]), to = onlyIndex(now, ha[p]);
             if (!named || from < 0 || to < 0 || from >= argMap.size() || !argMap.get(from).trim().equals(String.valueOf(to))) return false;
         }
