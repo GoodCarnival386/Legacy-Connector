@@ -12,7 +12,7 @@ public class TextureUtil {
         // no GL context off the render thread (a native call aborts the JVM): a handle made into a texture on first use, as the GL
         // context legacy init had would have done (PendingTextures)
         if (!com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.generate();
-        return GL11C.glGenTextures();
+        return org.kylebeep.legacyconnector.v1_7_10.client.TextureNames.next();
     }
 
     /** Reads a texture file of the resource manager as ARGB pixels (row by row). */

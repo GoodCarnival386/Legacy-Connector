@@ -557,12 +557,12 @@ public class GL11 extends GL11Guard {
      * texture on first use (PendingTextures); a pending handle that is deleted is dropped with what was recorded for it.
      */
     public static int glGenTextures() {
-        return RenderSystem.isOnRenderThread() ? GL11Guard.glGenTextures() : org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.generate();
+        return RenderSystem.isOnRenderThread() ? org.kylebeep.legacyconnector.v1_7_10.client.TextureNames.next() : org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.generate();
     }
 
     public static void glGenTextures(java.nio.IntBuffer textures) {
         if (RenderSystem.isOnRenderThread()) {
-            GL11Guard.glGenTextures(textures);
+            org.kylebeep.legacyconnector.v1_7_10.client.TextureNames.fill(textures);
             return;
         }
         for (int i = textures.position(); i < textures.limit(); i++) textures.put(i, org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.generate());

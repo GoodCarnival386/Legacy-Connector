@@ -167,7 +167,7 @@ public class TextureManager implements ITickable, legacyconnector.v1_7_10.net.mi
     }
 
     private int mcc$upload(java.awt.image.BufferedImage image) {
-        return mcc$uploadInto(com.mojang.blaze3d.platform.TextureUtil.generateTextureId(), image);
+        return mcc$uploadInto(org.kylebeep.legacyconnector.v1_7_10.client.TextureNames.next(), image);
     }
 
     /**

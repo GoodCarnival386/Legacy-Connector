@@ -10,7 +10,7 @@ public abstract class AbstractTexture implements ITextureObject {
     public int getGlTextureId() {
         if (glTextureId == -1) {
             if (!com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return 0; // no GL context here: a native call aborts the JVM
-            glTextureId = GL11C.glGenTextures();
+            glTextureId = org.kylebeep.legacyconnector.v1_7_10.client.TextureNames.next();
         }
         return glTextureId;
     }
