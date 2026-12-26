@@ -104,7 +104,7 @@ public final class Forward164 {
 
     /** 1.6.4 {@code playSoundFX(name, volume, pitch)}: a sound at the listener (UI sounds, button clicks). */
     public static void playSoundFX(legacyconnector.v1_7_10.net.minecraft.client.audio.SoundManager m, String name, float volume, float pitch) {
-        m.playSound(legacyconnector.v1_7_10.net.minecraft.client.audio.PositionedSoundRecord.createPositionedSoundRecord(soundLocation(name), pitch));
+        m.playSound(legacyconnector.v1_7_10.net.minecraft.client.audio.PositionedSoundRecord.mcc$atListener(soundLocation(name), volume, pitch));
     }
 
     /** 1.6.4 {@code playSound(name, x, y, z, volume, pitch)}. */
