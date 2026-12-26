@@ -325,13 +325,14 @@ def census(world, base, radius, folder=None):
             if not level.get("TerrainPopulated"):
                 continue  # the game would still decorate it, as it would have done there
             # a mod block: its place in the chunk (y, z, x) times 1024, plus its name's index
-            placed = []
+            placed, metas = [], []
             for section in level.get("Sections", []):
                 for i, low in enumerate(section["Blocks"]):
                     number = low | (nibble(section["Add"], i) << 8 if "Add" in section else 0)
                     if number in mods:
                         placed.append((section["Y"] << 12 | i) * 1024 + order.index(mods[number]))
-            chunks.append([x, z, placed])
+                        metas.append(nibble(section["Data"], i))
+            chunks.append([x, z, placed, metas])
             biomes.extend([x, z, cell, number] for cell, number in mod_biomes(world, level))
             for tile in level.get("TileEntities", []):
                 tiles["%d,%d,%d" % (tile["x"], tile["y"], tile["z"])] = [tile.get("id", ""), stacks(tile)]
