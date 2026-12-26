@@ -8,6 +8,8 @@
 // A kind that stands still is no fault by itself: some of the originals do. Nothing hunts here: the player who keeps the world awake is in spectator mode.
 // The mobs cannot be hurt and are marked persistent. It is night all the time: Mo' Creatures' cave ogre and flame wraith lose health in bright daylight by their own
 // tick, and its werewolf changes shape with the day. Only water creatures get a pool: the Aether's swets dissolve in water. Natural spawning is not covered.
+// The Aether's swets have a pen far from the others: a swet catches any other mob that touches it, hops three times and dissolves (EntitySwet), and the valkyrie
+// teleports 12 to 23 blocks at will, over the walls. A mob that is gone is reported with the last one it carried.
 //   BETA MOB SHORT <id>: ...        a kind the mod only makes as a shot or helper with an owner or a target; alone it ends by its own rule (read in the mod's classes)
 if (typeof BM === "undefined") {
   var S = "org.kylebeep.legacyconnector.vb1_7_3.", Files = Java.type("java.nio.file.Files"), LR = Java.type("net.minecraft.world.level.storage.LevelResource");
@@ -17,10 +19,11 @@ if (typeof BM === "undefined") {
   // the mod's own soil where a kind dies on any other (EntityAechorPlant's tick), as block path
   BM.SOIL = { "b173_aether:aechorplant": /^aether.*:.*grass$|^b173_aether:.*grass$/ };
   BM.SHOTS = { "b173_aether:firo_ball": "a shot, ends after 300 ticks", "b173_aether:homeshot": "a shot, ends without a target", "b173_aether:mini_cloud": "a helper, ends without its owner" };
+  BM.APART = { "b173_aether:swets": [-160, 0] }; // offset of the pen from the first one
   BM.file = server.getWorldPath(LR.ROOT).resolve("beta-mobs.txt");
   BM.again = Files.exists(BM.file);
   BM.put = function (x, y, z, block) { BM.level.setBlock(new BPos(x, y, z), block.defaultBlockState(), 2); };
-  BM.at = function (i) { return [BM.X + (i % BM.ROW) * BM.STEP, BM.Z + Math.floor(i / BM.ROW) * BM.STEP]; };
+  BM.at = function (i) { var a = BM.APART[BM.list[i].id]; return a ? [BM.X + a[0], BM.Z + a[1]] : [BM.X + (i % BM.ROW) * BM.STEP, BM.Z + Math.floor(i / BM.ROW) * BM.STEP]; };
   BM.kinds = function () {
     var out = [], body = {};
     [Java.type(S + "MobsB173").all(), Java.type(S + "AnimalsB173").all()].forEach(function (all) {
@@ -38,6 +41,10 @@ if (typeof BM === "undefined") {
   BM.load = function (n) {
     var CP = Java.type("net.minecraft.world.level.ChunkPos");
     for (var x = (BM.X >> 4) - 1; x <= (BM.X + BM.ROW * BM.STEP >> 4) + 1; x++) for (var z = (BM.Z >> 4) - 1; z <= (BM.Z + Math.ceil(n / BM.ROW) * BM.STEP >> 4) + 1; z++) BM.level.setChunkForced(x, z, true);
+    BM.list.forEach(function (m) {
+      var a = BM.APART[m.id];
+      if (a) for (var x = (BM.X + a[0] >> 4) - 1; x <= (BM.X + a[0] >> 4) + 1; x++) for (var z = (BM.Z + a[1] >> 4) - 1; z <= (BM.Z + a[1] >> 4) + 1; z++) BM.level.setChunkForced(x, z, true);
+    });
   };
   BM.pen = function (i) {
     var p = BM.at(i);
@@ -52,11 +59,13 @@ if (typeof BM === "undefined") {
     if (found.length) for (var x = -7; x <= 7; x++) for (var z = -7; z <= 7; z++) BM.put(p[0] + x, BM.Y - 1, p[1] + z, Blocks.get(found[0]));
   };
   BM.watch = function (m) {
-    m.x = m.x0 = m.e.getX(); m.y = m.e.getY(); m.z = m.z0 = m.e.getZ(); m.t0 = m.e.tickCount; m.yaw = m.e.getYRot(); m.walk = m.up = m.reach = 0; m.turned = false; m.gone = null;
+    m.x = m.x0 = m.e.getX(); m.y = m.e.getY(); m.z = m.z0 = m.e.getZ(); m.t0 = m.e.tickCount; m.yaw = m.e.getYRot(); m.walk = m.up = m.reach = 0; m.turned = false; m.gone = null; m.carried = "";
   };
   BM.step = function (m) {
     if (!m.e || m.gone) return;
-    if (m.e.isRemoved() || !m.e.isAlive()) { m.gone = "after " + (tick - BM.since) + " ticks, " + m.e.getRemovalReason() + ", health " + m.e.getHealth(); return; }
+    if (m.e.isRemoved() || !m.e.isAlive()) { m.gone = "after " + (tick - BM.since) + " ticks, " + m.e.getRemovalReason() + ", health " + m.e.getHealth() + (m.carried || ", carried nobody"); return; }
+    var rider = m.e.legacy().passenger;
+    if (rider != null) m.carried = ", last carried " + rider.getClass().getSimpleName() + " at tick " + (tick - BM.since);
     var dx = m.e.getX() - m.x, dz = m.e.getZ() - m.z;
     m.walk += Math.sqrt(dx * dx + dz * dz); m.up += Math.abs(m.e.getY() - m.y); m.x += dx; m.z += dz; m.y = m.e.getY();
     m.reach = Math.max(m.reach, Math.sqrt(Math.pow(m.x - m.x0, 2) + Math.pow(m.z - m.z0, 2)));
