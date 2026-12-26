@@ -390,6 +390,28 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         assertTrue(hooks(n, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "removeEffectsCuredBy("), st.repair.notes.toString());
     }
 
+    /** A hook around BlockState.use runs around both calls 1.21.1 makes for it, whichever way its target is written. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void hooksAroundABlocksUseRunAroundBothCalls() {
+        String args = "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)"
+                + "Lnet/minecraft/world/InteractionResult;";
+        for (String target : new String[] {"Lnet/minecraft/world/level/block/state/BlockState;use" + args, "net/minecraft/world/level/block/state/BlockState.use" + args}) {
+            ClassNode n = mixin("m/UseMixin", "net/minecraft/server/level/ServerPlayerGameMode");
+            MethodNode h = handler(n, 0, "hook", "(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;"
+                    + "Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;" + CIR + ")V", INJECT, "useItemOn(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/Level;"
+                    + "Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;");
+            at(h, target);
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, target + st.repair.notes);
+            assertTrue(!h.visibleAnnotations.isEmpty(), target + st.repair.notes);
+            List<Object> points = (List<Object>) h.visibleAnnotations.get(0).values.get(3);
+            assertEquals(2, points.size(), st.repair.notes.toString());
+            assertTrue(points.toString().length() > 0 && ((AnnotationNode) points.get(0)).values.toString().contains("useItemOn(")
+                    && ((AnnotationNode) points.get(1)).values.toString().contains("useWithoutItem("), st.repair.notes.toString());
+        }
+    }
+
     /** Whether a handler with that injector annotation names a method starting so. */
     private static boolean hooks(ClassNode n, String injector, String start) {
         return n.methods.stream().anyMatch(m -> m.visibleAnnotations != null && !m.visibleAnnotations.isEmpty() && injector.equals(m.visibleAnnotations.get(0).desc)
