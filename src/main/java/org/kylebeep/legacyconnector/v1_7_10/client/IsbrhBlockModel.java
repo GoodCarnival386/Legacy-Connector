@@ -33,6 +33,20 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
     /** Block classes whose handler threw: given up only after many failures in a row, a passing one leaves the next mesh to the handler. */
     private static final org.kylebeep.legacyconnector.core.client.ConsecutiveFailures<String> BROKEN =
             new org.kylebeep.legacyconnector.core.client.ConsecutiveFailures<>(32);
+    /** Places whose handler threw: they show the generated model, so they are drawn again (see {@link org.kylebeep.legacyconnector.core.client.FailedDraws}). */
+    private static final org.kylebeep.legacyconnector.core.client.FailedDraws FAILED_DRAWS = new org.kylebeep.legacyconnector.core.client.FailedDraws(place -> {
+        int x = BlockPos.getX(place), y = BlockPos.getY(place), z = BlockPos.getZ(place);
+        legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderGlobal.mcc$dirty(x, y, z, x, y, z);
+    });
+
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(FAILED_DRAWS::clear);
+    }
+
+    /** Once a client tick: the blocks whose handler threw a while ago are drawn again. */
+    static void drawFailedAgain() {
+        FAILED_DRAWS.tick();
+    }
 
     private final Block block;
     private final int renderId;
@@ -100,7 +114,8 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
         if (solid == null) return base;
         List<BakedQuad> translucent = pass1 ? capture(handler, level, pos, 1) : List.of();
         if (translucent == null) return base;
-        if (opaqueCube) {
+        // a full cube left to its tile entity's special renderer draws nothing here; 1.7.10 filled no face in
+        if (opaqueCube && !(solid.isEmpty() && translucent.isEmpty() && hasTileRenderer(level, pos))) {
             List<BakedQuad> filled = fillMissingFaces(level, pos, state, solid, translucent);
             if (!filled.isEmpty()) {
                 if (pass0) {
@@ -112,6 +127,7 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
                 }
             }
         }
+        FAILED_DRAWS.drawn(pos.asLong());
         reconcile(level, pos, solid.isEmpty() && translucent.isEmpty());
         boolean fallback = false;
         if (solid.isEmpty() && translucent.isEmpty()) {
@@ -188,7 +204,8 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
         boolean again = now - (last >> 1) > 1000L;
         LAST_CAPTURE.put(key, ((again ? now : last >> 1) << 1) | (empty ? 1L : 0L));
         if (again) {
-            legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderGlobal.mcc$dirty(pos.getX(), pos.getY(), pos.getZ(), pos.getX(), pos.getY(), pos.getZ());
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderGlobal.mcc$dirty(pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1,
+                    pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
         }
     }
 
@@ -323,9 +340,14 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
             if (leavesBounds) org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.settleBounds(block);
             BROKEN.succeeded(block.getClass().getName());
         } catch (RuntimeException | LinkageError e) {
-            if (BROKEN.failed(block.getClass().getName())) {
-                LOG.error("Legacy block renderer for {} failed; this block keeps its generated model until it is drawn again (render id {}, tile entity at {}: {})", block.getClass().getName(),
-                        renderId, pos, describeTile(level, pos), e);
+            String name = block.getClass().getName();
+            // only a place that fails again when it is drawn again counts toward giving the class up: a chunk section may hold dozens of such
+            // blocks, and one passing failure of each would have switched the handler off for the rest of the session
+            boolean lasting = FAILED_DRAWS.failed(pos.asLong());
+            if (lasting) BROKEN.failed(name);
+            if (FAILED.add((lasting ? "threw again:" : "threw:") + name)) {
+                LOG.error("Legacy block renderer for {} failed{}; this block keeps its generated model until it is drawn again (render id {}, tile entity at {}: {})",
+                        name, lasting ? " again" : "", renderId, pos, describeTile(level, pos), e);
             }
             return null;
         } finally {

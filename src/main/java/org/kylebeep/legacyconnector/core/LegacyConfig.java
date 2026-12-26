@@ -69,10 +69,22 @@ public final class LegacyConfig {
             # old_mod_structures: data/<mod>/structure/<name>.nbt, for structure viewers, structure blocks and /place template.
             structures.files = true
 
+            # true: a background job also builds each of these structures once on throwaway ground, so that it has its file before anyone comes near one.
+            # Large buildings make the server wait for that job (long pauses) and take much memory. false: a structure gets its file when it is built.
+            structures.previews = false
+
             # A legacy mod that denies a kind of terrain feature for a chunk (Forge's PopulateChunkEvent.Populate: dungeons, lava lakes, ice;
             # DecorateBiomeEvent.Decorate: trees, flowers, grass, springs, sand and clay disks, ...) stops the game's features of that kind there;
             # such mods mostly make their own instead. false: the game's are made as well.
             worldgen.deniedKinds = true
+
+            # Land a legacy mod shapes itself (cliffs, plateaus) is known before its chunks exist: villages, other structures, maps and distant terrain
+            # ask for the height of the ground early. false: they are told the height of the game's own land there. The land itself is the same.
+            worldgen.oldLandAhead = true
+
+            # A legacy mod's generators run once the trees and plants of all four chunks they build in stand, as up to 1.12 (the generators look for
+            # trees, or for open ground). false: they run at the end of their own chunk's features, when three quarters of that land may still be bare.
+            worldgen.latePopulation = true
 
             # Legacy block subtypes (metadata variants with an item of their own) become blocks of their own, as in the 1.13
             # flattening: the item mod:name_3 places and names the block mod:name_3, so modern mods that use an item's block
@@ -94,6 +106,11 @@ public final class LegacyConfig {
             # then the older mod's), one log line names each case, and an item that no grid makes any more is crafted from the item its grid
             # makes now. false: the order is the game's, which is chance, and the other item cannot be crafted.
             recipes.sameGrid = true
+
+            # Recipes of an old mod's NEI page that differ only by one item (the same upgrade for every armor or tool, or from any of several materials) share one page of JEI or
+            # EMI, whose item and result change together; looking one item up shows that item's recipe. Only the pages change, not the recipes.
+            # false: a page for each.
+            recipes.groupPages = true
 
             # The same thing from different mods counts as one, as packs did with the ore dictionary: a legacy mod's plant, flower, sapling,
             # leaves, log, planks, food or seed and another mod's (or vanilla's) with the same English name share a tag
@@ -164,6 +181,9 @@ public final class LegacyConfig {
             blocks.names = default
             # Status effects of legacy potions (<mod>:legacy_potion_<id> without a name): modid:potionId:name entries.
             effects.names = default
+            # Enchantments of mods for 1.12.2 and older: modid:formerPath:name entries. Without one an enchantment is named after its English name in
+            # the mod's jar, else after its translation key; "none" keeps the ids earlier versions gave. The other ids stay aliases.
+            enchantments.names = default
 
             # Modern terrain for legacy mod dimensions: the terrain is built from the game's modern noise, driven by each legacy biome's
             # heights and surface blocks, with heights blended smoothly across biome borders and chunks generated in parallel. The
@@ -323,7 +343,7 @@ public final class LegacyConfig {
             perf.releaseUnloadedLevels = true
             # Release the legacy views of players that died or left (after two sweeps, so a respawn in progress keeps its view).
             perf.sweepRemovedPlayers = true
-            # Release cached legacy views of closed connections and of inventories whose block was removed or unloaded.
+            # Release cached legacy views of closed connections and 1.12.2 views of the game's block entities that were removed or unloaded.
             perf.sweepDeadViews = true
             # 1.12.2 mods can read and change blocks below y=0 (down to the modern world bottom): a quarry mines the deepslate layers. Off: 1.12's world floor at y=0
             # (a mod that indexes chunk sections with y>>4 then never sees a negative y).
@@ -669,6 +689,16 @@ public final class LegacyConfig {
         return bool("worldgen.deniedKinds", true);
     }
 
+    /** {@code worldgen.oldLandAhead} (on): structures and maps are told the height of the land old mods shape, before its chunks exist (OldLand). */
+    public static boolean oldLandAhead() {
+        return bool("worldgen.oldLandAhead", true);
+    }
+
+    /** {@code worldgen.latePopulation} (on): a chunk's legacy generators wait for the features of the chunks they build in (LatePopulation). */
+    public static boolean latePopulation() {
+        return bool("worldgen.latePopulation", true);
+    }
+
     /** {@code dimensions.replacedEnd} (on): a mod that replaced the End's world provider generates the End (ReplacedEnd). */
     public static boolean replacedEnd() {
         return bool("dimensions.replacedEnd", true);
@@ -818,6 +848,11 @@ public final class LegacyConfig {
     /** {@code structures.files}: what old mods build is written as structure files into the world (LegacyStructureFiles). */
     public static boolean structureFiles() {
         return bool("structures.files", true);
+    }
+
+    /** {@code structures.previews}: structures get their files ahead of time, built by a background job (StructurePreviews). It can hold up the server. */
+    public static boolean structurePreviews() {
+        return org.kylebeep.legacyconnector.core.flags.Flags.STRUCTURE_PREVIEWS.on() || bool("structures.previews", false);
     }
 
     /**
@@ -970,7 +1005,12 @@ public final class LegacyConfig {
         return bool("perf.sweepRemovedPlayers", true);
     }
 
-    /** {@code perf.sweepDeadViews}: views of closed connections and of removed or unloaded inventories are swept. */
+    /** {@code recipes.groupPages}: recipes of an old mod that differ only by one item share a page of the recipe viewer (RecipeGroups). */
+    public static boolean groupRecipePages() {
+        return bool("recipes.groupPages", true);
+    }
+
+    /** {@code perf.sweepDeadViews}: views of closed connections and 1.12.2 views of removed block entities are swept. */
     public static boolean perfSweepDeadViews() {
         return bool("perf.sweepDeadViews", true);
     }

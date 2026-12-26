@@ -1875,14 +1875,25 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         setLocationAndAngles(other.mcc$x(), other.mcc$y(), other.mcc$z(), mcc$get$rotationYaw(other), mcc$get$rotationPitch(other));
     }
 
+    /**
+     * The size a class of the game gives its entity in its constructor. An entity a mod (or a mod's host) made takes it; the game's own entity seen
+     * through this class has its size already, which may be another one than its kind's smallest (a grown slime, a baby).
+     */
+    protected final void mcc$kindSize(float width, float height) {
+        if (mcc$entity == null || mcc$entity instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122) setSize(width, height);
+    }
+
     public void setSize(float width, float height) {
         // coremod hook site (no-op unless listed)
         org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.entitySize(this, width, height);
         mcc$local_width = width;
         mcc$local_height = height;
+        // 1.12.2 leaves the box alone when the entity has this size already, also one the mod gave it
+        var kept = mcc$entity != null && mcc$entity.getBbWidth() == width && mcc$entity.getBbHeight() == height ? mcc$entity.getBoundingBox() : null;
         var host = mcc$host();
         if (host != null) host.mcc$setSize(width, height);
         else if (mcc$entity != null) org.kylebeep.legacyconnector.core.LegacyEntitySizes.setSize(mcc$entity, width, height);
+        if (kept != null) mcc$entity.setBoundingBox(kept);
     }
 
     public AxisAlignedBB getEntityBoundingBox() {
@@ -1894,7 +1905,26 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     }
 
     public void setEntityBoundingBox(AxisAlignedBB box) {
-        if (mcc$entity != null && box != null) mcc$entity.setBoundingBox(box.mcc$modern());
+        if (mcc$entity == null || box == null) return;
+        mcc$entity.setBoundingBox(box.mcc$modern());
+        mcc$boxSet = true;
+    }
+
+    /** Whether legacy code gave the entity a box since it was moved last. */
+    private boolean mcc$boxSet;
+
+    /**
+     * 1.12.2's {@code move} moved the box and then took the position from it ({@link #resetPositionToBB}). The modern move makes a new box from the
+     * position, so a box that legacy code set gives the position first.
+     */
+    private void mcc$positionFromBox() {
+        if (!mcc$boxSet) return;
+        mcc$boxSet = false;
+        var m = mcc$entity;
+        var box = m.getBoundingBox();
+        double x = (box.minX + box.maxX) / 2.0D, z = (box.minZ + box.maxZ) / 2.0D;
+        if (Math.abs(x - m.getX()) < 1.0E-7 && Math.abs(box.minY - m.getY()) < 1.0E-7 && Math.abs(z - m.getZ()) < 1.0E-7) return;
+        m.setPosRaw(x, box.minY, z);
     }
 
     /** Moves the position to the bottom centre of the box (after setEntityBoundingBox). */
@@ -1953,6 +1983,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public void move(MoverType type, double x, double y, double z) {
         var m = mcc$entity;
         if (m != null) {
+            mcc$positionFromBox();
             try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(m, org.kylebeep.legacyconnector.core.swap.SwapSlot.MOVE)) {
                 m.move(type == null ? net.minecraft.world.entity.MoverType.SELF : type.mcc$modern(), new net.minecraft.world.phys.Vec3(x, y, z));
             }

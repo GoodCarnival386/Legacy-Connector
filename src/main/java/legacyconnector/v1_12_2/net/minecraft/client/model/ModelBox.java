@@ -36,7 +36,7 @@ public class ModelBox {
         posY2 = y + dy;
         posZ2 = z + dz;
         mcc$flat = delta == 0.0F && (dx == 0 || dy == 0 || dz == 0);
-        mcc$cube = net.neoforged.fml.loading.FMLEnvironment.dist.isClient()
+        mcc$cube = net.neoforged.fml.loading.FMLLoader.getDist() == net.neoforged.api.distmarker.Dist.CLIENT
                 ? new ModelPart.Cube(texU, texV, x, y, z, dx, dy, dz, delta, delta, delta, mirror, renderer.textureWidth, renderer.textureHeight,
                         EnumSet.allOf(Direction.class))
                 : null;

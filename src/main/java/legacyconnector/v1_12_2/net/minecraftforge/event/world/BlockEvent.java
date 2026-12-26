@@ -91,6 +91,26 @@ public class BlockEvent extends Event {
         public BreakEvent(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
             super(world, pos, state);
             this.player = player;
+            this.exp = mcc$exp(world, pos, state, player);
+        }
+
+        /** What the block gives this player: nothing when the player cannot harvest it or takes it with silk touch. */
+        private static int mcc$exp(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
+            if (world == null || state == null || player == null) return 0;
+            var block = state.getBlock();
+            try {
+                if (!legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.canHarvestBlock(block, player, world, pos)) return 0;
+                var tool = player.getHeldItemMainhand();
+                if (block.canSilkHarvest(world, pos, world.getBlockState(pos), player) && legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper
+                        .getEnchantmentLevel(legacyconnector.v1_12_2.net.minecraft.init.Enchantments.SILK_TOUCH, tool) > 0) {
+                    return 0;
+                }
+                return block.getExpDrop(state, world, pos, legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper
+                        .getEnchantmentLevel(legacyconnector.v1_12_2.net.minecraft.init.Enchantments.FORTUNE, tool));
+            } catch (RuntimeException | LinkageError e) {
+                org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.12.2 getExpDrop", block, e);
+                return 0;
+            }
         }
 
         public EntityPlayer getPlayer() {
@@ -103,6 +123,14 @@ public class BlockEvent extends Event {
 
         public void setExpToDrop(int exp) {
             this.exp = exp;
+            mcc$expSet = true;
+        }
+
+        private boolean mcc$expSet;
+
+        /** Whether a handler decided the experience. */
+        public boolean mcc$expSet() {
+            return mcc$expSet;
         }
     }
 

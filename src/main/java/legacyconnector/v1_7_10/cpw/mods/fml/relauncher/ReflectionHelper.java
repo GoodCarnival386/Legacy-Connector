@@ -177,6 +177,18 @@ public class ReflectionHelper {
      * Surface's snow ticker reading {@code World.activeChunkSet}, a thousand failures per session until the handler was turned off).
      */
     private static Method accessor(Field f, String prefix) {
+        return ACCESSORS.get(f.getDeclaringClass()).computeIfAbsent(prefix + f.getName(), k -> java.util.Optional.ofNullable(findAccessor(f, prefix))).orElse(null);
+    }
+
+    /** The accessors asked for, by class and name: mods read such a field every tick, and listing a class's methods copies every one of them. */
+    private static final ClassValue<java.util.Map<String, java.util.Optional<Method>>> ACCESSORS = new ClassValue<>() {
+        @Override
+        protected java.util.Map<String, java.util.Optional<Method>> computeValue(Class<?> type) {
+            return new java.util.concurrent.ConcurrentHashMap<>();
+        }
+    };
+
+    private static Method findAccessor(Field f, String prefix) {
         int params = (java.lang.reflect.Modifier.isStatic(f.getModifiers()) ? 0 : 1) + (prefix.equals("mcc$set$") ? 1 : 0);
         for (Method m : f.getDeclaringClass().getDeclaredMethods()) {
             if (m.getName().equals(prefix + f.getName()) && java.lang.reflect.Modifier.isStatic(m.getModifiers()) && m.getParameterCount() == params) return m;

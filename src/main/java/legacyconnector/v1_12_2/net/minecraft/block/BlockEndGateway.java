@@ -64,4 +64,10 @@ public class BlockEndGateway extends BlockContainer {
     public BlockFaceShape getBlockFaceShape(IBlockAccess worldIn, IBlockState state, BlockPos pos, EnumFacing face) {
         return BlockFaceShape.UNDEFINED;
     }
+
+    @Override
+    public boolean shouldSideBeRendered(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        IBlockState beside = world.getBlockState(pos.offset(side));
+        return !beside.isOpaqueCube() && beside.getBlock() != legacyconnector.v1_12_2.net.minecraft.init.Blocks.END_GATEWAY;
+    }
 }

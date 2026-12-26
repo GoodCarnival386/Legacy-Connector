@@ -49,12 +49,8 @@ public class ModelManager {
     public IBakedModel getMissingModel() {
         var manager = net.minecraft.client.Minecraft.getInstance().getModelManager();
         if (manager == null) return Models1122.unbaked();
-        var missing = manager.getMissingModel();
-        if (missing == null) {
-            // during the first bake (ModelBakeEvent) the manager has none yet: the one being baked stands in (Extra Utilities 2 compares models with it)
-            var baking = org.kylebeep.legacyconnector.v1_12_2.client.CustomModels1122.baking();
-            if (baking != null) missing = baking.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_VARIANT);
-        }
+        // during ModelBakeEvent the one being baked, on a resource reload too (Extra Utilities 2 compares the registry's models with it)
+        var missing = Models1122.missingModern();
         return missing == null ? Models1122.unbaked() : Models1122.legacy(missing);
     }
 

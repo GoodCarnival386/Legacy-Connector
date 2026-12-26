@@ -37,6 +37,7 @@ public final class Trodden1122 {
 
     public static final class Yard extends World {
         public final Map<BlockPos, IBlockState> states = new HashMap<>();
+        public final Map<BlockPos, legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity> tiles = new HashMap<>();
         public final List<EnumParticleTypes> particles = new ArrayList<>();
         public final List<double[]> places = new ArrayList<>();
         public final List<String> done = new ArrayList<>();
@@ -56,6 +57,11 @@ public final class Trodden1122 {
         public boolean setBlockState(BlockPos pos, IBlockState state, int flags) {
             states.put(new BlockPos(pos), state);
             return true;
+        }
+
+        @Override
+        public legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity getTileEntity(BlockPos pos) {
+            return tiles.get(pos);
         }
 
         @Override

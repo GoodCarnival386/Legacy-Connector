@@ -119,21 +119,7 @@ public class MerchantRecipe {
         if (legacy == null || legacy.isEmpty()) return null;
         var modern = org.kylebeep.legacyconnector.core.LegacyStackData.withoutCaps(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(legacy)); // a trade compared the tag alone
         if (modern.isEmpty()) return null;
-        var predicate = net.minecraft.core.component.DataComponentPredicate.EMPTY;
-        if (!modern.getComponentsPatch().isEmpty()) {
-            var builder = net.minecraft.core.component.DataComponentPredicate.builder();
-            for (var entry : modern.getComponentsPatch().entrySet()) {
-                entry.getValue().ifPresent(v -> mcc$expect(builder, entry.getKey(), v));
-            }
-            predicate = builder.build();
-        }
-        return new net.minecraft.world.item.trading.ItemCost(modern.getItemHolder(), modern.getCount(), predicate);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> void mcc$expect(net.minecraft.core.component.DataComponentPredicate.Builder builder,
-            net.minecraft.core.component.DataComponentType<T> type, Object value) {
-        builder.expect(type, (T) value);
+        return org.kylebeep.legacyconnector.core.OldTradeCosts.tagHeld(modern);
     }
 
     /** A legacy trade for a modern offer. */

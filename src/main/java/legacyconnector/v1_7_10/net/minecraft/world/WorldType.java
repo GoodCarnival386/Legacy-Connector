@@ -176,6 +176,7 @@ public class WorldType {
     }
 
     public void removeBiome(BiomeGenBase biome) {
+        BiomeManager.mcc$notInDesert(biome);
         for (BiomeManager.BiomeType type : BiomeManager.BiomeType.values()) {
             for (BiomeManager.BiomeEntry entry : BiomeManager.getBiomes(type)) {
                 if (entry.biome == biome) BiomeManager.removeBiome(type, entry);

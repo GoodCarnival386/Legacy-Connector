@@ -57,8 +57,12 @@ none duplicates FerriteCore or ModernFix (they work on modern block states, mode
   call), so the old player of every death and respawn stayed. A player removed for another reason than a dimension change at two
   sweeps in a row (20 to 40 s) is swept.
 - `perf.sweepDeadViews` (on): the 1.7.10 `NetworkManager` of a connection (holding its packet listener, player and on the client the
-  level) is swept two sweeps after its channel closed; the modern container view of a legacy inventory once its block entity is
-  removed or unloaded; the 1.12.2 view of a game block entity likewise.
+  level) is swept two sweeps after its channel closed; the 1.12.2 view of a game block entity once that is removed or unloaded.
+- Views whose value holds its own key (no switch, 2026-12-26): a map with weak keys never lets such an entry go. The views without state of their own (the
+  container view of a legacy inventory of both versions, the 1.12.2 world border, the player handler and the targeting task coremod hooks are given) are held
+  weakly themselves and live as long as somebody uses them; the ones with state (a mod's own inventory container, a 1.6.4 player handler, 1.12.2 views with
+  mixins, the crafting table a hook sees, Beta worlds) go when the game is done with the player, entity, table or level. Found by reading every such map
+  (`ViewsLetGoTest`); not measured in a game yet.
 - Item stack views of 1.12.2 (no switch; the former `perf.weakStackViews1122` is gone): the live view of a modern item stack and the capability
   providers made for it are fields of that stack (`core/LegacyViewHolder`), as 1.20.1's providers are. They were map entries whose value
   held the key, so every stack ever viewed stayed in memory with its tag until the game ended (computed from the fields: about 250 bytes without a
@@ -221,6 +225,8 @@ unregister and handler disabling), and every per-tick bridge (`EntityTickEvent`,
 events) checks it before building a legacy event; legacy blocks are random-ticked only if `getTickRandomly()` is true (modern
 chunk sections skip random ticks for sections without such blocks).
 
+Two costs a tick no longer has: `ReflectionHelper` finds the accessor of a field once per class and field (listing a class's methods on each read copied all of them, and a 1.12.2 read of a plain field threw and caught an exception), and the loaders keep their mod list once the mods are loaded (`Loader.mcc$mods`), where every `getModList`, `getIndexedModList` and `fetchRuntimeMessages` made it anew. The gain is not measured yet; the samples that showed both are from the first seconds of a player in a world, not from a server at rest.
+
 ## When the server is slow: what the log says
 
 `core/ServerLagLog` (switch `legacyconnector.serverLagMs`, default 3000, 0 = off; see [Diagnostic switches](Diagnostic-Switches.md)) writes to
@@ -237,7 +243,8 @@ three seconds behind, at most once a minute and eight times a game:
 
 - the memory (`core/HeapWatch`): the most the game may use, how much of it is in use, and how many full collections there were since the last report
   and how long they took. In a full collection the whole game stands still. When they took more than 5% of the time (over the last two minutes, or since the last report)
-  the line ends in "The game has too little memory"; that sentence is also logged by itself, without a server that lags, at most every
+  the line ends in "The game has too little memory"; so it does when 90% of the heap stay in use after collections for a minute (ZGC and Shenandoah have no
+  full collections: there they run without end and threads wait for memory). That sentence is also logged by itself, without a server that lags, at most every
   15 minutes. No busy method names this case: the ticks are cheap and the server falls behind all the same. The last line of
   `logs/legacyconnector-degraded.txt` and the summary of a bug report bundle have the same numbers for the whole game.
 
@@ -246,7 +253,7 @@ The levels are counted once per session and once per report; while the server ke
 Whether a server gets slower with time: `-Dlegacyconnector.serverLoadLog=1200` (`core/ServerLoadLog`) logs every 1200 ticks what a tick cost and
 the same counts, each with its number in the first period. The client scenarios `slow659-*` play ten such periods (three at one place, two in new land,
 five back at the first place) and compare the last two with the second and third; compare the scenarios with each other: `slow659-fisk-rotp`,
-each mod alone (`slow659-fisk`, `slow659-rotp`), and `slow659-nospawn` without natural spawning. `slow659-all` and `slow659-tf2` need a jar that
+each mod alone (`slow659-fisk`, `slow659-rotp`), and `slow659-nospawn` without natural spawning. `slow659-nospawn-view12` is the same with a player who gets view distance 12: the others set the option without sending it to the server, so their player may have stayed at the distance of the login. `slow659-all` and `slow659-tf2` need a jar that
 is not on Modrinth and run only on a machine that has it.
 
 ## What a legacy search for entities and a legacy frame cost
@@ -342,6 +349,23 @@ AbyssalCraft, Atum, The Midnight, LLibrary, Forgelin) and removed without a swit
 - Packs with mods of two or more old versions translated every mod again at every start (since 2026-12-12): the cache key held the hash code of a map with
   enum values, and an enum's hash code is another one in each Java process. The key is now made of the names (`CrossVersionFit.ownersKey`, 2026-12-25).
   62-mod pack, second start: no mod translated again; to the end of the translation step 80 s -> 25 s, to the world 201 s -> 146 s, against the first start.
+- Large 1.7.10 pack (62 mods, 2026-12-25; flight recordings of a first and a second start, `tools/dev/perf/start-pair.sh`). All repeated work, none of it
+  switchable, results as before. Until the player is in the world, without performance mods, two runs each on a quiet machine: first start 167-174 s -> 140-142 s,
+  later starts 112-116 s -> 85-86 s (processor time 712-740 s -> 557-588 s):
+  - Models of a 1.12.2 mod (2026-12-25, not measured in a game yet): a model name that thousands of block states share is written once per place. A mod that puts its model
+    once per state caused 398 million writes in a set of 15 mods (`Models1122.buildLocations`, `BakedRegistry1122`).
+  - Icon registration: an event handler that registers itself in every icon pass is found by its class and not by a walk through all of them
+    (`ReflectiveEventBus`), and whether a mod has a picture is answered from a list of its asset files made once (`ModAssetIndex`) instead of asking
+    each mod's file system. Share of the render thread in the 1.7.10 asset translation: 17 % -> 8 % of a first start.
+  - Data packs, built for the world screen, the world and the recipe reload: tag membership of blocks and what an enchantment fits are looked up once per
+    registry entry (`BlockTagMirror`, `Enchantments1710`). The three builds together 17-27 s -> 14 s, the last one 5 s -> 1.5 s.
+  - Pairs of recipes with the same crafting grid that already clashed in the old game are counted in the log, not listed: 45,000 of its 56,000 lines.
+  - Class path scans of the ClassGraph library some mods bundle: every scan reads all classes of the game and the mods (2-6 s each, one such mod makes twelve). A
+    scan with the same settings gets the result of the one before (`compat/jdk/ClassScans`), and the entries of a jar are listed once (`ModuleReaders`).
+  - What mods' own layers change on the old biome map (2.7-6.8 s where a mod has any) is read on a thread of its own as soon as the mods are loaded, not on the
+    render thread when a world is opened (`BiomeMapEdits.Reading`).
+  - Structure files built ahead of time (`structures.previews`, off by default since the job can hold up the server): structures that stand on none of the throwaway grounds are remembered in the world for the same mod files and settings
+    (`data/legacyconnector_structures_without_file.txt`) and not built again at every start; some 30 s of one core in the background in this pack.
 - Package merge (`SplitPackageResolver`): a launch whose merged library and stripped jars exist reads no class at all; building them is parallel per jar, and a
   stripped jar is a byte copy of the translated jar with the shared classes deleted in place (no inflating and deflating of the resources). Cold: 9 s -> 1.2 s.
 - `VanillaFlattening.item` runs each (legacy name, damage) through the data fixers (about a millisecond each; Thaumcraft's crafting scan asks for thousands). The

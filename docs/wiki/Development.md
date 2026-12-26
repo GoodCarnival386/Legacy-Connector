@@ -449,6 +449,10 @@ run's server.properties, so a stall is measured instead of ending the run (`core
 
 ## Regression suites
 
+The suites `b173-mobs-*` (scene `beta-mobs.js`) make one of each living kind the installed Beta 1.7.3 mods register, watch it for 30 seconds and look for the same
+mob after a restart. State on 2026-12-25, server only: The Aether 14 kinds the same after the restart (3 more are shots or helpers that end by themselves), Baby
+Animals, Fossil and Mars 17; Mo' Creatures' second launch did not finish, Clay Soldiers was not run.
+
 `tools/dev/verify.sh [--update] [suite ...]` runs the headless server self test unattended over named jar sets and compares the result with a
 committed baseline (no argument runs every suite; about 2 to 5 minutes per suite, 15 minutes at most).
 
@@ -652,8 +656,8 @@ an instance that is not the live one, and whose classes are on it. The dump itse
 
 ### Release pre-flight and startup smoke suites
 
-`tools/dev/release-preflight.sh [--quick] [--no-gate] [--suites "a b"]` runs the gate, then the `smoke-*` suites, then every regression suite
-whose jars are on this machine, and prints one PASS/FAIL table (also `build/devtools/release-preflight.txt`); the exit code is non-zero when the gate or a suite failed.
+`tools/dev/release-preflight.sh [--quick] [--no-gate] [--suites "a b"]` runs the gate, the check against [older NeoForge builds](#older-neoforge-builds), then the `smoke-*` suites, then every regression suite
+whose jars are on this machine, and prints one PASS/FAIL table (also `build/devtools/release-preflight.txt`); the exit code is non-zero when the gate, the older builds or a suite failed.
 A suite with a missing jar is listed as MISSING-JARS (`verify.sh --list <suite>` shows which), not silently skipped. `--quick` is gate plus smoke suites only.
 A stable release needs a passing pre-flight (0.5.7 went out without one and shipped two startup regressions).
 
@@ -698,6 +702,13 @@ and plans groups of at most `--group-size` (3) mods of one Minecraft version. Ea
 `rerate <date>` (new "client" rows; the old rows stay and rank lower). `--plan` prints the groups and the rows it cannot test (no jar, a required
 dependency missing) and starts nothing; `--dry-run` runs but rates into a scratch copy. The old -> new table is printed and written to
 `build/devtools/rerate-<date>.txt`. Unit tests: `python -m unittest tools/compat/test_rerate.py`.
+
+### What a world can never show (reach check)
+
+`tools/dev/verify/reach.sh <suite ...>` starts the server of each named suite once, without the self tests, and lists per mod the biomes, dimension types, structures, placed
+features, naturally spawning mobs and items that nothing in the world places, spawns, crafts or lists (`verify/reach/reach.js`). Results: `build/devtools/reach/<suite>.txt`, one
+`REACH <kind> <mod> <reachable> of <all> | <names>` line each. A name in the list is a question, not a fault: look in the original mod first. Mods that spawn from
+their own spawner, list a mob without any biome, or keep things for commands are the same there.
 
 ## Practices learned on 2026-11-16
 
@@ -952,6 +963,22 @@ The same test for the 1.12.2 shim: 1.12.2's real `Block*`/`Item*`/`TileEntity*` 
   and 137 are states the test world cannot place. The smaller groups: map colours of shulker boxes and of mushroom-block metadata the
   modern stem folds, boxes that read the world, leaves (opaque and solid on the oracle server, which renders fast graphics),
   and oracle copies that compare `this` with `Blocks.X` (ore drops, the axe on vines).
+
+## World generation simulator
+
+`./gradlew worldSim -PsimJars=<folder>` runs the game's own overworld generator with the terrain code of legacy mods on it, without a game. The folder holds
+translated jars (`checkLegacyMod -PkeepDir=<folder>`). Options: `-PsimVersion=1.12.2`, `-PsimSeed`, `-PsimChunks`, `-PsimRadius`, `-PsimBiome=<part of a biome
+class name>` (`none` for no biome), `-PsimOut=<folder>`. The run writes maps and side cuts as pictures and prints `SIM ...` lines, among them `wrongAhead`: columns
+whose height known ahead (`worldgen.oldLandAhead`) differs from the finished land. `java @build/worldsim.args` repeats it without Gradle.
+
+- A `setup.txt` beside the jars names what a mod would have set up at start: `<static field> <method>`, `<array field> = <field>`, `<field> new`, or a class alone.
+- `-Dsim.generators=<part of a class name>` also runs registered generators (`IWorldGenerator`) and draws the land after them; `-Dsim.trace=true` logs the steps.
+- It is an offline result: it shows the land the code makes, not that a game loads or draws it.
+
+### Biome maps against the original
+
+`BiomeLayers1710Test` and `BiomeLayers1122Test` compare a hash of the old biome map of one seed with the number the original classes of that version give. When a
+test fails after a change to the layers, the layers are wrong: never replace the number with the result of our own code.
 
 ## Modern vanilla oracle (1.16.5 to 1.21.1)
 
@@ -1492,6 +1519,32 @@ translated ones alone with it, then all together; with `--native` alone the seco
 - What a handler does is not tested, and neither are the classes of mixins that a plugin adds by itself.
 
 Test: `python tools/dev/test_mixin_apply.py`.
+
+## Older NeoForge builds
+
+The layer is compiled against `neo_version`, and its declared range starts at the first 21.1 build. NeoForge added, moved and changed members within 21.1, so a jar
+that starts on the newest build can stop on an older one: a mixin finds no target, a class is not there. Every other test here runs with `neo_version`.
+
+```sh
+python tools/dev/check_older_host.py                 # neo_versions_checked of gradle.properties
+python tools/dev/check_older_host.py 21.1.228        # another build
+```
+
+For each version Gradle makes that build's game classes and class path (`hostPlatform`, in `build/older-host/<version>/gradle`; the build is downloaded once),
+with the Mixin, MixinExtras and FML that belong to it. The layer as compiled now is held against them, and what differs from `neo_version` is reported:
+
+- `FAIL`: a class the layer's mixins no longer apply to. The game stops there.
+- `LOST`: a handler of the layer that is called less often: an injection that quietly found nothing.
+- `LINK`: a member or class the layer's code uses and the older build does not have (link audit, above).
+- `UNCALLED`: a method of the layer that overrides one the older build does not have, so nothing calls it there.
+- `NAMED`: a member or class the older build does not have, named in a table or in a string.
+
+When the code provides for a difference (it asks `core/HostHas` first, or a second handler hooks the older call), add a line with the reason to
+`tools/dev/older-host-known.tsv`. A `LINK` line covers one place, not the member everywhere. `EITHER` names two handlers of which every build calls exactly one.
+A `FAIL` cannot be listed. A line that fits no version is printed as a note, so it can go.
+
+The check does not start the game: a member that is there and behaves differently is not found, and neither is what only a running game shows.
+It is part of the release pre-flight and runs weekly (`.github/workflows/older-host.yml`). Test: `python tools/dev/test_check_older_host.py`.
 
 ## Resource check (rendering smoke test without the game)
 

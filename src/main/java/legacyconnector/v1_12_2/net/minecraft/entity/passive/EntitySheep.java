@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntitySheep extends EntityAnimal implements legacyconnector.v1_12_2.net.minecraftforge.common.IShearable {
     public EntitySheep(World world) {
         super(world);
-        setSize(0.9F, 1.3F);
+        mcc$kindSize(0.9F, 1.3F);
     }
 
     protected EntitySheep(net.minecraft.world.entity.LivingEntity modern) {

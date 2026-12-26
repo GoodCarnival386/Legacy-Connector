@@ -64,12 +64,28 @@ public final class OverworldSurface1165 {
     private static SurfaceRules.RuleSource legacySurfaces() {
         ResourceKey<Biome>[] biomes = BiomeTerrain1165.surfaceIds().stream()
                 .map(id -> ResourceKey.create(Registries.BIOME, ResourceLocation.parse(id))).toArray(ResourceKey[]::new);
+        return SurfaceRules.ifTrue(SurfaceRules.isBiome(biomes), rule());
+    }
+
+    /** The 1.16 biomes' own builders in 1.21.1's overworld (stone, water, sea level 63). */
+    public static LegacySurfaceRule1165 builders() {
+        return new LegacySurfaceRule1165(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Blocks.STONE.defaultBlockState(),
+                Blocks.WATER.defaultBlockState(), 63, true, true);
+    }
+
+    /** The namespaces of the 1.16 biomes that brought a surface builder (TerraBlender picks a biome's surface rule by its namespace). */
+    public static java.util.Set<String> namespaces() {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        for (String id : BiomeTerrain1165.surfaceIds()) out.add(ResourceLocation.parse(id).getNamespace());
+        return out;
+    }
+
+    /** Bedrock, then the 1.16 builders ({@link LegacySurfaceRule1165} for the overworld); null in a column no 1.16 builder laid. */
+    public static SurfaceRules.RuleSource rule() {
         // vanilla's own bedrock rule: the builder answers for the whole column, bedrock would be missing under it
         SurfaceRules.RuleSource bedrock = SurfaceRules.ifTrue(
                 SurfaceRules.verticalGradient("bedrock_floor", VerticalAnchor.bottom(), VerticalAnchor.aboveBottom(5)),
                 SurfaceRules.state(Blocks.BEDROCK.defaultBlockState()));
-        SurfaceRules.RuleSource builders = new LegacySurfaceRule1165(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Blocks.STONE.defaultBlockState(), Blocks.WATER.defaultBlockState(), 63);
-        return SurfaceRules.ifTrue(SurfaceRules.isBiome(biomes), SurfaceRules.sequence(bedrock, builders));
+        return SurfaceRules.sequence(bedrock, builders());
     }
 }

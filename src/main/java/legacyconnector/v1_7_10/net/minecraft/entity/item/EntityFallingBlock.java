@@ -55,7 +55,7 @@ public class EntityFallingBlock extends Entity {
         this.blockObj = block;
         this.mcc$local_metadata = meta;
         mcc$set$preventEntitySpawning(this, true);
-        setSize(0.98F, 0.98F);
+        mcc$kindSize(0.98F, 0.98F);
         yOffset = mcc$get$height(this) / 2.0F;
         setPosition(x, y, z);
         setVelocity(0.0D, 0.0D, 0.0D);

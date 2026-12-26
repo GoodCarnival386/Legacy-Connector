@@ -12,7 +12,7 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122;
 /**
  * 1.12.2's {@code IWorldEventListener.notifyLightSet}: a client world told its listeners of every block whose light it had worked out anew, so a mod that
  * keeps what it built from the light builds it again. The client's light engine works out its changes in runs; the positions are collected during a run and
- * told once it is over, when they can be read. Nothing is collected while no mod listens, and nothing on a server: its engine runs on another thread.
+ * told once it is over, when they can be read. 1.7.10's {@code World.setLightValue} told its listeners too, by {@code markBlockForRenderUpdate}. Nothing is collected while no mod listens, and nothing on a server: its engine runs on another thread.
  */
 public final class LightSets1122 {
     private LightSets1122() {}
@@ -42,6 +42,7 @@ public final class LightSets1122 {
         SET.clear();
         pending = null;
         tell(WorldBridge1122.wrap(level), LongArrayList.wrap(all));
+        legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level).mcc$lightSet(all);
     }
 
     static void tell(World world, LongArrayList positions) {

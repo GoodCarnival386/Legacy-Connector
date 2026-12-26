@@ -204,12 +204,12 @@ public class DamageSource {
     private static final ThreadLocal<boolean[]> MCC$IN_DEATH_MESSAGE = ThreadLocal.withInitial(() -> new boolean[1]);
 
     /**
-     * The death message of a modern source made from a 1.12 source whose class overrides getDeathMessage (a mod's own wording), or null.
+     * The death message of a modern source made from a 1.12 source that words it itself ({@link #mcc$namesDeath}), or null.
      * The modern {@code getLocalizedDeathMessage} asks this first; a mod's override that calls super gets the modern message.
      */
     public static net.minecraft.network.chat.Component mcc$ownDeathMessage(net.minecraft.world.damagesource.DamageSource modern, net.minecraft.world.entity.LivingEntity victim) {
         DamageSource legacy = modern == null ? null : MCC$MADE.get(modern);
-        if (legacy == null || !MCC$OWN_DEATH_MESSAGE.get(legacy.getClass())) return null;
+        if (legacy == null || !legacy.mcc$namesDeath()) return null;
         boolean[] inside = MCC$IN_DEATH_MESSAGE.get();
         if (inside[0]) return null;
         inside[0] = true;
@@ -350,11 +350,39 @@ public class DamageSource {
         return e == null ? null : e.getPositionVector();
     }
 
-    /** The chat message for a death by this source (the modern death message of its modern counterpart). */
+    /**
+     * The chat message for a death by this source. The game's own types have the modern game's message; a mod's own type says "death.attack.&lt;type&gt;" of
+     * the mod's language file, or its ".player" form when somebody fought the victim.
+     */
     public legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent getDeathMessage(EntityLivingBase victim) {
-        if (victim != null && victim.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l) {
-            return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(mcc$modern(l.level()).getLocalizedDeathMessage(l).getString());
+        var modern = mcc$gameMessage(victim);
+        if (modern != null) return modern;
+        String key = "death.attack." + damageType;
+        EntityLivingBase attacker = victim == null ? null : victim.getAttackingEntity();
+        if (attacker != null && legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.canTranslate(key + ".player")) {
+            return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation(key + ".player", victim.getDisplayName(), attacker.getDisplayName());
         }
-        return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("death.attack." + damageType, victim == null ? "" : victim.getDisplayName());
+        return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation(key, victim == null ? "" : victim.getDisplayName());
+    }
+
+    /** The damage types 1.12.2 made itself; the modern game has a message for each. */
+    private static final java.util.Set<String> MCC$GAME_TYPES = java.util.Set.of("inFire", "lightningBolt", "onFire", "lava", "hotFloor", "inWall", "cramming",
+            "drown", "starve", "cactus", "fall", "flyIntoWall", "outOfWorld", "generic", "magic", "wither", "anvil", "fallingBlock", "dragonBreath",
+            "mob", "player", "arrow", "fireball", "thrown", "indirectMagic", "thorns", "explosion", "explosion.player");
+
+    /** Whether the message is the modern game's: a source of its own, or one of a type it knows. */
+    private boolean mcc$gamesType() {
+        return mcc$wrapped != null || damageType == null || MCC$GAME_TYPES.contains(damageType);
+    }
+
+    /** The modern message for a source of the game's own types, else null. */
+    final legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent mcc$gameMessage(EntityLivingBase victim) {
+        if (!mcc$gamesType() || victim == null || !(victim.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l)) return null;
+        return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(mcc$modern(l.level()).getLocalizedDeathMessage(l).getString());
+    }
+
+    /** Whether this source words the death itself: its class overrides the message, or its type is a mod's. */
+    public boolean mcc$namesDeath() {
+        return mcc$ownsDeathMessage(getClass()) || !mcc$gamesType();
     }
 }

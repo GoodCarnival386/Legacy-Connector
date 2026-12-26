@@ -33,6 +33,28 @@ public abstract class EntityAgeable extends EntityCreature {
 
     public abstract EntityAgeable createChild(EntityAgeable ageable);
 
+    /** A spawn egg of its own kind gives a mod's animal a young one, which takes the egg's name. */
+    @Override
+    protected boolean processInteract(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        if (!mcc$hosted()) return super.processInteract(player, hand);
+        var held = player.getHeldItem(hand);
+        // 1.12 had one egg item; here each of the game's mobs and each mod's mob has its own
+        if (!(held.getItem() instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemMonsterPlacer egg)
+                || egg.mcc$namedEntity() == null && egg != legacyconnector.v1_12_2.net.minecraft.init.Items.SPAWN_EGG) return false;
+        World world = mcc$get$world(this);
+        if (world.isRemote) return true;
+        var named = legacyconnector.v1_12_2.net.minecraft.item.ItemMonsterPlacer.getNamedIdFrom(held);
+        if (named == null || EntityList.getClass(named) != getClass()) return true;
+        EntityAgeable child = createChild(this);
+        if (child == null) return true;
+        child.setGrowingAge(-24000);
+        child.setLocationAndAngles(mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), 0.0F, 0.0F);
+        world.spawnEntity(child);
+        if (held.hasDisplayName()) child.setCustomNameTag(held.getDisplayName());
+        if (!player.isCreative()) held.shrink(1);
+        return true;
+    }
+
     @Override
     protected void entityInit() {
         super.entityInit();

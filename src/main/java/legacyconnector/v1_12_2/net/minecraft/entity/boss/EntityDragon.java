@@ -19,7 +19,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving implements legacyconnector.v1_12_2.net.minecraft.entity.IEntityMultiPart, legacyconnector.v1_12_2.net.minecraft.entity.monster.IMob {
     public EntityDragon(World world) {
         super(world);
-        setSize(16.0F, 8.0F);
+        mcc$kindSize(16.0F, 8.0F);
     }
 
     protected EntityDragon(net.minecraft.world.entity.LivingEntity modern) {
@@ -198,6 +198,20 @@ public class EntityDragon extends legacyconnector.v1_12_2.net.minecraft.entity.E
         }
         offset = part == 6 ? 0.0D : partPos[1] - spineStart[1];
         return (float) offset;
+    }
+
+    /** A crystal was destroyed: it hurts the dragon it healed, and the phase may turn on whoever did it (a mod's own dragon has no phases). */
+    public void onCrystalDestroyed(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityEnderCrystal crystal, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
+            DamageSource source) {
+        var m = mcc$self();
+        if (m == null || pos == null || crystal == null || !(crystal.mcc$entity instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal c)) return;
+        m.onCrystalDestroyed(c, pos.mcc$modern(), source == null ? m.level().damageSources().generic() : source.mcc$modern(m.level()));
+    }
+
+    /** Where the head looks (up while it lands, starts or sits). */
+    public legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d getHeadLookVec(float partialTicks) {
+        var m = mcc$self();
+        return m == null ? getLook(partialTicks) : legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d.mcc$of(m.getHeadLookVector(partialTicks));
     }
 
     /** Damage to one of its parts: the head takes full damage, other parts a quarter (verbatim 1.12), as the whole dragon. */

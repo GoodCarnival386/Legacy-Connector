@@ -34,7 +34,7 @@ import org.kylebeep.legacyconnector.util.Declared;
  * dimension 0 ({@link #replacesTerrain()}), and from then on hosts that provider's {@code createChunkGenerator()} exactly as {@link LegacyChunkGenerator1122} does
  * for a type with its own generator. The vanilla noise settings stay the {@code RandomState}'s, so the vanilla behaviour is untouched when no mod replaced it.
  */
-public class SwitchGenerator1122 extends NoiseBasedChunkGenerator implements org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator {
+public class SwitchGenerator1122 extends NoiseBasedChunkGenerator implements org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator, org.kylebeep.legacyconnector.core.worldgen.OldStructures {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldTypes");
 
     public static final MapCodec<SwitchGenerator1122> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -104,6 +104,17 @@ public class SwitchGenerator1122 extends NoiseBasedChunkGenerator implements org
 
     public String mcc$worldType() {
         return worldType;
+    }
+
+    /** The generator that runs the mod's, or null while the game's makes the overworld. */
+    LegacyChunkGenerator1122 mcc$hosted() {
+        return legacy();
+    }
+
+    /** The old game's structures are the mod's generator's to place while it makes the terrain. */
+    @Override
+    public boolean placesOldStructures() {
+        return legacy() != null;
     }
 
     /** The generator of the mod's provider (null while the vanilla one is in use). */

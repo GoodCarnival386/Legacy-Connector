@@ -5,7 +5,9 @@ import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyEnum;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity;
 import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
@@ -74,5 +76,37 @@ public class BlockOldLeaf extends BlockLeaves {
 
     public List<ItemStack> onSheared(ItemStack item, IBlockAccess world, BlockPos pos, int fortune) {
         return java.util.List.of(new ItemStack(this, 1, world.getBlockState(pos).getValue(VARIANT).getMetadata()));
+    }
+
+    // 1.8, client only: the class tinted itself, so a mod's subclass needs no colour of its own (from 1.9 on only the game's own blocks had a handler)
+
+    /** Spruce and birch have a colour of their own, 0 for the others. */
+    private int mcc$ownColour(IBlockState state) {
+        if (state == null || state.getBlock() != this) return 0;
+        BlockPlanks.EnumType type = state.getValue(VARIANT);
+        return type == BlockPlanks.EnumType.SPRUCE ? legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColorPine() : type == BlockPlanks.EnumType.BIRCH ? legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColorBirch() : 0;
+    }
+
+    @Override
+    public int getRenderColor(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        int own = mcc$ownColour(state);
+        return own != 0 ? own : super.getRenderColor(state);
+    }
+
+    @Override
+    public int colorMultiplier(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int renderPass) {
+        int own = mcc$ownColour(world.getBlockState(pos));
+        return own != 0 ? own : super.colorMultiplier(world, pos, renderPass);
+    }
+
+    /** Shears took what onSheared gives before the block broke: nothing falls here. */
+    @Override
+    public void harvestBlock(World world, EntityPlayer player, BlockPos pos,
+            IBlockState state, TileEntity te, ItemStack stack) {
+        if (mcc$vanilla == null && !world.isRemote && stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.SHEARS) {
+            player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getBlockStats(this));
+        } else {
+            super.harvestBlock(world, player, pos, state, te, stack);
+        }
     }
 }

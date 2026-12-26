@@ -119,18 +119,25 @@ public final class KeptDraw {
     private final Store<RenderContext.BakeState, DisplayLists.Entry> store =
             new Store<>(BakedLists.keeping(new Runnable[] {() -> LegacyVertices.emit(draw)}, true));
 
+    private final Store<RenderContext.SlotState, DisplayLists.Entry> slotStore =
+            new Store<>(BakedLists.inSlots(new Runnable[] {() -> LegacyVertices.emit(draw)}));
+
     /** Draws {@code data} from its copy for the current state; false when nothing was drawn and the caller has to write it out. */
     public boolean draw(LegacyVertices.Snapshot data) {
         if (data != draw) {
-            if (draw != null) store.change();
+            if (draw != null) {
+                store.change();
+                slotStore.change();
+            }
             draw = data;
         }
-        return BakedLists.drawKept(store);
+        return BakedLists.drawKept(store) || BakedLists.drawInSlot(slotStore);
     }
 
     /** The data is no longer needed: it changes, or the buffer is gone. */
     public void release() {
         store.change();
+        slotStore.change();
         draw = null;
     }
 }

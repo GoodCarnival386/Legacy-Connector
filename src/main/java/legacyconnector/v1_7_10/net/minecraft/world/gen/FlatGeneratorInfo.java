@@ -45,16 +45,16 @@ public class FlatGeneratorInfo {
         }
     }
 
+    /** 1.7.10 wrote version 2: numeric ids (it read no later one; the names of version 3 are read here all the same). */
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder("3;");
+        StringBuilder sb = new StringBuilder("2;");
         for (int i = 0; i < flatLayers.size(); i++) {
             if (i > 0) sb.append(',');
             sb.append(flatLayers.get(i));
         }
-        sb.append(';').append(biomeToUse);
+        sb.append(';').append(biomeToUse).append(';'); // also with no feature: read without it, the village would come back
         if (!worldFeatures.isEmpty()) {
-            sb.append(';');
             boolean first = true;
             for (var e : worldFeatures.entrySet()) {
                 if (!first) sb.append(',');

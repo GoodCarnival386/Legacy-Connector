@@ -36,6 +36,14 @@ class VanillaSheetTilesTest {
         }
     }
 
+    /** The sheet itself has only a blue square at 14, the game's animation painted the portal over it: a mod's portal block (Twilight Forest) names that tile. */
+    @Test
+    void theTilesOfTheAnimationsHaveATexture() {
+        assertEquals("minecraft:block/nether_portal", String.valueOf(SpriteSheets147.spriteId("/terrain.png", 14, true)));
+        assertEquals(14, SpriteSheets147.terrainIndexOf("portal"));
+        for (int tile : new int[] {14, 31, 47, 205, 206, 237, 238}) assertFalse(SpriteSheets147.spriteId("/terrain.png", tile, true).contains("missingno"), "tile " + tile);
+    }
+
     @Test
     void iconPositionsOf152AreLeftAlone() {
         for (String old : new String[] {"1.4.7", "1.3.2", "1.2.5", "1.1", "1.0", ""}) assertTrue(Textures152.drawsSheetTiles(old), old);

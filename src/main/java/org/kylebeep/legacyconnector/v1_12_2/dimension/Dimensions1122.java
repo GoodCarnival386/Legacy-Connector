@@ -264,7 +264,8 @@ public final class Dimensions1122 {
         listed.add("minecraft:plains");
         for (String path : new java.util.TreeSet<>(org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.vanillaModernPaths())) listed.add("minecraft:" + path);
         for (var b : org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyBiomes1122.modBiomes()) {
-            listed.add(org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.modernId(b).toString());
+            var id = org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.modernId(b);
+            if (!org.kylebeep.legacyconnector.core.worldgen.LateBiomes.isLate(id)) listed.add(id.toString()); // a saved list may name only what data packs have
         }
         return listed;
     }

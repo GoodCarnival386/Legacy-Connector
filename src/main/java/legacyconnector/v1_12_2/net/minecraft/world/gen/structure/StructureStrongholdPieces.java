@@ -73,13 +73,24 @@ public class StructureStrongholdPieces {
         /** A whole stronghold behind these stairs, laid out as the modern game does until it has a portal room. */
         private StructureComponent mcc$layOut(List<StructureComponent> listIn, Random rand) {
             RandomSource random = RandomSource.create(rand.nextLong());
+            synchronized (StrongholdPieces.class) { // the pieces still to place are one list of the game: one layout of ours at a time
+                return mcc$attempts(listIn, random);
+            }
+        }
+
+        private StructureComponent mcc$attempts(List<StructureComponent> listIn, RandomSource random) {
             for (int attempt = 0; attempt < 32; attempt++) {
                 StrongholdPieces.resetPieces();
                 StrongholdPieces.StartPiece start = new StrongholdPieces.StartPiece(random, mcc$x, mcc$z);
                 StructurePiecesBuilder builder = new StructurePiecesBuilder();
                 builder.addPiece(start);
-                start.addChildren(start, builder, random);
-                while (!start.pendingChildren.isEmpty()) start.pendingChildren.remove(random.nextInt(start.pendingChildren.size())).addChildren(start, builder, random);
+                try {
+                    start.addChildren(start, builder, random);
+                    while (!start.pendingChildren.isEmpty()) start.pendingChildren.remove(random.nextInt(start.pendingChildren.size())).addChildren(start, builder, random);
+                } catch (RuntimeException e) {
+                    if (attempt < 31) continue; // the game laid out one of its own meanwhile, in another dimension
+                    throw e;
+                }
                 if (start.portalRoomPiece == null && attempt < 31) continue;
                 mcc$use(start);
                 StructureComponent first = null;

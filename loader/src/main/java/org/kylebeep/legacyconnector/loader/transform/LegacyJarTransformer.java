@@ -200,8 +200,8 @@ public final class LegacyJarTransformer {
         return this;
     }
 
-    /** {@code others}: original class names of the other jars of the set. */
-    private Contents readPatched(LegacyJar jar, java.util.Set<String> others) throws IOException {
+    /** {@code others}: original class names of the other jars of the set; {@code peers}: their classes (empty while the jars are only scanned). */
+    private Contents readPatched(LegacyJar jar, java.util.Set<String> others, Map<String, ClassInfo> peers) throws IOException {
         Contents c = read(jar);
         // Forge gave obfuscated names their SRG names before any coremod or access transformer saw the class
         c.notes.addAll(ObfuscatedNames.apply(jar, c.classes, others, () -> c.foreignLetters[0] = true));
@@ -224,7 +224,7 @@ public final class LegacyJarTransformer {
             // what coremods added to Minecraft's classes (interfaces and their accessors) becomes mixins on the shim classes, translated with the jar
             CoremodAdditionMixins.addTo(jar, c.classes, shim);
             // direct reads and writes of the fields coremods added to Minecraft's classes (hook classes, rewritten bodies) go to the same per-object state
-            int fieldAccesses = CoremodAddedFields.rewrite(jar, c.classes, shim);
+            int fieldAccesses = CoremodAddedFields.rewrite(jar, c.classes, shim, peers);
             if (fieldAccesses > 0) c.notes.add(fieldAccesses + " access(es) of fields legacy coremods added to Minecraft's classes read and write the per-object coremod state");
         }
         c.notes.addAll(org.kylebeep.legacyconnector.loader.transform.compat.TinkersLoaded1122.apply(jar, c.classes));
@@ -234,6 +234,8 @@ public final class LegacyJarTransformer {
         if (LegacyMixinConfigs.handles(jar.version)) c.notes.addAll(AccessorCalls.rewrite(c.classes, c.other));
         // mixins on vanilla classes: their @Shadow fields become accesses of the vanilla class, translated like the mod's own code
         if (LegacyMixinConfigs.handles(jar.version)) c.notes.addAll(LegacyMixinConfigs.retargetShadowFields(c.classes));
+        // handlers of mixins on vanilla classes that stand on their own: hooks at the same place of the modern game, if the mixin itself does not apply
+        jar.mixinHooks = VanillaMixinHooks.extract(jar, c.classes, c.other);
         // Beta 1.7.3 jars are obfuscated: named first, then relocated like the other families
         if (jar.version == LegacyVersion.VB1_7_3) c.notes.addAll(BetaDeobfuscator.apply(jar, c.classes,shim));
         // Minecraft 1.2.5 jars (opt-in) are renamed to 1.4.7's obfuscation first and are 1.4.7 jars from here on
@@ -640,7 +642,7 @@ public final class LegacyJarTransformer {
 
     public List<ClassInfo> scan(LegacyJar jar, java.util.Set<String> ownedClasses) throws IOException {
         if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).scan(jar);
-        Contents c = readPatched(jar, ownedClasses);
+        Contents c = readPatched(jar, ownedClasses, Map.of());
         LegacyRemapper remapper = remapperFor(jar.version, jar.sourceVersion, null);
         if (c.foreignLetters[0]) remapper.foreignLetters();
         notchLocals(c.classes, remapper);
@@ -825,7 +827,7 @@ public final class LegacyJarTransformer {
 
         java.util.Set<String> others = new java.util.HashSet<>();
         for (ClassInfo peer : peers.values()) others.add(peer.originalName != null ? peer.originalName : peer.name);
-        Contents contents = readPatched(jar, others);
+        Contents contents = readPatched(jar, others, peers);
         if (contents.foreignLetters[0]) remapper.foreignLetters();
         Map<String, byte[]> classes = contents.classes;
         Map<String, byte[]> other = contents.other;
@@ -912,6 +914,8 @@ public final class LegacyJarTransformer {
         if (version == LegacyVersion.V1_12_2) {
             String event = version.linkPrefix() + "net/minecraftforge/fml/common/eventhandler/Event";
             for (ClassNode node : nodes.values()) ForgeEventConstructors.apply(node, hierarchy, event);
+        } else if (version == LegacyVersion.V1_7_10) {
+            eventClasses1710(nodes.values(), hierarchy);
         }
 
         // Pass 2: call-site fixes and link checking, then serialize.
@@ -1095,6 +1099,8 @@ public final class LegacyJarTransformer {
             result.compatRedirects += Wildcard147.apply(node, version);
             result.compatRedirects += SheetIndices147.apply(node, version);
             if (jar.sourceVersion == LegacyVersion.V1_2_5 || jar.sourceVersion == LegacyVersion.V1_3_2) result.compatRedirects += Torches125Pass.apply(node);
+            // after ForwardCalls: the tick handlers' registration is one of its calls
+            if (jar.sourceVersion != null && jar.sourceVersion.isPre13()) result.compatRedirects += Client125.apply(node, jar.notchSide != 's');
             if (jar.sourceVersion != null && jar.sourceVersion.isNotchSource()) result.compatRedirects += DrawnBounds132.apply(node, hierarchy, version);
             buildHeightChecks += BuildHeightRewriter.apply(node, hierarchy, version);
             buildHeightChecks += PosHeightChecks.apply1122(node, version);
@@ -1102,6 +1108,7 @@ public final class LegacyJarTransformer {
             dropsMeta += DropsMetaParameter.apply(node, version);
             slotless += SlotlessInventories.apply(node, hierarchy, version);
             org.kylebeep.legacyconnector.loader.transform.compat.BuildCraftChestPairing.apply(node, version);
+            if (jar.sourceVersion == LegacyVersion.V1_2_5) org.kylebeep.legacyconnector.loader.transform.compat.BuildCraftWorlds125.apply(node, version);
             if (org.kylebeep.legacyconnector.loader.transform.compat.Ic2MinerDepth.apply(node, version) > 0) result.notes.add("The mining machine digs down to the bottom of the world, not only to y=0");
             org.kylebeep.legacyconnector.loader.transform.compat.AtumKilnRecipeIds.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.HeeEndReset1710.apply(node, version);
@@ -1131,6 +1138,8 @@ public final class LegacyJarTransformer {
             BetaMenuConstructors.apply(node,hierarchy,version);
             BetaClassForName.apply(node,version);
             BetaMLPropEarly.apply(node,version);
+            // after every pass that reads a method's code: where one structure's building begins and ends
+            BuildingMarks.apply(node, hierarchy, version);
             dropFramesOfOldClasses(node);
             outClasses.put(node.name + ".class", bytes(node));
             result.classes++;
@@ -1208,6 +1217,9 @@ public final class LegacyJarTransformer {
             MixinQueue.Decisions own = mixinDecisions == null || version != LegacyVersion.V1_12_2 ? null : mixinDecisions.apply(jar, mods);
             result.notes.addAll(LegacyMixinConfigs.apply(jar, outResources, nodes, hierarchy, droppedMixins, remapper::map, mods, own, reducedMixins));
             for (String name : reducedMixins) outClasses.put(name + ".class", bytes(nodes.get(name)));
+            java.util.Set<String> withoutHandlers = new java.util.HashSet<>(droppedMixins);
+            withoutHandlers.addAll(reducedMixins);
+            result.notes.addAll(VanillaMixinHooks.finish(jar.mixinHooks, outResources, withoutHandlers, remapper::map, result.links));
             // a mixin that is not applied is never loaded: what it references of the legacy API is not a placeholder in use
             result.links.forgetReferencesFrom(droppedMixins);
         }
@@ -1257,6 +1269,22 @@ public final class LegacyJarTransformer {
                 org.kylebeep.legacyconnector.loader.Provenance.json(jar, originalSha, TRANSFORMER_VERSION));
         write(output, outManifest, outClasses, outResources, overlayOriginal(jar, output));
         return result;
+    }
+
+    /**
+     * What FML's transformer gave every event class of 1.7.10 (a public constructor without arguments: mods make an instance to reach its listener list), and
+     * public static handlers: FML's own bus took no static ones, so a mod that finds them itself opened them with its class transformer when the class loaded.
+     */
+    static void eventClasses1710(java.util.Collection<ClassNode> nodes, Hierarchy hierarchy) {
+        String events = LegacyVersion.V1_7_10.linkPrefix() + "cpw/mods/fml/common/eventhandler/";
+        for (ClassNode node : nodes) {
+            ForgeEventConstructors.apply(node, hierarchy, events + "Event");
+            for (var m : node.methods) {
+                if ((m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0 || (m.access & org.objectweb.asm.Opcodes.ACC_PUBLIC) != 0 || m.visibleAnnotations == null
+                        || m.visibleAnnotations.stream().noneMatch(a -> a.desc.equals("L" + events + "SubscribeEvent;"))) continue;
+                m.access = m.access & ~(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_PROTECTED) | org.objectweb.asm.Opcodes.ACC_PUBLIC;
+            }
+        }
     }
 
     /**

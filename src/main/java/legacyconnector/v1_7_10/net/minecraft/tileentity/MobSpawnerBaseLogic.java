@@ -243,6 +243,8 @@ public class MobSpawnerBaseLogic {
                 if (info != null) return info.type();
             }
         }
+        EntityType<?> present = org.kylebeep.legacyconnector.core.entity.MobNames.type(name); // a mob 1.7.10 did not have
+        if (present != null) return present;
         if (UNRESOLVED.add(name)) {
             org.apache.logging.log4j.LogManager.getLogger("LegacyConnector/Spawner")
                     .warn("Spawner entity name '{}' is not a known legacy or modern entity: the spawner keeps no mob", name);

@@ -6,12 +6,14 @@ import java.util.Map;
 
 public class MapPopulator {
     public static <K, V> Map<K, V> createMap(Iterable<K> keys, Iterable<V> values) {
-        Map<K, V> map = new LinkedHashMap<>();
+        return populateMap(keys, values, new LinkedHashMap<>());
+    }
+
+    /** Puts each key with the value at its place; both must be as long as the other. */
+    public static <K, V> Map<K, V> populateMap(Iterable<K> keys, Iterable<V> values, Map<K, V> map) {
         Iterator<V> it = values.iterator();
-        for (K key : keys) {
-            if (!it.hasNext()) break;
-            map.put(key, it.next());
-        }
+        for (K key : keys) map.put(key, it.next());
+        if (it.hasNext()) throw new java.util.NoSuchElementException();
         return map;
     }
 }

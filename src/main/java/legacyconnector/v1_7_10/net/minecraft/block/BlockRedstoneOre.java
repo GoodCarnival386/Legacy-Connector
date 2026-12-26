@@ -101,4 +101,10 @@ public class BlockRedstoneOre extends Block {
     protected ItemStack createStackedBlock(int meta) {
         return new ItemStack(Blocks.redstone_ore);
     }
+
+    /** The lit ore goes out; a mod's own ore is neither of the two and stays as it is. */
+    @Override
+    public void updateTick(World world, int x, int y, int z, Random random) {
+        if (mcc$vanilla != null) super.updateTick(world, x, y, z, random);
+    }
 }

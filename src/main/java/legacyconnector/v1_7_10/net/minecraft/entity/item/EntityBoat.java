@@ -28,11 +28,14 @@ public class EntityBoat extends Entity {
     private double boatZ;
     private double boatYaw;
     private double boatPitch;
+    private double velocityX;
+    private double velocityY;
+    private double velocityZ;
 
     public EntityBoat(World world) {
         super(world);
         mcc$set$preventEntitySpawning(this, true);
-        setSize(1.5F, 0.6F);
+        mcc$kindSize(1.5F, 0.6F);
         yOffset = 0.3F;
         mcc$posYShift = yOffset;
     }
@@ -190,6 +193,10 @@ public class EntityBoat extends Entity {
         boatZ = z;
         boatYaw = yaw;
         boatPitch = pitch;
+        // it drifts on with the speed the server last told
+        mcc$set$motionX(this, velocityX);
+        mcc$set$motionY(this, velocityY);
+        mcc$set$motionZ(this, velocityZ);
     }
 
     /** The game told the boat when its own player got in or out; the subclass's {@code onUpdate} may read the field right after this. */
@@ -337,5 +344,56 @@ public class EntityBoat extends Entity {
     /** Client: whether nobody rides the boat (it then drifts instead of following the server closely). */
     public void setIsBoatEmpty(boolean empty) {
         this.isBoatEmpty = empty;
+    }
+
+    @Override
+    public boolean mcc$answers(String method) {
+        return method.equals("updateFallState") || method.equals("setVelocity") || super.mcc$answers(method);
+    }
+
+    /** Client: the speed the server tells, kept for the next position it tells. */
+    @Override
+    public void setVelocity(double x, double y, double z) {
+        velocityX = x;
+        velocityY = y;
+        velocityZ = z;
+        super.setVelocity(x, y, z);
+    }
+
+    @Override
+    public void performHurtAnimation() {
+        setForwardDirection(-getForwardDirection());
+        setTimeSinceHit(10);
+        setDamageTaken(getDamageTaken() * 11.0F);
+    }
+
+    @Override
+    public float getShadowSize() {
+        return mcc$hosted() ? 0.0F : super.getShadowSize();
+    }
+
+    /** A boat that lands after more than three blocks breaks into planks and sticks; above water it does not count as falling. */
+    @Override
+    protected void updateFallState(double y, boolean onGround) {
+        if (!mcc$hosted()) {
+            super.updateFallState(y, onGround);
+            return;
+        }
+        World world = mcc$world();
+        float fallen = mcc$get$fallDistance(this);
+        if (onGround) {
+            if (fallen <= 3.0F) return;
+            fall(fallen);
+            if (!world.isRemote && !mcc$get$isDead(this)) {
+                setDead();
+                for (int i = 0; i < 3; i++) dropItemWithOffset(legacyconnector.v1_7_10.net.minecraft.item.Item.getItemFromBlock(legacyconnector.v1_7_10.net.minecraft.init.Blocks.planks), 1, 0.0F);
+                for (int i = 0; i < 2; i++) dropItemWithOffset(legacyconnector.v1_7_10.net.minecraft.init.Items.stick, 1, 0.0F);
+            }
+            mcc$set$fallDistance(this, 0.0F);
+        } else if (y < 0.0D && world.getBlock(legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(mcc$get$posX(this)),
+                legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(mcc$get$posY(this)) - 1,
+                legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(mcc$get$posZ(this))).getMaterial() != legacyconnector.v1_7_10.net.minecraft.block.material.Material.water) {
+            mcc$set$fallDistance(this, (float) (fallen - y));
+        }
     }
 }

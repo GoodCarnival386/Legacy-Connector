@@ -164,6 +164,7 @@ public final class SkinRenderers1165 {
                 playerRenderers = f;
             }
             playerRenderers.set(dispatcher, java.util.Collections.unmodifiableMap(next));
+            org.kylebeep.legacyconnector.client.LiveRenderers.playersChanged();
         } catch (ReflectiveOperationException | RuntimeException e) {
             if (!warned) {
                 warned = true;

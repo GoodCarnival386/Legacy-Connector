@@ -355,7 +355,9 @@ public class EntityPlayerSP extends AbstractClientPlayer {
     /** Whether the player is paddling the boat they ride (steering it, which keeps the hands busy). */
     public boolean isRowingBoat() {
         var p = mcc$local();
-        return p.getControlledVehicle() instanceof net.minecraft.world.entity.vehicle.Boat && p.isHandsBusy();
+        return (p.getControlledVehicle() instanceof net.minecraft.world.entity.vehicle.Boat
+                || p.getVehicle() instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 host
+                && host.mcc$legacy() instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat) && p.isHandsBusy();
     }
 
     // ------------------------------------------------------------------ the charge of a mount's jump, and the sprint count

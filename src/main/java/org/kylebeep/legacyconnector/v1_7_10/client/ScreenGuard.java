@@ -28,10 +28,15 @@ public final class ScreenGuard {
         return legacyScreen != null && BROKEN.contains(legacyScreen.getClass().getName());
     }
 
+    /** The legacy GUI a modern screen shows. */
+    private static Object shown(Object screen) {
+        return screen instanceof LegacyContainerScreen c ? c.legacy() : screen instanceof Host h ? h.mcc$hosted() : null;
+    }
+
     /** Like {@link #run} without closing the screen: for code that runs while the screen is being closed already. */
     public static boolean runQuiet(Object screen, Runnable code) {
         try {
-            code.run();
+            org.kylebeep.legacyconnector.v1_6_4.bridge.SingleWorldUse.inGui(shown(screen), code);
             return true;
         } catch (RuntimeException | LinkageError e) {
             LOG.error("The legacy GUI {} failed while closing", screen.getClass().getName(), e);
@@ -47,7 +52,7 @@ public final class ScreenGuard {
     /** Runs legacy GUI code; on failure logs it, closes the screen and tells the player. Returns false then. */
     public static boolean run(Object screen, Runnable code) {
         try {
-            code.run();
+            org.kylebeep.legacyconnector.v1_6_4.bridge.SingleWorldUse.inGui(shown(screen), code);
             return true;
         } catch (RuntimeException | LinkageError e) {
             failures++;

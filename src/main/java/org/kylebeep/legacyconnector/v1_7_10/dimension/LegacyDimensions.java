@@ -299,8 +299,9 @@ public final class LegacyDimensions {
             if (plain != null && DimensionManager.mcc$registered(plain)) id = plain;
         }
         if (id == null && level.dimension() == Level.END && ReplacedEnd.provider() != null) id = 1;
+        if (id == null && level.dimension() == Level.OVERWORLD && ReplacedOverworld.provider() != null) id = 0;
         if (id != null) {
-            Class<?> cls = id == 1 ? ReplacedEnd.provider() : DimensionManager.mcc$modDimensions().get(id);
+            Class<?> cls = id == 1 ? ReplacedEnd.provider() : id == 0 ? ReplacedOverworld.provider() : DimensionManager.mcc$modDimensions().get(id);
             if (cls != null) {
                 try {
                     var ctor = Declared.constructor(cls);

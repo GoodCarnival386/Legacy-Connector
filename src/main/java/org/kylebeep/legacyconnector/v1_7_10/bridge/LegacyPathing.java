@@ -1,7 +1,6 @@
 package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import java.util.Map;
-import java.util.WeakHashMap;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.block.BlockDoor;
 import legacyconnector.v1_7_10.net.minecraft.block.BlockFenceGate;
@@ -84,9 +83,9 @@ public final class LegacyPathing {
         return doorOpen(level, pos, level.getBlockState(pos));
     }
 
-    /** A legacy targeting task per modern targeting goal (the hooks read its owner). */
+    /** A legacy targeting task per modern targeting goal (the hooks read its owner). Held weakly: the task's owner is the mob, which holds the goal. */
     private static final Map<Object, legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAINearestAttackableTarget> TASKS =
-            java.util.Collections.synchronizedMap(new WeakHashMap<>());
+            new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap();
 
     private static legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAINearestAttackableTarget task(Object goal, Mob mob, Class<?> targetType) {
         var cached = TASKS.get(goal);

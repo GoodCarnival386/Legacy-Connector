@@ -4,8 +4,9 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /**
- * 1.12.2 generator of the "Monument" structure. The modern game places these structures itself, so this one starts none of its own;
- * nearest/inside queries answer from the modern structures (see {@code Structures1122}).
+ * 1.12.2 generator of ocean monuments, for the dimensions whose terrain a mod's chunk generator makes and for a mod's own generator that extends it. In an overworld
+ * the modern game generates they are the modern game's: there this one starts none, and {@code getNearestStructurePos} and
+ * {@code isInsideStructure} answer from the modern structures (see {@code Structures1122}).
  */
 public class StructureOceanMonument extends MapGenStructure {
     /** The biomes that must be all round a monument, and those its middle may be in. */
@@ -16,7 +17,17 @@ public class StructureOceanMonument extends MapGenStructure {
     public static final java.util.List<legacyconnector.v1_12_2.net.minecraft.world.biome.Biome> SPAWN_BIOMES = java.util.Arrays.asList(
             legacyconnector.v1_12_2.net.minecraft.init.Biomes.DEEP_OCEAN);
 
+    private int spacing = 32;
+    private int separation = 5;
+
     public StructureOceanMonument() {
+    }
+
+    /** {@code spacing} and {@code separation} (in chunks), as the superflat settings give them. */
+    public StructureOceanMonument(java.util.Map<String, String> options) {
+        if (options == null) return;
+        if (options.get("spacing") != null) this.spacing = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.getInt(options.get("spacing"), this.spacing, 1);
+        if (options.get("separation") != null) this.separation = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.getInt(options.get("separation"), this.separation, 1);
     }
 
     private final java.util.List<legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.SpawnListEntry> monsters = new java.util.ArrayList<>(java.util.List.of(new legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.SpawnListEntry(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityGuardian.class, 1, 2, 4)));
@@ -33,28 +44,42 @@ public class StructureOceanMonument extends MapGenStructure {
 
     @Override
     protected boolean canSpawnStructureAtCoords(int chunkX, int chunkZ) {
-        return false;
+        if (mcc$gamesOwn(StructureOceanMonument.class, 0)) return false;
+        int fieldX = mcc$field(chunkX, this.spacing);
+        int fieldZ = mcc$field(chunkZ, this.spacing);
+        java.util.Random random = this.world.setRandomSeed(fieldX, fieldZ, 10387313);
+        int room = this.spacing - this.separation;
+        int x = fieldX * this.spacing + (random.nextInt(room) + random.nextInt(room)) / 2;
+        int z = fieldZ * this.spacing + (random.nextInt(room) + random.nextInt(room)) / 2;
+        if (chunkX != x || chunkZ != z) return false;
+        var biomes = this.world.getBiomeProvider();
+        return biomes.areBiomesViable(chunkX * 16 + 8, chunkZ * 16 + 8, 16, SPAWN_BIOMES) && biomes.areBiomesViable(chunkX * 16 + 8, chunkZ * 16 + 8, 29, WATER_BIOMES);
     }
 
     @Override
     protected StructureStart getStructureStart(int chunkX, int chunkZ) {
-        return new StructureStart(chunkX, chunkZ);
+        if (mcc$gamesOwn(StructureOceanMonument.class, 0)) return StructureStart.mcc$empty(chunkX, chunkZ);
+        return new StartMonument(this.world, this.rand, chunkX, chunkZ);
     }
 
     @Override
     public BlockPos getNearestStructurePos(World worldIn, BlockPos pos, boolean findUnexplored) {
         this.world = worldIn;
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.nearest(worldIn, "Monument", pos, findUnexplored);
+        if (mcc$gamesOwn(StructureOceanMonument.class, 0)) return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.nearest(worldIn, "Monument", pos, findUnexplored);
+        return findNearestStructurePosBySpacing(worldIn, this, pos, this.spacing, this.separation, 10387313, true, 100, findUnexplored);
     }
 
     @Override
     public boolean isInsideStructure(BlockPos pos) {
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.inside(this.world, "Monument", pos) || super.isInsideStructure(pos);
+        if (mcc$gamesOwn(StructureOceanMonument.class, 0)) return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.inside(this.world, "Monument", pos);
+        return super.isInsideStructure(pos);
     }
 
     @Override
     public boolean isPositionInStructure(World worldIn, BlockPos pos) {
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.inside(worldIn, "Monument", pos) || super.isPositionInStructure(worldIn, pos);
+        this.world = worldIn;
+        if (mcc$gamesOwn(StructureOceanMonument.class, 0)) return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.inside(worldIn, "Monument", pos);
+        return super.isPositionInStructure(worldIn, pos);
     }
 
     /** A monument a mod's generator starts in a chunk: one monument building centred on the chunk, facing a random way (1.12's seeding). */

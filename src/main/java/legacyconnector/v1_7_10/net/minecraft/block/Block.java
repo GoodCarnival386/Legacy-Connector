@@ -1433,7 +1433,11 @@ public class Block {
     }
 
     public int getMixedBrightnessForBlock(IBlockAccess world, int x, int y, int z) {
-        return world.getLightBrightnessForSkyBlocks(x, y, z, getLightValue());
+        Block there = world.getBlock(x, y, z); // of the block that is there, as in 1.7.10
+        int light = world.getLightBrightnessForSkyBlocks(x, y, z, there.getLightValue(world, x, y, z));
+        if (light != 0 || !(there instanceof BlockSlab)) return light;
+        // a slab in the dark: what is below it
+        return world.getLightBrightnessForSkyBlocks(x, y - 1, z, world.getBlock(x, y - 1, z).getLightValue(world, x, y - 1, z));
     }
 
     public void harvestBlock(World world, EntityPlayer player, int x, int y, int z, int meta) {
@@ -1847,11 +1851,39 @@ public class Block {
         ArrayList<ItemStack> drops = mcc$modernDrops(world, x, y, z, meta, fortune, true);
         if (drops == null) drops = getDrops(world, x, y, z, meta, fortune);
         if (drops == null) return;
-        chance = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta, fortune, chance,
-                false, harvesters.get());
+        // listed for the game, whose own drops event the listeners hear afterwards
+        if (mcc$listed() == null) chance = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta,
+                fortune, chance, false, harvesters.get());
         for (ItemStack stack : drops) {
             if (world.rand.nextFloat() <= chance) dropBlockAsItem(world, x, y, z, stack);
         }
+    }
+
+    /** The block whose drops the game is asking for a list of, and the list. */
+    private record Listing(Block block, java.util.List<ItemStack> drops) {}
+
+    private static final ThreadLocal<Listing> mcc$LISTING = new ThreadLocal<>();
+
+    private java.util.List<ItemStack> mcc$listed() {
+        Listing asked = mcc$LISTING.get();
+        return asked != null && asked.block == this ? asked.drops : null;
+    }
+
+    /**
+     * What the block's own {@link #dropBlockAsItemWithChance} drops, as a list: 1.7.10 broke, blew up and lost every block through it, the game now asks
+     * for the stacks. What the block's code puts into the world some other way is there already.
+     */
+    public final java.util.List<ItemStack> mcc$listDrops(World world, int x, int y, int z, int meta, float chance, int fortune) {
+        Listing outer = mcc$LISTING.get();
+        java.util.List<ItemStack> out = new ArrayList<>();
+        mcc$LISTING.set(new Listing(this, out));
+        try {
+            dropBlockAsItemWithChance(world, x, y, z, meta, chance, fortune);
+        } finally {
+            if (outer == null) mcc$LISTING.remove();
+            else mcc$LISTING.set(outer);
+        }
+        return out;
     }
 
     /** Forge: while capturing (see {@link #captureDrops}), drops are collected instead of spawned. */
@@ -1876,6 +1908,11 @@ public class Block {
                 && !level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)) return;
         if (captureDrops.get()) {
             capturedDrops.get().add(stack);
+            return;
+        }
+        var listed = mcc$listed();
+        if (listed != null) {
+            listed.add(stack);
             return;
         }
         if (stack.mcc$shownAsOre) stack = ItemStack.mcc$wrap(ItemStack.mcc$dropped(stack));

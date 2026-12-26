@@ -27,6 +27,7 @@ public final class LegacyB173ArmorItem extends net.minecraft.world.item.ArmorIte
     }
     @Override public net.minecraft.world.entity.EquipmentSlot getEquipmentSlot(ItemStack stack){return callbacks.getEquipmentSlot(stack);}
     @Override public net.minecraft.network.chat.Component getName(ItemStack stack){var name=callbacks.getName(stack);return name==null?super.getName(stack):name;}
+    @Override public String getDescriptionId(ItemStack stack){return callbacks.getDescriptionId(stack,getDescriptionId());}
     @Override public float getDestroySpeed(ItemStack stack,net.minecraft.world.level.block.state.BlockState state){return callbacks.getDestroySpeed(stack,state);}
     @Override public boolean isCorrectToolForDrops(ItemStack stack,net.minecraft.world.level.block.state.BlockState state){return callbacks.isCorrectToolForDrops(stack,state);}
     @Override public InteractionResult useOn(UseOnContext context){return callbacks.useOn(context);}

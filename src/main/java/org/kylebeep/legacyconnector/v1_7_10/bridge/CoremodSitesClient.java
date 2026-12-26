@@ -406,6 +406,11 @@ public final class CoremodSitesClient {
     private static legacyconnector.v1_7_10.net.minecraft.client.multiplayer.ChunkProviderClient provider;
 
     static {
+        org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(left -> {
+            if (left != providerLevel) return;
+            providerLevel = null;
+            provider = null;
+        });
         org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
             providerLevel = null;
             provider = null;

@@ -70,7 +70,8 @@
     "IrisSecondViewCameraMixin",
     "IrisSecondViewMatrixMixin",
     "JeiFabricPluginsMixin",
-    "EmiFabricPluginsMixin"
+    "EmiFabricPluginsMixin",
+    "EmiLookupMixin"
   ],
   "injectors": {
     "defaultRequire": 0

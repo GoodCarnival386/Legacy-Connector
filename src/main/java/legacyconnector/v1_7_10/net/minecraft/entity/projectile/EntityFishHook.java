@@ -49,7 +49,7 @@ public class EntityFishHook extends Entity {
 
     public EntityFishHook(World world) {
         super(world);
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
         mcc$set$ignoreFrustumCheck(this, true);
     }
 
@@ -65,7 +65,7 @@ public class EntityFishHook extends Entity {
         mcc$set$ignoreFrustumCheck(this, true);
         this.angler = angler;
         EntityPlayer.mcc$set$fishEntity(angler, this);
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
         // from the angler's eyes (the modern eye height: 1.7.10's posY + 1.62 - yOffset)
         setLocationAndAngles(mcc$get$posX(angler), angler.mcc$entity.getEyeY(), mcc$get$posZ(angler), mcc$get$rotationYaw(angler), mcc$get$rotationPitch(angler));
         float yaw = mcc$get$rotationYaw(this), pitch = mcc$get$rotationPitch(this);
@@ -409,5 +409,10 @@ public class EntityFishHook extends Entity {
     public void setDead() {
         super.setDead();
         if (angler != null && EntityPlayer.mcc$get$fishEntity(angler) == this) EntityPlayer.mcc$set$fishEntity(angler, null);
+    }
+
+    @Override
+    public boolean mcc$answers(String method) {
+        return method.equals("isInRangeToRenderDist") || super.mcc$answers(method);
     }
 }

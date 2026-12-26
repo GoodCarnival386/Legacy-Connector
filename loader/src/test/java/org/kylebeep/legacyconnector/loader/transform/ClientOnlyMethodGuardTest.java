@@ -195,4 +195,68 @@ class ClientOnlyMethodGuardTest implements Opcodes {
         method(other, SHIM + "net/minecraft/client/Minecraft");
         assertEquals(1, ClientOnlyMethodGuard.apply(other, SHIM, supers::get), "only Beta's host drives screens on the server");
     }
+
+    /** {@code void tick() { super.tick(); flag = rider == mc.<field>; <after> }} of a mob whose class holds the game in a static field. */
+    private static MethodNode mobTick(ClassNode n, String shim, String read, String clientAfter) {
+        n.name = "mod/Mob";
+        n.superName = shim + "net/minecraft/entity/passive/AnimalEntity";
+        String game = shim + "net/minecraft/client/Minecraft";
+        String player = "L" + shim + "net/minecraft/entity/player/ClientPlayerEntity;";
+        MethodNode m = new MethodNode(ACC_PUBLIC, "tick", "()V", null, null);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitMethodInsn(INVOKESPECIAL, n.superName, "tick", "()V", false);
+        m.visitFieldInsn(GETSTATIC, n.name, "mc", "L" + game + ";");
+        if (read.startsWith("mcc$get$")) m.visitMethodInsn(INVOKESTATIC, game, read, "(L" + game + ";)" + player, false);
+        else m.visitFieldInsn(GETFIELD, game, read, player);
+        m.visitInsn(POP);
+        if (clientAfter != null) m.visitMethodInsn(INVOKESTATIC, clientAfter, "draw", "()V", false);
+        m.visitInsn(RETURN);
+        m.visitMaxs(1, 1);
+        n.methods.add(m);
+        return m;
+    }
+
+    private static boolean callsGuard(MethodNode m, String name) {
+        for (var insn : m.instructions) if (insn instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.owner.endsWith("SideGuard") && mi.name.equals(name)) return true;
+        return false;
+    }
+
+    /** Beta's Aether mobs: the whole tick was dropped on a dedicated server for one read of the player, and they stood still for ever. */
+    @Test
+    void aBetaMobReadingTheGamesPlayerTicksOnADedicatedServer() {
+        for (String read : new String[] {"player", "world", "mcc$get$player", "mcc$get$world"}) {
+            ClassNode n = node();
+            mobTick(n, "legacyconnector/vb1_7_3/", read, null);
+            assertEquals(0, ClientOnlyMethodGuard.apply(n, "legacyconnector/vb1_7_3/"), read);
+        }
+        // the rest of Beta's Minecraft (its particle manager, its screens) is the client still
+        ClassNode n = node();
+        MethodNode m = mobTick(n, "legacyconnector/vb1_7_3/", "particleManager", null);
+        assertEquals(1, ClientOnlyMethodGuard.apply(n, "legacyconnector/vb1_7_3/"));
+        org.junit.jupiter.api.Assertions.assertFalse(callsGuard(m, "dedicatedServer"), "super.tick() runs");
+    }
+
+    /** An override that calls the method it overrides first runs up to its first client use, in every version. */
+    @Test
+    void anOverrideCallsItsSuperMethodOnADedicatedServer() {
+        ClassNode n = node();
+        MethodNode m = mobTick(n, SHIM, "player", SHIM + "net/minecraft/client/gui/Gui");
+        assertEquals(1, ClientOnlyMethodGuard.apply(n, SHIM));
+        org.junit.jupiter.api.Assertions.assertFalse(callsGuard(m, "dedicatedServer"));
+        org.junit.jupiter.api.Assertions.assertTrue(callsGuard(m, "clientOnly"));
+        var first = m.instructions.getFirst();
+        while (!(first instanceof org.objectweb.asm.tree.MethodInsnNode)) first = first.getNext();
+        assertEquals("tick", ((org.objectweb.asm.tree.MethodInsnNode) first).name, "nothing stands before super.tick()");
+        // the super call behind the client use changes nothing: such a method still returns at once
+        ClassNode late = node();
+        MethodNode l = new MethodNode(ACC_PUBLIC, "tick", "()V", null, null);
+        l.visitMethodInsn(INVOKESTATIC, SHIM + "net/minecraft/client/gui/Gui", "draw", "()V", false);
+        l.visitVarInsn(ALOAD, 0);
+        l.visitMethodInsn(INVOKESPECIAL, late.superName, "tick", "()V", false);
+        l.visitInsn(RETURN);
+        l.visitMaxs(1, 1);
+        late.methods.add(l);
+        assertEquals(1, ClientOnlyMethodGuard.apply(late, SHIM));
+        org.junit.jupiter.api.Assertions.assertTrue(callsGuard(l, "dedicatedServer"));
+    }
 }

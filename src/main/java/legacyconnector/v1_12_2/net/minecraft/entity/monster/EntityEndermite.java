@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityEndermite extends EntityMob {
     public EntityEndermite(World world) {
         super(world);
-        setSize(0.4F, 0.3F);
+        mcc$kindSize(0.4F, 0.3F);
         experienceValue = 3;
     }
 

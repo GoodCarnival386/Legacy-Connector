@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylebeep.legacyconnector.core.degraded.LegacyCall;
 
@@ -22,7 +21,7 @@ import org.kylebeep.legacyconnector.core.degraded.LegacyCall;
  * with its own move, rod and head). The moving block hosted any tile entity set there in 1.7.10 and earlier, so such a one is kept the same
  * way; the modern fields then only say "nothing carried".
  */
-public final class LegacyMovingPiston1710 extends PistonMovingBlockEntity {
+public final class LegacyMovingPiston1710 extends org.kylebeep.legacyconnector.core.HostedMovingPiston {
     private final legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity legacy;
 
     public LegacyMovingPiston1710(BlockPos pos, BlockState state, legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity legacy) {
@@ -40,6 +39,7 @@ public final class LegacyMovingPiston1710 extends PistonMovingBlockEntity {
     }
 
     /** One tick of the mod's tile entity, on both sides as in 1.7.10 (in place of the modern moving piston's tick). */
+    @Override
     public void legacyTick(Level level) {
         if (legacy.isInvalid()) return;
         if (legacy.worldObj == null || legacy.worldObj.mcc$level() != level) legacy.worldObj = World.mcc$wrap(level);

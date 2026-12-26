@@ -34,6 +34,12 @@ public final class DimensionSky1144 {
         }
     }
 
+    /** Whether the level is a mod's dimension that answers one of the four itself. */
+    public static boolean hasOwn(ClientLevel level) {
+        LegacyDimension1152 dimension = LegacyDimension1152.ofMod(level);
+        return dimension != null && !overridden(dimension.getClass()).isEmpty();
+    }
+
     /** {@code current}, or what the level's 1.14.4 dimension makes of it when it overrides {@code method}. */
     public static <T> T ask(ClientLevel level, String method, T current, Function<LegacyDimension1152, T> call) {
         if (OWN.get()) return current;

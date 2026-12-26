@@ -8,6 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.kylebeep.legacyconnector.api.LegacyDimension;
 import org.kylebeep.legacyconnector.api.LegacyVersion;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.BreakingTool;
@@ -36,6 +37,21 @@ public final class Hosting {
             case VB1_7_3 -> create ? org.kylebeep.legacyconnector.vb1_7_3.EntityViewsB173.wrap(modern) : null;
             case V1_20_1 -> modern;
         };
+    }
+
+    public static java.util.List<LegacyDimension> dimensions(LegacyVersion version) {
+        java.util.List<LegacyDimension> out = new java.util.ArrayList<>();
+        if (shim1710(version)) {
+            for (var e : legacyconnector.v1_7_10.net.minecraftforge.common.DimensionManager.mcc$modDimensions().entrySet()) {
+                out.add(new LegacyDimension(org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions.id(e.getKey()), e.getKey(), e.getValue().getName()));
+            }
+        } else if (version.family() == LegacyVersion.V1_12_2) {
+            for (var e : org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.modDimensions().entrySet()) {
+                out.add(new LegacyDimension(org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.id(e.getKey()), e.getKey(),
+                        e.getValue().mcc$providerClass().getName()));
+            }
+        }
+        return java.util.List.copyOf(out);
     }
 
     public static Entity entityFromLegacy(Object legacy) {

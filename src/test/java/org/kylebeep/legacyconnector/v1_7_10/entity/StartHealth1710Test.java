@@ -64,6 +64,13 @@ class StartHealth1710Test {
         assertEquals(host.getMaxHealth(), host.getHealth());
     }
 
+    /** Mystcraft's book of 1.5.2 and 1.4.7 asks its inventory in setEntityHealth, which its constructor makes later. */
+    @Test
+    void theMobsOwnMethodRunsInTheConstructorSince16() {
+        for (String since : new String[] {"", "1.6.4", "1.7.2", "1.7.10"}) org.junit.jupiter.api.Assertions.assertTrue(StartHealth.throughMethod(since), since);
+        for (String before : new String[] {"1.5.2", "1.4.7", "1.2.5", "b1.7.3"}) org.junit.jupiter.api.Assertions.assertFalse(StartHealth.throughMethod(before), before);
+    }
+
     @Test
     void aViewOfALivingEntityLeavesItsHealthAlone() throws ReflectiveOperationException {
         var level = BlocksLevel.of(Map.of());

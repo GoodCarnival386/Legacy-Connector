@@ -754,6 +754,74 @@ class Datagen1201Test implements Opcodes {
         assertEquals(2, category.instructions.size());
     }
 
+    /** Registrate inside a mod's jar: the list of its providers is made in a run-time class's initializer, the providers only by the generator's event. */
+    @Test
+    void aFactoryForTheGeneratorIsNoRunTimeCode() {
+        String event = "Lnet/neoforged/neoforge/data/event/GatherDataEvent;";
+        ClassNode provider = cls("m/providers/ThingStateProvider", "net/neoforged/neoforge/client/model/generators/BlockStateProvider");
+        method(provider, ACC_PUBLIC, "<init>", "(" + event + ")V", null, null);
+        ClassNode list = cls("m/Kinds", "java/lang/Object");
+        MethodNode make = method(list, ACC_PRIVATE | ACC_STATIC, "lambda$make$0", "(" + event + ")Ljava/lang/Object;", null, null);
+        make.instructions.clear();
+        make.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(org.objectweb.asm.Opcodes.NEW, "m/providers/ThingStateProvider"));
+        make.instructions.add(new InsnNode(ARETURN));
+        MethodNode init = method(list, ACC_STATIC, "<clinit>", "()V", null, null);
+        init.instructions.insert(new InsnNode(org.objectweb.asm.Opcodes.POP));
+        init.instructions.insert(new org.objectweb.asm.tree.InvokeDynamicInsnNode("apply", "()Ljava/util/function/Function;",
+                new org.objectweb.asm.Handle(org.objectweb.asm.Opcodes.H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory", "()V", false),
+                org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;)Ljava/lang/Object;"),
+                new org.objectweb.asm.Handle(org.objectweb.asm.Opcodes.H_INVOKESTATIC, "m/Kinds", "lambda$make$0", "(" + event + ")Ljava/lang/Object;", false),
+                org.objectweb.asm.Type.getMethodType("(" + event + ")Ljava/lang/Object;")));
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(provider, list));
+
+        assertTrue(stats.kept.isEmpty(), "kept: " + stats.kept);
+    }
+
+    /** An advancement list that is a provider too: a block entity reads its static field, so its initializer runs in the game and builds the triggers. */
+    @Test
+    void whatAProvidersStaticFieldsHoldIsKept() {
+        ClassNode trigger = cls("m/datagen/adv/ThingTrigger", "net/minecraft/advancements/critereon/SimpleCriterionTrigger");
+        method(trigger, ACC_PUBLIC, "<init>", "()V", null, null);
+        method(trigger, ACC_PUBLIC, "trigger", "()V", null, null);
+        ClassNode list = cls("m/datagen/adv/ThingAdvancements", "java/lang/Object");
+        list.interfaces.add("net/minecraft/data/DataProvider");
+        list.fields.add(new org.objectweb.asm.tree.FieldNode(ACC_PUBLIC | ACC_STATIC, "BROKEN", "Ljava/lang/Object;", null, null));
+        method(list, ACC_PUBLIC, "<init>", "(Lnet/minecraft/data/PackOutput;)V", null, null);
+        MethodNode init = method(list, ACC_STATIC, "<clinit>", "()V", null, null);
+        init.instructions.insert(new org.objectweb.asm.tree.FieldInsnNode(PUTSTATIC, list.name, "BROKEN", "Ljava/lang/Object;"));
+        init.instructions.insert(new MethodInsnNode(INVOKESTATIC, "m/datagen/adv/Triggers", "add", "()Lm/datagen/adv/ThingTrigger;", false));
+        ClassNode helper = cls("m/datagen/adv/Triggers", "java/lang/Object");
+        MethodNode add = method(helper, ACC_PUBLIC | ACC_STATIC, "add", "()Lm/datagen/adv/ThingTrigger;", null, null);
+        add.instructions.clear();
+        add.instructions.add(new org.objectweb.asm.tree.TypeInsnNode(NEW, trigger.name));
+        add.instructions.add(new InsnNode(DUP));
+        add.instructions.add(new MethodInsnNode(INVOKESPECIAL, trigger.name, "<init>", "()V", false));
+        add.instructions.add(new InsnNode(ARETURN));
+        ClassNode brake = cls("m/content/BrakeBlockEntity", "java/lang/Object");
+        MethodNode tick = method(brake, ACC_PUBLIC, "tick", "()V", null, null);
+        tick.instructions.insert(new InsnNode(POP));
+        tick.instructions.insert(new org.objectweb.asm.tree.FieldInsnNode(GETSTATIC, list.name, "BROKEN", "Ljava/lang/Object;"));
+
+        Datagen1201.Stats stats = Datagen1201.apply(List.of(trigger, list, helper, brake));
+
+        assertTrue(stats.kept.contains(trigger.name), "kept: " + stats.kept + ", lost: " + stats.lost);
+        assertEquals(4, add.instructions.size(), "the helper keeps its code");
+    }
+
+    /** A kept class that cannot be built here keeps its place under the game's class: the callbacks kept with it hand it on as that. */
+    @Test
+    void aFallenProviderKeepsItsParent() {
+        String parent = "net/neoforged/neoforge/client/model/generators/BlockStateProvider";
+        ClassNode provider = cls("m/ThingStateProvider", parent);
+        method(provider, ACC_PUBLIC, "<init>", "()V", null, null);
+        Datagen1201.fallback(provider, java.util.Set.of("m/ThingStateProvider"), java.util.Set.of("m/ThingStateProvider"), n -> false, parent::equals);
+        assertEquals(parent, provider.superName);
+        ClassNode gone = cls("m/OtherProvider", "x/Gone");
+        Datagen1201.fallback(gone, java.util.Set.of("m/OtherProvider"), java.util.Set.of("m/OtherProvider"), n -> false, parent::equals);
+        assertEquals("java/lang/Object", gone.superName);
+    }
+
     /** A builder's build() that also fills a vanilla advancement builder but makes and returns the jar's own run-time object keeps its code. */
     @Test
     void aBuildMethodReturningTheJarsRunTimeObjectIsKept() {

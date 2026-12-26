@@ -28,9 +28,12 @@ public class BlockCocoa extends BlockHorizontal implements IGrowable {
     public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand) {
         if (!canBlockStay(worldIn, pos, state)) {
             dropBlock(worldIn, pos, state);
-        } else if (rand.nextInt(5) == 0) {
-            int age = state.getValue(AGE);
-            if (age < 2) worldIn.setBlockState(pos, state.withProperty(AGE, age + 1), 2);
+            return;
+        }
+        int age = state.getValue(AGE);
+        if (age < 2 && legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onCropsGrowPre(worldIn, pos, state, rand.nextInt(5) == 0)) {
+            worldIn.setBlockState(pos, state.withProperty(AGE, age + 1), 2);
+            legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onCropsGrowPost(worldIn, pos, state, worldIn.getBlockState(pos));
         }
     }
 

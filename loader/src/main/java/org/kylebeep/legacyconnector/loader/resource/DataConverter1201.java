@@ -1778,6 +1778,12 @@ public final class DataConverter1201 {
                 if (t.equals("stonecutting") && o.has("count") && !stack.has("count")) stack.add("count", o.remove("count"));
                 o.add("result", stack);
                 if (PATCHOULI_GUIDE.equals(stack.get("id"))) requirePatchouli(o);
+                if (vanilla && t.equals("campfire_cooking") && stack.get("id") instanceof JsonPrimitive id && id.getAsString().matches("(minecraft:)?air")) {
+                    // a campfire that uses an item up: 1.21.1 reads no recipe without a result (the runtime's CampfireNothingRecipe)
+                    o.addProperty("type", "legacyconnector:campfire_nothing");
+                    o.remove("result");
+                    c.hit("recipe_campfire_nothing");
+                }
             }
         }
         for (String k : new String[] {"ingredient", "ingredients", "template", "base", "addition"}) {

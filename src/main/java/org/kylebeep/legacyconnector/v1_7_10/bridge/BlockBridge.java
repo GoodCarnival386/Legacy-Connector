@@ -137,7 +137,7 @@ public final class BlockBridge {
 
     /** 1.7.10 runtime classes of vanilla blocks whose declared type is less specific (mods cast to these). */
     private static final Map<String, String> RUNTIME_CLASSES = Map.ofEntries(
-            Map.entry("stone", "BlockStone"), Map.entry("dirt", "BlockDirt"), Map.entry("planks", "BlockWood"),
+            Map.entry("air", "BlockAir"), Map.entry("stone", "BlockStone"), Map.entry("dirt", "BlockDirt"), Map.entry("planks", "BlockWood"),
             Map.entry("sapling", "BlockSapling"), Map.entry("flowing_water", "BlockDynamicLiquid"), Map.entry("water", "BlockStaticLiquid"),
             Map.entry("flowing_lava", "BlockDynamicLiquid"), Map.entry("lava", "BlockStaticLiquid"), Map.entry("gravel", "BlockGravel"),
             Map.entry("gold_ore", "BlockOre"), Map.entry("iron_ore", "BlockOre"), Map.entry("coal_ore", "BlockOre"),
@@ -168,7 +168,7 @@ public final class BlockBridge {
             Map.entry("vine", "BlockVine"), Map.entry("fence_gate", "BlockFenceGate"), Map.entry("brick_stairs", "BlockStairs"),
             Map.entry("stone_brick_stairs", "BlockStairs"), Map.entry("waterlily", "BlockLilyPad"), Map.entry("nether_brick_fence", "BlockFence"),
             Map.entry("nether_brick_stairs", "BlockStairs"), Map.entry("nether_wart", "BlockNetherWart"), Map.entry("enchanting_table", "BlockEnchantmentTable"),
-            Map.entry("end_portal", "BlockEndPortal"), Map.entry("end_portal_frame", "BlockEndPortalFrame"), Map.entry("dragon_egg", "BlockDragonEgg"),
+            Map.entry("brewing_stand", "BlockBrewingStand"), Map.entry("end_portal", "BlockEndPortal"), Map.entry("end_portal_frame", "BlockEndPortalFrame"), Map.entry("dragon_egg", "BlockDragonEgg"),
             Map.entry("redstone_lamp", "BlockRedstoneLight"), Map.entry("lit_redstone_lamp", "BlockRedstoneLight"),
             Map.entry("double_wooden_slab", "BlockWoodSlab"), Map.entry("wooden_slab", "BlockWoodSlab"), Map.entry("cocoa", "BlockCocoa"),
             Map.entry("sandstone_stairs", "BlockStairs"), Map.entry("emerald_ore", "BlockOre"), Map.entry("ender_chest", "BlockEnderChest"),
@@ -388,7 +388,18 @@ public final class BlockBridge {
         float hardness = state.getBlock().defaultDestroyTime();
         float resistance = state.getBlock().getExplosionResistance();
         block.mcc$setVanillaProperties(hardness, resistance, state.getLightEmission(), state.canOcclude() ? 255 : 0, state.isRandomlyTicking());
-        MODERN_WRAPPERS.putIfAbsent(state.getBlock(), block);
+        if (reads(info, state)) MODERN_WRAPPERS.putIfAbsent(state.getBlock(), block);
+    }
+
+    /**
+     * Whether a block made for {@code info} is what the modern block reads as: 1.7.10's own block of it, or the wrapper named like the modern block. Not a
+     * stand-in that a mod's name answers with. One made before {@code Blocks} (a bridged name whose block is not there yet stands on air) answered for all
+     * air of the game: no 1.7.10 mod saw air any more, and a climb "until the block is air" went through every int while the server stood still. Air
+     * reads as id 0 alone, also where a name leads to no modern block.
+     */
+    private static boolean reads(VanillaInfo info, BlockState state) {
+        if (state.isAir()) return info.legacyId() == 0;
+        return info.modern() == null || info.legacyId() >= 0 || BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString().equals(info.legacyName());
     }
 
     public static Material vanillaMaterial(VanillaInfo info) {
@@ -468,10 +479,7 @@ public final class BlockBridge {
      * name (the jar's en_US lang file, or a name registered in code before the content), else the key itself; NameMappings makes the path.
      */
     public static String ownName(String unlocalized) {
-        if (unlocalized == null) return null;
-        String english = org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.get("en_US", unlocalized + ".name");
-        String path = org.kylebeep.legacyconnector.core.NameMappings.ownPath(english);
-        return path != null ? path : unlocalized;
+        return org.kylebeep.legacyconnector.core.NameMappings.nameOfKey(unlocalized);
     }
 
     /**
@@ -490,7 +498,7 @@ public final class BlockBridge {
     /** The name key of an item's damage value when it differs from damage 0's (null when every subtype shares one). */
     public static String subtypeKey(legacyconnector.v1_7_10.net.minecraft.item.Item item, int meta) {
         String key = unlocalized(item, meta);
-        return key != null && !key.equals(unlocalized(item, 0)) ? key : null;
+        return key != null && !key.equals(unlocalized(item, 0)) ? org.kylebeep.legacyconnector.core.NameMappings.keyWithoutName(key) : null;
     }
 
     private static String unlocalized(legacyconnector.v1_7_10.net.minecraft.item.Item item, int meta) {
@@ -582,7 +590,8 @@ public final class BlockBridge {
         ResourceLocation derivedId = ResourceLocation.fromNamespaceAndPath(namespace, Ids.normalizePath(name).replace('/', '_'));
         // a mapping list may give an unreadable name a readable one (blocks.names, core/NameMappings); the derived id stays an alias
         ResourceLocation id = org.kylebeep.legacyconnector.core.NameMappings.mappedOrOwnName(org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM,
-                derivedId, legacyDomain, () -> ownName(block.getUnlocalizedName()), BlockBridge::idTaken, derivedId.getPath(), name);
+                derivedId, legacyDomain, () -> ownName(block.getUnlocalizedName()),
+                () -> org.kylebeep.legacyconnector.core.NameMappings.formerNameOfKey(block.getUnlocalizedName()), BlockBridge::idTaken, derivedId.getPath(), name);
         String legacyName = legacyDomain + ":" + name;
 
         LegacyBlockAdapter adapter = (LegacyBlockAdapter) LegacyRegistrar.register(BuiltInRegistries.BLOCK, id, (net.minecraft.world.level.block.Block) LegacyBlockAdapter.create(block));
@@ -1530,7 +1539,8 @@ public final class BlockBridge {
      * Forge 1.7.10's {@code Block.rotateBlock} default for the game's own blocks ({@code RotationHelper.rotateVanillaBlock}): wrenches rotate stairs,
      * pistons, furnaces, dispensers, logs and the like about {@code axis}. A facing the block has turns by Forge's rotation matrix; any other block of
      * a vertical axis takes the modern quarter turn ({@code BlockState.rotate}: logs, stairs, chests...). Done on the server only; the client call answers
-     * whether the block would turn, so the wrench swings.
+     * whether the block would turn, so the wrench swings. While land generates (a structure turning its blocks) the block is read and turned in the
+     * generation region: the real level would wait for the chunk being generated, for ever (#770).
      */
     public static boolean rotateVanilla(Block block, legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z,
             legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection axis) {

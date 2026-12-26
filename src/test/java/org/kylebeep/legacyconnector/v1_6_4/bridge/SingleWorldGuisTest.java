@@ -54,7 +54,7 @@ class SingleWorldGuisTest {
         var paper = legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(new ItemStack(Items.PAPER, 3));
         inv.setInventorySlotContents(0, paper);
         Chest chest = new Chest(inv);
-        var mirror = new SingleWorldGuis.Mirror(chest);
+        var mirror = new SingleWorldGuis.Mirror(chest, new net.minecraft.world.entity.player.Inventory(null));
         assertEquals(2, mirror.inventorySlots.size());
         Slot first = (Slot) mirror.inventorySlots.get(0);
         assertNull(first.getStack(), "empty until the server sends it");
@@ -70,6 +70,35 @@ class SingleWorldGuisTest {
         second.follow();
         assertEquals(-500, second.yDisplayPosition);
         assertSame(inv, second.inventory);
+    }
+
+    /** 1.2.5 had one inventory: what the screen's slots show is what the hotbar shows. */
+    @Test
+    void thePlayersSlotsAreTheClientPlayersOwn() {
+        var servers = new legacyconnector.v1_7_10.net.minecraft.entity.player.InventoryPlayer(null);
+        servers.setInventorySlotContents(0, legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(new ItemStack(Items.COAL, 4)));
+        var container = new Container() {
+            @Override
+            public boolean canInteractWith(EntityPlayer player) {
+                return true;
+            }
+
+            Container with(Slot slot) {
+                addSlotToContainer(slot);
+                return this;
+            }
+        }.with(new Slot(servers, 0, 8, 142));
+        var client = new net.minecraft.world.entity.player.Inventory(null);
+        client.setItem(0, new ItemStack(Items.COAL, 4));
+        Slot slot = (Slot) new SingleWorldGuis.Mirror(container, client).inventorySlots.get(0);
+        assertEquals(4, slot.getStack().mcc$count());
+        assertEquals(1, slot.decrStackSize(1).mcc$count());
+        assertEquals(3, client.getItem(0).getCount());
+        slot.putStack(null);
+        assertTrue(client.getItem(0).isEmpty(), "the hotbar let go of it too");
+        slot.putStack(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$wrap(new ItemStack(Items.IRON_ORE)));
+        assertEquals(Items.IRON_ORE, client.getItem(0).getItem());
+        assertEquals(4, servers.getStackInSlot(0).mcc$count(), "the server's stays the server's");
     }
 
     private static void assertNotNullAndEmpty(Slot slot) {

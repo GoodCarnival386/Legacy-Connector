@@ -20,6 +20,7 @@ public abstract class ChunkMapGeneratorLevelMixin {
             target = "Lnet/minecraft/world/level/chunk/ChunkGenerator;createState(Lnet/minecraft/core/HolderLookup;Lnet/minecraft/world/level/levelgen/RandomState;J)Lnet/minecraft/world/level/chunk/ChunkGeneratorStructureState;"))
     private ChunkGeneratorStructureState legacyconnector$tellLevel(ChunkGenerator generator, HolderLookup<?> sets, RandomState random, long seed,
             Operation<ChunkGeneratorStructureState> original, @Local(argsOnly = true) ServerLevel level) {
+        org.kylebeep.legacyconnector.core.worldgen.OldLandMaker.attach(level, generator, random);
         return LevelUnderConstruction.with(level, () -> original.call(generator, sets, random, seed));
     }
 }

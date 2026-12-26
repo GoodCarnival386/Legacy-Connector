@@ -119,6 +119,10 @@ public final class BlockAccessView implements IBlockAccess {
     private static final java.util.Map<BlockPos, java.util.Map.Entry<net.minecraft.world.level.block.state.BlockState, TileEntity>> DETACHED =
             new java.util.concurrent.ConcurrentHashMap<>();
 
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(DETACHED::clear);
+    }
+
     /**
      * 1.7.10's World.getTileEntity made the tile entity of a block that should have one and had none (Chunk.getTileEntity created it), so
      * a block renderer never saw null there. A render region (vanilla's or Sodium's snapshot) cannot create one: a block placed without

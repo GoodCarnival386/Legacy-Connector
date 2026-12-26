@@ -39,7 +39,7 @@ public abstract class EntityHanging extends Entity {
     public EntityHanging(World world) {
         super(world);
         yOffset = 0.0F;
-        setSize(0.5F, 0.5F);
+        mcc$kindSize(0.5F, 0.5F);
     }
 
     public EntityHanging(World world, int x, int y, int z, int direction) {

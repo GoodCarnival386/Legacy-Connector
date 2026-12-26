@@ -10,6 +10,8 @@ title
 wait 60
 expect GuiCustom :: String(menu751() == null ? mc.screen : menu751().getClass().getName())
 expect ^BUTTONS 7 :: (function(){var l=L751.field(menu751(),["buttonList"]),r=[];for(var i=0;i<l.size();i++)r.push(l.get(i).displayString+"@"+l.get(i).xPosition+","+l.get(i).yPosition);return "BUTTONS "+l.size()+" "+r.join("; ");})()
+# the language button (left of Options, the globe of the old widgets sheet): blue pixels where it lies
+expect ^GLOBE [2-9]\d$ :: L751.picture(function(at,w,h){var n=0,s=mc.getWindow().getGuiScale(),x0=(mc.getWindow().getGuiScaledWidth()/2-124)*s;for(var x=x0;x<x0+20*s;x++)for(var y=0;y<h;y++){var c=at(x,y);if(c[2]>150&&c[2]>c[0]+60&&c[2]>c[1]+60)n++;}return "GLOBE "+Math.round(n/s/s);})
 shot custommainmenu1710-looks751-title
 expect ^CLICKED :: press751(/Mods/)
 wait 40

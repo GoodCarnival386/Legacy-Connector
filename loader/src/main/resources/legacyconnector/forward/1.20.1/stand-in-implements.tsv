@@ -1,6 +1,8 @@
 # Methods of the mc-defaults.tsv rows (of any forward stage, their "requires" included) that a stand-in class of the layer declares with a body itself.
 # Mc1201Hierarchy asks it before a default is added to a mod class below the stand-in: the loader cannot read the layer's classes while it translates.
 # Kept equal to the compiled classes by StandInImplements1201Test. Columns: stand-in, name and descriptor.
+org/kylebeep/legacyconnector/v1_13_2/client/Particle1132	getRenderType()Lnet/minecraft/client/particle/ParticleRenderType;
+org/kylebeep/legacyconnector/v1_13_2/client/Particle1132	render(Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/client/Camera;F)V
 org/kylebeep/legacyconnector/v1_14_4/client/DefaultRenderer1144	getTextureLocation(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/resources/ResourceLocation;
 org/kylebeep/legacyconnector/v1_14_4/client/EndCrystalModel1144	renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 org/kylebeep/legacyconnector/v1_14_4/client/EndCrystalModel1144	setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V

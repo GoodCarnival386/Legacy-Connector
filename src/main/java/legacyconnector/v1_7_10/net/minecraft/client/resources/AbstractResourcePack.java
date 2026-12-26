@@ -43,16 +43,24 @@ public abstract class AbstractResourcePack implements IResourcePack {
 
     @Override
     public IMetadataSection getPackMetadata(IMetadataSerializer serializer, String section) throws IOException {
-        return null;
+        return readMetadata(serializer, getInputStreamByName("pack.mcmeta"), section);
     }
 
     protected static IMetadataSection readMetadata(IMetadataSerializer serializer, InputStream in, String section) {
-        return null;
+        com.google.gson.JsonObject json;
+        try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))) {
+            json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+        } catch (IOException | RuntimeException e) {
+            throw new com.google.gson.JsonParseException(e);
+        }
+        return serializer.parseMetadataSection(section, json);
     }
 
     @Override
     public BufferedImage getPackImage() throws IOException {
-        return null;
+        try (InputStream in = getInputStreamByName("pack.png")) {
+            return javax.imageio.ImageIO.read(in);
+        }
     }
 
     @Override

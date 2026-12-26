@@ -42,4 +42,15 @@ public class BlockOre extends Block {
         if (this == Blocks.lapis_ore || this == Blocks.quartz_ore) return MathHelper.getRandomIntegerInRange(rand, 2, 5);
         return 0;
     }
+
+    /** The gem or dust of the game's own ores, the block itself of any other. */
+    @Override
+    public Item getItemDropped(int meta, Random random, int fortune) {
+        return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : Item.getItemFromBlock(this);
+    }
+
+    @Override
+    public int damageDropped(int meta) {
+        return mcc$vanilla != null ? super.damageDropped(meta) : 0;
+    }
 }
