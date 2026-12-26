@@ -392,10 +392,17 @@ public final class CoremodFields {
         }
     }
 
-    /** {@code field.getModifiers()} of the field a stand-in stands for: mods that walk a class's fields pick the static ones by it. */
+    /**
+     * {@code field.getModifiers()} of the field a stand-in stands for: mods that walk a class's fields pick the static ones by it. Only for the vanilla
+     * constants the layer has a value for; any other stand-in keeps the modifiers of its slot, or such a mod would take the empty place of a field
+     * the shim lacks ({@code Blocks.CACHE} of 1.12.2, read by Quark's search for the block to replace) for a constant that is null.
+     */
     public static int modifiers(Field field) {
         Spec spec = PLACEHOLDERS.get(field);
-        return spec == null ? field.getModifiers() : spec.access();
+        if (spec == null) return field.getModifiers();
+        Live live = LIVE.get(field);
+        boolean constant = CONSTANTS.containsKey(field) || live != null && live.owner().getName().startsWith(FACADE_164);
+        return constant ? spec.access() : field.getModifiers();
     }
 
     /** The class a stand-in's field belongs to and whether it is static, for method handles: the parameters of its getter. */
