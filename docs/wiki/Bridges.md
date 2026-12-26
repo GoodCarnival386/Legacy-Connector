@@ -1269,8 +1269,9 @@ vanilla item replaced on its id stays `VanillaReplacements`' case (its recipes m
 
 **Beta 1.7.3.** ModLoader mods replace a block the same two ways through `Block.BLOCKS`. Mods load before the bridge registers anything
 (`BridgeB173.registerAll` runs after `ModsLoaded()`), so the block that holds an id then is the one that becomes the modern block and the replaced
-one is left out (`BridgeB173.holdsItsId`, `BlockSwapB173Test`); a replaced vanilla block stays the vanilla modern block, and mods' reads of the id
-answer the replacement. Constructing on a taken id throws, as in Beta. A replacement made after registration (in game) is not followed; no mod
+one is left out (`BridgeB173.holdsItsId`, `BlockSwapB173Test`); a replaced vanilla block stays the vanilla modern block, mods' reads of the id
+answer the replacement, and the hooks the mod's class has (ticks, clicks, steps, touch, neighbours, placing, removal, breaking, drops) run in place of the
+vanilla ones (`VanillaSwapB173`; its look, light, hardness and explosion resistance stay vanilla). Constructing on a taken id throws, as in Beta. A replacement made after registration (in game) is not followed; no mod
 in the Beta corpus makes one (SinglePlayerCommands only clears ids at run time).
 
 **Not waterlogged.** `BaseRailBlock` is a `SimpleWaterloggedBlock`, whose methods read a `waterlogged` property that legacy tracks do not have

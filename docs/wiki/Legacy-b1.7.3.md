@@ -1468,8 +1468,8 @@ Follow-up isolated tests and original bytecode review:
   It replaces vanilla farmland: it clears id 60, builds its own block there and writes `Block.FARMLAND` through
   `ModLoader.setPrivateValue`. The layer serves that constant at run time (reads answer the id table's entry), so the write
   failed with "no such field". Such a write to a vanilla `Block`/`Item` constant is now accepted when its value is that id's entry
-  (`ReflectionB173.vanillaConstantWrite`, any mod); any other write still fails. The replacement itself stays the vanilla block,
-  as for every replacement (counted in "replacements of vanilla blocks/items kept as the vanilla ones"). Not tested in a game client.
+  (`ReflectionB173.vanillaConstantWrite`, any mod); any other write still fails. The modern block stays the vanilla one
+  and runs the replacement's hooks, as for every replacement (`VanillaSwapB173`; counted in "replacements of vanilla blocks/items kept as the vanilla ones"). Not tested in a game client.
 - Portal Gun v5 (client payload) alone (2026-12-20) passes the isolated headless smoke test: 9 blocks, 22 items, 28 of 28
   recipes, 4 tile entities. Its portal spawner faces its placer by reading `Minecraft.thePlayer` in `onBlockPlaced`, as a single
   player mod could. Block placement callbacks now run in a context naming the placing player, and `Minecraft.mcc$use(world)`
