@@ -409,7 +409,7 @@
     "LivingRiderControl1182Mixin",
     "EntityLegacyDataMixin",
     "BlockEntityForgeCapsMixin",
-    "BlockEntityOldForgeDataMixin",
+    "BlockEntityOldForgeDataMixin", "BlockEntityTileData1182Mixin",
     "BlockEntityUnreadMixin",
     "ChunkUnreadMixin",
     "EntityTypeUnreadMixin",
