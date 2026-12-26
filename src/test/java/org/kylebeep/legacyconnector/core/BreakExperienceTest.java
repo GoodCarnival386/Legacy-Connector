@@ -17,4 +17,12 @@ class BreakExperienceTest {
         assertEquals(7, BreakExperience.take(level, pos, 10));
         assertNull(BreakExperience.take(level, pos, 10));
     }
+
+    @Test
+    void onlyAModsBlockPaysItsCaller() {
+        assertEquals(0, BreakExperience.toCaller(false, 7, () -> 7));
+        assertEquals(5, BreakExperience.toCaller(true, null, () -> 5));
+        assertEquals(40, BreakExperience.toCaller(true, 40, () -> 5));
+        assertEquals(0, BreakExperience.toCaller(true, 0, () -> 5));
+    }
 }
