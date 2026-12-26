@@ -381,11 +381,11 @@ public final class Platform1710 implements LegacyPlatform {
 
     @Override
     public void beforePreInit() {
-        if (FMLEnvironment.dist.isClient()) legacyconnector.v1_7_10.cpw.mods.fml.client.FMLClientHandler.mcc$addModPacks();
+        if (FMLEnvironment.dist.isClient()) step("the mods' resource packs", legacyconnector.v1_7_10.cpw.mods.fml.client.FMLClientHandler::mcc$addModPacks);
         // content holders of libraries a native successor replaces, read by add-ons in their preInit
-        org.kylebeep.legacyconnector.compat.Compat1710.beforePreInit();
-        org.kylebeep.legacyconnector.v1_7_10.bridge.MapGenStructures1710.provide();
-        org.kylebeep.legacyconnector.v1_7_10.bridge.VersionBridges1710.beforePreInit(); // declared bridges' old names (findItem/findBlock)
+        step("the replaced libraries", org.kylebeep.legacyconnector.compat.Compat1710::beforePreInit);
+        step("the vanilla structures", org.kylebeep.legacyconnector.v1_7_10.bridge.MapGenStructures1710::provide);
+        step("the version bridges", org.kylebeep.legacyconnector.v1_7_10.bridge.VersionBridges1710::beforePreInit); // declared bridges' old names (findItem/findBlock)
     }
 
     @Override
@@ -465,45 +465,62 @@ public final class Platform1710 implements LegacyPlatform {
         }
     }
 
+    private static void step(String what, org.kylebeep.legacyconnector.core.LoadSteps.Step step) {
+        org.kylebeep.legacyconnector.core.LoadSteps.step("1.7.10", what, step);
+    }
+
+    /** Each step on its own: an error one mod causes in one of them must not cost the other mods the steps after it. */
     @Override
     public void afterPostInit() {
-        org.kylebeep.legacyconnector.v1_7_10.bridge.PotionBridge.flush();
-        org.kylebeep.legacyconnector.v1_6_4.bridge.BlockSwaps164.flush(); // numeric-id versions' block replacements, before unregistered blocks register
-        org.kylebeep.legacyconnector.v1_6_4.bridge.ItemSwaps164.flush(); // and their item replacements (after the blocks: an ItemBlock follows its block)
-        BlockBridge.registerImplicit();
-        BlockBridge.flushPendingOreTwins();
-        BlockBridge.registerNamedTwins(); // the generators have said what their ores replace
-        org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.registerImplicit();
-        injectObjectHolders();
-        org.kylebeep.legacyconnector.v1_7_10.bridge.Brewing1710.ensureListener();
-        legacyconnector.v1_7_10.net.minecraft.item.crafting.CraftingManager.getInstance().mcc$syncSwappedList();
+        step("the potions registered by number", () -> org.kylebeep.legacyconnector.v1_7_10.bridge.PotionBridge.flush());
+        step("the replaced blocks and items", () -> {
+            org.kylebeep.legacyconnector.v1_6_4.bridge.BlockSwaps164.flush(); // numeric-id versions' block replacements, before unregistered blocks register
+            org.kylebeep.legacyconnector.v1_6_4.bridge.ItemSwaps164.flush(); // and their item replacements (after the blocks: an ItemBlock follows its block)
+        });
+        step("the blocks no mod registered", () -> BlockBridge.registerImplicit());
+        step("the deepslate ores", () -> {
+            BlockBridge.flushPendingOreTwins();
+            BlockBridge.registerNamedTwins(); // the generators have said what their ores replace
+        });
+        step("the items no mod registered", () -> org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.registerImplicit());
+        step("the object holders", () -> injectObjectHolders());
+        step("the brewing and crafting lists", () -> {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.Brewing1710.ensureListener();
+            legacyconnector.v1_7_10.net.minecraft.item.crafting.CraftingManager.getInstance().mcc$syncSwappedList();
+        });
         legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.mcc$setState(legacyconnector.v1_7_10.cpw.mods.fml.common.LoaderState.AVAILABLE);
         List<LegacyBlockAdapter> adapters = new ArrayList<>();
         for (var b : BlockBridge.modBlocks()) if (b.mcc$modern instanceof LegacyBlockAdapter a) adapters.add(a);
-        org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.markAllInitDone();
-        org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.retryFailedDiscovery();
+        step("the subtypes of the items", () -> {
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.markAllInitDone();
+            org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.retryFailedDiscovery();
+        });
         // every subtype item exists now: the subtypes' blocks, which the host block entity type below must accept
-        adapters.addAll(org.kylebeep.legacyconnector.v1_7_10.bridge.BlockFlattening1710.register());
-        org.kylebeep.legacyconnector.v1_7_10.bridge.FluidBridge.register();
-        org.kylebeep.legacyconnector.core.registry.LegacyRegistrar.dumpLegacyKeys();
-        TileEntityBridge.registerType(adapters);
-        org.kylebeep.legacyconnector.v1_7_10.adapter.AirWithMetadata.register();
-        org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesMobs.afterPostInit(); // coremod hooks that add eggs or change effect amounts
-        org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.registerMapped();
-        org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.registerMissingEggs();
-        CreativeTabBridge.registerTabs();
-        if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) {
-            org.kylebeep.legacyconnector.compat.curios.CuriosBaubles.registerItems();
-            // not with the bridge switched off: the real Baubles has the same channel and numbers
-            if (org.kylebeep.legacyconnector.core.LegacyMods.isBridged("Baubles", "1.7.10")) legacyconnector.v1_7_10.baubles.common.network.PacketHandler.init();
-        }
-        org.kylebeep.legacyconnector.compat.waila.WailaBridge.processRegistrations();
-        // Mods (Biomes O' Plenty) replace the vanilla biome statics by reflection and can leave them null: put the vanilla ones back,
-        // and initialise the class on this thread so no generation worker is the first to touch it.
-        legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.mcc$restoreVanillaStatics();
-        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyBiomeLayers.register();
-        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyBiomeClimate.readAhead();
-        org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyWorldPresets.registerNames();
+        step("the subtype blocks", () -> adapters.addAll(org.kylebeep.legacyconnector.v1_7_10.bridge.BlockFlattening1710.register()));
+        step("the fluids", () -> org.kylebeep.legacyconnector.v1_7_10.bridge.FluidBridge.register());
+        step("the list of names", () -> org.kylebeep.legacyconnector.core.registry.LegacyRegistrar.dumpLegacyKeys());
+        step("the block entity type", () -> TileEntityBridge.registerType(adapters));
+        step("air with metadata", () -> org.kylebeep.legacyconnector.v1_7_10.adapter.AirWithMetadata.register());
+        step("the coremods' mob hooks", () -> org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesMobs.afterPostInit()); // coremod hooks that add eggs or change effect amounts
+        step("the mobs registered by name only", () -> org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.registerMapped());
+        step("the spawn eggs", () -> org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.registerMissingEggs());
+        step("the creative tabs", () -> CreativeTabBridge.registerTabs());
+        step("the Baubles items", () -> {
+            if (org.kylebeep.legacyconnector.core.NativeMods.isLoaded("curios")) {
+                org.kylebeep.legacyconnector.compat.curios.CuriosBaubles.registerItems();
+                // not with the bridge switched off: the real Baubles has the same channel and numbers
+                if (org.kylebeep.legacyconnector.core.LegacyMods.isBridged("Baubles", "1.7.10")) legacyconnector.v1_7_10.baubles.common.network.PacketHandler.init();
+            }
+        });
+        step("the Waila registrations", () -> org.kylebeep.legacyconnector.compat.waila.WailaBridge.processRegistrations());
+        step("the vanilla biomes", () -> {
+            // Mods (Biomes O' Plenty) replace the vanilla biome statics by reflection and can leave them null: put the vanilla ones back,
+            // and initialise the class on this thread so no generation worker is the first to touch it.
+            legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.mcc$restoreVanillaStatics();
+        });
+        step("the biome placement", () -> org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyBiomeLayers.register());
+        step("the biome map", () -> org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyBiomeClimate.readAhead());
+        step("the world types", () -> org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyWorldPresets.registerNames());
         org.kylebeep.legacyconnector.core.DevConsoles.registerServerScript();
         org.kylebeep.legacyconnector.v1_7_10.entity.EntitySelfTest.register();
         org.kylebeep.legacyconnector.v1_7_10.entity.BlockSelfTest.register();
@@ -513,7 +530,7 @@ public final class Platform1710 implements LegacyPlatform {
         // after the dimension self test: its chunks count in the modern terrain self test (the verdicts are logged either way)
         org.kylebeep.legacyconnector.v1_7_10.dimension.ModernTerrain1710.register();
         org.kylebeep.legacyconnector.v1_7_10.entity.VillageSelfTest.register();
-        org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.registerSaving();
+        step("the saving of mobs", () -> org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.registerSaving());
         org.kylebeep.legacyconnector.v1_7_10.bridge.DevCommands1710.register();
         org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyContentSummary.register();
         org.kylebeep.legacyconnector.core.RecipeSyncGuard.register();
@@ -522,7 +539,7 @@ public final class Platform1710 implements LegacyPlatform {
         org.kylebeep.legacyconnector.core.FarChunks.install();
         org.kylebeep.legacyconnector.v1_7_10.bridge.SneakUse1710.register();
         org.kylebeep.legacyconnector.compat.backport.BackportBoxes.register();
-        org.kylebeep.legacyconnector.v1_7_10.bridge.ImcHooks.runAfterLoad();
+        step("the messages between mods", () -> org.kylebeep.legacyconnector.v1_7_10.bridge.ImcHooks.runAfterLoad());
         LOG.info("1.7.10: {} block(s), {} item(s), {} recipe(s) translated", adapters.size(),
                 org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.modItems().size(), org.kylebeep.legacyconnector.v1_7_10.bridge.RecipeBridge.count());
     }
