@@ -256,7 +256,8 @@ public interface LegacyBlockHostBase {
     }
 
     default boolean inOwnRock(int meta) {
-        return mcc$core().inOwnRock(meta);
+        LegacyBlockCore c = mcc$core();
+        return c != null && c.inOwnRock(meta);
     }
 
     default LegacyBlockAdapter deepVariant() {
