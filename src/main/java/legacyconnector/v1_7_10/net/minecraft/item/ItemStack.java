@@ -865,6 +865,10 @@ public final class ItemStack {
     }
 
     public void onCrafting(World world, EntityPlayer player, int amount) {
+        if (amount > 0 && player != null && player.mcc$player() instanceof net.minecraft.server.level.ServerPlayer crafter) {
+            var made = mcc$modern();
+            if (made != null && !made.isEmpty()) crafter.awardStat(net.minecraft.stats.Stats.ITEM_CRAFTED.get(made.getItem()), amount);
+        }
         if (mcc$item != null) mcc$item.onCreated(this, world, player);
     }
 
