@@ -1759,6 +1759,9 @@ public final class Forge1201Transformer {
             viaCalls += shape.apply(node, hierarchy);
             // a baked model's own quad caches: chunk meshing threads fill them at once
             viaCalls += ModelCaches.apply(node, name -> hierarchy.isSubclassOf(name, ModelCaches.BAKED_MODEL));
+            // a block entity that can hold nothing has no slots: insertion loops around it end
+            viaCalls += SlotlessInventories.applyInPlace(node, hierarchy::isSubclassOf,
+                    name -> ownSupers.values().stream().anyMatch(up -> java.util.Arrays.asList(up).contains(name)));
             // FluidStack.equals and hashCode, which NeoForge's class does not have
             viaCalls += FluidEquality1201.apply(node);
             // addGenericListener(filter, lambda): the lambda's event type, which Forge read with typetools (not in NeoForge 1.21.1)
