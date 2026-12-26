@@ -20,6 +20,7 @@ class TradeList1710Test {
     @BeforeAll
     static void boot() {
         GameForTests.boot();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     @SuppressWarnings("unchecked")
