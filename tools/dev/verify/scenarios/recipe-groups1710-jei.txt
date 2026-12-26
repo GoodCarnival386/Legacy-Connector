@@ -1,5 +1,5 @@
 # As recipe-groups1710-emi, in JEI: one page for the recipes that differ by the upgraded item, both slots linked; a looked-up pair of boots shows with its own result.
-# judge: the boots slot and the result show the same kind of boots in every picture; rg-jei-iron has iron boots in both.
+# judge: the boots slot and the result show the same kind of boots in every picture; rg-jei-iron has iron boots in both. rg-jei-tooltip-item says Boots, below the row of boots.
 mods: 1.7.10 ChromatiCraft 1.7.10
 mods: 1.7.10 DragonAPI 1.7.10
 mods: . jei-1.21.1-neoforge-19.76

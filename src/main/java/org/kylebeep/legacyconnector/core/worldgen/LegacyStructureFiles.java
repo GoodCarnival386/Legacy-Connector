@@ -136,6 +136,14 @@ public final class LegacyStructureFiles {
         return run;
     }
 
+    /**
+     * Whether this thread builds a structure for its file only ({@link StructurePreviews}). Such a build notes blocks and what is in them, never creatures,
+     * and its thread must not make any: they are made for the real level. A picture of land that another mod asks for is no such build.
+     */
+    public static boolean trial() {
+        return RegionChunks.inPreview() && RUN.get() != null;
+    }
+
     /** Whether structure {@code id} has a file in this world, or one its mod brings. */
     static boolean present(MinecraftServer server, ResourceLocation id) {
         Path own = file(server.getWorldPath(LevelResource.DATAPACK_DIR), id);

@@ -113,6 +113,7 @@ class Scenario:
         self.name, self.mods, self.world, self.steps, self.scripts, self.data = name, mods, world, steps, list(scripts), list(data)
         self.server = server  # port of the dedicated server the scenario joins, or None
         self.original = None  # spec of a world the original game's server makes first, as saves/original-<spec> (original_world.py)
+        self.server_only = []  # jar fragments of `mods:` that only that original server gets: the client opens the world without them
         self.props = list(props)  # "legacyconnector.<name>=<value>"
         self.all_failures = all_failures  # goes on after a failed expect
         self.heap = list(heap)  # classes whose old instances a failed count of the heap (gcClassHistogram) has explained
@@ -171,6 +172,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
     seen = list(seen) if seen else [name]
     steps_from, all_failures, heap = [], False, []
     original = None
+    server_only = []
     for no, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -181,6 +183,8 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
             if len(parts) != 2:
                 raise ScenarioError("%s:%d: mods needs '<version-folder> <jar fragment>'" % (name, no))
             mods.append((parts[0], parts[1].strip()))
+        elif low.startswith("server-only:"):
+            server_only.append(line[12:].strip())
         elif low.startswith("server:"):
             val = line[7:].strip()
             if val and not val.isdigit():
@@ -259,6 +263,7 @@ def parse_scenario(name, text, scenario_dir=None, seen=None):
                 st.text = "connect 127.0.0.1:%d" % server  # not localhost: it may resolve to ::1 where the server is not bound
     scenario = Scenario(name, mods, world, steps, scripts, data, server, steps_from, props, all_failures, heap)
     scenario.original = original
+    scenario.server_only = server_only
     return scenario
 
 
@@ -956,9 +961,10 @@ def run_scenarios(scs, out_root, without=()):
         shutil.rmtree(d, ignore_errors=True)
         os.makedirs(d, exist_ok=True)
     shots = shots_of[first.name]
-    prepare(jars, game_dir, first.scripts, data)
+    prepare([j for j in jars if not any(os.path.basename(j[1]).startswith(f) for f in first.server_only)], game_dir, first.scripts, data)
     if first.original:
         try:
+            original_world.write_config(first.original, game_dir)
             saves = os.path.join(game_dir, "saves", "original-" + first.original)
             made = os.environ.get("ORIGINAL_WORLDS")  # made by an earlier step (ci_client.py --original)
             if made and os.path.isdir(os.path.join(made, first.original)):

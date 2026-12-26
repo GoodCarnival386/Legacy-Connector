@@ -637,15 +637,10 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
                     // JEI refuses slots of unequal length (it dropped a stack): the page stays
                     LOG.debug("JEI could not link the slots of a page of {} recipes: {}", v.members().size(), e.toString());
                 }
-                // JEI names a tag that has just these items itself
-                RecipeGroupName name = RecipeGroupName.of(v);
-                if (!name.whole()) {
-                    mezz.jei.api.gui.ingredient.IRecipeSlotRichTooltipCallback lines = (view, tooltip) -> {
-                        tooltip.add(name.title().copy().withStyle(net.minecraft.ChatFormatting.GRAY));
-                        if (name.part() != null) tooltip.add(name.part().copy().withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
-                    };
-                    for (var slot : stepping) slot.addRichTooltipCallback(lines);
-                }
+                // also for all of a tag: JEI names a tag itself only when the slot has its items in the tag's own order, and then by the technical name
+                List<Component> name = RecipeGroupName.of(v).lines();
+                mezz.jei.api.gui.ingredient.IRecipeSlotRichTooltipCallback lines = (view, tooltip) -> name.forEach(tooltip::add);
+                for (var slot : stepping) slot.addRichTooltipCallback(lines);
             }
             for (NeiBridge.Slot s : recipe.others()) slot(builder, RecipeIngredientRole.RENDER_ONLY, s, shift);
         }

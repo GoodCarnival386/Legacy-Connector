@@ -66,6 +66,11 @@ public final class LegacyModLocks {
             return getOwner();
         }
 
+        boolean serverInLine() {
+            if (hasQueuedThreads()) for (Thread t : getQueuedThreads()) if (isServerThread(t)) return true;
+            return false;
+        }
+
         /** Whether a worker has a lent turn that the holder still waits for. */
         boolean lentOut() {
             Thread worker = lent.holder();
@@ -113,6 +118,17 @@ public final class LegacyModLocks {
             return false;
         }
 
+        /**
+         * Whether a thread that works in its spare time ({@link LegacyModLocks#inSpareTime}) has the mod's turn: it is asked to give it back, and the caller
+         * does not stand in line for it.
+         */
+        public boolean askedBack() {
+            Thread working = spare;
+            if (working == null || ((OwnedLock) generators).holder() != working) return false;
+            spareAsked = true;
+            return true;
+        }
+
         /** Stands in line for both, a few seconds at most (a generator that waits for the server thread must not stop the game). */
         public boolean lockPatiently() {
             try {
@@ -130,6 +146,31 @@ public final class LegacyModLocks {
             generators.unlock();
             population.unlock();
         }
+    }
+
+    /** The thread that runs mods' code for something the game can do without for now. Else null. */
+    private static volatile Thread spare;
+    /** A mod's tick found its turn taken by {@link #spare}. */
+    private static volatile boolean spareAsked;
+
+    /** Runs {@code body}, work of one thread at a time that asks {@link #spareTimeOver} again and again and ends when it is told so. */
+    public static void inSpareTime(Runnable body) {
+        spareAsked = false;
+        spare = Thread.currentThread();
+        try {
+            body.run();
+        } finally {
+            spare = null;
+            spareAsked = false;
+        }
+    }
+
+    /** Whether this thread works {@link #inSpareTime} and the server thread wants what it holds. */
+    public static boolean spareTimeOver() {
+        if (Thread.currentThread() != spare) return false;
+        if (spareAsked) return true;
+        for (OwnedLock lock : ALL) if (lock.isHeldByCurrentThread() && lock.serverInLine()) return true;
+        return false;
     }
 
     /** The tick lock of the mod that {@code type} belongs to. */

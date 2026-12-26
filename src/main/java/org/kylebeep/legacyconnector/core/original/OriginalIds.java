@@ -19,8 +19,8 @@ import org.slf4j.LoggerFactory;
  * be years later. {@code on1122}: the 1.12.2 platform hosts its mods (1.8 to 1.12.2: names per registry, or Forge 11). {@code converter}: of the
  * build that began the conversion, 0 for one that lost the variants. {@code numbered}: a 1.7.10 world, whose stacks and much of its mods' data name things by these numbers. Nothing is written before the game itself writes the file, which is after the player agreed ({@code core.WorldQuestion}).
  */
-public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> items, Map<Integer, String> biomes, boolean numbered,
-        boolean on1122, int converter) {
+public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> items, Map<Integer, String> biomes, Map<Integer, String> potions,
+        Map<Integer, String> enchantments, boolean numbered, boolean on1122, int converter) {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/OriginalWorld");
     static final String KEY = "legacyconnector_original";
     /** Raised when a conversion's result changes so that a player has to hear of it. 2: the variants are kept. */
@@ -101,6 +101,7 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
     /** The table of a {@code level.dat}: the one kept there, or FML's own; null for a world with neither. */
     static OriginalIds read(CompoundTag root) {
         Map<Integer, String> blocks = new LinkedHashMap<>(), items = new LinkedHashMap<>(), biomes = new LinkedHashMap<>();
+        Map<Integer, String> potions = new LinkedHashMap<>(), enchantments = new LinkedHashMap<>();
         boolean numbered, on1122;
         int converter = CONVERTER;
         if (root.contains(KEY, Tag.TAG_COMPOUND)) {
@@ -108,6 +109,8 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
             load(kept.getCompound("blocks"), blocks);
             load(kept.getCompound("items"), items);
             load(kept.getCompound("biomes"), biomes);
+            load(kept.getCompound("potions"), potions);
+            load(kept.getCompound("enchantments"), enchantments);
             numbered = kept.getBoolean("numbered");
             on1122 = kept.contains("on1122") ? kept.getBoolean("on1122") : !numbered;
             converter = kept.getInt("converter");
@@ -130,8 +133,10 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
             registry(fml, "minecraft:blocks", blocks);
             registry(fml, "minecraft:items", items);
             registry(fml, "minecraft:biomes", biomes);
+            registry(fml, "minecraft:potions", potions);
+            registry(fml, "minecraft:enchantments", enchantments);
         }
-        return blocks.isEmpty() && items.isEmpty() ? null : new OriginalIds(blocks, items, biomes, numbered, on1122, converter);
+        return blocks.isEmpty() && items.isEmpty() ? null : new OriginalIds(blocks, items, biomes, potions, enchantments, numbered, on1122, converter);
     }
 
     private static void registry(CompoundTag fml, String registry, Map<Integer, String> into) {
@@ -144,6 +149,8 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
         out.put("blocks", save(blocks));
         out.put("items", save(items));
         out.put("biomes", save(biomes));
+        out.put("potions", save(potions));
+        out.put("enchantments", save(enchantments));
         out.putBoolean("numbered", numbered);
         out.putBoolean("on1122", on1122);
         out.putInt("converter", converter);

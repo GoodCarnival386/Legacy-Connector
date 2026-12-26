@@ -1308,6 +1308,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     /** @param meta the metadata of a metadata write (state null); -2 for a torch written with a direction or as standing, which keeps it */
     private void deferOutsideRegion(BlockPos p, BlockState state, int meta) {
         if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion r) || inDeepPass() && p.getY() >= deepCross()) return;
+        if (r instanceof org.kylebeep.legacyconnector.core.worldgen.StructurePreviews.Land land) land.goOn();
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.oldLand(r, p.getY())) return; // refused inside the region too
         // The shifted pass keeps ore writes only ({@link #mcc$splitDrops}), but past the region the block it would replace is unknown, so that
         // filter cannot run: a structure generator's second (shifted) run queued its air, stairs, chest and tile entity again after the normal
@@ -2904,7 +2905,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     private record McChunkView(net.minecraft.world.level.chunk.ChunkAccess access, legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk view) {}
 
-    /** The last chunk view handed out (one per world; a record, so threads never see half of it). */
+    /** The last chunk view handed out (one per world; a record, so threads never see half of it). None for the view of a generation region: {@link #mcc$last}. */
     private volatile McChunkView mcc$lastView;
 
     /** The views before that one: mods go back and forth between neighbouring chunks. */
@@ -2922,21 +2923,26 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         var known = mcc$views.get(access, at.x, at.z);
         if (known != null) {
             known.mcc$askedAgain();
-            mcc$lastView = new McChunkView(access, known);
+            mcc$last(access, known);
             return known;
         }
         // a loaded chunk keeps its view while it lives (mods key weak maps by the Chunk object: see ChunkViewAnchor); only when a coremod asks for it
         var anchor = access instanceof org.kylebeep.legacyconnector.core.ChunkViewAnchor a
                 && org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesCollision.CHANGE_ALLOWED.listed() ? a : null;
         if (anchor != null && anchor.mcc$anchoredView() instanceof legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk kept && kept.worldObj == this) {
-            mcc$lastView = new McChunkView(access, kept);
+            mcc$last(access, kept);
             return kept;
         }
         var view = new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(this, access);
         if (anchor != null) anchor.mcc$anchorView(view);
         mcc$views.put(access, at.x, at.z, view);
-        mcc$lastView = new McChunkView(access, view);
+        mcc$last(access, view);
         return view;
+    }
+
+    /** A chunk leads to its level, and nobody tells the view of a generation region that the server has stopped (StoppedServerViews): {@link #mcc$views} is enough there. */
+    private void mcc$last(net.minecraft.world.level.chunk.ChunkAccess access, legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk view) {
+        if (mcc$level == null || !mcc$level.isRegion()) mcc$lastView = new McChunkView(access, view);
     }
 
     /** {@link #getChunkFromChunkCoords} for the layer's own code: null where the chunk is not available. */
@@ -3049,6 +3055,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         Level level = mcc$liveLevel();
         if (level == null) return null;
         var e = level.getEntity(id);
+        // a server of the old game found the parts of an entity by their numbers as well
+        if (e == null && id < 0 && level instanceof net.minecraft.server.level.ServerLevel server) e = server.getEntityOrPart(id);
         return e == null ? null : EntityBridge.wrap(e);
     }
 

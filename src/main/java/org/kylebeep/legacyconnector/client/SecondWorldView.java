@@ -218,6 +218,8 @@ public final class SecondWorldView {
         RenderSystem.resetTextureMatrix();
 
         Runnable sodiumRestore = null;
+        // a view drawn inside the frame's own level: Iris forgets the pipeline of the level that runs when any level ends
+        Runnable irisLevel = org.kylebeep.legacyconnector.compat.IrisState.keepLevelRender(lr);
         wholeView = true;
         viewCamera = view;
         try {
@@ -274,6 +276,7 @@ public final class SecondWorldView {
             // first: whatever fails below, the player's own view must not stay at this camera
             wholeView = false;
             viewCamera = null;
+            irisLevel.run();
             if (sodiumRestore != null) sodiumRestore.run();
             org.kylebeep.legacyconnector.compat.IrisState.newFrame();
             modelView.popMatrix();

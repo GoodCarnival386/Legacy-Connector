@@ -69,6 +69,10 @@ public final class LegacyConfig {
             # old_mod_structures: data/<mod>/structure/<name>.nbt, for structure viewers, structure blocks and /place template.
             structures.files = true
 
+            # true: a background job also builds each of these structures once on throwaway ground, so that it has its file before anyone comes near one.
+            # Large buildings make the server wait for that job (long pauses) and take much memory. false: a structure gets its file when it is built.
+            structures.previews = false
+
             # A legacy mod that denies a kind of terrain feature for a chunk (Forge's PopulateChunkEvent.Populate: dungeons, lava lakes, ice;
             # DecorateBiomeEvent.Decorate: trees, flowers, grass, springs, sand and clay disks, ...) stops the game's features of that kind there;
             # such mods mostly make their own instead. false: the game's are made as well.
@@ -279,8 +283,8 @@ public final class LegacyConfig {
             # loader at startup; needs experimental.forge1201).
             versions.minecraft1132 = true
             # Fabric mods of Minecraft 1.20.1 (mods/fabric-1.20.1/; Fabric 1.20.1 jars in mods/ are moved there): translated for 1.21.1 and handed to Sinytra
-            # Connector. Needs Sinytra Connector and Forgified Fabric API in mods/. Experimental, few mods tried in a game (read by the loader at startup).
-            versions.fabric1201 = false
+            # Connector. On by default; needs Sinytra Connector and Forgified Fabric API in mods/. Experimental (read by the loader at startup).
+            versions.fabric1201 = true
             # Fabric mods of Minecraft 1.19.2, 1.19.1 and 1.19 (mods/fabric-1.19.2/), the same way. First tables only, not tried in a game yet (read by
             # the loader at startup).
             versions.fabric1192 = false
@@ -844,6 +848,11 @@ public final class LegacyConfig {
     /** {@code structures.files}: what old mods build is written as structure files into the world (LegacyStructureFiles). */
     public static boolean structureFiles() {
         return bool("structures.files", true);
+    }
+
+    /** {@code structures.previews}: structures get their files ahead of time, built by a background job (StructurePreviews). It can hold up the server. */
+    public static boolean structurePreviews() {
+        return org.kylebeep.legacyconnector.core.flags.Flags.STRUCTURE_PREVIEWS.on() || bool("structures.previews", false);
     }
 
     /**

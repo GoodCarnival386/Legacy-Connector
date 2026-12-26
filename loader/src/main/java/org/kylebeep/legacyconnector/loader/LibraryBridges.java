@@ -261,7 +261,9 @@ public final class LibraryBridges {
     /** The id a dependency on {@code legacyId} is satisfied by, after the pack maker's {@code mods.alias.*} (the id itself when none). */
     public static String alias(String legacyId) {
         String other = userAliases.get(legacyId.toLowerCase(Locale.ROOT));
-        return other != null ? other : legacyId;
+        if (other != null) return other;
+        // Sinytra Connector's id on 1.20.1; its 1.21.1 build is "connector". Mods that need it say so in their mods.toml
+        return legacyId.equalsIgnoreCase("connectormod") ? "connector" : legacyId;
     }
 
     /** The aliases as part of a translation's key (they are written into the translated dependency tables), empty without any. */

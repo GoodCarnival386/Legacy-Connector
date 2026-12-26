@@ -61,6 +61,12 @@ public class Tessellator {
     public int vertexCount, drawMode, normal;
     public boolean hasColor, hasTexture, hasBrightness, hasNormals, isColorDisabled;
     public double textureU, textureV;
+    /**
+     * The colour and normal last taken up: a mod may write the fields directly instead of calling the setters ({@code hasColor = true; color = abgr;}), which
+     * the next vertex then uses. A write is told by them from what the setters themselves noted here.
+     */
+    private boolean mcc$colorTaken, mcc$normalTaken;
+    private int mcc$takenColor, mcc$takenNormal;
     private final LegacyVertices vertices = new LegacyVertices();
 
     /**
@@ -280,13 +286,14 @@ public class Tessellator {
             // the mod looked at this object's isDrawing (the render thread's) before it began: a draw open on its own thread ends here, as it would have ended it
             if (target.isDrawing) target.draw();
             target.startDrawing(mode);
+            if (!isDrawing) hasColor = hasNormals = mcc$colorTaken = mcc$normalTaken = false;
             return;
         }
         if (isDrawing) throw new IllegalStateException("Already tesselating!");
         isDrawing = true;
         vertexCount = 0;
         drawMode = mode;
-        hasNormals = hasColor = hasTexture = hasBrightness = isColorDisabled = false;
+        hasNormals = hasColor = hasTexture = hasBrightness = isColorDisabled = mcc$colorTaken = mcc$normalTaken = false;
         vertices.begin(mode);
     }
 
@@ -339,7 +346,7 @@ public class Tessellator {
         Tessellator t = mcc$target();
         if (t.isColorDisabled) return;
         t.hasColor = true;
-        t.note(r, g, b, a);
+        note(r, g, b, a);
     }
 
     private static int to255(float f) {
@@ -347,7 +354,13 @@ public class Tessellator {
     }
 
     private void note(int r, int g, int b, int a) {
-        mcc$target().color = (a & 255) << 24 | (b & 255) << 16 | (g & 255) << 8 | (r & 255);
+        Tessellator t = mcc$target();
+        t.color = (a & 255) << 24 | (b & 255) << 16 | (g & 255) << 8 | (r & 255);
+        t.mcc$takenColor = t.color;
+        t.mcc$colorTaken = true;
+        if (t == this || isDrawing) return; // the render thread draws with this object: its colour stays
+        color = mcc$takenColor = t.color;
+        mcc$colorTaken = true;
     }
 
     /**
@@ -395,7 +408,12 @@ public class Tessellator {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.setNormal", this, x, y, z);
         Tessellator t = mcc$target();
         t.hasNormals = true;
-        t.normal = (byte) (int) (x * 127.0F) & 255 | ((byte) (int) (y * 127.0F) & 255) << 8 | ((byte) (int) (z * 127.0F) & 255) << 16;
+        t.normal = t.mcc$takenNormal = (byte) (int) (x * 127.0F) & 255 | ((byte) (int) (y * 127.0F) & 255) << 8 | ((byte) (int) (z * 127.0F) & 255) << 16;
+        t.mcc$normalTaken = true;
+        if (t != this && !isDrawing) {
+            normal = mcc$takenNormal = t.normal;
+            mcc$normalTaken = true;
+        }
         t.vertices.normal(x, y, z);
     }
 
@@ -418,6 +436,18 @@ public class Tessellator {
     public void addVertex(double x, double y, double z) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("T7.addVertex", this, x, y, z);
         Tessellator t = mcc$target();
+        if (t == this || !isDrawing) { // the shared object's fields are the render thread's while that draws with it
+            if (hasColor && (!mcc$colorTaken || color != mcc$takenColor)) {
+                t.vertices.color(color & 255, color >> 8 & 255, color >> 16 & 255, color >>> 24);
+                mcc$takenColor = color;
+                mcc$colorTaken = true;
+            }
+            if (hasNormals && (!mcc$normalTaken || normal != mcc$takenNormal)) {
+                t.vertices.normal((byte) normal / 127.0F, (byte) (normal >> 8) / 127.0F, (byte) (normal >> 16) / 127.0F);
+                mcc$takenNormal = normal;
+                mcc$normalTaken = true;
+            }
+        }
         if (t.vertices.isDrawing()) t.vertexCount++;
         t.vertices.vertex(x, y, z);
     }

@@ -47,6 +47,9 @@ saves the same format as RoughlyEnoughIDs).
 disk space as the world takes; if that fails, the world stays closed), and then the world itself is converted. Conversion happens chunk by chunk as
 they are loaded, so a large world takes no longer to open than the backup does. To keep playing it in the old game, use the zip file or a copy.
 
+**A world converted with an earlier build:** convert it again from the backup zip. A machine that has not changed since then gets its
+contents back by itself; everything else, like the copied looks of covers, returns only that way. What is in a machine now is never replaced.
+
 **A mod that is missing at the first opening:** the question names it. Its blocks and entities are set aside and come back when the mod is
 installed later (blocks only where nothing has been built since); its items stay where they are as placeholders ("Item of a missing mod") and turn
 into the mod's items then.
@@ -66,8 +69,13 @@ into the mod's items then.
 `FML.Registries."minecraft:blocks"` and `"minecraft:items"` (Forge's `FMLContainer`). The game drops `FML` with its first write of `level.dat`, so the
 table is written back under `legacyconnector_original` and stays for as long as the world does: a chunk may be read for the first time years later.
 
-A 1.7.10 mod's own data names blocks and items by number (an inventory in a block entity, a list of ids). The layer keeps old numbers per world anyway
-(`core/numbers`), so an original world starts with the numbers of its table, and such data reads as it was written.
+A mod's own data names blocks and items by number (an inventory in a 1.7.10 block entity, a list of ids, the block a cover or a mixed block shows), and
+1.12.2 saved enchantments and potion effects that way too. The layer keeps old numbers per world anyway (`core/numbers`), so an original world starts with
+the numbers of its table, and such data reads as it was written. 1.7.10 gave mods' blocks every number its own did not use, from 165 on. A 1.12.2 world
+that an earlier build of the layer has opened keeps the numbers it got then.
+
+A block whose number the table of a 1.7.10 world does not list, and that 1.7.10 itself did not have, was air there. It is noted like a block of a missing
+mod (`unlisted:<number>`) and its place is left empty: the game's upgrade would make a block of it that came after 1.7.10 (188 is a fence).
 
 ## Chunks
 
@@ -149,6 +157,27 @@ block entities' own NBT with what the original server saved. A server saves no p
 `original-terrain-forge1710` and `-forge1122` do the same with normal terrain: 784 columns around the spawn are compared (height, top block, biome,
 sky light, heightmap), the game's blocks that keep their state in metadata or a tile entity are checked (stairs, door, bed, rail, wire, sign, skull,
 flower pot, torch, banner, water, lava), and chunks are generated beyond the saved world's edge. No village or other structure is looked for.
+
+### Items and tile entities, key by key
+
+`original-nbt-forge1710` and `-forge1122` let the original server put tool, energy, book, head and custom-tag stacks into a chest and set mods' tiles,
+then compare the **whole NBT** of every one with what stands here (`tools/dev/verify/original/nbtdiff.js`), and again after the world was saved and read
+once more. Mods: Tinkers' Construct, Mekanism, BuildCraft, Actually Additions, ForgeMultipart, EnderStorage, and on 1.12.2 IC2 and Forestry.
+
+| Kind | 1.7.10 | 1.12.2 |
+|---|---|---|
+| Item NBT: tool tags, stored energy, own tags of every type, enchantments, book, name and lore, head | equal | equal |
+| Tiles: fluid tank, energy cube, machine with items | equal | equal |
+| Inventories in mods' tiles (tool station, grinder, bin), spawner, EnderStorage chest | equal | equal |
+| Multipart | not compared | equal |
+| Engines | not compared | equal |
+
+Allowed differences, each counted apart: the layer's note of which present item stands for a stack and the present game's data carried with it; a
+player head's name resolved to its profile; the `generation` and `resolved` defaults of a written book; a tick counter that runs while the world is
+open; a tile that writes its own `id` in another spelling, or leaves it to its host, when saved again (it reads back after a reload).
+
+Not covered: capabilities of items and tiles (`ForgeCaps`), IC2 machines on 1.7.10, multiparts and engines on 1.7.10 (a command places no tile for
+them), mods that are not on Modrinth, and numbers inside NBT that only mean something once a mod resolves them.
 
 ### Biome maps
 

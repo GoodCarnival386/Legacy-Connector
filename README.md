@@ -32,7 +32,7 @@ Legacy Connector loads mods built for **Minecraft Forge 1.20.1, 1.19.2, 1.18.2, 
 modern NeoForge 1.21.1 mods. Each legacy jar is translated when the game loads and runs as a normal NeoForge mod, the same way
 [Sinytra Connector](https://github.com/Sinytra/Connector) runs Fabric mods on NeoForge. The original jars are never modified.
 
-Old **Fabric** mods of 1.20.1, 1.19.2 and 1.18.2 are an experimental addition that works together with Sinytra Connector (see [Fabric mods](#fabric-mods)).
+Old **Fabric** mods of 1.20.1, 1.19.2, 1.18.2 and 1.16.5 are an experimental addition that works together with Sinytra Connector (see [Fabric mods](#fabric-mods)).
 
 > [!WARNING]
 > Maturity differs per version (see [Supported versions](#supported-versions)). Back up your worlds before you try a new mod set.
@@ -88,18 +88,18 @@ More detail:
 
 ## Fabric mods
 
-Old Fabric mods can be translated too. Legacy Connector turns them into Fabric mods for 1.21.1, and Sinytra Connector loads them. This is experimental. Fabric 1.16.5 is on by default, the other versions are off until you switch them on.
+Old Fabric mods can be translated too. Legacy Connector turns them into Fabric mods for 1.21.1, and Sinytra Connector loads them. This is experimental. Fabric 1.20.1 and 1.16.5 are on by default, 1.19.2 and 1.18.2 are off until you switch them on.
 
 | Fabric version | Folder | Setting | Maturity | State |
 | --- | --- | --- | --- | --- |
-| 1.20.1 | `mods/fabric-1.20.1/` | `versions.fabric1201=true` | Alpha (started) | About 30 mods start in automatic server and client tests ([status](docs/wiki/Fabric-1.20.1.md)) |
+| 1.20.1 | `mods/fabric-1.20.1/` | on by default (`versions.fabric1201=false` turns it off) | Alpha (started) | About 30 mods start in automatic server and client tests ([status](docs/wiki/Fabric-1.20.1.md)) |
 | 1.19.2 | `mods/fabric-1.19.2/` | `versions.fabric1192=true` | Started | Four of the five test mods loaded in the one server test so far ([status](docs/wiki/Fabric-1.19.2-Estimate.md)) |
 | 1.18.2 | `mods/fabric-1.18.2/` | `versions.fabric1182=true` | Started | A first small set of mods loads on a test server ([status](docs/wiki/Fabric-1.18.2.md)) |
 | 1.16.5 | `mods/fabric-1.16.5/` | on by default (`versions.fabric1165=false` turns it off) | Alpha (started) | A first set of six mods loads on a test server and in a test client ([status](docs/wiki/Fabric-1.16.5.md)) |
 
 To use them:
 1. Install [Sinytra Connector](https://modrinth.com/mod/connector) and [Forgified Fabric API](https://modrinth.com/mod/forgified-fabric-api) for 1.21.1.
-2. For 1.18.2, 1.19.2 and 1.20.1, set the version's line to `true` in `config/legacyconnector.properties`. 1.16.5 needs no setting.
+2. For 1.18.2 and 1.19.2, set the version's line to `true` in `config/legacyconnector.properties`. 1.20.1 and 1.16.5 need no setting.
 3. Put the Fabric jars into the folder of their version, not into `mods/` itself. Libraries they need must be installed as their 1.21.1 builds. The 1.16.5 folder takes mods for 1.16.2 to 1.16.5.
 
 If a mod has an official 1.21.1 build, use that instead. A jar that holds both a Forge and a Fabric version runs as a Forge mod, from the table above.

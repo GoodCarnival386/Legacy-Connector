@@ -364,7 +364,7 @@ AbyssalCraft, Atum, The Midnight, LLibrary, Forgelin) and removed without a swit
     scan with the same settings gets the result of the one before (`compat/jdk/ClassScans`), and the entries of a jar are listed once (`ModuleReaders`).
   - What mods' own layers change on the old biome map (2.7-6.8 s where a mod has any) is read on a thread of its own as soon as the mods are loaded, not on the
     render thread when a world is opened (`BiomeMapEdits.Reading`).
-  - Structure files (`structures.files`): structures that stand on none of the throwaway grounds are remembered in the world for the same mod files and settings
+  - Structure files built ahead of time (`structures.previews`, off by default since the job can hold up the server): structures that stand on none of the throwaway grounds are remembered in the world for the same mod files and settings
     (`data/legacyconnector_structures_without_file.txt`) and not built again at every start; some 30 s of one core in the background in this pack.
 - Package merge (`SplitPackageResolver`): a launch whose merged library and stripped jars exist reads no class at all; building them is parallel per jar, and a
   stripped jar is a byte copy of the translated jar with the shared classes deleted in place (no inflating and deflating of the resources). Cold: 9 s -> 1.2 s.

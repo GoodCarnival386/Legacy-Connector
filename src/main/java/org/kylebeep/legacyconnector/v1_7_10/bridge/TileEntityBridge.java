@@ -44,6 +44,12 @@ public final class TileEntityBridge {
         // 1.7.10 kept the mapping in plain maps, which took a null class without complaint: Iron Chests registers every chest type in a
         // loop, and its wood type has no tile entity class. Nothing to map, and it must not fail the mod's init.
         if (cls == null || id == null) return id;
+        String written = asWritten(id);
+        if (!written.equals(id)) {
+            String saved = addMapping(cls, written);
+            addAlias(id, saved); // worlds saved by a build that did not know better
+            return saved;
+        }
         String known = IDS.get(cls);
         if (id.equals(known)) return known;
         String use = id;
@@ -111,7 +117,26 @@ public final class TileEntityBridge {
 
     public static synchronized void addAlias(String alias, String id) {
         Class<? extends TileEntity> cls = BY_ID.get(id);
-        if (cls != null) BY_ID.putIfAbsent(alias, cls);
+        if (cls == null) return;
+        BY_ID.putIfAbsent(alias, cls);
+        BY_ID.putIfAbsent(asWritten(alias), cls);
+    }
+
+    private static final java.util.regex.Pattern RELOCATED = java.util.regex.Pattern.compile("legacyconnector(?:_synth)?[./]v\\w+[./]((?:net[./]minecraft|net[./]minecraftforge|cpw[./]mods)[./].+)");
+
+    /**
+     * The id as the mod wrote it. Mods from before 1.6 named their tiles like a class in the game's package ({@code net.minecraft.src.buildcraft.factory
+     * .TilePump}), and the translation takes such a text for the name of a class and moves it with the others. Worlds have the mod's own.
+     */
+    static String asWritten(String id) {
+        var m = RELOCATED.matcher(id);
+        return m.matches() ? m.group(1) : id;
+    }
+
+    /** Whether two saved ids mean the same tile entity class. */
+    public static synchronized boolean same(String id, String other) {
+        Class<?> cls = BY_ID.get(id);
+        return id.equals(other) || cls != null && cls == BY_ID.get(other);
     }
 
     public static synchronized String idOf(Class<?> cls) {
@@ -145,6 +170,19 @@ public final class TileEntityBridge {
             if (BY_ID.containsKey(id)) return true;
         }
         return resolveFallback(id) != null;
+    }
+
+    /** What a newly made tile entity of this id saves; null when it cannot say so without a world. */
+    static net.minecraft.nbt.CompoundTag savedNew(String id) {
+        TileEntity te = create(id);
+        if (te == null) return null;
+        try {
+            NBTTagCompound out = new NBTTagCompound();
+            te.writeToNBT(out);
+            return out.mcc$modern().copy();
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
     }
 
     public static TileEntity createAndLoad(NBTTagCompound tag) {
@@ -205,6 +243,11 @@ public final class TileEntityBridge {
             }
             return region.getBlockEntity(pos);
         }
+        // The game answers null for a server's world on another thread. In single player mods draw from the server's tile entity (BuildCraft's tanks).
+        if (otherThread(level)) {
+            var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.now((net.minecraft.server.level.ServerLevel) level, pos.getX() >> 4, pos.getZ() >> 4);
+            return chunk == null ? null : chunk.getBlockEntities().get(pos); // what is there: getBlockEntity also finishes waiting ones
+        }
         // A tile entity invalidated while the server saves and stops (Galacticraft's wire network splitting) asks for its neighbours: the chunk
         // system no longer runs its load tasks then, and a blocking getChunk would never return (the server hung in "Saving worlds").
         if (level instanceof net.minecraft.server.level.ServerLevel server && !server.getServer().isRunning()) {
@@ -214,12 +257,19 @@ public final class TileEntityBridge {
         return level.getBlockEntity(pos);
     }
 
+    /** Whether a running server's world is asked by a thread that is not the server's. */
+    private static boolean otherThread(net.minecraft.world.level.LevelAccessor level) {
+        return level instanceof net.minecraft.server.level.ServerLevel server && server.getServer().isRunning() && !server.getServer().isSameThread();
+    }
+
     public static TileEntity legacyAt(World world, BlockPos pos) {
         // as 1.7.10's World.getTileEntity, before anything takes the chunk: Lithium's Level.getBlockState takes it first and looks at the height
         // afterwards, and a chunk made for a position that has run over (ChromatiCraft's lone pylon block: 2147483647) never gets ready
         if (world.mcc$level() != null && world.mcc$level().isOutsideBuildHeight(pos)) return null;
         var be = blockEntityAt(world.mcc$level(), pos);
         if (be == null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel stopping && !stopping.getServer().isRunning()) return null;
+        // "none" on another thread does not mean that it was never made: a new one here took the place of the full tank, with every frame drawn (#770)
+        if (be == null && otherThread(world.mcc$level())) return null;
         if (be == null && world.mcc$level() instanceof net.minecraft.world.level.Level live) {
             // 1.7.10's Chunk.func_150806_e creates the tile entity of a block that has one on the first request: a block's onBlockAdded asks for it
             // (ReactorCraft's steam line, many pipes) before the modern chunk has made the block entity
@@ -247,7 +297,7 @@ public final class TileEntityBridge {
         LegacyBlockEntity foreign = org.kylebeep.legacyconnector.v1_7_10.adapter.ForeignHost1710.hostIn(be);
         if (foreign != null) be = foreign;
         if (be instanceof LegacyBlockEntity l) {
-            TileEntity te = l.legacy(world);
+            TileEntity te = otherThread(world.mcc$level()) ? l.mcc$legacyIfPresent() : l.legacy(world);
             // A tile entity placed while a chunk is generated has no level yet: it lives in the world it was asked through.
             if (te != null && te.worldObj == null) {
                 te.worldObj = world;

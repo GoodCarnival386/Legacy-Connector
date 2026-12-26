@@ -50,6 +50,44 @@ class Numbers1710Test {
         assertNull(Item.getItemById(-1));
     }
 
+    /** The original game gave mods' blocks the numbers from 165 on; ours start at 423, and a world of the original game keeps its own (#770). */
+    @Test
+    void aModsBlockIsFoundByALowNumberOfTheOriginalGame() throws ReflectiveOperationException {
+        Block block = new Block(legacyconnector.v1_7_10.net.minecraft.block.material.Material.rock) {};
+        int start = 3999;
+        Map<Integer, Block> byId = bridge("BY_ID");
+        Map<Block, String> names = bridge("NAMES");
+        assertNull(byId.putIfAbsent(start, block));
+        names.put(block, "numbers1710:low");
+        block.mcc$registeredIdPlusOne = start + 1;
+        try {
+            lowNumbers(block, start);
+        } finally {
+            byId.remove(start);
+            names.remove(block);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T bridge(String field) throws ReflectiveOperationException {
+        var f = BlockBridge.class.getDeclaredField(field);
+        f.setAccessible(true);
+        return (T) f.get(null);
+    }
+
+    private void lowNumbers(Block block, int start) {
+        for (int number : new int[] {165, 188, 200, 300, 422, 700}) {
+            var saved = Map.of("block", new WorldNumbers.Saved(Map.of("numbers1710:low", number, "gone:block", 201), Map.of()));
+            lane.use(lane.build(saved, false), true);
+            assertEquals(number, Block.getIdFromBlock(block));
+            assertSame(block, Block.getBlockById(number), "number " + number);
+            assertSame(Blocks.air, Block.getBlockById(201), "its mod is gone, and nobody else has the number");
+            assertSame(Blocks.stone, Block.getBlockById(1));
+        }
+        lane.use(null, true);
+        assertSame(block, Block.getBlockById(start));
+    }
+
     @Test
     void whatTheModernGameAddedFitsAShortInANewWorld() {
         Item elytra = wrapper(net.minecraft.world.item.Items.ELYTRA);

@@ -269,6 +269,17 @@ class DataConverter1201Test {
                 one("data/m/recipes/s.json", "{\"type\":\"minecraft:stonecutting\",\"ingredient\":{\"item\":\"a:b\"},\"result\":\"c:d\",\"count\":2}", "data/m/recipe/s.json"));
     }
 
+    /** Forge read an array inside an ingredient as more alternatives; the list of a shapeless recipe stays a list of ingredients. */
+    @Test
+    void anArrayInsideAnIngredientIsMoreAlternatives() {
+        String alternatives = "[{\"item\":\"a:a\"},[{\"item\":\"a:b\"},[{\"item\":\"a:c\"}]]]", flat = "[{\"item\":\"a:a\"},{\"item\":\"a:b\"},{\"item\":\"a:c\"}]";
+        same("{\"type\":\"minecraft:smelting\",\"ingredient\":" + flat + ",\"result\":{\"id\":\"c:d\"}}", one("data/m/recipes/s.json",
+                "{\"type\":\"minecraft:smelting\",\"ingredient\":" + alternatives + ",\"result\":{\"item\":\"c:d\"}}", "data/m/recipe/s.json"));
+        same("{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[" + flat + ",{\"item\":\"a:d\"},[{\"item\":\"a:e\"}]],\"result\":{\"id\":\"c:d\"}}",
+                one("data/m/recipes/l.json", "{\"type\":\"minecraft:crafting_shapeless\",\"ingredients\":[" + alternatives
+                        + ",{\"item\":\"a:d\"},[{\"item\":\"a:e\"}]],\"result\":{\"item\":\"c:d\"}}", "data/m/recipe/l.json"));
+    }
+
     @Test
     void nbtInResultsBecomesComponentsWhereKnown() {
         JsonElement r = one("data/m/recipes/p.json", """

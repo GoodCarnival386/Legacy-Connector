@@ -51,6 +51,12 @@ public record RecipeGroupName(Component title, ResourceLocation tag, boolean who
         return tag == null || whole ? null : Component.translatable("legacyconnector.recipe_group.part", items, tagSize, "#" + tag);
     }
 
+    /** The name for a slot's tooltip: the title, and under it which part of the tag the page has when it is not all of it. */
+    public List<Component> lines() {
+        Component title = title().copy().withStyle(net.minecraft.ChatFormatting.GRAY), part = part();
+        return part == null ? List.of(title) : List.of(title, part.copy().withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+    }
+
     /** Of tags with the same items: one with a name in the game's language, then the game's own, the common ones, and the shortest. */
     static int rank(ResourceLocation tag) {
         int space = tag.getNamespace().equals("minecraft") ? 0 : tag.getNamespace().equals("c") ? 1 : 2;

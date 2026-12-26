@@ -31,6 +31,10 @@ final class LeftOutJars {
             if (neoForge || LegacyJarInspector.neoForgeSpiServices(zip) || modType(zip)) {
                 return versionFolder ? "a NeoForge mod or library, which the game loads from mods/ itself only; move it there" : null;
             }
+            if (ConnectorPlaceholder.is(zip)) {
+                return "a Fabric mod (its mods.toml only asks for Sinytra Connector), not a Forge mod; install the mod's build for Minecraft 1.21.1 if it has one, else it needs Sinytra Connector and Forgified Fabric API for 1.21.1"
+                        + org.kylebeep.legacyconnector.loader.fabric.FabricLane.hint(archive);
+            }
             if (zip.getEntry("META-INF/mods.toml") != null) {
                 String text = text(zip, "META-INF/mods.toml");
                 String mc = LegacyJarInspector.dependencyRange(text, "minecraft"), forge = LegacyJarInspector.dependencyRange(text, "forge");

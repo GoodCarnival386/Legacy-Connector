@@ -1,5 +1,6 @@
 # The Lord of the Rings Mod (1.7.10): the buildings it makes through helpers of its own base class are structures, named after the building, in groups, each with a file; one is built with /place.
 mods: 1.7.10 LOTRMod
+prop: legacyconnector.structurePreviews=true
 failures: all
 world: minecraft:normal
 cmd /gamemode creative @s

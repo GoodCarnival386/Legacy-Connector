@@ -95,6 +95,15 @@ final class LegacySpawnData {
         } finally {
             vanilla.release();
         }
+        // FML numbered the entity and its parts before the mod read its own data (which may register the parts with the client world)
+        if (legacy != null) {
+            try {
+                legacy.setEntityId(legacy.getEntityId());
+                legacy.mcc$boundParts();
+            } catch (RuntimeException | LinkageError e) {
+                LoggerFactory.getLogger("LegacyConnector/Entities").warn("{} failed to take its number: {}", legacy.getClass().getName(), e.toString());
+            }
+        }
         int length = buf.readVarInt();
         var payload = buf.readBytes(length);
         try {

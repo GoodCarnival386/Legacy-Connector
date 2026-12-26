@@ -30,7 +30,7 @@ public final class LegacyKnockback {
     }
 
     /** Whether a jar of this version (empty: not one of the in-place pipeline's older ones) has the chance: 1.13 to 1.15.2, by the bytecode of 1.13.2 to 1.15.2. */
-    static boolean byChance(String sourceVersion) {
+    public static boolean byChance(String sourceVersion) {
         return sourceVersion.startsWith("1.13") || sourceVersion.startsWith("1.14") || sourceVersion.startsWith("1.15");
     }
 

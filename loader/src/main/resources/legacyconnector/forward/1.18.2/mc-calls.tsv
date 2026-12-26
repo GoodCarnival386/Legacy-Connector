@@ -1010,3 +1010,4 @@ net/minecraft/world/level/block/MultifaceBlock	<init>	(Lnet/minecraft/world/leve
 # 1.19.1 took the netty listener of a send away (PacketSendListener)
 net/minecraft/server/network/ServerGamePacketListenerImpl	send	(Lnet/minecraft/network/protocol/Packet;Lio/netty/util/concurrent/GenericFutureListener;)V	org/kylebeep/legacyconnector/v1_18_2/migrate/PacketSending1182	send	(Lnet/minecraft/server/network/ServerGamePacketListenerImpl;Lnet/minecraft/network/protocol/Packet;Lio/netty/util/concurrent/GenericFutureListener;)V
 net/minecraft/network/Connection	send	(Lnet/minecraft/network/protocol/Packet;Lio/netty/util/concurrent/GenericFutureListener;)V	org/kylebeep/legacyconnector/v1_18_2/migrate/PacketSending1182	send	(Lnet/minecraft/network/Connection;Lnet/minecraft/network/protocol/Packet;Lio/netty/util/concurrent/GenericFutureListener;)V
+net/neoforged/neoforge/client/event/ScreenEvent$Opening	getScreen	()Lnet/minecraft/client/gui/screens/Screen;	=	getNewScreen
