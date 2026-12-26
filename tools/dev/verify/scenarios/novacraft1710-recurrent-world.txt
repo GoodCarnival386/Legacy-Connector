@@ -19,3 +19,4 @@ js server.executeBlocking(function(){var p=server.getPlayerList().getPlayers().g
 wait 200
 shot novacraft-far
 logabsent LegacyConnector/GenerationStall
+logabsent LegacyConnector/GenerationWait
