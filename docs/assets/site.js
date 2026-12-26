@@ -82,11 +82,15 @@
   function mcOf(s) {
     s = String(s || "");
     if (s.indexOf("1.7.2") >= 0) return "1.7.10";
+    s = s.replace(/(^|[^0-9.])1\.12(\.[01x])?(?![0-9]|\.[0-9])/g, "$11.12.2");
     var known = SUPPORTED.concat(PLANNED).filter(function (v) { return v.indexOf(" ") < 0; });
     var fabric = /\bfabric\b/i.test(s) && !/\b(neo)?forge\b/i.test(s);
     for (var i = 0; i < known.length; i++) { var at = s.indexOf(known[i]); if (at >= 0 && !/[0-9.]/.test(s.charAt(at - 1)) && !/^(\.?[0-9])/.test(s.substring(at + known[i].length))) return fabric && PLANNED.indexOf(known[i] + " Fabric") >= 0 ? known[i] + " Fabric" : known[i]; }
     return "";
   }
+  // The data, links and folders keep the exact version; a line whose every release works like it is shown with an x (wiki: In-Between-Versions)
+  var SHOWN = { "1.12.2": "1.12.x", "1.20.1": "1.20 \u2013 1.20.1" };
+  function shown(mc) { return SHOWN[mc] || mc; }
   function rank(status) { var i = ORDER.indexOf(status); return i < 0 ? ORDER.length : i; }
   function byVersion(a, b) {
     var x = a.split("."), y = b.split(".");
@@ -321,7 +325,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("#mainnav a"), function (a) {
       if (a.dataset.route === navRoute) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    document.title = (state.route === "mod" && p.name ? p.name + " (" + p.mc + ")" : TITLES[state.route]) + " | Legacy Connector";
+    document.title = (state.route === "mod" && p.name ? p.name + " (" + shown(p.mc) + ")" : TITLES[state.route]) + " | Legacy Connector";
     if (state.loaded) { renderRoute(); window.scrollTo(0, 0); }
   }
 
@@ -531,7 +535,7 @@
     a.href = modHref(m);
     a.appendChild(el("span", "badge " + m.status, LABEL[m.status]));
     a.appendChild(el("span", "name", m.name));
-    a.appendChild(el("span", "mcpill", m.mc));
+    a.appendChild(el("span", "mcpill", shown(m.mc)));
     if (m.awaitingRetest) a.appendChild(el("span", "badge retest", "Fix released, awaiting retest"));
     a.appendChild(el("span", "meta", checkedText(m, true)));
     return a;
@@ -583,7 +587,7 @@
     var allBtn = card("", "All versions", "", allCount, "", statBar(all));
     box.appendChild(allBtn);
     versions.forEach(function (v) {
-      box.appendChild(card(v, v, VERSION_STAGE[v] || "", byMc[v] || 0, (totalByMc[v] ? Math.round(100 * (runByMc[v] || 0) / totalByMc[v]) + "% translate without missing parts" : (nativeByMc[v] || engineByMc[v] ? "no rated mods" : "no reports yet")) + (goodByMc[v] ? " · " + goodByMc[v] + " confirmed working" : "") +
+      box.appendChild(card(v, shown(v), VERSION_STAGE[v] || "", byMc[v] || 0, (totalByMc[v] ? Math.round(100 * (runByMc[v] || 0) / totalByMc[v]) + "% translate without missing parts" : (nativeByMc[v] || engineByMc[v] ? "no rated mods" : "no reports yet")) + (goodByMc[v] ? " · " + goodByMc[v] + " confirmed working" : "") +
         (nativeByMc[v] ? " · " + nativeByMc[v] + " have a native 1.21.1 version" : "") + (engineByMc[v] ? " · " + engineByMc[v] + " mods not needed" : ""), statBar(statByMc[v] || {})));
     });
   }
@@ -718,7 +722,7 @@
       var c = el("a", "chip");
       c.href = "#/mod/" + encodeURIComponent(m.mc) + "/" + encodeURIComponent(m.name);
       var d = el("span", "dot"); d.style.background = "var(--" + m.status + ")"; c.appendChild(d);
-      c.appendChild(document.createTextNode(m.mc + ": " + LABEL[m.status]));
+      c.appendChild(document.createTextNode(shown(m.mc) + ": " + LABEL[m.status]));
       if (m.mc === p.mc) c.setAttribute("aria-current", "true");
       sum.appendChild(c);
     });
@@ -745,7 +749,7 @@
         var na = ext(el("a", null, m.nativeUrl.replace(/^https?:\/\//, "")), m.nativeUrl); na.rel = "noopener nofollow"; nat.appendChild(na);
         sec.appendChild(nat);
       } else if (m.status === "native") sec.appendChild(el("p", "small native-hint", "Use the native 1.21.1 version of this mod instead of the old jar."));
-      var vn = el("div", "vnote"); versionNote(vn, m.mc); if (!vn.hidden) { var dd = el("details", "inline"); dd.appendChild(el("summary", null, "About " + m.mc + " support")); while (vn.firstChild) dd.appendChild(vn.firstChild); sec.appendChild(dd); }
+      var vn = el("div", "vnote"); versionNote(vn, m.mc); if (!vn.hidden) { var dd = el("details", "inline"); dd.appendChild(el("summary", null, "About " + shown(m.mc) + " support")); while (vn.firstChild) dd.appendChild(vn.firstChild); sec.appendChild(dd); }
       var seenEntry = {};
       m.entries.forEach(function (en) {
         var dk = [en.source, String(en.version || "").trim(), en.status, String(en.notes || "").replace(/\s+/g, " ").trim().toLowerCase()].join("|");
@@ -789,8 +793,8 @@
     mcs.forEach(function (mc) {
       var runs = runsOf(mc), r = runs[0], c = r.counts, t = total(c);
       var card = el("div", "cmp");
-      card.appendChild(donut(c, { size: 120, R: 56, r: 36, big: 24, label: mc + ": " + Math.round(rate(c)) + " percent of applicable mods are ready to test" }));
-      card.appendChild(el("h3", null, "Minecraft " + mc));
+      card.appendChild(donut(c, { size: 120, R: 56, r: 36, big: 24, label: shown(mc) + ": " + Math.round(rate(c)) + " percent of applicable mods are ready to test" }));
+      card.appendChild(el("h3", null, "Minecraft " + shown(mc)));
       var ready = (c.links || 0) + (c.soft || 0);
       var big = el("div", "big", pct(ready, applicable(c)));
       card.appendChild(big);
@@ -1062,7 +1066,7 @@
     var has = state.runs.length > 0;
     $("pdetail").hidden = !has;
     if (!has) { $("ptabs").textContent = ""; return; }
-    makeTabs($("ptabs"), probeVersions().map(function (mc) { return { id: mc, label: mc, count: runsOf(mc).length + (runsOf(mc).length === 1 ? " run" : " runs") }; }), state.pmc, selectProbe, "pdetail");
+    makeTabs($("ptabs"), probeVersions().map(function (mc) { return { id: mc, label: shown(mc), count: runsOf(mc).length + (runsOf(mc).length === 1 ? " run" : " runs") }; }), state.pmc, selectProbe, "pdetail");
     versionNote($("vnote-auto"), state.pmc);
     renderRunSelect(); renderChart(); renderTrend(); renderPList();
   }
@@ -1084,7 +1088,7 @@
       return;
     }
     if (!state.res[state.rmc]) state.rmc = versions[0];
-    makeTabs($("rtabs"), versions.map(function (mc) { return { id: mc, label: mc, count: state.res[mc].mods.length + " mods" }; }), state.rmc,
+    makeTabs($("rtabs"), versions.map(function (mc) { return { id: mc, label: shown(mc), count: state.res[mc].mods.length + " mods" }; }), state.rmc,
       function (mc) { state.rmc = mc; state.rShown = 40; setHash("resources", mc); renderResources(); }, "rsummary");
     var run = state.res[state.rmc];
     var lostMods = run.mods.filter(function (m) { return m.layer > 0; });

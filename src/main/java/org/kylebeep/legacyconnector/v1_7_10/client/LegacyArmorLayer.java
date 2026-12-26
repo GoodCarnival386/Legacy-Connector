@@ -38,7 +38,7 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
             var player = e.getEntity();
             var model = e.getRenderer().getModel();
             if (legacyArmor(player, EquipmentSlot.HEAD)) model.hat.visible = false;
-            if (legacyArmor(player, EquipmentSlot.CHEST)) {
+            if (hidesSleeves(player)) {
                 model.jacket.visible = false;
                 model.leftSleeve.visible = false;
                 model.rightSleeve.visible = false;
@@ -48,6 +48,11 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
                 model.rightPants.visible = false;
             }
         });
+    }
+
+    /** Whether the skin's sleeves are hidden: a legacy chestplate is worn (both views; first person: {@code PlayerRendererLegacySleeveMixin}). */
+    public static boolean hidesSleeves(LivingEntity entity) {
+        return legacyArmor(entity, EquipmentSlot.CHEST);
     }
 
     static boolean legacyArmor(LivingEntity entity, EquipmentSlot slot) {
