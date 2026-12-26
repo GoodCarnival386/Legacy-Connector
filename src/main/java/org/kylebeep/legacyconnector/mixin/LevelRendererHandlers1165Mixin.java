@@ -35,7 +35,7 @@ public abstract class LevelRendererHandlers1165Mixin {
                                             Runnable fogSetup, CallbackInfo ci) {
         if (!Sky1165.any() || level == null) return;
         ISkyRenderHandler1165 handler = Sky1165.getSkyRenderHandler(level.effects());
-        if (handler == null) return;
+        if (handler == null || !Sky1165.drawsIn(handler, level)) return;
         PoseStack pose = new PoseStack();
         pose.mulPose(frustumMatrix);
         handler.render(ticks, partialTick, pose, level, Minecraft.getInstance());
@@ -48,7 +48,7 @@ public abstract class LevelRendererHandlers1165Mixin {
                                               double camZ, CallbackInfo ci) {
         if (!Sky1165.any() || level == null) return;
         ICloudRenderHandler1165 handler = Sky1165.getCloudRenderHandler(level.effects());
-        if (handler == null) return;
+        if (handler == null || !Sky1165.drawsIn(handler, level)) return;
         // the matrices a handler of 1.16.5 to 1.18.2 got held the camera's rotation; 1.21.1 adds it inside its own renderClouds
         pose.pushPose();
         pose.mulPose(frustumMatrix);

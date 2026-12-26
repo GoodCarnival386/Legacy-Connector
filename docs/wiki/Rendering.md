@@ -90,9 +90,10 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
   the terrain (ChromatiCraft's crystalline stone under pylons and rune shrines).
 - **Full-bright parts:** corners a block renderer drew with its own full block light (`setBrightness(240)`, the 1.7.10 idiom for glowing overlays) keep
   that light in the baked quad; the modern pipeline uses the larger of baked and world light, so they glow in the dark.
-- **Sky renderers of vanilla dimensions:** a legacy `WorldProvider.setSkyRenderer` on a vanilla dimension (ChromatiCraft's
-  `EndOverhaulManager` sets its End tendril sky, `Chroma_EndTendrils`) is only stored: legacy sky renderers are drawn only for legacy
-  dimensions (`LegacyDimensionEffects.renderSky`, in the sky pass, logged as "Sky of dimension ..."), so the End keeps its modern sky.
+- **Sky, cloud and weather renderers of vanilla dimensions:** `WorldProvider.setSkyRenderer`, `setCloudRenderer` and `setWeatherRenderer` on the Overworld, the
+  Nether or the End draw instead of the game's (1.7.10, 1.12.2 and the versions hosted on them: `LevelRendererProviderHandlersMixin`, one flag test while no
+  mod set one; 1.13.2 to 1.15.2: `RenderHandlers1152.changed`, sky and clouds, only in the level they were set for). Mods' own dimensions ask their provider in
+  `LegacyDimensionEffects`. A renderer that calls `RenderGlobal.renderSky` gets the game's sky at its own matrix (`VanillaSky`), also while it is still set.
 - **Not ours, End in ATM10:** the green/purple band with vertical streaks drawn across the terrain is the Auroras mod (`config/auroras/the_end.json`):
   with Iris's `enableShaders` on it draws at the end of `LevelRenderer.renderLevel` with the depth test off, which covered the terrain when no
   shader pack was actually in use (fixed by the optional pack compat `compat.auroras.irisPackCheck`, see [Configuration](Configuration.md)).

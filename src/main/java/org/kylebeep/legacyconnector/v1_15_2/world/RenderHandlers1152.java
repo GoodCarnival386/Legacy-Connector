@@ -44,9 +44,18 @@ public final class RenderHandlers1152 {
 
     /**
      * A mod set a handler on the dimension of a level the client is in. While the level is made its effects are still the game's own, which other levels
-     * share: the handler is set once the dimension's effects are ({@link DimensionEffects1152#of}).
+     * share: the handler is set once the dimension's effects are ({@link DimensionEffects1152#of}). The Overworld, the Nether and the End keep the
+     * game's effects: a handler a mod gave one of them is set there and draws in that level only.
      */
     public static void changed(LegacyDimension1152 dimension) {
-        if (dimension.getWorld() instanceof net.minecraft.client.multiplayer.ClientLevel level && DimensionEffects1152.isOf(level.effects(), dimension)) apply(dimension, level.effects());
+        if (!(dimension.getWorld() instanceof net.minecraft.client.multiplayer.ClientLevel level)) return;
+        DimensionSpecialEffects effects = level.effects();
+        if (DimensionEffects1152.isOf(effects, dimension)) {
+            apply(dimension, effects);
+        } else if (!(effects instanceof DimensionEffects1152) && LegacyDimension1152.ofMod(level) == null) {
+            apply(dimension, effects);
+            Sky1165.onlyIn(Sky1165.getSkyRenderHandler(effects), level);
+            Sky1165.onlyIn(Sky1165.getCloudRenderHandler(effects), level);
+        }
     }
 }

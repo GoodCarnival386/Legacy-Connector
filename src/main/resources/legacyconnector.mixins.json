@@ -776,6 +776,7 @@
     "GuiGraphicsTooltipTextFirstMixin",
     "GuiGraphicsTooltipStyle1165Mixin",
     "LevelRendererHandlers1165Mixin",
+    "LevelRendererProviderHandlersMixin",
     "LevelRendererCompileQueue1165Mixin",
     "BlockEntityRenderAlphaTest1165Mixin",
     "EntityRenderAlphaTest1165Mixin",

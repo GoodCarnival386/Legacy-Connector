@@ -591,14 +591,15 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     }
 
     /**
-     * Draws the vanilla sky. Mods' sky renderers call it before or after their own layers; the modern level renderer draws the sky
-     * itself whenever no legacy sky replaces it, so there is nothing to add here.
+     * Draws the vanilla sky: mods' sky renderers call it before or after their own layers, with their renderer taken off the provider.
      */
     public void renderSky(float partialTicks, int pass) {
+        org.kylebeep.legacyconnector.v1_7_10.client.VanillaSky.draw(partialTicks);
     }
 
-    /** The End's sky box: drawn by the modern level renderer for End-like dimensions (see {@link #renderSky}). */
+    /** The End's sky box. */
     public void renderSkyEnd() {
+        org.kylebeep.legacyconnector.v1_7_10.client.VanillaSky.drawEnd();
     }
 
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation CLOUDS_TEXTURES =
