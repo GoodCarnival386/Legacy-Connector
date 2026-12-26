@@ -1687,12 +1687,27 @@ public final class LegacyCoreModTransformers {
      * believes it is in production writes Minecraft's 1.7.10 obfuscated names into another mod's class (a hook that
      * builds {@code new add(Ladb;II)V} and calls {@code rg.a(String)Lrf;}). Those become the MCP class and SRG member names here, as FML made them.
      * Only default-package names the 1.7.10 table knows are touched (the class itself excepted), so code already in MCP names is unchanged.
+     *
+     * <p>A class such a coremod wrote into has the obfuscated names for its own members too, those it takes over from the game's class it extends (Render Player
+     * API's {@code ModelPlayer}: {@code a(Random)Lbix;} for {@code getRandomModelBox}); FML looked them up in the superclasses, so they are found there here.
      */
-    private static byte[] deobfNotch(String internalName, byte[] bytes, String mc) {
+    static byte[] deobfNotch(String internalName, byte[] bytes, String mc) {
+        byte[] others = deobfNotch(internalName, bytes, mc, false);
+        return others == bytes ? bytes : deobfNotch(internalName, bytes, mc, true);
+    }
+
+    private static byte[] deobfNotch(String internalName, byte[] bytes, String mc, boolean own) {
         org.kylebeep.legacyconnector.loader.mapping.NotchNames notch = org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(mc);
         if (notch.isEmpty()) return bytes;
         try {
             boolean[] changed = {false};
+            ClassReader reader = new ClassReader(bytes);
+            Map<String, String[]> above = new HashMap<>();
+            if (own && reader.getSuperName() != null) {
+                List<String> up = new ArrayList<>(List.of(reader.getSuperName()));
+                up.addAll(List.of(reader.getInterfaces()));
+                above.put(internalName, up.toArray(new String[0]));
+            }
             Remapper remapper = new Remapper() {
                 private boolean isNotch(String owner) {
                     return owner != null && owner.indexOf('/') < 0 && !owner.equals(internalName) && notch.mcpClass(owner) != null;
@@ -1707,20 +1722,20 @@ public final class LegacyCoreModTransformers {
 
                 @Override
                 public String mapMethodName(String owner, String name, String desc) {
-                    if (!isNotch(owner) || name.startsWith("<")) return name;
-                    String srg = notch.method(owner, name, desc, null);
+                    if (!isNotch(owner) && !above.containsKey(owner) || name.startsWith("<")) return name;
+                    String srg = notch.method(owner, name, desc, above);
                     return srg == null ? name : srg;
                 }
 
                 @Override
                 public String mapFieldName(String owner, String name, String desc) {
-                    if (!isNotch(owner)) return name;
-                    String srg = notch.field(owner, name, desc, null);
+                    if (!isNotch(owner) && !above.containsKey(owner)) return name;
+                    String srg = above.containsKey(owner) ? notch.typedField(owner, name, desc, above) : notch.field(owner, name, desc, above);
                     return srg == null ? name : srg;
                 }
             };
             ClassWriter writer = new ClassWriter(0);
-            new ClassReader(bytes).accept(new ClassRemapper(writer, remapper), 0);
+            reader.accept(new ClassRemapper(writer, remapper), 0);
             return changed[0] ? writer.toByteArray() : bytes;
         } catch (RuntimeException e) {
             LOG.debug("Legacy Connector: obfuscated names left in {}: {}", internalName, e.toString());
