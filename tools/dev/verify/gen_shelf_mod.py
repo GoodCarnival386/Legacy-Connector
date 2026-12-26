@@ -17,20 +17,21 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # it is run with
 from gen_dimension_swap_mod import tool  # noqa: E402
 
 STUBS = {
-    # pb Block, agy BlockContainer, acn Material, kw TileEntity, aar TileEntitySpecialRenderer, aan ItemStack, adz Tessellator, vl RenderBlocks
+    # pb Block, agy BlockContainer, acn Material, kw TileEntity, aar TileEntitySpecialRenderer, aan ItemStack, yr Item, adz Tessellator, vl RenderBlocks
     "BaseMod": "public abstract class BaseMod { public abstract String getVersion(); public abstract void load(); }",
     "ModLoader": "public class ModLoader { public static void registerBlock(pb b) {} public static void registerTileEntity(Class c, String n, aar r) {} }",
     "acn": "public class acn {}",
-    "pb": "public class pb { public static pb[] m; public int bN; public acn cd; public boolean a() { return true; } }",
+    "pb": "public class pb { public static pb[] m; public int bN; public acn cd; public boolean a() { return true; } public int d() { return 0; } }",
     "agy": "public abstract class agy extends pb { protected agy(int id, int icon, acn material) {} public abstract kw u_(); }",
     "kw": "public class kw {}",
     "aar": "public abstract class aar { public abstract void a(kw t, double x, double y, double z, float part); protected void a(String texture) {} }",
-    "aan": "public class aan { public int c; public int b() { return 0; } public int i() { return 0; } }",
+    "aan": "public class aan { public int c; public int b() { return 0; } public int i() { return 0; } public yr a() { return null; } }",
+    "yr": "public class yr { public static yr[] e; public boolean c() { return false; } public int b(int damage, int pass) { return 0; } }",
     "adz": "public class adz { public static adz a; public void b() {} public void b(float x, float y, float z) {} "
            "public void a(double x, double y, double z, double u, double v) {} public int a() { return 0; } }",
-    "vl": "public class vl { public void a(pb block, int meta, float brightness) {} }",
+    "vl": "public class vl { public void a(pb block, int meta, float brightness) {} public static boolean a(int renderType) { return true; } }",
     "org/lwjgl/opengl/GL11": "package org.lwjgl.opengl; public class GL11 { public static void glPushMatrix() {} public static void glPopMatrix() {} "
-                             "public static void glTranslatef(float x, float y, float z) {} public static void glDisable(int c) {} public static void glEnable(int c) {} }",
+                             "public static void glTranslatef(float x, float y, float z) {} public static void glDisable(int c) {} public static void glEnable(int c) {} public static void glColor4f(float r, float g, float b, float a) {} }",
 }
 
 MOD = {
@@ -49,7 +50,7 @@ MOD = {
     public boolean a() { return false; }
 }""",
     "TileLcShelf": """public class TileLcShelf extends kw {
-    public aan[] items = new aan[2];
+    public aan[] items = new aan[4];
 }""",
     "RenderLcShelf": """import org.lwjgl.opengl.GL11;
 public class RenderLcShelf extends aar {
@@ -59,13 +60,18 @@ public class RenderLcShelf extends aar {
         for (int i = 0; i < shelf.items.length; i++) {
             aan stack = shelf.items[i];
             if (stack == null) continue;
+            if (yr.e[stack.c] == null) continue;
             GL11.glPushMatrix();
-            GL11.glTranslatef((float) x + 0.25F + 0.5F * i, (float) y + 1.5F, (float) z + 0.5F);
-            if (stack.c < 256) {
+            // the second two sit a row above the first two
+            GL11.glTranslatef((float) x + 0.25F + 0.5F * (i % 2), (float) y + 1.5F + 0.6F * (i / 2), (float) z + 0.5F);
+            // as Risugami's Shelf draws them: a block of a three dimensional render type as a block, everything else (a lever, a torch) as its flat icon
+            if (stack.c < 256 && vl.a(pb.m[stack.c].d())) {
                 a("/terrain.png");
                 blocks.a(pb.m[stack.c], stack.i(), 1.0F);
             } else {
-                a("/gui/items.png");
+                a(stack.c < 256 ? "/terrain.png" : "/gui/items.png");
+                int color = stack.a().c() ? stack.a().b(stack.i(), 1) : yr.e[stack.c].b(stack.i(), 0);
+                GL11.glColor4f((color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F, (color & 255) / 255.0F, 1.0F);
                 icon(stack.b());
             }
             GL11.glPopMatrix();
