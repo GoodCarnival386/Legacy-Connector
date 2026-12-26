@@ -260,6 +260,10 @@ public final class Render1165 {
         matrixMode = mode;
     }
 
+    public static int matrixMode() {
+        return matrixMode;
+    }
+
     // ------------------------------------------------------------------ lighting and state that no longer exists
 
     /** A white lightmap: what a lightmap lookup gives with the lightmap switched off in GL 1.x. Made on first use (render thread). */

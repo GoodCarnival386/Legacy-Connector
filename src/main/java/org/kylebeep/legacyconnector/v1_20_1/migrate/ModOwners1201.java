@@ -55,6 +55,18 @@ public final class ModOwners1201 {
         return cls == null ? null : ofMixinMethod(method);
     }
 
+    /**
+     * {@link #of(Class, String)}, a translated Fabric mod being an answer as well: for naming the mod at fault in a report (what Forge mods are handled
+     * differently for keeps asking {@link #of}).
+     */
+    public static String ofEitherLoader(Class<?> cls, String method) {
+        if (cls == null) return null;
+        java.util.Set<String> mods = org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.contentModIds();
+        Module m = cls.getModule();
+        String id = m == null || !m.isNamed() ? null : moduleMod(m.getName());
+        return id != null && mods.contains(id) ? id : ofMixinMethod(method, mods::contains);
+    }
+
     /** The mod id owning {@code cls}, or null for the JDK, the game, NeoForge and the layer's own classes. */
     public static String of(Class<?> cls) {
         if (cls == null) return null;
@@ -101,7 +113,7 @@ public final class ModOwners1201 {
         if (cached != null) return cached;
         String id = module;
         try {
-            for (String modId : org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.modIds()) {
+            for (String modId : org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.contentModIds()) {
                 var container = net.neoforged.fml.ModList.get().getModContainerById(modId);
                 if (container.isPresent() && container.get().getModInfo().getOwningFile().getFile().getSecureJar().name().equals(module)) {
                     id = modId;

@@ -22,7 +22,7 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122;
 
 /** Forge's helpers mods call from their own blocks, items and recipes; each answers through the modern game's hooks. */
 public class ForgeHooks {
-    private static final ThreadLocal<EntityPlayer> CRAFTING_PLAYER = new ThreadLocal<>();
+    private static final ThreadLocal<EntityPlayer> CRAFTING_PLAYER = new org.kylebeep.legacyconnector.core.WorldLocal<>(null, true);
     private static final Pattern URL_PATTERN = Pattern.compile("((?:[a-z0-9]{2,}:\\/\\/)?(?:(?:[0-9]{1,3}\\.){3}[0-9]{1,3}|(?:[-\\w_\\.]{1,}\\.[a-z]{2,}?))(?::[0-9]{1,5})?.*?(?=[!\"§ \n]|$))",
             Pattern.CASE_INSENSITIVE);
 

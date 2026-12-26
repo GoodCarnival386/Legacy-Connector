@@ -44,6 +44,38 @@ class ClientArraysPointers1710Test {
         assertEquals(-3.0F, ClientArrays.arrayValue(ClientArrays.TEXTURE_COORD_ARRAY, 1, 0));
     }
 
+    /** Position, texture and lightmap of 1.12's BLOCK layout, set the way mods with their own buffers do: the lightmap's pointer comes last. */
+    @Test
+    void theLightmapUnitHasCoordinatesOfItsOwn() {
+        ClientArrays.setPointer(ClientArrays.VERTEX_ARRAY, 3, DOUBLE, 0, DoubleBuffer.wrap(new double[] {0, 0, 0, 1, 0, 0}));
+        ClientArrays.enable(ClientArrays.NORMAL_ARRAY, false);
+        ClientArrays.setPointer(ClientArrays.TEXTURE_COORD_ARRAY, 2, DOUBLE, 0, DoubleBuffer.wrap(new double[] {0.25, 0.5, 0.75, 1}));
+        ClientArrays.clientUnit(0x84C1);
+        ClientArrays.setPointer(ClientArrays.TEXTURE_COORD_ARRAY, 2, SHORT, 0, ShortBuffer.wrap(new short[] {240, 0, 16, 128}));
+        ClientArrays.enable(ClientArrays.TEXTURE_COORD_ARRAY, true);
+        ClientArrays.clientUnit(0x84C0);
+        assertEquals("uv 0.25 0.5 light 240.0 0.0 v uv 0.75 1.0 light 16.0 128.0 v ", drawn());
+
+        ClientArrays.clientUnit(0x84C1);
+        ClientArrays.enable(ClientArrays.TEXTURE_COORD_ARRAY, false);
+        ClientArrays.clientUnit(0x84C0);
+        assertEquals("uv 0.25 0.5 v uv 0.75 1.0 v ", drawn());
+    }
+
+    private static String drawn() {
+        StringBuilder out = new StringBuilder();
+        ClientArrays.draw(7, 0, 2, new ClientArrays.Emitter() {
+            @Override public void begin(int mode) {}
+            @Override public void texCoord(float u, float v) { out.append("uv ").append(u).append(' ').append(v).append(' '); }
+            @Override public void color(float r, float g, float b, float a) {}
+            @Override public void normal(float x, float y, float z) {}
+            @Override public void light(float block, float sky) { out.append("light ").append(block).append(' ').append(sky).append(' '); }
+            @Override public void vertex(float x, float y, float z) { out.append("v "); }
+            @Override public void end() {}
+        });
+        return out.toString();
+    }
+
     @Test
     void wholeNumbersOfNormalsAreFractions() {
         ByteBuffer bytes = ByteBuffer.allocate(8).order(ByteOrder.nativeOrder()).put(new byte[] {127, 0, -128, 0, 0, 127, 0, 0}).flip();

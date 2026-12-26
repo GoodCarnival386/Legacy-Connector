@@ -20,6 +20,20 @@ class ClientArrays1165Test {
         assertArrayEquals(new int[] {4, 5, 6, 6, 7, 4, 8, 9, 10, 10, 11, 8}, ClientArrays1165.quadsAsTriangles(new int[] {4, 5, 6, 7, 8, 9, 10, 11, 12}));
     }
 
+    /** Until 1.14 the lightmap was unit 1; the arrays name units as 1.15 did, where it is unit 2 and unit 1 the overlay. */
+    @Test
+    void lightmapUnitOf1144() {
+        var glx = org.kylebeep.legacyconnector.v1_14_4.migrate.Glx1144.GL_TEXTURE1();
+        ClientArrays1165.glClientActiveTexture(0x84C2);
+        var lightmap = ClientArrays1165.pointer(ClientArrays1165.GL_TEXTURE_COORD_ARRAY);
+        ClientArrays1165.glClientActiveTexture(0x84C0);
+        var texture = ClientArrays1165.pointer(ClientArrays1165.GL_TEXTURE_COORD_ARRAY);
+        org.kylebeep.legacyconnector.v1_14_4.migrate.Glx1144.clientActiveTexture(glx);
+        assertSame(lightmap, ClientArrays1165.pointer(ClientArrays1165.GL_TEXTURE_COORD_ARRAY));
+        org.kylebeep.legacyconnector.v1_14_4.migrate.Glx1144.clientActiveTexture(0x84C0);
+        assertSame(texture, ClientArrays1165.pointer(ClientArrays1165.GL_TEXTURE_COORD_ARRAY));
+    }
+
     @Test
     void modesTheCoreProfileLacks() {
         assertEquals(0x0004, ClientArrays1165.coreMode(ClientArrays1165.GL_QUADS));

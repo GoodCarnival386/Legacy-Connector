@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
  * comes from {@code provideChunk} (block and metadata arrays copied into the chunk); structures, trees and ores
  * from {@code populate}, run against the generation region.
  */
-public class LegacyChunkGenerator extends ChunkGenerator {
+public class LegacyChunkGenerator extends ChunkGenerator implements org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Dimensions");
     public static final MapCodec<LegacyChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.INT.fieldOf("dimension").forGetter(g -> g.dimension),
@@ -136,6 +136,20 @@ public class LegacyChunkGenerator extends ChunkGenerator {
             }
         }
         if (getBiomeSource() instanceof LegacyBiomeSource b) b.bind(level);
+    }
+
+    @Override
+    public void releaseLevel(net.minecraft.server.level.ServerLevel level) {
+        synchronized (this) {
+            if (!binding.release(level)) return;
+            legacy = null;
+            failed = false;
+        }
+        synchronized (decideLock) {
+            modern = null;
+        }
+        terrainRandom = null;
+        terrainRandomOf = null;
     }
 
     /** The level this generator is bound to (null before one loaded with it); for checks. */

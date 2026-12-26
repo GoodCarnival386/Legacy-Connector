@@ -544,6 +544,8 @@ public final class ReflectionCompat {
             // a field a legacy coremod's transformer added to this game class: a stand-in over the per-object coremod state
             Field added = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.reflect(owner, name, true);
             if (added != null) return added;
+            Field virtual = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.virtual(owner, mcp != null ? mcp : name);
+            if (virtual != null) return virtual;
             Field absent = LegacyFieldOrder.absent(owner, mcp != null ? mcp : name);
             if (absent != null) {
                 org.kylebeep.legacyconnector.core.degraded.Ledgers.missReflection("field " + owner.getName() + "." + (mcp != null ? mcp : name));
@@ -573,6 +575,10 @@ public final class ReflectionCompat {
             if (beta != null && java.lang.reflect.Modifier.isPublic(beta.getModifiers())) return beta;
             Field added = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.reflect(owner, name, false);
             if (added != null) return added;
+            for (Class<?> c = owner; c != null; c = c.getSuperclass()) {
+                Field virtual = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.virtual(c, mcp != null ? mcp : name);
+                if (virtual != null) return virtual;
+            }
             throw e;
         }
     }
@@ -661,6 +667,14 @@ public final class ReflectionCompat {
         return org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field) || virtualAccessor(field, write) != null;
     }
 
+    /** The parameters a field's getter handle takes: the object it is read from, none for a static field (a stand-in's own class says nothing about it). */
+    private static Class<?>[] holderTypes(Field field) {
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field)) {
+            return org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.holderTypes(field);
+        }
+        return Modifier.isStatic(field.getModifiers()) ? new Class<?>[0] : new Class<?>[] {field.getDeclaringClass()};
+    }
+
     /** The getter handle of a field, through {@link #get} for redirected fields (mods' reflection helpers turn fields into handles). */
     public static java.lang.invoke.MethodHandle unreflectGetter(java.lang.invoke.MethodHandles.Lookup lookup, Field field)
             throws IllegalAccessException {
@@ -671,11 +685,9 @@ public final class ReflectionCompat {
             var getter = java.lang.invoke.MethodHandles.lookup().findStatic(ReflectionCompat.class, "get",
                     java.lang.invoke.MethodType.methodType(Object.class, Field.class, Object.class));
             getter = java.lang.invoke.MethodHandles.insertArguments(getter, 0, field);
-            if (Modifier.isStatic(field.getModifiers())) {
-                getter = java.lang.invoke.MethodHandles.insertArguments(getter, 0, new Object[] { null });
-                return getter.asType(java.lang.invoke.MethodType.methodType(field.getType()));
-            }
-            return getter.asType(java.lang.invoke.MethodType.methodType(field.getType(), field.getDeclaringClass()));
+            Class<?>[] holder = holderTypes(field);
+            if (holder.length == 0) getter = java.lang.invoke.MethodHandles.insertArguments(getter, 0, new Object[] { null });
+            return getter.asType(java.lang.invoke.MethodType.methodType(field.getType(), holder));
         } catch (NoSuchMethodException impossible) {
             throw new AssertionError(impossible);
         }
@@ -696,11 +708,12 @@ public final class ReflectionCompat {
                 var setter = java.lang.invoke.MethodHandles.lookup().findStatic(ReflectionCompat.class, "set",
                         java.lang.invoke.MethodType.methodType(void.class, Field.class, Object.class, Object.class));
                 setter = java.lang.invoke.MethodHandles.insertArguments(setter, 0, field);
-                if (Modifier.isStatic(field.getModifiers())) {
+                Class<?>[] holder = holderTypes(field);
+                if (holder.length == 0) {
                     setter = java.lang.invoke.MethodHandles.insertArguments(setter, 0, new Object[] { null });
                     return setter.asType(java.lang.invoke.MethodType.methodType(void.class, field.getType()));
                 }
-                return setter.asType(java.lang.invoke.MethodType.methodType(void.class, field.getDeclaringClass(), field.getType()));
+                return setter.asType(java.lang.invoke.MethodType.methodType(void.class, holder[0], field.getType()));
             }
             if (!isUnfinalized(field) || !Modifier.isFinal(field.getModifiers())) return lookup.unreflectSetter(field);
             try {

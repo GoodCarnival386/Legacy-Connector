@@ -213,7 +213,7 @@ public class BlockFlowerPot extends BlockContainer {
     /** An empty pot takes the plant, a planted one gives it back. */
     @Override
     public boolean onBlockActivated(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing, float hitX, float hitY, float hitZ) {
-        if (mcc$vanilla != null) return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
+        if (mcc$vanilla != null || org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.awaitsSuper(this, "onBlockActivated")) return super.onBlockActivated(world, pos, state, player, hand, facing, hitX, hitY, hitZ);
         legacyconnector.v1_12_2.net.minecraft.item.ItemStack held = player.getHeldItem(hand);
         TileEntityFlowerPot pot = getTileEntity(world, pos);
         if (pot == null) return false;

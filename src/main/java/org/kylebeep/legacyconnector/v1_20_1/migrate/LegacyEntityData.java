@@ -50,6 +50,15 @@ public final class LegacyEntityData {
     public static void fillHoles(Object entity, Object[] itemsById, SynchedEntityData.Builder builder, int ownCount) {
         if (RESERVED.isEmpty() || entity == null) return;
         if (DIAG && entity != null) org.slf4j.LoggerFactory.getLogger("LegacyConnector/EntityData").info("build {} ids {} on {}", entity.getClass().getName(), itemsById.length, Thread.currentThread().getName());
+        // every entity made comes by here, and nearly all have every id: only an empty slot is anything to look for
+        boolean holes = false;
+        for (Object item : itemsById) {
+            if (item == null) {
+                holes = true;
+                break;
+            }
+        }
+        if (!holes) return;
         for (Reserved r : RESERVED) {
             int id = r.accessor().id();
             if (id < 0 || id >= itemsById.length || itemsById[id] != null || !r.owner().isInstance(entity)) continue;

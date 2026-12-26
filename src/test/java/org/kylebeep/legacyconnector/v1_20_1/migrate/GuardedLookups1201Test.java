@@ -38,6 +38,19 @@ class GuardedLookups1201Test {
         assertThrows(ObfuscationReflectionHelper.UnableToFindFieldException.class, () -> GuardedLookups1201.findField(Owner.class, "busID", "*"));
     }
 
+    /** Without a guard a game field that is gone is found and reads as nothing, as a method that is gone is; a mod's own class still fails. */
+    @Test
+    void anUnguardedLookupOfAGoneGameFieldDoesNotFailTheClass() throws Exception {
+        Field f = Round7Compat.findField(net.minecraft.world.level.block.Block.class, "goneSince1201");
+        assertEquals(null, legacyconnector.v1_20_1.Early1201.fieldGet(f, null));
+        assertEquals(0, legacyconnector.v1_20_1.Early1201.fieldGetInt(f, null));
+        legacyconnector.v1_20_1.Early1201.fieldSet(f, null, "x");
+        assertEquals(null, legacyconnector.v1_20_1.Early1201.fieldGet(f, null));
+        assertThrows(ObfuscationReflectionHelper.UnableToFindFieldException.class, () -> Round7Compat.findField(Owner.class, "busID"));
+        assertThrows(NoSuchFieldException.class,
+                () -> GuardedLookups1201.findField(net.minecraft.world.level.block.Block.class, "goneSince1201", "java/lang/NoSuchFieldException"));
+    }
+
     @Test
     void firstGuardThatCanStandForItWins() {
         Throwable t = assertThrows(Throwable.class,

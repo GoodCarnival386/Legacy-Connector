@@ -44,6 +44,12 @@ public class ItemBlock extends Item {
         return this;
     }
 
+    /** Forge 1.4.7: a block's item is drawn from its block's sheet ({@code Item.getTextureFile} asked the block), which its icon index is a tile of. */
+    @Override
+    public String getTextureFile() {
+        return blockInstance == null ? super.getTextureFile() : blockInstance.getTextureFile();
+    }
+
     /** As 1.7.10: the item atlas only when the block names an icon of its own for the item (doors, cakes, beds). */
     @Override
     public int getSpriteNumber() {

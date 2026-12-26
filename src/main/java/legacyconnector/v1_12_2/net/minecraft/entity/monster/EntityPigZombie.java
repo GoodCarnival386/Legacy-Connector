@@ -199,7 +199,7 @@ public class EntityPigZombie extends EntityZombie {
     @Override
     public boolean isNotColliding() {
         World world = mcc$get$world(this);
-        if (!mcc$hosted() || mcc$worldOverride != null || world == null) return super.isNotColliding();
+        if (!mcc$hosted() || mcc$region() != null || world == null) return super.isNotColliding();
         var box = getEntityBoundingBox();
         return world.checkNoEntityCollision(box, this) && world.getCollisionBoxes(this, box).isEmpty() && !world.containsAnyLiquid(box);
     }

@@ -283,6 +283,14 @@ public final class GeneratorBridge1165 {
         ((CompletableFuture<?>) superStep(generator, "fillFromNoise", Steps.FILL_FROM_NOISE, blender, randomState(generator), structures, chunk)).join();
     }
 
+    /** 1.17 {@code super.fillFromNoise(executor, structures, chunk)} ({@link #superStep}). */
+    @SuppressWarnings("unchecked")
+    public static CompletableFuture<ChunkAccess> superFill(net.minecraft.world.level.chunk.ChunkGenerator generator, java.util.concurrent.Executor executor,
+            StructureManager structures, ChunkAccess chunk) {
+        return (CompletableFuture<ChunkAccess>) superStep(generator, "fillFromNoise", Steps.FILL_FROM_NOISE, Blender.empty(), randomState(generator),
+                structures, chunk);
+    }
+
     /** 1.16 {@code generator.applyCarvers(seed, biomes, chunk, step)}: with the region of the carver step that runs it (none outside a step: nothing). */
     public static void applyCarvers(net.minecraft.world.level.chunk.ChunkGenerator generator, long seed, net.minecraft.world.level.biome.BiomeManager biomes,
             ChunkAccess chunk, net.minecraft.world.level.levelgen.GenerationStep.Carving step) {

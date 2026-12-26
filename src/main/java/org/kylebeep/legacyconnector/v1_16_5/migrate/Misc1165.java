@@ -246,13 +246,12 @@ public final class Misc1165 {
 
     /** {@code block.removedByPlayer(...)} (Forge 36): Forge's {@code onDestroyedByPlayer} since 1.19, same parameters. */
     public static boolean removedByPlayer(Block block, BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
-        return block.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.BlockBreaks1201.removed(block, state, level, pos, player, willHarvest, fluid);
     }
 
     /** {@code super.removedByPlayer(...)}: Forge's default (the block's destroy hook, then the fluid's block in its place). */
     public static boolean removedByPlayerDefault(Block block, BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
-        block.playerWillDestroy(level, pos, state, player);
-        return level.setBlock(pos, fluid.createLegacyBlock(), level.isClientSide ? 11 : 3);
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.BlockBreaks1201.removedDefault(block, state, level, pos, player, willHarvest, fluid);
     }
 
     /** {@code item.showDurabilityBar(stack)} (Forge 36): 1.17's {@code isBarVisible}. */

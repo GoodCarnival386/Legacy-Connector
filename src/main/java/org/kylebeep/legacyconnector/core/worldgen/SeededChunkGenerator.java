@@ -62,7 +62,7 @@ import org.slf4j.LoggerFactory;
  * Before {@code createState} (the server asks a few heights while it builds the level) the generator of the running server's world seed answers. A
  * subclass returns vanilla's overworld generator ({@link #vanilla}) or null when the legacy one cannot be built (logged): a generator never throws.
  */
-public abstract class SeededChunkGenerator extends ChunkGenerator {
+public abstract class SeededChunkGenerator extends ChunkGenerator implements LevelBoundGenerator {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Worldgen");
 
     /** The built generators by seed (public for tests, which put stand-ins in). */
@@ -72,6 +72,14 @@ public abstract class SeededChunkGenerator extends ChunkGenerator {
     protected SeededChunkGenerator(Source source) {
         super(source);
         source.owner = this;
+    }
+
+    /** A 1.15 mod's generator is made from its level, and every one from the server's registries. */
+    @Override
+    public void releaseLevel(net.minecraft.server.level.ServerLevel level) {
+        current = null;
+        bySeed.clear();
+        states.clear();
     }
 
     /** The legacy generator for {@code seed} (built once per seed; null: none, the methods answer neutral defaults). */

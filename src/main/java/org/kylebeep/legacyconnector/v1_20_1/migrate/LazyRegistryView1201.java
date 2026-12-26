@@ -35,6 +35,15 @@ public final class LazyRegistryView1201 {
                         };
                     }
                     Registry<T> real = MigrateContext.registryOrVanilla(key);
+                    // a mod's own entry, which the world knows as another object: its number and name are those of the name it was registered under
+                    if (args != null && args.length == 1 && (name.equals("getId") || name.equals("getIdOrThrow"))) {
+                        int id = RegistryNumbers1201.of(real, key, args[0]);
+                        if (id != -1 || name.equals("getId")) return id;
+                    }
+                    if (args != null && args.length == 1 && (name.equals("getKey") || name.equals("getResourceKey"))) {
+                        net.minecraft.resources.ResourceLocation inCode = DataDrivenEntries1201.registeredName(key, args[0]);
+                        if (inCode != null) return name.equals("getKey") ? inCode : java.util.Optional.of(ResourceKey.create(key, inCode));
+                    }
                     try {
                         return method.invoke(real, args);
                     } catch (java.lang.reflect.InvocationTargetException e) {

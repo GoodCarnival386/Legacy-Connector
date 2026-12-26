@@ -344,7 +344,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   each frame through 1.16's `VertexBuffer.draw` (read back and clipped at that draw). Raw `glLineStipple` with `glEnable(GL_LINE_STIPPLE)` cuts the line draws made while it is on into the pieces
   GL drew (`core/glsl/LineStipple`, before the upload: GL's fragment counter along the major window axis, reset per segment of `GL_LINES`, running on
   along a strip; seen in a client, scenario `gl1165-raw-callers`: 32-pixel dashes for pattern `0x00FF` at factor 4). Lines drawn by client arrays
-  (`ClientArrays1165`) and the `LINES` mode with normals (drawn as quads) are not cut, and `glPushAttrib` does not save the stipple. The shade
+  (`ClientArrays1165`) and the `LINES` mode with normals (drawn as quads) are not cut, and `glPushAttrib` saves the stipple, the alpha test,
+  the shade model, the line width and the raw switches with their groups; `glGet*` and `glIsEnabled` answer that state too. The shade
   model is kept as 1.16.5 left it (`ShadeModel1165`): its `ShadeModelState` cleared to `GL_FLAT` (javap), so GL was flat after any render type
   until code asked for smooth (`RenderSystem.shadeModel`, `GlStateManager._shadeModel`, raw `glShadeModel`; a 1.16 render type's setup sets its
   own, its clear, each frame's start and the end of the level set flat). A mod's own tesselator draw, immediate-mode batch or display list drawn

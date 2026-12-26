@@ -51,8 +51,33 @@ public final class Round7Compat {
      * read by Registrate to release one-time listeners) fails as an inaccessible member, the failure such bus internals' lookups guard against (the
      * mod's own fallback runs: "leaks will occur, not a big deal"), instead of an unchecked UnableToFindFieldException that escaped the guard and
      * failed the class initializer, and every mod built on it at construction.
+     *
+     * <p>Any other field of the game or of Forge that 1.21.1 does not have: the mod found it in every game it ran in and does not guard the lookup (a guarded one
+     * goes to {@link GuardedLookups1201}), so it is found here too, reads as null or 0 and takes no value, as {@link #findMethod} finds a method that is gone.
+     * One such name in a static initializer failed the whole class before, also for the names beside it that are there.</p>
      */
     public static java.lang.reflect.Field findField(Class<?> clazz, String name) {
+        try {
+            return lookup(clazz, name);
+        } catch (net.neoforged.fml.util.ObfuscationReflectionHelper.UnableToFindFieldException e) {
+            String owner = clazz == null ? "" : clazz.getName();
+            if (owner.startsWith("net.neoforged.bus.")) {
+                throw Round7Compat.<RuntimeException>sneaky(new IllegalAccessException("Legacy Connector: NeoForge's event bus has no field '" + name
+                        + "' (a Forge event bus internal)"));
+            }
+            if (!owner.startsWith("net.minecraft.") && !owner.startsWith("net.neoforged.")) throw e;
+            String key = "field " + owner + "." + name;
+            org.kylebeep.legacyconnector.core.degraded.Ledgers.missReflection(key);
+            if (MISSING_FIELDS.add(key)) org.slf4j.LoggerFactory.getLogger("LegacyConnector/SoftLink").warn(
+                    "Reflective lookup of {}: missing in 1.21.1, it reads as nothing and takes no value", key);
+            return org.kylebeep.legacyconnector.v1_16_5.migrate.ReflectedFields1165.absent();
+        }
+    }
+
+    private static final java.util.Set<String> MISSING_FIELDS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** The field, or what stands for it here; {@code UnableToFindFieldException} when nothing does. */
+    static java.lang.reflect.Field lookup(Class<?> clazz, String name) {
         // Forge's field where NeoForge's class has a different one of the same name (the item model shaper's locations): the stand-in
         java.lang.reflect.Field forgeFirst = org.kylebeep.legacyconnector.v1_16_5.migrate.ReflectedFields1165.forgeFieldFirst(clazz, name);
         if (forgeFirst != null) return forgeFirst;
@@ -68,10 +93,6 @@ public final class Round7Compat {
             if (ForgeConfigInternals1201.isConfigData(clazz, name)) return ForgeConfigInternals1201.configDataField();
             java.lang.reflect.Field standIn = org.kylebeep.legacyconnector.v1_16_5.migrate.ReflectedFields1165.standIn(clazz, name);
             if (standIn != null) return standIn;
-            if (clazz != null && clazz.getName().startsWith("net.neoforged.bus.")) {
-                throw Round7Compat.<RuntimeException>sneaky(new IllegalAccessException("Legacy Connector: NeoForge's event bus has no field '" + name
-                        + "' (a Forge event bus internal)"));
-            }
             throw e;
         }
     }

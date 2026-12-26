@@ -56,7 +56,7 @@ public final class GameCell1122 {
     private record Last(ItemStack stack, Object item, int meta, Object tag, Item modern) {}
 
     /** The stack asked last on this thread: a grid shows the same few stacks to every recipe of the registry. */
-    private static final ThreadLocal<Last> LAST = new ThreadLocal<>();
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Last> LAST = new org.kylebeep.legacyconnector.core.WorldLocal<>(null, true);
 
     private static Item modern(ItemStack input) {
         Last last = LAST.get();

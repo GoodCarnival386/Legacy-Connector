@@ -16,6 +16,18 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 public final class ConnectionCompat {
     private ConnectionCompat() {}
 
+    /**
+     * {@code connection.setListener(listener)} (up to 1.20.1): the listener alone. 1.20.2's {@code setupInboundProtocol} also builds the pipeline's
+     * decoder, which a mod's own connection (a fake player's) has no channel for.
+     */
+    public static void setListener(net.minecraft.network.Connection connection, net.minecraft.network.PacketListener listener) {
+        try {
+            net.neoforged.fml.util.ObfuscationReflectionHelper.findField(net.minecraft.network.Connection.class, "packetListener").set(connection, listener);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** {@code Minecraft.is64Bit()}: the JVM's data model (the field of the same answer was dropped). */
     public static boolean is64Bit(Minecraft mc) {
         String model = System.getProperty("sun.arch.data.model");

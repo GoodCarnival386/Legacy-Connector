@@ -166,6 +166,23 @@ public final class Round11Compat {
         return pool.conditions.toArray(new LootItemCondition[0]);
     }
 
+    /** {@code CompositeEntryBase.children} was an array. */
+    public static LootPoolEntryContainer[] compositeChildren(net.minecraft.world.level.storage.loot.entries.CompositeEntryBase entry) {
+        return entry.children.toArray(new LootPoolEntryContainer[0]);
+    }
+
+    /** Forge's {@code builder.pool(pool)}: a pool that is already built. */
+    public static net.minecraft.world.level.storage.loot.LootTable.Builder tablePool(net.minecraft.world.level.storage.loot.LootTable.Builder builder,
+            LootPool pool) {
+        builder.pools.add(pool);
+        return builder;
+    }
+
+    /** 1.20.1's {@code FollowOwnerGoal.canTeleportTo(pos)}: the check moved to the tamed animal. */
+    public static boolean canTeleportTo(net.minecraft.world.entity.ai.goal.FollowOwnerGoal goal, net.minecraft.core.BlockPos pos) {
+        return goal.tamable.canTeleportTo(pos);
+    }
+
     /** {@code LootPool.functions} was an array. */
     public static LootItemFunction[] poolFunctions(LootPool pool) {
         return pool.functions.toArray(new LootItemFunction[0]);

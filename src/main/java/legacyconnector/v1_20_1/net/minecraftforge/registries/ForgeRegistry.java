@@ -21,22 +21,53 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     /** Forge's log marker for registry messages (mods log their own registry lines with it). */
     public static final org.apache.logging.log4j.Marker REGISTRIES = org.apache.logging.log4j.MarkerManager.getMarker("REGISTRIES");
 
+    /** Whether this is the enchantments' handle: 1.20.1 had vanilla's, native mods' and legacy mods' in it, the layer's registry holds the last alone. */
+    private boolean mcc$enchantments() {
+        return ((Object) mcc$key()) == org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyEnchantments.KEY;
+    }
+
+    /**
+     * The number an entry travels under in a packet ({@code FriendlyByteBuf.writeRegistryIdUnsafe}), -1 for a stranger. Enchantments: the number in the
+     * world's registry, which the client has from the server. The layer's registry gave -1 for each vanilla one, the client read null, and a packet with a
+     * map of enchantments (Tinkers' modifiers) failed there as a whole: the client never had what it carried.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public final int mcc$wireId(V value) {
+        return mcc$enchantments() ? ((Registry) org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat.enchantmentRegistry()).getId(value)
+                : org.kylebeep.legacyconnector.v1_20_1.migrate.RegistryNumbers1201.of(mcc$wireRegistry(), mcc$key(), mcc$raw(value));
+    }
+
+    /** The entry a number of {@link #mcc$wireId} stands for, or null. */
+    @SuppressWarnings("unchecked")
+    public final V mcc$byWireId(int id) {
+        return mcc$enchantments() ? (V) (Object) org.kylebeep.legacyconnector.v1_20_1.migrate.HolderCompat.enchantmentRegistry().byId(id) : mcc$legacy(mcc$wireRegistry().byId(id));
+    }
+
+    /** The registry a packet's numbers belong to: this one's, or while no world is known here the one the running call brought along. */
+    private Registry<V> mcc$wireRegistry() {
+        Registry<V> r = mcc$registryOrNull();
+        return r != null ? r : org.kylebeep.legacyconnector.v1_20_1.migrate.MigrateContext.registries().registry(mcc$key()).orElseGet(this::mcc$registry);
+    }
+
     public int getID(V value) {
+        if (mcc$enchantments()) return value == null ? -1 : mcc$wireId(value);
         Registry<V> r = mcc$registryOrNull();
         // a data-driven world generation registry before any world: the number among mods' entries so far (-1 for the game's)
         if (r == null) return org.kylebeep.legacyconnector.v1_19_2.migrate.BuiltinRegistries1192.idBeforeWorld(mcc$key(), mcc$raw(value));
-        int id = r.getId(mcc$raw(value));
+        int id = org.kylebeep.legacyconnector.v1_20_1.migrate.RegistryNumbers1201.of(r, mcc$key(), mcc$raw(value));
         if (id != -1) return id;
         V none = org.kylebeep.legacyconnector.v1_20_1.migrate.RoundCompat.defaultEntry(r); // an unknown or null value: the number of the default entry, as Forge 40 and 47
         return none == null ? -1 : r.getId(none);
     }
 
     public int getID(ResourceLocation key) {
+        if (mcc$enchantments()) return getID(getValue(key));
         V v = mcc$get(mcc$registry(), key);
         return v == null ? -1 : mcc$registry().getId(v);
     }
 
     public V getValue(int id) {
+        if (mcc$enchantments()) return mcc$byWireId(id);
         V v = mcc$byId(mcc$registry(), id);
         return v == null ? null : mcc$legacy(v);
     }
@@ -47,6 +78,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
     }
 
     public ResourceLocation getKey(int id) {
+        if (mcc$enchantments()) return getKey(mcc$byWireId(id));
         V v = mcc$byId(mcc$registry(), id);
         return v == null ? null : mcc$registry().getKey(v);
     }
@@ -158,6 +190,7 @@ public abstract class ForgeRegistry<V> implements IForgeRegistryInternal<V>, IFo
 
     /** Forge 36-47's {@code getRaw(id)}: the entry of a numeric id; for an unknown one the default entry, null in a registry without one. */
     public V getRaw(int id) {
+        if (mcc$enchantments()) return mcc$byWireId(id);
         Registry<V> r = mcc$registryOrNull();
         V v = r == null ? null : mcc$byId(r, id);
         return v == null ? null : mcc$legacy(v);

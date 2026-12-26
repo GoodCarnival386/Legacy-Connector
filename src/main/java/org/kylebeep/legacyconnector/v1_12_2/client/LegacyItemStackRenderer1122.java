@@ -91,12 +91,12 @@ public final class LegacyItemStackRenderer1122 extends BlockEntityWithoutLevelRe
         ItemStack view = Stacks1122.fromModern(stack);
         if (view == null || view.isEmpty()) return;
         boolean lit = context != ItemDisplayContext.GUI || gui3d(stack);
-        boolean outerCull = RenderContext.cull();
+        int outer = RenderContext.saveCull();
         RenderContext.beginWorld(pose, buffers, light, overlay);
         Object slot = context == ItemDisplayContext.GUI ? RenderContext.beginSlotItem(lit) : null;
         try {
             Tessellator.mcc$reset();
-            startState(context, outerCull);
+            startState(context, (outer & 1) != 0);
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, light & 0xFFFF, light >>> 16);
             var item = view.getItem();
             // 1.12's RenderItem bound the block atlas before every item model, so renderers that never bind a texture draw on it; without this
@@ -117,6 +117,7 @@ public final class LegacyItemStackRenderer1122 extends BlockEntityWithoutLevelRe
         } finally {
             Tessellator.mcc$reset();
             if (context == ItemDisplayContext.GUI) RenderContext.endSlotItem(slot);
+            RenderContext.restoreCull(outer); // drawn inside a tile entity's renderer: what that draws next is culled as before
             RenderContext.end();
         }
     }

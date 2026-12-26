@@ -1,5 +1,5 @@
 # Hand review of tools/dev/static_state_audit.py hits. class (dotted suffix) <TAB> field (* = all) <TAB> verdict <TAB> reason
-# verdicts: ok = world-independent; keyed = per level/server key with an unload/stop hook (or weak); fixed = reset added (WorldStateReset); left = memory-only retention, see wiki
+# verdicts: ok = world-independent; keyed = per level/server key with an unload/stop hook (or weak); fixed = reset added (WorldStateReset); left = memory-only retention, see wiki; thread = a ThreadLocal of which no thread that outlives the world keeps anything
 v1_7_10.net.minecraft.enchantment.Enchantment	*	ok	legacy id tables of the shim: no Holder or registry reference, converted by name per call (StackHolders)
 v1_7_10.net.minecraft.util.DamageSource	*	ok	name-based statics; the modern source (mcc$original) is only set on wrapped instances, never on these
 v1_12_2.net.minecraft.world.DimensionType	*	ok	legacy dimension types mods register once at load
@@ -34,7 +34,6 @@ v1_7_10.net.minecraft.client.network.NetHandlerPlayClient	*	keyed	mcc$connection
 v1_7_10.bridge.EventBridge1710	HURT_ACTIVE	ok	scratch of one hurt call on the calling thread
 v1_7_10.entity.EntitySelfTest	*	ok	self test only, cleared on ServerStoppingEvent
 v1_7_10.net.minecraft.world.World	MCC_TEST_PLAYERS	ok	self test only
-v1_7_10.net.minecraft.world.World	REGION	ok	ThreadLocal scratch set and cleared around one generation call
 v1_7_10.net.minecraft.world.World	REGION_VIEW	keyed	each thread keeps its last region; emptied for a server once it has stopped
 v1_7_10.net.minecraft.world.World	GENERATION	ok	ThreadLocal scratch set and cleared around one generation call
 v1_12_2.bridge.WorldBridge1122	*	keyed	IDS: dimension key to id (stable per key); views released through LevelReleases
@@ -339,3 +338,74 @@ v1_16_5.migrate.BannerData1165	MADE	ok	filled while mods load (or from what they
 v1_18_2.world.BiomeDictionary1182	BY_NAME	ok	filled while mods load (or from what they registered), nothing of a world in it
 v1_19_2.migrate.WorldgenData1192	OTHER	ok	filled while mods load (or from what they registered), nothing of a world in it
 v1_20_1.migrate.DataDrivenEntries1201	RECORDED	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_12_2.net.minecraft.entity.Entity	MCC_NBT_CONTEXT	thread	taken back in a finally (or a scope's close) on every path
+v1_12_2.net.minecraft.entity.ai.EntityAITasks	TASK_SNAPSHOTS	thread	taken back in a finally (or a scope's close) on every path
+v1_12_2.net.minecraft.world.World	REGION	thread	taken back in a finally (or a scope's close) on every path
+v1_12_2.net.minecraft.world.World	SHIFTED_TILES	thread	taken back in a finally (or a scope's close) on every path
+v1_7_10.net.minecraft.world.World	DEEP_REFUSED	thread	taken back in a finally (or a scope's close) on every path
+v1_7_10.net.minecraft.world.World	MCC_OWN_STATE	thread	taken back in a finally (or a scope's close) on every path
+v1_7_10.net.minecraft.world.World	REGION	thread	taken back in a finally (or a scope's close) on every path
+core.ClickAim	CURRENT	thread	taken back in a finally (or a scope's close) on every path
+core.CraftingWindow	CURRENT	thread	taken back in a finally (or a scope's close) on every path
+core.worldgen.LegacyGeneratorStructures	OBSERVATION	thread	taken back in a finally (or a scope's close) on every path
+v1_12_2.client.CoremodSitesR8B1122	COMPILING	thread	taken back in a finally (or a scope's close) on every path
+v1_16_5.migrate.LevelChunks1165	PACKET	thread	taken back in a finally (or a scope's close) on every path
+v1_20_1.migrate.EffectContext	CURRENT	thread	taken back in a finally (or a scope's close) on every path
+v1_20_1.migrate.SpawnContext	FRAMES	thread	taken back in a finally (or a scope's close) on every path
+v1_7_10.bridge.CoremodSitesServer	CRAFTING	thread	taken back in a finally (or a scope's close) on every path
+v1_7_10.bridge.DeferredGenWrites	RUN	thread	taken back in a finally (or a scope's close) on every path
+vb1_7_3.CombatTargetsB173	ACTOR	thread	taken back in a finally (or a scope's close) on every path
+vb1_7_3.PlayerAbilitiesB173	ACTIVE	thread	taken back in a finally (or a scope's close) on every path
+vb1_7_3.RendererContextB173	CURRENT	thread	taken back in a finally (or a scope's close) on every path
+vb1_7_3.SpawnSchedulerB173	CURRENT	thread	taken back in a finally (or a scope's close) on every path
+v1_20_1.migrate.EyeQuestions1201	ASKED	thread	taken back in a finally (or a scope's close) on every path
+v1_12_2.net.minecraft.block.Block	HARVESTERS	thread	only the server's own thread sets it, and that thread ends with the server
+core.UnchangedChunkSaves	SAVED	thread	only the server's own thread sets it, and that thread ends with the server
+v1_12_2.bridge.CoremodSitesGame1122b	EVALUATING	thread	only the server's own thread sets it, and that thread ends with the server
+v1_20_1.migrate.DeathLooting1201	LAZY	thread	only the server's own thread sets it, and that thread ends with the server
+v1_7_10.bridge.CoremodSitesPlants	CURRENT	thread	only the server's own thread sets it, and that thread ends with the server
+v1_7_10.bridge.Shears1710	PENDING	thread	only the server's own thread sets it, and that thread ends with the server
+core.worldgen.InPlaceStructureGuard	BOXES	thread	the level or chunk in it is held weakly
+v1_7_10.bridge.CoremodSitesWorld	LAST_VIEW	thread	the level or chunk in it is held weakly
+v1_7_10.bridge.GenerationFarReads	LAST	thread	the level or chunk in it is held weakly
+v1_20_1.StandInOrphans1201	BUILDING	thread	set while mods load and register, nothing of a world exists yet
+v1_20_1.migrate.LiquidBlocks1201	UNRESOLVED	thread	set while mods load and register, nothing of a world exists yet
+core.pack.GameResourcesFolderPack	TRANSLATED_BLOCKSTATES	thread	files of the resource packs, nothing of a world in it
+v1_20_1.migrate.Round10ClientCompat	PENDING_END	thread	the particle type and the tesselator, taken when that type's draw ends
+v1_7_10.client.DisplayLists	RECORDING	thread	the recorded drawing calls of one list, taken by its end
+core.AskedRespawn	ASKED	ok	taken back in a finally (or a scope's close) on every path
+core.client.TooltipOnTop	drawing	ok	taken back in a finally (or a scope's close) on every path
+core.worldgen.DeniedKinds	CURRENT	ok	taken back in a finally (or a scope's close) on every path
+v1_12_2.bridge.LootPoolProvenance1122	FRAMES	ok	taken back in a finally (or a scope's close) on every path
+v1_12_2.entity.LivingSteps1122	ARMOUR	ok	taken back in a finally (or a scope's close) on every path
+v1_12_2.entity.LivingSteps1122	TOTEM	ok	taken back in a finally (or a scope's close) on every path
+v1_15_2.world.LegacyChunkGenerator1152	STEP	ok	taken back in a finally (or a scope's close) on every path
+v1_16_5.world.GeneratorBridge1165	CARVING	ok	taken back in a finally (or a scope's close) on every path
+v1_6_4.bridge.PlayerHooks	FRAME	ok	taken back in a finally (or a scope's close) on every path
+v1_7_10.bridge.Shears1710	BREAKING	ok	taken back in a finally (or a scope's close) on every path
+vb1_7_3.BlockInterceptionB173	ACTIVE	ok	taken back in a finally (or a scope's close) on every path
+v1_16_5.client.TooltipStyle1165	CURRENT	ok	the text and place of the tooltip being drawn, nothing of a world
+v1_16_5.client.Tooltips1165	box	ok	the text and place of the tooltip being drawn, nothing of a world
+v1_20_1.migrate.InventoryPreview1201	drawn	ok	taken in the call that draws it
+v1_6_4.bridge.SharedStacks125	session	ok	item stacks of the open screen, dropped when it closes
+core.worldgen.BiomePlacement	suppliers	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_11_2.bridge.Redirects1112	recipeList	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_12_2.bridge.ItemBridge1122	NAME_SAMPLES	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_16_5.migrate.OptionalTagDefaults1165	BY_DIRECTORY	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_19_2.migrate.DataRegisters1192	BY_KEY	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_20_1.RegisterOrder1201	HELD	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_20_1.RegisterOrder1201	HELD_FOR_ITEMS	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_20_1.RegisterOrder1201	LATE	ok	filled while mods load (or from what they registered), nothing of a world in it
+v1_12_2.bridge.ModernOres1122	BY_NAME	ok	items by ore name, cleared when tags load
+v1_7_10.bridge.OreDictBridge	MODERN_ITEMS	ok	items by ore name, cleared when tags load
+compat.nei.MachineAudit	jobs	ok	a server self test, its server is the last of the process
+v1_12_2.PlacementSelfTest1122	run	ok	a server self test, its server is the last of the process
+vb1_7_3.BetaSpawnSchedulingSelfTestB173	active	ok	a server self test, its server is the last of the process
+vb1_7_3.ItemUseSelfTestB173	legacy	ok	a server self test, its server is the last of the process
+vb1_7_3.NaturalSpawningTickSelfTestB173	active	ok	a server self test, its server is the last of the process
+core.worldgen.BiomeVariants	placement	keyed	cleared when the server has stopped
+core.worldgen.OwnBiomePlacement	placement	keyed	cleared when the server has stopped
+v1_7_10.bridge.GeneratedEntities1710	WAITING	keyed	cleared when the server has stopped
+vb1_7_3.PlayerPresentationNetworkB173	COMMITTED	keyed	cleared when the server has stopped
+core.worldgen.GeneratorBiomeCache	last	keyed	its level is held weakly
+v1_7_10.bridge.RecipeBridge	REPLACEMENTS	fixed	kept the recipe manager of the closed server until the next one asked; cleared on stop

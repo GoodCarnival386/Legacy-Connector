@@ -243,7 +243,9 @@ public class EntityRenderer implements legacyconnector.v1_7_10.net.minecraft.cli
         return new float[][] {xs, ys};
     }
 
+    /** The GUI's matrices again: HUD code calls it after drawing with a scale or a projection of its own (screens and overlays start with them). */
     public void setupOverlayRendering() {
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$setupOverlay();
     }
 
     /**

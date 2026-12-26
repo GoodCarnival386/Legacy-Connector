@@ -36,6 +36,7 @@ public class BlockPistonExtension extends BlockDirectional {
 
     @Override
     public void onBlockHarvested(World worldIn, BlockPos pos, IBlockState state, EntityPlayer player) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockHarvested")) return; // a mod's block running in a vanilla one: the game removes the rest itself
         if (player.isCreative()) {
             BlockPos base = pos.offset(state.getValue(FACING).getOpposite());
             if (worldIn.getBlockState(base).getBlock() instanceof BlockPistonBase) worldIn.setBlockToAir(base);

@@ -611,6 +611,7 @@ of `tools/dev/verify/scenarios` under Xvfb with Mesa's software OpenGL, OpenAL's
   Twilight Forest (before 1.20): twilight147-portal, twilight152-portal, twilight1710-wide-path, twilight1122-swamp.
   LLibrary: noai-despawn, gear-drops-reopen, fossils1122-mammoth-trunk. Baubles: botania1122-click-armour-on, botania1710-pink-wither.
   EnderIO/EnderZoo/Railcraft 1.7.10: enderio1710-anvil, enderzoo1710-splash-and-skull, railcraft1710-anvil. CTM 1.12.2: ntm1122-bomb, ntm1122-cables.
+  Thaumcraft 3 (1.4.7): thaumcraft147-warded-glass.
   One mod each: abyssalcraft1122-structure-files, atg1710-world, avp1122-marine-heard, betweenlands316-* (two), cog1122-command-list,
   coloredredstone1122-vanilla-items, dh1710-far-land, huajiage1122-chest-loot, ic2125-macerator, manametal1710-biome-map, morph1710-kill-and-change,
   otg1122-world, portalgun1710-walk-through, projecte1710-katar, riov1710-plants, rivalrebels1710-every-weapon, rtg1122-world,
@@ -1252,8 +1253,10 @@ levels and anything caching a result computed from them are world-dependent. Do 
 - `core/WorldStateReset`: `onServerStopped(Runnable)`, `onClientLogout(Runnable)`, `onWorldLeft(Runnable)` (both); register from the owner's static
   initializer; actions run on the thread that fires the event, one failing action does not stop the others.
 - A per-thread value that holds world state is a `core/WorldLocal`, whose values are dropped for every thread when the server stops (`dropAll()` at
-  logout too, see `MigrateContext`). A generation counter beside a plain `ThreadLocal` is not enough: it ignores the old value, but an idle worker
+  logout too, see `MigrateContext`; `new WorldLocal<>(initial, true)` also clears the client thread's own value at logout). A generation counter beside a plain `ThreadLocal` is not enough: it ignores the old value, but an idle worker
   thread still holds it and with it the whole left world.
+- A generator or biome source that holds its level is a `core/worldgen/LevelBoundGenerator`: it lets the level go when that is unloaded or the server
+  has stopped (not when the levels of a stopping server unload: their chunks may still be finished then).
 - Reset on stop/logout, not on server start: the data pack reload of an integrated server runs before `ServerAboutToStartEvent`, so state remembered
   there belongs to the new world and a start-time clear would erase it.
 
@@ -1261,9 +1264,11 @@ levels and anything caching a result computed from them are world-dependent. Do 
 `tools/dev/agent-tasks/static-state-audit.tsv` (class, field, type, category, lifecycle, cleared-where) for every static whose type or name suggests
 per-world state (level, server, registry/holder, block entity, entity, player, storage, scoreboard, recipe, scheduler, item stack, dimension map,
 cache). `lifecycle` is `weak` (weak keys/values), `cleared` (some code clears or reassigns it: check it is a lifecycle point), `consumed` (a collection
-whose entries hold a world, level, entity or block entity and which only loses single entries: what never comes for its entry stays), `none` (never cleared) or
-`reviewed-<verdict>` from `tools/dev/agent-tasks/static-state-reviewed.tsv` (hand verdicts: ok, keyed, fixed, left, with the reason). After adding a
-static of these kinds, rerun it: a new `none` or `consumed` row is a decision to take (make it world-independent, key it, or add a reset) and a line in the reviewed file.
+whose entries hold a world, level, entity or block entity and which only loses single entries: what never comes for its entry stays), `thread-keeps` (a plain
+`ThreadLocal` that can hold a world, entity, registries, a generator or a closure and is set somewhere without a finally that takes it back: a reset hook only
+reaches the thread it runs on; make it a `WorldLocal`, or review it as `thread`), `world-local`, `none` (never cleared) or
+`reviewed-<verdict>` from `tools/dev/agent-tasks/static-state-reviewed.tsv` (hand verdicts: ok, keyed, fixed, left, thread, with the reason). After adding a
+static of these kinds, rerun it: a new `none`, `consumed` or `thread-keeps` row is a decision to take (make it world-independent, key it, or add a reset) and a line in the reviewed file.
 The type of a field includes what the records and nested classes of the same file it names hold (`Map<UUID, Pending>` with `record Pending(World world, ...)`).
 Limits: it sees `static` fields only (not the instance fields of singletons held in a static), matches clears by name, and cannot tell a clear at
 the right moment from one in a method nobody calls on a stop.

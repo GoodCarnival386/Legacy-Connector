@@ -105,8 +105,7 @@ public final class EntityViewsB173 {
     private static float movementSpeed(Entity view){return view instanceof legacyconnector.vb1_7_3.net.minecraft.entity.LivingEntity living?living.mcc$movementSpeed():Float.NaN;}
     private static final java.util.Map<net.minecraft.world.entity.Entity,Entity> VIEWS =
             new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap();
-    private static final ThreadLocal<java.util.Map<net.minecraft.world.entity.Entity,Touched>> TOUCHED =
-            ThreadLocal.withInitial(java.util.IdentityHashMap::new);
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<java.util.Map<net.minecraft.world.entity.Entity,Touched>> TOUCHED = new org.kylebeep.legacyconnector.core.WorldLocal<>(java.util.IdentityHashMap::new, true);
     private static final ThreadLocal<Integer> CALLBACK_DEPTH=ThreadLocal.withInitial(()->0);
     /** Nested native callbacks share one original-code transaction; later writes retain the same entity identities. */
     public static final class CallbackScope implements AutoCloseable {

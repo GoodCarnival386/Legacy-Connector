@@ -919,7 +919,9 @@ public class GL11Guard extends org.lwjgl.opengl.GL11 {
     public static void glLogicOp(int p0) {
         org.kylebeep.legacyconnector.v1_7_10.client.GuiHold.settle();
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glLogicOp", p0);
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL11.glLogicOp(p0);
+        org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.setLogicOp(p0);
+        // through the game's cache: it skips an operation it believes set (its own text boxes' selection)
+        if (RenderSystem.isOnRenderThread()) com.mojang.blaze3d.platform.GlStateManager._logicOp(p0);
     }
 
     public static void glMap1f(int p0, float p1, float p2, int p3, int p4, java.nio.FloatBuffer p5) {

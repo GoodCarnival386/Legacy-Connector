@@ -288,10 +288,10 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
     }
 
     /**
-     * Draws the vanilla sky (mods' sky renderers call it before or after their own layers): the modern renderer draws it when no
-     * legacy sky replaces it, so there is nothing to add here.
+     * Draws the vanilla sky: mods' sky renderers call it before or after their own layers, with their renderer taken off the provider.
      */
     public void renderSky(float partialTicks) {
+        org.kylebeep.legacyconnector.v1_7_10.client.VanillaSky.draw(partialTicks);
     }
 
     /** Draws the 12 edges of a box with the Tessellator ({@code color} RGB, or -1 to keep the current colour). */

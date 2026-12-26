@@ -29,6 +29,7 @@ import org.kylebeep.legacyconnector.loader.LegacyJar;
 import org.kylebeep.legacyconnector.loader.LegacyModDecl;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
 import org.kylebeep.legacyconnector.loader.fabric.compat.FabricAsmEnums;
+import org.kylebeep.legacyconnector.loader.fabric.compat.FabricGeckoArmorMixin;
 import org.kylebeep.legacyconnector.loader.fabric.compat.FabricPluginMarks;
 import org.kylebeep.legacyconnector.loader.shim.ClassInfo;
 import org.kylebeep.legacyconnector.loader.shim.ShimIndex;
@@ -326,7 +327,8 @@ public final class FabricTranslator {
             if (u.meta != null) FabricPluginMarks.apply(u.meta.json, out);
             manifest(out);
         }
-        for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(ConnectorCode.fit(FabricAsmEnums.fit(e.getKey(), e.getValue())));
+        for (var e : out.entrySet()) if (e.getKey().endsWith(".class")) e.setValue(ConnectorCode.fit(
+                FabricGeckoArmorMixin.fit(e.getKey(), FabricAsmEnums.fit(e.getKey(), e.getValue()))));
         for (var n : u.nested.entrySet()) out.put(n.getKey(), translate(n.getValue(), result, answers));
         if (u.meta != null) out.put(FabricMetadata.FILE, u.meta.hosted());
         return zip(out);

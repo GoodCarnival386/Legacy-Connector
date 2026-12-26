@@ -67,6 +67,23 @@ class RegionRefTest {
         assertNotNull(view);
     }
 
+    /** What a generator spawned is remembered until its chunk joins the level: the region it was made in is not kept with it. */
+    @Test
+    void anEntityOf1122LetsTheRegionItWasMadeInGo() throws Exception {
+        WorldGenRegion region = region();
+        var entity = org.kylebeep.legacyconnector.Allocated.of(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem.class);
+        org.kylebeep.legacyconnector.Allocated.set(entity, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class, "mcc$madeIn", new RegionRef(region));
+        var ref = new WeakReference<>(region);
+        assertSame(region, entity.mcc$region());
+        LevelAccessor check = region(); // a spawn check in another region
+        entity.mcc$worldOverride = check;
+        assertSame(check, entity.mcc$region());
+        entity.mcc$worldOverride = null;
+        region = null;
+        org.junit.jupiter.api.Assertions.assertTrue(collected(ref));
+        assertNull(entity.mcc$region());
+    }
+
     @Test
     void otherAccessorsAreHeld() throws Exception {
         LevelAccessor other = (LevelAccessor) java.lang.reflect.Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(),

@@ -24,7 +24,7 @@ import org.kylebeep.legacyconnector.loader.ArchiveBudget;
  * current UniMixins) and failed here although the library is there when their mod runs. Only class files are answered, and never the
  * game's own (Minecraft, NeoForge, FML): those a legacy plugin must not see.
  */
-final class HostLibraries {
+public final class HostLibraries {
     private static final Set<String> GAME_JARS = Set.of("neoforge-", "minecraft-", "client-", "server-", "forge-");
     private static volatile Map<String, Library> index;
 
@@ -122,7 +122,8 @@ final class HostLibraries {
         return false;
     }
 
-    private static List<Path> classPath() {
+    /** The jars of the launch's class path (a production launch: the game and its libraries, no mods). */
+    public static List<Path> classPath() {
         Set<String> entries = new LinkedHashSet<>();
         try {
             for (String key : new String[] {"legacyClassPath", "java.class.path"}) {

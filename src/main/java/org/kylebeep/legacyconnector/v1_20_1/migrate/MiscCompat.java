@@ -1508,11 +1508,11 @@ public final class MiscCompat {
     }
 
     public static <T> void writeId(FriendlyByteBuf buf, net.minecraft.core.IdMap<T> map, T value) {
-        buf.writeVarInt(map.getId(value));
+        RegistryNumbers1201.write(buf, map, value);
     }
 
     public static <T> T readById(FriendlyByteBuf buf, net.minecraft.core.IdMap<T> map) {
-        return map.byId(buf.readVarInt());
+        return RegistryNumbers1201.read(buf, map);
     }
 
     public static java.util.function.Predicate<ItemStack> asPredicate(Ingredient ingredient) {
@@ -2003,4 +2003,34 @@ public final class MiscCompat {
         return !border.isInsideCloseToBorder(entity, box) || !net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(border.getCollisionShape(),
                 net.minecraft.world.phys.shapes.Shapes.create(box), net.minecraft.world.phys.shapes.BooleanOp.AND);
     }
+
+    /** Forge's {@code potion.isFoil(stack)}: a potion with effects glints, the rule of 1.20.1's potion item. */
+    public static boolean potionFoil(net.minecraft.world.item.alchemy.Potion potion, ItemStack stack) {
+        return !potion.getEffects().isEmpty();
+    }
+
+    /** 1.20.1's {@code preset.possibleBiomes()}. */
+    public static java.util.stream.Stream<net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>> presetBiomes(
+            net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList.Preset preset) {
+        return preset.usedBiomes();
+    }
+
+    /** The faces of a cube that does not say which: all of them. */
+    public static java.util.Set<net.minecraft.core.Direction> allFaces() {
+        return java.util.EnumSet.allOf(net.minecraft.core.Direction.class);
+    }
+
+    /** The player whose inventory ticks a stack, else null (Forge's {@code onInventoryTick} ran for players only). */
+    public static net.minecraft.world.entity.player.Player tickingPlayer(Entity entity) {
+        return entity instanceof net.minecraft.world.entity.player.Player player ? player : null;
+    }
+
+    /** The hotbar slot the ticking player holds, the last argument of {@code onInventoryTick}. */
+    public static int selectedSlot(Entity entity) {
+        return entity instanceof net.minecraft.world.entity.player.Player player ? player.getInventory().selected : 0;
+    }
+
+    /** {@code super.onInventoryTick(...)}: Forge's default, nothing outside the armour. */
+    public static void noInventoryTick(net.minecraft.world.item.Item item, ItemStack stack, net.minecraft.world.level.Level level,
+            net.minecraft.world.entity.player.Player player, int slot, int selected) {}
 }
