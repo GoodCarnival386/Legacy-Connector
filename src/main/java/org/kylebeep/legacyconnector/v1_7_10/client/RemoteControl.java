@@ -23,7 +23,7 @@ import net.minecraft.world.phys.HitResult;
  * key &lt;glfw code&gt;   type &lt;text&gt;   close   title   info   quit        (x, y are GUI-scaled coordinates)
  * newworld [type]   (leave the world and create a new one through the create-world screen; answers "world ready" once the player is in it)
  * button &lt;0|1|2&gt; [ticks]   (a mouse button through the game's mouse handler, input events included)
- * survey entities|blocks [mods=a,b] [only=ns:id] [skip=ns:id] [max=n]   (every type of the mods drawn and compared: RemoteControlSurvey)
+ * survey entities|blocks [mods=a,b] [only=ns:id] [skip=ns:id] [known=STATUS@ns:id] [max=n]   (every type of the mods drawn and compared: RemoteControlSurvey)
  * js &lt;JavaScript&gt;   (the rest of the file, several lines allowed; see DevScript)
  * walk forward|back|left|right [ticks] [sprint]   jump [ticks]   sneak [ticks]   attack [ticks]   slot &lt;0-8&gt;   (play like a player)
  * </pre>
