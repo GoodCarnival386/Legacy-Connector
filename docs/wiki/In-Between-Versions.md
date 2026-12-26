@@ -19,7 +19,8 @@ This page says what happens with mods made for the other releases of a line, suc
 | **1.12.x** | 1.12 | 1.12.2 | 58 of 59 | 52 of 53 | works like 1.12.2 |
 | | 1.12.1 | 1.12.2 | 34 of 35 | 52 of 53 | works like 1.12.2 |
 | **1.20** | 1.20 | 1.20.1 | 47 of 48 | 27 of 29 | works like 1.20.1 |
-| **1.19** | 1.19, 1.19.1 | 1.19.2 | not measured yet | | taken |
+| **1.19** | 1.19 | 1.19.2 | 38 of 47 | 27 of 28 | a bit behind 1.19.2, fixes in work |
+| | 1.19.1 | 1.19.2 | 51 of 56 | 27 of 28 | nearly like 1.19.2 |
 | | 1.19.3 | refused, or 1.20.1 when the mod allows it | 11 of 35 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
 | | 1.19.4 | refused, or 1.20.1 when the mod allows it | 13 of 58 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
 | **1.18** | 1.18 | 1.18.2 | 32 of 51 | 27 of 30 | partly: 1.18.2 changed tags and world generation; a step is in work |
@@ -30,7 +31,9 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.16.2 | 1.16.5 | 53 of 54 | 36 of 37 | works like 1.16.5 |
 | | 1.16.1 | 1.16.5 | 28 of 51 | 36 of 37 | partly: 1.16.2 changed biomes, registries and screens; a step is in work |
 | | 1.16 | 1.16.5 | not measured yet | | taken |
-| **1.13 to 1.15** | all others | 1.13.2, 1.14.4, 1.15.2 | not measured yet | | taken |
+| **1.15.x** | 1.15 | 1.15.2 | 29 of 31 | 37 of 41 | works like 1.15.2 |
+| | 1.15.1 | 1.15.2 | 45 of 51 | 37 of 41 | works like 1.15.2 |
+| **1.13, 1.14** | all others | 1.13.2, 1.14.4 | not measured yet | | taken |
 | **1.8 to 1.11** | all others | 1.8.9, 1.9.4, 1.10.2, 1.11.2 | not measured yet | | taken |
 | **1.7** | 1.7.3 to 1.7.9 | 1.7.10 | not measured yet | | taken |
 | **1.6** | 1.6.1, 1.6.2 | 1.6.4, with a name table of their own | not measured yet | | taken |
