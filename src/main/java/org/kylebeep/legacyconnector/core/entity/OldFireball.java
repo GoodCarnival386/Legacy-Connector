@@ -9,6 +9,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class OldFireball {
     private double x, y, z;
+    /** What reading the game's fireball gave after the last write; another push since then came from someone else (a player's hit). */
+    private Vec3 applied;
 
     private static Vec3 push(AbstractHurtingProjectile games) {
         Vec3 motion = games.getDeltaMovement();
@@ -45,10 +47,22 @@ public final class OldFireball {
         apply(games);
     }
 
-    /** Before the first write: what the fireball has, so that writing one of the three leaves the others. */
+    /** All three at once: pushed and moving that way, as a fireball that was just shot. */
+    public void shoot(AbstractHurtingProjectile games, double vx, double vy, double vz) {
+        x = vx;
+        y = vy;
+        z = vz;
+        if (games == null) return;
+        games.accelerationPower = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        games.setDeltaMovement(vx, vy, vz);
+        applied = push(games);
+    }
+
+    /** Before a write: what the fireball has now unless it still has what was written last, so that writing one of the three leaves the others. */
     private void known(AbstractHurtingProjectile games) {
-        if (games == null || x != 0.0D || y != 0.0D || z != 0.0D) return;
+        if (games == null) return;
         Vec3 now = push(games);
+        if (applied != null && applied.distanceToSqr(now) < 1.0E-12D) return;
         x = now.x;
         y = now.y;
         z = now.z;
@@ -60,5 +74,6 @@ public final class OldFireball {
         double power = now.length();
         games.accelerationPower = power;
         if (power > 0.0D) games.setDeltaMovement(now.scale(Math.max(games.getDeltaMovement().length(), power) / power));
+        applied = push(games);
     }
 }

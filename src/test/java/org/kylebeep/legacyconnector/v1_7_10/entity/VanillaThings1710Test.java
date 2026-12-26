@@ -75,6 +75,23 @@ class VanillaThings1710Test {
         assertEquals(0.1, ball.accelerationPower, 1.0E-9);
     }
 
+    /** Someone else turned it since the last write: the next write leaves what it has now, not what was written then. */
+    @Test
+    void aFireballTurnedInBetween() throws ReflectiveOperationException {
+        LargeFireball ball = made(EntityType.FIREBALL);
+        ball.accelerationPower = 0.1;
+        ball.setDeltaMovement(new Vec3(0.0, 0.0, 2.0));
+        var old = (EntityFireball) VanillaThings1710.create(ball);
+        EntityFireball.mcc$set$accelerationX(old, 0.1);
+        assertEquals(0.1, EntityFireball.mcc$get$accelerationZ(old), 1.0E-9);
+        ball.setDeltaMovement(new Vec3(0.0, 2.0, 0.0)); // a player's hit
+        ball.accelerationPower = 0.1;
+        EntityFireball.mcc$set$accelerationX(old, 0.05);
+        assertEquals(0.05, EntityFireball.mcc$get$accelerationX(old), 1.0E-9);
+        assertEquals(0.1, EntityFireball.mcc$get$accelerationY(old), 1.0E-9);
+        assertEquals(0.0, EntityFireball.mcc$get$accelerationZ(old), 1.0E-9);
+    }
+
     @Test
     void theBlueSkull() throws ReflectiveOperationException {
         var skull = made(EntityType.WITHER_SKULL);
