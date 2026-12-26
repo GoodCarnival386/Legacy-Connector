@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.core;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -15,6 +16,11 @@ public final class FallingStart {
     /** In the entity's own data, so an entity saved before its first tick still has it to do. */
     private static final String KEY = "legacyconnector:takes_block";
 
+    /** The entity comes down where the middle of its box is, as in 1.7.10. */
+    private static final String MIDDLE = "legacyconnector:lands_by_middle";
+    /** Half the height of the box, 1.7.10's yOffset. */
+    private static final double HALF = 0.98F / 2.0F;
+
     private FallingStart() {}
 
     public static void register(IEventBus game) {
@@ -24,6 +30,20 @@ public final class FallingStart {
     /** The entity has yet to take its block out of the world. */
     public static void takesItsBlock(FallingBlockEntity entity) {
         entity.getPersistentData().putBoolean(KEY, true);
+    }
+
+    /**
+     * 1.7.10's entity had its position in the middle of its box, and its {@code onUpdate} set the block down at the floor of that; later versions take the
+     * bottom. On a block that is over half but not wholly high (soul sand, a mod's sand 7/8 high) the bottom is still in that block's place, and what
+     * fell became an item; the middle is in the place above.
+     */
+    public static void landsByItsMiddle(FallingBlockEntity entity) {
+        entity.getPersistentData().putBoolean(MIDDLE, true);
+    }
+
+    /** Where the entity is for its own tick, {@code own} for one that is not of 1.7.10. */
+    public static BlockPos place(FallingBlockEntity entity, BlockPos own) {
+        return entity.getPersistentData().contains(MIDDLE) ? BlockPos.containing(entity.getX(), entity.getY() + HALF, entity.getZ()) : own;
     }
 
     private static void onTick(EntityTickEvent.Pre e) {
@@ -36,7 +56,7 @@ public final class FallingStart {
         if (entity.time != 0 || !entity.getPersistentData().contains(KEY)) return true;
         entity.getPersistentData().remove(KEY);
         var level = entity.level();
-        var pos = entity.blockPosition();
+        var pos = place(entity, entity.blockPosition());
         if (!LegacyBlockAdapter.sameFamily(level.getBlockState(pos).getBlock(), entity.getBlockState().getBlock())) {
             entity.discard();
             return false;

@@ -67,7 +67,8 @@ public class EntityFallingBlock extends Entity {
         var falling = mcc$falling();
         if (falling != null) {
             ModernAccess.setFallingBlockState(falling, BlockBridge.toModern(block, meta));
-            falling.setStartPos(falling.blockPosition());
+            org.kylebeep.legacyconnector.core.FallingStart.landsByItsMiddle(falling);
+            falling.setStartPos(org.kylebeep.legacyconnector.core.FallingStart.place(falling, falling.blockPosition()));
             // 1.7.10's falling block took its block out of the world on its first tick, or died when there was another one
             org.kylebeep.legacyconnector.core.FallingStart.takesItsBlock(falling);
         }

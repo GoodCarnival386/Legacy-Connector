@@ -88,6 +88,15 @@ class FallingStartTest {
         assertEquals(AT, modern.getStartPos());
         assertEquals(AT.getY() + 0.5D, Entity.mcc$get$posY(legacy), 1.0E-6);
         assertEquals(AT.getY() + 0.5D, Entity.mcc$get$prevPosY(legacy), 1.0E-6);
+        // the block it takes is the one its middle is in, wherever in it a mod starts it
+        modern.setPos(AT.getX() + 0.5D, AT.getY() - 0.19D, AT.getZ() + 0.5D);
+        assertTrue(FallingStart.firstTick(modern));
+        assertTrue(level.getBlockState(AT).isAir());
+        // on a block 7/8 high it lies in the place above, on half a block in the block's own
+        modern.setPos(3.5D, 60.875D, 5.5D);
+        assertEquals(new BlockPos(3, 61, 5), FallingStart.place(modern, modern.blockPosition()));
+        modern.setPos(3.5D, 60.5D, 5.5D);
+        assertEquals(new BlockPos(3, 60, 5), FallingStart.place(modern, modern.blockPosition()));
     }
 
     @Test
@@ -107,5 +116,7 @@ class FallingStartTest {
         var falling = FallingBlockEntity.fall(level, AT, Blocks.SAND.defaultBlockState());
         assertTrue(FallingStart.firstTick(falling));
         assertFalse(falling.isRemoved());
+        falling.setPos(3.5D, 60.875D, 5.5D);
+        assertEquals(new BlockPos(3, 60, 5), FallingStart.place(falling, falling.blockPosition()));
     }
 }
