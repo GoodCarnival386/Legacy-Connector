@@ -641,9 +641,32 @@ public final class LegacyBlockCore {
     /** As BlockBreakable.shouldSideBeRendered: two neighbouring glass-like blocks of the same kind draw no faces between them. */
     @HostOverride
     protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
-        return sameFamily(adjacent) && legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockBreakable bb && bb.mcc$hidesSimilarNeighbours()
-                && metaOf(adjacent) == metaIn(state);
+        return sameFamily(adjacent) && metaOf(adjacent) == metaIn(state)
+                && (legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockBreakable bb && bb.mcc$hidesSimilarNeighbours() || hidesOwnKind());
     }
+
+    /**
+     * A full see-through cube of a 1.6.4 or older mod. Its {@code shouldSideBeRendered} may well ask for the faces between two of them: the game did not
+     * show them behind the outer ones, see {@link org.kylebeep.legacyconnector.core.client.FrontmostLayer} (#721).
+     */
+    private boolean hidesOwnKind() {
+        Boolean known = hidesOwnKind;
+        if (known == null) {
+            try {
+                known = legacy.getRenderBlockPass() == 1 && !legacy.isOpaqueCube() && legacy.renderAsNormalBlock()
+                        && legacy.getBlockBoundsMinX() <= 0.0D && legacy.getBlockBoundsMinY() <= 0.0D && legacy.getBlockBoundsMinZ() <= 0.0D
+                        && legacy.getBlockBoundsMaxX() >= 1.0D && legacy.getBlockBoundsMaxY() >= 1.0D && legacy.getBlockBoundsMaxZ() >= 1.0D
+                        && org.kylebeep.legacyconnector.core.LegacyMods.isPre17(org.kylebeep.legacyconnector.core.LegacyMods.find(
+                                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace()));
+            } catch (RuntimeException | LinkageError e) {
+                known = false;
+            }
+            hidesOwnKind = known;
+        }
+        return known;
+    }
+
+    private Boolean hidesOwnKind;
 
     /**
      * 1.7.10 asked the block being drawn ({@code shouldSideBeRendered(world, x, y, z, side)} with the neighbour's coordinates and the

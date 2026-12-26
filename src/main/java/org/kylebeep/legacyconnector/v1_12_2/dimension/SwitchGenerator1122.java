@@ -34,7 +34,7 @@ import org.kylebeep.legacyconnector.util.Declared;
  * dimension 0 ({@link #replacesTerrain()}), and from then on hosts that provider's {@code createChunkGenerator()} exactly as {@link LegacyChunkGenerator1122} does
  * for a type with its own generator. The vanilla noise settings stay the {@code RandomState}'s, so the vanilla behaviour is untouched when no mod replaced it.
  */
-public class SwitchGenerator1122 extends NoiseBasedChunkGenerator {
+public class SwitchGenerator1122 extends NoiseBasedChunkGenerator implements org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldTypes");
 
     public static final MapCodec<SwitchGenerator1122> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
@@ -123,6 +123,12 @@ public class SwitchGenerator1122 extends NoiseBasedChunkGenerator {
     public void attach(net.minecraft.server.level.ServerLevel level) {
         LegacyChunkGenerator1122 l = legacy();
         if (l != null) l.attachTo(level);
+    }
+
+    @Override
+    public void releaseLevel(net.minecraft.server.level.ServerLevel level) {
+        LegacyChunkGenerator1122 l = legacy;
+        if (l != null) l.releaseLevel(level);
     }
 
     @Override

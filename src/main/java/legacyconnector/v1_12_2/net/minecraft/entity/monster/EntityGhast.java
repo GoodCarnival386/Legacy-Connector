@@ -67,7 +67,8 @@ public class EntityGhast extends legacyconnector.v1_12_2.net.minecraft.entity.En
     @Override
     public boolean getCanSpawnHere() {
         if (mcc$entity == null) return super.getCanSpawnHere();
-        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        var region = mcc$region();
+        var level = region != null ? region : mcc$entity.level();
         return mcc$entity.getRandom().nextInt(20) == 0 && level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL && super.getCanSpawnHere();
     }
 

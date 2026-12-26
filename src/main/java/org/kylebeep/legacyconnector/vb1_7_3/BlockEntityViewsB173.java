@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 
 /** Callback-scoped writable views of vanilla block entities. */
 public final class BlockEntityViewsB173 {
-    private static final ThreadLocal<Map<net.minecraft.world.level.block.entity.BlockEntity,BlockEntity>> TOUCHED=ThreadLocal.withInitial(IdentityHashMap::new);
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Map<net.minecraft.world.level.block.entity.BlockEntity,BlockEntity>> TOUCHED = new org.kylebeep.legacyconnector.core.WorldLocal<>(IdentityHashMap::new, true);
     private record StackState(Object identity,int id,int count,int damage){}
     /** The slots of each writable container view as last read from or written to its modern block entity. */
     private static final Map<BlockEntity,StackState[]> BASELINES=java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());

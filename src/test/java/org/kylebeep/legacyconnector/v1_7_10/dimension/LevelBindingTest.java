@@ -29,6 +29,19 @@ class LevelBindingTest {
     }
 
     @Test
+    void aClosedLevelIsLetGo() {
+        LevelBinding<Object> g = new LevelBinding<>();
+        g.bind(named);
+        g.made(named);
+        assertFalse(g.release(oldKey), "another level closes");
+        assertSame(named, g.own());
+        assertTrue(g.release(named));
+        assertNull(g.own());
+        assertFalse(g.bind(oldKey), "nothing of the closed level is left to make again");
+        assertSame(oldKey, g.own());
+    }
+
+    @Test
     void providerMadeOverAnotherLevelIsMadeAgain() {
         LevelBinding<Object> g = new LevelBinding<>();
         g.made(null); // made before any level loaded with it: over the level found by id (the named one)

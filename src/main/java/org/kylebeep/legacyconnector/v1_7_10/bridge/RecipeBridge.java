@@ -465,6 +465,12 @@ public final class RecipeBridge {
     private static final Replacement UNCHANGED = new Replacement(null);
     private static volatile Object replacementsOwner;
     private static final Map<ResourceLocation, Replacement> REPLACEMENTS = new java.util.concurrent.ConcurrentHashMap<>();
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            REPLACEMENTS.clear();
+            replacementsOwner = null;
+        });
+    }
 
     /**
      * The modern recipe that replaced this legacy recipe (or smelting input key), or null while the translation is what the

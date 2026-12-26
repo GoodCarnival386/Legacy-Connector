@@ -44,11 +44,16 @@ final class WorldTextureModelB173 extends BakedModelWrapper<BakedModel> {
         if(BlockFacesB173.hasCallback(block))result.with(VISIBLE,BlockFacesB173.visibleFaces(block,new BlockQueryB173(level,pos,state),pos.getX(),pos.getY(),pos.getZ()));
         if(BlockRenderB173.capturesWorld(block)){
             var captured=BlockRenderB173.captureOrNull(block,new BlockQueryB173(level,pos,state),pos.getX(),pos.getY(),pos.getZ());
-            if(captured!=null)result.with(CUSTOM,bake(captured,pos));
+            if(captured!=null){
+                var quads=bake(captured,pos);
+                // Beta showed the nearest see-through face only
+                if(block.getRenderLayer()==1&&!block.isOpaque())quads=seen(quads,level,pos,state);
+                result.with(CUSTOM,quads);
+            }
             // Forge's second world pass (a lamp's glow) goes to the translucent layer
             if(BlockRenderB173.secondPass(block)){
                 var second=BlockRenderB173.captureOrNull(block,new BlockQueryB173(level,pos,state),pos.getX(),pos.getY(),pos.getZ(),1);
-                if(second!=null&&!second.isEmpty())result.with(SECOND,bake(second,pos));
+                if(second!=null&&!second.isEmpty())result.with(SECOND,seen(bake(second,pos),level,pos,state));
             }
         }
         return result.build();
@@ -78,6 +83,9 @@ final class WorldTextureModelB173 extends BakedModelWrapper<BakedModel> {
         int[] faces=data.get(FACES);
         if(faces==null)return quads;
         return quads.stream().map(q->retexture(q,faces[q.getDirection().get3DDataValue()])).toList();
+    }
+    private static List<BakedQuad> seen(List<BakedQuad> quads,BlockAndTintGetter level,BlockPos pos,BlockState state){
+        return org.kylebeep.legacyconnector.core.client.FrontmostLayer.seen(quads,org.kylebeep.legacyconnector.core.client.FrontmostLayer.sameAround(level,pos,state));
     }
     private List<BakedQuad> bake(List<legacyconnector.vb1_7_3.net.minecraft.client.render.Tessellator.Vertex> vertices,BlockPos pos){
         var result=new java.util.ArrayList<BakedQuad>();

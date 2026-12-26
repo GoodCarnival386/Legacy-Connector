@@ -82,6 +82,7 @@ public final class LevelUnloads {
         game.addListener(EventPriority.HIGHEST, net.neoforged.neoforge.event.server.ServerStoppingEvent.class, e -> FORGET.forEach(Runnable::run));
         game.addListener(net.neoforged.neoforge.event.server.ServerAboutToStartEvent.class, e -> DimensionFolders.sweep(e.getServer()));
         WorldStateReset.onServerStopped(LevelUnloads::clear);
+        org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator.register(game);
     }
 
     static void clear() {
@@ -193,6 +194,7 @@ public final class LevelUnloads {
         } catch (IOException | RuntimeException e) {
             LOG.error("Closing {} failed; it was saved before", key.location(), e);
         }
+        org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator.closed(level);
         UNLOADED.add(key);
         CLOSED.put(key, opener);
         server.forgeGetWorldMap().remove(key, level);

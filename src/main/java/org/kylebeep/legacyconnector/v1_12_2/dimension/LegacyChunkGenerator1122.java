@@ -36,7 +36,7 @@ import org.slf4j.LoggerFactory;
  * structures and ores from {@code populate} plus the mods' {@code IWorldGenerator}s, run on the generation region (the mod's world
  * object writes into the region on that thread, see {@code World.mcc$enterRegion}).
  */
-public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kylebeep.legacyconnector.core.worldgen.LegacyPopulation {
+public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator, org.kylebeep.legacyconnector.core.worldgen.LegacyPopulation {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Dimensions");
     public static final MapCodec<LegacyChunkGenerator1122> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.INT.fieldOf("dimension").forGetter(g -> g.dimension),
@@ -101,19 +101,34 @@ public class LegacyChunkGenerator1122 extends ChunkGenerator implements org.kyle
         if (legacy != null && legacyLevel != level) {
             LOG.info("1.12.2 dimension {}: its generator is made again over its own level {} (it was made over {})", dimension,
                     level.dimension().location(), legacyLevel == null ? "another level" : legacyLevel.dimension().location());
-            legacy = null;
-            failed = false;
-            LaneCheck running = laneCheck;
-            if (running != null) running.cancelled = true;
-            laneCheck = null;
-            idleLanes.clear();
-            lanesMade.set(0);
-            lanesChecked = 0;
-            lanesOff = false;
-            synchronized (predictedChunks) {
-                predictedChunks.clear();
-            }
+            drop();
         }
+    }
+
+    /** Forgets the mod's generator and what was found out with it. */
+    private void drop() {
+        legacy = null;
+        failed = false;
+        LaneCheck running = laneCheck;
+        if (running != null) running.cancelled = true;
+        laneCheck = null;
+        idleLanes.clear();
+        lanesMade.set(0);
+        lanesChecked = 0;
+        lanesOff = false;
+        synchronized (predictedChunks) {
+            predictedChunks.clear();
+        }
+    }
+
+    @Override
+    public synchronized void releaseLevel(net.minecraft.server.level.ServerLevel level) {
+        if (attached != null && attached != level) return;
+        attached = null;
+        legacyLevel = null;
+        terrainRandom = null;
+        terrainRandomOf = null;
+        drop();
     }
 
     @Override

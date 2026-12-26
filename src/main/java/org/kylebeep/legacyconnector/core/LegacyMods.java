@@ -63,6 +63,11 @@ public final class LegacyMods {
         return isPre13(mod) || mod != null && "1.3.2".equals(mod.minecraftVersion());
     }
 
+    /** Whether the mod is for Minecraft 1.6.4 or older, where of several see-through faces behind each other only the nearest was drawn. */
+    public static boolean isPre17(LegacyModRecord mod) {
+        return isPre14(mod) || mod != null && ("1.6.4".equals(mod.version) || "1.5.2".equals(mod.version) || "1.4.7".equals(mod.version));
+    }
+
     public static synchronized LegacyPlatform platform(String version) {
         LegacyPlatform p = PLATFORMS.get(family(version));
         if (p == null) throw new IllegalStateException("No legacy platform for Minecraft " + version);

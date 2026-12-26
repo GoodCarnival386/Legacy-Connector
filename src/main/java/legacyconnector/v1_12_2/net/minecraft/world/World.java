@@ -1819,7 +1819,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         final java.util.HashMap<Long, Biome> map = new java.util.HashMap<>();
     }
 
-    private static final ThreadLocal<BiomeCells> GENERATOR_BIOMES = ThreadLocal.withInitial(BiomeCells::new);
+    private static final ThreadLocal<BiomeCells> GENERATOR_BIOMES = new org.kylebeep.legacyconnector.core.WorldLocal<>(BiomeCells::new);
 
     /** The biome the dimension's generator places at a position (any coordinate, no chunk needed), or null. */
     public Biome mcc$generatorBiome(int x, int y, int z) {

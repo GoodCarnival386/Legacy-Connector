@@ -42,6 +42,11 @@ class ClickedRepeaterB173Test {
         assertFalse(view.onUse(world, 5, 69, 5, player), "another block is there");
         assertTrue(view.onUse(world, 5, 70, 5, player));
         assertEquals(2, level.getBlockState(AT).getValue(RepeaterBlock.DELAY));
+
+        // a mod's block under the vanilla id: the world has the game's repeater, which its super call reaches
+        Allocated.set(view, Block.class, "mcc$owner", "a mod");
+        assertTrue(view.onUse(world, 5, 70, 5, player));
+        assertEquals(3, level.getBlockState(AT).getValue(RepeaterBlock.DELAY));
     }
 
     /** A machine that places a trapdoor, a lever or a ladder says which side it clicked. */
