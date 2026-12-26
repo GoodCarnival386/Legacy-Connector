@@ -131,4 +131,24 @@ class ModRules1710Test {
         assertEquals(false, PlacedAnswers1710.beaconBase(block, level, low, high));
         assertEquals(null, PlacedAnswers1710.beaconBase(block, level, low, low.atY(0)));
     }
+
+    /** A soil that is fertile above 10 (the world only says where it is asked). */
+    private static final class Soil extends Block {
+        Soil() {
+            super(Material.ground);
+        }
+
+        @Override
+        public boolean isFertile(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+            if (y == 0) throw new IllegalStateException("a mod's failure");
+            return y > 10;
+        }
+    }
+
+    @Test
+    void aSoilDecidesWhetherItIsFertile() {
+        assertEquals(true, PlacedAnswers1710.fertile(new Soil(), null, new net.minecraft.core.BlockPos(0, 50, 0)));
+        assertEquals(false, PlacedAnswers1710.fertile(new Soil(), null, new net.minecraft.core.BlockPos(0, 5, 0)));
+        assertEquals(null, PlacedAnswers1710.fertile(new Soil(), null, new net.minecraft.core.BlockPos(0, 0, 0)));
+    }
 }

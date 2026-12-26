@@ -24,6 +24,15 @@ final class PlacedAnswers1710 {
         }
     }
 
+    static Boolean fertile(Block legacy, net.minecraft.world.level.Level level, BlockPos pos) {
+        try {
+            return legacy.isFertile(legacyconnector.v1_7_10.net.minecraft.world.World.mcc$wrap(level), pos.getX(), pos.getY(), pos.getZ());
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isFertile", legacy, e, null);
+            return null;
+        }
+    }
+
     static Boolean beaconBase(Block legacy, BlockGetter level, BlockPos pos, BlockPos beacon) {
         try {
             return legacy.isBeaconBase(BlockAccessView.of(level), pos.getX(), pos.getY(), pos.getZ(), beacon.getX(), beacon.getY(), beacon.getZ());

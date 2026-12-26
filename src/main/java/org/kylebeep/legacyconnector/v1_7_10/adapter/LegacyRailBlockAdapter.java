@@ -169,6 +169,12 @@ public class LegacyRailBlockAdapter extends BaseRailBlock implements LegacyBlock
     }
 
     @Override
+    public boolean isFertile(BlockState state, BlockGetter level, BlockPos pos) {
+        LegacyBlockCore c = core;
+        return c == null ? super.isFertile(state, level, pos) : c.isFertile(state, level, pos);
+    }
+
+    @Override
     protected boolean skipRendering(BlockState state, BlockState adjacent, Direction direction) {
         LegacyBlockCore c = core;
         return c == null ? super.skipRendering(state, adjacent, direction) : c.skipRendering(state, adjacent, direction);
@@ -610,6 +616,11 @@ public class LegacyRailBlockAdapter extends BaseRailBlock implements LegacyBlock
     @Override
     public boolean mcc$super$canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context) {
         return super.canBeReplaced(state, context);
+    }
+
+    @Override
+    public boolean mcc$super$isFertile(BlockState state, BlockGetter level, BlockPos pos) {
+        return super.isFertile(state, level, pos);
     }
 
     @Override

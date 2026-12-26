@@ -70,6 +70,8 @@ public interface LegacyBlockHostBase {
 
     boolean mcc$super$canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context);
 
+    boolean mcc$super$isFertile(BlockState state, BlockGetter level, BlockPos pos);
+
     boolean mcc$super$skipRendering(BlockState state, BlockState adjacent, Direction direction);
 
     boolean mcc$super$hidesNeighborFace(BlockGetter level, BlockPos pos, BlockState state, BlockState neighborState, Direction dir);

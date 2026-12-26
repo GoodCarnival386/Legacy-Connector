@@ -106,6 +106,12 @@ public final class LegacyBlockCore {
         return own != null ? own : host.mcc$super$canBeReplaced(state, context);
     }
 
+    @HostOverride
+    public boolean isFertile(BlockState state, BlockGetter level, BlockPos pos) {
+        Boolean own = bound.ownFertile && level instanceof Level world ? PlacedAnswers1710.fertile(legacy, world, pos) : null;
+        return own != null ? own : host.mcc$super$isFertile(state, level, pos);
+    }
+
     /** Whether the block belongs to a beacon's pyramid at this place, or null where the block tag decides (asked by the mixin of the beacon's base scan). */
     public Boolean mcc$beaconBase(BlockGetter level, BlockPos pos, BlockPos beacon) {
         return bound.ownBeaconBase ? PlacedAnswers1710.beaconBase(legacy, level, pos, beacon) : null;
@@ -183,6 +189,8 @@ public final class LegacyBlockCore {
         final boolean customExplosion;
         /** The mod overrides {@code isReplaceable}, {@code isBeaconBase}, {@code getBlocksMovement} (see {@link PlacedAnswers1710}). */
         final boolean ownReplaceable, ownBeaconBase, ownWalkable;
+        /** The mod overrides Forge's {@code isFertile(world, x, y, z)}: crops on its soil grow as on wet farmland. */
+        final boolean ownFertile;
         /** The mod overrides {@code canConnectRedstone(world, x, y, z, side)}: it decides whether redstone dust connects to it. */
         final boolean redstoneConnect;
         /** The mod overrides {@code shouldCheckWeakPower(world, x, y, z, side)}: it decides whether the block passes on strong power. */
@@ -257,6 +265,7 @@ public final class LegacyBlockCore {
                     int.class, legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection.class,
                     legacyconnector.v1_7_10.net.minecraftforge.common.IPlantable.class);
             this.ownReplaceable = overrides(legacy, "isReplaceable", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
+            this.ownFertile = overrides(legacy, "isFertile", World.class, int.class, int.class, int.class);
             this.ownBeaconBase = overrides(legacy, "isBeaconBase", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class,
                     int.class, int.class, int.class);
             this.ownWalkable = overrides(legacy, "getBlocksMovement", legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
