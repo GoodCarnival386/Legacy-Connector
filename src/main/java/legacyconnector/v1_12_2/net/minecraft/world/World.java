@@ -3961,7 +3961,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     // ---- gap batch: members mods reach that only linked to a placeholder (kept together at the end)
 
-    /** 1.12 rolled the first weather of a new world here; the modern level keeps its stored weather, so this only runs the mod hook. */
+    /** The provider decides; its own answer is {@link #calculateInitialWeatherBody}, the strengths of the saved weather. */
     public void calculateInitialWeather() {
         mcc$get$provider(this).calculateInitialWeather();
     }
