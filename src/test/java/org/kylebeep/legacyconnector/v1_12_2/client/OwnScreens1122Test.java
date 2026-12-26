@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class OwnScreens1122Test {
     static class OwnAnvil extends GuiRepair {
         OwnAnvil() {
-            super(null, null);
+            super((legacyconnector.v1_12_2.net.minecraft.entity.player.InventoryPlayer) null, (legacyconnector.v1_12_2.net.minecraft.world.World) null);
         }
     }
 
