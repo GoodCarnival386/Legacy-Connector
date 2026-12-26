@@ -29,7 +29,9 @@ public class VanillaTreeGrower1165 extends LegacyTreeGrower {
 
     @Override
     public boolean growTree(ServerLevel level, ChunkGenerator generator, BlockPos pos, BlockState state, RandomSource random) {
-        return grower.growTree(level, generator, pos, state, random);
+        // a mixin on the class it stands for: grow as 1.20.1's grower did, so that the mixin's code runs
+        return VanillaGrowers1165.changed(getClass()) ? super.growTree(level, generator, pos, state, random)
+                : grower.growTree(level, generator, pos, state, random);
     }
 
     @Override

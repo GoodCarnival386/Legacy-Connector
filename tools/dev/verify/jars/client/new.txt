@@ -81,3 +81,5 @@ aether1122-bed
 aether1122-tree-soil
 bcsilicon1122
 tubestuff147-block-breaker
+goety1192-blockstate-data
+verdure1182-wallplants
