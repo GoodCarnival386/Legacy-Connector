@@ -1237,11 +1237,11 @@ public final class TargetRemap {
         return featurePlace(owner, name, oldDesc, ancestors);
     }
 
-    /** The descriptor among {@code declared} that a row flagged {@code uncalled} moves to another declared one, or null. */
+    /** The descriptor among {@code declared} that a row flagged {@code uncalled} moves to another declared one or to a method of another name, or null. */
     static String uncalledOverload(String owner, String name, List<String> declared, List<String> ancestors) {
-        if (declared.size() < 2) return null;
         for (String d : declared) {
             Entry e = method(owner, name, d, ancestors);
+            if (e != null && e.uncalled() && e.newName() != null) return d;
             if (e != null && e.uncalled() && !e.newDesc().equals(d) && declared.contains(e.newDesc())) return d;
         }
         return null;

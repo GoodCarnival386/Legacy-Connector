@@ -444,6 +444,21 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         assertTrue(hooks(n, "Lorg/spongepowered/asm/mixin/injection/ModifyVariable;", now), () -> "" + st.repair.notes);
     }
 
+    /** Nothing in 1.21.1 calls Enchantment.canEnchant(stack): the item asks isSupportedItem(stack), and so do the hooks. */
+    @Test
+    void hooksOfCanEnchantGoToTheQuestionTheGameAsks() {
+        String stack = "Lnet/minecraft/world/item/ItemStack;";
+        for (String selector : new String[] {"canEnchant", "canEnchant(" + stack + ")Z"}) {
+            ClassNode n = mixin("m/EnchantMixin", "net/minecraft/world/item/enchantment/Enchantment");
+            handler(n, 0, "canEnchant", "(" + stack + CIR + ")V", INJECT, selector);
+            handler(n, 0, "also", "(Z" + stack + ")Z", "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;", selector);
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, () -> "" + st.repair.notes);
+            assertTrue(hooks(n, INJECT, "isSupportedItem"), () -> "" + st.repair.notes);
+            assertTrue(hooks(n, "Lcom/llamalad7/mixinextras/injector/ModifyReturnValue;", "isSupportedItem"), () -> "" + st.repair.notes);
+        }
+    }
+
     /** Mixin drops the whitespace of a selector and of a call's name before reading them ("eat (L...;)V"): so do the tables and the refmap. */
     @Test
     void spacesInASelectorAreNotPartOfTheName() {

@@ -2831,7 +2831,13 @@ public final class InjectionRepair {
             called.remove(uncalled);
             // an injector without a callback, into the same method with parameters appended: its handler (sugar included, a value it shares with another
             // hook of the mixin) fits as it is. Any number of them, the row names the overload
-            String now = TargetRemap.method(owner, name, uncalled, idx.allSupers(owner)).newDesc();
+            TargetRemap.Entry row = TargetRemap.method(owner, name, uncalled, idx.allSupers(owner));
+            String now = row.newDesc();
+            if (row.newName() != null) {
+                // the work is another method's: one of the same shape takes a hook at its head or returns as it is, the rest is judged as for a removed method
+                if (now.equals(uncalled) && atEdges(a)) return Outcome.repair((ownerPart == null ? "" : ownerPart) + row.newName() + now, List.of());
+                return oneInner(idx, injector, handler, owner, ownerPart, name, uncalled, hint, new HostIndex.Lookup(List.of(), List.of(), true), a);
+            }
             List<ParamAlignment.Insert> ins = INJECT.equals(injector) || WRAP_METHOD.equals(injector) ? null : appended(uncalled, now);
             if (ins != null && !(MODIFY_VARIABLE.equals(injector) && (has(a, "index") || mirrorsType(handler, ins))) && HandlerResigner.localsSurvive(handler, ins))
                 return Outcome.repair((ownerPart == null ? "" : ownerPart) + name + now, List.of());

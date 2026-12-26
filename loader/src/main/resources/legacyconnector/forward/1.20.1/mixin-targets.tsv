@@ -1,7 +1,7 @@
 # Mixin injection targets whose 1.21.1 signature reordered or dropped parameters (see TargetRemap): a wrapper handler rebuilds the old arguments.
 # M TAB owner TAB name TAB old descriptor TAB new descriptor TAB per old parameter: new parameter index | Helper.method@N | Helper.method@
 #   (7th column the old return type, 8th flags; flag locals: the new body keeps the old locals, so a locals-capturing handler gets a wrapper too; TargetRemap.Entry)
-#   (flag uncalled: 1.21.1 still declares the old signature, as an overload the game does not call; injectors into it follow the row)
+#   (flag uncalled: 1.21.1 still declares the old signature, as an overload the game does not call (or, with name=, a method it does not call); injectors into it follow the row)
 #   (flag sameLocals=F+I: the old variables of those types are the new body's first ones, in order: a @ModifyVariable by type and ordinal moves on)
 #   (flag paramLocals=Z+I: those types follow the argmap: a passed-on parameter keeps its variable, a derived one is gone, body variables follow; ordinals recounted)
 # A TAB owner TAB name TAB old descriptor TAB new name TAB new descriptor [TAB new owner]   (an @At(target) call; the new owner when 1.21.1 makes the
@@ -1412,6 +1412,8 @@ S	net/minecraft/server/Bootstrap	bootStrap	()V	bootStrap	()V	Lnet/minecraft/core
 S	net/minecraft/client/gui/Gui	renderExperienceBar	(Lnet/minecraft/client/gui/GuiGraphics;I)V	renderExperienceLevel	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V	Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)	Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)I
 # the highlight of the hovered slot is drawn by a method of its own
 S	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	render	(Lnet/minecraft/client/gui/GuiGraphics;IIF)V	renderSlotHighlight	(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;IIF)V	Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderSlotHighlight(Lnet/minecraft/client/gui/GuiGraphics;IIII)	Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderSlotHighlight(Lnet/minecraft/client/gui/GuiGraphics;IIII)V
+# Enchantment.canEnchant(stack) is still there and nothing calls it: the anvil, /enchant and random enchanting ask the item, whose default asks isSupportedItem
+M	net/minecraft/world/item/enchantment/Enchantment	canEnchant	(Lnet/minecraft/world/item/ItemStack;)Z	(Lnet/minecraft/world/item/ItemStack;)Z	0		name=isSupportedItem,uncalled
 # the anvil asks the item whether it takes the enchantment (NeoForge), 1.20.1 asked the enchantment
 W	net/minecraft/world/item/enchantment/Enchantment	canEnchant	(Lnet/minecraft/world/item/ItemStack;)Z	net/minecraft/world/item/ItemStack	supportsEnchantment	(Lnet/minecraft/core/Holder;)Z	MixinTargetCompat.enchantmentOf@1,0	MixinTargetCompat.canEnchant@0+1	in=createResult
 # mending picks its item by the enchantment effect, still with the filter as third argument
