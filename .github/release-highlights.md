@@ -15,7 +15,7 @@
 - **Playing on someone else's server works better for 1.7.10 and 1.12.2 mods:** smelting lookups, messages and calls for "the server" behave as they did on Forge when you are only a player there.
 - **Terrain mods get their way again:** when a 1.7.10 or 1.12.2 mod switches off trees, flowers, lava lakes and similar features, the matching modern ones stay away too.
 - **Wrong library version is explained:** when a 1.20.1 mod needs the old build of a library such as Mantle but the 1.21.1 build is installed, console and chat say which one to install. A broken part of a mod no longer fails again on every jump or tick.
-- **Portal Gun for 1.4.7 loads**, with its crosshair.
+- **Portal Gun for 1.4.7 loads**, with its crosshair, its sounds, and the right pictures on cubes and held blocks.
 - **SignPicture (1.12.2) places its picture signs**, and mods with a sign renderer of their own draw the game's signs.
 - **Everything craftable from mods for 1.6.4 and older is in the creative tab**, also what the mod itself never listed there.
 - **Player poses of mods using Render Player API** (1.8.9 to 1.11.2), such as the Skateboarding Mod, show on the player.
@@ -38,3 +38,6 @@
 - **Zenith (Fabric 1.20.1) starts.**
 - **1.18.2 mods that bring Architectury along no longer get stuck while they are translated.**
 - **Mods that change how the game's own saplings grow work again** (1.16.5 to 1.20.1; Verdure and Biome Makeover for example).
+- **1.7.10 and 1.12.2 mods know the game's newer blocks** as ladders, beacon bases and enchanting boosters, and 1.7.10 mods also as wood and leaf supports; young monsters of 1.7.10 mods drop loot when their mod says so.
+- **Recipe pictures in the slots of old machines show again,** such as the Automatic Crafting Table MkII's (1.7.10 and older).
+- **Many small answers now match the original game,** compared with its own code (1.7.10 and 1.12.2): shears that cut an area keep all drops, machines get experience from newer ores, items are counted correctly, and kills count for scoreboards.

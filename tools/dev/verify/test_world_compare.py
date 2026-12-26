@@ -17,13 +17,13 @@ TWO = AREA + "chunk\ta:b\t1,1\tminecraft:stone=8\nchunk\ta:b\t1,2\tminecraft:sto
 LOG = "[x] [LegacyConnector/]: populate order: dimension 4 number %d chunk %s\n"
 
 
-def compare(*files, logs=()):
+def compare(*files, logs=(), require_villages=False):
     with tempfile.TemporaryDirectory() as d:
         for n, text in enumerate(files, 1):
             if text is not None:
                 with open(os.path.join(d, "%d.txt" % n), "w") as f:
                     f.write(text)
-        return world_compare.compare(d, 2, logs)
+        return world_compare.compare(d, 2, logs, require_villages=require_villages)
 
 
 class Compare(unittest.TestCase):
@@ -46,6 +46,17 @@ class Compare(unittest.TestCase):
         self.assertEqual("a:b: 1 village buildings and streets, the same", compare(a, a)[1][-1])
         self.assertEqual("a:b: 1 village buildings and streets; other: Single[mod:house] NONE at 0,60,0,9,70,9, Single[mod:house] NONE at 1,60,0,9,70,9", compare(a, b)[1][-1])
         self.assertEqual([], compare(a, b)[0])
+
+    def test_required_legacy_village_rejects_missing_or_different_buildings(self):
+        world = ONE.replace("a:b", "minecraft:overworld")
+        house = "piece\tminecraft:overworld\t1,1\tminecraft:village_plains\tLegacyVillage1122[handler in plains] NONE\t0,60,0,9,70,9\ndone\n"
+        street = house.replace("LegacyVillage1122[handler in plains]", "Single[minecraft:village/plains/streets/straight_01]")
+        a = world.replace("done\n", house)
+        self.assertEqual([], compare(a, a, require_villages=True)[0])
+        self.assertIn("village buildings and streets differ", compare(a, a.replace("0,60,0", "1,60,0"), require_villages=True)[0][0])
+        for other in (world, world.replace("done\n", street), a.replace("minecraft:village_plains", "mod:tower")):
+            self.assertEqual(2, len(compare(other, other, require_villages=True)[0]))
+        self.assertIn("launch 2: no legacy", compare(a, world, require_villages=True)[0][0])
 
     def test_the_order(self):
         a, b = LOG % (1, "0,0") + LOG % (2, "0,1") + LOG % (3, "0,2"), LOG % (1, "0,0") + LOG % (2, "0,2") + LOG % (3, "0,1")
