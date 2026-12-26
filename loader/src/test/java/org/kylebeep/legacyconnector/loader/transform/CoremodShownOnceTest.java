@@ -225,6 +225,8 @@ class CoremodShownOnceTest {
         assertEquals("a(Lqb;)V", System.clearProperty(ASKED), "a mod's own classes have SRG names already");
     }
 
+    private static final String URLS = "legacyconnector.test.urls";
+
     /** Notes where its own class came from, and the last URL of the loader behind the launch class loader (LaunchWrapper's: the JVM's class path). */
     private static byte[] locator() {
         ClassWriter w = type("my/Transformer", "net/minecraft/launchwrapper/IClassTransformer");
@@ -232,19 +234,15 @@ class CoremodShownOnceTest {
         m.visitCode();
         m.visitLdcInsn(ASKED);
         location(m);
-        // by reflection: a cast to URLClassLoader is redirected to the runtime, which is not on the loader's test class path
-        m.visitLdcInsn("java.net.URLClassLoader");
-        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Class", "forName", "(Ljava/lang/String;)Ljava/lang/Class;", false);
-        m.visitLdcInsn("getURLs");
-        m.visitInsn(Opcodes.ACONST_NULL);
-        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Class", "getMethod", "(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;", false);
+        // the test reads the URLs: a cast to URLClassLoader and Method.invoke are redirected to the runtime, which is not on the loader's test class path
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/System", "getProperties", "()Ljava/util/Properties;", false);
+        m.visitLdcInsn(URLS);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/util/Properties", "get", "(Ljava/lang/Object;)Ljava/lang/Object;", false);
+        m.visitTypeInsn(Opcodes.CHECKCAST, "java/util/function/Function");
         m.visitFieldInsn(Opcodes.GETSTATIC, "net/minecraft/launchwrapper/Launch", "classLoader", "Lnet/minecraft/launchwrapper/LaunchClassLoader;");
         m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Object", "getClass", "()Ljava/lang/Class;", false);
         m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Class", "getClassLoader", "()Ljava/lang/ClassLoader;", false);
-        m.visitInsn(Opcodes.ACONST_NULL);
-        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/reflect/Method", "invoke", "(Ljava/lang/Object;[Ljava/lang/Object;)Ljava/lang/Object;", false);
-        m.visitTypeInsn(Opcodes.CHECKCAST, "[Ljava/lang/Object;");
-        m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/util/Arrays", "asList", "([Ljava/lang/Object;)Ljava/util/List;", false);
+        m.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/util/function/Function", "apply", "(Ljava/lang/Object;)Ljava/lang/Object;", true);
         m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Object", "toString", "()Ljava/lang/String;", false);
         m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "concat", "(Ljava/lang/String;)Ljava/lang/String;", false);
         m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/System", "setProperty", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
@@ -259,6 +257,8 @@ class CoremodShownOnceTest {
 
     @Test
     void aCoremodFindsItsJarAndTheMinecraftJar(@TempDir(cleanup = CleanupMode.NEVER) Path dir) throws Exception {
+        java.util.function.Function<ClassLoader, String> urls = loader -> List.of(((java.net.URLClassLoader) loader).getURLs()).toString();
+        System.getProperties().put(URLS, urls);
         var transformers = load(dir, locator());
         assertEquals(dir.resolve("my.jar"), Path.of(java.net.URI.create(System.clearProperty(PLUGIN_AT))), "FML kept plugins from the transformers: the jar itself");
         CoremodHookScan.changes(transformers, oldClasses(), "1.12.2", c -> {});
@@ -268,6 +268,7 @@ class CoremodShownOnceTest {
         assertTrue(said.endsWith("/client-old.jar]"), said);
         transformers.applyToVanilla("qa", "net.minecraft.test.Patched", oldClasses().classes().get("qa"), false, "1.12.2", true, (name, result) -> {});
         assertFalse(System.clearProperty(ASKED).contains("client-old.jar"), "only while Minecraft's classes are shown");
+        System.getProperties().remove(URLS);
     }
 
     /** FML ran the class named there as a transformer behind its deobfuscation (Astral Sorcery's patches of Minecraft all come from one). */
