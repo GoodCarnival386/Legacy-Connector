@@ -92,6 +92,18 @@ public final class LegacyDimensionEffects1122 extends DimensionSpecialEffects {
         org.kylebeep.legacyconnector.client.LowerSky.draw(e);
     }
 
+    /** How fast the fog darkens towards the bottom of the world, for a provider that overrides {@code getVoidFogYFactor} (1: no dark below floating land). */
+    public static float voidFogFactor(float current) {
+        WorldProvider p = provider();
+        if (p == null || FAILED.contains(p.getClass().getName() + ":voidFog") || !overrides(p, "getVoidFogYFactor")) return current;
+        try {
+            return (float) p.getVoidFogYFactor();
+        } catch (RuntimeException | LinkageError e) {
+            fail(p, "voidFog", e);
+            return current;
+        }
+    }
+
     /** The star brightness a provider overrides (from the mixin). */
     public static float starBrightness(ClientLevel level, float current, float partialTick) {
         if (IN_HOOK.get() || level != Minecraft.getInstance().level) return current;

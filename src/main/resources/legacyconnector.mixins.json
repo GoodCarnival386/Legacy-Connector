@@ -916,7 +916,7 @@
     "LegacyCameraHudMixin",
     "GlStateManagerClearMixin",
     "Am2PlayerModelMixin",
-    "ClientLevelSkyColorMixin",
+    "ClientLevelSkyColorMixin", "FogRendererVoidFactorMixin",
     "ClientLevelDimensionSky1144Mixin",
     "ClientLevelDimensionEffects1152Mixin",
     "ClientLevelHorizonB173Mixin",
