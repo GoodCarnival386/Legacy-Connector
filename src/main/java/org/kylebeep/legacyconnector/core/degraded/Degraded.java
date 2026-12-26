@@ -73,6 +73,7 @@ public final class Degraded {
         MISS_CLASS("legacy class lookup by name of an absent class", Ledger.CENSUS, 3),
         MISS_NAME("lookup of an absent block, item, entity, sound, fluid or ore name", Ledger.CENSUS, 3),
         EVENT_NEVER_POSTED("legacy event with subscribers that the layer never posted", Ledger.CENSUS, 0),
+        EVENT_NOT_SEEN("old event with subscribers that did not come in this session", Ledger.CENSUS, 0),
         PACKET_DROPPED("legacy network packet dropped", Ledger.CENSUS, 3),
         // ledger 3: world generation and spawn audit
         GEN_WRITE("world generation: block writes applied, deferred or dropped", Ledger.WORLDGEN, 3),

@@ -59,6 +59,8 @@ public final class WorldQuestion {
     public enum Answer { CONFIRM, CANCEL }
 
     private static WorldQuestion pending = new WorldQuestion();
+    /** What the layer saved in {@code level.dat} was read for the world being opened. */
+    private static boolean read;
 
     private final Set<Gone> gone = new LinkedHashSet<>(), refused = new LinkedHashSet<>(), registries = new LinkedHashSet<>();
     /** Namespaces of installed mods of this world's question that did not load, where the mod lists cannot tell ({@code MissingMappings1201}). */
@@ -77,6 +79,19 @@ public final class WorldQuestion {
     /** A world is about to be read. */
     public static synchronized void begin() {
         pending = new WorldQuestion();
+        read = true;
+    }
+
+    /** The client starts to open a world. */
+    public static synchronized void opening() {
+        read = false;
+    }
+
+    /** Whether nobody has read the layer's part of {@code level.dat} for the world being opened; answers so once. */
+    public static synchronized boolean unread() {
+        boolean unread = !read;
+        read = true;
+        return unread;
     }
 
     /** Nobody makes this registry any more. */

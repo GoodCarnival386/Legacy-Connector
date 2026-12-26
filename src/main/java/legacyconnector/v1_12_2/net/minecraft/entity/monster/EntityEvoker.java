@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityEvoker extends EntitySpellcasterIllager {
     public EntityEvoker(World world) {
         super(world);
-        setSize(0.6F, 1.95F);
+        mcc$kindSize(0.6F, 1.95F);
         experienceValue = 10;
     }
 

@@ -126,8 +126,22 @@ public final class LegacyModPacks extends AbstractPackResources {
         }
     }
 
+    private record Custom(long stamp, List<IResourcePack[]> packs) {}
+
+    private static volatile Custom customs = new Custom(-1, List.of());
+
+    /** {@link #customPacks()} of the mod list as it is now: looked through once, since every texture no mod file has asks these packs. */
+    private static List<IResourcePack[]> containerPacks() {
+        long stamp = Loader.mcc$modListStamp();
+        Custom known = customs;
+        if (stamp >= 0 && known.stamp == stamp) return known.packs;
+        List<IResourcePack[]> now = customPacks();
+        customs = new Custom(stamp, now);
+        return now;
+    }
+
     /** Each container's custom pack (and the plain one over its jar), made on first use. */
-    private static List<IResourcePack[]> packs() {
+    private static List<IResourcePack[]> customPacks() {
         List<IResourcePack[]> out = new ArrayList<>();
         List<ModContainer> containers;
         try {
@@ -161,6 +175,14 @@ public final class LegacyModPacks extends AbstractPackResources {
             });
             if (pair.length == 2) out.add(pair);
         }
+        return out;
+    }
+
+    /** The mods' custom packs, then the containers mods added. */
+    private static List<IResourcePack[]> packs() {
+        List<IResourcePack[]> custom = containerPacks();
+        if (ADDED.isEmpty()) return custom;
+        List<IResourcePack[]> out = new ArrayList<>(custom);
         for (ModContainer container : ADDED) {
             IResourcePack[] pair = PACKS.computeIfAbsent(container, c -> {
                 if (c.getSource() == null) return new IResourcePack[0];
@@ -181,13 +203,17 @@ public final class LegacyModPacks extends AbstractPackResources {
     public static IResourcePack customPackWith(legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation location) {
         for (IResourcePack[] pair : packs()) {
             try {
-                if (pair[1] == null || !pair[0].resourceExists(location) || pair[1].resourceExists(location)) continue;
-                return pair[0];
+                if (serves(pair, location)) return pair[0];
             } catch (RuntimeException | LinkageError e) {
                 // a broken pack serves nothing
             }
         }
         return null;
+    }
+
+    /** Whether the first pack has the file and the second, the plain one over a mod's jar, does not. A pack a mod added itself (content packs) has no second. */
+    static boolean serves(IResourcePack[] pair, legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation location) {
+        return pair[0].resourceExists(location) && (pair[1] == null || !pair[1].resourceExists(location));
     }
 
     @Override
@@ -215,7 +241,7 @@ public final class LegacyModPacks extends AbstractPackResources {
         if (kind != Kind.CONTAINERS) return null;
         for (IResourcePack[] pair : packs()) {
             try {
-                if (!pair[0].resourceExists(legacy) || pair[1] != null && pair[1].resourceExists(legacy)) continue;
+                if (!serves(pair, legacy)) continue;
             } catch (RuntimeException | LinkageError e) {
                 continue;
             }

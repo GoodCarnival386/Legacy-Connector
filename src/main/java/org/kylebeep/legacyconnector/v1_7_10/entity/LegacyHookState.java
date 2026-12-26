@@ -148,7 +148,7 @@ final class LegacyHookState {
     }
 
     static boolean customFallState(Entity legacy) {
-        return LegacyHosts.overrides(legacy.getClass(), "updateFallState", double.class, boolean.class);
+        return LegacyHosts.overrides(legacy.getClass(), "updateFallState", double.class, boolean.class) || legacy.mcc$answers("updateFallState");
     }
 
     static boolean customLadder(Entity legacy) {
@@ -161,7 +161,7 @@ final class LegacyHookState {
 
     static boolean customAttackable(Entity legacy) {
         Class<?> c = legacy.getClass();
-        return LegacyHosts.overrides(c, "canAttackWithItem") || LegacyHosts.overrides(c, "hitByEntity", Entity.class);
+        return LegacyHosts.overrides(c, "canAttackWithItem") || LegacyHosts.overrides(c, "hitByEntity", Entity.class) || legacy.mcc$answers("canAttackWithItem");
     }
 
     static boolean customSolidBox(Entity legacy) {

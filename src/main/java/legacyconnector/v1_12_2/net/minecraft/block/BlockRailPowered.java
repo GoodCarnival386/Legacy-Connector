@@ -34,7 +34,7 @@ public class BlockRailPowered extends BlockRailBase {
     @Override
     protected void updateState(IBlockState state, World worldIn, BlockPos pos, Block blockIn) {
         boolean was = state.getValue(POWERED);
-        boolean now = worldIn.isBlockPowered(pos);
+        boolean now = worldIn.isBlockPowered(pos) || findPoweredRailSignal(worldIn, pos, state, true, 0) || findPoweredRailSignal(worldIn, pos, state, false, 0);
         if (now != was) {
             worldIn.setBlockState(pos, state.withProperty(POWERED, now), 3);
             worldIn.notifyNeighborsOfStateChange(pos.down(), this, false);
@@ -72,5 +72,65 @@ public class BlockRailPowered extends BlockRailBase {
     @Override
     public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState withMirror(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.Mirror mirrorIn) {
         return state.withProperty(SHAPE, mcc$mirrored(state.getValue(SHAPE), mirrorIn));
+    }
+
+    /** Whether power reaches this rail along the track in one direction, up to 8 rails away. */
+    protected boolean findPoweredRailSignal(World worldIn, BlockPos pos, IBlockState state, boolean forward, int depth) {
+        if (depth >= 8) return false;
+        int x = pos.getX();
+        int y = pos.getY();
+        int z = pos.getZ();
+        boolean below = true;
+        EnumRailDirection shape = state.getValue(SHAPE);
+        switch (shape) {
+            case NORTH_SOUTH -> z += forward ? 1 : -1;
+            case EAST_WEST -> x += forward ? -1 : 1;
+            case ASCENDING_EAST -> {
+                x += forward ? -1 : 1;
+                if (!forward) {
+                    ++y;
+                    below = false;
+                }
+                shape = EnumRailDirection.EAST_WEST;
+            }
+            case ASCENDING_WEST -> {
+                x += forward ? -1 : 1;
+                if (forward) {
+                    ++y;
+                    below = false;
+                }
+                shape = EnumRailDirection.EAST_WEST;
+            }
+            case ASCENDING_NORTH -> {
+                z += forward ? 1 : -1;
+                if (!forward) {
+                    ++y;
+                    below = false;
+                }
+                shape = EnumRailDirection.NORTH_SOUTH;
+            }
+            case ASCENDING_SOUTH -> {
+                z += forward ? 1 : -1;
+                if (forward) {
+                    ++y;
+                    below = false;
+                }
+                shape = EnumRailDirection.NORTH_SOUTH;
+            }
+            default -> { }
+        }
+        return isSameRailWithPower(worldIn, new BlockPos(x, y, z), forward, depth, shape)
+                || below && isSameRailWithPower(worldIn, new BlockPos(x, y - 1, z), forward, depth, shape);
+    }
+
+    /** Whether the rail at the position is of this kind, lines up with the shape and is powered itself or further along. */
+    protected boolean isSameRailWithPower(World worldIn, BlockPos pos, boolean forward, int depth, EnumRailDirection shape) {
+        IBlockState state = worldIn.getBlockState(pos);
+        if (!(state.getBlock() instanceof BlockRailPowered rail) || rail.isActivator != isActivator) return false;
+        EnumRailDirection other = state.getValue(SHAPE);
+        if (shape == EnumRailDirection.EAST_WEST && (other == EnumRailDirection.NORTH_SOUTH || other == EnumRailDirection.ASCENDING_NORTH || other == EnumRailDirection.ASCENDING_SOUTH)) return false;
+        if (shape == EnumRailDirection.NORTH_SOUTH && (other == EnumRailDirection.EAST_WEST || other == EnumRailDirection.ASCENDING_EAST || other == EnumRailDirection.ASCENDING_WEST)) return false;
+        if (!state.getValue(POWERED)) return false;
+        return worldIn.isBlockPowered(pos) || findPoweredRailSignal(worldIn, pos, state, forward, depth + 1);
     }
 }

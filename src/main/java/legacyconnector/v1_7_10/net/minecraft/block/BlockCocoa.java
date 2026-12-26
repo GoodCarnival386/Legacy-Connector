@@ -144,7 +144,7 @@ public class BlockCocoa extends BlockDirectional implements IGrowable {
 
     @Override
     public boolean canFertilize(World world, int x, int y, int z, boolean isClient) {
-        return mcc$vanilla != null || func_149987_c(world.getBlockMetadata(x, y, z)) < 2;
+        return func_149987_c(world.getBlockMetadata(x, y, z)) < 2;
     }
 
     @Override
@@ -154,7 +154,6 @@ public class BlockCocoa extends BlockDirectional implements IGrowable {
 
     @Override
     public void fertilize(World world, Random random, int x, int y, int z) {
-        if (mcc$vanilla != null) return;
         int meta = world.getBlockMetadata(x, y, z);
         world.setBlockMetadataWithNotify(x, y, z, func_149987_c(meta) + 1 << 2 | getDirection(meta), 2);
     }

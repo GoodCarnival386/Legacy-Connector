@@ -33,6 +33,14 @@ class AliasRenamedTest {
     }
 
     @Test
+    void aWholeKeyIsLookedUpAsItIs() {
+        org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.put("en_US", "tile.aliastest.tank.basic.name", "Portable Tank");
+        assertEquals("portable_tank", BlockBridge.ownName("tile.aliastest.tank.basic.name"));
+        assertEquals("portable_tank", BlockBridge.ownName("tile.aliastest.tank.basic"));
+        assertEquals("cache_basic", BlockBridge.ownName("tile.aliastest.cache.basic.name")); // no English name: not "name"
+    }
+
+    @Test
     void samePairTwiceIsAddedOnce() {
         assertTrue(alias("item32", "white_planks")); // the block asks first, the block item again
         keys.add(rl("white_planks"));

@@ -392,4 +392,33 @@ public class BlockStairs extends Block {
         if (corner) setBlockBounds(x1, y1, z1, x2, y2, z2);
         return corner;
     }
+
+    /** The two quarters of the upper (0-3) or lower half that stairs leave open, by direction and half ({@code field_150150_a}). */
+    private static final int[][] MCC$OPEN = {{2, 6}, {3, 7}, {2, 3}, {6, 7}, {0, 4}, {1, 5}, {0, 1}, {4, 5}};
+
+    /** A ray goes through the open corner: of the eighths of the block that are there, the hit nearest to the start. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition collisionRayTrace(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z,
+            legacyconnector.v1_7_10.net.minecraft.util.Vec3 start, legacyconnector.v1_7_10.net.minecraft.util.Vec3 end) {
+        if (mcc$vanilla != null) return super.collisionRayTrace(world, x, y, z, start, end);
+        int meta = world.getBlockMetadata(x, y, z);
+        int[] open = MCC$OPEN[(meta & 3) + ((meta & 4) == 4 ? 4 : 0)];
+        var from = start.addVector(-x, -y, -z);
+        var to = end.addVector(-x, -y, -z);
+        legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition nearest = null;
+        double farthest = 0.0D;
+        for (int i = 0; i < 8; i++) {
+            if (i == open[0] || i == open[1]) continue;
+            double x1 = 0.5D * (i % 2), y1 = 0.5D * (i / 2 % 2), z1 = 0.5D * (i / 4 % 2);
+            var hit = legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.getBoundingBox(x1, y1, z1, x1 + 0.5D, y1 + 0.5D, z1 + 0.5D).calculateIntercept(from, to);
+            if (hit == null) continue;
+            double toEnd = hit.hitVec.squareDistanceTo(to);
+            if (toEnd > farthest) {
+                nearest = hit;
+                farthest = toEnd;
+            }
+        }
+        return nearest == null ? null
+                : new legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition(x, y, z, nearest.sideHit, nearest.hitVec.addVector(x, y, z));
+    }
 }

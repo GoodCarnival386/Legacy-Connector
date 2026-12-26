@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityOcelot extends EntityTameable {
     public EntityOcelot(World world) {
         super(world);
-        setSize(0.6F, 0.7F);
+        mcc$kindSize(0.6F, 0.7F);
     }
 
     protected EntityOcelot(net.minecraft.world.entity.LivingEntity modern) {

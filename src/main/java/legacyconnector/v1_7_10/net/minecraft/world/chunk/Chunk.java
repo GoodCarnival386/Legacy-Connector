@@ -20,7 +20,11 @@ public class Chunk {
     public final int xPosition;
     public final int zPosition;
     public World worldObj;
-    public boolean isChunkLoaded = true;
+    /** Phantom: redirected to {@link #mcc$get$isChunkLoaded}/{@link #mcc$set$isChunkLoaded} (a kept view must notice that its chunk is gone). */
+    @Deprecated
+    public boolean isChunkLoaded;
+    /** What {@code isChunkLoaded} was set to on a chunk that stands for none of the world: false until something loads it, as in the original. */
+    private boolean mcc$loaded;
     public boolean isTerrainPopulated = true;
     public boolean isLightPopulated = true;
     /** Phantom: redirected to {@link #mcc$get$isModified}/{@link #mcc$set$isModified} (setting it saves edited biomes). */
@@ -112,6 +116,35 @@ public class Chunk {
     private byte[] mcc$biomes;
     /** For a live chunk: the biome ids {@link #getBiomeArray} handed out, to find the entries a mod changed. */
     private byte[] mcc$biomesRead;
+    /** This view was handed out again after another chunk's: its biomes are read anew before they are used. */
+    private boolean mcc$biomesOld;
+
+    /**
+     * The world hands this view out again after it handed out another one. Biomes can change without a word to the layer (/fillbiome, another mod), so
+     * the array a mod gets then holds what the chunk holds now, as that of a new view would; it stays the same array object, and an entry the mod
+     * changed and has not marked as modified yet stays changed.
+     */
+    public void mcc$askedAgain() {
+        if (mcc$biomesRead != null) mcc$biomesOld = true;
+    }
+
+    /** Brings {@code shown} up to {@code now} except where it was edited (differs from {@code read}); {@code read} becomes {@code now}. */
+    static void mcc$refresh(byte[] shown, byte[] read, byte[] now) {
+        for (int i = 0; i < now.length; i++) {
+            if (i < shown.length && shown[i] == read[i]) shown[i] = now[i];
+            read[i] = now[i];
+        }
+    }
+
+    public static boolean mcc$get$isChunkLoaded(Chunk c) {
+        if (c.modern == null) return c.mcc$loaded;
+        return org.kylebeep.legacyconnector.core.LoadedChunks.loaded(c.worldObj != null && c.worldObj.mcc$levelObject() instanceof net.minecraft.world.level.Level level ? level : null, c.modern);
+    }
+
+    /** The game keeps the flag of a chunk of the world itself. */
+    public static void mcc$set$isChunkLoaded(Chunk c, boolean loaded) {
+        c.mcc$loaded = loaded;
+    }
 
     public static boolean mcc$get$isModified(Chunk c) {
         return c.mcc$modified;
@@ -317,7 +350,7 @@ public class Chunk {
         var live = mcc$liveChunk();
         // isClientSide, not the client level class: a dedicated server refuses (and logs) every load of that class
         if (live == null || !live.getLevel().isClientSide() || live.getMinBuildHeight() > y || live.getMaxBuildHeight() <= y) return null;
-        return live.getBlockState(new net.minecraft.core.BlockPos(wx(x), y, wz(z)));
+        return org.kylebeep.legacyconnector.core.ChunkBlocks.at(live, wx(x), y, wz(z));
     }
 
     /**
@@ -342,7 +375,7 @@ public class Chunk {
             var pending = worldObj.mcc$pendingFarWrite(wx(x), y, wz(z));
             if (pending != null) return pending;
         }
-        return modern.getBlockState(new net.minecraft.core.BlockPos(wx(x), y, wz(z)));
+        return org.kylebeep.legacyconnector.core.ChunkBlocks.at(live != null ? live : modern, wx(x), y, wz(z));
     }
 
     /** {@link #mcc$clientState} on a client, {@link #mcc$serverState} on a server. */
@@ -456,7 +489,13 @@ public class Chunk {
      * returned on every call, and changes a mod writes into it are applied by {@link #setChunkModified} or {@code isModified = true}.
      */
     public byte[] getBiomeArray() {
-        if (mcc$biomes != null) return mcc$biomes;
+        if (mcc$biomes != null) {
+            if (mcc$biomesOld) {
+                mcc$biomesOld = false;
+                mcc$refresh(mcc$biomes, mcc$biomesRead, currentBiomeIds());
+            }
+            return mcc$biomes;
+        }
         if (mcc$blocks != null) return mcc$biomes = new byte[256];
         byte[] ids = currentBiomeIds();
         if (mcc$liveChunk() != null) {
@@ -487,14 +526,15 @@ public class Chunk {
     }
 
     public void setBiomeArray(byte[] biomes) {
-        if (mcc$liveChunk() != null && mcc$biomesRead == null) mcc$biomesRead = currentBiomeIds();
+        if (mcc$liveChunk() != null && (mcc$biomesRead == null || mcc$biomesOld)) mcc$biomesRead = currentBiomeIds();
+        mcc$biomesOld = false;
         this.mcc$biomes = biomes;
         mcc$flushBiomes();
     }
 
     /**
      * Writes the columns whose legacy biome id changed into the modern chunk (every 4x4x4 biome cell that holds a changed
-     * column, over the full height, the way /fillbiome does) and sends the new biomes to the players watching the chunk.
+     * column, over the full height, the way /fillbiome does); the players watching the chunk get the new biomes at the end of the tick.
      */
     private void mcc$flushBiomes() {
         var chunk = mcc$liveChunk();
@@ -517,14 +557,7 @@ public class Chunk {
         }
         mcc$biomesRead = mcc$biomes.clone();
         if (!any) return;
-        int baseX = net.minecraft.core.QuartPos.fromBlock(chunk.getPos().getMinBlockX());
-        int baseZ = net.minecraft.core.QuartPos.fromBlock(chunk.getPos().getMinBlockZ());
-        chunk.fillBiomesFromNoise((qx, qy, qz, sampler) -> {
-            var replaced = cells[(qz - baseZ) << 2 | (qx - baseX)];
-            return replaced != null ? replaced : chunk.getNoiseBiome(qx, qy, qz);
-        }, level.getChunkSource().randomState().sampler());
-        chunk.setUnsaved(true);
-        level.getChunkSource().chunkMap.resendBiomesForChunks(java.util.List.of(chunk));
+        org.kylebeep.legacyconnector.v1_7_10.bridge.ChunkBiomes1710.write(level, chunk, cells);
     }
 
     /**
@@ -638,6 +671,19 @@ public class Chunk {
             legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {
         if (worldObj == null || out == null) return;
         for (Object o : worldObj.selectEntitiesWithinAABB(type, box, selector)) {
+            legacyconnector.v1_7_10.net.minecraft.entity.Entity e = (legacyconnector.v1_7_10.net.minecraft.entity.Entity) o;
+            if (legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(e)) >> 4 == xPosition
+                    && legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(e)) >> 4 == zPosition) {
+                out.add(e);
+            }
+        }
+    }
+
+    /** Adds to {@code out} the other entities inside the box that stand in this chunk and pass the selector (null accepts all). */
+    public void getEntitiesWithinAABBForEntity(legacyconnector.v1_7_10.net.minecraft.entity.Entity except,
+            legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB box, List out, legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {
+        if (worldObj == null || out == null) return;
+        for (Object o : worldObj.getEntitiesWithinAABBExcludingEntity(except, box, selector)) {
             legacyconnector.v1_7_10.net.minecraft.entity.Entity e = (legacyconnector.v1_7_10.net.minecraft.entity.Entity) o;
             if (legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posX(e)) >> 4 == xPosition
                     && legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$posZ(e)) >> 4 == zPosition) {
@@ -776,9 +822,11 @@ public class Chunk {
     }
 
     public void onChunkLoad() {
+        mcc$loaded = true;
     }
 
     public void onChunkUnload() {
+        mcc$loaded = false;
     }
 
     public boolean isEmpty() {
@@ -789,7 +837,14 @@ public class Chunk {
         return new BlockPos(wx(x), y, wz(z));
     }
 
+    /** Takes the entity out of the chunk's legacy lists; the world keeps it (mods move one between chunks this way). */
     public void removeEntity(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        for (List<Object> list : entityLists) list.remove(entity);
+    }
+
+    /** Takes the entity out of the list of a height section; the nearest one when the chunk has no such section. */
+    public void removeEntityAtIndex(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, int section) {
+        entityLists[Math.max(0, Math.min(entityLists.length - 1, section))].remove(entity);
     }
 
     /** How much light the block at local coordinates absorbs ({@code func_150808_b}). */

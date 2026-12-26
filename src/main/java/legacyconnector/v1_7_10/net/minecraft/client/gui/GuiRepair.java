@@ -46,7 +46,7 @@ public class GuiRepair extends GuiContainer implements ICrafting {
         nameField.setTextColor(-1);
         nameField.setDisabledTextColour(-1);
         nameField.setEnableBackgroundDrawing(false);
-        nameField.setMaxStringLength(30);
+        nameField.setMaxStringLength(40);
         inventorySlots.removeCraftingFromCrafters(this);
         inventorySlots.addCraftingToCrafters(this);
     }
@@ -98,6 +98,11 @@ public class GuiRepair extends GuiContainer implements ICrafting {
         Slot slot = anvil.getSlot(0);
         if (slot != null && slot.getHasStack() && !slot.getStack().hasDisplayName() && name.equals(slot.getStack().getDisplayName())) name = "";
         anvil.updateItemName(name);
+        // the server works out the renamed item from the name it is told
+        if (Minecraft.mcc$get$thePlayer(Minecraft.getMinecraft()) instanceof legacyconnector.v1_7_10.net.minecraft.client.entity.EntityClientPlayerMP player) {
+            player.sendQueue.addToSendQueue(new legacyconnector.v1_7_10.net.minecraft.network.play.client.C17PacketCustomPayload("MC|ItemName",
+                    name.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        }
     }
 
     @Override

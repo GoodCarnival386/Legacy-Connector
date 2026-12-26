@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collections;
 import org.junit.jupiter.api.BeforeAll;
@@ -64,5 +66,14 @@ class OverworldOres1710Test {
         assertEquals(20, Collections.frequency(decorator.veins, "coal"));
         assertEquals(20, Collections.frequency(decorator.veins, "emerald for iron"));
         assertEquals(2, Collections.frequency(decorator.veins, "gold in sand"));
+    }
+
+    /** A mod's world type is the overworld by its id, but nothing of the modern biomes runs in it: Alternate Terrain Generation's world had no ore at all (#344). */
+    @Test
+    void aModsWorldTypeGetsThemAllToo() throws ReflectiveOperationException {
+        var mods = org.kylebeep.legacyconnector.Allocated.of(org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.class);
+        assertTrue(OreDecorator1710.mcc$isAll(mods));
+        assertFalse(OreDecorator1710.mcc$isAll(org.kylebeep.legacyconnector.Allocated.of(net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator.class)));
+        assertFalse(OreDecorator1710.mcc$isAll(org.kylebeep.legacyconnector.Allocated.of(org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyEndChunkGenerator.class)));
     }
 }

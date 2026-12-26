@@ -111,18 +111,7 @@ public class SaveFormatOld implements ISaveFormat {
     /** Deletes a world folder; never the world the server is running. */
     @Override
     public boolean deleteWorldDirectory(String saveName) {
-        File dir = new File(savesDirectory, saveName);
-        if (!dir.exists()) return true;
-        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server != null && server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize().toFile().equals(dir.getAbsoluteFile())) {
-            return false;
-        }
-        try (var walk = java.nio.file.Files.walk(dir.toPath())) {
-            for (var p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) java.nio.file.Files.deleteIfExists(p);
-            return true;
-        } catch (java.io.IOException | RuntimeException e) {
-            return false;
-        }
+        return org.kylebeep.legacyconnector.core.WorldFolders.delete(savesDirectory, saveName);
     }
 
     @Override

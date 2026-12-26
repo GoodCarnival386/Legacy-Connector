@@ -50,6 +50,14 @@ public class WeightedRandomChestContent extends WeightedRandom.Item {
         }
     }
 
+    /** The same for a dispenser (a jungle temple's arrows). */
+    public static void generateDispenserContents(Random random, WeightedRandomChestContent[] items, legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityDispenser dispenser, int rolls) {
+        for (int i = 0; i < rolls && items.length > 0; i++) {
+            WeightedRandomChestContent entry = (WeightedRandomChestContent) WeightedRandom.getRandomItem(random, items);
+            for (ItemStack s : entry.generateChestContent(random, dispenser)) dispenser.setInventorySlotContents(random.nextInt(dispenser.getSizeInventory()), s);
+        }
+    }
+
     public static WeightedRandomChestContent[] func_92080_a(WeightedRandomChestContent[] a, WeightedRandomChestContent... b) {
         WeightedRandomChestContent[] out = java.util.Arrays.copyOf(a, a.length + b.length);
         System.arraycopy(b, 0, out, a.length, b.length);

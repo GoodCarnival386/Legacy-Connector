@@ -63,6 +63,11 @@ public final class ModernField1122 {
         return get(o) instanceof Boolean b && b;
     }
 
+    /** A field that holds no number: its value, or null. */
+    public Object getObject(Object o) {
+        return get(o);
+    }
+
     private Object get(Object o) {
         Field f = field();
         try {

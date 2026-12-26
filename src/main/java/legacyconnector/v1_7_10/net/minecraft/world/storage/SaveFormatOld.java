@@ -6,8 +6,7 @@ import java.util.List;
 
 /**
  * Worlds in a saves folder, addressed by folder name. Save handlers point at the world folders; world data is
- * read from the running world only (other worlds' level.dat files are not parsed), and worlds are never deleted or
- * renamed from legacy code while the game runs.
+ * read from the running world only. A world menu of a mod renames and deletes worlds; the one that is running is never deleted.
  */
 public class SaveFormatOld implements ISaveFormat {
     protected final File savesDirectory;
@@ -75,11 +74,12 @@ public class SaveFormatOld implements ISaveFormat {
 
     @Override
     public boolean deleteWorldDirectory(String folder) {
-        return false;
+        return org.kylebeep.legacyconnector.core.WorldFolders.delete(savesDirectory, folder);
     }
 
     @Override
     public void renameWorld(String folder, String newName) {
+        org.kylebeep.legacyconnector.core.WorldFolders.rename(savesDirectory, folder, newName);
     }
 
     @Override

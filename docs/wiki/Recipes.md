@@ -98,7 +98,7 @@ An addon can put legacy recipes behind all of vanilla's with `LegacyRecipes.vani
 
 The recipe that goes second loses nothing when it also takes other ingredients or its item has another recipe. Otherwise the layer adds an exchange, `legacyconnector:same_grid/<mod>/<item>`:
 the item the grid makes becomes the other one, in the ratio of the two recipes. There is no exchange when its own grid is taken, or when other crafting recipes would turn it into items from
-nothing. Two mods of one version that already clashed in the old game keep their old order without an exchange. Each pair is one line in the log ("Same crafting grid: ..."); a line with
+nothing. Two mods of one version that already clashed in the old game keep their old order without an exchange; the log only counts those. Each other pair is one line in the log ("Same crafting grid: ..."); a line with
 "NO recipe" names an item that cannot be crafted.
 
 - Which of today's items the old versions had: `legacyconnector/old-items.tsv`, written by `tools/gen_old_items.py`.

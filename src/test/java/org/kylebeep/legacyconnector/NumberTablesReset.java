@@ -41,7 +41,47 @@ public final class NumberTablesReset implements BeforeAllCallback, AfterAllCallb
             }
         }
         org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.standInAdded();
+        forgetItemsOfStandIns();
         reset();
+    }
+
+    /**
+     * A stand-in made for a mod's name keeps the name when what it stands for is taken back: the next class would find it without its colours. An item of
+     * today first asked for while a mod's block stood for its block is that block's item for good. Both are made again when they are asked for next.
+     */
+    private static void forgetItemsOfStandIns() throws ReflectiveOperationException {
+        for (String bridge : new String[] {"BlockBridge", "ItemBridge"}) {
+            forget(bridge, o -> standIn(o instanceof legacyconnector.v1_7_10.net.minecraft.block.Block b
+                    ? b.mcc$vanilla : ((legacyconnector.v1_7_10.net.minecraft.item.Item) o).mcc$vanilla));
+        }
+        String items = BRIDGE + "ItemBridge";
+        var blockOf = (Map<?, ?>) field(items, "ITEM_BLOCKS").get(null);
+        var gone = new java.util.HashSet<Object>();
+        for (var e : blockOf.entrySet()) {
+            var item = (legacyconnector.v1_7_10.net.minecraft.item.Item) e.getKey();
+            if (item.mcc$vanilla == null || item.mcc$vanilla.legacyId() >= 0) continue;
+            if (!(item.mcc$vanilla.modern() instanceof net.minecraft.world.item.BlockItem modern)) continue;
+            if (!net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(modern).toString().equals(item.mcc$vanilla.legacyName())) continue;
+            if (org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(modern.getBlock().defaultBlockState()) != e.getValue()) gone.add(item);
+        }
+        blockOf.keySet().removeAll(gone);
+        ((Map<?, ?>) field(items, "BLOCK_ITEMS").get(null)).values().removeAll(gone);
+        forget("ItemBridge", gone::contains);
+        ((Map<?, ?>) field(items, "LEGACY_OF_MODERN").get(null)).clear();
+        org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.standInAdded();
+    }
+
+    /** By name, one at a time: the map keeps a second index that only {@code remove} clears. */
+    private static void forget(String bridge, java.util.function.Predicate<Object> which) throws ReflectiveOperationException {
+        var byName = (Map<?, ?>) field(BRIDGE + bridge, "BY_NAME").get(null);
+        for (Object name : byName.entrySet().stream().filter(e -> which.test(e.getValue())).map(Map.Entry::getKey).toList()) byName.remove(name);
+    }
+
+    /** Made for a name no block or item of the game or a modern mod has. */
+    private static boolean standIn(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
+        if (info == null || info.legacyId() >= 0 || info.modern() == null || info.legacyName().startsWith("minecraft:")) return false;
+        var name = net.minecraft.resources.ResourceLocation.tryParse(info.legacyName());
+        return name == null || !net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(name) && !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(name);
     }
 
     private void keep(Field field, boolean copy) throws ReflectiveOperationException {

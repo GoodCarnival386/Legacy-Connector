@@ -81,7 +81,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
         // a view of an existing villager keeps its profession: views are also made before the villager is added to the level (a
         // legacy EntityJoinWorldEvent handler sees villagers loaded from disk or just spawned), so "not added yet" does not mean new
         if (!mcc$existingNativeView()) setProfession(professionId);
-        setSize(0.6F, 1.95F);
+        mcc$kindSize(0.6F, 1.95F);
         if (mcc$villager() == null) {
             if (getNavigator() instanceof legacyconnector.v1_12_2.net.minecraft.pathfinding.PathNavigateGround ground) ground.setBreakDoors(true);
             setCanPickUpLoot(true);
@@ -528,6 +528,13 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
         return !mcc$hasEnoughItems(getProfession() == 0 ? 5 : 1);
     }
 
+    /** Has one meal, which it eats to become willing. */
+    public boolean hasEnoughFoodToBreed() {
+        var v = mcc$gameVillager();
+        if (v != null) return !v.wantsMoreFood();
+        return mcc$hasEnoughItems(1);
+    }
+
     /** Has food to share (two meals or more). */
     public boolean canAbondonItems() {
         var v = mcc$gameVillager();
@@ -553,7 +560,7 @@ public class EntityVillager extends EntityAgeable implements INpc, IMerchant {
     public boolean getIsWillingToMate(boolean updateFirst) {
         var v = mcc$gameVillager();
         if (v != null) return v.canBreed();
-        if (!mcc$willingToMate && updateFirst && mcc$hasEnoughItems(1)) {
+        if (!mcc$willingToMate && updateFirst && hasEnoughFoodToBreed()) {
             for (int i = 0; i < villagerInventory.getSizeInventory() && !mcc$willingToMate; ++i) {
                 ItemStack stack = villagerInventory.getStackInSlot(i);
                 Object item = mcc$modernItem(stack);

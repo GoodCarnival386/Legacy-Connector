@@ -18,7 +18,7 @@ public class MapGenStructureData extends WorldSavedData {
 
     @Override
     public synchronized void writeToNBT(NBTTagCompound tag) {
-        tag.setTag("Features", this.field_143044_a);
+        tag.setTag("Features", this.field_143044_a.copy()); // generation threads go on writing to it while the file is made
     }
 
     /** Stores (or replaces) the start of chunk (x, z). */

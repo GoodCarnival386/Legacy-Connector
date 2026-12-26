@@ -70,4 +70,20 @@ class MixinConfigEntriesExistTest {
         }
         assertTrue(forgotten.isEmpty(), "mixins no config lists: " + forgotten);
     }
+
+    /**
+     * Older NeoForge 21.1 builds (21.1.172) bring MixinExtras 0.4.1, which has no expressions: the injector finds nothing there, a handler with a
+     * {@code @Local} is left half made and the game stops with a VerifyError. The config's {@code minVersion} does not prevent it.
+     */
+    @Test
+    void noMixinOfTheLayerNeedsExpressions() throws IOException {
+        List<String> found = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(Path.of("src/main/java/org/kylebeep/legacyconnector/mixin"))) {
+            for (Path source : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String text = Files.readString(source);
+                if (text.contains("com.llamalad7.mixinextras.expression.") || text.contains("MIXINEXTRAS:EXPRESSION")) found.add(source.getFileName().toString());
+            }
+        }
+        assertTrue(found.isEmpty(), "mixins that use expressions, which MixinExtras 0.4.1 does not know: " + found);
+    }
 }

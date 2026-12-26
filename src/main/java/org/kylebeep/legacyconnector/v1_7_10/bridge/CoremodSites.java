@@ -150,12 +150,6 @@ public final class CoremodSites {
             new Class<?>[] {PLAYER, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class},
             "net/minecraft/entity/player/EntityPlayer.func_70665_d(Lnet/minecraft/util/DamageSource;F)V#after:fload 2");
 
-    /** EntityPlayer.damageEntity: the damage armour, enchantments and absorption left, just before it is taken off the health. Values: player, source, amount. */
-    public static final Site PLAYER_DAMAGE_LEFT = site("player damage after armour and absorption",
-            new Class<?>[] {PLAYER, legacyconnector.v1_7_10.net.minecraft.util.DamageSource.class, float.class},
-            "net/minecraft/entity/player/EntityPlayer.func_70665_d(Lnet/minecraft/util/DamageSource;F)V"
-                    + "#after:invokevirtual net/minecraft/entity/player/EntityPlayer.func_110149_m(F)V");
-
     /**
      * NetHandlerPlayServer.processVanilla250Packet, first thing: true leaves the packet out. FML 7.10 handed this method only the payloads of channels no mod
      * registered with it ({@code FmlChannelBridge.deliver} calls the place there, before the game's own {@code MC|} channels). Values: packet, net handler.
@@ -1468,7 +1462,7 @@ public final class CoremodSites {
     }
 
     private static final Map<net.minecraft.world.entity.player.Player, legacyconnector.v1_7_10.net.minecraft.network.NetHandlerPlayServer> HANDLERS =
-            new com.google.common.collect.MapMaker().weakKeys().makeMap(); // identity: a respawned ServerPlayer keeps the old one's id
+            new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap(); // identity: a respawned ServerPlayer keeps the old one's id; the handler holds its player
 
     /** {@link #USE_ENTITY_REACH}: the entity interaction range (blocks) after the hook, which answered for 1.7.10's 6 blocks (36 squared). */
     public static double useEntityReach(net.minecraft.world.entity.player.Player player, double range) {
@@ -1905,7 +1899,7 @@ public final class CoremodSites {
             for (Listed l : listed) {
                 // a hook this place has only by its earlier key runs at the place that asks for its real key, when there is one, never at both
                 // (the start report makes every place and resolves such places again)
-                if (!INDEX.usable(l, viaFallback)) continue;
+                if (!INDEX.usable(l, viaFallback) || !INDEX.applies(l, CoreModPlugins::listsMixin)) continue;
                 Class<?> joins = plain || l.op.startsWith(INSTANCE) ? null : combines(l.desc);
                 Bound b = joins != null ? bind(l, new Class<?>[] {joins, joins}, true, null, null) : bind(l, offered, false, result, constant);
                 if (b != null) out.add(b);
@@ -2019,16 +2013,6 @@ public final class CoremodSites {
                 if (changed != amount) e.setAmount(changed);
             });
         }
-        if (PLAYER_DAMAGE_LEFT.listed()) {
-            // last, so the other mods' changes are in; the game takes the absorption off after this event, so that share is kept out of what the hook sees
-            gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre e) -> {
-                if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player player) || !PLAYER_DAMAGE_LEFT.active()) return;
-                float absorbed = Math.min(player.getAbsorptionAmount(), e.getNewDamage());
-                float left = Math.max(0.0F, e.getNewDamage() - absorbed);
-                float changed = ((Number) PLAYER_DAMAGE_LEFT.modify(2, EntityBridge.wrap(player), EventBridge1710.legacySource(e.getSource()), left)).floatValue();
-                if (changed != left) e.setNewDamage(absorbed + changed);
-            });
-        }
         if (XP_ORB_TICK.listed()) {
             gameBus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Post e) -> {
                 if (e.getEntity() instanceof net.minecraft.world.entity.ExperienceOrb orb && XP_ORB_TICK.active()) XP_ORB_TICK.fire(EntityBridge.wrap(orb));
@@ -2120,6 +2104,7 @@ public final class CoremodSites {
         Map<String, Boolean> seen = new HashMap<>();
         for (List<Listed> list : LISTED.values()) {
             for (Listed l : list) {
+                if (!INDEX.applies(l, CoreModPlugins::listsMixin)) continue; // its coremod leaves that mixin out
                 String name = l.owner.replace('/', '.') + "." + l.name + l.desc;
                 if (seen.put(l.site + name, true) != null) continue;
                 total++;

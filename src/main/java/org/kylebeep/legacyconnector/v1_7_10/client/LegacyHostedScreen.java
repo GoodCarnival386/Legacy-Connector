@@ -68,8 +68,11 @@ public class LegacyHostedScreen extends AbstractContainerScreen<LegacyMenu> impl
         if (w > 0 && h > 0) {
             imageWidth = w;
             imageHeight = h;
-            leftPos = (width - w) / 2;
-            topPos = (height - h) / 2;
+            // where it put itself, as LegacyContainerScreen does; 0/0 = it has no such fields or fills them only while drawing
+            int x = ownSize("guiLeft"), y = ownSize("guiTop");
+            boolean placed = x != 0 || y != 0;
+            leftPos = placed ? x : (width - w) / 2;
+            topPos = placed ? y : (height - h) / 2;
         }
     }
 

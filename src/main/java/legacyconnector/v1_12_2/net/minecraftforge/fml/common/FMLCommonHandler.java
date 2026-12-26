@@ -76,7 +76,7 @@ public class FMLCommonHandler {
 
     /** The container of a mod given by its id or by its mod instance. */
     public ModContainer findContainerFor(Object mod) {
-        var all = Loader.instance().getIndexedModList();
+        var all = Loader.mcc$mods();
         if (mod instanceof String id) return all.get(id);
         for (ModContainer c : all.values()) {
             if (c.getMod() == mod) return c;

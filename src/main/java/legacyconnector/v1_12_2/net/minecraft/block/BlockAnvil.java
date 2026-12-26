@@ -115,6 +115,16 @@ public class BlockAnvil extends BlockFalling {
     }
 
     @Override
+    protected void onStartFalling(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFallingBlock fallingEntity) {
+        fallingEntity.setHurtEntities(true);
+    }
+
+    @Override
+    public boolean shouldSideBeRendered(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        return true;
+    }
+
+    @Override
     public void onEndFalling(World worldIn, BlockPos pos, IBlockState fallingState, IBlockState hitState) {
         worldIn.playEvent(1031, pos, 0);
     }

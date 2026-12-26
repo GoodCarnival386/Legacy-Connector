@@ -189,7 +189,7 @@ public final class LegacyStructureRegistry {
             if (listed != null) for (ResourceLocation b : listed) values.add(optional(b.toString()));
             biomes.add("values", values);
             put(out, "data/" + ns + "/tags/worldgen/biome/" + tag.getPath() + ".json", biomes);
-            LegacyStructureNames.tags(Map.of(id, id), out);
+            LegacyStructureNames.tags(Map.of(id, id), o -> false, out);
             ids.add(id.toString());
         }
         if (!ids.isEmpty() && !announced) {
@@ -233,6 +233,15 @@ public final class LegacyStructureRegistry {
     /** Our own chunk generators (legacy mod dimensions) run the legacy generators the 1.7.10 way: no modern legacy structures there. */
     private static boolean legacyGenerator(ChunkGenerator generator) {
         return generator.getClass().getName().startsWith("org.kylebeep.legacyconnector.");
+    }
+
+    /** Whether a level is made by our own chunk generators (a mod's dimension): a structure there is one the mod's code builds, never one the game starts. */
+    static boolean runsOldGenerator(ServerLevel level) {
+        try {
+            return legacyGenerator(level.getChunkSource().getGenerator());
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** The server level a chunk generator belongs to, or null (another mod's detached generator, a legacy mod dimension). */

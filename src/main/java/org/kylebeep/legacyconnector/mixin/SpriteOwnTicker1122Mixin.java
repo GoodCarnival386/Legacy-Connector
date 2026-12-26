@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** A 1.12.2 sprite class that redraws its sprite each tick does it alone: the game does not play the frames of that sprite. */
+/** A 1.7.10 or 1.12.2 sprite class that redraws its sprite each tick does it alone: the game does not play the frames of that sprite. */
 @Mixin(TextureAtlasSprite.class)
 public abstract class SpriteOwnTicker1122Mixin {
     @Shadow
@@ -21,6 +21,7 @@ public abstract class SpriteOwnTicker1122Mixin {
 
     @Inject(method = "createTicker()Lnet/minecraft/client/renderer/texture/TextureAtlasSprite$Ticker;", at = @At("HEAD"), cancellable = true)
     private void legacyconnector$ownTicks1122(CallbackInfoReturnable<TextureAtlasSprite.Ticker> cir) {
-        if (OwnSpriteTicks1122.ownsTicks(atlasLocation(), contents().name())) cir.setReturnValue(null);
+        if (OwnSpriteTicks1122.ownsTicks(atlasLocation(), contents().name())
+                || org.kylebeep.legacyconnector.v1_7_10.client.OwnSpriteTicks1710.ownsTicks(atlasLocation(), contents().name())) cir.setReturnValue(null);
     }
 }

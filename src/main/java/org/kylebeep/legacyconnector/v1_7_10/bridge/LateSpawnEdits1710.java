@@ -47,26 +47,12 @@ public final class LateSpawnEdits1710 {
         SpawnCaps.follow(MobCategory.WATER_CREATURE, EnumCreatureType.waterCreature::getMaxNumberOfCreature, 5);
     }
 
-    /**
-     * Notes the lists as the biome data just built has them. The vanilla mobs of a vanilla biome come from the game itself, not from that data, so for them
-     * the first note stays: the lists may still hold what a mod made of them for the world played before.
-     */
+    /** Notes the lists as the biome data just built has them: that data carries every edit made so far, of the game's mobs too. */
     static synchronized void built() {
-        Map<BiomeGenBase, Map<EnumCreatureType, List<Entry>>> before = baseline;
         Map<BiomeGenBase, Map<EnumCreatureType, List<Entry>>> now = new IdentityHashMap<>();
         for (BiomeGenBase biome : BiomeGenBase.getBiomeGenArray()) {
             if (biome == null || now.containsKey(biome)) continue;
-            Map<EnumCreatureType, List<Entry>> lists = read(biome);
-            Map<EnumCreatureType, List<Entry>> old = biome.mcc$isModBiome() ? null : before.get(biome);
-            if (old != null) {
-                lists.replaceAll((type, list) -> {
-                    List<Entry> out = new ArrayList<>(list);
-                    out.removeIf(e -> LegacyHosts.info(e.cls()) == null);
-                    for (Entry e : old.getOrDefault(type, List.of())) if (LegacyHosts.info(e.cls()) == null) out.add(e);
-                    return out;
-                });
-            }
-            now.put(biome, lists);
+            now.put(biome, read(biome));
         }
         baseline = now;
         synchronized (EDITS) {
@@ -81,15 +67,25 @@ public final class LateSpawnEdits1710 {
             try {
                 List<?> list = biome.getSpawnableList(type);
                 if (list == null) continue;
-                List<Entry> entries = new ArrayList<>();
-                for (Object o : list.toArray()) {
-                    if (o instanceof BiomeGenBase.SpawnListEntry e && e.entityClass != null && e.itemWeight > 0) {
-                        entries.add(new Entry(e.entityClass, e.itemWeight, e.minGroupCount, e.maxGroupCount));
-                    }
-                }
-                out.put(type, entries);
+                out.put(type, entries(list));
             } catch (RuntimeException | LinkageError e) {
                 // a list that cannot be read has no edits
+            }
+        }
+        // FML kept these in the same lists: addSpawn and removeSpawn while a world runs count as well
+        for (var s : legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry.mcc$spawns()) {
+            List<Entry> list = s.weight() > 0 && s.biomes().contains(biome) ? out.get(s.type()) : null;
+            if (list != null) list.add(new Entry(s.entityClass(), s.weight(), s.min(), s.max()));
+        }
+        return out;
+    }
+
+    /** The entries of a spawn list that spawn something. */
+    static List<Entry> entries(List<?> list) {
+        List<Entry> out = new ArrayList<>();
+        for (Object o : list.toArray()) {
+            if (o instanceof BiomeGenBase.SpawnListEntry e && e.entityClass != null && e.itemWeight > 0) {
+                out.add(new Entry(e.entityClass, e.itemWeight, e.minGroupCount, e.maxGroupCount));
             }
         }
         return out;

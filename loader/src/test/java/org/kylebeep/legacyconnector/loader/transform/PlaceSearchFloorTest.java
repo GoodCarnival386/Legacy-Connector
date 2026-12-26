@@ -74,6 +74,28 @@ class PlaceSearchFloorTest implements Opcodes {
         return n;
     }
 
+    /** As the linker leaves a 1.7.10 class for this pass: the entity's height is read through its accessor. */
+    private static ClassNode linked(ClassNode n) {
+        for (MethodNode m : n.methods) {
+            for (AbstractInsnNode in : m.instructions.toArray()) {
+                if (in instanceof FieldInsnNode f && f.name.equals("posY")) {
+                    String e = entity(LegacyVersion.V1_7_10);
+                    m.instructions.set(in, new MethodInsnNode(INVOKESTATIC, e, "mcc$get$posY", "(L" + e + ";)D", false));
+                }
+            }
+        }
+        return n;
+    }
+
+    @Test
+    void aHeightReadThroughTheAccessorCounts() throws Exception {
+        ClassNode n = linked(wander(10.0D, true, false));
+        assertEquals(1, run(n, LegacyVersion.V1_7_10));
+        new Analyzer<>(new BasicVerifier()).analyze(n.name, n.methods.get(0));
+        assertEquals(0, run(linked(wander(10.0D, true, true)), LegacyVersion.V1_7_10), "a difference of two heights");
+        assertEquals(0, run(linked(wander(10.0D, false, false)), LegacyVersion.V1_7_10), "no loop");
+    }
+
     private static int run(ClassNode n, LegacyVersion v) {
         return PlaceSearchFloor.apply(n, hierarchy(v), v);
     }

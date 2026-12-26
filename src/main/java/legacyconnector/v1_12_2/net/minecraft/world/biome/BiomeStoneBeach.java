@@ -1,8 +1,10 @@
 package legacyconnector.v1_12_2.net.minecraft.world.biome;
 
-/** The stone beach: bare stone, no animals and nothing growing. */
+import legacyconnector.v1_12_2.net.minecraft.init.Blocks;
+
+/** The stone beach: bare stone, no trees or animals. */
 public class BiomeStoneBeach extends Biome {
-    /** 1.8's {@code BiomeGenStoneBeach(int id)}. */
+    /** 1.8's {@code BiomeGenStoneBeach(int id)}: unnamed until the mod's setters name it. */
     public BiomeStoneBeach(int id) {
         this(new BiomeProperties("Unnamed"));
         mcc$claim(id);
@@ -10,11 +12,12 @@ public class BiomeStoneBeach extends Biome {
 
     public BiomeStoneBeach(BiomeProperties properties) {
         super(properties);
-        spawnableCreatureList.clear();
-        mcc$ground("stone", 0, "stone", 0);
-        decorator.treesPerChunk = -999;
-        decorator.deadBushPerChunk = 0;
-        decorator.reedsPerChunk = 0;
-        decorator.cactiPerChunk = 0;
+        this.spawnableCreatureList.clear();
+        this.topBlock = Blocks.STONE.getDefaultState();
+        this.fillerBlock = Blocks.STONE.getDefaultState();
+        this.decorator.treesPerChunk = -999;
+        this.decorator.deadBushPerChunk = 0;
+        this.decorator.reedsPerChunk = 0;
+        this.decorator.cactiPerChunk = 0;
     }
 }

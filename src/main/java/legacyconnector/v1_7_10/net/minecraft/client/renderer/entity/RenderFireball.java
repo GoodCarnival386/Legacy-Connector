@@ -18,12 +18,11 @@ public class RenderFireball extends Render {
         this.scale = scale;
     }
 
-    @Override
-    public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
+    public void doRender(legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball fireball, double x, double y, double z, float yaw, float partialTicks) {
         IIcon icon = legacyconnector.v1_7_10.net.minecraft.init.Items.fire_charge.getIconFromDamage(0);
         if (icon == null) return;
         GL11.glPushMatrix();
-        bindEntityTexture(entity);
+        bindEntityTexture(fireball);
         GL11.glTranslatef((float) x, (float) y, (float) z);
         GL11.glEnable(0x803A); // GL_RESCALE_NORMAL
         GL11.glScalef(scale, scale, scale);
@@ -33,7 +32,17 @@ public class RenderFireball extends Render {
     }
 
     @Override
-    protected ResourceLocation getEntityTexture(Entity entity) {
+    public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
+        if (entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball fireball) doRender(fireball, x, y, z, yaw, partialTicks);
+    }
+
+    /** 1.7.10's typed overload, the one a mod's subclass overrides to give its mob its own skin. */
+    protected ResourceLocation getEntityTexture(legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball fireball) {
         return TextureMap.locationItemsTexture;
+    }
+
+    @Override
+    protected ResourceLocation getEntityTexture(Entity entity) {
+        return entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFireball fireball ? getEntityTexture(fireball) : TextureMap.locationItemsTexture;
     }
 }

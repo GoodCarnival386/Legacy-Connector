@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -30,30 +31,44 @@ public final class BlockTagMirror {
                 || s.equals("minecraft:saplings") || s.equals("minecraft:wooden_slabs") || s.equals("minecraft:wooden_stairs");
     }
 
-    private static Map<Block, List<String>> itemsByBlock() {
-        Map<Block, List<String>> out = new HashMap<>();
+    /** The mods' block items by block and back; {@code registered}: how many items the registry had (it only grows, and an item keeps its block). */
+    private record Placing(int registered, Map<Block, List<String>> items, Map<String, Block> blocks) {}
+
+    private static volatile Placing placing;
+
+    private static Placing placing() {
+        Placing known = placing;
+        int registered = BuiltInRegistries.ITEM.size();
+        if (known != null && known.registered == registered) return known;
+        Map<Block, List<String>> out = new LinkedHashMap<>();
+        Map<String, Block> blocks = new HashMap<>();
         for (Item item : BuiltInRegistries.ITEM) {
             if (!(item instanceof BlockItem b)) continue;
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
             if (id.getNamespace().equals("minecraft")) continue;
             out.computeIfAbsent(b.getBlock(), k -> new java.util.ArrayList<>(1)).add(id.toString());
+            blocks.put(id.toString(), b.getBlock());
         }
-        return out;
+        return placing = new Placing(registered, out, blocks);
     }
 
     /** The ids of the mods' blocks all of whose items are in {@code itemIds}. */
     static Set<String> blocksOf(Set<String> itemIds) {
         Set<String> out = new LinkedHashSet<>();
         if (itemIds.isEmpty()) return out;
-        for (var e : itemsByBlock().entrySet()) {
-            if (itemIds.containsAll(e.getValue())) out.add(BuiltInRegistries.BLOCK.getKey(e.getKey()).toString());
+        Placing known = placing();
+        Set<Block> asked = new java.util.HashSet<>();
+        for (String id : itemIds) {
+            Block block = known.blocks.get(id);
+            if (block == null || !asked.add(block)) continue;
+            if (itemIds.containsAll(known.items.get(block))) out.add(BuiltInRegistries.BLOCK.getKey(block).toString());
         }
         return out;
     }
 
     static Set<String> itemsOf(Set<String> blockIds) {
         Set<String> out = new LinkedHashSet<>();
-        for (var e : itemsByBlock().entrySet()) {
+        for (var e : placing().items.entrySet()) {
             if (blockIds.contains(BuiltInRegistries.BLOCK.getKey(e.getKey()).toString())) out.addAll(e.getValue());
         }
         return out;

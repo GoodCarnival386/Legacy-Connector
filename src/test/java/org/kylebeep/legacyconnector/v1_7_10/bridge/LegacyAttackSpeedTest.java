@@ -28,4 +28,16 @@ class LegacyAttackSpeedTest {
         assertTrue(LegacyCombat1710.isAttackSpeedKey("attribute.name.generic.attack_speed"));
         assertFalse(LegacyCombat1710.isAttackSpeedKey("attribute.name.generic.attack_damage"));
     }
+
+    /** A weapon's own numbers stand behind a space in the tooltip ({@code AttributeUtil}): the text is a part of the line, not the line. */
+    @Test
+    void theLineIsFoundBehindItsSpace() {
+        var speed = net.minecraft.network.chat.Component.translatable("attribute.modifier.equals.0", "1024",
+                net.minecraft.network.chat.Component.translatable("attribute.name.generic.attack_speed"));
+        var damage = net.minecraft.network.chat.Component.translatable("attribute.modifier.equals.0", "8",
+                net.minecraft.network.chat.Component.translatable("attribute.name.generic.attack_damage"));
+        assertTrue(LegacyCombat1710.isAttackSpeedLine(speed));
+        assertTrue(LegacyCombat1710.isAttackSpeedLine(net.minecraft.network.chat.Component.literal(" ").append(speed)));
+        assertFalse(LegacyCombat1710.isAttackSpeedLine(net.minecraft.network.chat.Component.literal(" ").append(damage)));
+    }
 }

@@ -1,8 +1,7 @@
 package org.kylebeep.legacyconnector.mixin.mixinextras;
 
-import com.llamalad7.mixinextras.expression.Definition;
-import com.llamalad7.mixinextras.expression.Expression;
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.ItemInHandRenderer;
@@ -14,6 +13,7 @@ import org.kylebeep.legacyconnector.v1_12_2.client.MapDrawing1122;
 import org.kylebeep.legacyconnector.v1_7_10.client.MapDrawing1710;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -23,11 +23,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ItemInHandRenderer.class)
 public abstract class HeldLegacyMapMixin {
-    @Definition(id = "map", type = MapItem.class)
-    @Expression("? instanceof map")
-    @ModifyExpressionValue(method = "renderArmWithItem", at = @At("MIXINEXTRAS:EXPRESSION"), require = 0)
-    private boolean legacyconnector$heldAsMap(boolean map, @Local(argsOnly = true) ItemStack stack) {
-        return map || Maps1122.mapItem(stack) != null || MapDrawing1710.mapItem(stack) != null;
+    // Not an @Expression: MixinExtras 0.4.1 (NeoForge 21.1.172 and older) does not know them, and the handler it left half made stopped the game.
+    @WrapOperation(method = "renderArmWithItem", constant = @Constant(classValue = MapItem.class), require = 0)
+    private boolean legacyconnector$heldAsMap(Object item, Operation<Boolean> original, @Local(argsOnly = true) ItemStack stack) {
+        return original.call(item) || Maps1122.mapItem(stack) != null || MapDrawing1710.mapItem(stack) != null;
     }
 
     @Inject(method = "renderMap", at = @At("TAIL"), require = 0)

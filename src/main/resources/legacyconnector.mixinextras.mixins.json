@@ -10,6 +10,7 @@
     "ArrowEmptyPickupSave1201Mixin",
     "ArrowEarlyPickup1201Mixin",
     "ChunkMapGeneratorLevelMixin",
+    "OldLandHeightMixin",
     "CommandResultContext1201Mixin",
     "LootingCountOlderNeoForge1201Mixin",
     "LootingChanceOlderNeoForge1201Mixin",

@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class MinecraftTickLength1122Mixin {
     @ModifyReturnValue(method = "getTickTargetMillis", at = @At("RETURN"), require = 0)
     private float legacyconnector$legacyTimer(float millis) {
-        return legacyconnector.v1_12_2.net.minecraft.util.Timer.mcc$clientTickLength(millis);
+        return legacyconnector.v1_7_10.net.minecraft.util.Timer.mcc$clientTickLength(
+                legacyconnector.v1_12_2.net.minecraft.util.Timer.mcc$clientTickLength(millis));
     }
 }

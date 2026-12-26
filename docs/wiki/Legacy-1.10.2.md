@@ -28,13 +28,13 @@ The rule chosen: **inside a 1.10.2 mod, empty is null. Inside the shim, empty is
 |---|---|
 | a call into the shim that returns `ItemStack` | `out`: null stays null, `EMPTY` and a zero-size stack become null |
 | a call between the mod's own methods that returns `ItemStack` | `own`: only `EMPTY` becomes null. A stack of size 0 the mod made keeps its item, as up to 1.10.2 (Storage Drawers keeps one as the kind of thing a drawer holds) |
-| `copy`, `splitStack`, `isItemEqual`, `areItemsEqual`, `areItemStackTagsEqual`, `areItemStacksEqual`, `OreDictionary.getOreIDs` | call redirects that answer for a stack of size 0 by its item, as up to 1.10.2 |
+| `getItem`, `copy`, `splitStack`, `isItemEqual`, `areItemsEqual`, `areItemStackTagsEqual`, `areItemStacksEqual`, `OreDictionary.getOreIDs` | call redirects that answer for a stack of size 0 by its item, as up to 1.10.2 |
 | a call into the shim that returns an `Item` | `noAir`: the air item becomes null (1.11 added it) |
 | a call that returns `ActionResult` | `outResult`: the same for the stack the result carries |
 | the `ItemStack` arguments of a call into the shim (the owner is a shim class, or the first class up the hierarchy that declares the method is) | `in`: null becomes `EMPTY`. Calls between the mod's own classes pass the values as they are |
 | a method of the mod that overrides a shim method (found through the hierarchy, bridges included) | parameters of type `ItemStack`: `out` on entry (a method of an item: `asked`, which keeps size 0); result of type `ItemStack`: `in` before every return; result of type `ActionResult`: `inResult` |
 | reads and writes of shim fields typed `ItemStack` | `out` after a read, `in` before a write |
-| `ItemStack.stackSize` (public in 1.10, private in 1.11) | `forward/1.10.2/member-manual.tsv`: a read is `getCount()`, a write `setCount(n)` |
+| `ItemStack.stackSize` (public in 1.10, private in 1.11) | `forward/1.10.2/member-manual.tsv`: helpers; a read gives the size that was written, also of a stack without an item |
 | `ItemStack.loadItemStackFromNBT(tag)` (a constructor since 1.11) | call redirect, null for an invalid or empty stack |
 | `Container.getInventory()` (a plain list in 1.10) | a new list of the slots' stacks, null for empty slots |
 | `IInventory.isEmpty()` (new in 1.11) | a default method on the shim's interface, over `getSizeInventory`/`getStackInSlot` |

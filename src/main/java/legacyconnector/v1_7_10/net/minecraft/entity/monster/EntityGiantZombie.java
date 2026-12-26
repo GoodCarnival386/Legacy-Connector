@@ -13,7 +13,7 @@ public class EntityGiantZombie extends EntityMob {
     public EntityGiantZombie(World world) {
         super(world);
         this.yOffset *= 6.0F;
-        setSize(0.6F * 6.0F, 1.8F * 6.0F);
+        mcc$kindSize(0.6F * 6.0F, 1.8F * 6.0F);
     }
 
     @Override

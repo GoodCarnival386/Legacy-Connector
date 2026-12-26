@@ -68,4 +68,38 @@ class HeapWatchTest {
     void aRealGameCanBeRead() {
         assertTrue(HeapWatch.forFile().startsWith("Memory: at most "));
     }
+
+    /** What waits for memory looks at what a collection left, not at garbage, and does not wait for a number from long ago. */
+    @Test
+    void whatIsHeldIsWhatTheLastCollectionLeft() {
+        assertEquals(500, HeapWatch.live(500, 900));
+        assertEquals(400, HeapWatch.live(500, 400));
+        assertEquals(900, HeapWatch.live(0, 900));
+        int percent = HeapWatch.livePercent();
+        assertTrue(percent >= 0 && percent <= 100, percent + "%");
+    }
+
+    /** A collector that never stops the game counts no full collection; 6646 of 7000 MB held is too little all the same, once it stays so. */
+    @Test
+    void aHeapThatStaysFullIsCalledTooLittleWithoutFullCollections() {
+        var watch = new HeapWatch();
+        String line = null;
+        for (int s = 0; s < 60; s++) assertNull(watch.add(new HeapWatch.Reading(s * 1000L, 7000, 6956, 6646, 0, 0)));
+        for (int s = 60; s < 120 && line == null; s++) line = watch.add(new HeapWatch.Reading(s * 1000L, 7000, 6956, 6646, 0, 0));
+        assertNotNull(line);
+        assertTrue(line.startsWith("The game has too little memory: 6646 of its 7000 MB"), line);
+        assertTrue(watch.text(new HeapWatch.Reading(121_000, 7000, 6956, 6646, 0, 0), true).contains("too little memory"));
+        var settled = new HeapWatch();
+        for (int s = 0; s <= 600; s++) assertNull(settled.add(new HeapWatch.Reading(s * 1000L, 9000, s % 50 == 0 ? 5100 : 8900, s % 50 == 0 ? 8636 : 5032, 0, 0)));
+    }
+
+    /** The heap pools of Java 21 and 25, as each collector names them: exactly one of them holds the old data. */
+    @Test
+    void everyCollectorHasOnePoolThatKeepsData() {
+        for (String[] pools : new String[][] {{"ZHeap"}, {"ZGC Old Generation", "ZGC Young Generation"}, {"Shenandoah"}, {"Shenandoah Old Gen", "Shenandoah Young Gen"},
+                {"G1 Old Gen", "G1 Eden Space", "G1 Survivor Space"}, {"PS Old Gen", "PS Eden Space", "PS Survivor Space"}, {"Tenured Gen", "Eden Space", "Survivor Space"}}) {
+            assertTrue(HeapWatch.keepsData(pools[0]), pools[0]);
+            for (int i = 1; i < pools.length; i++) assertFalse(HeapWatch.keepsData(pools[i]), pools[i]);
+        }
+    }
 }

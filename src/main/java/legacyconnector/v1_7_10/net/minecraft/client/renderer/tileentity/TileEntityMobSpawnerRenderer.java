@@ -15,7 +15,10 @@ import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 public class TileEntityMobSpawnerRenderer extends TileEntitySpecialRenderer {
     @Override
     public void renderTileEntityAt(TileEntity te, double x, double y, double z, float partialTicks) {
-        if (!(te instanceof TileEntityMobSpawner spawner)) return;
+        if (te instanceof TileEntityMobSpawner spawner) renderTileEntityAt(spawner, x, y, z, partialTicks);
+    }
+
+    public void renderTileEntityAt(TileEntityMobSpawner spawner, double x, double y, double z, float partialTicks) {
         GL11.glPushMatrix();
         try {
             GL11.glTranslatef((float) x + 0.5F, (float) y, (float) z + 0.5F);

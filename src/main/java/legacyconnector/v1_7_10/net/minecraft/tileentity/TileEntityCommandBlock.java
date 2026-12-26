@@ -129,4 +129,15 @@ public class TileEntityCommandBlock extends TileEntity {
     public CommandBlockLogic func_145993_a() {
         return field_145994_a;
     }
+
+    /** The clients are told what it holds. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.network.Packet getDescriptionPacket() {
+        return mcc$savedAs(2);
+    }
+
+    @Override
+    public boolean mcc$loadsPacket(int type) {
+        return type == 2;
+    }
 }

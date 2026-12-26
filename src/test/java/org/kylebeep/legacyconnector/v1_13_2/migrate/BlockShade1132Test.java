@@ -27,6 +27,26 @@ class BlockShade1132Test {
         return Blocks1132.shade(block, state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
     }
 
+    /** Values of 1.13.2: glass and leaves block movement without carrying power, a block of redstone is a cube that gives power itself. */
+    @Test
+    void solidAndNormalCubes() {
+        BlockState stone = Blocks.STONE.defaultBlockState(), glass = Blocks.GLASS.defaultBlockState(), redstone = Blocks.REDSTONE_BLOCK.defaultBlockState();
+        assertEquals(List.of(true, true, true, false, false), java.util.stream.Stream.of(stone, glass, redstone, Blocks.AIR.defaultBlockState(),
+                Blocks.OAK_STAIRS.defaultBlockState()).map(Blocks1132::isSolidCube).toList());
+        assertEquals(List.of(true, false, false, false), java.util.stream.Stream.of(stone, glass, redstone, Blocks.AIR.defaultBlockState())
+                .map(Blocks1132::isNormalCube).toList());
+        assertEquals(false, Blocks1132.isSolidCube((Blocks1132.SolidCube) s -> false, stone), "the block's own word");
+        assertEquals(true, Blocks1132.isNormalCube((Blocks1132.NormalCube) s -> true, glass));
+    }
+
+    @Test
+    void distancesOfAPosition() {
+        BlockPos pos = new BlockPos(1, 2, 3);
+        assertEquals(5.0, World1132.distance(pos, 4, 6, 3));
+        assertEquals(25.0, pos.distToLowCornerSqr(4, 6, 3));
+        assertEquals(0.0, pos.distToCenterSqr(1.5, 2.5, 3.5));
+    }
+
     @Test
     void theModsAnswersDecide() {
         BlockState stone = Blocks.STONE.defaultBlockState();

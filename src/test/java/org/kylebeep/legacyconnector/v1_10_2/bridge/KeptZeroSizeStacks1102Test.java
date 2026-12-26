@@ -28,7 +28,7 @@ class KeptZeroSizeStacks1102Test {
         ItemStack proto = Redirects1102.copy(held);
         Redirects1102.setStackSize(proto, 0);
         assertSame(proto, Redirects1102.own(proto));
-        assertSame(item, Redirects1102.noAir(proto.getItem()));
+        assertSame(item, Redirects1102.getItem(proto));
         assertTrue(Redirects1102.isItemEqual(proto, held));
         assertTrue(Redirects1102.isItemEqual(held, proto));
         assertTrue(Redirects1102.areItemStackTagsEqual(proto, held));
@@ -38,13 +38,13 @@ class KeptZeroSizeStacks1102Test {
         assertEquals(5, proto.getCount());
         Redirects1102.setStackSize(proto, 0);
         ItemStack again = Redirects1102.copy(proto);
-        assertSame(item, again.getItem());
+        assertSame(item, Redirects1102.getItem(again));
         assertEquals(3, again.getMetadata());
         assertEquals("v", again.getTagCompound().getString("k"));
         assertTrue(Redirects1102.areItemStacksEqual(proto, again));
         assertEquals(1, Redirects1102.drawn(proto).getCount());
         assertEquals(0, proto.getCount());
-        assertSame(ItemStack.EMPTY, proto.copy(), "the newer versions copy it as nothing");
+        assertTrue(proto.copy().isEmpty(), "nothing for the newer versions, until its count is set");
     }
 
     @Test void aSplitLeavesTheItem() {
@@ -53,7 +53,7 @@ class KeptZeroSizeStacks1102Test {
         assertEquals(3, all.getCount());
         assertEquals(0, stack.getCount());
         ItemStack none = Redirects1102.splitStack(stack, 1);
-        assertSame(stack.getItem(), none.getItem());
+        assertSame(Redirects1102.getItem(stack), Redirects1102.getItem(none));
         assertEquals(0, none.getCount());
         assertEquals(0, ItemStack.EMPTY.getCount());
     }
@@ -61,7 +61,7 @@ class KeptZeroSizeStacks1102Test {
     @Test void aStackWithoutAnItemHasNone() {
         ItemStack nothing = new ItemStack((Item) null);
         assertSame(nothing, Redirects1102.own(nothing));
-        assertNull(Redirects1102.noAir(nothing.getItem()));
+        assertNull(Redirects1102.getItem(nothing));
         assertNull(Redirects1102.noAir(Items.AIR));
         assertNull(Redirects1102.own(ItemStack.EMPTY));
         assertNull(Redirects1102.asked(nothing));

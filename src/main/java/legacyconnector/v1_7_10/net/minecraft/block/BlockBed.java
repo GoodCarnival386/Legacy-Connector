@@ -186,4 +186,34 @@ public class BlockBed extends BlockDirectional {
         z -= bedDirections[facing][1];
         if (world.getBlock(x, y, z) == this) world.setBlockToAir(x, y, z);
     }
+
+    /** The ends, sides and tops of the foot (0) and the head (1). */
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon[] iconEnd, iconSide, iconTop;
+
+    @Override
+    public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        if (mcc$vanilla != null) {
+            super.registerBlockIcons(register);
+            return;
+        }
+        String name = getTextureName();
+        iconTop = new legacyconnector.v1_7_10.net.minecraft.util.IIcon[] {register.registerIcon(name + "_feet_top"), register.registerIcon(name + "_head_top")};
+        iconEnd = new legacyconnector.v1_7_10.net.minecraft.util.IIcon[] {register.registerIcon(name + "_feet_end"), register.registerIcon(name + "_head_end")};
+        iconSide = new legacyconnector.v1_7_10.net.minecraft.util.IIcon[] {register.registerIcon(name + "_feet_side"), register.registerIcon(name + "_head_side")};
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        if (mcc$vanilla != null || blockIndexInTexture >= 0 || iconTop == null) return super.getIcon(side, meta);
+        if (side == 0) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.planks.getBlockTextureFromSide(side);
+        int turned = legacyconnector.v1_7_10.net.minecraft.util.Direction.bedDirection[getDirection(meta)][side];
+        int half = isBlockHeadOfBed(meta) ? 1 : 0;
+        if (half == 1 && turned == 2 || half == 0 && turned == 3) return iconEnd[half];
+        return turned == 5 || turned == 4 ? iconSide[half] : iconTop[half];
+    }
+
+    @Override
+    public Item getItem(World world, int x, int y, int z) {
+        return mcc$vanilla != null ? super.getItem(world, x, y, z) : Items.bed;
+    }
 }

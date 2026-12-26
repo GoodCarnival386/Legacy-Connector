@@ -69,4 +69,10 @@ public class RenderBat extends RenderLiving {
         if (entity instanceof EntityBat bat) rotateCorpse(bat, age, bodyYaw, partialTicks);
         else super.rotateCorpse(entity, age, bodyYaw, partialTicks);
     }
+
+    @Override
+    protected void renderLivingAt(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, double x, double y, double z) {
+        if (entity instanceof EntityBat bat) renderLivingAt(bat, x, y, z);
+        else super.renderLivingAt(entity, x, y, z);
+    }
 }

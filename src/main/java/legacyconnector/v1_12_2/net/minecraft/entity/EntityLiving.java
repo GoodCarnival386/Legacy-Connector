@@ -53,6 +53,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     protected EntityLookHelper lookHelper;
     protected EntityMoveHelper moveHelper;
     protected EntityJumpHelper jumpHelper;
+    private EntityBodyHelper bodyHelper;
     protected PathNavigate navigator;
     public final EntityAITasks tasks;
     public final EntityAITasks targetTasks;
@@ -73,6 +74,7 @@ public abstract class EntityLiving extends EntityLivingBase {
         this.lookHelper = new EntityLookHelper(this);
         this.moveHelper = new EntityMoveHelper(this);
         this.jumpHelper = new EntityJumpHelper(this);
+        mcc$bodyHelper();
         this.senses = new EntitySenses(this);
         java.util.Arrays.fill(inventoryHandsDropChances, 0.085F);
         java.util.Arrays.fill(inventoryArmorDropChances, 0.085F);
@@ -115,6 +117,30 @@ public abstract class EntityLiving extends EntityLivingBase {
     }
 
     protected void initEntityAI() {
+    }
+
+    /** What turns the mob's body after its head; mods return their own (a body that never turns, a slow one). */
+    protected EntityBodyHelper createBodyHelper() {
+        return new EntityBodyHelper(this);
+    }
+
+    private EntityBodyHelper mcc$bodyHelper() {
+        if (bodyHelper == null) {
+            try {
+                bodyHelper = createBodyHelper();
+            } catch (RuntimeException | LinkageError e) {
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("createBodyHelper of {} failed: {}", getClass().getName(), e.toString());
+            }
+            if (bodyHelper == null) bodyHelper = new EntityBodyHelper(this);
+        }
+        return bodyHelper;
+    }
+
+    /** A mob's body follows its helper; the easing of {@link EntityLivingBase#updateDistance} is for the others. */
+    @Override
+    protected float updateDistance(float yaw, float distance) {
+        mcc$bodyHelper().updateRenderAngles();
+        return distance;
     }
 
     public static legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> mcc$get$inventoryArmor(EntityLiving e) {
@@ -365,12 +391,20 @@ public abstract class EntityLiving extends EntityLivingBase {
         if (region != null) {
             var pos = m.blockPosition().below();
             var ground = region.getBlockState(pos);
-            return ground.isValidSpawn(region, pos, m.getType()) && !org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.refusesSpawn(ground, m);
+            return mcc$bears(ground, m) && !org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.refusesSpawn(ground, m);
         }
         var level = m.level();
         var below = m.blockPosition().below();
         var ground = level.getBlockState(below);
-        return ground.isValidSpawn(level, below, m.getType()) && !org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.refusesSpawn(ground, m);
+        return mcc$bears(ground, m) && !org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.refusesSpawn(ground, m);
+    }
+
+    /**
+     * 1.12.2's {@code Block.canEntitySpawn} of the game's blocks: yes for every block, air, glass and water too, but magma, which only bears what fire
+     * does not hurt. (Whether a natural spawn may take the place is the spawner's question, not the mob's.)
+     */
+    private static boolean mcc$bears(net.minecraft.world.level.block.state.BlockState ground, Mob m) {
+        return !ground.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK) || m.fireImmune();
     }
 
     /** Whether the spawn spot is free of blocks, liquids and other entities. */
@@ -566,6 +600,13 @@ public abstract class EntityLiving extends EntityLivingBase {
         return m != null && m.isPersistenceRequired();
     }
 
+
+    /** Whether the stack belongs into the slot; both hands take what one of them takes. */
+    public static boolean isItemStackInSlot(EntityEquipmentSlot slot, ItemStack stack) {
+        EntityEquipmentSlot own = getSlotForItemStack(stack);
+        return own == slot || own == EntityEquipmentSlot.MAINHAND && slot == EntityEquipmentSlot.OFFHAND
+                || own == EntityEquipmentSlot.OFFHAND && slot == EntityEquipmentSlot.MAINHAND;
+    }
 
     public static EntityEquipmentSlot getSlotForItemStack(ItemStack stack) {
         if (stack == null) return EntityEquipmentSlot.MAINHAND;

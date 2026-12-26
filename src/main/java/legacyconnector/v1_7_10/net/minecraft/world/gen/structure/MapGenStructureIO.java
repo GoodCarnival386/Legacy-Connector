@@ -14,8 +14,16 @@ public class MapGenStructureIO {
     private static final Map<Class, String> field_143037_d = new HashMap<>();
 
     static {
-        // vanilla registered its own pieces here; the stronghold's are the ones a mod's structure can hold and save
+        // vanilla registered its own starts and pieces here; these are the ones a mod's structure can hold and save
         StructureStrongholdPieces.registerStrongholdPieces();
+        ComponentScatteredFeaturePieces.registerScatteredFeaturePieces();
+        StructureMineshaftPieces.registerStructurePieces();
+        StructureNetherBridgePieces.registerNetherFortressPieces();
+        registerStructure(MapGenNetherBridge.Start.class, "Fortress");
+        registerStructure(StructureMineshaftStart.class, "Mineshaft");
+        registerStructure(MapGenVillage.Start.class, "Village");
+        registerStructure(MapGenStronghold.Start.class, "Stronghold");
+        registerStructure(MapGenScatteredFeature.Start.class, "Temple");
     }
 
     public static synchronized void registerStructure(Class cls, String name) {

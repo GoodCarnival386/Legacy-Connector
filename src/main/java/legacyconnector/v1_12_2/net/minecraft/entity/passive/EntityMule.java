@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityMule extends AbstractChestHorse {
     public EntityMule(World world) {
         super(world);
-        setSize(1.3964844F, 1.6F);
+        mcc$kindSize(1.3964844F, 1.6F);
     }
 
     protected EntityMule(net.minecraft.world.entity.LivingEntity modern) {

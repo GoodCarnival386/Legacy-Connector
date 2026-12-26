@@ -15,6 +15,43 @@ class ResourceCompatNamesTest {
         assertNull(ResourceCompat.lowerAssets("com/example/Some File.txt"));
     }
 
+    /** The loader keeps the original of a models/*.json that is no model beside the pack; a mod that reads it from its own class path finds it there. */
+    @Test
+    void aDataFileBelowModelsIsReadFromItsKeptOriginal() {
+        assertEquals("legacyconnector_raw/assets/mod/models/pack/2017_full.json", ResourceCompat.original("/assets/mod/models/Pack/2017_Full.json"));
+        assertEquals("legacyconnector_raw/assets/mod/blockstates/frame.json", ResourceCompat.original("assets/mod/blockstates/frame.json"));
+        assertNull(ResourceCompat.original("/assets/mod/models/Pack/2017_Full.pack"));
+        assertNull(ResourceCompat.original("assets/mod/lang/models.json"));
+        assertNull(ResourceCompat.original("com/example/models/a.json"));
+    }
+
+    /** Read through a class loader: the kept original first, the converted copy when there is none. */
+    @Test
+    void theOriginalComesBeforeTheConvertedCopy(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        write(dir, "legacyconnector_raw/assets/mod/models/pack/full.json", "[1]");
+        write(dir, "legacyconnector_raw/assets/mod/models/template.json", "original");
+        write(dir, "assets/mod/models/template.json", "converted");
+        write(dir, "assets/mod/models/plain.json", "plain");
+        try (var loader = new java.net.URLClassLoader(new java.net.URL[] {dir.toUri().toURL()}, null)) {
+            assertEquals("[1]", read(ResourceCompat.getResourceAsStream(loader, "assets/mod/models/Pack/Full.json")));
+            assertEquals("original", read(ResourceCompat.getResourceAsStream(loader, "assets/mod/models/template.json")));
+            assertEquals("plain", read(ResourceCompat.getResourceAsStream(loader, "assets/mod/models/plain.json")));
+            assertEquals("[1]", read(ResourceCompat.getResource(loader, "assets/mod/models/Pack/Full.json").openStream()));
+        }
+    }
+
+    private static void write(java.nio.file.Path dir, String name, String text) throws java.io.IOException {
+        java.nio.file.Path file = dir.resolve(name);
+        java.nio.file.Files.createDirectories(file.getParent());
+        java.nio.file.Files.writeString(file, text);
+    }
+
+    private static String read(java.io.InputStream in) throws java.io.IOException {
+        try (in) {
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
     /** Files of the old game by class path: the root names up to 1.5.2, assets/minecraft/ from 1.6 on (#721). */
     @Test
     void oldGameFilesAreFoundAtTheirLaterPlace() {

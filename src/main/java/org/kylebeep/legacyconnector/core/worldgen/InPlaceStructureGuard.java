@@ -79,6 +79,8 @@ public final class InPlaceStructureGuard {
         final boolean afterStructures;
         final List<Runnable> deferred = new ArrayList<>();
         final int[] entities = new int[9];
+        /** Where the call's buildings start in those of the populate it is part of ({@link LegacyDimensionStructures}). */
+        final int buildings = LegacyDimensionStructures.mark();
         /** Where the call's writes past the region start in the run's held ones. */
         int heldMark;
         int builds;
@@ -348,7 +350,7 @@ public final class InPlaceStructureGuard {
         ChunkPos centre = region.getCenter();
         int cx = x >> 4, cz = z >> 4;
         // a neighbour not decorated yet has its share of the houses still to come
-        if ((cx != centre.x || cz != centre.z) && !region.getChunk(cx, cz).getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) return Integer.MAX_VALUE;
+        if ((cx != centre.x || cz != centre.z) && !LatePopulation.decorated(region.getChunk(cx, cz))) return Integer.MAX_VALUE;
         int top = region.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         return isGround(region.getBlockState(new BlockPos(x, top - 1, z))) ? top : Integer.MAX_VALUE;
     }
@@ -458,6 +460,7 @@ public final class InPlaceStructureGuard {
             }
         }
         countEntities(j, true);
+        LegacyDimensionStructures.undone(j.region, j.buildings);
         LegacyGeneratorStructures.undone(j.region); // nothing of the call stays: not a locatable structure either
         int n = UNDONE.incrementAndGet();
         if (n <= 10 || n % 200 == 0) {
@@ -474,6 +477,7 @@ public final class InPlaceStructureGuard {
         int i = 0;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++, i++) {
+                if (!RegionChunks.writable(j.region, c.x + dx, c.z + dz)) continue; // takes no blocks and no entities
                 try {
                     ChunkAccess chunk = j.region.getChunk(c.x + dx, c.z + dz);
                     if (!(chunk instanceof ProtoChunk proto)) continue;
@@ -503,6 +507,7 @@ public final class InPlaceStructureGuard {
             Set<StructureStart> seen = Collections.newSetFromMap(new IdentityHashMap<>());
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
+                    if (!RegionChunks.writable(region, c.x + dx, c.z + dz)) continue;
                     ChunkAccess chunk = region.getChunk(c.x + dx, c.z + dz);
                     for (var ref : chunk.getAllReferences().entrySet()) {
                         for (long packed : ref.getValue()) {

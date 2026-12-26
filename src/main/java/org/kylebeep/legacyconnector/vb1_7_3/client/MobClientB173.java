@@ -19,9 +19,9 @@ public final class MobClientB173 {
         legacyconnector.vb1_7_3.net.minecraft.world.World.mcc$installFlashReader(level->level instanceof net.minecraft.client.multiplayer.ClientLevel client?client.getSkyFlashTime():0);
         bus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e)->{
             if(org.kylebeep.legacyconnector.vb1_7_3.TileEntitiesB173.type()!=null)e.registerBlockEntityRenderer(org.kylebeep.legacyconnector.vb1_7_3.TileEntitiesB173.type(),LegacyB173BlockEntityRendererB173::new);
-            e.registerEntityRenderer(org.kylebeep.legacyconnector.LegacyConnector.BETA_LIGHTNING.get(),NeutralEntityRendererB173::new);
-            e.registerEntityRenderer(org.kylebeep.legacyconnector.LegacyConnector.BETA_ENTITY.get(),NeutralEntityRendererB173::new);
-            e.registerEntityRenderer(org.kylebeep.legacyconnector.LegacyConnector.BETA_ITEM_ENTITY.get(),NeutralEntityRendererB173::new);
+            ClientB173.register(e,org.kylebeep.legacyconnector.LegacyConnector.BETA_LIGHTNING,NeutralEntityRendererB173::new);
+            ClientB173.register(e,org.kylebeep.legacyconnector.LegacyConnector.BETA_ENTITY,NeutralEntityRendererB173::new);
+            ClientB173.register(e,org.kylebeep.legacyconnector.LegacyConnector.BETA_ITEM_ENTITY,NeutralEntityRendererB173::new);
             for(var info:AnimalsB173.all())e.registerEntityRenderer(info.type(),AnimalRendererB173::new);
             for(var info:MobsB173.all())e.registerEntityRenderer(info.type(),context->new CowRenderer(context){
                 // a captured original renderer (Twilight Forest's deer passes its own model to Beta's RenderCow) draws instead of the native cow
