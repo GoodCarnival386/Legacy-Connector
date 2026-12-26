@@ -23,6 +23,7 @@ import net.minecraft.world.phys.HitResult;
  * key &lt;glfw code&gt;   type &lt;text&gt;   close   title   info   quit        (x, y are GUI-scaled coordinates)
  * newworld [type]   (leave the world and create a new one through the create-world screen; answers "world ready" once the player is in it)
  * button &lt;0|1|2&gt; [ticks]   (a mouse button through the game's mouse handler, input events included)
+ * survey entities|blocks [mods=a,b] [only=ns:id] [skip=ns:id] [max=n]   (every type of the mods drawn and compared: RemoteControlSurvey)
  * js &lt;JavaScript&gt;   (the rest of the file, several lines allowed; see DevScript)
  * walk forward|back|left|right [ticks] [sprint]   jump [ticks]   sneak [ticks]   attack [ticks]   slot &lt;0-8&gt;   (play like a player)
  * </pre>
@@ -32,6 +33,7 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
     private final File out;
     private String current;      // id of the command in progress
     private int waitTicks;
+    private RemoteControlSurvey survey;
     private String pendingShot;
     private int shotDelay;
 
@@ -91,6 +93,20 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
                 reloading = false;
                 System.clearProperty("fml.queryResult");
                 finish("reloaded");
+            }
+            return;
+        }
+        if (survey != null) {
+            // after "survey": one type after the other until all are done
+            String done;
+            try {
+                done = survey.tick(mc);
+            } catch (RuntimeException e) {
+                done = "error: " + e;
+            }
+            if (done != null) {
+                survey = null;
+                finish(done);
             }
             return;
         }
@@ -202,6 +218,7 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
                 mc.player.connection.sendCommand(arg.startsWith("/") ? arg.substring(1) : arg);
                 waitTicks = 20;
             }
+            case "survey" -> survey = new RemoteControlSurvey(a, out);
             case "wait" -> waitTicks = Integer.parseInt(a[0]);
             case "shot" -> {
                 if (a.length < 2 || !a[1].equals("chat")) mc.gui.getChat().clearMessages(false); // "shot <name> chat" leaves the chat in the picture
