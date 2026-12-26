@@ -245,6 +245,11 @@ public final class NeighbourNames {
             if (!seen.add(cls)) continue;
             String[] mine = supers.get(cls);
             if (mine != null) {
+                // a game class the jar replaces (a base class edit): what it declares are the game's members
+                if (replaces(cls, mine)) {
+                    String hit = members.get(cls + "." + name + desc);
+                    if (hit != null) return hit;
+                }
                 queue.addAll(List.of(mine));
                 continue;
             }
@@ -259,6 +264,13 @@ public final class NeighbourNames {
             for (String s : up) if (s != null) queue.add(back.containsKey(s) ? back.get(s) : "=" + s);
         }
         return null;
+    }
+
+    /** Whether a class of the jar with these supertypes stands in for the game class of the same letters: it extends what that one does. */
+    private boolean replaces(String cls, String[] mine) {
+        String inBase = classes.get(cls);
+        String[] up = inBase == null ? null : base.supertypes(inBase);
+        return up != null && up.length > 0 && up[0] != null && mine.length > 0 && mine[0].equals(back.getOrDefault(up[0], up[0]));
     }
 
     /** Renames the classes of a jar in place; returns the report note. */

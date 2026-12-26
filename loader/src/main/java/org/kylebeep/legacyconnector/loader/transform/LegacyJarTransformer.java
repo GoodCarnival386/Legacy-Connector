@@ -470,6 +470,16 @@ public final class LegacyJarTransformer {
         return out;
     }
 
+    /** A ModLoader API class (or a nested one) in the default package of a 1.4.7 or 1.5.2 jar, which the shim provides. */
+    private boolean shippedModLoaderCopy(LegacyVersion version, String name) {
+        if (name.indexOf('/') >= 0 || version != LegacyVersion.V1_4_7 && version != LegacyVersion.V1_5_2) return false;
+        int inner = name.indexOf('$');
+        String outer = inner < 0 ? name : name.substring(0, inner);
+        if (!org.kylebeep.legacyconnector.loader.Mc125Jars.MODLOADER_API.contains(outer)) return false;
+        String forwarded = org.kylebeep.legacyconnector.loader.mapping.ForwardRenames.map(version, "net/minecraft/src/" + outer);
+        return shim.contains(version.linkPrefix() + forwarded) || version.forward() != null && shim.contains(version.shimPrefix() + forwarded);
+    }
+
     int relocateBundled(LegacyJar jar, Map<String, byte[]> classes, LegacyRemapper remapper) {
         String privateRoot = "legacyconnector_extra/" + (jar.hasMods() ? jar.mods.get(0).modernId() : LegacyModDecl.toModernId(stripJar(jar.fileName()))) + "/";
         boolean bundlesBetaTwl = jar.version == LegacyVersion.VB1_7_3
@@ -498,6 +508,12 @@ public final class LegacyJarTransformer {
                 String synthName = jar.version.synthPrefix()
                         + org.kylebeep.legacyconnector.loader.mapping.ForwardRenames.flat(jar.version, name);
                 remapper.provideSynthClass(name, synthName);
+                continue;
+            }
+            if (shippedModLoaderCopy(jar.version, name)) {
+                // a mod that ships its own copy of ModLoader (1.4.7 to 1.5.2 zips): ours answers for it, and the copy names game classes by letters
+                classes.remove(name);
+                dropped++;
                 continue;
             }
             if (name.indexOf('/') < 0) {
