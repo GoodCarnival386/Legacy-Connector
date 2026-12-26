@@ -61,7 +61,8 @@ public class GenLayerBiome extends GenLayer {
         for (BiomeManager.BiomeEntry e : biomes[type.ordinal()]) if (e != null && e.biome != null && e.itemWeight > 0) list.add(e);
         if (list.isEmpty()) return new BiomeManager.BiomeEntry(BiomeGenBase.plains, 1);
         int total = WeightedRandom.getTotalWeight(list);
-        int pick = nextInt(Math.max(1, total));
+        // Forge rolls tens while no mod touched the list (its weights are tens): the original's maps depend on it
+        int pick = BiomeManager.isTypeListModded(type) || total < 10 ? nextInt(Math.max(1, total)) : nextInt(total / 10) * 10;
         for (BiomeManager.BiomeEntry e : list) {
             pick -= e.itemWeight;
             if (pick < 0) return e;

@@ -1752,8 +1752,8 @@ public final class TargetRemap {
     }
 
     /**
-     * The one reader of an argmap token, for every kind of hook: {@code this} (the target instance), {@code N} (new parameter N as it is),
-     * {@code Class.method@} (a constant), {@code Class.method@this}, {@code Class.method@N}, {@code Class.method@N:cast} (the helper answers an Object)
+     * The one reader of an argmap token, for every kind of hook: {@code this} (the target instance), {@code N} (new parameter N as it is), {@code N:cast} (cast to
+     * the old type), {@code Class.method@} (a constant), {@code Class.method@this}, {@code Class.method@N}, {@code Class.method@N:cast} (the helper answers an Object)
      * and {@code Class.method@N+M}. New parameter N is in variable {@code slots[first + N]}. False when the token does not fit the types or is none of
      * these; the caller then gives its instructions up, so that hook is reported and nothing else is lost.
      */
@@ -1766,6 +1766,14 @@ public final class TargetRemap {
             return true;
         }
         int at = tok.indexOf('@');
+        if (at < 0 && tok.endsWith(CAST)) {
+            // the old override took a subclass of the parameter: the cast its bridge method made
+            int i = index(tok.substring(0, tok.length() - CAST.length()), newArgs.length);
+            if (i < 0 || newArgs[i].getSort() != Type.OBJECT || want.getSort() != Type.OBJECT) return false;
+            il.add(new VarInsnNode(Opcodes.ALOAD, slots[first + i]));
+            il.add(new TypeInsnNode(Opcodes.CHECKCAST, want.getInternalName()));
+            return true;
+        }
         if (at < 0) {
             int i = index(tok, newArgs.length);
             if (i < 0 || !newArgs[i].equals(want) && !(narrowed && newArgs[i].getSort() == Type.OBJECT && want.getSort() == Type.OBJECT)) return false;

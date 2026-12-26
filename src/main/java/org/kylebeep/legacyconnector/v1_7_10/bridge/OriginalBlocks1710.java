@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710;
 import org.kylebeep.legacyconnector.core.SavedName;
 import org.kylebeep.legacyconnector.core.original.OriginalLane;
 import org.kylebeep.legacyconnector.util.Declared;
@@ -23,15 +24,26 @@ import org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts;
 /** The 1.7.10 mods' content of a world the original game wrote, by the names the mods registered. */
 public final class OriginalBlocks1710 implements OriginalLane {
     @Override
+    public boolean reads(boolean on1122) {
+        return !on1122;
+    }
+
+    @Override
     public BlockState block(String name, int meta) {
         var block = BlockBridge.byName(name);
-        return block == null ? null : BlockBridge.toModern(block, meta);
+        // byName also finds what only the modern registries have, which says nothing about this world's metadata
+        if (block == null || modernOnly(block.mcc$vanilla) && BackportStandIns1710.block(name) == null) return null;
+        return BlockBridge.toModern(block, meta);
+    }
+
+    private static boolean modernOnly(VanillaInfo vanilla) {
+        return vanilla != null && vanilla.legacyId() < 0;
     }
 
     @Override
     public CompoundTag item(String name, CompoundTag stack, HolderLookup.Provider registries) {
         var item = ItemBridge.byName(name);
-        if (item == null) return null;
+        if (item == null || modernOnly(item.mcc$vanilla) && BackportStandIns1710.item(name) == null) return null;
         // the number the item has now, in a stack that is otherwise the saved one: read as 1.7.10 read it, with its tag and capabilities
         CompoundTag now = stack.copy();
         now.putShort("id", (short) legacyconnector.v1_7_10.net.minecraft.item.Item.getIdFromItem(item));

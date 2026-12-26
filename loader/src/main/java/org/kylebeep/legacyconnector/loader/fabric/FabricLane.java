@@ -65,6 +65,10 @@ public final class FabricLane {
     private final FabricNameTable table;
     /** Ids of the mods installed for 1.21.1 (as {@link #key}), those nested in Fabric mods included, to the file they come from. */
     private final Map<String, String> installed = new HashMap<>();
+    /** Ids of the jars that were left out, to the file. */
+    private final Map<String, String> refused = new HashMap<>();
+    /** The jars of {@code mods/} itself that are installed for 1.21.1; what they nest is only read when a dependency is missing. */
+    private final List<Path> installedJars = new ArrayList<>();
     /** Per jar: the ids of its nested jars that are left out, and why. */
     private final Map<Path, Map<String, String>> leftOut = new HashMap<>();
     private boolean connector;
@@ -121,6 +125,7 @@ public final class FabricLane {
             } catch (IOException | RuntimeException e) {
                 continue; // an unreadable archive is reported by the scan
             }
+            installedJars.add(jar);
             FabricMetadata meta = FabricMetadata.of(jar);
             if (meta == null) continue;
             String tooNew = FabricLibraryHints.tooNew(jar, meta, loader);
@@ -298,6 +303,7 @@ public final class FabricLane {
         }
         if (leaveOutFailed) failedStarts(cacheDir.toAbsolutePath().getParent(), nativeMods, buildId);
         broughtLibraries(cacheDir, nativeMods, buildId);
+        unmetDependencies(nativeMods);
         if (jars.isEmpty()) return;
         Path work = null;
         try (GameCode game = GameCode.installed()) {
@@ -440,6 +446,57 @@ public final class FabricLane {
             });
         } catch (IOException e) {
             LOG.debug("Legacy Connector: could not look for the libraries the Fabric mods use", e);
+        }
+    }
+
+    /** Ids a Fabric mod may name that no jar in {@code mods/} carries: the game, the loaders, Fabric API's modules (Forgified Fabric API has them). */
+    private static final java.util.regex.Pattern HOSTED = java.util.regex.Pattern.compile(
+            "minecraft|java|fabricloader|fabric_loader|mixinextras|connector|neoforge|forge|fabric|fabric_api|fabric_api_base|fabric_.+_v[0-9]+|fabric_renderer_indigo");
+    /** Ids Connector takes for one another (its default {@code globalModAliases}), as {@link #key}. */
+    private static final Map<String, String> ALIASES = Map.of("cloth_config2", "cloth_config", "player_animator", "playeranimator");
+
+    /**
+     * Takes the jars out that require a mod which is not there, or is left out itself. Connector would stop the whole game at it, and the native Fabric mods
+     * it then does not load would be all the screen names ("is a Fabric mod and cannot be loaded").
+     */
+    private void unmetDependencies(List<Path> nativeMods) {
+        Set<String> nested = null;
+        for (boolean changed = true; changed; ) {
+            changed = false;
+            Set<String> here = new HashSet<>();
+            for (Path jar : jars) {
+                for (String id : FabricLibraries.ids(FabricMetadata.of(jar))) here.add(key(id));
+                for (String id : FabricLibraries.nestedIds(jar)) here.add(key(id));
+            }
+            for (Path jar : List.copyOf(jars)) {
+                FabricMetadata meta = FabricMetadata.of(jar);
+                if (meta == null) continue;
+                List<String> missing = new ArrayList<>();
+                for (String id : new TreeSet<>(meta.depends())) {
+                    String k = key(id), other = ALIASES.getOrDefault(k, k);
+                    if (HOSTED.matcher(k).matches() || here.contains(k) || here.contains(other) || installed.containsKey(k) || installed.containsKey(other)) continue;
+                    if (nested == null) {
+                        List<Path> all = new ArrayList<>(installedJars);
+                        all.addAll(nativeMods);
+                        nested = new HashSet<>();
+                        for (Path mod : all) for (String found : FabricLibraries.nestedModIds(mod)) nested.add(key(found));
+                    }
+                    if (!nested.contains(k) && !nested.contains(other)) missing.add(id);
+                }
+                if (missing.isEmpty()) continue;
+                List<String> what = new ArrayList<>();
+                for (String id : missing) {
+                    String file = refused.get(key(id));
+                    what.add(file == null ? id + ", which is not installed" : id + ", and " + file + " is not loaded");
+                }
+                FabricSource source = sources.get(jar);
+                String why = "it needs " + String.join("; ", what) + ": put a build for Minecraft 1.21.1 into mods/, or the Fabric " + source.mc
+                        + " one into mods/" + source.folder + "/";
+                jars.remove(jar);
+                refuse(jar, why);
+                notices.add(jar.getFileName() + " is not loaded: " + why);
+                changed = true;
+            }
         }
     }
 
@@ -608,6 +665,7 @@ public final class FabricLane {
     private void refuse(Path jar, String why) {
         LOG.warn("Legacy Connector: {} is not loaded: {}", jar.getFileName(), why);
         notLoaded.add(jar.getFileName() + ": " + why);
+        for (String id : FabricLibraries.ids(FabricMetadata.of(jar))) refused.putIfAbsent(key(id), jar.getFileName().toString());
     }
 
     private static String hash(String text) {

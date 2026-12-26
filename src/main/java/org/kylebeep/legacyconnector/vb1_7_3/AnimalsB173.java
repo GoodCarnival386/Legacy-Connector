@@ -88,19 +88,19 @@ public final class AnimalsB173 {
         });
     }
     public static void registerAll(){
-        for(var r:ContentB173.entities()){
-            Class<?> c=r.type();if(BY_CLASS.containsKey(c)||!LivingEntity.class.isAssignableFrom(c)||nativeCow(c))continue;
-            if(r.mod()==null||LegacyLifecycle.isFailed(r.mod().modernId))continue;
-            String why=unsupportedBehaviour(c);if(why!=null){LOG.warn("Beta animal {} not hosted: {}",c.getName(),why);continue;}
+        org.kylebeep.legacyconnector.core.LoadSteps.each(ContentB173.entities(),"the mob",r->r.type(),r->{
+            Class<?> c=r.type();if(BY_CLASS.containsKey(c)||!LivingEntity.class.isAssignableFrom(c)||nativeCow(c))return;
+            if(r.mod()==null||LegacyLifecycle.isFailed(r.mod().modernId))return;
+            String why=unsupportedBehaviour(c);if(why!=null){LOG.warn("Beta animal {} not hosted: {}",c.getName(),why);return;}
             why=AnimalRenderStateB173.unsupportedReason(c);
-            if(why!=null||!RenderersB173.supports(c)){LOG.warn("Beta animal {} not hosted: {}",c.getName(),why!=null?why:"no supported original renderer");continue;}
-            try{Declared.publicConstructor(c, legacyconnector.vb1_7_3.net.minecraft.world.World.class);}catch(NoSuchMethodException e){LOG.warn("Beta animal {} has no public World constructor",c.getName());continue;}
+            if(why!=null||!RenderersB173.supports(c)){LOG.warn("Beta animal {} not hosted: {}",c.getName(),why!=null?why:"no supported original renderer");return;}
+            try{Declared.publicConstructor(c, legacyconnector.vb1_7_3.net.minecraft.world.World.class);}catch(NoSuchMethodException e){LOG.warn("Beta animal {} has no public World constructor",c.getName());return;}
             String path=r.name().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9/._-]+","_");if(path.isEmpty())path="entity_"+r.id();
-            var id=ResourceLocation.fromNamespaceAndPath(r.mod().modernId,path);if(BuiltInRegistries.ENTITY_TYPE.containsKey(id))continue;
+            var id=ResourceLocation.fromNamespaceAndPath(r.mod().modernId,path);if(BuiltInRegistries.ENTITY_TYPE.containsKey(id))return;
             EntityType<LegacyB173Animal> type=EntityType.Builder.<LegacyB173Animal>of((t,l)->new LegacyB173Animal(t,l,null),category(c)).sized(.6F,1.8F).clientTrackingRange(10).build(id.toString());
             LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE,id,type);BridgeB173.entityName(id,r.name());Info info=new Info(r,type);BY_CLASS.put(c,info);BY_TYPE.put(type,info);
             LOG.info("Hosted original Beta animal {} as {} with {}",c.getName(),id,RenderersB173.registered(c)?"its original renderer":"the renderer of its base-game class");
-        }
+        });
     }
     public static MobCategory category(Class<?> type){
         MobCategory family=legacyconnector.vb1_7_3.net.minecraft.entity.Monster.class.isAssignableFrom(type)?MobCategory.MONSTER

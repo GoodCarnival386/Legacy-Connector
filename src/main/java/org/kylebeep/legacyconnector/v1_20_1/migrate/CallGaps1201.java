@@ -133,7 +133,7 @@ public final class CallGaps1201 {
      * the distance behaviour): 1.21.1's leash tick, which does the same through the mob's {@code Leashable} methods.
      */
     public static void superTickLeash(net.minecraft.world.entity.Mob mob) {
-        net.minecraft.world.entity.Leashable.tickLeash(mob);
+        LegacyLeash.tick(mob);
     }
 
     /** 1.20.1's {@code Mob.leashHolder} field, read as it was (no lookup of a holder that is only known by id yet). */

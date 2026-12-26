@@ -52,9 +52,11 @@ public final class ItemSwaps164 {
         synchronized (ItemSwaps164.class) {
             pending = new ArrayList<>(PENDING.entrySet());
         }
-        int n = 0;
-        for (var e : pending) if (adopt(e.getKey(), e.getValue())) n++;
-        return n;
+        int[] n = {0};
+        org.kylebeep.legacyconnector.core.LoadSteps.each(pending, "the replacement of an item,", Map.Entry::getKey, e -> {
+            if (adopt(e.getKey(), e.getValue())) n[0]++;
+        });
+        return n[0];
     }
 
     private static boolean adopt(Item replacement, Item original) {

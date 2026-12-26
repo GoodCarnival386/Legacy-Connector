@@ -4,18 +4,16 @@ import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase;
 
 /** Hilly variants inside larger biomes (one in three, plus where the river noise allows). */
 public class GenLayerHills extends GenLayer {
+    /**
+     * The river noise behind its zooms. The original never gave these zooms the world's seed (only the noise itself has it, through the river map), so
+     * the mutated variants keep their shapes from world to world; seeding them here moves every one of them.
+     */
     private final GenLayer rivers;
 
     public GenLayerHills(long seed, GenLayer biomes, GenLayer rivers) {
         super(seed);
         this.parent = biomes;
         this.rivers = rivers;
-    }
-
-    @Override
-    public void initWorldGenSeed(long seed) {
-        super.initWorldGenSeed(seed);
-        rivers.initWorldGenSeed(seed);
     }
 
     private static int hills(int b) {
@@ -31,7 +29,7 @@ public class GenLayerHills extends GenLayer {
         if (b == BiomeGenBase.ocean.biomeID) return BiomeGenBase.deepOcean.biomeID;
         if (b == BiomeGenBase.extremeHills.biomeID) return BiomeGenBase.extremeHillsPlus.biomeID;
         if (b == BiomeGenBase.savanna.biomeID) return BiomeGenBase.savannaPlateau.biomeID;
-        if (b == BiomeGenBase.mesaPlateau_F.biomeID) return BiomeGenBase.mesa.biomeID;
+        if (compareBiomesById(b, BiomeGenBase.mesaPlateau_F.biomeID)) return BiomeGenBase.mesa.biomeID;
         return b;
     }
 

@@ -112,10 +112,15 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     protected static final legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorPerlin GRASS_COLOR_NOISE =
             new legacyconnector.v1_12_2.net.minecraft.world.gen.NoiseGeneratorPerlin(new java.util.Random(2345L), 1);
 
+    /** The block of {@code Blocks} by its 1.12 name: mods compare a biome's blocks with the constants ({@code Vanilla1122.blockByName} makes a new object). */
+    static legacyconnector.v1_12_2.net.minecraft.block.Block mcc$block(String name) {
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BLOCKS.find(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", name));
+    }
+
     /** A vanilla block's default state by its 1.12 name (air when it cannot be made yet). */
     private static IBlockState mcc$state(String name) {
         try {
-            var block = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.blockByName(name);
+            var block = mcc$block(name);
             if (block != null) return block.getDefaultState();
         } catch (RuntimeException | LinkageError e) {
             // below
@@ -617,18 +622,36 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         double t = Math.max(0.0D, Math.min(1.0D, getTemperature(pos)));
         double r = Math.max(0.0D, Math.min(1.0D, getRainfall()));
         int color = legacyconnector.v1_12_2.net.minecraft.world.ColorizerGrass.getGrassColor(t, r);
-        if (mcc$ownColours == 'S') color = BiomeSwamp.mcc$grass(pos);
-        else if (mcc$ownColours == 'M') color = 9470285;
-        color = getModdedBiomeGrassColor(color);
-        return mcc$ownColours == 'R' ? BiomeForest.mcc$roofed(color) : color;
+        return getModdedBiomeGrassColor(color);
     }
 
-    /** The game's own swamps ('S'), roofed forests ('R') and mesas ('M'), plain objects of this class here: their 1.12.2 classes had their own colours. */
-    private char mcc$ownColours;
+    /**
+     * One of the game's own biomes: its spawn lists are read from the modern biome (Spawns1122.ensureVanilla), so what its class's constructor put
+     * into them is dropped, or those mobs would be there twice.
+     */
+    public void mcc$ofGame() {
+        spawnableMonsterList.clear();
+        spawnableCreatureList.clear();
+        spawnableWaterCreatureList.clear();
+        spawnableCaveCreatureList.clear();
+    }
 
-    /** Tells a biome of the game the colours of its 1.12.2 class, by its field in {@code Biomes}. */
-    public void mcc$ownColours(String field) {
-        this.mcc$ownColours = field.endsWith("SWAMPLAND") ? 'S' : field.endsWith("ROOFED_FOREST") ? 'R' : field.contains("MESA") ? 'M' : 0;
+    /** Sets the top and filler blocks by their 1.12.2 names and metadata (null keeps the one there is). */
+    final void mcc$ground(String top, int topMeta, String filler, int fillerMeta) {
+        IBlockState t = mcc$ground(top, topMeta), f = mcc$ground(filler, fillerMeta);
+        if (t != null) topBlock = t;
+        if (f != null) fillerBlock = f;
+    }
+
+    @SuppressWarnings("deprecation")
+    private static IBlockState mcc$ground(String name, int meta) {
+        if (name == null) return null;
+        try {
+            var block = mcc$block(name);
+            return block == null ? null : meta == 0 ? block.getDefaultState() : block.getStateFromMeta(meta);
+        } catch (RuntimeException | LinkageError e) {
+            return null; // the blocks cannot be made yet
+        }
     }
 
     /** The modern grass modifier that does per block what this biome's 1.12.2 class did, or null; {@code own}: the mod's class answers the colour itself. */
@@ -640,8 +663,6 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
         double t = Math.max(0.0D, Math.min(1.0D, getTemperature(pos)));
         double r = Math.max(0.0D, Math.min(1.0D, getRainfall()));
         int color = legacyconnector.v1_12_2.net.minecraft.world.ColorizerFoliage.getFoliageColor(t, r);
-        if (mcc$ownColours == 'S') color = 6975545;
-        else if (mcc$ownColours == 'M') color = 10387789;
         return getModdedBiomeFoliageColor(color);
     }
 

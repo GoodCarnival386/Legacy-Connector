@@ -31,10 +31,10 @@ class BiomeLayers1122Test {
         return GenLayer.initializeAllBiomeGenerators(1, WorldType.DEFAULT, null)[0];
     }
 
-    /** The number is what the layers gave when each looked its random up in a thread local. */
+    /** The number of the layers whose maps are the original game's (OriginalBiomesTest). */
     @Test
     void theMapIsTheOneOfBefore() {
-        assertEquals(1195434725, read(layers()));
+        assertEquals(-2094995440, read(layers()));
     }
 
     @Test

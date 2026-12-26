@@ -151,3 +151,8 @@ net/minecraft/world/level/storage/loot/LootTable	asVanilla	()Lnet/minecraft/worl
 net/minecraft/world/level/storage/loot/LootTable	getPools	()Ljava/util/List;	FabricLoot	getPools	-
 net/minecraft/world/level/storage/loot/LootTable	getFunctions	()Ljava/util/List;	FabricLoot	getFunctions	-
 net/minecraft/world/level/storage/loot/LootTable	getType	()Lnet/minecraft/world/level/storage/loot/parameters/LootContextParamSet;	FabricLoot	getType	-
+# Cardinal Components 6 (a library): the static ComponentProvider.from*() are gone, the object is its own provider
+org/ladysnake/cca/api/v3/component/ComponentProvider	fromEntity	(Lnet/minecraft/world/entity/Entity;)Lorg/ladysnake/cca/api/v3/component/ComponentProvider;	ComponentProviders	fromEntity	(Lnet/minecraft/world/entity/Entity;)Ljava/lang/Object;
+org/ladysnake/cca/api/v3/component/ComponentProvider	fromBlockEntity	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Lorg/ladysnake/cca/api/v3/component/ComponentProvider;	ComponentProviders	fromBlockEntity	(Lnet/minecraft/world/level/block/entity/BlockEntity;)Ljava/lang/Object;
+org/ladysnake/cca/api/v3/component/ComponentProvider	fromChunk	(Lnet/minecraft/world/level/chunk/ChunkAccess;)Lorg/ladysnake/cca/api/v3/component/ComponentProvider;	ComponentProviders	fromChunk	(Lnet/minecraft/world/level/chunk/ChunkAccess;)Ljava/lang/Object;
+org/ladysnake/cca/api/v3/component/ComponentProvider	fromWorld	(Lnet/minecraft/world/level/Level;)Lorg/ladysnake/cca/api/v3/component/ComponentProvider;	ComponentProviders	fromWorld	(Lnet/minecraft/world/level/Level;)Ljava/lang/Object;

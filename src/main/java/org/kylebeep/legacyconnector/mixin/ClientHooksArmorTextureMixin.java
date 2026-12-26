@@ -8,6 +8,7 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.ClientHooks;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.ArmorCompat;
+import org.kylebeep.legacyconnector.v1_20_1.migrate.ArmorPieceDrawn;
 import org.kylebeep.legacyconnector.v1_20_1.migrate.Round7ClientCompat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,6 +25,7 @@ public abstract class ClientHooksArmorTextureMixin {
     @Inject(method = "getArmorTexture", at = @At("HEAD"), cancellable = true, require = 0)
     private static void legacyconnector$legacyArmorTexture(Entity entity, ItemStack armor, ArmorMaterial.Layer layer, boolean innerModel, EquipmentSlot slot,
             CallbackInfoReturnable<ResourceLocation> cir) {
+        ArmorPieceDrawn.note(armor.getItem(), innerModel);
         String type = null;
         if (armor.getItem() instanceof ArmorItem a && ArmorCompat.isOverlay(a.getMaterial().value(), layer)) type = "overlay";
         String custom = Round7ClientCompat.legacyArmorTexture(armor.getItem(), armor, entity, slot, type);

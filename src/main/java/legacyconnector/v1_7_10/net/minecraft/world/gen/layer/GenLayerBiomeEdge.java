@@ -8,30 +8,38 @@ public class GenLayerBiomeEdge extends GenLayerNeighbors {
         super(seed, parent);
     }
 
-    private static int id(BiomeGenBase b) {
-        return b.biomeID;
+    private static boolean allSame(int c, int n, int e, int w, int s) {
+        return compareBiomesById(n, c) && compareBiomesById(e, c) && compareBiomesById(w, c) && compareBiomesById(s, c);
+    }
+
+    /** Whether the two may touch: the same kind, or temperatures not two steps apart. The extreme hills are temperate, so their edge biome hardly ever comes. */
+    private static boolean canBeNeighbors(int a, int b) {
+        if (compareBiomesById(a, b)) return true;
+        BiomeGenBase ba = biome(a);
+        BiomeGenBase bb = biome(b);
+        if (ba == null || bb == null) return false;
+        BiomeGenBase.TempCategory ta = ba.getTempCategory();
+        BiomeGenBase.TempCategory tb = bb.getTempCategory();
+        return ta == tb || ta == BiomeGenBase.TempCategory.MEDIUM || tb == BiomeGenBase.TempCategory.MEDIUM;
+    }
+
+    private static boolean any(int wanted, int n, int e, int w, int s) {
+        return n == wanted || e == wanted || w == wanted || s == wanted;
     }
 
     @Override
     int transform(int c, int n, int e, int w, int s, int nw, int ne, int sw, int se) {
-        if (c == id(BiomeGenBase.extremeHills) && !(compareBiomesById(n, c) && compareBiomesById(e, c) && compareBiomesById(w, c) && compareBiomesById(s, c))) {
-            return id(BiomeGenBase.extremeHillsEdge);
+        int hills = BiomeGenBase.extremeHills.biomeID;
+        if (compareBiomesById(c, hills)) {
+            return canBeNeighbors(n, hills) && canBeNeighbors(e, hills) && canBeNeighbors(w, hills) && canBeNeighbors(s, hills) ? c : BiomeGenBase.extremeHillsEdge.biomeID;
         }
-        if ((c == id(BiomeGenBase.mesaPlateau_F) || c == id(BiomeGenBase.mesaPlateau))
-                && !(compareBiomesById(n, c) && compareBiomesById(e, c) && compareBiomesById(w, c) && compareBiomesById(s, c))) {
-            return id(BiomeGenBase.mesa);
-        }
-        if (c == id(BiomeGenBase.megaTaiga) && !(compareBiomesById(n, c) && compareBiomesById(e, c) && compareBiomesById(w, c) && compareBiomesById(s, c))) {
-            return id(BiomeGenBase.taiga);
-        }
-        if (c == id(BiomeGenBase.desert) && (n == id(BiomeGenBase.icePlains) || e == id(BiomeGenBase.icePlains) || w == id(BiomeGenBase.icePlains) || s == id(BiomeGenBase.icePlains))) {
-            return id(BiomeGenBase.extremeHillsPlus);
-        }
-        if (c == id(BiomeGenBase.swampland)) {
-            for (int v : new int[] {n, e, w, s}) {
-                if (v == id(BiomeGenBase.desert) || v == id(BiomeGenBase.coldTaiga) || v == id(BiomeGenBase.icePlains)) return id(BiomeGenBase.plains);
-                if (v == id(BiomeGenBase.jungle)) return id(BiomeGenBase.jungleEdge);
-            }
+        if (c == BiomeGenBase.mesaPlateau_F.biomeID || c == BiomeGenBase.mesaPlateau.biomeID) return allSame(c, n, e, w, s) ? c : BiomeGenBase.mesa.biomeID;
+        if (c == BiomeGenBase.megaTaiga.biomeID) return allSame(c, n, e, w, s) ? c : BiomeGenBase.taiga.biomeID;
+        int ice = BiomeGenBase.icePlains.biomeID;
+        if (c == BiomeGenBase.desert.biomeID) return any(ice, n, e, w, s) ? BiomeGenBase.extremeHillsPlus.biomeID : c;
+        if (c == BiomeGenBase.swampland.biomeID) {
+            if (any(BiomeGenBase.desert.biomeID, n, e, w, s) || any(BiomeGenBase.coldTaiga.biomeID, n, e, w, s) || any(ice, n, e, w, s)) return BiomeGenBase.plains.biomeID;
+            return any(BiomeGenBase.jungle.biomeID, n, e, w, s) ? BiomeGenBase.jungleEdge.biomeID : c;
         }
         return c;
     }
