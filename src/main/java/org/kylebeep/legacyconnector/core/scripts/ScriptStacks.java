@@ -378,4 +378,11 @@ public final class ScriptStacks {
     public static String fluid(String liquid) {
         return fluid("1.7.10", liquid);
     }
+
+    static {
+        // the closed world's registries
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            scriptRegistries = null;
+        });
+    }
 }

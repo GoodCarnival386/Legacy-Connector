@@ -465,4 +465,11 @@ public final class Damage1192 {
     public static DamageSource explosion(@Nullable LivingEntity e) {
         return e != null ? vanilla("explosion.player", e, e, "dx") : vanilla("explosion", null, null, "dx");
     }
+
+    static {
+        // holders of the closed world's damage types
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            cache = null;
+        });
+    }
 }

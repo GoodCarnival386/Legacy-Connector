@@ -196,4 +196,11 @@ public final class ModAttributeSync1122 {
             for (AttributeModifier m : s.modifiers()) instance.applyModifier(m);
         }
     }
+
+    static {
+        // attribute maps reach their entity and its level
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            PENDING.clear();
+        });
+    }
 }

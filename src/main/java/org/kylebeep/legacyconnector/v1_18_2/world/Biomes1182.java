@@ -247,4 +247,11 @@ public final class Biomes1182 {
     static void unsupported(String what) {
         if (WARNED.add(what)) LOG.warn("1.18.2: {} has no NeoForge counterpart and is ignored", what);
     }
+
+    static {
+        // an equal feature of the next world must not get the closed world's holder
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            DIRECT_FEATURES.clear();
+        });
+    }
 }

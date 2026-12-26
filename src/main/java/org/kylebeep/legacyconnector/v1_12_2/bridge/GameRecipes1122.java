@@ -330,4 +330,13 @@ public final class GameRecipes1122 {
         var result = holder.value().getResultItem(registries != null ? registries : net.minecraft.core.RegistryAccess.EMPTY);
         return result.is(was.result()) && result.getCount() == was.count();
     }
+
+    static {
+        // the closed world's recipe manager
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            bound = null;
+            goneIn = null;
+            gone = Set.of();
+        });
+    }
 }

@@ -305,4 +305,11 @@ public final class Generators1165 {
     public static BlockState columnBlock(NoiseColumn column, BlockPos pos) {
         return column.getBlock(pos.getY());
     }
+
+    static {
+        // the closed world's registries
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            loadingRegistries = null;
+        });
+    }
 }
