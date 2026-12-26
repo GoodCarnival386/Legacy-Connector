@@ -396,7 +396,11 @@ public final class EventBridge1710 {
             }
             BlockEvent.BreakEvent legacy = new BlockEvent.BreakEvent(p.getX(), p.getY(), p.getZ(), World.mcc$wrap(e.getLevel()),
                     BlockBridge.legacyBlock(e.getState()), BlockBridge.legacyMeta(e.getState()), player(e.getPlayer()));
+            var level = e.getLevel() instanceof net.minecraft.world.level.Level l ? l : null;
+            int exp = level == null ? 0 : org.kylebeep.legacyconnector.core.BreakExperience.of(e.getPlayer(), level, p, e.getState());
+            legacy.setExpToDrop(exp);
             if (forge().post(legacy)) e.setCanceled(true);
+            else if (level != null && legacy.getExpToDrop() != exp) org.kylebeep.legacyconnector.core.BreakExperience.changed(level, p, legacy.getExpToDrop());
         });
         // Forge's Item.onBlockStartBreak (NeoForge dropped the hook): after the break event, true cancels the break. Thaumcraft's elemental
         // axe fells the tree, the shovel and the crusher dig areas, Tinkers' hammers... Blocks legacy code breaks itself are no new start.
