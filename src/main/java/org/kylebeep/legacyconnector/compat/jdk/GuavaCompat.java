@@ -63,6 +63,17 @@ public final class GuavaCompat {
         return com.google.common.util.concurrent.Futures.transformAsync(future, function, com.google.common.util.concurrent.MoreExecutors.directExecutor());
     }
 
+    /** Guava 26 dropped the executor-less {@code FutureCombiner.call}; the old one ran the callable on the thread that completed the last future. */
+    public static <C> com.google.common.util.concurrent.ListenableFuture<C> call(com.google.common.util.concurrent.Futures.FutureCombiner<?> combiner,
+            java.util.concurrent.Callable<C> callable) {
+        return combiner.call(callable, com.google.common.util.concurrent.MoreExecutors.directExecutor());
+    }
+
+    public static <C> com.google.common.util.concurrent.ListenableFuture<C> callAsync(com.google.common.util.concurrent.Futures.FutureCombiner<?> combiner,
+            com.google.common.util.concurrent.AsyncCallable<C> callable) {
+        return combiner.callAsync(callable, com.google.common.util.concurrent.MoreExecutors.directExecutor());
+    }
+
     private static java.util.List<java.io.File> children(java.io.File dir) {
         java.io.File[] files = dir.isDirectory() ? dir.listFiles() : null;
         return files == null ? java.util.List.of() : java.util.Arrays.asList(files);
