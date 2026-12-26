@@ -61,7 +61,7 @@ public final class HoledSprites {
     }
 
     /** Not the textures of native mods: legacy blocks do not use them, and each copy costs room in the atlas. */
-    private static boolean ofLegacyBlocks(ResourceLocation name) {
+    static boolean ofLegacyBlocks(ResourceLocation name) {
         String namespace = name.getNamespace();
         ModList mods = ModList.get();
         return namespace.equals("minecraft") || mods == null || !mods.isLoaded(namespace) || LegacyMods.find(namespace) != null || FaintCutout.inPlaceHalfAlpha(namespace);

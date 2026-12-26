@@ -324,3 +324,7 @@ net/minecraft/world/level/chunk/LevelChunkSection	<init>	(IZ)V	org/kylebeep/lega
 net/minecraft/server/level/ServerChunkCache	getGenerator	()Lnet/minecraft/world/gen/IChunkGenerator;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	generator	(Lnet/minecraft/server/level/ServerChunkCache;)Lnet/minecraft/world/level/chunk/ChunkGenerator;
 net/minecraft/client/particle/Particle	func_187117_a	(Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Particles1132	setSprite	(Lnet/minecraft/client/particle/Particle;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;)V
 net/minecraft/world/entity/ai/village/VillageSiege	<init>	(Lnet/minecraft/world/level/Level;)V	=args		()V
+# 1.13.2's getAllInBox handed out a new position each step (mods keep and sort them); 1.14's betweenClosed moves one mutable position, so a kept list was
+# the last corner of the box many times over (Members1132)
+net/minecraft/core/BlockPos	func_177980_a	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Ljava/lang/Iterable;	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	allInBox	-
+net/minecraft/core/BlockPos	func_191532_a	(IIIIII)Ljava/lang/Iterable;	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	allInBox	-

@@ -979,6 +979,8 @@ net/minecraft/server/level/ServerLevel	addDuringCommandTeleport	(Lnet/minecraft/
 net/minecraft/world/level/chunk/storage/RegionFileStorage	<init>	(Ljava/nio/file/Path;Z)V	=args	Round6Compat.regionInfo@0,0,1	(Lnet/minecraft/world/level/chunk/storage/RegionStorageInfo;Ljava/nio/file/Path;Z)V
 net/minecraft/advancements/Criterion	<init>	(Lnet/minecraft/advancements/CriterionTriggerInstance;)V	Round6Compat	newCriterion	-
 net/minecraft/server/level/WorldGenRegion	$get$writeRadiusCutoff	()I	Round6Compat	writeRadius	-
+net/minecraft/world/level/storage/loot/LootPool	$get$functions	()[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;	Round11Compat	poolFunctions	-
+net/minecraft/world/level/storage/loot/LootPool	<init>	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;[Lnet/minecraft/world/level/storage/loot/predicates/LootItemCondition;[Lnet/minecraft/world/level/storage/loot/functions/LootItemFunction;Lnet/minecraft/world/level/storage/loot/providers/number/NumberProvider;Lnet/minecraft/world/level/storage/loot/providers/number/NumberProvider;Ljava/lang/String;)V	Round11Compat	newPool	-
 net/minecraft/world/level/storage/loot/LootPool	$get$entries	()[Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;	Round6Compat	poolEntries	-
 net/minecraft/world/level/storage/loot/LootPool	$set$entries	([Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;)V	Round6Compat	setPoolEntries	-
 net/minecraft/world/level/block/Block	appendHoverText	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/BlockGetter;Ljava/util/List;Lnet/minecraft/world/item/TooltipFlag;)V	Round6Compat	blockHover	-
@@ -3213,6 +3215,9 @@ net/minecraft/core/HolderGetter$Provider	getElement	(Lnet/minecraft/world/level/
 net/minecraft/core/HolderGetter$Provider	getElementOptional	(Lorg/kylebeep/legacyconnector/v1_20_1/migrate/LegacyLootDataId;)Ljava/util/Optional;	LegacyLootData	getElementOptional	-
 net/minecraft/core/HolderGetter$Provider	getElementOptional	(Lnet/minecraft/world/level/storage/loot/LootDataType;Lnet/minecraft/resources/ResourceLocation;)Ljava/util/Optional;	LegacyLootData	getElementOptional	-
 net/minecraft/world/level/storage/loot/ValidationContext	getProblems	()Lcom/google/common/collect/Multimap;	org/kylebeep/legacyconnector/v1_19_2/migrate/Loot1192	problems	-
+# NBT reading takes an accounter since 1.20.2 (the old form read without a limit); display slots are an enum since 1.20.2
+net/minecraft/nbt/NbtIo	parse	(Ljava/io/DataInput;Lnet/minecraft/nbt/StreamTagVisitor;)V	=args	0,1,net/minecraft/nbt/NbtAccounter.unlimitedHeap@	(Ljava/io/DataInput;Lnet/minecraft/nbt/StreamTagVisitor;Lnet/minecraft/nbt/NbtAccounter;)V
+net/minecraft/world/scores/Scoreboard	getDisplaySlotNames	()[Ljava/lang/String;	MiscCompat	displaySlotNames	-
 net/minecraft/world/entity/ai/behavior/AnimalPanic	<init>	(FLjava/util/function/Predicate;)V	MiscCompat	animalPanic	(FLjava/util/function/Predicate;)Lnet/minecraft/world/entity/ai/behavior/AnimalPanic;
 net/minecraft/world/level/LevelAccessor	noCollision	(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Z	MiscCompat	noCollision	(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/Set;)Z
 # --- Forge's onDestroyedByPlayer default told the block (playerWillDestroy) before it took it away; NeoForge's does not, its game mode does

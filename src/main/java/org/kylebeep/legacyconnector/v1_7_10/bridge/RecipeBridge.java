@@ -671,7 +671,7 @@ public final class RecipeBridge {
         if (ing == null) return null;
         o.add("ingredient", ing);
         o.add("result", result(s.output));
-        o.addProperty("experience", s.xp);
+        o.addProperty("experience", legacyconnector.v1_7_10.net.minecraft.item.crafting.FurnaceRecipes.mcc$experience(s.output, s.xp));
         o.addProperty("cookingtime", 200);
         return o;
     }

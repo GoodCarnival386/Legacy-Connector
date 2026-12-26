@@ -88,4 +88,41 @@ class MigrateContextResetTest {
         assertSame(p, seen[0]);
         assertNotSame(p, seen[1]);
     }
+
+    /** An idle worker thread must not keep the world it last worked for (#744): forgetting the value is not enough, it has to be free. */
+    @Test
+    void anIdleThreadDoesNotKeepTheLeftWorld() throws Exception {
+        var remembered = new java.util.concurrent.CountDownLatch(1);
+        var end = new java.util.concurrent.CountDownLatch(1);
+        var kept = new java.lang.ref.WeakReference<?>[1];
+        Thread idle = new Thread(() -> {
+            kept[0] = rememberNewWorld();
+            remembered.countDown();
+            try {
+                end.await();
+            } catch (InterruptedException e) {
+                // the test is over
+            }
+        });
+        idle.start();
+        try {
+            remembered.await();
+            WorldStateReset.serverStopped();
+            for (int i = 0; i < 50 && kept[0].get() != null; i++) {
+                System.gc();
+                Thread.sleep(20);
+            }
+            org.junit.jupiter.api.Assertions.assertTrue(idle.isAlive());
+            org.junit.jupiter.api.Assertions.assertNull(kept[0].get());
+        } finally {
+            end.countDown();
+            idle.join();
+        }
+    }
+
+    private static java.lang.ref.WeakReference<?> rememberNewWorld() {
+        var world = worldAccess();
+        MigrateContext.remember(world);
+        return new java.lang.ref.WeakReference<>(world);
+    }
 }

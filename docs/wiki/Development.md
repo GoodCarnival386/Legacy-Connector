@@ -366,6 +366,9 @@ the shim methods that return a constant or never read a parameter although the o
 ranked by the mod jars that call them. A finding is a question, not a defect: the layer may do the work elsewhere. Those answered that way are in
 `tools/dev/shim-answers-cleared.tsv` (version, `Class.method`, one line of reason) and hidden, so a run shows what is still open; `--all` prints them too.
 
+`python tools/compat/forward_gaps.py 1.7.10|1.12.2 <jar dir> --names <mappings>/<version> --index <folder with shim-index.txt and shim-liveness.txt>` ranks by jars what mods of these
+versions use or override that the shim lacks, leaves empty or never calls. Leads, not verdicts: a method a mod overrides for itself is listed too.
+
 `python tools/dev/quick_check.py [base]` reads the files changed since `base` (default: where the branch left origin/master; uncommitted and new files
 count) and reports in 10 to 20 seconds, without Gradle, what a javac of the changed files does not show but the gate rejects.
 It is also the first step of the `check` job on GitHub (a pull request fails on a finding, a push only gets a warning):
@@ -1248,9 +1251,9 @@ levels and anything caching a result computed from them are world-dependent. Do 
 
 - `core/WorldStateReset`: `onServerStopped(Runnable)`, `onClientLogout(Runnable)`, `onWorldLeft(Runnable)` (both); register from the owner's static
   initializer; actions run on the thread that fires the event, one failing action does not stop the others.
-- A `ThreadLocal` that holds world state (the render thread's copy cannot be cleared from the server thread) carries a generation counter bumped by
-  the reset and ignores older entries (`MigrateContext`). A counter only ignores the value, the thread still holds it: what would keep a world in
-  memory on a generation worker is a `core/WorldLocal`, whose values are dropped for every thread when the server stops.
+- A per-thread value that holds world state is a `core/WorldLocal`, whose values are dropped for every thread when the server stops (`dropAll()` at
+  logout too, see `MigrateContext`). A generation counter beside a plain `ThreadLocal` is not enough: it ignores the old value, but an idle worker
+  thread still holds it and with it the whole left world.
 - Reset on stop/logout, not on server start: the data pack reload of an integrated server runs before `ServerAboutToStartEvent`, so state remembered
   there belongs to the new world and a start-time clear would erase it.
 

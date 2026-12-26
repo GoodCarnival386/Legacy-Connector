@@ -471,14 +471,19 @@ public final class LegacyVertices {
             }
             case GL_LINES -> {
                 LineStrip strip = LineStrip.current(st);
-                for (int i = 0; i + 1 < n; i += 2) line(st, s, vertices.get(i), vertices.get(i + 1), strip);
+                for (int i = 0; i + 1 < n; i += 2) {
+                    st.stippleCount[0] = 0; // GL counted each separate line from its start, a strip or loop once
+                    line(st, s, vertices.get(i), vertices.get(i + 1), strip);
+                }
             }
             case GL_LINE_STRIP -> {
                 LineStrip strip = LineStrip.current(st);
+                st.stippleCount[0] = 0;
                 for (int i = 0; i + 1 < n; i++) line(st, s, vertices.get(i), vertices.get(i + 1), strip);
             }
             case GL_LINE_LOOP -> {
                 LineStrip strip = LineStrip.current(st);
+                st.stippleCount[0] = 0;
                 for (int i = 0; i < n && n > 1; i++) line(st, s, vertices.get(i), vertices.get((i + 1) % n), strip);
             }
             case GL_POINTS -> {
@@ -505,6 +510,17 @@ public final class LegacyVertices {
 
     /** A line of a screen, and one of the world with a texture along it, is drawn as {@link LineStrip} says, every other one by its colour. */
     static void line(RenderContext.State st, Snapshot s, double[] a, double[] b, LineStrip strip) {
+        if (st.lineStipple && st.stipplePattern != 0xFFFF) {
+            LineStrip camera = strip != null ? strip : LineStrip.camera(st);
+            if (camera != null) {
+                camera.stipple(a, b, st.stippleFactor, st.stipplePattern, st.stippleCount, (p, q) -> whole(st, s, p, q, strip));
+                return;
+            }
+        }
+        whole(st, s, a, b, strip);
+    }
+
+    private static void whole(RenderContext.State st, Snapshot s, double[] a, double[] b, LineStrip strip) {
         if (strip == null || !LineStrip.drawn(RenderContext.gui(st) != null, a, b)) {
             line(st, s, a, b);
             return;
@@ -604,6 +620,7 @@ public final class LegacyVertices {
         // glPolygonMode(..., GL_LINE), per thread: filled primitives are drawn as their edges (CustomOreGen's wireframes)
         if (st.lineMode) {
             LineStrip strip = RenderContext.gui(st) != null ? LineStrip.current(st) : null;
+            st.stippleCount[0] = 0;
             line(st, s, a, b, strip);
             line(st, s, b, c, strip);
             if (c != d) {

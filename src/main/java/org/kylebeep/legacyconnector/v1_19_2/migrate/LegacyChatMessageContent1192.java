@@ -11,6 +11,12 @@ public record LegacyChatMessageContent1192(String plain, Component decorated) {
         this(plain, Component.literal(plain));
     }
 
+    /** {@code PlayerChatMessage.system(content)}: the plain text, shown decorated when the content was. */
+    public static net.minecraft.network.chat.PlayerChatMessage system(LegacyChatMessageContent1192 content) {
+        net.minecraft.network.chat.PlayerChatMessage message = net.minecraft.network.chat.PlayerChatMessage.system(content.plain);
+        return content.isDecorated() ? message.withUnsignedContent(content.decorated) : message;
+    }
+
     public boolean isDecorated() {
         return !decorated.equals(Component.literal(plain));
     }

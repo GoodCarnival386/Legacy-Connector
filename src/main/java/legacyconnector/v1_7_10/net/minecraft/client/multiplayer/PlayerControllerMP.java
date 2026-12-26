@@ -245,4 +245,10 @@ public class PlayerControllerMP {
         var m = mode();
         return m != null && local() != null && m.sameDestroyTarget(new net.minecraft.core.BlockPos(x, y, z));
     }
+
+    /** Whether the inventory key opens the ridden animal's inventory, which the server shows, instead of the player's own. */
+    public boolean isRidingHorse() {
+        var m = mode();
+        return m != null && local() != null && m.isServerControlledInventory();
+    }
 }

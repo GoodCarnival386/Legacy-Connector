@@ -1328,6 +1328,11 @@ public final class LegacyBlockCore {
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (legacy.getMaterial().isLiquid()) liquidMotion(level, pos, entity);
         try {
+            if (!level.isClientSide && legacy.isBurning(world(level), pos.getX(), pos.getY(), pos.getZ())) org.kylebeep.legacyconnector.core.BurningBlocks.touch(entity);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isBurning", legacy, e, null);
+        }
+        try {
             legacy.onEntityCollidedWithBlock(world(level), pos.getX(), pos.getY(), pos.getZ(), EntityBridge.wrap(entity));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("onEntityCollidedWithBlock", legacy, e, null);
