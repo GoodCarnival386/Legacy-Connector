@@ -19,6 +19,12 @@ public class PushOutOfBlocksEvent1165 extends PlayerEvent implements ICancellabl
         minY = player.getY();
     }
 
+    /** Forge 26 to 28: a mod that moves the player itself posts the event with the box it will push. */
+    public PushOutOfBlocksEvent1165(Player player, AABB box) {
+        this(player);
+        this.box = box;
+    }
+
     public Player getPlayer() {
         return getEntity();
     }

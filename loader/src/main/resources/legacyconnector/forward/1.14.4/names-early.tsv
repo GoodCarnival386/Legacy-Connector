@@ -1,0 +1,28 @@
+# Minecraft 1.14 to 1.14.3: MCP class names 1.14.4 moved (old TAB MCP 1.14.4 name), measured on MCPConfig 1.14.2-20190603.175704 and
+# 1.14.3-20190718.125703 against 1.14.4-20201018.162339 (same member ids). Mcp1165Names.get("1.14.4") puts them on their 1.14.4 class's Mojang name, before any
+# table of a stage is asked. Members 1.14.4 dropped keep their id; rows of this folder are keyed by it. Classes 1.14.4 dropped have rows in mc-classes.tsv.
+net/minecraft/world/ServerWorld	net/minecraft/world/server/ServerWorld
+net/minecraft/world/chunk/ChunkHolder	net/minecraft/world/server/ChunkHolder
+net/minecraft/world/chunk/ChunkHolder$1	net/minecraft/world/server/ChunkHolder$1
+net/minecraft/world/chunk/ChunkHolder$IChunkLoadingError	net/minecraft/world/server/ChunkHolder$IChunkLoadingError
+net/minecraft/world/chunk/ChunkHolder$IChunkLoadingError$1	net/minecraft/world/server/ChunkHolder$IChunkLoadingError$1
+net/minecraft/world/chunk/ChunkHolder$IListener	net/minecraft/world/server/ChunkHolder$IListener
+net/minecraft/world/chunk/ChunkHolder$IPlayerProvider	net/minecraft/world/server/ChunkHolder$IPlayerProvider
+net/minecraft/world/chunk/ChunkHolder$LocationType	net/minecraft/world/server/ChunkHolder$LocationType
+net/minecraft/world/chunk/ChunkManager	net/minecraft/world/server/ChunkManager
+net/minecraft/world/chunk/ChunkManager$1	net/minecraft/world/server/ChunkManager$1
+net/minecraft/world/chunk/ChunkManager$2	net/minecraft/world/server/ChunkManager$2
+net/minecraft/world/chunk/ChunkManager$EntityTracker	net/minecraft/world/server/ChunkManager$EntityTracker
+net/minecraft/world/chunk/ChunkManager$ProxyTicketManager	net/minecraft/world/server/ChunkManager$ProxyTicketManager
+net/minecraft/world/chunk/ServerChunkProvider	net/minecraft/world/server/ServerChunkProvider
+net/minecraft/world/chunk/ServerChunkProvider$1	net/minecraft/world/server/ServerChunkProvider$1
+net/minecraft/world/chunk/ServerChunkProvider$ChunkExecutor	net/minecraft/world/server/ServerChunkProvider$ChunkExecutor
+net/minecraft/world/chunk/ServerWorldLightManager	net/minecraft/world/server/ServerWorldLightManager
+net/minecraft/world/chunk/ServerWorldLightManager$Phase	net/minecraft/world/server/ServerWorldLightManager$Phase
+net/minecraft/world/chunk/Ticket	net/minecraft/world/server/Ticket
+net/minecraft/world/chunk/TicketManager	net/minecraft/world/server/TicketManager
+net/minecraft/world/chunk/TicketManager$ChunkTicketTracker	net/minecraft/world/server/TicketManager$ChunkTicketTracker
+net/minecraft/world/chunk/TicketManager$PlayerChunkTracker	net/minecraft/world/server/TicketManager$PlayerChunkTracker
+net/minecraft/world/chunk/TicketManager$PlayerTicketTracker	net/minecraft/world/server/TicketManager$PlayerTicketTracker
+net/minecraft/world/chunk/TicketType	net/minecraft/world/server/TicketType
+net/minecraft/world/GameRules$Value	net/minecraft/world/GameRules$RuleValue

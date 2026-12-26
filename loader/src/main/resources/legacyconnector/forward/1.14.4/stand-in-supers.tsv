@@ -43,3 +43,5 @@ org/kylebeep/legacyconnector/v1_14_4/client/DefaultRenderer1144	net/minecraft/cl
 # a quad with another sprite
 org/kylebeep/legacyconnector/v1_14_4/client/BreakingQuad1144	net/minecraft/client/renderer/block/model/BakedQuad
 org/kylebeep/legacyconnector/v1_14_4/client/model/Attributes1144	java/lang/Object
+org/kylebeep/legacyconnector/v1_14_4/migrate/GameRules1143$Definition	java/lang/Object
+org/kylebeep/legacyconnector/v1_14_4/migrate/GameRules1143$ValueType	java/lang/Enum

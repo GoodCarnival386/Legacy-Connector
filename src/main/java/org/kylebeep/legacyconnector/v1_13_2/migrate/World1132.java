@@ -4,10 +4,8 @@ import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.SettableFuture;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -22,7 +20,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -112,26 +109,6 @@ public final class World1132 {
     /** {@code createExplosion(source, x, y, z, strength, damagesTerrain)}. */
     public static Explosion explode(Level level, Entity source, double x, double y, double z, float strength, boolean damagesTerrain) {
         return level.explode(source, x, y, z, strength, damagesTerrain ? Level.ExplosionInteraction.BLOCK : Level.ExplosionInteraction.NONE);
-    }
-
-    private static final Map<String, GameRules.Key<?>> RULES = new ConcurrentHashMap<>();
-
-    /** {@code gameRules.getBoolean("doMobSpawning")}: rules had string names; an unknown or number rule answers false. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static boolean gameRule(GameRules rules, String name) {
-        GameRules.Key<?> key = RULES.get(name);
-        if (key == null) {
-            GameRules.visitGameRuleTypes(new GameRules.GameRuleTypeVisitor() {
-                @Override
-                public <T extends GameRules.Value<T>> void visit(GameRules.Key<T> rule, GameRules.Type<T> ruleType) {
-                    RULES.put(rule.getId(), rule);
-                }
-            });
-            key = RULES.get(name);
-        }
-        if (key == null) return false;
-        Object value = rules.getRule((GameRules.Key) key);
-        return value instanceof GameRules.BooleanValue flag && flag.get();
     }
 
     // ------------------------------------------------------------------ ray traces (one RayTraceResult class, null for a miss)

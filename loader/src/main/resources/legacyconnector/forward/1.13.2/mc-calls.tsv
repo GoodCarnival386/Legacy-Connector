@@ -18,7 +18,6 @@ net/minecraft/world/level/Level	$get$field_73010_i	()Ljava/util/List;	org/kylebe
 net/minecraft/world/level/Level	$get$field_72996_f	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	loadedEntities	-
 net/minecraft/world/level/Level	func_72800_K	()I	=	getMaxBuildHeight	()I
 net/minecraft/world/level/Level	func_72876_a	(Lnet/minecraft/world/entity/Entity;DDDFZ)Lnet/minecraft/world/level/Explosion;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	explode	-
-net/minecraft/world/level/GameRules	func_82766_b	(Ljava/lang/String;)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	gameRule	-
 # distances of a position: from its low corner, from its centre, and the plain distance between two
 net/minecraft/core/Vec3i	func_177954_c	(DDD)D	=	distToLowCornerSqr	(DDD)D
 net/minecraft/core/Vec3i	func_177957_d	(DDD)D	=	distToCenterSqr	(DDD)D
@@ -52,7 +51,6 @@ net/minecraft/world/item/crafting/RecipeSerializer	func_199573_a	(Lnet/minecraft
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacySimpleRecipeSerializer1192	<init>	(Ljava/lang/String;Ljava/util/function/Function;)V	=args	1;org/kylebeep/legacyconnector/v1_13_2/migrate/Recipes1132.named@0+1	(Ljava/util/function/Function;)V
 # entities: motion and size were fields
 # Forge's own data of an entity (saved as ForgeData); Forge 28 named it getPersistentData, away from 1.14's getEntityData of the data manager
-net/minecraft/world/entity/Entity	getEntityData	()Lnet/minecraft/nbt/CompoundTag;	=	getPersistentData	()Lnet/minecraft/nbt/CompoundTag;
 net/minecraft/world/entity/Entity	$get$field_70159_w	()D	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	motionX	-
 net/minecraft/world/entity/Entity	$set$field_70159_w	(D)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	setMotionX	-
 net/minecraft/world/entity/Entity	$get$field_70181_x	()D	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	motionY	-
@@ -74,7 +72,6 @@ net/minecraft/world/effect/MobEffect	func_188413_j	()Lnet/minecraft/world/effect
 net/minecraft/world/effect/MobEffect	func_76398_f	()Z	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	isBadEffect	(Lnet/minecraft/world/effect/MobEffect;)Z
 net/minecraft/world/effect/MobEffect	func_111184_a	(Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/lang/String;DI)Lnet/minecraft/world/effect/MobEffect;	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	effectModifier	(Lnet/minecraft/world/effect/MobEffect;Lnet/minecraft/world/entity/ai/attributes/Attribute;Ljava/lang/String;DI)Lnet/minecraft/world/effect/MobEffect;
 net/minecraft/world/item/ItemStack	func_77972_a	(ILnet/minecraft/world/entity/LivingEntity;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Entity1132	damageItem	-
-net/minecraft/server/network/ServerGamePacketListenerImpl	func_147362_b	()Lnet/minecraft/network/Connection;	=	getConnection	()Lnet/minecraft/network/Connection;
 # containers: no menu types, no window id at construction; the inventory's numbered fields
 net/minecraft/world/inventory/AbstractContainerMenu	<init>	()V	=args	org/kylebeep/legacyconnector/v1_13_2/migrate/Menus1132.type@,org/kylebeep/legacyconnector/v1_13_2/migrate/Menus1132.id@	(Lnet/minecraft/world/inventory/MenuType;I)V
 net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	<init>	(Lnet/minecraft/world/inventory/AbstractContainerMenu;)V	=args	0,org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.inventory@,org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132.noTitle@	(Lnet/minecraft/world/inventory/AbstractContainerMenu;Lnet/minecraft/world/entity/player/Inventory;Lnet/minecraft/network/chat/Component;)V
@@ -271,12 +268,6 @@ net/minecraft/client/resources/model/ModelBakery	defaultModelGetter	()Ljava/util
 # what a mob's task may not share with another one: bits, flags since 1.14; paths end on the block itself (a tolerance since 1.14)
 net/minecraft/world/entity/ai/goal/Goal	func_75248_a	(I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	setMutexBits	-
 net/minecraft/world/entity/ai/goal/Goal	func_75247_h	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	getMutexBits	-
-net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/Path;	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	createPath	(Lnet/minecraft/world/entity/ai/navigation/PathNavigation;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/Path;
-net/minecraft/world/entity/ai/navigation/PathNavigation	func_179680_a	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/Path;	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	createPath	(Lnet/minecraft/world/entity/ai/navigation/PathNavigation;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/Path;
-net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(DDD)Lnet/minecraft/world/level/pathfinder/Path;	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	createPath	(Lnet/minecraft/world/entity/ai/navigation/PathNavigation;DDD)Lnet/minecraft/world/level/pathfinder/Path;
-net/minecraft/world/entity/ai/navigation/PathNavigation	func_75488_a	(DDD)Lnet/minecraft/world/level/pathfinder/Path;	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	createPath	(Lnet/minecraft/world/entity/ai/navigation/PathNavigation;DDD)Lnet/minecraft/world/level/pathfinder/Path;
-net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/level/pathfinder/Path;	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	createPath	(Lnet/minecraft/world/entity/ai/navigation/PathNavigation;Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/level/pathfinder/Path;
-net/minecraft/world/entity/ai/navigation/PathNavigation	func_75494_a	(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/level/pathfinder/Path;	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	createPath	(Lnet/minecraft/world/entity/ai/navigation/PathNavigation;Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/level/pathfinder/Path;
 # members several mods use that 1.14 dropped (Members1132)
 net/minecraft/world/entity/Entity	func_70011_f	(DDD)D	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	distance	-
 net/minecraft/client/Camera	func_178806_a	(Lnet/minecraft/world/entity/Entity;D)Lnet/minecraft/world/phys/Vec3;	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	position	-

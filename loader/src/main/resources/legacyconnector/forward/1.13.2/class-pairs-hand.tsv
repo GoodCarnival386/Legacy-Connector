@@ -163,7 +163,6 @@ net/minecraft/util/text/TextComponentTranslationFormatException	net/minecraft/ut
 net/minecraft/village/MerchantRecipe	net/minecraft/item/MerchantOffer
 net/minecraft/village/MerchantRecipeList	net/minecraft/item/MerchantOffers
 net/minecraft/world/GameRules$Value	net/minecraft/world/GameRules$RuleValue
-net/minecraft/world/GameRules$ValueType	net/minecraft/world/GameRules$RuleType
 net/minecraft/world/IWorldReader	net/minecraft/world/IWorldReader
 net/minecraft/world/IWorldReaderBase	net/minecraft/world/IWorldReader
 net/minecraft/world/biome/BiomeColors$ColorResolver	net/minecraft/world/biome/BiomeColors$IColorResolver

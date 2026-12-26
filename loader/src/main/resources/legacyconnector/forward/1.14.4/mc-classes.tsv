@@ -109,3 +109,6 @@ net/minecraft/client/model/dragon/EndCrystalModel	org/kylebeep/legacyconnector/v
 net/minecraft/client/renderer/entity/DefaultRenderer	org/kylebeep/legacyconnector/v1_14_4/client/DefaultRenderer1144	hand
 # a quad with another sprite
 net/minecraft/client/renderer/block/model/BreakingQuad	org/kylebeep/legacyconnector/v1_14_4/client/BreakingQuad1144	hand
+# game rules by name, until 1.14.3 (a rule's Value is 1.14.4's RuleValue: names-early.tsv; 1.13.2/class-pairs-hand.tsv)
+net/minecraft/world/GameRules$ValueDefinition	org/kylebeep/legacyconnector/v1_14_4/migrate/GameRules1143$Definition	hand
+net/minecraft/world/GameRules$ValueType	org/kylebeep/legacyconnector/v1_14_4/migrate/GameRules1143$ValueType	hand
