@@ -17,6 +17,46 @@ import org.junit.jupiter.api.Test;
 
 /** The old biomes' own ground in the game's land. */
 class OldGroundTest {
+    @Test
+    void aBiomeLookupAsksForItsOwnPlaceOnly() {
+        var asked = new java.util.concurrent.atomic.AtomicInteger();
+        var ground = new OldGround(1, false, (x, z) -> {
+            asked.incrementAndGet();
+            return x < 0 ? HILLS : OldGround.Place.LAND;
+        });
+        var settings = game.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD).value();
+        var noises = game.lookupOrThrow(Registries.NOISE);
+        var own = net.minecraft.world.level.levelgen.RandomState.create(settings, noises, 1).sampler().depth();
+        var exact = net.minecraft.world.level.levelgen.RandomState.create(
+                OldGround.wire(settings, game.lookupOrThrow(Registries.DENSITY_FUNCTION), ground), noises, 1).sampler().depth();
+        var quick = OldGround.forLookups(exact);
+        assertEquals(own, OldGround.forLookups(own), "a world without old ground keeps its depth");
+        var inside = new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(-4000, 64, 40);
+        var outside = new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(4000, 64, 40);
+        asked.set(0);
+        double hills = quick.compute(inside);
+        assertEquals(1, asked.get());
+        assertEquals(exact.compute(inside), hills, 1e-9, "the same inside a biome");
+        assertEquals(own.compute(outside), quick.compute(outside), 1e-9);
+        org.junit.jupiter.api.Assertions.assertNotEquals(own.compute(inside), hills, 1e-3);
+    }
+
+    @Test
+    void aLoneLookupReadsNoMoreThanItsMean() {
+        var asked = new java.util.concurrent.atomic.AtomicInteger();
+        var ground = new OldGround(1, false, (x, z) -> {
+            asked.incrementAndGet();
+            return x < 3 ? HILLS : OldGround.Place.LAND;
+        });
+        ground.at(1000, 1000);
+        assertEquals(25, asked.get());
+        ground.at(1000, 1000);
+        assertEquals(25, asked.get(), "asked once");
+        asked.set(0);
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) ground.at(x, z);
+        assertEquals(20 * 20, asked.get(), "neighbours share their places");
+    }
+
     private static final OldGround.Place SWAMP = new OldGround.Place(-0.2F, 0.1F), HILLS = new OldGround.Place(1.1F, 0.5F);
     private static HolderLookup.Provider game;
 

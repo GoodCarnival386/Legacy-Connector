@@ -110,6 +110,22 @@ public final class BiomeGround {
         }
         var settings = OldGround.wire(sim.generator.generatorSettings().value(), sim.game.lookupOrThrow(net.minecraft.core.registries.Registries.DENSITY_FUNCTION), new OldGround(seed, false, there));
         var random2 = net.minecraft.world.level.levelgen.RandomState.create(settings, sim.game.lookupOrThrow(net.minecraft.core.registries.Registries.NOISE), seed);
+        // what a biome lookup far from others costs (/locate, structures): the game's own, with the old maps, and with the ground under them, each on land of its own
+        var plain = sim.random.sampler();
+        var shapedSampler = random2.sampler();
+        var quick = new Climate.Sampler(shapedSampler.temperature(), shapedSampler.humidity(), shapedSampler.continentalness(), shapedSampler.erosion(),
+                OldGround.forLookups(shapedSampler.depth()), shapedSampler.weirdness(), shapedSampler.spawnTarget());
+        for (int step : new int[] {8, 128}) for (int round = 0; round < 3; round++) for (int kind = 0; kind < 3; kind++) {
+            int from = 100_000 * (round * 3 + kind + 1), n = 0;
+            long t0 = System.nanoTime(), end = t0 + 2_000_000_000L;
+            for (int z = 0; z < 64 && System.nanoTime() < end; z++) for (int x = 0; x < 64; x++, n++) {
+                ((net.minecraft.world.level.biome.BiomeSource) sim.source).getNoiseBiome(from + x * step, 16, from + z * step, kind == 2 ? quick : plain);
+                if (kind > 0) there.at(from + x * step, from + z * step);
+            }
+            System.out.printf(Locale.ROOT, "GROUND lookups %d quarts apart, %s: %.1f microseconds each%n", step, new String[] {"the game's own", "with the old maps", "with maps and ground"}[kind],
+                    (System.nanoTime() - t0) / 1000.0 / n);
+        }
+        if (Boolean.getBoolean("ground.costs")) System.exit(0);
         Map<String, Ground> shaped = new TreeMap<>(), near = new TreeMap<>();
         Map<String, Ground> original = new TreeMap<>(), ours = new TreeMap<>(), game = new TreeMap<>();
         Map<Object, String> names = new java.util.HashMap<>();

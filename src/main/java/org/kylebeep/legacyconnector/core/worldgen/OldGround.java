@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.core.worldgen;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntFunction;
 import java.util.stream.IntStream;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
@@ -44,13 +45,13 @@ public final class OldGround {
         Place at(int x, int z);
     }
 
-    /** Quarts a side of the squares that are worked out and kept. */
+    /** Quarts a side of the squares that are kept. */
     static final int TILE = 16;
     private static final int KEPT = 2048;
     /** Quarts the old generator's mean looks to each side. */
     static final int REACH = 2;
-    private static final int WIDE = TILE + 2 * REACH;
-    private static final Cell[] NONE = new Cell[0];
+    /** In {@link #tiles}: no old biome near, the land is the game's. */
+    private static final Cell GAME = new Cell(null, null, 0, false);
     private static final double MIN_OFFSET = -1, MAX_OFFSET = 1.5, MIN_FACTOR = 0.1, MAX_FACTOR = 20;
     /** The lowest ground of the old game, its deep ocean: the mean's weights have no lower one. */
     private static final double LOWEST = -1.8;
@@ -59,7 +60,6 @@ public final class OldGround {
     private final boolean amplified;
     private final PerlinNoise depth;
     private final Map<Long, Place[]> read = new ConcurrentHashMap<>();
-    /** A tile's quarts, null where the game's land stays; {@link #NONE} without an old biome near. */
     private final Map<Long, Cell[]> tiles = new ConcurrentHashMap<>();
 
     public OldGround(long seed, boolean amplified, Places places) {
@@ -72,14 +72,29 @@ public final class OldGround {
         return (long) x << 32 | z & 0xFFFFFFFFL;
     }
 
-    private Place[] read(int tx, int tz) {
-        Place[] tile = read.get(key(tx, tz));
+    private static int in(int x, int z) {
+        return Math.floorMod(z, TILE) * TILE + Math.floorMod(x, TILE);
+    }
+
+    /** The square with a quart; its places are filled one by one as they are asked for, by any thread: two that fill the same one put in the same. */
+    private static <T> T[] tile(Map<Long, T[]> all, int x, int z, IntFunction<T[]> empty) {
+        Long key = key(Math.floorDiv(x, TILE), Math.floorDiv(z, TILE));
+        T[] tile = all.get(key);
         if (tile != null) return tile;
-        tile = new Place[TILE * TILE];
-        for (int i = 0; i < tile.length; i++) tile[i] = places.at(tx * TILE + i % TILE, tz * TILE + i / TILE);
-        if (read.size() >= KEPT) read.clear();
-        read.put(key(tx, tz), tile);
-        return tile;
+        if (all.size() >= KEPT) all.clear();
+        tile = empty.apply(TILE * TILE);
+        T[] other = all.putIfAbsent(key, tile);
+        return other != null ? other : tile;
+    }
+
+    private Place read(int x, int z) {
+        return read(tile(read, x, z, Place[]::new), x, z);
+    }
+
+    private Place read(Place[] tile, int x, int z) {
+        Place place = tile[in(x, z)];
+        if (place == null) tile[in(x, z)] = place = places.at(x, z);
+        return place;
     }
 
     /** What the land is made of at one place; {@code old}: how much of it is an old biome's, 0 to 1. */
@@ -98,39 +113,50 @@ public final class OldGround {
 
     /** Null where the land is the game's own. */
     Cell at(int x, int z) {
-        int tx = Math.floorDiv(x, TILE), tz = Math.floorDiv(z, TILE);
-        Cell[] tile = tiles.get(key(tx, tz));
-        if (tile == null) { // two threads may both make it, they get the same
-            tile = make(tx, tz);
-            if (tiles.size() >= KEPT) tiles.clear();
-            tiles.put(key(tx, tz), tile);
-        }
-        return tile == NONE ? null : tile[Math.floorMod(z, TILE) * TILE + Math.floorMod(x, TILE)];
+        Cell[] tile = tile(tiles, x, z, Cell[]::new);
+        Cell cell = tile[in(x, z)];
+        if (cell == null) tile[in(x, z)] = cell = make(x, z);
+        return cell == GAME ? null : cell;
     }
 
-    private Cell[] make(int tx, int tz) {
-        var near = new Place[WIDE * WIDE];
-        boolean any = false;
-        for (int az = -1; az <= 1; az++) for (int ax = -1; ax <= 1; ax++) {
-            Place[] from = read(tx + ax, tz + az);
-            for (int i = 0; i < from.length; i++) {
-                int x = ax * TILE + i % TILE + REACH, z = az * TILE + i / TILE + REACH;
-                if (x < 0 || z < 0 || x >= WIDE || z >= WIDE) continue;
-                near[z * WIDE + x] = from[i];
-                any |= from[i].old();
-            }
+    /** The ground as if the place's own biome lay all around it, null for the game's land: {@link #forLookups}. */
+    private Cell alone(int x, int z) {
+        Place place = read(x, z);
+        if (!place.old()) return null;
+        var five = new Place[25];
+        java.util.Arrays.fill(five, place);
+        double noise = ModernTerrainShaper.depthNoise(depth, x * 4, z * 4);
+        return new Cell(mean(five, noise, amplified, 0, 1), null, noise, amplified);
+    }
+
+    /**
+     * The depth that single biome lookups go by ({@code RandomState}'s sampler: /locate, the biome check of structures). They lie far apart and ask for the depth
+     * only to tell the biomes of caves from those above, so the biome of the place itself has to do: the mean's 25 biomes a lookup would make a long search take
+     * minutes. Land, and the biomes of a chunk, are made with the mean.
+     */
+    public static DensityFunction forLookups(DensityFunction depth) {
+        boolean[] found = {false};
+        var lone = depth.mapAll(f -> {
+            if (!(f instanceof Mixed m)) return f;
+            found[0] = true;
+            return new Mixed(m.own, m.offset, m.factor, m.part, m.ground, true);
+        });
+        return found[0] ? lone : depth;
+    }
+
+    /** Reads only the 25 places of the mean: the height of the land is asked for at places far apart too. */
+    private Cell make(int x, int z) {
+        int inX = Math.floorMod(x, TILE), inZ = Math.floorMod(z, TILE);
+        Place[] one = inX >= REACH && inZ >= REACH && inX < TILE - REACH && inZ < TILE - REACH ? tile(read, x, z, Place[]::new) : null;
+        var five = new Place[25];
+        int old = 0;
+        for (int k = 0; k < 25; k++) {
+            int px = x + k % 5 - REACH, pz = z + k / 5 - REACH;
+            if ((five[k] = one != null ? read(one, px, pz) : read(px, pz)).old()) old++;
         }
-        if (!any) return NONE;
-        var out = new Cell[TILE * TILE];
-        for (int i = 0; i < out.length; i++) {
-            var five = new Place[25];
-            int old = 0;
-            for (int k = 0; k < 25; k++) if ((five[k] = near[(i / TILE + k / 5) * WIDE + i % TILE + k % 5]).old()) old++;
-            if (old == 0) continue;
-            double noise = ModernTerrainShaper.depthNoise(depth, (tx * TILE + i % TILE) * 4, (tz * TILE + i / TILE) * 4);
-            out[i] = old == 25 ? new Cell(mean(five, noise, amplified, 0, 1), null, noise, amplified) : new Cell(null, five, noise, amplified);
-        }
-        return out;
+        if (old == 0) return GAME;
+        double noise = ModernTerrainShaper.depthNoise(depth, x * 4, z * 4);
+        return old == 25 ? new Cell(mean(five, noise, amplified, 0, 1), null, noise, amplified) : new Cell(null, five, noise, amplified);
     }
 
     /**
@@ -169,11 +195,12 @@ public final class OldGround {
 
     private enum Part { OFFSET, FACTOR, JAGGEDNESS }
 
-    /** One of the three functions the game's land is made of, with the old ground in it; {@code offset} and {@code factor}: the game's own. */
-    private record Mixed(DensityFunction own, DensityFunction offset, DensityFunction factor, Part part, OldGround ground) implements DensityFunction {
+    /** One of the three functions the game's land is made of, with the old ground in it; {@code offset} and {@code factor}: the game's own; {@code alone}: {@link #forLookups}. */
+    private record Mixed(DensityFunction own, DensityFunction offset, DensityFunction factor, Part part, OldGround ground, boolean alone) implements DensityFunction {
         @Override
         public double compute(FunctionContext at) {
-            Cell cell = ground.at(at.blockX() >> 2, at.blockZ() >> 2);
+            int x = at.blockX() >> 2, z = at.blockZ() >> 2;
+            Cell cell = alone ? ground.alone(x, z) : ground.at(x, z);
             if (cell == null) return own.compute(at);
             Land land = cell.land != null ? cell.land : cell.with(offset.compute(at), factor.compute(at));
             double mine = own.compute(at);
@@ -193,7 +220,7 @@ public final class OldGround {
 
         @Override
         public DensityFunction mapAll(Visitor visitor) {
-            return visitor.apply(new Mixed(own.mapAll(visitor), offset.mapAll(visitor), factor.mapAll(visitor), part, ground));
+            return visitor.apply(new Mixed(own.mapAll(visitor), offset.mapAll(visitor), factor.mapAll(visitor), part, ground, alone));
         }
 
         @Override
@@ -260,7 +287,7 @@ public final class OldGround {
             Part part = parts.get(holder.function().value());
             if (part == null) return f;
             found.add(part);
-            return ground == null ? f : DensityFunctions.flatCache(DensityFunctions.cache2d(new Mixed(holder.function().value(), of(Part.OFFSET), of(Part.FACTOR), part, ground)));
+            return ground == null ? f : DensityFunctions.flatCache(DensityFunctions.cache2d(new Mixed(holder.function().value(), of(Part.OFFSET), of(Part.FACTOR), part, ground, false)));
         }
     }
 }
