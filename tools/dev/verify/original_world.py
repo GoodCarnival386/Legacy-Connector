@@ -488,6 +488,46 @@ def build(spec, destination, jars):
     with open(os.path.join(destination, "expected.json"), "w", encoding="utf-8") as f:
         json.dump(dict(extra, tiles=tiles, ids={str(v): k for k, v in ids.items()}), f)
     print("original_world: %s written, the original server's tile entities: %s" % (destination, json.dumps(tiles)[:3000]))
+    if "control" in plan:
+        control(folder, jar, server, plan, world, base, extra["census"])
+
+
+def control(folder, jar, before, plan, world, base, counted):
+    """The original game keeps playing the world it saved, a player standing in it: what of the mod blocks it removes by itself in that time."""
+    properties = os.path.join(folder, "server.properties")
+    with open(properties) as f:
+        text = f.read()
+    with open(properties, "w") as f:
+        f.write(text.replace("view-distance=4\n", "view-distance=10\n"))
+    server = start(folder, jar, before)
+    try:
+        player = original_player.Player(plan["mc"], PORT, "Watcher")
+        try:
+            if not player.joined.wait(120) or player.failed:
+                raise SystemExit("original_world: control: the player did not get in: %s" % player.failed)
+            time.sleep(plan["control"])
+            server.save()
+        finally:
+            player.leave()
+        stop(server)
+    except BaseException:
+        server.show()
+        raise
+    finally:
+        if server.process.poll() is None:
+            server.process.kill()
+    later = {(x, z): set(placed) for x, z, placed, _ in census(world, base, plan["census"])["chunks"]}
+    gone, total = collections.Counter(), collections.Counter()
+    for x, z, placed, _ in counted["chunks"]:
+        if (x, z) not in later:
+            continue
+        for code in placed:
+            name = counted["names"][code % 1024]
+            total[name] += 1
+            if code not in later[(x, z)]:
+                gone[name] += 1
+    print("original_world: control: after %d more seconds the original server has removed %d of %d mod blocks: %s"
+          % (plan["control"], sum(gone.values()), sum(total.values()), {n: "%d/%d" % (c, total[n]) for n, c in gone.most_common()}))
 
 
 if __name__ == "__main__":
