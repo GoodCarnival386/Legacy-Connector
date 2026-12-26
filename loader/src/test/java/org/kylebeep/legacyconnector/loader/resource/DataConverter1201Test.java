@@ -39,6 +39,28 @@ class DataConverter1201Test {
         assertEquals(1, DataConverter1201.convert("data/m/loot_tables/empty.json", json, new DataConverter1201.Stats()).size(), "a mod's own empty table stays");
     }
 
+    /** Deep Aether's stormforged_upgrade_treasure: the "rolls" of a library's loot modifier are an int provider of the game (#768). */
+    @Test
+    void theNumberProvidersOfALootModifierLoseTheirWrapper() {
+        JsonElement out = one("data/m/loot_modifiers/treasure.json", """
+                {"type":"lib:add_dungeon_loot","conditions":[],"entries":[{"data":{"Count":1,"id":"m:template"},"weight":2}],
+                 "rolls":{"type":"minecraft:uniform","value":{"max_inclusive":1,"min_inclusive":1}}}
+                """, "data/m/loot_modifiers/treasure.json");
+        same("{\"type\":\"minecraft:uniform\",\"max_inclusive\":1,\"min_inclusive\":1}", out.getAsJsonObject().get("rolls"));
+        // a "value" that is none of a provider's is the mod's own
+        String own = "{\"type\":\"uniform\",\"value\":{\"color\":3}}";
+        same(own, one("data/m/skills/a.json", own, "data/m/skills/a.json"));
+    }
+
+    /** 1.20.1 read an override of anything but the game's own armour as no override at all; 1.21.1 drops the whole trim material (#768). */
+    @Test
+    void aTrimMaterialKeepsOnlyOverridesOfTheGamesArmour() {
+        String head = "{\"asset_name\":\"a\",\"description\":{\"translate\":\"t\"},\"ingredient\":\"m:a\",\"item_model_index\":0.7";
+        same(head + "}", one("data/m/trim_material/a.json", head + ",\"override_armor_materials\":{\"skyjade\":\"skyjade_darker\"}}", "data/m/trim_material/a.json"));
+        String vanilla = head + ",\"override_armor_materials\":{\"iron\":\"iron_darker\"}}";
+        same(vanilla, one("data/m/trim_material/b.json", vanilla, "data/m/trim_material/b.json"));
+    }
+
     @Test
     void advancementCriteriaModifiersNameTheReplaceFlag() {
         JsonElement out = one("data/m/modifiers/advancements/husbandry/breed.json", """
