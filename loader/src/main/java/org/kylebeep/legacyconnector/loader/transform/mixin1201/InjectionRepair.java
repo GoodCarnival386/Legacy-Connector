@@ -2842,7 +2842,7 @@ public final class InjectionRepair {
         if (lk.gone()) {
             // a method 1.21.1 no longer has whose work another one does (a row with name=): the injection follows it there
             Outcome moved = INJECT.equals(injector) ? renamedByRow(idx, handler, owner, prefix, name, desc != null ? desc : hint, a)
-                    : desc != null ? movedByTable(idx, injector, handler, a, owner, prefix, name, desc, lk) : null;
+                    : movedByTable(idx, injector, handler, a, owner, prefix, name, desc, lk);
             if (moved != null) return moved;
             return Outcome.dead("method " + name + " does not exist in " + owner.replace('/', '.') + " (1.21.1)");
         }
@@ -3183,7 +3183,9 @@ public final class InjectionRepair {
      */
     private static Outcome movedByTable(HostIndex idx, String injector, MethodNode handler, AnnotationNode a, String owner, String prefix, String name, String desc,
             HostIndex.Lookup lk) {
-        TargetRemap.Entry re = TargetRemap.method(owner, name, desc, idx.allSupers(owner));
+        // a selector that names no parameters means the one method of the name that has a row
+        if (desc == null) desc = TargetRemap.uniqueOldDescriptor(owner, name, List.of(), idx.allSupers(owner));
+        TargetRemap.Entry re = desc == null ? null : TargetRemap.method(owner, name, desc, idx.allSupers(owner));
         if (re == null) return null;
         // a row with name= moves the injector to that method (1.20.1 StructureBlockEntity.loadStructure(level, unlimited, template) is placeStructure)
         HostIndex.Lookup at0 = re.newName() != null ? idx.methods(owner, re.newName()) : lk;

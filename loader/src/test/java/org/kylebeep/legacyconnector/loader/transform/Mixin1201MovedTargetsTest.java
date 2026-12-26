@@ -362,10 +362,45 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         }
     }
 
+    /** The curse questions (put back by the layer), an ingredient that is a test now, and a @ModifyArg whose selector names no parameters. */
+    @Test
+    void cursesTemptationsAndCuresKeepTheirHooks() {
+        String helper = "net/minecraft/world/item/enchantment/EnchantmentHelper", stack = "Lnet/minecraft/world/item/ItemStack;";
+        for (String c : new String[] {"hasBindingCurse", "hasVanishingCurse"}) {
+            ClassNode n = mixin("m/CurseMixin", helper);
+            handler(n, ACC_STATIC, "hook", "(" + stack + CIR + ")V", INJECT, c);
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, c + st.repair.notes);
+            assertTrue(hooks(n, INJECT, "lc$" + c + "("), c + st.repair.notes);
+        }
+        for (String c : new String[] {"axolotl/Axolotl", "frog/Frog"}) {
+            ClassNode n = mixin("m/TemptMixin", "net/minecraft/world/entity/animal/" + c + "Ai");
+            handler(n, ACC_STATIC, "hook", "(" + CIR + ")V", INJECT, "getTemptations()Lnet/minecraft/world/item/crafting/Ingredient;");
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, c + st.repair.notes);
+            assertTrue(n.methods.stream().anyMatch(m -> m.visibleAnnotations != null && !m.visibleAnnotations.isEmpty()
+                    && selector(m).endsWith("getTemptations()Ljava/util/function/Predicate;")), c + st.repair.notes);
+        }
+        String effect = "Lnet/minecraft/world/effect/MobEffectInstance;";
+        ClassNode n = mixin("m/CureMixin", "net/minecraft/world/entity/LivingEntity");
+        MethodNode h = handler(n, 0, "hook", "(" + effect + ")" + effect, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "curePotionEffects");
+        at(h, "Lnet/minecraft/world/entity/LivingEntity;onEffectRemoved(" + effect + ")V");
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, st.repair.notes.toString());
+        assertTrue(hooks(n, "Lorg/spongepowered/asm/mixin/injection/ModifyArg;", "removeEffectsCuredBy("), st.repair.notes.toString());
+    }
+
+    /** Whether a handler with that injector annotation names a method starting so. */
+    private static boolean hooks(ClassNode n, String injector, String start) {
+        return n.methods.stream().anyMatch(m -> m.visibleAnnotations != null && !m.visibleAnnotations.isEmpty() && injector.equals(m.visibleAnnotations.get(0).desc)
+                && selector(m).startsWith(start));
+    }
+
     /** Points the (only) @At of an @Inject handler at a call. */
     @SuppressWarnings("unchecked")
     private static AnnotationNode at(MethodNode handler, String call) {
-        AnnotationNode at = ((List<AnnotationNode>) handler.visibleAnnotations.get(0).values.get(3)).get(0);
+        Object point = handler.visibleAnnotations.get(0).values.get(3);
+        AnnotationNode at = point instanceof AnnotationNode one ? one : ((List<AnnotationNode>) point).get(0);
         at.values = new ArrayList<>(List.of("value", "INVOKE", "target", call));
         return at;
     }

@@ -1495,6 +1495,15 @@ public final class MixinTargetCompat {
         return new net.minecraft.core.BlockPos(size);
     }
 
+    /** {@code retOld=}: the items a test of the stack takes, as the ingredient 1.20.1's {@code getTemptations} answered. */
+    public static Object temptingIngredient(Object test) {
+        if (test == null || test instanceof net.minecraft.world.item.crafting.Ingredient) return test;
+        @SuppressWarnings("unchecked")
+        var takes = (java.util.function.Predicate<net.minecraft.world.item.ItemStack>) test;
+        return net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+                .map(net.minecraft.world.item.ItemStack::new).filter(s -> !s.isEmpty() && takes.test(s)));
+    }
+
     /** {@code retOld=}: the value as it is (the old return type was a wider one). */
     public static Object same(Object value) {
         return value;
