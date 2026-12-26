@@ -766,6 +766,11 @@ public class Item {
         return 16777215;
     }
 
+    /** 1.2.5 {@code getColorFromDamage(damage, pass)}, as a 1.2.5 mod's renderer calls it: the loader points the call here. */
+    public final int mcc125$getColorFromDamage(int damage, int pass) {
+        return getColorFromItemStack(new ItemStack(this, 1, damage), pass);
+    }
+
     public int getSpriteNumber() {
         return 1;
     }
