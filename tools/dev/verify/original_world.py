@@ -632,7 +632,12 @@ def build(spec, destination, jars):
         # places counted from the spawn chunk's corner, as <x+n> in the commands, whose whole tile entity the scenario compares (original/nbtdiff.js)
         extra["nbt"] = [[base[0] + x, y, base[1] + z] for x, y, z in plan["nbt"]]
         counted_chunks |= {(x >> 4, z >> 4) for x, _, z in extra["nbt"]}
-        shutil.copy2(os.path.join(SPECS, "nbtdiff.js"), destination)
+        for script in ("nbtdiff.js", "datacheck.js"):
+            shutil.copy2(os.path.join(SPECS, script), destination)
+        # what mods saved outside the chunks: the files of the world that are not the game's regions
+        print("original_world: files of the world: %s" % sorted(
+            os.path.relpath(os.path.join(at, name), world).replace(os.sep, "/")
+            for at, _, names in os.walk(world) for name in names if not name.endswith((".mca", ".lock"))))
     for x, z in [] if "dimension" in plan else sorted(counted_chunks):
         with gzip.open(os.path.join(destination, "original-chunk-%d.%d.nbt" % (x, z)), "wb") as f:
             f.write(chunk_bytes(world, x, z))
