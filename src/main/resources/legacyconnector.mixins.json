@@ -666,7 +666,7 @@
     "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
-    "ShadowVertexLegacy1201Mixin", "FishingBobberVertexLegacy1201Mixin",
+    "ShadowVertexLegacy1201Mixin", "FishingBobberVertexLegacy1201Mixin", "FontSetProvidersAccess",
     "ClientPayloadHandlerIdMapping1201Mixin",
     "MinecraftLeaveIdMapping1201Mixin",
     "WorldOpenFlowsMissingContentMixin",
