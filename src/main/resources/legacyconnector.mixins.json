@@ -288,7 +288,7 @@
     "PlayerPortalWaitMixin",
     "NetherPortalWaitMixin",
     "SynchedEntityDataBuilderMixin",
-    "EntityEarlyDataMixin",
+    "EntityEarlyDataMixin", "SynchedEntityDataGuardMixin",
     "SynchedEntityDataUnknownIdMixin",
     "SynchedEntityDataItemsAccess",
     "HeightmapChunkAccess",

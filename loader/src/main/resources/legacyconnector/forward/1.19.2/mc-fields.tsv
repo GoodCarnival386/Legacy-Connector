@@ -1004,3 +1004,5 @@ net/minecraft/data/worldgen/StructureSets	STRONGHOLDS	Lnet/minecraft/core/Holder
 net/minecraft/world/level/block/state/properties/WoodType	VALUES	Ljava/util/Set;	-	none	org/kylebeep/legacyconnector/v1_19_2/migrate/Blocks1192.woodTypes
 # 1.19.2's block tag of the woods that are no fuel (gone from the block tags in 1.19.3; the item tag stayed)
 net/minecraft/tags/BlockTags	NON_FLAMMABLE_WOOD	Lnet/minecraft/tags/TagKey;	-	none	org/kylebeep/legacyconnector/v1_20_1/migrate/LateGaps1201.nonFlammableWood
+# up to 1.19.3 BLOCK_STATE was the serializer of an Optional<BlockState>; 1.19.4 gave that name to the plain one (OPTIONAL_BLOCK_STATE is the old one)
+net/minecraft/network/syncher/EntityDataSerializers	BLOCK_STATE	Lnet/minecraft/network/syncher/EntityDataSerializer;	OPTIONAL_BLOCK_STATE	Lnet/minecraft/network/syncher/EntityDataSerializer;	-
