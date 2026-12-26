@@ -276,4 +276,15 @@ public final class World1132 {
         }
         return builder.create(set);
     }
+
+    /** 1.13.2 {@code world.checkLight(pos)}: the light engine takes the position again. */
+    public static boolean checkLight(net.minecraft.world.level.Level level, BlockPos pos) {
+        level.getChunkSource().getLightEngine().checkBlock(pos);
+        return true;
+    }
+
+    /** 1.13.2 {@code new ChunkSection(yBase, hasSkyLight)}: light is kept elsewhere now. */
+    public static net.minecraft.world.level.chunk.LevelChunkSection chunkSection(int bottomY, boolean sky) {
+        return org.kylebeep.legacyconnector.v1_16_5.migrate.LevelChunks1165.newSection(bottomY);
+    }
 }

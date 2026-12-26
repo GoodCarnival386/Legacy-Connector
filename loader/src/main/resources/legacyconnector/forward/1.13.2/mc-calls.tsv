@@ -316,3 +316,5 @@ net/minecraft/world/phys/HitResult	<init>	(Lnet/minecraft/world/phys/Vec3;Lnet/m
 net/minecraft/world/phys/HitResult	<init>	(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/core/Direction;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	blockResult	(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/core/Direction;)Lnet/minecraft/world/phys/HitResult;
 net/neoforged/neoforge/fluids/FluidStack	$get$amount	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/OldFields1132	fluidAmount	-
 net/neoforged/neoforge/fluids/FluidStack	$set$amount	(I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/OldFields1132	setFluidAmount	-
+net/minecraft/world/level/Level	func_175664_x	(Lnet/minecraft/core/BlockPos;)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	checkLight	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z
+net/minecraft/world/level/chunk/LevelChunkSection	<init>	(IZ)V	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	chunkSection	(IZ)Lnet/minecraft/world/level/chunk/LevelChunkSection;
