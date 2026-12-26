@@ -2,6 +2,7 @@ package legacyconnector.v1_7_10.net.minecraft.client.gui;
 
 import java.util.List;
 import legacyconnector.v1_7_10.net.minecraft.client.Minecraft;
+import legacyconnector.v1_7_10.net.minecraft.event.ClickEvent;
 
 /**
  * 1.7.10's chat input line. Displaying a plain GuiChat opens the modern chat screen (see ClientGui); mods' subclasses (a
@@ -13,6 +14,8 @@ public class GuiChat extends GuiScreen implements GuiYesNoCallback {
     protected GuiTextField inputField;
     private String historyBuffer = "";
     private int sentHistoryCursor = -1;
+    /** The link the open question is about. */
+    private java.net.URI clickedURI;
 
     public GuiChat() {
     }
@@ -92,8 +95,18 @@ public class GuiChat extends GuiScreen implements GuiYesNoCallback {
         }
     }
 
+    /** A click on a link in the chat follows it; any other goes to the input field and the buttons. */
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) {
+        if (button == 0 && Minecraft.mcc$get$gameSettings(mc).getOptionOrdinalValue(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.Options.CHAT_LINKS)) {
+            var part = mc.ingameGUI.getChatGUI().getChatComponent(legacyconnector.v1_7_10.org.lwjgl.input.Mouse.getX(), legacyconnector.v1_7_10.org.lwjgl.input.Mouse.getY());
+            var click = part == null ? null : part.getChatStyle().getChatClickEvent();
+            if (click != null) {
+                if (isShiftKeyDown()) inputField.writeText(part.getUnformattedTextForChat());
+                else mcc$follow(click);
+                return;
+            }
+        }
         if (inputField != null) inputField.mouseClicked(mouseX, mouseY, button);
         super.mouseClicked(mouseX, mouseY, button);
     }
@@ -105,8 +118,49 @@ public class GuiChat extends GuiScreen implements GuiYesNoCallback {
         super.drawScreen(mouseX, mouseY, partialTicks);
     }
 
+    private void mcc$follow(ClickEvent click) {
+        var action = click.getAction(); // no switch: mods add actions of their own to the enum
+        if (action == ClickEvent.Action.OPEN_URL) {
+            try {
+                var link = new java.net.URI(click.getValue());
+                String scheme = link.getScheme() == null ? "" : link.getScheme().toLowerCase(java.util.Locale.ROOT);
+                if (!scheme.equals("http") && !scheme.equals("https")) throw new java.net.URISyntaxException(click.getValue(), "Unsupported protocol: " + scheme);
+                if (Minecraft.mcc$get$gameSettings(mc).getOptionOrdinalValue(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.Options.CHAT_LINKS_PROMPT)) {
+                    clickedURI = link;
+                    mc.displayGuiScreen(new GuiConfirmOpenLink((GuiYesNoCallback) this, click.getValue(), 0, false));
+                } else {
+                    mcc$open(link);
+                }
+            } catch (java.net.URISyntaxException e) {
+                mcc$log().error("Can't open url for {}", click, e);
+            }
+        } else if (action == ClickEvent.Action.OPEN_FILE) {
+            mcc$open(new java.io.File(click.getValue()).toURI());
+        } else if (action == ClickEvent.Action.SUGGEST_COMMAND) {
+            inputField.setText(click.getValue());
+        } else if (action == ClickEvent.Action.RUN_COMMAND) {
+            func_146403_a(click.getValue());
+        } else {
+            mcc$log().error("Don't know how to handle {}", click);
+        }
+    }
+
+    private static void mcc$open(java.net.URI link) {
+        net.minecraft.Util.getPlatform().openUri(link);
+    }
+
+    private static org.slf4j.Logger mcc$log() {
+        return org.slf4j.LoggerFactory.getLogger("LegacyConnector/Chat");
+    }
+
+    /** The answer to the question about a clicked link (id 0): opens it when confirmed and comes back to the chat. */
     @Override
     public void confirmClicked(boolean result, int id) {
+        if (id != 0) return;
+        var link = clickedURI;
+        clickedURI = null;
+        if (result && link != null) mcc$open(link);
+        mc.displayGuiScreen(this);
     }
 
     @Override
