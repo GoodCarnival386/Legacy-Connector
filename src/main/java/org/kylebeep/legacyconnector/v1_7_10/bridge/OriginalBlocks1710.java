@@ -3,11 +3,13 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.world.WorldProvider;
+import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyDimensions;
 import net.minecraft.world.level.block.EntityBlock;
@@ -62,6 +64,13 @@ public final class OriginalBlocks1710 implements OriginalLane {
         // 1.7.10 saved a name as plain text, which the host's legacy reading has to be told
         if (entity.contains("CustomName", 8) && !entity.getString("CustomName").isEmpty()) SavedName.plain(entity);
         return entity;
+    }
+
+    @Override
+    public ResourceLocation biome(String name, int id) {
+        // 1.7.10 saved no names: the number the mod registers now
+        var all = BiomeGenBase.getBiomeGenArray();
+        return id < all.length && all[id] != null && all[id].mcc$isModBiome() ? all[id].mcc$modernId() : null;
     }
 
     @Override

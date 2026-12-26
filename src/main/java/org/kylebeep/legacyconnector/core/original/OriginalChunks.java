@@ -100,12 +100,14 @@ public final class OriginalChunks {
         } catch (RuntimeException e) {
             return leftToTheGame(chunk, game, keptDir, "read", e);
         }
-        if (parts.blocks.isEmpty() && parts.blockEntities.isEmpty() && parts.entities.isEmpty() && parts.stacks == 0 && parts.repairs == 0) {
+        String[] biomes = OriginalBiomes.read(chunk.getCompound("Level"), ids, registries);
+        if (parts.blocks.isEmpty() && parts.blockEntities.isEmpty() && parts.entities.isEmpty() && parts.stacks == 0 && parts.repairs == 0 && biomes == null) {
             return game.apply(chunk);
         }
         try {
             CompoundTag result = game.apply(stripped).copy();
             put(result, chunk, ids, parts, keptDir, registries);
+            if (biomes != null) OriginalBiomes.apply(result, biomes);
             return result;
         } catch (RuntimeException e) {
             return leftToTheGame(chunk, game, keptDir, "placed", e);

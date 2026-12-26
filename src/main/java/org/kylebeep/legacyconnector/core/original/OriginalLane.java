@@ -41,6 +41,11 @@ public interface OriginalLane {
         return null;
     }
 
+    /** The key of the installed mod's biome that the old world numbered {@code id} and, from 1.8.9 on, called {@code name}; null when it is none. */
+    default net.minecraft.resources.ResourceLocation biome(String name, int id) {
+        return null;
+    }
+
     /** The name the platform knows the block or item by, which may differ in case from the world's. */
     default String currentName(boolean block, String name) {
         return name;

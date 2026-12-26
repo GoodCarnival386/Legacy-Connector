@@ -53,6 +53,16 @@ public final class OriginalBlocks1122 implements OriginalLane {
     }
 
     @Override
+    public net.minecraft.resources.ResourceLocation biome(String name, int id) {
+        if (name == null || name.startsWith("minecraft:")) return null;
+        for (var biome : Registries1122.BIOMES.getValues()) {
+            if (biome == null || !name.equalsIgnoreCase(String.valueOf(biome.getRegistryName()))) continue;
+            return BiomeBridge1122.isModBiome(biome) ? BiomeBridge1122.modernId(biome) : null;
+        }
+        return null;
+    }
+
+    @Override
     public String dimensionKey(int id) {
         if (!legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.isDimensionRegistered(id)) return null;
         return Dimensions1122.levelKey(id).location().toString();

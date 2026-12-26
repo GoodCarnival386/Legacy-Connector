@@ -295,6 +295,57 @@ class OriginalChunksTest {
     }
 
     @Test
+    void aModsBiomeIsWrittenOverWhatTheUpgradeMade() {
+        table();
+        OriginalChunks.lanes = () -> List.of(new OriginalLane() {
+            @Override
+            public net.minecraft.world.level.block.state.BlockState block(String name, int meta) {
+                return null;
+            }
+
+            @Override
+            public CompoundTag item(String name, CompoundTag stack, net.minecraft.core.HolderLookup.Provider registries) {
+                return null;
+            }
+
+            @Override
+            public CompoundTag blockEntity(net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos, CompoundTag tile) {
+                return null;
+            }
+
+            @Override
+            public net.minecraft.resources.ResourceLocation biome(String name, int id) {
+                return id == 40 || id == 200 ? net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("somemod", "biome_" + id) : null;
+            }
+        });
+        CompoundTag level = new CompoundTag();
+        byte[] columns = new byte[256];
+        java.util.Arrays.fill(columns, (byte) 1);
+        for (int z = 0; z < 4; z++) for (int x = 0; x < 4; x++) columns[z * 16 + x] = 40; // the first cell
+        columns[(3 * 4 + 2) * 16 + 2 * 4 + 2] = (byte) 200; // the sample of cell x 2, z 3
+        level.putByteArray("Biomes", columns);
+        String[] cells = OriginalBiomes.read(level, OriginalIds.current(), registries());
+
+        CompoundTag chunk = new CompoundTag(), section = new CompoundTag(), biomes = new CompoundTag();
+        ListTag palette = new ListTag(), sections = new ListTag();
+        palette.add(net.minecraft.nbt.StringTag.valueOf("minecraft:plains"));
+        biomes.put("palette", palette);
+        section.put("biomes", biomes);
+        sections.add(section);
+        chunk.put("sections", sections);
+        OriginalBiomes.apply(chunk, cells);
+
+        assertEquals("[\"minecraft:plains\",\"somemod:biome_40\",\"somemod:biome_200\"]".length(), biomes.getList("palette", Tag.TAG_STRING).toString().length());
+        long[] data = biomes.getLongArray("data");
+        assertEquals(2, data.length); // three names, two bits each
+        var names = biomes.getList("palette", Tag.TAG_STRING);
+        for (int i = 0; i < 64; i++) {
+            String want = (i & 15) == 0 ? "somemod:biome_40" : (i & 15) == 14 ? "somemod:biome_200" : "minecraft:plains";
+            assertEquals(want, names.getString((int) (data[i / 32] >>> (i % 32 * 2) & 3)), "cell " + i);
+        }
+    }
+
+    @Test
     void aFlowerPotKeepsItsPlant() {
         table();
         CompoundTag saved = chunk();
