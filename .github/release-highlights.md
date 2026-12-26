@@ -77,5 +77,4 @@
 - **NEI add-ons of 1.3.2 to 1.7.10 mods work in item windows:** their extra tooltips, keys and clicks are used again.
 - **Skies that 1.7.10 mods draw themselves are shown** in the game's own dimensions too, such as those of HBM's Nuclear Tech Mod.
 - **Marked text in the text boxes of 1.7.10 and 1.12.2 mods can be read again:** blue letters on a light ground, as it was.
-- **Items show what the server knows about them** (1.13.2 to 1.20.1): data that a mod prepares for the player's game arrives there.
 - **Things dropped by creatures and machines of 1.7.10 mods wait a moment before they are picked up,** sounds no longer play twice, and items with a durability of their own wear out.
