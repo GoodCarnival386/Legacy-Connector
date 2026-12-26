@@ -255,10 +255,9 @@ public final class Redirects147 {
         w.setBlockMetadataWithNotify(x, y, z, meta, 3);
     }
 
-    /** {@code world.setBlockMetadata(x, y, z, meta)}: no neighbor updates. */
+    /** {@code world.setBlockMetadata(x, y, z, meta)}: no neighbor updates; false when the block had that metadata already. */
     public static boolean setBlockMetadata(World w, int x, int y, int z, int meta) {
-        w.setBlockMetadataWithNotify(x, y, z, meta, 2);
-        return true;
+        return w.setBlockMetadataWithNotify(x, y, z, meta, 2);
     }
 
     /** {@code world.canPlaceEntityOnSide(blockId, x, y, z, ignoreEntities, side, entity)}. */
