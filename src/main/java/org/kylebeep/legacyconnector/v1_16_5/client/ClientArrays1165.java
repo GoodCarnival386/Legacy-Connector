@@ -170,6 +170,8 @@ public final class ClientArrays1165 {
     /** {@code glBindVertexArray}: the arrays of {@code array} become current; the real object is bound too (its generic attributes, elements). */
     public static void glBindVertexArray(int array) {
         switchObject(array);
+        // the game binds its own array again only for another buffer: without this its next draw went into the mod's
+        com.mojang.blaze3d.vertex.BufferUploader.invalidate();
         GL30.glBindVertexArray(array);
         ModVertexArray1165.bound(array);
     }

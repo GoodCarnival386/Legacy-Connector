@@ -439,7 +439,10 @@ public class GL30 extends org.lwjgl.opengl.GL30 {
 
     public static void glBindVertexArray(int p0) {
         if (vaos()) org.kylebeep.legacyconnector.core.glsl.UserAttributes.bindVertexArray(p0);
-        else if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glBindVertexArray(p0);
+        else if (RenderSystem.isOnRenderThread()) {
+            com.mojang.blaze3d.vertex.BufferUploader.invalidate(); // the game's next draw binds its own array again
+            org.lwjgl.opengl.GL30.glBindVertexArray(p0);
+        }
     }
 
     public static void glDeleteVertexArrays(java.nio.IntBuffer p0) {
