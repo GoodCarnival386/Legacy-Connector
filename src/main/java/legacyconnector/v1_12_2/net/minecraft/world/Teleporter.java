@@ -17,7 +17,8 @@ public class Teleporter implements legacyconnector.v1_12_2.net.minecraftforge.co
 
     public Teleporter(WorldServer worldIn) {
         this.world = worldIn;
-        this.random = new Random(worldIn.getSeed());
+        // made inside WorldServer's constructor: asking the provider here would make a mod's one for a world nobody can look up yet
+        this.random = new Random(worldIn.mcc$levelSeed());
     }
 
     public void placeInPortal(Entity entityIn, float rotationYaw) {

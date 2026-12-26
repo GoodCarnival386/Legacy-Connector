@@ -218,7 +218,7 @@ public final class TwinOres1122 {
             if (name.length() <= 3 || !name.startsWith("ore") || !Character.isUpperCase(name.charAt(3))) continue;
             for (ItemStack s : e.getValue()) {
                 if (s == null || s.isEmpty() || !(s.getItem() instanceof ItemBlock ib) || ib.getBlock() == null) continue;
-                out.computeIfAbsent(ib.getBlock(), k -> new LinkedHashMap<>()).computeIfAbsent(s.getMetadata(), k -> new LinkedHashSet<>()).add(name);
+                out.computeIfAbsent(ib.getBlock(), k -> new LinkedHashMap<>()).computeIfAbsent(s.mcc$rawDamage(), k -> new LinkedHashSet<>()).add(name);
             }
         }
         return out;

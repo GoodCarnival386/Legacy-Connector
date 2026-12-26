@@ -28,7 +28,26 @@ public class WorldChunkManager {
         return out;
     }
 
+    /** Whether a mod's manager with its own {@link #getTemperatureAtHeight} was made: the weather is not asked about before. */
+    public static volatile boolean mcc$ownTemperature;
+    private static final ClassValue<Boolean> MCC_OWN_TEMPERATURE = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod("getTemperatureAtHeight", float.class, int.class).getDeclaringClass() != WorldChunkManager.class;
+            } catch (NoSuchMethodException | LinkageError e) {
+                return false;
+            }
+        }
+    };
+
+    /** Whether this manager's class answers {@link #getTemperatureAtHeight} itself. */
+    public final boolean mcc$hasOwnTemperature() {
+        return MCC_OWN_TEMPERATURE.get(getClass());
+    }
+
     protected WorldChunkManager() {
+        if (mcc$hasOwnTemperature()) mcc$ownTemperature = true;
     }
 
     public WorldChunkManager(long seed, WorldType worldType) {

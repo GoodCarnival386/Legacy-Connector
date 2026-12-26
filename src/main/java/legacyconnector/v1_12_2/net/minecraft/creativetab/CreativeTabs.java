@@ -71,7 +71,7 @@ public class CreativeTabs {
     public ItemStack getIconItemStack() {
         ItemStack icon = createIcon();
         int damage = getIconItemDamage();
-        if (damage != 0 && icon != null && !icon.isEmpty() && icon.getMetadata() == 0) {
+        if (damage != 0 && icon != null && !icon.isEmpty() && icon.mcc$rawDamage() == 0) {
             icon = icon.copy();
             icon.setItemDamage(damage);
         }

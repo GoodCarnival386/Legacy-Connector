@@ -146,11 +146,17 @@ public final class VanillaSwap1122 {
         var swap = new BlockSwap(original, replacement);
         store(modern, swap);
         replacement.mcc$modern = modern;
+        String numbers = numbers(replacement).write(numbers(original), modern, state -> true);
+        if (!numbers.isEmpty()) LOG.info("Its constructor's values go into the vanilla block:{}", numbers);
         int statics = constants(legacyconnector.v1_12_2.net.minecraft.init.Blocks.class, original, replacement);
         LOG.info("Registry override: {} ({}) now runs {} in place of the vanilla block (by {}; {} constant(s) answer it)", replacement.getRegistryName(),
                 net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(modern), replacement.getClass().getName(),
                 legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId(), statics);
         return true;
+    }
+
+    private static org.kylebeep.legacyconnector.core.SwappedNumbers numbers(Block block) {
+        return new org.kylebeep.legacyconnector.core.SwappedNumbers(block.mcc$hardness(), block.mcc$resistance() / 5.0F, block.mcc$light());
     }
 
     private static final String SHIM_TILES = "legacyconnector.v1_12_2.net.minecraft.tileentity.";

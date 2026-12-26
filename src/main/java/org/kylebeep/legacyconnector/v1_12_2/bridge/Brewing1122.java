@@ -68,7 +68,7 @@ public final class Brewing1122 {
         for (IBrewingRecipe recipe : BrewingRecipeRegistry.getRecipes()) {
             if (recipe instanceof VanillaBrewingRecipe) continue;
             try {
-                if (recipe instanceof BrewingRecipe simple && simple.getInput().getMetadata() != 32767 && simple.getIngredient().getMetadata() != 32767) {
+                if (recipe instanceof BrewingRecipe simple && simple.getInput().mcc$rawDamage() != 32767 && simple.getIngredient().mcc$rawDamage() != 32767) {
                     // stack to stack: a plain modern recipe (recipe viewers show it); potion inputs match on their components
                     var input = org.kylebeep.legacyconnector.core.LegacyStackData.withoutCaps(Stacks1122.toModern(simple.getInput()));
                     var ingredient = org.kylebeep.legacyconnector.core.LegacyStackData.withoutCaps(Stacks1122.toModern(simple.getIngredient()));

@@ -152,7 +152,7 @@ public final class CrossVersion1122 {
         CrossOreDict.register(F, () -> org.kylebeep.legacyconnector.core.LegacyMods.hasFamily(F), legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary::mcc$registrations, o -> {
             var s = (legacyconnector.v1_12_2.net.minecraft.item.ItemStack) o;
             if (s.isEmpty()) return null;
-            boolean wildcard = s.getMetadata() == WILDCARD;
+            boolean wildcard = s.mcc$rawDamage() == WILDCARD;
             return new CrossOreDict.Entry(Stacks1122.toModern(wildcard ? new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(s.getItem(), 1, 0) : s), wildcard);
         });
         CrossImc.register(F, legacyconnector.v1_12_2.net.minecraftforge.fml.common.event.FMLInterModComms::mcc$receive);
@@ -164,12 +164,12 @@ public final class CrossVersion1122 {
         var entries = CrossOreDict.foreign(F, name);
         if (entries.isEmpty()) return;
         java.util.Set<Object> have = new java.util.HashSet<>();
-        for (var s : out) if (s != null && !s.isEmpty()) have.add(java.util.List.of(s.getItem(), s.getMetadata()));
+        for (var s : out) if (s != null && !s.isEmpty()) have.add(java.util.List.of(s.getItem(), s.mcc$rawDamage()));
         for (var e : entries) {
             var s = Stacks1122.fromModern(e.stack().copy());
             if (s == null || s.isEmpty()) continue;
             if (e.wildcard()) s = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(s.getItem(), 1, WILDCARD);
-            if (have.add(java.util.List.of(s.getItem(), s.getMetadata()))) out.add(s);
+            if (have.add(java.util.List.of(s.getItem(), s.mcc$rawDamage()))) out.add(s);
         }
     }
 
@@ -196,7 +196,7 @@ public final class CrossVersion1122 {
     /** The names other versions registered the item of a 1.12.2 stack under. */
     public static java.util.Set<String> foreignOreNames(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
         if (stack == null || stack.isEmpty() || !CrossOreDict.shared(F)) return java.util.Set.of();
-        var modern = Stacks1122.toModern(stack.getMetadata() == WILDCARD ? new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(stack.getItem(), 1, 0) : stack);
+        var modern = Stacks1122.toModern(stack.mcc$rawDamage() == WILDCARD ? new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(stack.getItem(), 1, 0) : stack);
         return modern.isEmpty() ? java.util.Set.of() : CrossOreDict.foreignNamesOf(F, modern.getItem());
     }
 
@@ -356,6 +356,6 @@ public final class CrossVersion1122 {
         if (stack == null || stack.isEmpty()) return null;
         if (Registries1122.ITEMS.getID(stack.getItem()) < 0) return null;
         var name = stack.getItem().getRegistryName();
-        return name == null ? null : name.getNamespace() + ":" + name.getResourcePath() + ":" + stack.getMetadata();
+        return name == null ? null : name.getNamespace() + ":" + name.getResourcePath() + ":" + stack.mcc$rawDamage();
     }
 }

@@ -31,6 +31,11 @@ class ShareTagsAndBoxes1122Test {
         assertFalse(ShareTags1122.readsOwnTag(silent));
     }
 
+    @Test void aModsOwnPacketCarriesTheSharedTag() {
+        org.junit.jupiter.api.Assertions.assertNull(ShareTags1122.sentTag(new HookRenderAndItems.HidingItem(), null));
+        org.junit.jupiter.api.Assertions.assertNull(ShareTags1122.sentTag(new HookRenderAndItems.SilentItem(), null));
+    }
+
     @Test void aPlainItemCrossesTheNetworkUnchanged() {
         var plain = new HookRenderAndItems.PlainItem();
         assertFalse(ShareTags1122.writesOwnTag(plain));

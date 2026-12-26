@@ -235,7 +235,7 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
         var variants = org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item).values().iterator();
         if (!variants.hasNext() || variants.next() != modern) return null;
         var registered = mcc$registeredLocations(item.delegate);
-        return stack -> registered.get(stack.getMetadata());
+        return stack -> registered.get(stack.mcc$rawDamage());
     }
 
     /** The models {@link #mcc$stackMesh} chooses from, in the order its results are numbered in. */

@@ -186,8 +186,8 @@ public class PacketBuffer extends ByteBuf {
         } else {
             writeShort(Item.getIdFromItem(stack.getItem()));
             writeByte(stack.getCount());
-            writeShort(stack.getMetadata());
-            writeCompoundTag(stack.getTagCompound());
+            writeShort(stack.mcc$rawDamage());
+            writeCompoundTag(org.kylebeep.legacyconnector.v1_12_2.bridge.ShareTags1122.sentTag(stack.getItem(), stack));
         }
         return this;
     }
@@ -198,7 +198,9 @@ public class PacketBuffer extends ByteBuf {
         int count = readByte();
         int meta = readShort();
         ItemStack stack = new ItemStack(Item.getItemById(id), count, meta);
-        stack.setTagCompound(readCompoundTag());
+        NBTTagCompound tag = readCompoundTag();
+        if (stack.isEmpty()) stack.setTagCompound(tag);
+        else stack.getItem().readNBTShareTag(stack, tag);
         return stack;
     }
 

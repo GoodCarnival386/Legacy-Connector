@@ -21,7 +21,7 @@ public final class Stacks1122 {
     public static net.minecraft.world.item.ItemStack toModern(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return net.minecraft.world.item.ItemStack.EMPTY;
         Item item = stack.getItem();
-        net.minecraft.world.item.Item modern = ItemBridge1122.modern(item, stack.getMetadata());
+        net.minecraft.world.item.Item modern = ItemBridge1122.modern(item, stack.mcc$rawDamage());
         // a mod's own plain item of later vanilla is the vanilla item (LaterVanilla1122)
         net.minecraft.world.item.Item later = LaterVanilla1122.ITEMS.modern(item);
         if (later != null) modern = later;
@@ -35,15 +35,15 @@ public final class Stacks1122 {
         var out = new net.minecraft.world.item.ItemStack(modern, stack.getCount());
         // a subtype item that merely claims isDamageable (CoFH's multi-tier items, for the charge bar) has its metadata in the item, not in a damage the
         // modern item would clamp to its durability (every tier above Hardened became Hardened, #311)
-        boolean subtypeItem = item.mcc$vanillaModern == null && item.getHasSubtypes() && ItemBridge1122.hasVariant(item, stack.getMetadata());
+        boolean subtypeItem = item.mcc$vanillaModern == null && item.getHasSubtypes() && ItemBridge1122.hasVariant(item, stack.mcc$rawDamage());
         if (item.mcc$stackView != null) {
             if (stack.getTagCompound() != null) item.mcc$stackView.write(stack.getTagCompound().mcc$modern());
-        } else if ((item.isDamageable() || item.mcc$vanillaModern != null && modern.components().has(DataComponents.MAX_DAMAGE)) && stack.getMetadata() > 0
+        } else if ((item.isDamageable() || item.mcc$vanillaModern != null && modern.components().has(DataComponents.MAX_DAMAGE)) && stack.mcc$rawDamage() > 0
                 && !(subtypeItem && !modern.components().has(DataComponents.MAX_DAMAGE))) {
-            out.setDamageValue(stack.getMetadata());
+            out.setDamageValue(stack.mcc$rawDamage());
         }
         // 1.12 kept a filled map's id in its metadata
-        if (modern == net.minecraft.world.item.Items.FILLED_MAP) out.set(DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(stack.getMetadata()));
+        if (modern == net.minecraft.world.item.Items.FILLED_MAP) out.set(DataComponents.MAP_ID, new net.minecraft.world.level.saveddata.maps.MapId(stack.mcc$rawDamage()));
         NBTTagCompound tag = stack.getTagCompound();
         if (tag != null) {
             var data = tag.mcc$modern().copy();
@@ -54,16 +54,16 @@ public final class Stacks1122 {
         }
         // an item with subtypes that also uses its damage as a value (Galacticraft's canisters: damage = how empty, 0-1001, with two listed
         // subtypes): the modern variant stands for the listed subtype nearest the base, so the actual value rides along in the stack's data
-        if (item.mcc$vanillaModern == null && item.getHasSubtypes() && item.getMaxDamage() > 0 && stack.getMetadata() > 0
-                && !ItemBridge1122.hasVariant(item, stack.getMetadata())) {
-            int value = stack.getMetadata();
+        if (item.mcc$vanillaModern == null && item.getHasSubtypes() && item.getMaxDamage() > 0 && stack.mcc$rawDamage() > 0
+                && !ItemBridge1122.hasVariant(item, stack.mcc$rawDamage())) {
+            int value = stack.mcc$rawDamage();
             net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA, out, t -> t.putInt(DAMAGE_VALUE, value));
         }
         // a metadata value no subtype stands for on an item without durability (IC2 Classic's mower: getSubItems lists only the off state, the
         // mod sets damage 1 for on): the value rides along as the legacy-meta component, 1.12's stack kept any damage
-        if (legacyMetaType() != null && item.mcc$vanillaModern == null && stack.getMetadata() > 0 && stack.getMetadata() < Short.MAX_VALUE && !ItemBridge1122.hasVariant(item, stack.getMetadata())
+        if (legacyMetaType() != null && item.mcc$vanillaModern == null && stack.mcc$rawDamage() > 0 && stack.mcc$rawDamage() < Short.MAX_VALUE && !ItemBridge1122.hasVariant(item, stack.mcc$rawDamage())
                 && item.getMaxDamage() <= 0 && !item.isDamageable() && !out.isDamageableItem())
-            out.set(legacyMetaType(), stack.getMetadata());
+            out.set(legacyMetaType(), stack.mcc$rawDamage());
         var backing = stack.mcc$backing();
         addModernOnly(backing != null && !backing.isEmpty() ? modernOnly(backing) : stack.mcc$modernExtra, out);
         boolean bookChanged = backing != null ? stack.mcc$bookFieldsChanged()
@@ -82,7 +82,7 @@ public final class Stacks1122 {
             if (StoredEnchantments1122.enchToModern(tag.mcc$modern(), out)) StoredEnchantments1122.dropExpressed(out);
         }
         if (tag != null && out.getItem() instanceof net.minecraft.world.item.SpawnEggItem) out = spawnEggToModern(tag.mcc$modern(), out);
-        if (item.mcc$vanillaModern != null) out = org.kylebeep.legacyconnector.core.crossversion.CrossVersion.withForeignDamage("1.12.2", out, stack.getMetadata());
+        if (item.mcc$vanillaModern != null) out = org.kylebeep.legacyconnector.core.crossversion.CrossVersion.withForeignDamage("1.12.2", out, stack.mcc$rawDamage());
         tagToModern(tag == null ? new net.minecraft.nbt.CompoundTag() : tag.mcc$modern(), out);
         var capsType = org.kylebeep.legacyconnector.core.LegacyStackData.capsType();
         var caps = capsType == null ? null : stack.mcc$capsToNbt();
@@ -471,7 +471,7 @@ public final class Stacks1122 {
     private static void keepComponents(net.minecraft.world.item.ItemStack stack, ItemStack out) {
         var patch = org.kylebeep.legacyconnector.core.LegacyStackData.withoutCaps(stack.getComponentsPatch());
         // the wear is the legacy stack's metadata, which legacy code changes: a second copy of it here put the old wear back
-        if (stack.getItem().components().has(DataComponents.MAX_DAMAGE) && out.getMetadata() == stack.getDamageValue()) patch = patch.forget(t -> t == DataComponents.DAMAGE);
+        if (stack.getItem().components().has(DataComponents.MAX_DAMAGE) && out.mcc$rawDamage() == stack.getDamageValue()) patch = patch.forget(t -> t == DataComponents.DAMAGE);
         if (patch.isEmpty()) return;
         try {
             // the client's stacks hold the client's enchantments: written with the server's registries alone they were lost in single player

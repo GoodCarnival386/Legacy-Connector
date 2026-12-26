@@ -2918,7 +2918,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     // ------------------------------------------------------------------ time and weather
 
+    /** Forge: {@code provider.getSeed()}, as the time below: a mod dimension's provider answers for its world (Twilight Forest, RFTools Dimensions). */
     public long getSeed() {
+        var provider = mcc$answering("getSeed");
+        return provider != null ? provider.getSeed() : mcc$levelSeed();
+    }
+
+    /** The seed of the level itself: does not make the provider, which a world that is still being built must not do. */
+    public long mcc$levelSeed() {
         if (acc() instanceof WorldGenLevel g) return g.getSeed();
         return level instanceof ServerLevel sl ? sl.getSeed() : mcc$get$worldInfo(this).getSeed();
     }
@@ -2928,11 +2935,21 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     }
 
     public long getWorldTime() {
+        var provider = mcc$answering("getWorldTime");
+        if (provider != null) return provider.getWorldTime();
         return level == null ? 0L : level.getDayTime();
     }
 
     public void setWorldTime(long time) {
-        if (level instanceof ServerLevel sl) sl.setDayTime(time);
+        var provider = mcc$answering("setWorldTime", long.class);
+        if (provider != null) provider.setWorldTime(time);
+        else if (level instanceof ServerLevel sl) sl.setDayTime(time);
+    }
+
+    /** The world's provider when a mod's class of it has its own version of the method, else null. */
+    private WorldProvider mcc$answering(String name, Class<?>... params) {
+        var provider = level == null ? null : mcc$get$provider(this);
+        return provider != null && org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(provider.getClass(), name, params) ? provider : null;
     }
 
     public void setTotalWorldTime(long time) {

@@ -44,7 +44,7 @@ public class FurnaceRecipes {
         synchronized (smeltingList) {
             for (var e : smeltingList.entrySet()) {
                 ItemStack in = e.getKey();
-                if (vanilla.contains(in) && in.getItem() == stack.getItem() && (in.getMetadata() == 32767 || in.getMetadata() == stack.getMetadata())) {
+                if (vanilla.contains(in) && in.getItem() == stack.getItem() && (in.mcc$rawDamage() == 32767 || in.mcc$rawDamage() == stack.mcc$rawDamage())) {
                     return e.getValue();
                 }
             }
@@ -67,7 +67,7 @@ public class FurnaceRecipes {
         synchronized (experienceList) {
             for (var e : experienceList.entrySet()) {
                 ItemStack out = e.getKey();
-                if (out.getItem() == stack.getItem() && (out.getMetadata() == 32767 || out.getMetadata() == stack.getMetadata())) return e.getValue();
+                if (out.getItem() == stack.getItem() && (out.mcc$rawDamage() == 32767 || out.mcc$rawDamage() == stack.mcc$rawDamage())) return e.getValue();
             }
         }
         return 0.0F;
@@ -153,7 +153,7 @@ public class FurnaceRecipes {
     private boolean listed(ItemStack stack) {
         synchronized (smeltingList) {
             for (ItemStack in : smeltingList.keySet()) {
-                if (in.getItem() == stack.getItem() && (in.getMetadata() == 32767 || in.getMetadata() == stack.getMetadata())) return true;
+                if (in.getItem() == stack.getItem() && (in.mcc$rawDamage() == 32767 || in.mcc$rawDamage() == stack.mcc$rawDamage())) return true;
             }
         }
         return false;

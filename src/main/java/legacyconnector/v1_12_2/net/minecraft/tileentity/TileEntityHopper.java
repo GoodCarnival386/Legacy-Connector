@@ -367,7 +367,7 @@ public class TileEntityHopper extends TileEntityLockableLoot implements IHopper,
 
     private static boolean canCombine(ItemStack stack1, ItemStack stack2) {
         if (stack1.getItem() != stack2.getItem()) return false;
-        if (stack1.getMetadata() != stack2.getMetadata()) return false;
+        if (stack1.mcc$rawDamage() != stack2.mcc$rawDamage()) return false;
         if (stack1.getCount() > stack1.getMaxStackSize()) return false;
         return ItemStack.areItemStackTagsEqual(stack1, stack2);
     }

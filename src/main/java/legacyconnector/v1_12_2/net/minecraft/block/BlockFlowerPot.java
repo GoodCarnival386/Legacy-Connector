@@ -207,7 +207,7 @@ public class BlockFlowerPot extends BlockContainer {
     private static boolean mcc$takes(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
         Block plant = Block.getBlockFromItem(stack.getItem());
         return plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.YELLOW_FLOWER || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_FLOWER || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.CACTUS || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.BROWN_MUSHROOM || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_MUSHROOM
-                || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.SAPLING || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.DEADBUSH || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.TALLGRASS && stack.getMetadata() == BlockTallGrass.EnumType.FERN.getMeta();
+                || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.SAPLING || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.DEADBUSH || plant == legacyconnector.v1_12_2.net.minecraft.init.Blocks.TALLGRASS && stack.mcc$rawDamage() == BlockTallGrass.EnumType.FERN.getMeta();
     }
 
     /** An empty pot takes the plant, a planted one gives it back. */

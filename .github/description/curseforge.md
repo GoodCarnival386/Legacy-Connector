@@ -282,7 +282,7 @@ Every key (textures, ore backgrounds, world height, coremods, energy rates, perf
 
 **Can I open a world from the original game?** Yes, worlds of the original **1.7.10** and **1.12.2** Forge. Install the same mods in their version folders, put the world into `saves/` and open it. You are asked first, and the whole world is saved as a zip file before anything changes.
 
-- **Comes over:** the land, the Nether and the End, the mods' blocks and creatures, chests and machines with what is in them, and every player's inventory, armor and ender chest.
+- **Comes over:** the land, the Nether and the End, the mods' blocks and creatures, chests and machines with what is in them, and every player's inventory, armor and ender chest. Below the old bedrock, today's game adds its deep underground, with the mods' ores in it.
 - **Does not come over:** dimensions and biomes that mods added, and most of what mods saved about players or the whole world, such as research or extra equipment slots.
 - **Stays closed:** worlds made with an ID extender (NotEnoughIDs, JustEnoughIDs). They are not changed. Worlds of 1.6.4 and older open without the content of their mods.
 

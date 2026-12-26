@@ -104,6 +104,7 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
                     .serverConnected(registration.isServerConnected()).showDetails(registration.isShowDetailsPressed()).build();
         });
         LegacyJade1122.registerClient(registration);
+        HwylaJade.register(registration);
         // Waila's "show the tooltip" setting, which mods switch off while something of theirs is on the screen
         registration.addBeforeRenderCallback((box, rect, graphics, accessor) ->
                 !WailaBridge.INSTANCE.getConfig(legacyconnector.v1_7_10.mcp.mobius.waila.utils.Constants.CFG_WAILA_SHOW, true));

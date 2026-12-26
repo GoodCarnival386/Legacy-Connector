@@ -140,7 +140,15 @@ public final class VanillaSwap1710 {
             all.add(swap);
             store(modern, all.toArray(new BlockSwap[0]));
         }
-        LOG.info("Registry replacement: {} now runs {} in the world", replacement.mcc$vanilla.legacyName(), replacement.getClass().getName());
+        var row = VanillaObjects1710.block(replacement.mcc$vanilla.legacyName());
+        String numbers = "";
+        if (row != null) {
+            var own = new org.kylebeep.legacyconnector.core.SwappedNumbers(replacement.mcc$hardness(), replacement.mcc$resistance() / 5.0F, replacement.getLightValue());
+            var vanilla = new org.kylebeep.legacyconnector.core.SwappedNumbers(row.hardness(), row.resistance() / 5.0F, row.light());
+            for (var modern : moderns) numbers = own.write(vanilla, modern, state -> swapOf(modern, state) == swap);
+        }
+        LOG.info("Registry replacement: {} now runs {} in the world{}", replacement.mcc$vanilla.legacyName(), replacement.getClass().getName(),
+                numbers.isEmpty() ? "" : ", with its" + numbers);
     }
 
     private static boolean shimClass(Block block) {

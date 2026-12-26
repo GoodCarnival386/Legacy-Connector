@@ -48,6 +48,11 @@ public final class ShareTags1710 {
         }
     }
 
+    /** The tag a mod's own packet carries for a stack ({@code Packet.writeItemStack}, {@code PacketBuffer.writeItemStackToBuffer}): null when the item keeps it. */
+    public static legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound sentTag(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
+        return hidesTag(stack.getItem()) ? null : stack.getTagCompound();
+    }
+
     /** The component patch to send for a stack: {@code original} unless its legacy item keeps its tag to itself. */
     public static DataComponentPatch outgoing(ItemStack stack, DataComponentPatch original) {
         if (stack == null || stack.isEmpty() || original.isEmpty() || !(stack.getItem() instanceof LegacyItemHolder holder)) return original;
