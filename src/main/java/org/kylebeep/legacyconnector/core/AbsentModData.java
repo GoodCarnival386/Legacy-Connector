@@ -22,8 +22,14 @@ public final class AbsentModData {
 
     private AbsentModData() {}
 
-    /** Whether the mod of this id is installed (yes where nothing can tell, as in unit tests). */
+    /**
+     * Whether the mod of this id is there to read its data: installed (yes where nothing can tell, as in unit tests) and loaded in full. A mod that failed,
+     * or lost a part of its loading, keeps its container and may not have attached what it attaches otherwise: it counts as missing.
+     */
     public static boolean installed(String modId) {
+        var record = LegacyMods.find(modId);
+        if (record != null && LegacyLifecycle.isIncomplete(record)) return false;
+        if (org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.failed().containsKey(modId)) return false;
         var mods = net.neoforged.fml.ModList.get();
         return mods == null || mods.isLoaded(modId);
     }
@@ -58,6 +64,19 @@ public final class AbsentModData {
     }
 
     /**
+     * The entries of {@code saved} (capability data by provider name) that have no provider among {@code attached} and whose mod is missing: an object
+     * writes them again with its own, where Forge wrote only what had a provider. For block entities, chunks and stacks, which live on as one object.
+     */
+    public static CompoundTag unattached(CompoundTag saved, Collection<String> attached) {
+        CompoundTag out = new CompoundTag();
+        for (String name : saved.getAllKeys()) {
+            int colon = name.indexOf(':');
+            if (colon > 0 && !attached.contains(name) && !installed(name.substring(0, colon))) out.put(name, saved.get(name).copy());
+        }
+        return out;
+    }
+
+    /**
      * {@link #caps} for extended properties, which share one tag: {@code registered} are the ids there now. Keys of a property that is not there are put
      * aside under its id.
      */
@@ -87,14 +106,28 @@ public final class AbsentModData {
         return read;
     }
 
-    /** The extended property {@code id} wrote {@code keys}. */
+    /**
+     * The extended property {@code id} is there and saved, writing {@code keys}, which may be none. An older copy put aside under its id is gone with that:
+     * a mod that registers its properties late (on join, at first use) finds the copy made again at every load, and it must never come back over what the
+     * mod has saved since, a reset included.
+     */
     public static void wrote(CompoundTag persistent, String id, Collection<String> keys) {
-        if (keys.isEmpty()) return;
         CompoundTag all = persistent.getCompound(KEY);
+        CompoundTag aside = all.getCompound(EXTENDED);
+        if (aside.contains(id)) {
+            aside.remove(id);
+            store(persistent, all, EXTENDED, aside);
+            all = persistent.getCompound(KEY);
+        }
         CompoundTag owners = all.getCompound(OWNERS);
-        ListTag list = new ListTag();
-        keys.stream().sorted().forEach(k -> list.add(StringTag.valueOf(k)));
-        owners.put(id, list);
+        if (keys.isEmpty() && !owners.contains(id)) return;
+        if (keys.isEmpty()) {
+            owners.remove(id);
+        } else {
+            ListTag list = new ListTag();
+            keys.stream().sorted().forEach(k -> list.add(StringTag.valueOf(k)));
+            owners.put(id, list);
+        }
         store(persistent, all, OWNERS, owners);
     }
 

@@ -62,10 +62,17 @@ public final class CapabilityDispatcher implements ICapabilityProvider, ICapabil
             Tag tag = write(x);
             if (tag != null) nbt.put(names.get(x), tag);
         }
+        keepAbsent(nbt);
         return nbt;
     }
 
     private org.kylebeep.legacyconnector.core.UnreadData unread;
+    /** What was read for a mod that is missing, written again as it was. */
+    private CompoundTag absent;
+
+    private void keepAbsent(CompoundTag into) {
+        if (absent != null) for (String name : absent.getAllKeys()) into.put(name, absent.get(name).copy());
+    }
 
     private Tag write(int x) {
         var writer = writers.get(x);
@@ -80,6 +87,8 @@ public final class CapabilityDispatcher implements ICapabilityProvider, ICapabil
      */
     public Throwable mcc$load(CompoundTag nbt) {
         Throwable first = null;
+        CompoundTag others = org.kylebeep.legacyconnector.core.AbsentModData.unattached(nbt, names);
+        absent = others.isEmpty() ? null : others;
         for (int x = 0; x < writers.size(); x++) {
             Tag saved = nbt.get(names.get(x));
             if (saved == null) continue;
@@ -105,6 +114,7 @@ public final class CapabilityDispatcher implements ICapabilityProvider, ICapabil
                 if (first == null) first = e;
             }
         }
+        keepAbsent(last);
         return first;
     }
 

@@ -36,10 +36,13 @@ public final class CapsSave1201 {
     public static void save(Object object, CompoundTag tag) {
         if (!active || tag == null) return;
         CapabilityDispatcher saved = Caps1201.saved(object);
-        if (saved == null) return;
-        CompoundTag caps = new CompoundTag();
-        Throwable failed = saved.mcc$save(caps);
-        if (failed != null) warn("save", object, failed);
+        CompoundTag absent = object instanceof net.minecraft.world.entity.Entity ? null : Caps1201.absent(object);
+        if (saved == null && absent == null) return;
+        CompoundTag caps = absent == null ? new CompoundTag() : absent.copy();
+        if (saved != null) {
+            Throwable failed = saved.mcc$save(caps);
+            if (failed != null) warn("save", object, failed);
+        }
         if (!caps.isEmpty()) tag.put(KEY, caps);
     }
 
@@ -60,6 +63,8 @@ public final class CapsSave1201 {
                 // a missing mod's part is put aside: the next save writes only what has a provider
                 caps = org.kylebeep.legacyconnector.core.AbsentModData.caps(entity.getPersistentData(), caps, saved == null ? java.util.Set.of() : saved.mcc$names(),
                         org.kylebeep.legacyconnector.core.AbsentModData::installed);
+            } else if (saved == null) {
+                Caps1201.absent(object, org.kylebeep.legacyconnector.core.AbsentModData.unattached(caps, java.util.Set.of()));
             }
             Throwable failed = saved == null ? null : saved.mcc$load(caps);
             if (failed != null) warn("load", object, failed);

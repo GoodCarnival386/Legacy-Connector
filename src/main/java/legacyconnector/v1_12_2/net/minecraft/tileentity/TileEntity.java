@@ -409,12 +409,17 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
         return nbt == null ? null : nbt.mcc$modern();
     }
 
+    /** What was read for a mod that is missing, written again as it was. */
+    private net.minecraft.nbt.CompoundTag mcc$absent;
+
     /** Writes the serializable attached capabilities under "ForgeCaps" (1.12 layout). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private void mcc$writeCaps(NBTTagCompound compound) {
         var attached = mcc$caps();
-        if (attached.isEmpty()) return;
+        if (attached.isEmpty() && mcc$absent == null) return;
         NBTTagCompound caps = new NBTTagCompound();
+        if (mcc$absent != null) for (String name : mcc$absent.getAllKeys())
+            caps.setTag(name, legacyconnector.v1_12_2.net.minecraft.nbt.NBTBase.mcc$wrap(mcc$absent.get(name).copy(), null));
         attached.forEach((key, p) -> {
             if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s)) return;
             try {
@@ -429,6 +434,9 @@ public abstract class TileEntity implements legacyconnector.v1_12_2.net.minecraf
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private void mcc$readCaps(NBTTagCompound caps) {
+        var others = org.kylebeep.legacyconnector.core.AbsentModData.unattached(caps.mcc$modern(),
+                mcc$caps().keySet().stream().map(Object::toString).toList());
+        mcc$absent = others.isEmpty() ? null : others;
         mcc$caps().forEach((key, p) -> {
             if (!(p instanceof legacyconnector.v1_12_2.net.minecraftforge.common.util.INBTSerializable s)) return;
             if (!caps.hasKey(key.toString())) {

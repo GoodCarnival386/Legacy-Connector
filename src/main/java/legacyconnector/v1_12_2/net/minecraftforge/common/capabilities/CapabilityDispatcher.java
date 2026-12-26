@@ -69,6 +69,7 @@ public final class CapabilityDispatcher implements INBTSerializable<NBTTagCompou
             NBTBase tag = mcc$write(x);
             if (tag != null) nbt.setTag(names[x], tag);
         }
+        if (mcc$absent != null) for (String name : mcc$absent.getAllKeys()) nbt.setTag(name, NBTBase.mcc$wrap(mcc$absent.get(name).copy(), null));
         return nbt;
     }
 
@@ -80,6 +81,8 @@ public final class CapabilityDispatcher implements INBTSerializable<NBTTagCompou
     }
 
     private org.kylebeep.legacyconnector.core.UnreadData mcc$unread;
+    /** What was read for a mod that is missing, written again as it was. */
+    private net.minecraft.nbt.CompoundTag mcc$absent;
 
     private static net.minecraft.nbt.Tag mcc$tag(NBTBase tag) {
         return tag == null ? null : tag.mcc$modern();
@@ -91,6 +94,8 @@ public final class CapabilityDispatcher implements INBTSerializable<NBTTagCompou
      */
     public Throwable mcc$load(NBTTagCompound nbt) {
         Throwable first = null;
+        var others = org.kylebeep.legacyconnector.core.AbsentModData.unattached(nbt.mcc$modern(), java.util.Arrays.asList(names));
+        mcc$absent = others.isEmpty() ? null : others;
         for (int x = 0; x < writers.length; x++) {
             if (!nbt.hasKey(names[x])) {
                 if (mcc$unread != null) mcc$unread.forget(names[x]);
@@ -107,7 +112,7 @@ public final class CapabilityDispatcher implements INBTSerializable<NBTTagCompou
 
     /** Whether anything of it is saved. */
     public boolean mcc$saves() {
-        return writers.length > 0;
+        return writers.length > 0 || mcc$absent != null;
     }
 
     /** The capabilities that save themselves: the name each is saved under, and what it saves now. */
@@ -124,8 +129,8 @@ public final class CapabilityDispatcher implements INBTSerializable<NBTTagCompou
     }
 
     public boolean areCompatible(CapabilityDispatcher other) {
-        if (other == null) return writers.length == 0;
-        if (writers.length == 0) return other.writers.length == 0;
+        if (other == null) return !mcc$saves();
+        if (!mcc$saves()) return !other.mcc$saves();
         return serializeNBT().equals(other.serializeNBT());
     }
 }

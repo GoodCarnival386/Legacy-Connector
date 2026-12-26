@@ -163,6 +163,11 @@ pack's data, then the spawn.
 Extended properties (1.7.10), capabilities and extended properties (1.8.9 to 1.12.2) and `ForgeCaps` (1.13.2 to 1.20.1) are saved with the entity.
 What a mod's code cannot read or write is kept as it was (`UnreadData`). The data of a mod that is missing for a session is put aside in the entity's
 persistent data (`LegacyConnectorAbsent`, `AbsentModData`), goes with a player through death and the End, and is given back when the capability or
-property is there again; the old loaders dropped it. A capability entry counts as a missing mod's when nothing is attached under its name and no mod of
-its namespace is installed. Extended properties have no namespaced names: the layer notes which keys each id wrote, so data saved before the layer noted
-them is not put aside. Not covered: capabilities of block entities and stacks, and the player hook data of 1.6.4 and older.
+property is there again; the old loaders dropped it. A mod is missing when it is not installed, or is installed but failed or was cut short while
+loading. A capability entry counts as a missing mod's when nothing is attached under its name and its namespace is such a mod. Extended properties have
+no namespaced names: the layer notes which keys each id wrote, so data saved before the layer noted them is not put aside. A copy put aside is dropped
+as soon as the property is there and saves (a property registered late, on join or first use, is never read back, as in Forge).
+
+Block entities, chunks and item stacks live on as one object: what they read for a missing mod is written again with the rest. Levels keep every entry.
+Not covered: the player hook data of 1.6.4 and older, and whole blocks, items and entities of a missing mod (NeoForge drops unknown registry entries;
+for 1.7.10 to 1.15.2 mods the player is asked before the world opens, see `WorldQuestion`).

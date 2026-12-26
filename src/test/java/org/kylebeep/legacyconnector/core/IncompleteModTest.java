@@ -62,6 +62,34 @@ class IncompleteModTest {
         }
     }
 
+    /** Its container is there, but what it attaches may not be: its data on players is kept like a missing mod's. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void aModThatFailedIsMissingForWhatItAttaches() throws Exception {
+        var field = LegacyMods.class.getDeclaredField("MODS");
+        field.setAccessible(true);
+        var mods = (List<LegacyModRecord>) field.get(null);
+        mods.add(mod);
+        try {
+            assertTrue(AbsentModData.installed("icmod"));
+            LegacyLifecycle.phase(List.of(mod), "init", m -> {
+                throw new IllegalStateException("test");
+            });
+            assertFalse(AbsentModData.installed("icmod"));
+            // and a block entity, chunk or stack writes back what it has no provider of that mod for
+            var saved = new net.minecraft.nbt.CompoundTag();
+            saved.putString("icmod:data", "kept");
+            saved.putString("icother:data", "dropped as Forge dropped it");
+            var dispatcher = new legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.CapabilityDispatcher(java.util.Map.of(), List.of());
+            dispatcher.mcc$load(saved);
+            var written = dispatcher.serializeNBT();
+            assertTrue(written.contains("icmod:data"));
+            assertFalse(written.contains("icother:data"));
+        } finally {
+            mods.remove(mod);
+        }
+    }
+
     public static class Event {}
 
     @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
