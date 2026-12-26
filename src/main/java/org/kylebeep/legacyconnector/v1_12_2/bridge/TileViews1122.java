@@ -257,7 +257,7 @@ public final class TileViews1122 {
 
         @Override
         public int getSizeInventory() {
-            return modern.getContainerSize();
+            return org.kylebeep.legacyconnector.core.inventory.Slotless.slots(modern);
         }
 
         /** Mods that carry a block with its contents save the tile entity and load it again at the new place. */

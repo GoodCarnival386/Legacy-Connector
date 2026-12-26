@@ -28,7 +28,7 @@ public class VanillaInventoryTile extends TileEntity implements IInventory {
 
     @Override
     public int getSizeInventory() {
-        return inv.getContainerSize();
+        return org.kylebeep.legacyconnector.core.inventory.Slotless.slots(inv);
     }
 
     @Override
