@@ -367,7 +367,8 @@ public class EntityGuardian extends EntityMob {
     @Override
     public boolean isNotColliding() {
         if (mcc$entity == null) return true;
-        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        var region = mcc$region();
+        var level = region != null ? region : mcc$entity.level();
         return level.isUnobstructed(mcc$entity) && level.noCollision(mcc$entity);
     }
 
