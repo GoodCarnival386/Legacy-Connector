@@ -77,6 +77,6 @@ public final class WorldClient1122 {
     public static void markRenderRange(int x1, int y1, int z1, int x2, int y2, int z2) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc == null || mc.levelRenderer == null) return;
-        mc.levelRenderer.setBlocksDirty(Math.min(x1, x2), Math.min(y1, y2), Math.min(z1, z2), Math.max(x1, x2), Math.max(y1, y2), Math.max(z1, z2));
+        org.kylebeep.legacyconnector.core.client.DirtySections.mark(mc.levelRenderer, x1, y1, z1, x2, y2, z2);
     }
 }

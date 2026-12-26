@@ -39,6 +39,7 @@ public final class LegacyBiomeClimate1122 {
         if (registered) return;
         registered = true;
         BiomePlacement.setEntries(LegacyBiomeClimate1122::entries);
+        org.kylebeep.legacyconnector.core.worldgen.OldBiomeMap.add(new OldBiomeMap1122());
         LegacyBiomes1122.registerDecoration();
     }
 
