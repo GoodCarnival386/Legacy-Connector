@@ -108,14 +108,20 @@ public class EntityDataManager {
         return getEntry(key).getValue();
     }
 
-    public synchronized <T> void set(DataParameter<T> key, T value) {
+    /** A changed value is announced to its entity on the side that set it, as the game did ({@code notifyDataManagerChange}). */
+    public <T> void set(DataParameter<T> key, T value) {
         if (key instanceof org.kylebeep.legacyconnector.v1_12_2.entity.VanillaDataKey1122<T> v && v.handles(entity)) {
             v.write(entity, value);
             return;
         }
-        DataEntry<T> e = getEntry(key);
-        if (!java.util.Objects.equals(value, e.getValue())) {
+        DataEntry<T> e;
+        synchronized (this) {
+            e = getEntry(key);
+            if (java.util.Objects.equals(value, e.getValue())) return;
             e.setValue(value);
+        }
+        if (entity != null) entity.notifyDataManagerChange(key); // outside the lock: a mod's code
+        synchronized (this) {
             e.setDirty(true);
             dirty = true;
         }

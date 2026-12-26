@@ -1231,11 +1231,12 @@ public class World implements IBlockAccess {
     private BlockState mcc$plainState(int x, int y, int z) {
         if (!(lvl() instanceof ServerLevel level) || MCC_OWN_ACTIVE.get() != 0 || inDeepPass() || x == 0 && y == 0 && z == 0) return null;
         if (y < level.getMinBuildHeight() || !level.getServer().isSameThread()) return null;
-        if (!mcc$chunkReady(level, x >> 4, z >> 4)) {
+        var chunk = org.kylebeep.legacyconnector.core.ReadyChunks.now(level, x >> 4, z >> 4); // looked up once: the level's own read would ask for it again
+        if (chunk == null) {
             boolean loads = MCC_LOAD_ON_READ.get() == Boolean.TRUE || org.kylebeep.legacyconnector.v1_7_10.bridge.TileTickReads.waits(level, x >> 4, z >> 4);
             return loads ? null : Blocks.AIR.defaultBlockState();
         }
-        return level.getBlockState(mcc$readPos(x, y, z));
+        return y >= level.getMaxBuildHeight() ? Blocks.VOID_AIR.defaultBlockState() : chunk.getBlockState(mcc$readPos(x, y, z));
     }
 
     private static BlockState ownState(int x, int y, int z) {
@@ -3279,13 +3280,26 @@ public class World implements IBlockAccess {
         return lvl().getLevelData().getGameTime();
     }
 
+    /** Forge: {@code provider.getWorldTime()}; a mod dimension with a clock of its own answers (Mystcraft's ages). */
     public long getWorldTime() {
+        var p = mcc$levelObject() == null ? null : mcc$get$provider(this);
+        return p != null && org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(p.getClass(), "getWorldTime") ? p.getWorldTime() : mcc$levelTime();
+    }
+
+    /** The time of the level itself (what the shim's default {@code WorldProvider.getWorldTime} returns). */
+    public long mcc$levelTime() {
         var info = mcc$modInfo();
         if (info != null) return info.getWorldTime();
         return lvl().getLevelData().getDayTime();
     }
 
     public void setWorldTime(long time) {
+        var p = mcc$levelObject() == null ? null : mcc$get$provider(this);
+        if (p != null && org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(p.getClass(), "setWorldTime", long.class)) p.setWorldTime(time);
+        else mcc$setLevelTime(time);
+    }
+
+    private void mcc$setLevelTime(long time) {
         var info = mcc$modInfo();
         if (info != null) info.setWorldTime(time);
         else if (mcc$levelObject() instanceof ServerLevel s) s.setDayTime(time);

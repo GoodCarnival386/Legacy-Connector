@@ -49,4 +49,27 @@ class SmallAnswers1122Test {
             Entity.setRenderDistanceWeight(before);
         }
     }
+
+    @Test
+    void anItemDecidesWhetherItIsEnchanted() {
+        var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK);
+        var wand = new ItemCallbacks1122(new testmod1122.OwnAnswers1122.Wand());
+        assertTrue(wand.enchantable);
+        assertEquals(true, wand.enchantable(stack));
+        assertEquals(false, new ItemCallbacks1122(new legacyconnector.v1_12_2.net.minecraft.item.Item()).enchantable);
+    }
+
+    @Test
+    void aBlockDecidesWhetherMobsWalkThroughIt() {
+        assertEquals(net.minecraft.world.level.pathfinder.PathType.OPEN, walked(legacyconnector.v1_12_2.net.minecraft.block.material.Material.ROCK, 50));
+        assertEquals(net.minecraft.world.level.pathfinder.PathType.BLOCKED, walked(legacyconnector.v1_12_2.net.minecraft.block.material.Material.ROCK, 5));
+        org.junit.jupiter.api.Assertions.assertNull(walked(legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER, 5));
+    }
+
+    private static net.minecraft.world.level.pathfinder.PathType walked(legacyconnector.v1_12_2.net.minecraft.block.material.Material material, int y) {
+        var block = new testmod1122.OwnAnswers1122.Curtain(material);
+        var world = (legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess) java.lang.reflect.Proxy.newProxyInstance(SmallAnswers1122Test.class.getClassLoader(),
+                new Class<?>[] {legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess.class}, (proxy, method, args) -> method.getName().equals("getBlockState") ? block.getDefaultState() : null);
+        return Legacy1122BlockCore.walkable(block, world, new BlockPos(0, y, 0));
+    }
 }

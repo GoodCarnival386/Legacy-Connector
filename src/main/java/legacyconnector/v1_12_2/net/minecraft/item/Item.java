@@ -106,7 +106,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
      * and its super call must reach this name.
      */
     protected String defaultKey(ItemStack stack) {
-        String vanilla = stack == null ? null : mcc$vanillaKey(stack.getMetadata());
+        String vanilla = stack == null ? null : mcc$vanillaKey(stack.mcc$rawDamage());
         if (vanilla != null) return vanilla;
         return getUnlocalizedName();
     }
@@ -349,7 +349,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     public boolean hasEffect(ItemStack stack) {
         // 1.12.2: an enchanted stack glints; the vanilla items that always glint (nether star, experience bottle, ...) from the table
         if (stack != null && stack.isItemEnchanted()) return true;
-        Boolean vanilla = mcc$vanilla == null || stack == null ? null : mcc$vanilla.bool(stack.getMetadata() & 15, "effect");
+        Boolean vanilla = mcc$vanilla == null || stack == null ? null : mcc$vanilla.bool(stack.mcc$rawDamage() & 15, "effect");
         return vanilla != null && vanilla;
     }
 
@@ -490,14 +490,14 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         // what CoFH's ItemHelper.getItemDamage reads through Items.DIAMOND to tell one subtype of a stack from another
         // the stored value, not getItemDamage(): that asks Item.getDamage, which an item may define through getMetadata(stack) (Chisels & Bits'
         // ItemChisel.getDamage = max(getMetadata(stack), nbt damage)), a StackOverflowError that crashed the server on the first tick
-        int damage = stack.getMetadata();
+        int damage = stack.mcc$rawDamage();
         int meta = getMetadata(damage);
         return meta == 0 ? damage : meta;
     }
 
     public EnumRarity getRarity(ItemStack stack) {
         if (mcc$vanilla != null) {
-            var v = mcc$vanilla.constant(stack == null ? 0 : stack.getMetadata(), "rarity", EnumRarity.class);
+            var v = mcc$vanilla.constant(stack == null ? 0 : stack.mcc$rawDamage(), "rarity", EnumRarity.class);
             if (v != null) return v;
         }
         return EnumRarity.COMMON;
@@ -535,7 +535,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     }
 
     public boolean isEnchantable(ItemStack stack) {
-        Boolean vanilla = mcc$vanilla == null || stack == null || stack.getCount() > 1 ? null : mcc$vanilla.bool(stack.getMetadata() & 15, "enchantable");
+        Boolean vanilla = mcc$vanilla == null || stack == null || stack.getCount() > 1 ? null : mcc$vanilla.bool(stack.mcc$rawDamage() & 15, "enchantable");
         if (vanilla != null) return vanilla;
         return getItemStackLimit(stack) == 1 && isDamageable();
     }
@@ -581,12 +581,12 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
     }
 
     public int getMaxItemUseDuration(ItemStack stack) {
-        Integer vanilla = mcc$vanilla == null || stack == null ? null : mcc$vanilla.integer(stack.getMetadata() & 15, "useTicks");
+        Integer vanilla = mcc$vanilla == null || stack == null ? null : mcc$vanilla.integer(stack.mcc$rawDamage() & 15, "useTicks");
         return vanilla != null ? vanilla : 0;
     }
 
     public EnumAction getItemUseAction(ItemStack stack) {
-        EnumAction vanilla = mcc$vanilla == null || stack == null ? null : mcc$vanilla.constant(stack.getMetadata() & 15, "use", EnumAction.class);
+        EnumAction vanilla = mcc$vanilla == null || stack == null ? null : mcc$vanilla.constant(stack.mcc$rawDamage() & 15, "use", EnumAction.class);
         return vanilla != null ? vanilla : EnumAction.NONE;
     }
 
@@ -720,7 +720,7 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
 
     public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
         return !(newStack.getItem() == oldStack.getItem() && ItemStack.areItemStackTagsEqual(newStack, oldStack)
-                && (newStack.isItemStackDamageable() || newStack.getMetadata() == oldStack.getMetadata()));
+                && (newStack.isItemStackDamageable() || newStack.mcc$rawDamage() == oldStack.mcc$rawDamage()));
     }
 
     /** Forge: burn time in a furnace, -1 for the vanilla rules. */

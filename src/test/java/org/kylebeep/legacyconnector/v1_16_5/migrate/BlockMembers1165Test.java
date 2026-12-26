@@ -37,6 +37,28 @@ class BlockMembers1165Test {
         Bootstrap.bootStrap();
     }
 
+    /** A 1.16 mod's light block: not air to the chunk, but air to Forge's question. */
+    static class FakeAir extends net.minecraft.world.level.block.Block {
+        FakeAir(BlockBehaviour.Properties properties) {
+            super(properties);
+        }
+
+        public boolean isAir(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+            return pos.getY() > 0 || Misc1165.plainAir(this, state, level, pos);
+        }
+    }
+
+    @Test
+    void aBlocksOwnIsAirIsAsked() {
+        var registry = (net.minecraft.core.MappedRegistry<net.minecraft.world.level.block.Block>) net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        registry.unfreeze();
+        BlockState own = new FakeAir(BlockBehaviour.Properties.of()).defaultBlockState();
+        assertFalse(own.isAir());
+        assertTrue(Misc1165.isAir(own, null, BlockPos.ZERO.above()));
+        assertFalse(Misc1165.isAir(own, null, BlockPos.ZERO), "its super call answers without asking it again");
+        assertTrue(Misc1165.isAir(Blocks.AIR.defaultBlockState(), null, BlockPos.ZERO));
+    }
+
     /** Row 70: XYZ is told from XZ by the offset function. */
     @Test
     void offsetTypes() {

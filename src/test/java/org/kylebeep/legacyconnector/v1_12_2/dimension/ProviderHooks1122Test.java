@@ -44,4 +44,28 @@ class ProviderHooks1122Test {
         net.minecraft.server.level.ServerPlayer.class.getDeclaredMethod("adjustSpawnLocation", net.minecraft.server.level.ServerLevel.class, net.minecraft.core.BlockPos.class);
         net.minecraft.server.MinecraftServer.class.getMethod("getSpawnRadius", net.minecraft.server.level.ServerLevel.class);
     }
+
+    /** Snow above 100 only, and no ice at all. */
+    public static class ColdPeaks extends WorldProviderSurface {
+        @Override
+        public boolean canBlockFreeze(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, boolean flag) {
+            return false;
+        }
+
+        @Override
+        public boolean canSnowAt(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, boolean flag) {
+            return pos.getY() > 100;
+        }
+    }
+
+    @Test
+    void theProviderDecidesWhereSnowAndIceForm() {
+        var low = new net.minecraft.core.BlockPos(0, 64, 0);
+        var peaks = new ColdPeaks();
+        assertEquals(false, DimensionTime1122.formsAt(peaks, low, true));
+        assertEquals(false, DimensionTime1122.formsAt(peaks, low, false));
+        assertEquals(true, DimensionTime1122.formsAt(peaks, low.atY(120), false));
+        org.junit.jupiter.api.Assertions.assertNull(DimensionTime1122.formsAt(new legacyconnector.v1_12_2.net.minecraft.world.WorldProviderSurface(), low, true));
+        org.junit.jupiter.api.Assertions.assertNull(DimensionTime1122.formsAt(null, low, false));
+    }
 }

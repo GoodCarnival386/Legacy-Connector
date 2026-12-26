@@ -56,6 +56,11 @@ public enum LegacyEnchantmentCategory {
         return org.kylebeep.legacyconnector.core.LegacyEnums.create(LegacyEnchantmentCategory.class, name, new Class<?>[] {Predicate.class}, new Object[] {delegate});
     }
 
+    /** A category a mod added: its test may read what is not there while the pack is written (item tags), so it is asked again in the world. */
+    boolean added() {
+        return ordinal() > VANISHABLE.ordinal();
+    }
+
     public boolean canEnchant(Item item) {
         return delegate.test(item);
     }

@@ -21,7 +21,12 @@ public final class Allocated {
         var f = Unsafe.class.getDeclaredField("theUnsafe");
         f.setAccessible(true);
         Unsafe unsafe = (Unsafe) f.get(null);
-        unsafe.putObject(object, unsafe.objectFieldOffset(owner.getDeclaredField(field)), value);
+        var declared = owner.getDeclaredField(field);
+        long at = unsafe.objectFieldOffset(declared);
+        if (declared.getType() == int.class) unsafe.putInt(object, at, (Integer) value);
+        else if (declared.getType() == boolean.class) unsafe.putBoolean(object, at, (Boolean) value);
+        else if (declared.getType().isPrimitive()) throw new IllegalArgumentException(declared + ": only int and boolean");
+        else unsafe.putObject(object, at, value);
     }
 
     /** A modern entity standing at the block whose legacy view is {@code legacy}, whichever version that is. */

@@ -43,7 +43,7 @@ public class ItemBlock extends Item {
 
     @Override
     protected String defaultKey(ItemStack stack) {
-        String vanilla = stack == null ? null : mcc$blockKey(stack.getMetadata());
+        String vanilla = stack == null ? null : mcc$blockKey(stack.mcc$rawDamage());
         if (vanilla != null) return vanilla;
         return block.getUnlocalizedName();
     }
@@ -66,7 +66,7 @@ public class ItemBlock extends Item {
         if (stack.isEmpty() || !editable || !level.isInWorldBounds(target) || !world.mayPlace(block, pos, false, facing, player)) {
             return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
         }
-        int meta = getMetadata(stack.getMetadata());
+        int meta = mcc$placedMeta(stack);
         var placer = player;
         var state = block.getStateForPlacement(world, pos, facing, hitX, hitY, hitZ, meta, placer, hand);
         if (placeBlockAt(stack, player, world, pos, facing, hitX, hitY, hitZ, state)) {
@@ -77,6 +77,11 @@ public class ItemBlock extends Item {
             if (!(player != null && player.mcc$entity instanceof net.minecraft.world.entity.player.Player p && p.getAbilities().instabuild)) stack.shrink(1);
         }
         return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
+    }
+
+    /** The metadata 1.12.2 placed with: the block item's mapping of what the stack answers ({@code getMetadata(stack.getMetadata())}). */
+    public final int mcc$placedMeta(ItemStack stack) {
+        return getMetadata(stack.getMetadata());
     }
 
     /** Sets the block, then the tile entity data the stack carries and the block's own placement code. */

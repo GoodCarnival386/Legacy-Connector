@@ -118,6 +118,10 @@ public final class Legacy1122BlockCore {
     private final boolean fireSource;
     private final boolean harvestRule;
     private final boolean replaceable;
+    /** The block overrides isPassable: whether mobs walk through it is its own answer, not its collision shape's. */
+    private final boolean passable;
+    /** The block overrides Forge's isFertile: crops on its soil grow as on wet farmland. */
+    private final boolean fertile;
     private final boolean lightValue;
     /** The block overrides getRenderType (EnumBlockRenderType.INVISIBLE: only a tile entity renderer or nothing draws it). */
     private final boolean renderType;
@@ -139,7 +143,7 @@ public final class Legacy1122BlockCore {
     private final boolean rainFill;
     private final boolean enchantBonus;
     /** The mod overrides Forge's isSideSolid / canPlaceTorchOnTop (see {@link org.kylebeep.legacyconnector.core.SolidFaces}). */
-    private final boolean sideSolid, torchTop;
+    private final boolean sideSolid, torchTop, chestLid;
     private final boolean entityDestroy;
     private final boolean pathNode;
     private final boolean powerSource;
@@ -148,7 +152,7 @@ public final class Legacy1122BlockCore {
     private final boolean strongPower;
     private final boolean landingEffects;
     private final boolean runningEffects;
-    private final boolean neighborChange;
+    private final boolean neighborChange, observes;
     private final boolean weakChanges;
     private final boolean beaconColor;
     private final boolean selectedBox;
@@ -219,6 +223,8 @@ public final class Legacy1122BlockCore {
         this.tracedBoxes = collisionList && !bounds && overrides(legacy, "collisionRayTrace", S, W, P, V, V);
         this.rayTraced = !tracedBoxes && overrides(legacy, "collisionRayTrace", S, W, P, V, V);
         this.replaceable = overrides(legacy, "isReplaceable", A, P);
+        this.fertile = overrides(legacy, "isFertile", W, P);
+        this.passable = overrides(legacy, "isPassable", A, P);
         this.lightValue = positionalLight(legacy);
         // (a 1.8 block states its render type as a number: also without a tile entity base class, -1 or -2 is a block no model draws)
         this.renderType = overrides(legacy, "getRenderType", S) || overrides(legacy, "getRenderType") && Block.MCC_RENDER18.get(legacy.getClass());
@@ -249,6 +255,7 @@ public final class Legacy1122BlockCore {
         this.landingEffects = overrides(legacy, "addLandingEffects", S, legacyconnector.v1_12_2.net.minecraft.world.WorldServer.class, P, S, EntityLivingBase.class, int.class);
         this.runningEffects = overrides(legacy, "addRunningEffects", S, W, P, legacyconnector.v1_12_2.net.minecraft.entity.Entity.class);
         this.neighborChange = overrides(legacy, "onNeighborChange", A, P, P);
+        this.observes = overrides(legacy, "observedNeighborChange", S, W, P, Block.class, P);
         this.weakChanges = overrides(legacy, "getWeakChanges", A, P);
         this.beaconColor = overrides(legacy, "getBeaconColorMultiplier", S, W, P, P);
         this.selectedBox = overrides(legacy, "getSelectedBoundingBox", S, W, P);
@@ -257,6 +264,7 @@ public final class Legacy1122BlockCore {
         this.enchantBonus = overrides(legacy, "getEnchantPowerBonus", W, P);
         this.sideSolid = overrides(legacy, "isSideSolid", S, A, P, EnumFacing.class);
         this.torchTop = overrides(legacy, "canPlaceTorchOnTop", S, A, P);
+        this.chestLid = overrides(legacy, "doesSideBlockChestOpening", S, A, P, EnumFacing.class);
         this.entityDestroy = overrides(legacy, "canEntityDestroy", S, A, P, E);
         this.pathNode = overrides(legacy, "getAiPathNodeType", S, A, P) || overrides(legacy, "getAiPathNodeType", S, A, P, legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.class)
                 || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockDoor || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFenceGate;
@@ -547,6 +555,23 @@ public final class Legacy1122BlockCore {
             }
         }
         host.mcc$super$onNeighborChange(state, level, pos, neighbor);
+    }
+
+    /**
+     * 1.12's {@code observedNeighborChange}: a neighbour's state changed, told apart from {@code neighborChanged} (a mod's own observers, crops and
+     * detectors). The old world told all six neighbours on the server, where the modern one asks them for their shape; not while a chunk is made.
+     */
+    @HostOverride
+    protected BlockState updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level,
+            BlockPos pos, BlockPos neighborPos) {
+        if (observes && level instanceof ServerLevel server) {
+            try {
+                legacy.observedNeighborChange(state(state, server, pos), world(server), pos(pos), StatesBridge1122.toLegacy(neighbor).getBlock(), pos(neighborPos));
+            } catch (RuntimeException | LinkageError e) {
+                failure("observedNeighborChange", e);
+            }
+        }
+        return host.mcc$super$updateShape(state, direction, neighbor, level, pos, neighborPos);
     }
 
     /** Forge's {@code getWeakChanges}: whether the block hears {@link #onNeighborChange} through a solid block next to it. */
@@ -1820,7 +1845,7 @@ public final class Legacy1122BlockCore {
     @HostOverride
     public net.minecraft.world.level.pathfinder.PathType getBlockPathType(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
             @javax.annotation.Nullable net.minecraft.world.entity.Mob mob) {
-        if (!pathNode) return host.mcc$super$getBlockPathType(state, level, pos, mob);
+        if (!pathNode && !passable) return host.mcc$super$getBlockPathType(state, level, pos, mob);
         try {
             var access = WorldBridge1122.access(level);
             IBlockState legacyState = state(state);
@@ -1838,6 +1863,8 @@ public final class Legacy1122BlockCore {
                     return actual.getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockFenceGate.OPEN) ? net.minecraft.world.level.pathfinder.PathType.OPEN
                             : net.minecraft.world.level.pathfinder.PathType.FENCE;
                 }
+                var walked = passable ? walkable(legacy, access, pos(pos)) : null;
+                if (walked != null) return walked;
                 return host.mcc$super$getBlockPathType(state, level, pos, mob);
             }
             return switch (node.name()) {
@@ -1849,6 +1876,13 @@ public final class Legacy1122BlockCore {
             LegacyCall.failed("getAiPathNodeType", legacy, e, null);
             return host.mcc$super$getBlockPathType(state, level, pos, mob);
         }
+    }
+
+    /** 1.12's last question about a block on a mob's path; a liquid was judged by its material before. */
+    static net.minecraft.world.level.pathfinder.PathType walkable(Block legacy, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess level,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (level.getBlockState(pos).getMaterial().isLiquid()) return null;
+        return legacy.isPassable(level, pos) ? net.minecraft.world.level.pathfinder.PathType.OPEN : net.minecraft.world.level.pathfinder.PathType.BLOCKED;
     }
 
     /**
@@ -1880,6 +1914,36 @@ public final class Legacy1122BlockCore {
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("isSideSolid", legacy, e, null);
             return null;
+        }
+    }
+
+    /** Whether the block keeps a chest under it shut, for a block that answers {@code doesSideBlockChestOpening} or {@code isSideSolid} itself; else null. */
+    Boolean mcc$shutsChest(BlockState state, net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
+        if (!chestLid) return mcc$sideSolid(state, getter, pos, net.minecraft.core.Direction.DOWN);
+        try {
+            return legacy.doesSideBlockChestOpening(state(state), WorldBridge1122.access(getter), pos(pos), EnumFacing.DOWN);
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("doesSideBlockChestOpening", legacy, e, null);
+            return null;
+        }
+    }
+
+    /** 1.12.2's EntityFallingBlock told the block that it had landed (an anvil's sound, a mod's effect). */
+    void mcc$landed(Level level, BlockPos pos, BlockState fallen, BlockState hit) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFalling falling)) return;
+        try {
+            falling.onEndFalling(world(level), pos(pos), state(fallen), StatesBridge1122.toLegacy(hit));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("onEndFalling", legacy, e, null);
+        }
+    }
+
+    void mcc$brokeFalling(Level level, BlockPos pos) {
+        if (!(legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockFalling falling)) return;
+        try {
+            falling.onBroken(world(level), pos(pos));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("onBroken", legacy, e, null);
         }
     }
 
@@ -2079,6 +2143,17 @@ public final class Legacy1122BlockCore {
     }
 
     // ------------------------------------------------------------------ hooks taking an IBlockAccess
+
+    @HostOverride
+    public boolean isFertile(BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+        if (!fertile || !(level instanceof net.minecraft.world.level.Level world)) return host.mcc$super$isFertile(state, level, pos);
+        try {
+            return legacy.isFertile(world(world), pos(pos));
+        } catch (RuntimeException | LinkageError e) {
+            LegacyCall.failed("isFertile", legacy, e, null);
+            return host.mcc$super$isFertile(state, level, pos);
+        }
+    }
 
     @HostOverride
     protected boolean canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context) {

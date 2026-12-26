@@ -62,6 +62,19 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
         return Shapes.box(Math.max(0, x0), Math.max(0, y0), Math.max(0, z0), Math.min(1, x1), Math.min(1, y1), Math.min(1, z1));
     }
 
+    /** Beta's {@code isBlockNormalCube}: conducts redstone, suffocates, carries torches. By material and {@code isFullCube}, not by the collision box. */
+    public boolean normalCube() {
+        return normalCube(legacy);
+    }
+
+    static boolean normalCube(Block legacy) {
+        try {
+            return legacy != null && legacy.material != null && legacy.material.suffocates() && legacy.isFullCube();
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     public Block legacy() {
         return legacy;
     }
@@ -681,28 +694,33 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
         }
         List<ItemStack> out = new ArrayList<>(1);
         try {
-            int count = legacy.getDroppedItemCount(RANDOM);
-            for (int i = 0; i < count; i++) {
-                if (chance < 1.0F && RANDOM.nextFloat() > chance) continue;
-                int id = legacy.getDroppedItemId(meta, RANDOM);
-                if (id <= 0) continue;
-                ItemStack stack = StacksB173.toModern(id, 1, legacy.getDroppedItemMeta(meta));
-                if (stack.isEmpty()) continue;
-                boolean merged = false;
-                for (ItemStack s : out) {
-                    if (ItemStack.isSameItemSameComponents(s, stack) && s.getCount() < s.getMaxStackSize()) {
-                        s.grow(1);
-                        merged = true;
-                        break;
-                    }
-                }
-                if (!merged) out.add(stack);
-            }
+            dropsOf(legacy, meta, chance, RANDOM, out);
         } catch (RuntimeException | LinkageError e) {
             if (failures++ < 3) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/b1.7.3").warn("Drops of {} failed: {}", legacy, e.toString());
             }
         }
         return out;
+    }
+
+    /** What the block's three drop methods answer, one stack per kind; {@code chance} is that of each item. */
+    static void dropsOf(Block legacy, int meta, float chance, Random random, List<ItemStack> out) {
+        int count = legacy.getDroppedItemCount(random);
+        for (int i = 0; i < count; i++) {
+            if (chance < 1.0F && random.nextFloat() > chance) continue;
+            int id = legacy.getDroppedItemId(meta, random);
+            if (id <= 0) continue;
+            ItemStack stack = StacksB173.toModern(id, 1, legacy.getDroppedItemMeta(meta));
+            if (stack.isEmpty()) continue;
+            boolean merged = false;
+            for (ItemStack s : out) {
+                if (ItemStack.isSameItemSameComponents(s, stack) && s.getCount() < s.getMaxStackSize()) {
+                    s.grow(1);
+                    merged = true;
+                    break;
+                }
+            }
+            if (!merged) out.add(stack);
+        }
     }
 }

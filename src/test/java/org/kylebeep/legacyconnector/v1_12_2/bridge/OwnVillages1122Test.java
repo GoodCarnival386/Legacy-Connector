@@ -54,4 +54,21 @@ class OwnVillages1122Test {
             MapGenStructures1122.forgetForTest(second);
         }
     }
+
+    /** The distances a mod writes into the game's own generator, read by the modern village set. */
+    @Test
+    void theDistancesAModSetsAreKept() throws Exception {
+        var grid = MapGenStructures1122.class.getDeclaredField("villages");
+        grid.setAccessible(true);
+        for (Object handler : new Object[] {new OwnVillages1122.Closer(), new OwnVillages1122.Subclass()}) {
+            MinecraftForge.TERRAIN_GEN_BUS.register(handler);
+            try {
+                assertTrue(MapGenStructures1122.replacements().isEmpty(), "still the game's rule: nothing to host");
+                assertEquals(handler instanceof OwnVillages1122.Closer ? new org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid(18, 6) : null, grid.get(null));
+            } finally {
+                MinecraftForge.TERRAIN_GEN_BUS.unregister(handler);
+                grid.set(null, null);
+            }
+        }
+    }
 }

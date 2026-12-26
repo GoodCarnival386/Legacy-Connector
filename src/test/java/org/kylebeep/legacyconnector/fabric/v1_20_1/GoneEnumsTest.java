@@ -32,6 +32,8 @@ class GoneEnumsTest {
         assertEquals("ANVIL", GoneEnums.drain(CATEGORY).get(0)[0]);
         assertTrue(GoneEnums.drain(CATEGORY).isEmpty());
         assertTrue(GoneEnums.take("net/minecraft/class_9999999", List.of(new Addition("X", null))));
+        assertTrue(GoneEnums.take("net/minecraft/class_1886", List.of(new Addition("LATE", null))));
+        assertEquals("LATE", GoneEnums.drain(CATEGORY).get(0)[0]);
     }
 
     @Test
@@ -43,5 +45,7 @@ class GoneEnumsTest {
     void aMissingConstantIsSaidInWords() {
         assertEquals(Kept.A, GoneEnums.get(Kept.class, "A"));
         assertThrows(IllegalArgumentException.class, () -> GoneEnums.get(Kept.class, "B"));
+        assertEquals(Kept.A, GoneEnums.lookup(Kept.class, "A"));
+        assertThrows(IllegalArgumentException.class, () -> GoneEnums.lookup(Kept.class, "B"));
     }
 }

@@ -206,7 +206,7 @@ public abstract class Container {
                 if (reverseDirection ? i < startIndex : i >= endIndex) break;
                 Slot slot = inventorySlots.get(i);
                 ItemStack target = slot.getStack();
-                if (!target.isEmpty() && target.getItem() == stack.getItem() && (!stack.getHasSubtypes() || stack.getMetadata() == target.getMetadata())
+                if (!target.isEmpty() && target.getItem() == stack.getItem() && (!stack.getHasSubtypes() || stack.mcc$rawDamage() == target.mcc$rawDamage())
                         && ItemStack.areItemStackTagsEqual(stack, target)) {
                     int j = target.getCount() + stack.getCount();
                     int maxSize = Math.min(slot.getSlotStackLimit(), stack.getMaxStackSize());

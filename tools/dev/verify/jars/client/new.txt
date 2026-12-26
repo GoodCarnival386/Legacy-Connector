@@ -99,3 +99,10 @@ reopened-dimension1122
 forestry147-glass-one-layer
 sharetag1201-quiver
 srpmixins1122-loading
+mips147-odd-sprites
+swapped-blocks1122
+armorbar1122-special
+vampirism1122-village-distance
+observed1122-neighbour
+turnedtile1122-template
+mob-data1122

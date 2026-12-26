@@ -405,12 +405,23 @@ public final class Gap1201 {
     /** Offline report of a translated run: the game members each jar uses that are not open to it ({@link AccessCheck}). */
     private static final Map<String, Set<String>> ACCESS = java.util.Collections.synchronizedMap(new TreeMap<>());
 
-    private static void accessCheck(Path original, Path translated, Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> peers) {
+    /** A translated jar waiting for its access check: the access transformers of the whole set have to be written first. */
+    private static final java.util.Queue<Path[]> ACCESS_PENDING = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    /**
+     * The game applies every jar's access transformer to the game, not only to the jar that carries it: a member a dependency opens is open to
+     * its users. So each jar is judged with the transformers of all the jars translated with it.
+     */
+    private static void accessChecks(List<Path> translatedSet, Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> peers) {
+        for (Path[] pair; (pair = ACCESS_PENDING.poll()) != null; ) accessCheck(pair[0], pair[1], translatedSet, peers);
+    }
+
+    static void accessCheck(Path original, Path translated, List<Path> translatedSet, Map<String, org.kylebeep.legacyconnector.loader.shim.ClassInfo> peers) {
         try {
             var access = new AccessCheck(AccessCheck.classpath(Gap1201.class.getClassLoader()), peers);
             Path layer = Path.of("src/main/resources/META-INF/accesstransformer.cfg");
             if (Files.isRegularFile(layer)) access.transformer(Files.readString(layer));
-            access.transformerOf(translated);
+            access.transformersOf(translatedSet);
             var found = access.check(translated);
             if (!found.isEmpty()) ACCESS.put(original.getFileName().toString(), new java.util.TreeSet<>(found.keySet()));
         } catch (IOException | RuntimeException e) {
@@ -1382,6 +1393,7 @@ public final class Gap1201 {
                 STATUS.put(mods.get(i).getFileName().toString(), "failed\t" + e.getCause());
             }
         }
+        accessChecks(out, peers);
         System.out.println("translated " + out.size() + " jar(s) on " + threads + " thread(s)");
         return out;
     }
@@ -1396,7 +1408,7 @@ public final class Gap1201 {
                 lj.version = org.kylebeep.legacyconnector.loader.LegacyVersion.V1_20_1;
                 lj.sourceVersion = detectedSource(m);
                 var res = transformer.transform(lj, t, peers);
-                accessCheck(m, t, peers);
+                ACCESS_PENDING.add(new Path[] {m, t});
                 if (each != null) {
                     each.accept(m, res);
                     return t;

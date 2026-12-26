@@ -34,7 +34,9 @@ public final class FabricClientNetworking {
         ClientChannelHandler handler = RECEIVERS.get(CONNECTION, payload.id());
         if (handler == null) return false;
         try {
-            handler.receive(Minecraft.getInstance(), listener, FabricNetworking.read(payload, listener.registryAccess()), ClientPlayNetworking.getSender());
+            var buf = FabricNetworking.read(payload, listener.registryAccess());
+            org.kylebeep.legacyconnector.core.network.ReceiverTasks.run(() ->
+                    handler.receive(Minecraft.getInstance(), listener, buf, ClientPlayNetworking.getSender()));
         } catch (RuntimeException | Error e) {
             org.kylebeep.legacyconnector.core.network.PacketFailures.failed(org.kylebeep.legacyconnector.core.network.PacketFailures.Step.HANDLE, null,
                     handler instanceof TypedReceiver<?> typed ? typed.handler().getClass() : handler.getClass(), payload.id().toString(), e);

@@ -122,31 +122,26 @@ public final class LegacyBrewing {
         for (Item container : SIMPLE_CONTAINERS) {
             try {
                 builder.addContainer(container);
-            } catch (RuntimeException ignored) {
-                // not a potion item: 1.20.1 refused it as well
+            } catch (IllegalArgumentException notAPotionItem) {
+                // 1.20.1 threw here too, so a mod that registers one and runs lifts that check with a mixin (a milk bottle): taken as it is
+                builder.containers.add(Ingredient.of(container));
             }
         }
         for (Object[] m : SIMPLE_CONTAINER_MIXES) {
             for (Item ingredient : itemsOf(m[1])) {
                 try {
                     builder.addContainerRecipe((Item) m[0], ingredient, (Item) m[2]);
-                } catch (RuntimeException ignored) {
-                    // not potion items: 1.20.1 refused them as well
+                } catch (IllegalArgumentException notPotionItems) {
+                    // the builder's own mixes turn only stacks with potion contents, which a mod's bottle has not: a recipe, as for Forge's added mixes
+                    builder.addRecipe(new ContainerMix(new Mix<>(((Item) m[0]).builtInRegistryHolder(), Ingredient.of(ingredient),
+                            ((Item) m[2]).builtInRegistryHolder())));
                 }
             }
         }
         for (Object[] m : SIMPLE_MIXES) {
             for (Item ingredient : itemsOf(m[1])) builder.addMix(BuiltInRegistries.POTION.wrapAsHolder((Potion) m[0]), ingredient, BuiltInRegistries.POTION.wrapAsHolder((Potion) m[2]));
         }
-        for (Ingredient container : ADDED_CONTAINERS) {
-            for (ItemStack s : container.getItems()) {
-                try {
-                    builder.addContainer(s.getItem());
-                } catch (RuntimeException ignored) {
-                    // not a potion item: not a container
-                }
-            }
-        }
+        builder.containers.addAll(ADDED_CONTAINERS); // added to the list itself in 1.20.1, which asked nothing of the items
         for (Mix<Potion> m : ADDED_POTION_MIXES) builder.addRecipe(recipe(m));
         for (Mix<Item> m : ADDED_CONTAINER_MIXES) builder.addRecipe(new ContainerMix(m));
         for (IBrewingRecipe r : ADDED_RECIPES) builder.addRecipe(r);

@@ -29,6 +29,11 @@ public class PositionedSoundRecord extends PositionedSound {
         return new PositionedSoundRecord(location, 0.25F, pitch, false, 0, ISound.AttenuationType.NONE, 0.0F, 0.0F, 0.0F);
     }
 
+    /** 1.2.5 to 1.6.4 {@code SoundManager.playSoundFX}: a UI sound of the caller's volume, a quarter of it at most 1 (1.7.10 fixed the volume at 1). */
+    public static PositionedSoundRecord mcc$atListener(ResourceLocation location, float volume, float pitch) {
+        return new PositionedSoundRecord(location, Math.min(volume, 1.0F) * 0.25F, pitch, false, 0, ISound.AttenuationType.NONE, 0.0F, 0.0F, 0.0F);
+    }
+
     public static PositionedSoundRecord createPositionedSoundRecord(ResourceLocation location) {
         return new PositionedSoundRecord(location, 1.0F, 1.0F, false, 0, ISound.AttenuationType.NONE, 0.0F, 0.0F, 0.0F);
     }

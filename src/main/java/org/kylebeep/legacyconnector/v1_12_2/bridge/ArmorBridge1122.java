@@ -52,6 +52,25 @@ public final class ArmorBridge1122 {
         return !stack.isEmpty() && stack.getItem() instanceof Legacy1122Item i ? i.legacy() : null;
     }
 
+    /**
+     * The points of the armour bar: Forge added {@code getArmorDisplay} of every worn {@code ISpecialArmor} to the player's armour, for the picture alone
+     * (such armour does its own absorption, so the attribute must not hold it). The slots count from the boots.
+     */
+    public static int displayed(net.minecraft.world.entity.player.Player player, int armor) {
+        EntityPlayer view = null;
+        for (int i = 0; i < SLOTS.length; i++) {
+            if (!(legacy(player, SLOTS[i]) instanceof ISpecialArmor special)) continue;
+            try {
+                if (view == null && EntityBridge1122.wrap(player) instanceof EntityPlayer p) view = p;
+                if (view == null) return armor;
+                armor += special.getArmorDisplay(view, Stacks1122.view(player.getItemBySlot(SLOTS[i])), i);
+            } catch (RuntimeException | LinkageError e) {
+                failed("getArmorDisplay of " + special.getClass().getName(), e);
+            }
+        }
+        return armor;
+    }
+
     private static void failed(String what, Throwable e) {
         if (failures++ < 5 || failures % 2000 == 0) LoggerFactory.getLogger("LegacyConnector/Events").error("1.12.2 {} failed ({} so far)", what, failures, e);
     }

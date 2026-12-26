@@ -177,11 +177,10 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     }
 
     public com.google.common.util.concurrent.ListenableFuture<Object> addScheduledTask(Runnable task) {
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
-            mc().execute(task);
-        } else {
-            task.run();
-        }
+        // as 1.12: at once when already on the client thread (a queued task would run behind packets that arrived later), else queued
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient())
+            return legacyconnector.v1_12_2.net.minecraft.util.IThreadListener.mcc$of(mc()).addScheduledTask(task);
+        task.run();
         return com.google.common.util.concurrent.Futures.immediateFuture(null);
     }
 

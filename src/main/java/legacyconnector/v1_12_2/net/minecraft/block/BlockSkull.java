@@ -125,7 +125,7 @@ public class BlockSkull extends BlockContainer {
 
     /** Whether a wither skull fits there (soul sand T below); the wither itself is spawned by the modern skull. */
     public boolean canDispenserPlace(World worldIn, BlockPos pos, ItemStack stack) {
-        return stack.getMetadata() == 1 && pos.getY() >= 2 && worldIn.getDifficulty() != legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty.PEACEFUL;
+        return stack.mcc$rawDamage() == 1 && pos.getY() >= 2 && worldIn.getDifficulty() != legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty.PEACEFUL;
     }
 
     /** The wither appears when its pattern is complete (the modern wither skull does it in game). */

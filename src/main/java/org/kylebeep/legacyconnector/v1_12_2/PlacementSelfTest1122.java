@@ -133,11 +133,11 @@ public final class PlacementSelfTest1122 {
             var lstack = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(stack);
             var lplayer = (legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(player);
             StringBuilder sb = new StringBuilder(" [");
-            sb.append("count=").append(lstack.getCount()).append(" meta=").append(lstack.getMetadata());
+            sb.append("count=").append(lstack.getCount()).append(" meta=").append(lstack.mcc$rawDamage());
             sb.append(" canEdit=").append(lplayer.canPlayerEdit(lpos, side, lstack));
             sb.append(" replaceable=").append(block.isReplaceable(world, lpos));
             sb.append(" canPlaceOnSide=").append(block.canPlaceBlockOnSide(world, lpos, side));
-            var bb = block.getBoundingBox(block.getStateFromMeta(legacy.getMetadata(lstack.getMetadata())), world, lpos);
+            var bb = block.getBoundingBox(block.getStateFromMeta(legacy.getMetadata(lstack.mcc$rawDamage())), world, lpos);
             sb.append(" bb=").append(bb == null ? "null" : bb.offset(lpos));
             if (bb != null) sb.append(" noEntityCollision=").append(world.checkNoEntityCollision(bb.offset(lpos), null));
             var held = lplayer.getHeldItem(legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND);
@@ -364,7 +364,7 @@ public final class PlacementSelfTest1122 {
             total++;
             try {
                 var legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(new ItemStack(item));
-                if (legacy.getMetadata() != i.meta()) wrong.add(BuiltInRegistries.ITEM.getKey(item) + " (meta " + legacy.getMetadata() + " not " + i.meta() + ")");
+                if (legacy.mcc$rawDamage() != i.meta()) wrong.add(BuiltInRegistries.ITEM.getKey(item) + " (meta " + legacy.mcc$rawDamage() + " not " + i.meta() + ")");
             } catch (RuntimeException | LinkageError ex) {
                 wrong.add(BuiltInRegistries.ITEM.getKey(item) + " (threw " + ex + ")");
             }

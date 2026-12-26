@@ -22,7 +22,7 @@ public class ShapelessRecipes extends IForgeRegistryEntry.Impl<IRecipe> implemen
     public java.util.List<ItemStack> mcc$recipeItems1112() {
         java.util.List<ItemStack> out = new java.util.ArrayList<>();
         for (Ingredient ing : recipeItems) {
-            ItemStack[] stacks = ing == null ? new ItemStack[0] : ing.getMatchingStacks();
+            ItemStack[] stacks = ing == null ? new ItemStack[0] : ing.mcc$listedStacks();
             out.add(stacks.length == 0 ? ItemStack.EMPTY : stacks[0]);
         }
         return out;

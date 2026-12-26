@@ -152,7 +152,7 @@ public final class CraftTweakerMC {
             for (String key : tag.getKeySet()) if (!tag.getTag(key).equals(other.getTag(key))) return false;
         }
         return own.getItem() == stack.getItem()
-                && (own.getMetadata() == OreDictionary.WILDCARD_VALUE || own.getMetadata() == stack.getMetadata());
+                && (own.mcc$rawDamage() == OreDictionary.WILDCARD_VALUE || own.mcc$rawDamage() == stack.mcc$rawDamage());
     }
 
     /** Accepts the stack exposed by CraftTweaker 21 IItemStack.getInternal(). */

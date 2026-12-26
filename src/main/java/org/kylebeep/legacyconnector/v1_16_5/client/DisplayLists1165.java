@@ -43,6 +43,8 @@ public final class DisplayLists1165 {
                 MemoryUtil.memByteBuffer(to, bytes.length).put(bytes);
                 MeshData mesh = new MeshData(memory.build(),
                         new MeshData.DrawState(format, vertices, mode.indexCount(vertices), mode, VertexFormat.IndexType.least(vertices)));
+                // the shader was chosen when the vertices were built, not now: a list called later must not draw with whatever is current
+                org.kylebeep.legacyconnector.v1_16_5.migrate.Render1165.useShader(format);
                 ShadeModel1165.draw(() -> BufferUploader.drawWithShader(mesh));
             }
         }

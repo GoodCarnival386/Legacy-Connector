@@ -102,7 +102,10 @@ class StructureSpacing1165Test {
                 RegistrationInfo.BUILT_IN);
         List<Holder<StructureSet>> out = StructureSpacing1165.apply(List.of(monuments, villages), bySet, p -> parts);
         assertEquals(10, ((RandomSpreadStructurePlacement) out.get(0).value().placement()).spacing());
-        assertTrue(out.get(0).unwrapKey().isEmpty(), "the dimension's own copy, not the registry's set");
+        assertEquals(key("ocean_monuments"), out.get(0).unwrapKey().orElseThrow(), "a mod that lists the dimension's sets asks for the name");
+        assertTrue(out.get(0) != monuments && out.get(0).is(key("ocean_monuments")) && out.get(0).isBound(), "the dimension's own copy");
+        assertEquals(0, out.get(0).tags().count());
+        assertTrue(out.get(0).canSerializeIn(registry.holderOwner()));
         assertSame(villages, out.get(1));
         assertEquals(32, ((RandomSpreadStructurePlacement) monuments.value().placement()).spacing(), "the registry's set is untouched");
         assertNull(StructureSpacing1165.apply(List.of(villages), bySet, p -> parts), "nothing changes: the state keeps its list");
@@ -110,5 +113,16 @@ class StructureSpacing1165Test {
 
     private static ResourceKey<StructureSet> key(String path) {
         return ResourceKey.create(Registries.STRUCTURE_SET, ResourceLocation.withDefaultNamespace(path));
+    }
+
+    @Test
+    void aLegacyModsVillageDistanceIsTheOverworldsSpacing() {
+        var closer = org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid.of(18, 6);
+        assertEquals(json("{\"spacing\":18,\"separation\":6}"), StructureSpacing1165.withLegacyVillages(Map.of(), closer).get("minecraft:villages"));
+        assertTrue(StructureSpacing1165.withLegacyVillages(Map.of(), null).isEmpty());
+        assertNull(org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid.of(32, 8), "the old game's own numbers change nothing");
+        assertEquals(3, org.kylebeep.legacyconnector.core.worldgen.LegacyVillageGrid.of(4, 9).separation());
+        var file = Map.of("minecraft:villages", json("{\"spacing\":10,\"separation\":5}"));
+        assertSame(file, StructureSpacing1165.withLegacyVillages(file, closer));
     }
 }

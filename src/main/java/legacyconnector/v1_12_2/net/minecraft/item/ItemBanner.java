@@ -50,6 +50,6 @@ public class ItemBanner extends Item {
         if (tag != null && tag.hasKey("BlockEntityTag", 10) && tag.getCompoundTag("BlockEntityTag").hasKey("Base", 99)) {
             return EnumDyeColor.byDyeDamage(tag.getCompoundTag("BlockEntityTag").getInteger("Base") & 15);
         }
-        return EnumDyeColor.byDyeDamage(stack.getMetadata() & 15);
+        return EnumDyeColor.byDyeDamage(stack.mcc$rawDamage() & 15);
     }
 }

@@ -41,6 +41,7 @@ Old **Fabric** mods of 1.20.1, 1.19.2 and 1.18.2 are an experimental addition th
 
 - **Old mods, unmodified.** For each version, Legacy Connector provides that old game's API itself: the engine, block and item ids, world generation, packets, and the rendering of old blocks and items. So even mods that use the game's internals run: Thaumcraft, Witchery, BuildCraft, Thermal Expansion, RedPower and more.
 - **Plays well with modern mods.** Legacy content enters the game through the hooks a modern mod uses: biomes, placed features, loot tables, village pools, data packs. It works with the pack's other mods, and data packs can tune it.
+- **Your old worlds open too.** A world of the original 1.7.10 or 1.12.2 Forge can be converted when you open it: its land, the mods' blocks and creatures, chests, machines and inventories come over, after a backup (see the [FAQ](#faq) and [what comes over](docs/wiki/Original-Worlds.md)).
 - **Containers are capabilities.** Legacy tile entities and items are NeoForge item, fluid and energy capabilities: RF and Forge Energy, IC2 EU and BuildCraft MJ. Hoppers, Create and modern cables work with them.
 - **Outdated libraries and some mods are bridged** to their modern equivalents instead of being loaded (see [Bridges](#bridges)).
 - **Coremods** that patch other mods run as they did. Coremods that patch Minecraft's own classes are replayed at the matching places of the modern game. This is experimental; see the [FAQ](#faq).
@@ -238,6 +239,20 @@ Details: [Coremods](docs/wiki/Coremods.md).
 <summary><b>Does it work on a dedicated server?</b></summary>
 
 Yes. Legacy mods run on a dedicated server too; client-only mods are skipped there.
+</details>
+
+<details>
+<summary><b>Can I open a world from the original game?</b></summary>
+
+Yes, worlds of the original **1.7.10** and **1.12.2** Forge. Install the same mods in their version folders, put the world into `saves/` and open it. You are asked first, and the whole world is saved as a zip file before anything changes.
+
+- **Comes over:** the land, the Nether and the End, the mods' dimensions (copy their configs, so that they keep their numbers), the mods' blocks and creatures, chests and machines with what is in them, and every player's inventory, armor and ender chest. Below the old bedrock, today's game adds its deep underground, with the mods' ores in it.
+- **Does not come over:** biomes that mods added, dimensions of mods that are missing or have another number now (those a mod makes while you play, as Mystcraft does, only if the mod registers them again), and most of what mods saved about players or the whole world, such as research or extra equipment slots.
+- **ID extenders:** worlds made with NotEnoughIDs, EndlessIDs, JustEnoughIDs or RoughlyEnoughIDs open like any other.
+- **Without mod content:** worlds of 1.6.4 and older open without the content of their mods.
+
+If a mod is missing, its things are kept and come back when you install it. The full list is on the [Original worlds](docs/wiki/Original-Worlds.md) page.
+
 </details>
 
 <details>

@@ -104,7 +104,7 @@ public final class Forward164 {
 
     /** 1.6.4 {@code playSoundFX(name, volume, pitch)}: a sound at the listener (UI sounds, button clicks). */
     public static void playSoundFX(legacyconnector.v1_7_10.net.minecraft.client.audio.SoundManager m, String name, float volume, float pitch) {
-        m.playSound(legacyconnector.v1_7_10.net.minecraft.client.audio.PositionedSoundRecord.createPositionedSoundRecord(soundLocation(name), pitch));
+        m.playSound(legacyconnector.v1_7_10.net.minecraft.client.audio.PositionedSoundRecord.mcc$atListener(soundLocation(name), volume, pitch));
     }
 
     /** 1.6.4 {@code playSound(name, x, y, z, volume, pitch)}. */
@@ -221,7 +221,7 @@ public final class Forward164 {
         out.writeShort(legacyconnector.v1_6_4.net.minecraft.util.Ids.itemId(item));
         out.writeByte(legacyconnector.v1_7_10.net.minecraft.item.ItemStack.mcc$get$stackSize(stack));
         out.writeShort(stack.getItemDamage());
-        NBTTagCompound tag = stack.getTagCompound();
+        NBTTagCompound tag = org.kylebeep.legacyconnector.v1_7_10.bridge.ShareTags1710.sentTag(stack);
         if (tag == null) {
             out.writeShort(-1);
             return;

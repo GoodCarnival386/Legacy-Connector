@@ -143,6 +143,6 @@ public class StackHelper implements legacyconnector.v1_12_2.mezz.jei.api.recipe.
     public String getUniqueIdentifierForStack(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return "";
         var name = stack.getItem().getRegistryName();
-        return (name == null ? "" : name.toString()) + ":" + stack.getMetadata();
+        return (name == null ? "" : name.toString()) + ":" + stack.mcc$rawDamage();
     }
 }

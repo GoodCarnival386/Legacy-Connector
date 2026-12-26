@@ -72,6 +72,8 @@ public interface Legacy1122BlockHostBase {
 
     void mcc$super$onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor);
 
+    BlockState mcc$super$updateShape(BlockState state, net.minecraft.core.Direction direction, BlockState neighbor, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos);
+
     boolean mcc$super$getWeakChanges(BlockState state, LevelReader level, BlockPos pos);
 
     Integer mcc$super$getBeaconColorMultiplier(BlockState state, LevelReader level, BlockPos pos, BlockPos beaconPos);
@@ -179,6 +181,8 @@ public interface Legacy1122BlockHostBase {
     net.minecraft.world.item.ItemStack mcc$super$getCloneItemStack(LevelReader level, BlockPos pos, BlockState state);
 
     net.minecraft.world.item.ItemStack mcc$super$getCloneItemStack(BlockState state, net.minecraft.world.phys.HitResult target, LevelReader level, BlockPos pos, Player player);
+
+    boolean mcc$super$isFertile(BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos);
 
     boolean mcc$super$canBeReplaced(BlockState state, net.minecraft.world.item.context.BlockPlaceContext context);
 

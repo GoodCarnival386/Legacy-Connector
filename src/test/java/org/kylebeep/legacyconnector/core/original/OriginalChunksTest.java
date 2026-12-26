@@ -102,7 +102,8 @@ class OriginalChunksTest {
     private void table() {
         ListTag ids = new ListTag();
         for (var e : List.of("\u0001minecraft:stone=1", "\u0001somemod:low=200", "\u0001somemod:high=700", "\u0001gone:block=701", "\u0002minecraft:stone=1", "\u0002somemod:ingot=4500",
-                "\u0002gone:thing=4501")) {
+                "\u0002gone:thing=4501",
+                "\u0001minecraft:red_flower=38", "\u0001somemod:high=5000", "\u0002minecraft:red_flower=38")) {
             CompoundTag one = new CompoundTag();
             one.putString("K", e.substring(0, e.indexOf('=')));
             one.putInt("V", Integer.parseInt(e.substring(e.indexOf('=') + 1)));
@@ -168,6 +169,177 @@ class OriginalChunksTest {
                     .parse(NbtOps.INSTANCE, s.getCompound("block_states")).getOrThrow().get(x, y & 15, z);
         }
         return Blocks.AIR.defaultBlockState();
+    }
+
+    /** The same chunk as each ID extender saves it, with one block of a number only it can hold. */
+    @Test
+    void theSectionsOfIdExtendersAreRead() {
+        table();
+        CompoundTag plain = OriginalChunks.upgrade(chunk(), GAME, world.resolve("kept"), registries());
+        for (String format : new String[] {"Blocks16", "Blocks16 old", "BlocksB2Hi", "Palette", "Add2"}) {
+            CompoundTag saved = chunk();
+            ListTag sections = saved.getCompound("Level").getList("Sections", Tag.TAG_COMPOUND);
+            for (int s = 0; s < sections.size(); s++) extend(sections.getCompound(s), format, s == 0);
+            saved.getCompound("Level").putIntArray("Biomes", new int[256]);
+            CompoundTag out = OriginalChunks.upgrade(saved, GAME, world.resolve("kept"), registries());
+            for (int[] at : new int[][] {{0, 0, 0}, {1, 1, 2}, {2, 1, 2}, {3, 1, 2}, {4, 53, 6}}) {
+                assertEquals(at(plain, at[0], at[1], at[2]), at(out, at[0], at[1], at[2]), format);
+            }
+            // block number 5000, the same mod's block as 700
+            assertEquals(at(plain, 2, 1, 2), at(out, 9, 1, 2), format);
+            assertEquals(Blocks.STONE.defaultBlockState(), at(out, 15, 0, 15), format);
+        }
+    }
+
+    /** Rewrites a section of the game's format; {@code extra}: with number 5000 and metadata 5 at 9, 1, 2. */
+    private static void extend(CompoundTag section, String format, boolean extra) {
+        byte[] blocks = section.getByteArray("Blocks"), add = section.getByteArray("Add"), data = section.getByteArray("Data");
+        int[] numbers = new int[4096], meta = new int[4096];
+        for (int i = 0; i < 4096; i++) {
+            numbers[i] = blocks[i] & 0xFF | (add[i >> 1] >> ((i & 1) * 4) & 15) << 8;
+            meta[i] = data[i >> 1] >> ((i & 1) * 4) & 15;
+        }
+        if (extra) {
+            numbers[1 << 8 | 2 << 4 | 9] = 5000;
+            meta[1 << 8 | 2 << 4 | 9] = 5;
+        }
+        section.remove("Add");
+        if (format.startsWith("Blocks16")) {
+            section.remove("Blocks");
+            var wide = java.nio.ByteBuffer.allocate(8192);
+            var wideMeta = java.nio.ByteBuffer.allocate(8192);
+            for (int i = 0; i < 4096; i++) {
+                wide.putShort((short) numbers[i]);
+                wideMeta.putShort((short) meta[i]);
+            }
+            section.putByteArray("Blocks16", wide.array());
+            if (format.equals("Blocks16")) {
+                section.remove("Data");
+                section.putByteArray("Data16", wideMeta.array());
+            } else {
+                section.putByteArray("Data", nibbles(meta, 0));
+            }
+        } else if (format.equals("Palette")) {
+            var palette = new java.util.LinkedHashMap<Integer, Integer>();
+            byte[] low = new byte[4096];
+            int[] at = new int[4096];
+            for (int i = 0; i < 4096; i++) {
+                at[i] = palette.computeIfAbsent(numbers[i] << 4 | meta[i], k -> palette.size());
+                low[i] = (byte) (at[i] >> 4);
+            }
+            section.putByteArray("Blocks", low);
+            section.putByteArray("Data", nibbles(at, 0));
+            section.putIntArray("Palette", palette.keySet().stream().mapToInt(Integer::intValue).toArray());
+        } else {
+            byte[] low = new byte[4096];
+            for (int i = 0; i < 4096; i++) low[i] = (byte) numbers[i];
+            section.putByteArray("Blocks", low);
+            section.putByteArray("Add", nibbles(numbers, 8));
+            section.putByteArray(format, nibbles(numbers, 12));
+            section.putByteArray("Data", nibbles(meta, 0));
+        }
+    }
+
+    private static byte[] nibbles(int[] values, int shift) {
+        byte[] out = new byte[2048];
+        for (int i = 0; i < 4096; i++) out[i >> 1] |= (byte) ((values[i] >> shift & 15) << ((i & 1) * 4));
+        return out;
+    }
+
+    @Test
+    void theOldFolderOfAModsDimensionIsUsedAndItsPlayerStandsThereAgain() throws java.io.IOException {
+        table();
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("somemod", "moon"));
+        OriginalChunks.lanes = () -> List.of(new OriginalLane() {
+            @Override
+            public net.minecraft.world.level.block.state.BlockState block(String name, int meta) {
+                return null;
+            }
+
+            @Override
+            public CompoundTag item(String name, CompoundTag stack, net.minecraft.core.HolderLookup.Provider registries) {
+                return null;
+            }
+
+            @Override
+            public CompoundTag blockEntity(net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos, CompoundTag tile) {
+                return null;
+            }
+
+            @Override
+            public String dimensionKey(int id) {
+                return id == 7 ? "somemod:moon" : null;
+            }
+
+            @Override
+            public String dimensionFolder(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+                return dimension == key ? "DIM7" : null;
+            }
+        });
+        Path modern = world.resolve("dimensions/somemod/moon");
+        assertEquals(modern, OriginalDimensions.folder(key, world, modern)); // the old game never made it
+        java.nio.file.Files.createDirectories(world.resolve("DIM7/region"));
+        assertEquals(world.resolve("DIM7"), OriginalDimensions.folder(key, world, modern));
+        java.nio.file.Files.createDirectories(modern.resolve("region"));
+        assertEquals(modern, OriginalDimensions.folder(key, world, modern)); // chunks the game wrote itself are never left behind
+
+        for (int[] id : new int[][] {{7, 1}, {-1, 0}, {8, 0}}) {
+            CompoundTag player = new CompoundTag();
+            player.putInt("Dimension", id[0]);
+            OriginalPlayers.read(player);
+            OriginalDimensions.apply(player);
+            assertEquals(id[1] == 1 ? "somemod:moon" : null, player.contains("Dimension", Tag.TAG_STRING) ? player.getString("Dimension") : null);
+            assertEquals(1, player.getAllKeys().size(), player.toString());
+        }
+    }
+
+    @Test
+    void aFlowerPotKeepsItsPlant() {
+        table();
+        CompoundTag saved = chunk();
+        CompoundTag section = saved.getCompound("Level").getList("Sections", Tag.TAG_COMPOUND).getCompound(0);
+        section.getByteArray("Blocks")[2 << 8 | 9 << 4 | 8] = (byte) 140;
+        CompoundTag pot = new CompoundTag();
+        pot.putString("id", "FlowerPot");
+        pot.putInt("x", 32 + 8);
+        pot.putInt("y", 2);
+        pot.putInt("z", -16 + 9);
+        pot.putInt("Item", 38);
+        pot.putInt("Data", 0);
+        saved.getCompound("Level").getList("TileEntities", Tag.TAG_COMPOUND).add(pot);
+        CompoundTag out = OriginalChunks.upgrade(saved, GAME, world.resolve("kept"), registries());
+        assertEquals(Blocks.POTTED_POPPY, at(out, 8, 2, 9).getBlock());
+    }
+
+    @Test
+    void aSignWithLinesSavedAsNullKeepsItsText() {
+        ListTag ids = new ListTag();
+        CompoundTag one = new CompoundTag(), registry = new CompoundTag(), registries = new CompoundTag(), fml = new CompoundTag(), root = new CompoundTag();
+        one.putString("K", "somemod:high");
+        one.putInt("V", 700);
+        ids.add(one);
+        registry.put("ids", ids);
+        registries.put("minecraft:blocks", registry);
+        fml.put("Registries", registries);
+        root.put("Data", new CompoundTag());
+        root.put("FML", fml);
+        OriginalIds.onLevelRead(root, world.resolve("level.dat"));
+
+        CompoundTag saved = chunk();
+        saved.putInt("DataVersion", 1343);
+        CompoundTag sign = new CompoundTag(), held = new CompoundTag(), tag = new CompoundTag(), carried = new CompoundTag();
+        sign.putString("id", "minecraft:sign");
+        sign.putString("Text1", "{\"text\":\"Hello\"}");
+        for (int i = 2; i <= 4; i++) sign.putString("Text" + i, "null");
+        saved.getCompound("Level").getList("TileEntities", Tag.TAG_COMPOUND).add(sign);
+        carried.putString("Text1", "null");
+        tag.put("BlockEntityTag", carried);
+        held.put("tag", tag);
+        assertEquals(4, OriginalRepairs.apply(held, OriginalIds.current()));
+
+        String out = OriginalChunks.upgrade(saved, GAME, world.resolve("kept"), registries()).getList("block_entities", Tag.TAG_COMPOUND).toString();
+        assertTrue(out.contains("Hello") && !out.contains("null"), out);
     }
 
     @Test
@@ -523,6 +695,41 @@ class OriginalChunksTest {
         assertEquals("minecraft:diamond", item.getString("id"), after);
         assertEquals(3, item.getInt("count"), after);
         assertTrue(!after.contains(OriginalStacks.STAND_IN), after);
+    }
+
+    @Test
+    void aModInstalledLaterGetsItsStacksBackInContainersAndOnEntities() {
+        table();
+        CompoundTag stack = new CompoundTag();
+        stack.putShort("id", (short) 4500);
+        stack.putByte("Count", (byte) 5);
+        stack.putShort("Damage", (short) 0);
+        stack.putByte("Slot", (byte) 2);
+        CompoundTag chest = new CompoundTag();
+        chest.putString("id", "Chest");
+        ListTag items = new ListTag();
+        items.add(stack);
+        chest.put("Items", items);
+        CompoundTag saved = chunk();
+        saved.getCompound("Level").getList("TileEntities", Tag.TAG_COMPOUND).add(chest);
+        CompoundTag player = new CompoundTag(), entity = new CompoundTag();
+        player.put("Inventory", items.copy());
+
+        var installed = OriginalChunks.lanes;
+        OriginalChunks.lanes = List::of;
+        CompoundTag converted = OriginalChunks.upgrade(saved, GAME, world.resolve("kept"), registries());
+        OriginalPlayers.read(player);
+        entity.put("Item", player.getList("Inventory", Tag.TAG_COMPOUND).getCompound(0).copy());
+        converted.putString("Status", "minecraft:full");
+        converted.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        String without = converted.toString();
+        assertTrue(without.contains(OriginalStacks.STAND_IN) && without.contains("somemod:ingot"), without);
+
+        OriginalChunks.lanes = installed;
+        String read = OriginalChunks.upgrade(converted, GAME, world.resolve("kept"), registries()).getList("block_entities", Tag.TAG_COMPOUND).toString();
+        assertTrue(!read.contains(OriginalStacks.STAND_IN), read);
+        OriginalPlayers.load(entity, registries());
+        assertTrue(!entity.toString().contains(OriginalStacks.STAND_IN), entity.toString());
     }
 
     @Test

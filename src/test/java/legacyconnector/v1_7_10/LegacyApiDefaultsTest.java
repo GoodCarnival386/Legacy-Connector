@@ -50,6 +50,34 @@ class LegacyApiDefaultsTest {
         assertTrue(Modifier.isAbstract(method(IBeeModifier.class, "isSealed").getModifiers()), "abstract API methods stay abstract");
     }
 
+    /** A frame as Forestry 3.x had it: the modifier itself, with that interface's methods and no getBeeModifier. */
+    public static final class OldFrame implements IHiveFrame {
+        @Override
+        public legacyconnector.v1_7_10.net.minecraft.item.ItemStack frameUsed(legacyconnector.v1_7_10.forestry.api.apiculture.IBeeHousing housing,
+                legacyconnector.v1_7_10.net.minecraft.item.ItemStack frame, legacyconnector.v1_7_10.forestry.api.apiculture.IBee queen, int wear) {
+            return null;
+        }
+
+        public float getProductionModifier(legacyconnector.v1_7_10.forestry.api.apiculture.IBeeGenome genome, float current) {
+            return current + 2F;
+        }
+
+        public boolean isSealed() {
+            return true;
+        }
+    }
+
+    @Test
+    void aFrameOfForestry3IsItsOwnModifier() {
+        OldFrame frame = new OldFrame();
+        IBeeModifier modifier = frame.getBeeModifier();
+        assertEquals(3F, modifier.getProductionModifier(null, 1F));
+        assertTrue(modifier.isSealed());
+        assertEquals(1.5F, modifier.getTerritoryModifier(null, 1.5F), "a method the frame lacks changes nothing");
+        assertFalse(modifier.isHellish());
+        assertSame(modifier, frame.getBeeModifier());
+    }
+
     @Test
     void forestryFarmableBasicKeepsItsBehaviour() {
         // hand-written: Forestry's isSaplingAt is a default with behaviour, isMetadataAware a constant default

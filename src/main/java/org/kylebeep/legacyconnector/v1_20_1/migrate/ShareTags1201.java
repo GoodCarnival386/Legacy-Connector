@@ -54,6 +54,11 @@ public final class ShareTags1201 {
         }
     }
 
+    /** A translated mod's override of a Forge method that 1.21.1 lacks, by its signature; null for another class or without one. */
+    static Method hosted(Class<?> type, Class<?> result, String name, Class<?>... args) {
+        return hosted.test(type) ? find(type, result, name, args) : null;
+    }
+
     // ------------------------------------------------------------------ the network
 
     /**
@@ -116,6 +121,12 @@ public final class ShareTags1201 {
     }
 
     // ------------------------------------------------------------------ calls in mod code
+
+    /** What Forge 1.20.1's {@code FriendlyByteBuf.writeItem} wrote of a stack: one with the tag its item shares, on either side. */
+    static ItemStack written(ItemStack stack) {
+        if (OVERRIDES.get(stack.getItem().getClass()).get() == null) return stack;
+        return new ItemStack(stack.getItemHolder(), stack.getCount(), shared(stack, stack.getComponentsPatch()));
+    }
 
     /** {@code item.getShareTag(stack)}. */
     public static CompoundTag getShareTag(Item item, ItemStack stack) {

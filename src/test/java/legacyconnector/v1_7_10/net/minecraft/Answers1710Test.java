@@ -109,6 +109,18 @@ class Answers1710Test {
     }
 
     @Test
+    void aMobLooksAtTheMiddleOfAThingThatIsNotLiving() throws ReflectiveOperationException {
+        Hunter mob = Allocated.of(Hunter.class);
+        var thing = Allocated.of(legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem.class);
+        legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$set$posZ(thing, 4.0);
+        var box = legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$boundingBox(thing);
+        mob.faceEntity(thing, 360.0F, 360.0F);
+        double up = (box.minY + box.maxY) / 2 - mob.getEyeHeight();
+        assertEquals(-Math.toDegrees(Math.atan2(up, 4)), legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$rotationPitch(mob), 0.01);
+        assertTrue(box.maxY > box.minY);
+    }
+
+    @Test
     void aFakePlayerMayUseNoCommand() throws ReflectiveOperationException {
         assertFalse(Allocated.of(FakePlayer.class).canCommandSenderUseCommand(0, "help"));
     }

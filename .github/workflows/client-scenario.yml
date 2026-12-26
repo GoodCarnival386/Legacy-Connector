@@ -65,7 +65,7 @@ jobs:
 
       # the original Forge servers of 1.7.10 and 1.12.2 (JAVA_HOME_8_X64); before Java 21, which stays the default
       - uses: actions/setup-java@v6
-        if: ${{ contains(matrix.scenarios, 'original-server') || contains(matrix.scenarios, 'original-terrain') }}
+        if: ${{ contains(matrix.scenarios, 'original-') }}
         with:
           distribution: temurin
           java-version: 8

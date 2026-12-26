@@ -195,6 +195,15 @@ class Stage1182ChainTest {
         }
     }
 
+    /** The Endergetic Expansion 1.14.4: a line for a class renamed since (MaterialColor is MapColor) names the host's class, in descriptors too. */
+    @Test
+    void anAccessTransformerLineNamesTheHostsClass() {
+        Forge1201Transformer older = transformer(LegacyVersion.V1_14_4);
+        assertEquals("public net.minecraft.world.level.material.MapColor <init>(II)V",
+                older.accessTransformer("public net.minecraft.world.level.material.MaterialColor <init>(II)V\n").strip());
+        assertEquals("public net.minecraft.world.level.material.MapColor", older.accessTransformer("public net.minecraft.world.level.material.MaterialColor\n").strip());
+    }
+
     /** ATM7 run 101: 1.18.2's ServerLevel.structureFeatureManager() is structureManager() since 1.19 (Structure Gel's lake hook). */
     @Test
     void theStructureFeatureManagerGetterIsStructureManager() {

@@ -21,8 +21,19 @@ class ExpFogSourceTest {
         assertEquals(ExpFogSource.MARK_EXP, exp[0]);
         assertEquals(39.0F, exp[1], 1.0E-4F);
         assertTrue(ExpFogSource.range(true, 0.0F)[0] > 1.0E5F, "density 0: no fog");
-        // the marks are told apart by the rewritten code's -1.5e-6 threshold and are within its -1e-4 window
-        assertTrue(ExpFogSource.MARK_EXP > -1.5E-6F && ExpFogSource.MARK_EXP2 < -1.5E-6F && ExpFogSource.MARK_EXP2 > -1.0E-4F);
+        // the marks are told apart by the rewritten code's 1.5e-6 threshold and are within its window
+        assertTrue(ExpFogSource.MARK_EXP > 5.0E-7F && ExpFogSource.MARK_EXP < 1.5E-6F && ExpFogSource.MARK_EXP2 > 1.5E-6F && ExpFogSource.MARK_EXP2 < 4.0E-6F);
+    }
+
+    /** Dynamic Surroundings refused every frame's fog (start below 0) and logged it: 30,000 lines in a session. */
+    @Test
+    void theRangeIsValidForOtherModsThatReadIt() {
+        for (boolean exp2 : new boolean[] {false, true}) {
+            for (float density : new float[] {0.0F, 0.001F, 0.06F, 1.0F, 50.0F}) {
+                float[] range = ExpFogSource.range(exp2, density);
+                assertTrue(range[0] >= 0.0F && range[1] >= range[0], exp2 + " " + density);
+            }
+        }
     }
 
     /** The density read back from the end is the one set (within float rounding): (END / (END / d)) == d. */
@@ -43,7 +54,7 @@ class ExpFogSourceTest {
         }
         String out = ExpFogSource.transform(fog, ExpFogSource.GAME);
         assertNotEquals(fog, out);
-        assertTrue(out.contains("if (fogStart < 0.0 && fogStart > -1.0e-4) {"), out);
+        assertTrue(out.contains("if (fogStart > 5.0e-7 && fogStart < 4.0e-6) {"), out);
         assertTrue(out.contains("float lcZ = (lcExp2 ? 2.0 : 3.9) / fogEnd * vertexDistance;"), out);
         assertTrue(out.contains("return vec4(mix(inColor.rgb, fogColor.rgb, (1.0 - lcFog) * fogColor.a), inColor.a);"), out);
         assertTrue(out.contains("return lcFog;"), "the fade function answers the factor");
@@ -69,7 +80,7 @@ class ExpFogSourceTest {
         String src = "vec4 _linearFog(vec4 fragColor, float fragDistance, vec4 fogColor, float fogStart, float fogEnd) {\n#ifdef USE_FOG\n"
                 + "    return fragColor;\n#else\n    return fragColor;\n#endif\n}\n";
         String out = ExpFogSource.transform(src, List.of(new ExpFogSource.FogFunction("_linearFog", 0, 1, 2, 3, 4)));
-        int ifdef = out.indexOf("#ifdef USE_FOG"), code = out.indexOf("if (fogStart < 0.0"), orig = out.indexOf("    return fragColor;");
+        int ifdef = out.indexOf("#ifdef USE_FOG"), code = out.indexOf("if (fogStart > 5.0e-7"), orig = out.indexOf("    return fragColor;");
         assertTrue(ifdef >= 0 && ifdef < code && code < orig, out);
         assertTrue(out.contains("float lcZ = (lcExp2 ? 2.0 : 3.9) / fogEnd * fragDistance;"), out);
         assertTrue(out.contains("return vec4(mix(fragColor.rgb, fogColor.rgb, (1.0 - lcFog) * fogColor.a), fragColor.a);"), out);

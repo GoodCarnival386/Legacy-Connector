@@ -366,8 +366,24 @@ the shim methods that return a constant or never read a parameter although the o
 ranked by the mod jars that call them. A finding is a question, not a defect: the layer may do the work elsewhere. Those answered that way are in
 `tools/dev/shim-answers-cleared.tsv` (version, `Class.method`, one line of reason) and hidden, so a run shows what is still open; `--all` prints them too.
 
+`python -I tools/dev/shim_bodies.py 1.4.7|1.7.10|1.12.2|b1.7.3 --vanilla <run dir>/.legacyconnector/vanilla --mappings <mappings> --mods <jars> --classes World,Entity,...`
+goes one step further: it ranks the members of those classes by the mod jars that call them and prints each original body as a short listing with MCP
+names, followed by the shim's source for it (`--list` for the ranking alone, `--show Class.method` for single ones, `--top`/`--skip` to page). Read the
+pairs for what no script sees: a value asked without the stack or the provider, a missing delay, who hears a sound, side checks, the order of events.
+Members already compared are in `tools/dev/shim-bodies-reviewed.tsv` (version, `Class.method/parameters`, `ok`, `differs` or `fixed`, a note) and left
+out; add a line for each one you read. The mappings are the `legacyconnector/mappings` folder of the loader jar.
+
+For Beta it reads `client-b1.7.3.jar` (your own copy, in the vanilla folder) and `mappings/b1.7.3/official-named.tsv`; `--classes all` ranks every class.
+1.4.7 mods run on the 1.7.10 shim behind the forward tables, so there the tool lists only the members whose body differs between `client-1.4.7.jar` and
+`client-1.7.10.jar`, paired by SRG id (also where the member moved to the superclass, as from `EntityLiving` to `EntityLivingBase`): what only one of the two does,
+the row of `forward/` that translates the call, and the shim's source. Those ids stay the same up to 1.6.4, so jars of 1.5.2 and 1.6.4 may be counted too.
+
 `python tools/compat/forward_gaps.py 1.7.10|1.12.2 <jar dir> --names <mappings>/<version> --index <folder with shim-index.txt and shim-liveness.txt>` ranks by jars what mods of these
 versions use or override that the shim lacks, leaves empty or never calls. Leads, not verdicts: a method a mod overrides for itself is listed too.
+
+`python tools/compat/hook_callers.py 1.7.10 <jar dir> --names ... --index ... --runtime <runtime.jar or classes folder>` lists, per shim method that mods override, how many jars
+do and which classes of the layer call it (those of the shim marked with a dash). It is for the hooks the list above misses because one place calls them: a method only
+shim classes call never runs where the modern game took the old class's place. Compare with where the old game called it.
 
 `tools/dev/check_former_enums.py` (part of `./gradlew check` and of `quick_check.py`) keeps what was an enum in a mod's version an enum in the layer:
 `EnumSet`, `EnumMap`, `Enum.valueOf` and switches refuse a class with a hand-written `values()`. It compares the shims with the legacy class lists and the
@@ -1326,8 +1342,19 @@ chain holds every later stage: put a row in the newest stage whose source still 
 `mc-bridges.tsv` row that keeps an override called; `--jars <dir> --mappings <loader.jar>` shows which of them the jars' classes override.
 `check_forward_tables.py` prints the ones not yet in the reviewed list `tools/compat/renamed-overrides.txt` (`--update`), without failing.
 
-`python3 tools/compat/dead_overrides.py <version> <jar dir>` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load and are
-never called. A loader pass written in Java may still handle one, and a mixin class shows up as a false finding.
+`python3 tools/compat/dead_overrides.py <version> <jar or dir> ...` lists methods that the jars' classes override and 1.21.1 no longer has, without a bridge row: they link, load
+and are never called. **Run it on a new source version's jars first.** Offline, no Gradle run; it reads the name tables a build left in `loader/build` (`--build <checkout>` points at
+one, for a worktree). Forge and Fabric jars may be mixed; Fabric jars need `--intermediary <file>` (the jar of `net/fabricmc/intermediary/<version>` from maven.fabricmc.net, or its
+tiny file). Without options only methods under an old id (`func_`, `m_`, `method_`) are listed: those override the game's method for certain. `--named [MODS]` adds public methods
+under a plain name that at least MODS mods declare (default 3), which is where Forge's extension methods show (`getShareTag`, `onInventoryTick`); most others there are mod APIs.
+Columns: mods, classes, method, old id or `named`, the game classes below, one example.
+
+A listed method may be handled already: by a loader pass (`BlockEntity1165Pass`), a mixin or event that finds it by signature (`ShareTags1201`), or the Forge facade. Read
+before adding a row. A super class of another jar is followed (`--deps` names a library that is not in the set), and so are the default methods of mods' interfaces. Tested by `tools/compat/test_dead_overrides.py`.
+
+For 1.12.2 and 1.7.10, which run on the shim, the question is another one: `tools/compat/uncalled_overrides.py <1.12.2|1.7.10> <jar dir> --runtime runtime.jar` lists the vanilla and Forge
+methods that mods override on the shim's classes and the layer never calls, by number of jars. Methods called by handle or reflection show up too: grep the name first.
+(`dead_overrides.py` is for the in-place versions, 1.13.2 to 1.20.1.)
 
 `python3 tools/compat/abstract_gaps.py --jars <dir with 1.14.4.jar ...> --host <neoforge-...-merged.jar> --mods 1.14.4=<jar dir>` lists the other side: abstract methods of 1.21.1 that a class of an older mod lacks
 (an `AbstractMethodError` when the game calls them). Loader passes written in Java (`codec()`, recipe serializers) are not known to it. For both tools a `mc-members.tsv` row does not carry an override; `mc-overrides.tsv` does.

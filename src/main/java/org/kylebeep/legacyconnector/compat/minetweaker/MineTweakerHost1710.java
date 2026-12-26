@@ -58,8 +58,22 @@ public final class MineTweakerHost1710 {
             @Override public boolean validate(Logger logger) { return true; }
         }
 
+        /** One that can be undone: CraftTweaker undoes it before the scripts run again, as MineTweaker did; applied twice it would add everything twice. */
+        record NativeUndoable(IUndoableAction original) implements com.blamejared.crafttweaker.api.action.base.IUndoableAction {
+            @Override public void apply() { original.apply(); }
+            @Override public String describe() { return original.describe(); }
+            @Override public void undo() { original.undo(); }
+            @Override public String describeUndo() { return original.describeUndo(); }
+            @Override public String systemName() { return "LegacyConnector"; }
+            @Override public boolean validate(Logger logger) { return true; }
+        }
+
+        static com.blamejared.crafttweaker.api.action.base.IAction adapt(IUndoableAction original) {
+            return original.canUndo() ? new NativeUndoable(original) : new NativeAction(original);
+        }
+
         static void apply(IUndoableAction original) {
-            com.blamejared.crafttweaker.api.CraftTweakerAPI.apply(new NativeAction(original));
+            com.blamejared.crafttweaker.api.CraftTweakerAPI.apply(adapt(original));
         }
     }
 
@@ -102,8 +116,15 @@ public final class MineTweakerHost1710 {
         original.apply();
         // applied while translated scripts run on KubeJS: undone before their next run, as MineTweaker did on /mt reload
         if (org.kylebeep.legacyconnector.compat.kubejs.ZenAddons.running() && original.canUndo()) {
-            org.kylebeep.legacyconnector.compat.kubejs.ZenAddons.recordUndo(original::undo);
+            org.kylebeep.legacyconnector.compat.kubejs.ZenAddons.recordUndo(() -> undo(original));
         }
+    }
+
+    /** MineTweaker's rollback: says what is undone, then undoes it. */
+    static void undo(IUndoableAction original) {
+        String description = original.describeUndo();
+        if (description != null && !description.isEmpty()) LOG.info(description);
+        original.undo();
     }
 
     // ---- commands --------------------------------------------------------------------------------------------------

@@ -853,7 +853,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
      */
     static List<net.minecraft.world.item.ItemStack> hiddenStacks(legacyconnector.v1_12_2.net.minecraft.item.ItemStack s) {
         var item = s.getItem();
-        int meta = s.getMetadata();
+        int meta = s.mcc$rawDamage();
         var variants = org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.variants(item);
         if (!variants.isEmpty() && meta == 32767) {
             List<net.minecraft.world.item.ItemStack> all = new ArrayList<>();

@@ -64,6 +64,40 @@ class ShareTags1710Test {
         assertFalse(ShareTags1710.hidesTag(null));
     }
 
+    /** Mods' own packets (Packet.writeItemStack, PacketBuffer) follow the same rule. */
+    @Test
+    void aModsOwnPacketLeavesTheHiddenTagOut() throws ReflectiveOperationException {
+        assertEquals("someone", ShareTags1710.sentTag(stack(new Plain())).getString("owner"));
+        assertNull(ShareTags1710.sentTag(stack(new Secret())));
+    }
+
+    /** A stack of an item that is not registered (the constructor would ask for its modern item). */
+    static class Loose extends legacyconnector.v1_7_10.net.minecraft.item.ItemStack {
+        Item item;
+
+        Loose() {
+            super((Item) null);
+        }
+
+        @Override
+        public Item getItem() {
+            return item;
+        }
+
+        @Override
+        public legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound getTagCompound() {
+            var tag = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+            tag.setString("owner", "someone");
+            return tag;
+        }
+    }
+
+    private static Loose stack(Item item) throws ReflectiveOperationException {
+        Loose stack = org.kylebeep.legacyconnector.Allocated.of(Loose.class);
+        stack.item = item;
+        return stack;
+    }
+
     @Test
     void theTagComponentsAreLeftOutAndTheRestStays() {
         CompoundTag tag = new CompoundTag();

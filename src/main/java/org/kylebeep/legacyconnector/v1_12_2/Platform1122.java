@@ -871,6 +871,7 @@ public final class Platform1122 implements LegacyPlatform {
         org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.registerMissingEggs();
         org.kylebeep.legacyconnector.v1_12_2.bridge.CreativeTabBridge1122.registerTabs();
         org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyWorldPresets1122.registerNames();
+        org.kylebeep.legacyconnector.v1_12_2.bridge.LegacyBiomeClimate1122.readAhead();
     }
 
     @Override

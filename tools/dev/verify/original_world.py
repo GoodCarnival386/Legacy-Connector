@@ -7,6 +7,7 @@ usage: original_world.py <spec> <world folder> <mod jar>...     <spec>: a name u
 
 Java 8 comes from JAVA8_HOME, or JAVA_HOME_8_X64 (GitHub's runners have it). The server only starts with MINECRAFT_EULA=true in the environment.
 """
+import collections
 import gzip
 import hashlib
 import io
@@ -99,7 +100,7 @@ def item_ids(world):
     return {e["K"][1:]: e["V"] for e in table if e["K"][:1] in ("\x01", "\x02")}
 
 
-def chunk(world, cx, cz):
+def chunk_bytes(world, cx, cz):
     path = os.path.join(world, "region", "r.%d.%d.mca" % (cx >> 5, cz >> 5))
     with open(path, "rb") as f:
         region = f.read()
@@ -109,7 +110,11 @@ def chunk(world, cx, cz):
         raise SystemExit("original_world: chunk %d, %d was not saved" % (cx, cz))
     length = int.from_bytes(region[start:start + 4], "big")
     kind, data = region[start + 4], region[start + 5:start + 4 + length]
-    return read_nbt(zlib.decompress(data) if kind == 2 else gzip.decompress(data))["Level"]
+    return zlib.decompress(data) if kind == 2 else gzip.decompress(data)
+
+
+def chunk(world, cx, cz):
+    return read_nbt(chunk_bytes(world, cx, cz))["Level"]
 
 
 def saved_at(world, positions):
@@ -128,7 +133,7 @@ class Server:
     def __init__(self, java, jar, folder):
         self.lines = queue.Queue()
         self.log = []
-        self.process = subprocess.Popen([java, "-Xmx1G", "-Dlog4j2.formatMsgNoLookups=true", "-Dfml.queryResult=confirm", "-jar", jar, "nogui"],
+        self.process = subprocess.Popen([java, "-Xmx2G", "-Dlog4j2.formatMsgNoLookups=true", "-Dfml.queryResult=confirm", "-jar", jar, "nogui"],
                                         cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         threading.Thread(target=self.read, daemon=True).start()
 
@@ -268,6 +273,59 @@ def survey(world, base, radius):
     return {"columns": out, "border": max(x for x, z in present if z == cz), "base": base}
 
 
+def names(world):
+    """The mods' names by the numbers this world gave its blocks: 1.7.x marks them in one list, later versions keep a list a registry."""
+    fml = level_dat(world).get("FML", {})
+    out = {e["V"]: e["K"][1:] for e in fml.get("ItemData", []) if e["K"][:1] == "\x01"}
+    for e in fml.get("Registries", {}).get("minecraft:blocks", {}).get("ids", []):
+        out[e["V"]] = e["K"]
+    return {number: name for number, name in out.items() if not name.startswith("minecraft:")}
+
+
+def stacks(tag):
+    """The stacks anywhere below a saved tag, as "slot=id:damage xcount"."""
+    if isinstance(tag, list):
+        return [s for e in tag for s in stacks(e)]
+    if not isinstance(tag, dict):
+        return []
+    own = ["%s=%s:%s x%s" % (tag.get("Slot", "-"), tag["id"], tag.get("Damage", 0), tag["Count"])] if "id" in tag and "Count" in tag else []
+    return own + [s for e in tag.values() for s in stacks(e)]
+
+
+def census(world, base, radius, folder=None):
+    """Everything countable the original game saved in the populated chunks around the spawn: where each mod block is, every tile entity with the
+    stacks in it, and the mods' entities."""
+    cx, cz = base[0] >> 4, base[1] >> 4
+    mods, regions = names(world), os.path.join(world, folder) if folder else world  # a mod's dimension has its own region folder
+    present = set(saved_chunks(regions))
+    order = sorted(set(mods.values()))
+    chunks, tiles, entities, with_entities = [], {}, collections.Counter(), []
+    for z in range(cz - radius, cz + radius + 1):
+        for x in range(cx - radius, cx + radius + 1):
+            if (x, z) not in present:
+                continue
+            level = chunk(regions, x, z)
+            if not level.get("TerrainPopulated"):
+                continue  # the game would still decorate it, as it would have done there
+            # a mod block: its place in the chunk (y, z, x) times 1024, plus its name's index
+            placed = []
+            for section in level.get("Sections", []):
+                for i, low in enumerate(section["Blocks"]):
+                    number = low | (nibble(section["Add"], i) << 8 if "Add" in section else 0)
+                    if number in mods:
+                        placed.append((section["Y"] << 12 | i) * 1024 + order.index(mods[number]))
+            chunks.append([x, z, placed])
+            for tile in level.get("TileEntities", []):
+                tiles["%d,%d,%d" % (tile["x"], tile["y"], tile["z"])] = [tile.get("id", ""), stacks(tile)]
+            for entity in level.get("Entities", []):
+                name = entity.get("id", "")
+                if "." in name or ":" in name and not name.startswith("minecraft:"):
+                    entities[name] += 1
+                    if [x, z] not in with_entities:
+                        with_entities.append([x, z])
+    return {"chunks": chunks, "names": order, "tiles": tiles, "entities": entities, "with_entities": with_entities}
+
+
 def fill(command, ids, base):
     """<modid:name> becomes the number this world gave the name, <x+n> and <z+n> a place counted from the spawn chunk's corner."""
     def number(match):
@@ -331,6 +389,9 @@ def build(spec, destination, jars):
         data = level_dat(world)["Data"]
         base = [data["SpawnX"] >> 4 << 4, data["SpawnZ"] >> 4 << 4]
         for command in plan["commands"]:
+            if command.startswith("wait "):
+                time.sleep(int(command[5:]))
+                continue
             server.send(fill(command, ids, base))
             time.sleep(1)
         time.sleep(10)
@@ -356,9 +417,19 @@ def build(spec, destination, jars):
         server.show()
         raise SystemExit("original_world: the original server saved no tile entity at %s" % missing)
     extra = survey(world, base, plan["sample"]) if "sample" in plan else {}
+    if "census" in plan:
+        extra["census"] = census(world, base, plan["census"], plan.get("dimension"))
+        counted = extra["census"]
+        print("original_world: %d chunks, %d mod blocks of %d names, %d tile entities, mod entities %s"
+              % (len(counted["chunks"]), sum(len(c[2]) for c in counted["chunks"]), len(counted["names"]), len(counted["tiles"]),
+                 dict(counted["entities"])))
     extra["blocks"] = [[base[0] + x, y, base[1] + z, name, states] for x, y, z, name, states in plan.get("blocks", [])]
     shutil.rmtree(destination, ignore_errors=True)
     shutil.copytree(world, destination, ignore=shutil.ignore_patterns("session.lock"))
+    # the chunks as the original server wrote them, for the scenario that compares them with what is made of them
+    for x, z in [] if "dimension" in plan else extra.get("census", {}).get("with_entities", []):
+        with gzip.open(os.path.join(destination, "original-chunk-%d.%d.nbt" % (x, z)), "wb") as f:
+            f.write(chunk_bytes(world, x, z))
     with open(os.path.join(destination, "expected.json"), "w", encoding="utf-8") as f:
         json.dump(dict(extra, tiles=tiles, ids={str(v): k for k, v in ids.items()}), f)
     print("original_world: %s written, the original server's tile entities: %s" % (destination, json.dumps(tiles)[:3000]))

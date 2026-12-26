@@ -33,6 +33,11 @@ public final class DimensionEffectsB173 extends DimensionSpecialEffects {
         return provider(Minecraft.getInstance().level);
     }
 
+    /** Beta's fog did not darken towards the bottom of the world (Beta 1.8 brought that): a Beta dimension's keeps its colour. */
+    public static float voidFogFactor(float current) {
+        return provider() == null ? current : 1.0F;
+    }
+
     @Override public SkyType skyType() {
         var dimension = provider();
         return dimension != null && dimension.hasNoSky ? SkyType.NONE : SkyType.NORMAL;

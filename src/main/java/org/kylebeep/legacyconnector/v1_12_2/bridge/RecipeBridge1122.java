@@ -127,7 +127,7 @@ public final class RecipeBridge1122 {
         Set<SmeltingContent.Entry> smelts = null;
         for (Object[] s : SMELTING) {
             ItemStack in = (ItemStack) s[0];
-            if (in.getItem() == stack.getItem() && (in.getMetadata() == 32767 || in.getMetadata() == stack.getMetadata())
+            if (in.getItem() == stack.getItem() && (in.mcc$rawDamage() == 32767 || in.mcc$rawDamage() == stack.mcc$rawDamage())
                     && !removedByDataPack(in)) {
                 if (listed.containsKey(in)) return s;
                 if (smelts == null) smelts = SmeltingContent.set(smeltingEntries(listed));
@@ -240,7 +240,7 @@ public final class RecipeBridge1122 {
             JsonObject json = null;
             if (!(r instanceof ShapedRecipes) && !(r instanceof ShapelessRecipes) && !r.isDynamic() && LegacyRecipes1122.overridesLogic(r)) {
                 List<Ingredient> listed = new ArrayList<>();
-                for (Ingredient ing : r.getIngredients()) listed.add(ing == null || ing == Ingredient.EMPTY ? Ingredient.EMPTY : Ingredient.fromStacks(ing.getMatchingStacks()));
+                for (Ingredient ing : r.getIngredients()) listed.add(ing == null || ing == Ingredient.EMPTY ? Ingredient.EMPTY : Ingredient.fromStacks(ing.mcc$listedStacks()));
                 if (!listed.isEmpty()) {
                     json = r instanceof legacyconnector.v1_12_2.net.minecraftforge.common.crafting.IShapedRecipe s && listed.size() == s.getRecipeWidth() * s.getRecipeHeight()
                             ? pattern(null, LegacyRecipes1122.shapedType(), s.getRecipeWidth(), s.getRecipeHeight(), listed, r.getRecipeOutput())
@@ -279,8 +279,8 @@ public final class RecipeBridge1122 {
     }
 
     static SmeltingContent.Entry entry(ItemStack in, ItemStack result) {
-        return new SmeltingContent.Entry(new SmeltingContent.Side(in.getItem(), in.getMetadata(), 1, in.getTagCompound()),
-                new SmeltingContent.Side(result.getItem(), result.getMetadata(), result.getCount(), result.getTagCompound()));
+        return new SmeltingContent.Entry(new SmeltingContent.Side(in.getItem(), in.mcc$rawDamage(), 1, in.getTagCompound()),
+                new SmeltingContent.Side(result.getItem(), result.mcc$rawDamage(), result.getCount(), result.getTagCompound()));
     }
 
     public static boolean changedSinceGenerate() {
@@ -370,7 +370,7 @@ public final class RecipeBridge1122 {
 
     /** The stack a recipe names, empty when the running mod has no such subtype ({@link ItemBridge1122#missingSubtype}): the recipe is left out. */
     private static net.minecraft.world.item.ItemStack named(ItemStack stack) {
-        if (stack != null && !stack.isEmpty() && ItemBridge1122.missingSubtype(stack.getItem(), stack.getMetadata())) return net.minecraft.world.item.ItemStack.EMPTY;
+        if (stack != null && !stack.isEmpty() && ItemBridge1122.missingSubtype(stack.getItem(), stack.mcc$rawDamage())) return net.minecraft.world.item.ItemStack.EMPTY;
         return Stacks1122.toModern(stack);
     }
 
@@ -440,10 +440,10 @@ public final class RecipeBridge1122 {
     /** What recipe viewers show for the ingredient: its own stacks, a wildcard as every subtype. */
     private static List<net.minecraft.world.item.ItemStack> shown(Ingredient ing) {
         List<net.minecraft.world.item.ItemStack> out = new ArrayList<>();
-        ItemStack[] stacks = ing.getMatchingStacks();
+        ItemStack[] stacks = ing.mcc$listedStacks();
         if (stacks != null) for (ItemStack stack : stacks) {
             if (stack == null || stack.isEmpty()) continue;
-            if (stack.getMetadata() != OreDictionary.WILDCARD_VALUE) {
+            if (stack.mcc$rawDamage() != OreDictionary.WILDCARD_VALUE) {
                 var modern = named(stack);
                 if (!modern.isEmpty()) out.add(modern.copyWithCount(1));
                 continue;
@@ -508,9 +508,9 @@ public final class RecipeBridge1122 {
             }
         }
         Set<String> ids = new LinkedHashSet<>();
-        for (ItemStack stack : ing.getMatchingStacks()) {
+        for (ItemStack stack : ing.mcc$listedStacks()) {
             if (stack.isEmpty()) continue;
-            if (stack.getMetadata() == OreDictionary.WILDCARD_VALUE) {
+            if (stack.mcc$rawDamage() == OreDictionary.WILDCARD_VALUE) {
                 var base = ItemBridge1122.modern(stack.getItem(), 0);
                 if (base != null) ids.add(BuiltInRegistries.ITEM.getKey(base).toString());
                 for (var v : variants(stack)) ids.add(v);
@@ -545,9 +545,9 @@ public final class RecipeBridge1122 {
         if (ing.getClass() != Ingredient.class) return null;
         List<net.minecraft.world.item.ItemStack> stacks = new ArrayList<>();
         boolean tagged = false;
-        for (ItemStack stack : ing.getMatchingStacks()) {
+        for (ItemStack stack : ing.mcc$listedStacks()) {
             if (stack.isEmpty()) continue;
-            if (stack.getMetadata() == OreDictionary.WILDCARD_VALUE) return null;
+            if (stack.mcc$rawDamage() == OreDictionary.WILDCARD_VALUE) return null;
             var modern = named(stack);
             if (modern.isEmpty()) continue;
             tagged |= stack.hasTagCompound();
@@ -590,7 +590,7 @@ public final class RecipeBridge1122 {
             Set<String> ids = tags.computeIfAbsent(e.getKey(), k -> new LinkedHashSet<>());
             for (ItemStack s : e.getValue()) {
                 // a tag holds items, not metadata: a kind without an item of its own would put the first kind's in
-                if (ItemBridge1122.unlistedSubtype(s.getItem(), s.getMetadata())) continue;
+                if (ItemBridge1122.unlistedSubtype(s.getItem(), s.mcc$rawDamage())) continue;
                 JsonElement ing = ingredient(Ingredient.fromStacks(s));
                 if (ing == null) continue;
                 if (ing.isJsonArray()) for (JsonElement x : ing.getAsJsonArray()) ids.add(x.getAsJsonObject().get("item").getAsString());

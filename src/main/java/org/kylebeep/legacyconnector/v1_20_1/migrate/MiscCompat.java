@@ -582,6 +582,11 @@ public final class MiscCompat {
 
     /** The 1.20.1 wire form of a stack: present flag, item registry id, count, NBT. Independent of the registry access, so it works on any buffer. */
     public static FriendlyByteBuf writeItem(FriendlyByteBuf buf, ItemStack stack) {
+        return writeItem(buf, stack, true);
+    }
+
+    /** {@code limitedTag}: the tag the item shares (its getShareTag), as Forge's writeItem sent; else the whole one. */
+    static FriendlyByteBuf writeItem(FriendlyByteBuf buf, ItemStack stack, boolean limitedTag) {
         // an item that was never registered (an entry of a mod left out, a stand-in): 1.16/1.20.1 wrote its id -1, which reads as air on the other
         // side; 1.21.1's encoder throws on its unbound holder ("Trying to access unbound value") and stopped the server sending PneumaticCraft's trades
         if (stack.isEmpty() || !ItemStackNbt.registered(stack.getItem())) {
@@ -590,7 +595,7 @@ public final class MiscCompat {
             buf.writeBoolean(true);
             buf.writeVarInt(BuiltInRegistries.ITEM.getId(stack.getItem()));
             buf.writeByte(stack.getCount());
-            CompoundTag whole = ItemStackNbt.save(stack, new CompoundTag());
+            CompoundTag whole = ItemStackNbt.save(limitedTag ? ShareTags1201.written(stack) : stack, new CompoundTag());
             whole.remove("id");
             whole.remove("Count");
             whole.remove("count");
@@ -608,7 +613,8 @@ public final class MiscCompat {
         whole.putString("id", BuiltInRegistries.ITEM.getKey(item).toString());
         whole.putByte("Count", (byte) count);
         whole.putInt("count", count);
-        return ItemStackNbt.of(whole);
+        ItemStack stack = ItemStackNbt.of(whole);
+        return stack.isEmpty() ? stack : ShareTags1201.read(stack);
     }
 
     public static FriendlyByteBuf writeNbt(FriendlyByteBuf buf, CompoundTag tag) {
@@ -2019,18 +2025,4 @@ public final class MiscCompat {
     public static java.util.Set<net.minecraft.core.Direction> allFaces() {
         return java.util.EnumSet.allOf(net.minecraft.core.Direction.class);
     }
-
-    /** The player whose inventory ticks a stack, else null (Forge's {@code onInventoryTick} ran for players only). */
-    public static net.minecraft.world.entity.player.Player tickingPlayer(Entity entity) {
-        return entity instanceof net.minecraft.world.entity.player.Player player ? player : null;
-    }
-
-    /** The hotbar slot the ticking player holds, the last argument of {@code onInventoryTick}. */
-    public static int selectedSlot(Entity entity) {
-        return entity instanceof net.minecraft.world.entity.player.Player player ? player.getInventory().selected : 0;
-    }
-
-    /** {@code super.onInventoryTick(...)}: Forge's default, nothing outside the armour. */
-    public static void noInventoryTick(net.minecraft.world.item.Item item, ItemStack stack, net.minecraft.world.level.Level level,
-            net.minecraft.world.entity.player.Player player, int slot, int selected) {}
 }

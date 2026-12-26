@@ -139,12 +139,39 @@ public class ItemStack {
         this.damage = damage;
     }
 
+    public float getMiningSpeedMultiplier(Block block) {
+        Item item = getItem();
+        return item == null ? 1.0F : item.getMiningSpeedMultiplier(this, block);
+    }
+
+    public int getAttackDamage(legacyconnector.vb1_7_3.net.minecraft.entity.Entity target) {
+        Item item = getItem();
+        return item == null ? 1 : item.getAttackDamage(target);
+    }
+
+    public void postHit(legacyconnector.vb1_7_3.net.minecraft.entity.LivingEntity target, legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player) {
+        Item item = getItem();
+        if (item != null && item.postHit(this, target, player)) mcc$used(player);
+    }
+
+    public void postMine(int blockId, int x, int y, int z, legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player) {
+        Item item = getItem();
+        if (item != null && item.postMine(this, blockId, x, y, z, player)) mcc$used(player);
+    }
+
+    private void mcc$used(legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player) {
+        var used = legacyconnector.vb1_7_3.net.minecraft.stat.Stats.USED;
+        if (player != null && itemId < used.length && used[itemId] != null) player.increaseStat(used[itemId], 1);
+    }
+
     /** Beta breaks after exceeding the maximum, not on reaching it. Subtype-only items do not wear. */
     public void damage(int amount, legacyconnector.vb1_7_3.net.minecraft.entity.Entity entity) {
-        if (!isDamageable() || amount <= 0 || count <= 0) return;
+        if (!isDamageable() || amount == 0 || count <= 0) return; // a negative amount repairs, as in Beta
         if (entity != null && entity.mcc$modern instanceof net.minecraft.world.entity.player.Player p && p.getAbilities().instabuild) return;
         long next = (long) damage + amount;
         if (next > getMaxDamage()) {
+            if (entity instanceof legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity player && itemId < legacyconnector.vb1_7_3.net.minecraft.stat.Stats.BROKEN.length && legacyconnector.vb1_7_3.net.minecraft.stat.Stats.BROKEN[itemId] != null)
+                player.increaseStat(legacyconnector.vb1_7_3.net.minecraft.stat.Stats.BROKEN[itemId], 1);
             count = Math.max(0, count - 1);
             damage = 0;
             if (entity != null && entity.mcc$modern instanceof net.minecraft.world.entity.LivingEntity living)

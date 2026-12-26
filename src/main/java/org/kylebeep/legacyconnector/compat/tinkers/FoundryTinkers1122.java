@@ -697,7 +697,7 @@ public final class FoundryTinkers1122 {
         private static List<String> keys(List<?> stacks) {
             List<String> out = new ArrayList<>();
             for (Object o : stacks) {
-                if (o instanceof ItemStack s && !s.isEmpty()) out.add(System.identityHashCode(s.getItem()) + "@" + s.getMetadata());
+                if (o instanceof ItemStack s && !s.isEmpty()) out.add(System.identityHashCode(s.getItem()) + "@" + s.mcc$rawDamage());
             }
             return out;
         }
