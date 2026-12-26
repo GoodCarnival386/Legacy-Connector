@@ -680,7 +680,7 @@
     "InventoryPreviewLegacy1201Mixin",
     "ItemColorsPotionLegacy1201Mixin",
     "GuiExperienceLevelLegacyMixin", "GuiSpecialArmor1122Mixin", "ServerListSelectionLegacy1192Mixin", "CreateWorldPacksInvoker1192", "WorldCreationStateInvoker1192",
-    "LocalPlayerPushOut1165Mixin", "ContainerRefocusLegacy1192Mixin", "FocusPathLegacy1192Mixin",
+    "LocalPlayerPushOut1165Mixin", "ContainerRefocusLegacy1192Mixin", "FocusPathLegacy1192Mixin", "ScreenTabFocusLegacy1192Mixin", "WidgetTabFocusLegacy1192Mixin",
     "BiomeColorsAccess1144",
     "OldWallCondition1152Mixin",
     "OldWallVariant1152Mixin",

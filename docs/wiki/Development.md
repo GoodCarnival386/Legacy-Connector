@@ -1343,6 +1343,10 @@ Columns: mods, classes, method, old id or `named`, the game classes below, one e
 A listed method may be handled already: by a loader pass (`BlockEntity1165Pass`), a mixin or event that finds it by signature (`ShareTags1201`), or the Forge facade. Read
 before adding a row. A super class of another jar is followed (`--deps` names a library that is not in the set), and so are the default methods of mods' interfaces. Tested by `tools/compat/test_dead_overrides.py`.
 
+For 1.12.2 and 1.7.10, which run on the shim, the question is another one: `tools/compat/uncalled_overrides.py <1.12.2|1.7.10> <jar dir> --runtime runtime.jar` lists the vanilla and Forge
+methods that mods override on the shim's classes and the layer never calls, by number of jars. Methods called by handle or reflection show up too: grep the name first.
+(`dead_overrides.py` is for the in-place versions, 1.13.2 to 1.20.1.)
+
 `python3 tools/compat/abstract_gaps.py --jars <dir with 1.14.4.jar ...> --host <neoforge-...-merged.jar> --mods 1.14.4=<jar dir>` lists the other side: abstract methods of 1.21.1 that a class of an older mod lacks
 (an `AbstractMethodError` when the game calls them). Loader passes written in Java (`codec()`, recipe serializers) are not known to it. For both tools a `mc-members.tsv` row does not carry an override; `mc-overrides.tsv` does.
 
