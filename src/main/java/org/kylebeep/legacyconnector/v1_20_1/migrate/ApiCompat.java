@@ -118,9 +118,9 @@ public final class ApiCompat {
 
     // ------------------------------------------------------------------ buffers and fluids
 
-    /** {@code FriendlyByteBuf.writeItemStack(stack, limitedTag)} of Forge: the same wire form as {@code writeItem}. */
+    /** {@code FriendlyByteBuf.writeItemStack(stack, limitedTag)} of Forge: the same wire form as {@code writeItem}, the whole tag when not limited. */
     public static FriendlyByteBuf writeItemStack(FriendlyByteBuf buf, ItemStack stack, boolean limitedTag) {
-        return MiscCompat.writeItem(buf, stack);
+        return MiscCompat.writeItem(buf, stack, limitedTag);
     }
 
     /**

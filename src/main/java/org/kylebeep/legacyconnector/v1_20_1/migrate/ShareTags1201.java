@@ -117,6 +117,12 @@ public final class ShareTags1201 {
 
     // ------------------------------------------------------------------ calls in mod code
 
+    /** What Forge 1.20.1's {@code FriendlyByteBuf.writeItem} wrote of a stack: one with the tag its item shares, on either side. */
+    static ItemStack written(ItemStack stack) {
+        if (OVERRIDES.get(stack.getItem().getClass()).get() == null) return stack;
+        return new ItemStack(stack.getItemHolder(), stack.getCount(), shared(stack, stack.getComponentsPatch()));
+    }
+
     /** {@code item.getShareTag(stack)}. */
     public static CompoundTag getShareTag(Item item, ItemStack stack) {
         Method get = OVERRIDES.get(item.getClass()).get();

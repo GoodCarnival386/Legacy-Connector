@@ -90,6 +90,25 @@ class ShareTags1201Test {
         assertEquals(before.getComponentsPatch(), stack.getComponentsPatch(), "the server's stack is not touched by sending it");
     }
 
+    /** A mod's own packet: Forge's writeItem and readItem went through the same two methods. */
+    @Test
+    void aModsOwnPacketCarriesTheSharedTag() {
+        ItemStack stack = new ItemStack(item);
+        CompoundTag own = new CompoundTag();
+        own.putString("Secret", "server only");
+        own.putString("Colour", "red");
+        ItemStackNbt.setTag(stack, own);
+
+        var buf = new net.minecraft.network.FriendlyByteBuf(Unpooled.buffer());
+        CompoundTag tag = ItemStackNbt.getTag(MiscCompat.readItem(MiscCompat.writeItem(buf, stack)));
+        assertEquals("red", tag.getString("Colour"));
+        assertFalse(tag.contains("Secret"));
+
+        ApiCompat.writeItemStack(buf, stack, false);
+        CompoundTag whole = ItemStackNbt.getTag(MiscCompat.readItem(buf));
+        assertEquals("server only", whole.getString("Secret"));
+    }
+
     @Test
     void otherItemsAreNotAsked() {
         ItemStack stack = new ItemStack(net.minecraft.world.item.Items.STICK);
