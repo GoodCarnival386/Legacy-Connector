@@ -191,25 +191,6 @@ public final class LegacyDimensionEffects1122 extends DimensionSpecialEffects {
         }
     }
 
-    /**
-     * How bright the sky's part of the light map is, where a mod's provider says it itself ({@code getSunBrightness}, which the old light map asked through
-     * {@code World.getSunBrightness}); the game's brightness otherwise.
-     */
-    public static float sunBrightness(ClientLevel level, float current, float partialTick) {
-        if (IN_HOOK.get() || level != Minecraft.getInstance().level) return current;
-        WorldProvider p = provider();
-        if (p == null || FAILED.contains(p.getClass().getName() + ":sunBrightness") || !overrides(p, "getSunBrightness", float.class)) return current;
-        IN_HOOK.set(Boolean.TRUE);
-        try {
-            return p.getSunBrightness(partialTick);
-        } catch (RuntimeException | LinkageError e) {
-            fail(p, "sunBrightness", e);
-            return current;
-        } finally {
-            IN_HOOK.set(Boolean.FALSE);
-        }
-    }
-
     @Override
     public SkyType skyType() {
         WorldProvider p = provider();

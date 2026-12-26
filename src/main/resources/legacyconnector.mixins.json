@@ -862,7 +862,7 @@
     "GameRendererHookModern1122Mixin",
     "LevelRendererHookModern1122Mixin",
     "LightTextureHook1122Mixin",
-    "LightTextureEveryTickMixin", "ClientLevelSunBrightnessMixin", "EntityRenderLiveMapMixin", "BlockEntityRenderLiveMapMixin",
+    "LightTextureEveryTickMixin", "EntityRenderLiveMapMixin", "BlockEntityRenderLiveMapMixin",
     "LevelRendererWeatherHook1122Mixin",
     "LevelRendererWeatherPlaces1122Mixin",
     "LevelRendererRainOrSnowMixin",
