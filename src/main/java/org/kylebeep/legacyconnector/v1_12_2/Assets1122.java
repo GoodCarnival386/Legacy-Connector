@@ -386,6 +386,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         long itemsMs = (System.nanoTime() - t0) / 1_000_000;
         Stats stats = new Stats();
         java.util.Map<net.minecraft.resources.ResourceLocation, org.kylebeep.legacyconnector.core.pack.GameResourcesFolderPack.ConvertedBlockstate> translatedExternal = new java.util.HashMap<>();
+        java.util.Set<net.minecraft.resources.ResourceLocation> chosen = new java.util.HashSet<>();
         for (Block block : Registries1122.BLOCKS.getValues()) {
             if (block instanceof org.kylebeep.legacyconnector.v1_12_2.bridge.HybridBlock1122 && block.mcc$modern != null) {
                 hybrid(block, out, stats);
@@ -433,6 +434,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     // nothing more to do for this block
                 }
             }
+            // whatever came of the translation (also a fallback, or another file a state mapper named): the pack's own file is nothing today's game can read
+            if (clientPack && externalId != null && sourceId.equals(id) && !"minecraft".equals(id.getNamespace())
+                    && org.kylebeep.legacyconnector.core.pack.ChosenBlockstates.decides(externalId)) chosen.add(externalId);
             if (translated && !collision && !jarState && selected != null && USED_EXTERNAL_BLOCKSTATES.get().contains(selected) && !"minecraft".equals(id.getNamespace()) && sourceId.equals(id)) {
                 var contents = out.get("assets/" + id.getNamespace() + "/blockstates/" + id.getPath() + ".json");
                 if (contents != null) {
@@ -452,6 +456,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         // Publish only after all translation succeeded. The folder serves these states at its own priority;
         // keep their generated models, but avoid a duplicate blockstate at this pack's priority.
         if (clientPack) {
+            org.kylebeep.legacyconnector.core.pack.ChosenBlockstates.publish(org.kylebeep.legacyconnector.core.pack.ChosenBlockstates.withHidden(chosen, out));
             org.kylebeep.legacyconnector.core.pack.GameResourcesFolderPack.setTranslatedBlockstates(translatedExternal);
             for (var id : translatedExternal.keySet()) out.remove("assets/" + id.getNamespace() + "/" + id.getPath());
         }
@@ -4303,7 +4308,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static JsonObject readJson(String path) {
         var cached = JSON_FILES.get(path);
         if (cached == null) {
-            JsonObject parsed = parseJson(path);
+            JsonObject parsed = withChosenPacks(path, parseJson(path));
             cached = java.util.Optional.ofNullable(parsed);
             if (parsed != null || !path.contains("/blockstates/")) JSON_FILES.put(path, cached);
         }
@@ -4343,6 +4348,14 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
+    }
+
+    /** A blockstate file with those of the resource packs the player chose over it, as 1.12.2 read them. */
+    private static JsonObject withChosenPacks(String path, JsonObject own) {
+        int slash = path.startsWith("assets/") ? path.indexOf('/', 7) : -1;
+        if (slash < 0 || !path.startsWith("/blockstates/", slash) || !path.endsWith(".json")) return own;
+        var file = net.minecraft.resources.ResourceLocation.tryBuild(path.substring(7, slash), path.substring(slash + 1));
+        return file == null ? own : org.kylebeep.legacyconnector.core.pack.ChosenBlockstates.over(file, own);
     }
 
     private static JsonObject parseJson(String path) {

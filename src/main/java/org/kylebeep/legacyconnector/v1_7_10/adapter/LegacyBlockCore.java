@@ -627,9 +627,9 @@ public final class LegacyBlockCore {
         if (legacy.getClass() == Block.SoundType.class || legacy == Block.soundTypeGlass || legacy == Block.soundTypeLadder
                 || legacy == Block.soundTypeAnvil) return null;
         try {
-            var breaking = org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge.sound(legacy.getBreakSound());
-            var step = org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge.sound(legacy.getStepResourcePath());
-            var place = org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge.sound(legacy.getPlaceSound());
+            var breaking = org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge.soundOrSilence(legacy.getBreakSound());
+            var step = org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge.soundOrSilence(legacy.getStepResourcePath());
+            var place = org.kylebeep.legacyconnector.v1_7_10.bridge.SoundBridge.soundOrSilence(legacy.getPlaceSound());
             if (breaking == null || step == null || place == null) return null;
             return new SoundType(legacy.volume, legacy.frequency, breaking, step, place, step, step);
         } catch (RuntimeException | LinkageError e) {
@@ -1203,7 +1203,7 @@ public final class LegacyBlockCore {
      * always meant destruction; here it would drop the inventory that also travels with the block (a duplicate), so it is skipped.
      * Blocks without a tile entity still get breakBlock, as when a 1.7.10 piston pushed them.
      */
-    private boolean movesTileEntity(BlockState state) {
+    boolean movesTileEntity(BlockState state) {
         try {
             return legacy.hasTileEntity(meta(state));
         } catch (RuntimeException | LinkageError e) {
@@ -1619,7 +1619,9 @@ public final class LegacyBlockCore {
             // Called by resource reloading and rendering; a throwing legacy block must not abort either.
             return RenderShape.MODEL;
         }
-        if (type == -1 || drawnByNobody(type)) return RenderShape.INVISIBLE;
+        // Drawn by its tile entity only (a model of its own, as rails laid over several blocks are): "nothing here" would hide it from minimaps, which
+        // 1.7.10's drew it on, and take the bits that fly off when it is hit or run over, which 1.7.10 made for every block that is not air.
+        if (type == -1 || drawnByNobody(type)) return movesTileEntity(state) ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.INVISIBLE;
         // 22 = chest: drawn entirely by the tile entity renderer.
         return type == 22 ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL;
     }

@@ -3092,7 +3092,6 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
                     return moved[0] == null ? null : moved[0].mcc$modern();
                 }, mm -> {
                     try {
-                        legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$loadDestination(mm.level(), mm.getX(), mm.getZ());
                         legacyconnector.v1_12_2.net.minecraft.world.Teleporter.mcc$place(teleporter, mcc$get$world(moved[0]), moved[0], yaw);
                     } catch (RuntimeException | LinkageError e) {
                         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Entities").warn("Teleporter {} failed to place {}: {}", teleporter.getClass().getName(),

@@ -80,7 +80,8 @@ public final class LegacySupport {
         LEGACY_PLACEMENT("`LegacyBlocks.onLegacyPlace` (API 0.5)"),
         TRANSLATIONS("`LegacyTranslations.get` / `put` (API 0.5)"),
         HANDLER_LISTING("`LegacyRecipes.whileListingHandlers` (API 0.5)"),
-        MINECRAFT_CLASSES("`LegacyApi.minecraftClass` (API 0.5)");
+        MINECRAFT_CLASSES("`LegacyApi.minecraftClass` (API 0.5)"),
+        ORE_VEIN_DEPTH("`LegacyOreVeins.sinkBy` (API 0.5)");
 
         private final String label;
 
@@ -188,6 +189,8 @@ public final class LegacySupport {
         row(Feature.TRANSLATIONS, w(), w(), w(), w(), w(), w(), na("the mods' own lang files"));
         row(Feature.HANDLER_LISTING, w("NEI handlers"), w("NEI handlers"), w("NEI handlers"), w("NEI handlers"), w("NEI/JEI handlers bridged"), na("no NEI"),
                 na("native JEI/EMI plugins"));
+        Support split = l("generators set to `shifted`; `split` is the default");
+        row(Feature.ORE_VEIN_DEPTH, split, split, split, w(), w(), noop("never asked"), na("the mods' own placed features"));
     }
 
     /** The answer for one feature and version. */

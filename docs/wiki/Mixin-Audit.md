@@ -309,7 +309,9 @@ Columns: mixin class (package `org.kylebeep.legacyconnector.mixin`, `perf/` and 
 | VehicleDestroyedHookMixin | VehicleEntity | Inject destroy@TAIL req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | WitherBlockHookMixin | WitherBoss | Inject canDestroy@HEAD req0 | c | none (vanilla method inject; hook for a coremod, require=0 by design) | listed: require=0 |
 | compat/ArchitecturyEventImplMixin | EventFactory$EventImpl | WrapOperation (was Redirect) <init>@NEW(ArrayList) req0 | b | not in the perf set | converted to @WrapOperation (same behaviour) |
+| compat/MoreCullingDynamicShapeMixin | MoreCulling CullingUtils | Inject shouldDrawFace@HEAD cancellable req0 | d | only blocks whose shape depends on their place | new: such a block is asked at its position, as the game does |
 | compat/AurorasIrisStateMixin | AHelpers | Inject areShadersEnabled@HEAD req0 | d | none found | unchanged |
+| compat/BetweenlandsShadowFrameMixin | The Betweenlands RenderUtils | Inject getFrameCounter@RETURN cancellable req0 | d | only with an Iris shader pack | new: its once-per-frame mobs are drawn beside the shadow map too |
 | compat/HbmTagStackDisplayMixin | RecipesCommon$TagStack | WrapOperation (was Redirect) getDisplayStacks@INVOKE(DefaultedRegistry) req0 | b | not in the perf set | converted to @WrapOperation (same behaviour) |
 | compat/KubeJSBlockBuilderLegacyAliasesMixin | BlockBuilder |  | d | none found | unchanged |
 | compat/KubeJSBlockEntityLegacyInventoryMixin | BlockEntityInfo |  | d | none found | unchanged |

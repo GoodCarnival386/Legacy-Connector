@@ -3,7 +3,7 @@
 
   verify.py parse <latest.log> [<crash-dir> [<degraded.txt> [<verify-jars.txt> [<report.txt>]]]] prints the metrics as JSON
   verify.py compare <baseline.json> <suite> <metrics.json>    prints {"status", "regressions"} as JSON
-  verify.py report <baseline.json> <results.json> [--update]  prints the table, exit 1 when a suite failed
+  verify.py report <baseline.json> <results.json> [--update]  prints the table, exit 1 when a suite failed, 3 when none failed but one was skipped
   verify.py report [<baseline.json>] --run <id> [--dir D] [--update]   same, rebuilt from the per-suite result files of run <id>
   verify.py result-write <dir> <suite> <run> <rev>            stdin: the suite's result object; writes <dir>/verify-<suite>-result.json
   verify.py resume-check <dir> <suite> <run> <rev>            exit 0 when that suite already has a finished result of this run and revision
@@ -615,6 +615,16 @@ def reusable(d, suite, run, rev):
     return bool(r.get("metrics")) and not r.get("note")
 
 
+SKIPPED = 3  # exit code of a run that failed nothing but did not run everything it was asked for (a missing jar, a suite's script): no pass
+
+
+def tally(asked, failed, skipped, what, new=0):
+    """The last line of a run: how many passed, failed and never ran. What was skipped is named here too, a line far up in a long table is overlooked."""
+    text = "%d %s(s): %d passed, %d failed" % (asked, what, asked - failed - len(skipped) - new, failed)
+    text += ", %d without a baseline (nothing compared)" % new if new else ""
+    return text + (", %d SKIPPED, NOT TESTED: %s" % (len(skipped), ", ".join(skipped)) if skipped else "")
+
+
 def collect(d, run, suites=None):
     docs = []
     if suites:
@@ -640,13 +650,26 @@ def load(path, default):
         return default
 
 
+def script_note(suite_text, log):
+    """What to say of a suite whose `# script:` left no output in the log: its other checks measured nothing. Empty for a suite without one, or when it ran."""
+    import ci_suite
+    script = ci_suite.headers(suite_text, "script")
+    # a script that prints through `log` itself has no SERVERSCRIPT in front; the logger's name is there either way, and only when a script was given
+    if not script or re.search(r"\bSERVERSCRIPT(?::| failed\b)|\bLegacyConnector/ServerTickScript\b", log):
+        return ""
+    return "its script did not run (%s): only its reject-log lines were judged; ci_suite.py, or GRADLE_EXTRA with -PserverTickScript, runs it" % script[0]
+
+
 def own_checks(suite_text, metrics, log):
-    """What the suite file's own checks (`# expect:`, `# expect-log:`, `# reject-log:`, `# control-log:`) say against a run. A suite with a `# script:` is judged
-    by ci_suite.py only: verify.sh runs no script, and the checks are about what it prints."""
+    """What the suite file's own checks (`# expect:`, `# expect-log:`, `# reject-log:`, `# control-log:`) say against a run. verify.sh does not
+    start a suite's `# script:` itself: without the script's output in the log only the `# reject-log:` lines are judged, a line that must not be there is wrong
+    whoever printed it (script_note says what was left out)."""
     import ci_suite  # it imports this module, so not at the top
     checks = {k: ci_suite.headers(suite_text, k) for k in ("expect", "expect-log", "reject-log", "control-log")}
     checks = {k: v for k, v in checks.items() if v}
-    if not checks or ci_suite.headers(suite_text, "script"):
+    if script_note(suite_text, log):
+        checks = {k: v for k, v in checks.items() if k == "reject-log"}
+    if not checks:
         return []
     status, detail = ci_suite.owed_checks.evaluate(checks, metrics, log, [])
     return [] if status == "PASS" else ["the suite's own check: " + detail]
@@ -658,9 +681,14 @@ def main(argv):
             with open(path, encoding="utf-8", errors="replace") as f:
                 return f.read()
         metrics = load(argv[3], {})
-        found = own_checks(whole(argv[2]), metrics, "\n".join(whole(p) for p in argv[4:] if os.path.isfile(p)))
+        suite_text, log = whole(argv[2]), "\n".join(whole(p) for p in argv[4:] if os.path.isfile(p))
+        found, note = own_checks(suite_text, metrics, log), script_note(suite_text, log)
         if found:
             metrics["launch_problems"] = (metrics.get("launch_problems") or []) + found
+        if note:
+            metrics["launch_notes"] = (metrics.get("launch_notes") or []) + [note]
+            metrics["script_not_run"] = 1  # the report calls the suite SKIP: what it is for was not measured
+        if found or note:
             with open(argv[3], "w", encoding="utf-8") as f:
                 json.dump(metrics, f, indent=1, sort_keys=True)
         return 0
@@ -741,6 +769,9 @@ def main(argv):
                 rows.append({"suite": r["suite"], "status": "SKIP", "note": "missing jar: " + r["skipped"]})
                 continue
             r = dict(r, metrics=without_expected_failures(r["metrics"], r["suite"]))
+            if r["metrics"].get("script_not_run") and not r.get("note") and compare(base.get(r["suite"]), r["metrics"], unstable_metrics(r["suite"]), r["suite"])[0] != "FAIL":
+                rows.append({"suite": r["suite"], "status": "SKIP", "metrics": r["metrics"]})  # its note is one of the launch notes
+                continue
             # never record a server that ran out of memory or lost a jar: it falls through to the comparison and fails
             if update and r["metrics"].get("reached_selftest") and not r["metrics"].get("out_of_memory") and not r["metrics"].get("jars_not_located") \
                     and not r["metrics"].get("launch_problems") and not r["metrics"].get("discovery_failed"):
@@ -761,7 +792,10 @@ def main(argv):
                 json.dump(base, f, indent=1, sort_keys=True)
                 f.write("\n")
         print(format_table(rows))
-        return 1 if any(r["status"] in ("FAIL", "SETUP") for r in rows) else 0
+        failed = [r["suite"] for r in rows if r["status"] in ("FAIL", "SETUP")]
+        skipped = [r["suite"] for r in rows if r["status"] == "SKIP"]
+        print(tally(len(rows), len(failed), skipped, "suite", sum(1 for r in rows if r["status"] == "NEW")))
+        return 1 if failed else SKIPPED if skipped else 0
     sys.stderr.write(__doc__)
     return 2
 

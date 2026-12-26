@@ -41,6 +41,17 @@ public abstract class GenLayer {
      */
     public static GenLayer[] initializeAllBiomeGenerators(long seed, WorldType worldType,
             legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkGeneratorSettings settings) {
+        return mcc$stack(seed, worldType, settings, null, null);
+    }
+
+    /**
+     * The same stack with its beginning and its rivers from outside, for the old biome map over the modern overworld (core/worldgen/OldBiomeMap).
+     *
+     * @param mcc$climates the land and climate cells in the place of all layers before the climate edges, null for the original ones
+     * @param mcc$rivers the river map laid over the biomes, null for the original one
+     */
+    public static GenLayer[] mcc$stack(long seed, WorldType worldType, legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkGeneratorSettings settings,
+            GenLayer mcc$climates, GenLayer mcc$rivers) {
         GenLayer layer = new GenLayerIsland(1L);
         layer = new GenLayerFuzzyZoom(2000L, layer);
         layer = new GenLayerAddIsland(1L, layer);
@@ -51,6 +62,7 @@ public abstract class GenLayer {
         layer = new GenLayerRemoveTooMuchOcean(2L, layer);
         layer = new GenLayerAddSnow(2L, layer);
         layer = new GenLayerAddIsland(3L, layer);
+        if (mcc$climates != null) layer = mcc$climates;
         layer = new GenLayerEdge(2L, layer, GenLayerEdge.Mode.COOL_WARM);
         layer = new GenLayerEdge(2L, layer, GenLayerEdge.Mode.HEAT_ICE);
         layer = new GenLayerEdge(3L, layer, GenLayerEdge.Mode.SPECIAL);
@@ -84,7 +96,7 @@ public abstract class GenLayer {
             if (k == 1 || biomeSize == 1) hills = new GenLayerShore(1000L, hills);
         }
         GenLayer smooth = new GenLayerSmooth(1000L, hills);
-        GenLayer mix = new GenLayerRiverMix(100L, smooth, rivers);
+        GenLayer mix = new GenLayerRiverMix(100L, smooth, mcc$rivers != null ? mcc$rivers : rivers);
         GenLayer voronoi = new GenLayerVoronoiZoom(10L, mix);
         mix.initWorldGenSeed(seed);
         voronoi.initWorldGenSeed(seed);

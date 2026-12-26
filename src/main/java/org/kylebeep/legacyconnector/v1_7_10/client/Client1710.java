@@ -65,7 +65,10 @@ public final class Client1710 {
         LegacyParticles.register();
         LegacyMusic.register();
         ClientSelfTest.register();
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> LegacySoundSources.frame());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) -> {
+            LegacySoundSources.frame();
+            KeptDraw.nextFrame();
+        });
         if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.any()) { // development aid: the hook mixins inject with require = 0, so a miss is silent
             int[] ticks = {0};
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> {

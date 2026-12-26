@@ -80,6 +80,15 @@ public final class RegionChunks {
     }
 
     /**
+     * The ground of a column as an {@link OreSpread.Ground}: the terrain as the noise and the carvers left it, which no feature changes, so every pass of a
+     * generator is told the same. Unknown outside a generation region and past its chunks.
+     */
+    public static int ground(net.minecraft.world.level.LevelReader level, int x, int z) {
+        if (!(level instanceof WorldGenRegion region) || !readable(region, x >> 4, z >> 4)) return Integer.MAX_VALUE;
+        return region.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+    }
+
+    /**
      * Whether a read at these block coordinates would throw because a generation region does not have the chunk. The old games' empty chunk stands for one
      * that is not there: air everywhere, no light, no sky ({@code EmptyChunk} of 1.7.10 and 1.12.2).
      */

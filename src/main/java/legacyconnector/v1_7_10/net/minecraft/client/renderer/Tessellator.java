@@ -168,6 +168,21 @@ public class Tessellator {
         return vertices.end();
     }
 
+    /** Whether a draw begun now would hold nothing but what is added to it, so what it drew may be kept and drawn again ({@code GroupObject}). */
+    public boolean mcc$mayKeep() {
+        return this == mcc$shared && !isDrawing && vertices.mcc$tx() == 0.0D && vertices.mcc$ty() == 0.0D && vertices.mcc$tz() == 0.0D
+                && !DisplayLists.recording() && !org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on
+                && com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread();
+    }
+
+    /** Ends the draw without drawing it. */
+    public LegacyVertices.Snapshot mcc$take() {
+        if (!isDrawing) throw new IllegalStateException("Not tesselating!");
+        mcc$applyRaw();
+        isDrawing = false;
+        return vertices.take();
+    }
+
     /** Keeps the plain quads drawn with it instead of drawing them (a model box that draws itself, see ModelBox). */
     public static final class mcc$Recorder extends Tessellator {
         private final java.util.ArrayList<double[]> kept = new java.util.ArrayList<>();

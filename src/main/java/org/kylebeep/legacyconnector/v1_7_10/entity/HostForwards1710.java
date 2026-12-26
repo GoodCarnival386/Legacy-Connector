@@ -74,7 +74,7 @@ public final class HostForwards1710 {
     public static net.minecraft.sounds.SoundEvent splashSound(Entity legacy) {
         if (!declares(legacy, "getSplashSound")) return null;
         String name = guarded(legacy, "getSplashSound", legacy::mcc$splashSound);
-        return name == null ? null : SoundBridge.sound(name);
+        return name == null ? null : SoundBridge.soundOrSilence(name);
     }
 
     /** {@code handleWaterMovement}: whether the entity is in water after it; the splash runs when the game's own method finds the entity falling in. */

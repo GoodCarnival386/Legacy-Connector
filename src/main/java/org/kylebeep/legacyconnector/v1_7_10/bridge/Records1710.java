@@ -69,7 +69,7 @@ public final class Records1710 {
         for (ItemRecord disc : ItemRecord.mcc$all()) {
             if (disc.mcc$vanilla != null || nameless(disc) || usesOwnPlayback(disc)) continue;
             try {
-                String sound = SoundBridge.sound(disc.getRecordResource("records." + disc.recordName).toString()).getLocation().toString();
+                String sound = SoundBridge.soundOrSilence(disc.getRecordResource("records." + disc.recordName).toString()).getLocation().toString();
                 JsonObject json = new JsonObject();
                 JsonObject event = new JsonObject();
                 event.addProperty("sound_id", sound);

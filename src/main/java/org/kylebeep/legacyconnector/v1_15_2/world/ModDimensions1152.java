@@ -21,9 +21,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.TheEndBiomeSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -189,7 +193,12 @@ public final class ModDimensions1152 implements CodeDimensions.LevelSource {
         if (!hosted()) return;
         fireRegister();
         written = true;
-        for (LegacyDimensionType1152 type : java.util.List.of(LegacyDimensionType1152.OVERWORLD, LegacyDimensionType1152.NETHER, LegacyDimensionType1152.THE_END)) {
+        // its generator is asked with the level, like those of the mods' own dimensions below
+        if (LegacyDimensionType1152.THE_END.factoryReplaced()) {
+            CodeDimensions.register(stems, LevelStem.END, new LevelStem(org.kylebeep.legacyconnector.v1_18_2.world.ModDimensions1182.gamesTypes()
+                    .getHolderOrThrow(BuiltinDimensionTypes.END), new CodeDimensionGenerator(LABEL, LevelStem.END.location())));
+        }
+        for (LegacyDimensionType1152 type : java.util.List.of(LegacyDimensionType1152.OVERWORLD, LegacyDimensionType1152.NETHER)) {
             if (type.factoryReplaced() && FAILED.add(type + ".factory")) LOG.warn("A mod replaced the factory of the dimension {} ({}); the dimension keeps "
                     + "the generator the game and its data packs give it", type, type.factory.getClass().getName());
         }
@@ -204,8 +213,27 @@ public final class ModDimensions1152 implements CodeDimensions.LevelSource {
 
     @Override
     public ChunkGenerator generator(ResourceLocation id, ServerLevel level) {
+        if (id.equals(LevelStem.END.location())) return end(level);
         LegacyDimension1152 dimension = LegacyDimension1152.ofMod(level);
         return dimension == null ? null : dimension.createRandomLevelGenerator();
+    }
+
+    /**
+     * The end when a mod put its own {@code Dimension} in the end type's factory: the biomes come from the biome source of the mod's generator, the terrain
+     * is 1.21.1's (the island heights are the same noise from the same seed, so the mod's highlands lie on the islands). A dimension that cannot be made
+     * leaves the end as the game has it.
+     */
+    private static ChunkGenerator end(ServerLevel level) {
+        var settings = level.registryAccess().registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.END);
+        try {
+            LegacyDimension1152 dimension = LegacyDimensionType1152.THE_END.make(level);
+            ChunkGenerator made = dimension == null ? null : dimension.createRandomLevelGenerator();
+            if (made != null) return new NoiseBasedChunkGenerator(made.getBiomeSource(), settings);
+            LOG.warn("The 1.15 dimension a mod gave the end makes no generator; the end keeps the game's biomes");
+        } catch (RuntimeException | LinkageError e) {
+            LOG.error("The dimension a 1.15 mod gave the end could not be made; the end keeps the game's biomes", e);
+        }
+        return new NoiseBasedChunkGenerator(TheEndBiomeSource.create(level.registryAccess().lookupOrThrow(Registries.BIOME)), settings);
     }
 
     private static <T> T ask(LegacyDimension1152 dimension, Supplier<T> question, T otherwise) {

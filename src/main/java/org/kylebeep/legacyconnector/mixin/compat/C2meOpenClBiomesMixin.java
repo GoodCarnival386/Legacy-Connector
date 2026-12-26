@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.mixin.compat;
 
 import net.minecraft.world.level.biome.BiomeSource;
+import org.kylebeep.legacyconnector.core.worldgen.BiomeVariants;
+import org.kylebeep.legacyconnector.core.worldgen.OldBiomeMap;
 import org.kylebeep.legacyconnector.core.worldgen.OwnBiomePlacement;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -19,6 +21,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class C2meOpenClBiomesMixin {
     @ModifyVariable(method = "genBiomeTree", at = @At("HEAD"), argsOnly = true, require = 0)
     private BiomeSource legacyconnector$askTheSourceForLegacyBiomes(BiomeSource source) {
-        return OwnBiomePlacement.placesIn(source) ? null : source;
+        return OwnBiomePlacement.placesIn(source) || OldBiomeMap.placesIn(source) || BiomeVariants.placesIn(source) ? null : source;
     }
 }

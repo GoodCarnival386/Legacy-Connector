@@ -137,6 +137,7 @@ Use REGISTERED only when the legacy mod must see your data before its own loadCo
 | `LegacyItems` | `toLegacy(ItemStack, version)`, `fromLegacy(Object)`, `oreName(TagKey<Item>)` (the ore dictionary name of a common tag: `c:nuggets/copper` -> `nuggetCopper`), `legacyItemOf(version, name, Item...)` (a legacy item whose stacks are modern items per damage value; 1.7.10 and the shim versions), `setBlockItem(version, legacyBlock, legacyItem)` |
 | `LegacyBlocks` | `legacyBlock`, `legacyMeta`, `legacyState` (1.12.2), `fromLegacy`, `fromLegacyState`, `legacyTile(BlockEntity)`, `legacyTile(Level, BlockPos)`, `tileVersion`, `versionOf` |
 | `LegacyWorlds` | `toLegacy(Level, version)`, `fromLegacy(legacyWorld)` |
+| `LegacyOreVeins` | `sinkBy(rule)`: an addon's own spread of legacy ore veins over the heights (0.5) |
 | `LegacyContentHooks` | `itemKey(id or stack, version)` -> `LegacyItemKey(version, legacyName, damage, legacyItem)`, `legacyStack(id, count, version)`, `legacyBlockStack(id, count, version)`, `modernItemId(legacyStack)`, `numericBlockId` / `numericItemId` / `legacyBlockById` / `legacyItemById` (numeric-id versions and Beta 1.7.3) |
 | `LegacyCapabilities` | `forTile(modId, className, capability, adapter)`, `forAnyTile(capability, adapter)`, adapter constants |
 | `LegacyFluids` | `modernFluid(legacyFluid)`, `legacyFluid(modern, version)`, `fromLegacy(legacyFluidStack)`, `toLegacy(FluidStack, version)`, `bucketOf(legacyFluid)` (added in 0.3) |
@@ -306,6 +307,8 @@ Helpers for addon code that runs inside legacy mods' code paths (hooks called fr
 - `LegacyWorlds.shownPosition(level, point)`: where a point shows when a moving-structure mod keeps blocks in a far plot.
 - `LegacyWorlds.fromLegacy(legacyWorld)`: the modern level behind a legacy world (client levels too, and the dimension's full level behind a
   world-generation region's view); null for anything else.
+- `LegacyOreVeins.sinkBy((y, choices, roll) -> choice)`: how far each ore vein of a legacy generator sinks into the deeper modern world (0 stays, `choices - 1`
+  sinks all the way). Without a rule every choice has the same chance; the number of veins and their shape stay the mod's in any case.
 - `LegacyEntities.aiTask(legacyLiving, mutexBits, mob -> goal)`: a legacy AI task that runs a modern goal, for a legacy mob's `tasks` list.
 - `LegacyEffects.byLegacyId(id, version)`: the modern effect behind a legacy potion id.
 - `LegacyItems.breakingTool(player)`: the tool the current block break started with (the hand is empty when the break used it up).
@@ -414,6 +417,7 @@ to rewrite this block).
 | `LegacyTranslations.get` / `put` (API 0.5) | yes | yes | yes | yes | yes | yes | n.a. (the mods' own lang files) | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | `LegacyRecipes.whileListingHandlers` (API 0.5) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI/JEI handlers bridged) | n.a. (no NEI) | n.a. (native JEI/EMI plugins) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI handlers) | yes (NEI/JEI handlers bridged) | yes (NEI/JEI handlers bridged) | yes (NEI/JEI handlers bridged) | yes (NEI/JEI handlers bridged) | yes (NEI handlers) | yes (NEI handlers) |
 | `LegacyApi.minecraftClass` (API 0.5) | yes (1.6.4 layer, then 1.7.10 names) | yes (1.6.4 layer, then 1.7.10 names) | yes (1.6.4 layer, then 1.7.10 names) | yes | yes | yes | yes (Forge facades, else the modern class) | yes (1.6.4 layer, then 1.7.10 names) | yes (1.6.4 layer, then 1.7.10 names) | yes | yes | yes | yes | yes | yes (1.6.4 layer, then 1.7.10 names) | yes (1.6.4 layer, then 1.7.10 names) |
+| `LegacyOreVeins.sinkBy` (API 0.5) | limited (generators set to `shifted`; `split` is the default) | limited (generators set to `shifted`; `split` is the default) | limited (generators set to `shifted`; `split` is the default) | yes | yes | no-op (never asked) | n.a. (the mods' own placed features) | limited (generators set to `shifted`; `split` is the default) | limited (generators set to `shifted`; `split` is the default) | yes | yes | yes | yes | yes | limited (generators set to `shifted`; `split` is the default) | limited (generators set to `shifted`; `split` is the default) |
 
 <!-- support-matrix:end -->
 

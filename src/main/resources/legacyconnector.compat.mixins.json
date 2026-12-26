@@ -43,6 +43,8 @@
     "CitadelDisplayItemMixin",
     "DataComponentHolderGuardMixin",
     "RocketnauticsStarPlasmaMixin",
+    "MoreCullingDynamicShapeMixin",
+    "BetweenlandsShadowFrameMixin",
     "AurorasIrisStateMixin",
     "KubeJSKeybindLegacyMappingMixin",
     "PalladiumCoreRendererRegistryProbeMixin",

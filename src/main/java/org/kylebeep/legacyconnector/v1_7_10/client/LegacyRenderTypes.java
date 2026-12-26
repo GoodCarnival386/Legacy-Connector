@@ -59,7 +59,7 @@ public final class LegacyRenderTypes extends RenderType {
      * over an aura node to about 0.72 of their colour. The eyes shader is plain texture times vertex colour.
      */
     private static final Function<ResourceLocation, RenderType> TRANSLUCENT_UNLIT_NO_DEPTH = Util.memoize(texture -> batchingClass(create(
-            "legacyconnector_translucent_unlit_no_depth", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, true,
+            "legacyconnector_translucent_unlit_no_depth", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_EYES_SHADER)
                     .setTextureState(textured(texture))
@@ -74,7 +74,7 @@ public final class LegacyRenderTypes extends RenderType {
     }
 
     private static final Function<ResourceLocation, RenderType> TRANSLUCENT_NO_DEPTH = Util.memoize(texture -> batchingClass(create(
-            "legacyconnector_translucent_no_depth", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true,
+            "legacyconnector_translucent_no_depth", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, false,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
                     .setTextureState(textured(texture))
@@ -87,7 +87,7 @@ public final class LegacyRenderTypes extends RenderType {
                     .createCompositeState(true)), "WATER_MASK"));
 
     private static final RenderType UNTEXTURED_NO_DEPTH = batchingClass(create("legacyconnector_untextured_no_depth", DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS, 1536, false, true,
+            VertexFormat.Mode.QUADS, 1536, false, false,
             CompositeState.builder()
                     .setShaderState(POSITION_COLOR_SHADER)
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
@@ -175,9 +175,46 @@ public final class LegacyRenderTypes extends RenderType {
         return ADDITIVE_CUTOUT.apply(texture);
     }
 
-    /** See-through armour: blended, and in front of the body it lies on like the game's own armour type. */
+    /**
+     * The game's entity_translucent types, but drawn in the order the quads were given. Today's types sort them by distance; 1.7.10 and 1.12.2 never
+     * did, and what a mod draws with blending on and depth writes shows it: a closed tube whose near side comes first let the sky through, because
+     * the far side then failed the depth test. Sorted, the far side was drawn first and filled the see-through texels.
+     */
+    private static final java.util.function.BiFunction<ResourceLocation, Boolean, RenderType> TRANSLUCENT = Util.memoize((texture, cull) -> create(
+            cull ? "legacyconnector_translucent_cull" : "legacyconnector_translucent", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, false,
+            CompositeState.builder()
+                    .setShaderState(cull ? RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER : RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+                    .setTextureState(textured(texture))
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(cull ? CULL : NO_CULL)
+                    .setLightmapState(LIGHTMAP)
+                    .setOverlayState(OVERLAY)
+                    .createCompositeState(true)));
+
+    /** Blended textured geometry of legacy code, in its own order; {@code cull} as the game's entityTranslucentCull. */
+    public static RenderType translucent(ResourceLocation texture, boolean cull) {
+        return TRANSLUCENT.apply(texture, cull);
+    }
+
+    /** Blended untextured geometry of legacy code: the game's debug quads in the order they were given (see {@link #translucent}). */
+    private static final RenderType UNTEXTURED = create("legacyconnector_untextured", DefaultVertexFormat.POSITION_COLOR,
+            VertexFormat.Mode.QUADS, 1536, false, false,
+            CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .createCompositeState(false));
+
+    public static RenderType untextured() {
+        return UNTEXTURED;
+    }
+
+    /**
+     * See-through armour: blended, and in front of the body it lies on like the game's own armour type. Not sorted by distance: the old game drew the
+     * faces in the model's order, and they write depth.
+     */
     private static final Function<ResourceLocation, RenderType> ARMOR_TRANSLUCENT = Util.memoize(texture -> create(
-            "legacyconnector_armor_translucent", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true,
+            "legacyconnector_armor_translucent", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, false,
             CompositeState.builder()
                     .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
                     .setTextureState(textured(texture))

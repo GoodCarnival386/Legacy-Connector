@@ -65,14 +65,13 @@ final class LegacyBiomeLayout<T> {
                 continue;
             }
             boolean flat = BiomePlacement.flatTerrain(pair.getFirst());
-            boolean hilly = BiomePlacement.hillyTerrain(pair.getFirst());
-            Contest<T> contest = made.computeIfAbsent(List.of(analog, flat, hilly), k -> {
+            Contest<T> contest = made.computeIfAbsent(List.of(analog, flat), k -> {
                 List<Competitor<T>> all = new ArrayList<>();
                 double weights = BiomePlacement.ANALOG_WEIGHT;
                 for (BiomePlacement.Entry e : group) weights += Math.max(1, e.weight()) * frequency;
                 double left = 1;
                 for (BiomePlacement.Entry e : group) {
-                    ResourceKey<Biome> biome = e.flat() && !flat ? null : e.hill() != null && hilly ? e.hill() : e.biome();
+                    ResourceKey<Biome> biome = e.flat() && !flat ? null : e.biome();
                     // its share by weight, and never less than TerraBlender's regions would give it
                     double share = Math.max(Math.max(1, e.weight()) * frequency / weights, regionShares.getOrDefault(analog, Map.of()).getOrDefault(e.biome(), 0.0));
                     left -= share;

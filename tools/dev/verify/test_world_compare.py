@@ -40,6 +40,13 @@ class Compare(unittest.TestCase):
         for other in (None, "", ONE.replace("done\n", ""), "done\n", ONE.replace("300,300", "9,9"), ONE.replace("chunk\ta:b\t1,2\tminecraft:stone=9\n", "")):
             self.assertEqual(1, len(compare(ONE, other)[0]), other)
 
+    def test_the_order_counts_in_the_area_of_the_fingerprint(self):
+        order = lambda *chunks: "".join(LOG % (n, c) for n, c in enumerate(chunks, 1))
+        spawn, other = order("-3,-3", "-3,-2", "1,1", "1,2"), order("-3,-2", "-3,-3", "1,1", "1,2")
+        self.assertIn("dimension 4: 2 and 2 chunks, 0 in one run only; 1 pairs of touching chunks, 0 swapped", compare(ONE, ONE, logs=(spawn, other))[1][-1])
+        self.assertIn("1 pairs of touching chunks, 1 swapped", compare(ONE, ONE, logs=(spawn, order("1,2", "1,1")))[1][-1])
+        self.assertIn("2 and 1 chunks, 1 in one run only; 0 pairs", compare(ONE, ONE, logs=(spawn, order("1,1")))[1][-1])
+
     def test_a_village(self):
         house = "piece\ta:b\t1,1\tminecraft:village_plains\tSingle[mod:house] NONE\t%d,60,0,9,70,9\ndone\n"
         a, b = ONE.replace("done\n", house % 0), ONE.replace("done\n", house % 1)
@@ -61,7 +68,7 @@ class Compare(unittest.TestCase):
     def test_the_order(self):
         a, b = LOG % (1, "0,0") + LOG % (2, "0,1") + LOG % (3, "0,2"), LOG % (1, "0,0") + LOG % (2, "0,2") + LOG % (3, "0,1")
         self.assertIn("dimension 4: the same, 3 chunks", compare(ONE, ONE, logs=(a, a))[1][-1])
-        self.assertIn("3 and 3 chunks, the first 1 in the same order, 0 in one run only", compare(ONE, ONE, logs=(a, b))[1][-1])
+        self.assertIn("dimension 4: 3 and 3 chunks, 0 in one run only; 2 pairs of touching chunks, 1 swapped", compare(ONE, ONE, logs=(a, b))[1][-1])   # 0,0 and 0,2 do not touch
         self.assertEqual("chunks populated more than once: launch 1, dimension 4, 0,0", compare(ONE, ONE, logs=("populate audit: dimension 4 chunk 0,0 populated 2 times\n", ""))[1][-1])
 
 
