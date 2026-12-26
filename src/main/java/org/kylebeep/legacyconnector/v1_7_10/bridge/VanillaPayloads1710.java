@@ -21,7 +21,7 @@ public final class VanillaPayloads1710 {
             var buffer = new legacyconnector.v1_7_10.net.minecraft.network.PacketBuffer(io.netty.buffer.Unpooled.wrappedBuffer(data));
             int window = buffer.readInt();
             Client.trades(window, legacyconnector.v1_7_10.net.minecraft.village.MerchantRecipeList.func_151390_b(buffer));
-        } catch (java.io.IOException | RuntimeException e) {
+        } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/FmlChannels").debug("The trades of a trader could not be read: {}", e.toString());
         }
         return true;
