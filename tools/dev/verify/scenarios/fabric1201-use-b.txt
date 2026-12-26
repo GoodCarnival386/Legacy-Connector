@@ -10,7 +10,7 @@ mods: . forgified-fabric-api-0.116.15+2.3.6+1.21.1.jar
 prop: legacyconnector.fabric1201=true
 failures: all
 wait 40
-expect ^loaded( true){4}$ :: (function(){var M=Java.type('net.neoforged.fml.ModList').get();return 'loaded '+['tree-hollows','glass_armor','expores','spelunker'].map(function(i){return M.isLoaded(i);}).join(' ');})()
+expect ^loaded( true){4}$ :: (function(){var M=Java.type('net.neoforged.fml.ModList').get();return 'loaded '+['tree_hollows','glass_armor','expores','spelunker'].map(function(i){return M.isLoaded(i);}).join(' ');})()
 cmd /gamerule doMobSpawning false
 cmd /gamemode creative @s
 cmd /clear @s
