@@ -37,5 +37,6 @@ public class GuiSleepMP extends GuiChat {
         var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
         var packet = new CPacketEntityAction(Minecraft.mcc$get$player(Minecraft.getMinecraft()), CPacketEntityAction.Action.STOP_SLEEPING).mcc$modern();
         if (connection != null && packet != null) connection.send(packet);
+        if (org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesR8A1122.SLEEP_CANCELLED.listed()) org.kylebeep.legacyconnector.v1_12_2.client.CoremodSitesR8A1122.sleepCancelled();
     }
 }
