@@ -51,7 +51,7 @@ var GUN = (function () {
     /** Whether both sides fired at least that often and the client got new stacks meanwhile; what is wrong is said behind it. */
     self.going = function (c, s) {
         var ok = client.shots >= c && serverSide.shots >= s && client.swaps >= 20;
-        return "GUN going " + ok + " drawn client " + client.drawn + " server " + serverSide.drawn + " " + (ok ? "" : "shots " + client.shots + " " + serverSide.shots + " swaps " + client.swaps) + err();
+        return "GUN going " + ok + " drawn client " + client.drawn + " server " + serverSide.drawn + (ok ? "" : " shots " + client.shots + " " + serverSide.shots + " swaps " + client.swaps) + err();
     };
     self.clip = function () {
         function clip(st) { return st.get(Java.type("net.minecraft.core.component.DataComponents").CUSTOM_DATA).copyTag().getInt("Clip"); }
