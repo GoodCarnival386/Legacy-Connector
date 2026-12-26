@@ -169,7 +169,7 @@ public final class Liquids164 {
         @Override
         public int fill(net.neoforged.neoforge.fluids.FluidStack resource, FluidAction action) {
             LiquidStack liquid = toLiquid(FluidBridge.fromModern(resource));
-            return liquid == null ? 0 : tile.fill(from, liquid, action.execute());
+            return liquid == null ? 0 : org.kylebeep.legacyconnector.api.internal.BuiltinAdapters.clampTransfer(resource.getAmount(), tile.fill(from, liquid, action.execute()));
         }
 
         @Override

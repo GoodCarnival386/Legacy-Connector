@@ -465,7 +465,7 @@ public final class FluidBridge {
         @Override
         public int fill(FluidStack resource, FluidAction action) {
             var legacy = fromModern(resource);
-            return legacy == null ? 0 : tank.fill(legacy, action.execute());
+            return legacy == null ? 0 : org.kylebeep.legacyconnector.api.internal.BuiltinAdapters.clampTransfer(resource.getAmount(), tank.fill(legacy, action.execute()));
         }
 
         @Override
@@ -510,7 +510,7 @@ public final class FluidBridge {
         public int fill(FluidStack resource, FluidAction action) {
             var legacy = fromModern(resource);
             if (legacy == null || !tile.canFill(from, legacy.getFluid())) return 0;
-            return tile.fill(from, legacy, action.execute());
+            return org.kylebeep.legacyconnector.api.internal.BuiltinAdapters.clampTransfer(resource.getAmount(), tile.fill(from, legacy, action.execute()));
         }
 
         @Override
@@ -570,7 +570,7 @@ public final class FluidBridge {
             if (legacy == null) return 0;
             var l = legacy();
             int filled = item.fill(l, legacy, action.execute());
-            return filled;
+            return org.kylebeep.legacyconnector.api.internal.BuiltinAdapters.clampTransfer(resource.getAmount(), filled);
         }
 
         @Override
