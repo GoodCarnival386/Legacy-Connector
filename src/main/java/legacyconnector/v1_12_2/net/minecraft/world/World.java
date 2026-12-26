@@ -2939,7 +2939,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var name = sound.getSoundName() != null ? sound.getSoundName() : sound.getRegistryName();
         if (name == null) return null;
         sound.mcc$modern = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-                name.getNamespace(), name.getPath()));
+                org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(name.getNamespace()), name.getPath()));
         return sound.mcc$modern;
     }
 

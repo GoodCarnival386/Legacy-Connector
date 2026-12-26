@@ -2,6 +2,7 @@
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
 
 - **Worlds of the original 1.7.10 and 1.12.2 Forge can be opened with their mods:** land, the mods' blocks and creatures, chests, machines, inventories and what mods saved on players (and, from 1.7.10, Baubles) come over, after a backup. Worlds made with an ID extender (NotEnoughIDs, EndlessIDs, JustEnoughIDs, RoughlyEnoughIDs) open too. The mods' dimensions and biomes come over too (copy their configs so they keep their numbers).
+- **A 1.12.2 mod and its 1.20.1 version can run together** (Blood Magic for example): both keep all their blocks, items and saved data, and a world made with only the older one keeps its things when the newer one is added.
 - **Worlds with Recurrent Complex (1.7.10) no longer stop while they are created,** and when a mod's world generation does get stuck, the log says where.
 - **Hero packs of Fisk's Superheroes (1.7.10) keep their textures** when a world starts.
 - **Creatures and lit TNT that carry a mod's block no longer throw you out of the world** (1.13.2 to 1.19.2, XPlosives for example), and a world that could not be opened because of one can be opened again.

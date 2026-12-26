@@ -832,6 +832,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 SideBySidePlanner.Result sbs = SideBySidePlanner.plan(legacy, forge1201Enabled(modsDir) ? LibraryBridges.installedModernIds() : Set.of(),
                         LibraryBridges.readConfig(modsDir), crossVersionUnits, j -> LibraryBridges.bridgedBy(j, bridges) != null);
                 SideBySide.setCurrent(sbs.plan());
+                // read by the translation of the 1.12.2 jars (their files move) and by the runtime
+                LoaderFlags.UNIT_NAMESPACES_1122.set(org.kylebeep.legacyconnector.loader.resource.UnitNamespaces1122.describe(legacy));
                 sideBySideNotes = sbs.notes();
                 for (String line : sbs.notes().values()) LOG.info("Legacy Connector:{}", line.stripTrailing());
             }

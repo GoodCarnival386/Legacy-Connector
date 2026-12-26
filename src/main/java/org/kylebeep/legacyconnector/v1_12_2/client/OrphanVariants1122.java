@@ -44,7 +44,7 @@ public final class OrphanVariants1122 {
             if (modern != null && modern != Models1122.missingModern()) return Models1122.legacy(modern);
         }
         try {
-            String ns = location.getNamespace();
+            String ns = org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace());
             String path = location.getPath();
             JsonObject variant = LegacyVariants1122.resolve(read("assets/" + ns + "/blockstates/" + path + ".json"), location.getVariant());
             if (variant == null) return null;
@@ -85,13 +85,13 @@ public final class OrphanVariants1122 {
             java.util.function.Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation,
                     legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite> getter) {
         try {
-            String ns = location.getNamespace();
+            String ns = org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace());
             JsonObject variant = LegacyVariants1122.resolve(read("assets/" + ns + "/blockstates/" + location.getPath() + ".json"), location.getVariant());
             if (variant == null) return null;
             String model = string(variant, "model");
             if (model == null || !org.kylebeep.legacyconnector.v1_12_2.ObjAssets1122.isObj(model)) return null;
             int colon = model.indexOf(':');
-            String modelNs = colon < 0 ? ns : model.substring(0, colon);
+            String modelNs = colon < 0 ? ns : org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(model.substring(0, colon));
             String name = colon < 0 ? model : model.substring(colon + 1);
             // the variant loader's folder is models/block/ (the OBJ loader also looks in models/item/)
             String path = name.startsWith("block/") || name.startsWith("item/") ? name : "block/" + name;
@@ -136,7 +136,7 @@ public final class OrphanVariants1122 {
      */
     public static legacyconnector.v1_12_2.net.minecraftforge.client.model.IModel loaderModel(ModelResourceLocation location) {
         try {
-            String ns = location.getNamespace();
+            String ns = org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace());
             JsonObject variant = LegacyVariants1122.resolve(read("assets/" + ns + "/blockstates/" + location.getPath() + ".json"), location.getVariant());
             String model = variant == null ? null : string(variant, "model");
             if (model == null) return null;
@@ -163,7 +163,7 @@ public final class OrphanVariants1122 {
     public static java.util.Collection<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation> textures(ModelResourceLocation location) {
         java.util.Set<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation> out = new java.util.LinkedHashSet<>();
         try {
-            String ns = location.getNamespace();
+            String ns = org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace());
             JsonObject variant = LegacyVariants1122.resolve(read("assets/" + ns + "/blockstates/" + location.getPath() + ".json"), location.getVariant());
             if (variant == null) return out;
             if (variant.has("textures") && variant.get("textures").isJsonObject()) {
@@ -234,7 +234,7 @@ public final class OrphanVariants1122 {
     public static IBakedModel bakeRetextured(ModelResourceLocation location, Map<String, String> textures, boolean uvlock,
             java.util.function.Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureAtlasSprite> getter) {
         try {
-            String ns = location.getNamespace();
+            String ns = org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace());
             JsonObject variant = LegacyVariants1122.resolve(read("assets/" + ns + "/blockstates/" + location.getPath() + ".json"), location.getVariant());
             if (variant == null) return null;
             String model = string(variant, "model");
@@ -272,7 +272,7 @@ public final class OrphanVariants1122 {
         if (model.equals("builtin/generated") || model.equals("minecraft:builtin/generated") || model.equals("item/generated")) return ResourceLocation.withDefaultNamespace("item/generated");
         if (model.contains("builtin/")) return null;
         int colon = model.indexOf(':');
-        String modelNs = colon < 0 ? ns : model.substring(0, colon);
+        String modelNs = colon < 0 ? ns : org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(model.substring(0, colon));
         String name = colon < 0 ? model : model.substring(colon + 1);
         var resources = Minecraft.getInstance().getResourceManager();
         for (String candidate : new String[] {"block/" + name, name, "item/" + name}) {
@@ -285,7 +285,7 @@ public final class OrphanVariants1122 {
     private static String modernTexture(String ns, String ref) {
         if (ref.startsWith("#")) return ref;
         int colon = ref.indexOf(':');
-        String textureNs = colon < 0 ? ns : ref.substring(0, colon);
+        String textureNs = colon < 0 ? ns : org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(ref.substring(0, colon));
         String path = colon < 0 ? ref : ref.substring(colon + 1);
         if (path.startsWith("blocks/")) path = "block/" + path.substring(7);
         else if (path.startsWith("items/")) path = "item/" + path.substring(6);

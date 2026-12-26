@@ -130,7 +130,7 @@ public final class ItemTags1122 {
         @Override
         protected boolean write(ItemStack stack, Tag value) {
             CompoundTag c = (CompoundTag) value;
-            var id = ResourceLocation.tryParse(c.getString("Potion"));
+            var id = ResourceLocation.tryParse(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.ownName(c.getString("Potion")));
             Optional<Holder<net.minecraft.world.item.alchemy.Potion>> potion = !c.contains("Potion", Tag.TAG_STRING) || id == null ? Optional.empty()
                     : BuiltInRegistries.POTION.getHolder(id).map(h -> h);
             Optional<Integer> colour = c.contains("CustomPotionColor", Tag.TAG_ANY_NUMERIC) ? Optional.of(c.getInt("CustomPotionColor")) : Optional.empty();

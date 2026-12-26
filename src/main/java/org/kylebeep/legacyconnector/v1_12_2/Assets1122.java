@@ -311,13 +311,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         long t0 = System.nanoTime();
         java.util.Set<String> namespaces = new java.util.HashSet<>();
         for (Block block : Registries1122.BLOCKS.getValues()) {
-            if (block.getRegistryName() != null) namespaces.add(block.getRegistryName().getNamespace());
+            if (block.getRegistryName() != null) namespaces.add(UnitIds1122.own(block.getRegistryName().getNamespace()));
         }
         for (var item : Registries1122.ITEMS.getValues()) {
-            if (item.getRegistryName() != null) namespaces.add(item.getRegistryName().getNamespace());
+            if (item.getRegistryName() != null) namespaces.add(UnitIds1122.own(item.getRegistryName().getNamespace()));
         }
         java.util.Set<String> lower = new java.util.HashSet<>();
-        for (String ns : namespaces) lower.add(Ids.namespace(ns));
+        for (String ns : namespaces) lower.add(UnitIds1122.namespace(ns));
         namespaces.addAll(lower);
         namespaces.remove("minecraft");
         var external = EXTERNAL_BLOCKSTATES.get();
@@ -523,7 +523,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         for (org.kylebeep.legacyconnector.core.LegacyModRecord r : org.kylebeep.legacyconnector.core.LegacyMods.all()) {
             if (r.legacyId == null || !"1.12.2".equals(org.kylebeep.legacyconnector.core.LegacyMods.family(r.version))) continue;
             boolean source189 = r.metadata != null && r.metadata.has("sourceVersion") && "1.8.9".equals(r.metadata.get("sourceVersion").getAsString());
-            String ns = Ids.namespace(r.legacyId.toLowerCase(java.util.Locale.ROOT));
+            String ns = UnitIds1122.namespace(r.legacyId.toLowerCase(java.util.Locale.ROOT));
             Set<String> files = new java.util.LinkedHashSet<>(org.kylebeep.legacyconnector.core.pack.ModAssetIndex.paths(ns));
             files.addAll(MOD_MODEL_COPIES);
             for (String file : files) {
@@ -556,9 +556,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     /** Whether the namespace belongs to a mod made for 1.8.x. */
     public static boolean source189(String ns) {
+        ns = UnitIds1122.own(ns);
         for (org.kylebeep.legacyconnector.core.LegacyModRecord r : org.kylebeep.legacyconnector.core.LegacyMods.all()) {
             if (r.legacyId != null && r.metadata != null && r.metadata.has("sourceVersion") && "1.8.9".equals(r.metadata.get("sourceVersion").getAsString())
-                    && ns.equals(Ids.namespace(r.legacyId.toLowerCase(java.util.Locale.ROOT)))) return true;
+                    && ns.equals(UnitIds1122.namespace(r.legacyId.toLowerCase(java.util.Locale.ROOT)))) return true;
         }
         return false;
     }
@@ -781,8 +782,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         java.util.Set<String> own = new java.util.HashSet<>(), foreign = new java.util.HashSet<>();
         for (org.kylebeep.legacyconnector.core.LegacyModRecord r : org.kylebeep.legacyconnector.core.LegacyMods.all()) {
             if (r.legacyId == null) continue;
+            boolean of1122 = "1.12.2".equals(org.kylebeep.legacyconnector.core.LegacyMods.family(r.version));
             String ns = Ids.namespace(r.legacyId.toLowerCase(java.util.Locale.ROOT));
-            ("1.12.2".equals(org.kylebeep.legacyconnector.core.LegacyMods.family(r.version)) ? own : foreign).add(ns);
+            (of1122 ? own : foreign).add(of1122 ? UnitIds1122.own(ns) : ns);
         }
         foreign.removeAll(own);
         if (foreign.isEmpty()) return;
@@ -1025,7 +1027,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 String own = id.getNamespace() + ":item/" + id.getPath();
                 String target = itemModelTarget(mrl.getNamespace(), mrl.getPath());
                 if (!target.equals(own) && modelExists(id.getNamespace(), "item/" + id.getPath())
-                        && modelExists(Ids.namespace(mrl.getNamespace()), "item/" + Ids.normalizePath(mrl.getPath()))) {
+                        && modelExists(UnitIds1122.namespace(mrl.getNamespace()), "item/" + Ids.normalizePath(mrl.getPath()))) {
                     COLLIDING_ITEM_MODELS.put(id, ResourceLocation.parse(target));
                 }
             }
@@ -1143,7 +1145,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                         && "inventory".equals(mrl.getVariant()) && ITEM_SOURCE_PACKS.get() != null;
                 if (inspectedInventory) {
                     JsonObject source = winningItemBlockstate(ResourceLocation.fromNamespaceAndPath(
-                            Ids.namespace(mrl.getNamespace()), Ids.normalizePath(mrl.getPath())));
+                            UnitIds1122.namespace(mrl.getNamespace()), Ids.normalizePath(mrl.getPath())));
                     if (source != null && source.has("variants") && source.get("variants").isJsonObject()
                             && source.getAsJsonObject("variants").has("inventory")) {
                         JsonObject variantModel = blockstateItemModel(mrl, out, source, true);
@@ -1168,7 +1170,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 if (shadowed.contains(target)) target = target + SHADOW; // the mod's own model of a name another subtype's id takes over
                 if (ObjAssets1122.isObj(mrl.getPath())) {
                     // an OBJ item model (models/item/<name>.obj): NeoForge's OBJ loader
-                    target = ObjAssets1122.model(Ids.namespace(mrl.getNamespace()),
+                    target = ObjAssets1122.model(UnitIds1122.namespace(mrl.getNamespace()),
                             "item/" + Ids.normalizePath(mrl.getPath()), null, null, null, out);
                 }
                 if (!inspectedInventory && writeNamedVariant(mrl, id, shadowed, out)) continue;
@@ -1187,9 +1189,9 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 }
                 // a model location with no file (a mesh definition naming a model a baked-model replacement stands behind: Botania's 3D lexicon):
                 // the item's model is another one it registered, if one has a file
-                if (!ObjAssets1122.isObj(mrl.getPath()) && !modelExists(Ids.namespace(mrl.getNamespace()), "item/" + Ids.normalizePath(mrl.getPath()))) {
+                if (!ObjAssets1122.isObj(mrl.getPath()) && !modelExists(UnitIds1122.namespace(mrl.getNamespace()), "item/" + Ids.normalizePath(mrl.getPath()))) {
                     for (var variant : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$itemVariants(item)) {
-                        String vNs = Ids.namespace(variant.getNamespace());
+                        String vNs = UnitIds1122.namespace(variant.getNamespace());
                         String vPath = Ids.normalizePath(variant.getPath());
                         if (modelExists(vNs, "item/" + vPath)) {
                             target = vNs + ":item/" + vPath;
@@ -1237,7 +1239,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
      */
     static boolean writeNamedVariant(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl, ResourceLocation id,
             Set<String> shadowed, Map<String, Supplier<byte[]>> out) {
-        String ns = Ids.namespace(mrl.getNamespace()), name = Ids.normalizePath(mrl.getPath());
+        String ns = UnitIds1122.namespace(mrl.getNamespace()), name = Ids.normalizePath(mrl.getPath());
         if (ObjAssets1122.isObj(mrl.getPath()) || !modelExists(ns, "item/" + name)) return false;
         JsonObject named = namedVariantModel(mrl, out, readOriginal(ResourceLocation.fromNamespaceAndPath(ns, name)));
         if (named == null) return false;
@@ -1296,7 +1298,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     /** The merged blockstate variant an item location names (its transform), or null. */
     private static JsonObject variantAlt(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl) {
         try {
-            String ns = Ids.namespace(mrl.getNamespace());
+            String ns = UnitIds1122.namespace(mrl.getNamespace());
             JsonObject file = readOriginal(ResourceLocation.fromNamespaceAndPath(ns, Ids.normalizePath(mrl.getPath())));
             if (file == null) return null;
             String variant = mrl.getVariant() == null || mrl.getVariant().isEmpty() ? "normal" : mrl.getVariant();
@@ -1348,13 +1350,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     /** Whether a legacy block model location is one of a vanilla {@code multipart} file, whose model has no quads without a block state. */
     public static boolean isMultipart(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation location) {
-        JsonObject file = readOriginal(ResourceLocation.fromNamespaceAndPath(Ids.namespace(location.getNamespace()), Ids.normalizePath(location.getPath())));
+        JsonObject file = readOriginal(ResourceLocation.fromNamespaceAndPath(UnitIds1122.namespace(location.getNamespace()), Ids.normalizePath(location.getPath())));
         return file != null && file.has("multipart");
     }
 
     private static JsonObject blockstateItemModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl,
             Map<String, Supplier<byte[]>> out, JsonObject source, boolean ignoreItemFile) {
-        String ns = Ids.namespace(mrl.getNamespace());
+        String ns = UnitIds1122.namespace(mrl.getNamespace());
         String path = Ids.normalizePath(mrl.getPath());
         if (!ignoreItemFile && modelExists(ns, "item/" + path)) return null;
         JsonObject file = source != null ? source : readOriginal(ResourceLocation.fromNamespaceAndPath(ns, path));
@@ -1432,7 +1434,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             return null;
         } else {
             int colon = m.indexOf(':');
-            String mNs = colon < 0 ? ns : Ids.namespace(m.substring(0, colon));
+            String mNs = colon < 0 ? ns : UnitIds1122.namespace(m.substring(0, colon));
             String mPath = Ids.normalizePath(colon < 0 ? m : m.substring(colon + 1));
             String folderPath = mPath.startsWith("item/") || mPath.startsWith("block/") ? mPath : (modelExists(mNs, "item/" + mPath) ? "item/" : "block/") + mPath;
             // a name without a namespace is the mod's own model when the mod has such a file and vanilla's otherwise (the controller of a
@@ -1483,7 +1485,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         Map<String, ResourceLocation> found = new java.util.LinkedHashMap<>();
         for (var mrl : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.mcc$requestedVariants()) {
             try {
-                String ns = Ids.namespace(mrl.getNamespace());
+                String ns = UnitIds1122.namespace(mrl.getNamespace());
                 String path = Ids.normalizePath(mrl.getPath());
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path);
                 // a registered block's or item's variants are translated with it
@@ -1509,7 +1511,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
      */
     private static JsonObject objItemModel(String ns, String m, JsonObject alt, String itemPath, Map<String, Supplier<byte[]>> out) {
         int colon = m.indexOf(':');
-        String mNs = colon < 0 ? ns : Ids.namespace(m.substring(0, colon));
+        String mNs = colon < 0 ? ns : UnitIds1122.namespace(m.substring(0, colon));
         String mPath = Ids.normalizePath(colon < 0 ? m : m.substring(colon + 1));
         String found = null;
         for (String prefix : new String[] {"", "item/", "block/"}) {
@@ -1785,7 +1787,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static ResourceLocation legacyFileId(Block block, ResourceLocation id) {
         if (!"legacyconnector".equals(id.getNamespace()) || !id.getPath().startsWith("minecraft_") || block.getRegistryName() == null) return id;
         var name = block.getRegistryName();
-        ResourceLocation own = ResourceLocation.fromNamespaceAndPath(Ids.namespace(name.getNamespace()), Ids.normalizePath(name.getPath()));
+        ResourceLocation own = ResourceLocation.fromNamespaceAndPath(UnitIds1122.namespace(name.getNamespace()), Ids.normalizePath(name.getPath()));
         return "minecraft".equals(own.getNamespace()) ? own : id;
     }
 
@@ -1811,7 +1813,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             java.util.Set<String> asked = new java.util.HashSet<>();
             for (var location : mapper.putStateModelLocations(block).values()) {
                 if (location == null || !asked.add(location.getNamespace() + ":" + location.getPath())) continue;
-                if (readOriginal(ResourceLocation.fromNamespaceAndPath(Ids.namespace(location.getNamespace()), Ids.normalizePath(location.getPath()))) != null) return true;
+                if (readOriginal(ResourceLocation.fromNamespaceAndPath(UnitIds1122.namespace(location.getNamespace()), Ids.normalizePath(location.getPath()))) != null) return true;
             }
         } catch (RuntimeException e) {
             LOG.debug("The state mapper of {} failed: {}", block.getRegistryName(), e.toString());
@@ -2335,7 +2337,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         String reason = original == null ? "no blockstate file" : null;
         Boolean markerOverride = null;
         ResourceLocation mappedTo = mapped == null ? null
-                : ResourceLocation.fromNamespaceAndPath(Ids.namespace(mapped.getNamespace()), Ids.normalizePath(mapped.getPath()));
+                : ResourceLocation.fromNamespaceAndPath(UnitIds1122.namespace(mapped.getNamespace()), Ids.normalizePath(mapped.getPath()));
         // a mapper naming another blockstate file than the block's own decides the model (Forge looked up only the mapper's location)
         boolean otherFile = mappedTo != null && !mappedTo.equals(id) && readOriginal(mappedTo) != null;
         // the mapper names a variant of the block's own file that the state's property keys do not reach (Chisel: files keyed by the variation's name,
@@ -3031,7 +3033,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             String file = hash < 0 ? ref : ref.substring(0, hash);
             String variant = hash < 0 ? "normal" : ref.substring(hash + 1);
             int colon = file.indexOf(':');
-            ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(colon < 0 ? id.getNamespace() : Ids.namespace(file.substring(0, colon)),
+            ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(colon < 0 ? id.getNamespace() : UnitIds1122.namespace(file.substring(0, colon)),
                     Ids.normalizePath(colon < 0 ? file : file.substring(colon + 1)));
             JsonObject other = readOriginal(rl);
             if (other == null) continue;
@@ -3090,7 +3092,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             String file = hash < 0 ? ref : ref.substring(0, hash);
             String variant = hash < 0 ? "normal" : ref.substring(hash + 1);
             int colon = file.indexOf(':');
-            ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(colon < 0 ? id.getNamespace() : Ids.namespace(file.substring(0, colon)),
+            ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(colon < 0 ? id.getNamespace() : UnitIds1122.namespace(file.substring(0, colon)),
                     Ids.normalizePath(colon < 0 ? file : file.substring(colon + 1)));
             JsonObject other = readOriginal(rl);
             if (other == null) continue;
@@ -3288,7 +3290,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
 
     /** The modern model id of a legacy model location: vanilla's 1.12 item models that were renamed map to the new names. */
     public static String itemModelTarget(String namespace, String path) {
-        String ns = Ids.namespace(namespace);
+        String ns = UnitIds1122.namespace(namespace);
         String p = Ids.normalizePath(path);
         if (ns.equals("minecraft") && p.equals("spawn_egg")) return "minecraft:item/template_spawn_egg";
         return ns + ":item/" + p;
@@ -3382,13 +3384,13 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             Map<String, Supplier<byte[]>> out) {
         String variant = mrl.getVariant();
         if (variant == null || variant.isEmpty() || variant.equals("inventory") || variant.equals("normal")) return null;
-        return variantItemModel(mrl, out, readOriginal(ResourceLocation.fromNamespaceAndPath(Ids.namespace(mrl.getNamespace()), Ids.normalizePath(mrl.getPath()))));
+        return variantItemModel(mrl, out, readOriginal(ResourceLocation.fromNamespaceAndPath(UnitIds1122.namespace(mrl.getNamespace()), Ids.normalizePath(mrl.getPath()))));
     }
 
     /** The model of a location an item registered beside its own: also the "inventory" variant of a blockstate file, when no model file has the name. */
     private static void registeredVariantModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl,
             Map<String, Supplier<byte[]>> out) {
-        String ns = Ids.namespace(mrl.getNamespace()), path = Ids.normalizePath(mrl.getPath());
+        String ns = UnitIds1122.namespace(mrl.getNamespace()), path = Ids.normalizePath(mrl.getPath());
         if (!"inventory".equals(mrl.getVariant())) variantItemModel(mrl, out);
         else if (!modelPresent(ns + ":item/" + path, out)) variantItemModel(mrl, out, readOriginal(ResourceLocation.fromNamespaceAndPath(ns, path)));
     }
@@ -3398,7 +3400,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             Map<String, Supplier<byte[]>> out, JsonObject source) {
         if (source == null) return null;
         String variant = mrl.getVariant();
-        String ns = Ids.namespace(mrl.getNamespace());
+        String ns = UnitIds1122.namespace(mrl.getNamespace());
         String path = Ids.normalizePath(mrl.getPath());
         JsonObject model;
         try {
@@ -3421,7 +3423,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (variants.isEmpty()) return false;
         // models chosen by metadata: a base model without a file (a blockstate variant, an OBJ) is built by the ordinary path
         if (base != null && legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$mesh(item) == null && !base.getNamespace().equals("minecraft")
-                && !modelExists(Ids.namespace(base.getNamespace()), "item/" + Ids.normalizePath(base.getPath()))) return false;
+                && !modelExists(UnitIds1122.namespace(base.getNamespace()), "item/" + Ids.normalizePath(base.getPath()))) return false;
         JsonArray overrides = new JsonArray();
         String fallback = null;
         for (int i = 0; i < variants.size(); i++) {
@@ -3441,7 +3443,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         if (overrides.isEmpty()) return false;
         JsonObject model = new JsonObject();
-        model.addProperty("parent", base != null && (base.getNamespace().equals("minecraft") || modelExists(Ids.namespace(base.getNamespace()), "item/" + Ids.normalizePath(base.getPath())))
+        model.addProperty("parent", base != null && (base.getNamespace().equals("minecraft") || modelExists(UnitIds1122.namespace(base.getNamespace()), "item/" + Ids.normalizePath(base.getPath())))
                 ? meshTarget(itemModelTarget(base.getNamespace(), base.getPath()), out) : fallback);
         model.add("overrides", overrides);
         byte[] bytes = GSON.toJson(model).getBytes(StandardCharsets.UTF_8);
@@ -3474,7 +3476,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             if (nested.getAsJsonObject("predicate").has(MESH_PROPERTY.toString())) continue;
             String model = nested.get("model").getAsString();
             int colon = model.indexOf(':');
-            String ns = colon < 0 ? "minecraft" : Ids.namespace(model.substring(0, colon));
+            String ns = colon < 0 ? "minecraft" : UnitIds1122.namespace(model.substring(0, colon));
             String nestedTarget = meshTarget(ns + ":" + Ids.normalizePath(colon < 0 ? model : model.substring(colon + 1)), out);
             JsonObject combined = predicate.deepCopy();
             for (var entry : nested.getAsJsonObject("predicate").entrySet()) combined.add(entry.getKey(), entry.getValue());
@@ -3510,14 +3512,14 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             }
         }
         for (var item : org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122.modItems()) {
-            ResourceLocation name = item.getRegistryName() == null ? null : ResourceLocation.parse(Ids.namespace(item.getRegistryName().getNamespace()) + ":" + Ids.normalizePath(item.getRegistryName().getPath()));
+            ResourceLocation name = item.getRegistryName() == null ? null : ResourceLocation.parse(UnitIds1122.namespace(item.getRegistryName().getNamespace()) + ":" + Ids.normalizePath(item.getRegistryName().getPath()));
             if (name != null && !name.getNamespace().equals("minecraft")) queue.add(name.getNamespace() + ":item/" + name.getPath());
         }
         int added = 0;
         while (!queue.isEmpty()) {
             String model = queue.poll();
             int colon = model.indexOf(':');
-            String ns = colon < 0 ? "minecraft" : Ids.namespace(model.substring(0, colon));
+            String ns = colon < 0 ? "minecraft" : UnitIds1122.namespace(model.substring(0, colon));
             if (ns.equals("minecraft") || !seen.add(model)) continue;
             JsonObject json = modelJson(ns + ":" + Ids.normalizePath(colon < 0 ? model : model.substring(colon + 1)), out);
             if (json == null) continue;
@@ -3527,7 +3529,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     String ref = t.getValue().getAsString();
                     int c = ref.indexOf(':');
                     if (c < 0 || ref.startsWith("#")) continue;
-                    String tns = Ids.namespace(ref.substring(0, c));
+                    String tns = UnitIds1122.namespace(ref.substring(0, c));
                     String path = Ids.normalizePath(ref.substring(c + 1));
                     if (tns.equals("minecraft") || path.startsWith("blocks/") || path.startsWith("items/") || path.startsWith("block/") || path.startsWith("item/")) continue;
                     // a mod's file, or one this pack made (an older release's texture under the newer name, renamedTexture)
@@ -3540,7 +3542,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             if (json.has("parent") && json.get("parent").isJsonPrimitive()) {
                 String parent = json.get("parent").getAsString();
                 int pc = parent.indexOf(':');
-                String pns = pc < 0 ? ns : Ids.namespace(parent.substring(0, pc));
+                String pns = pc < 0 ? ns : UnitIds1122.namespace(parent.substring(0, pc));
                 String ppath = Ids.normalizePath(pc < 0 ? parent : parent.substring(pc + 1));
                 // a bare parent is looked up in the model's own namespace first (item/generated and the like are vanilla's)
                 if (pc < 0 && !modelExists(ns, ppath)) pns = "minecraft";
@@ -3612,7 +3614,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 return;
             }
             int pc = parent.indexOf(':');
-            String pns = pc < 0 ? (modelExists(ns, Ids.normalizePath(parent)) ? ns : "minecraft") : Ids.namespace(parent.substring(0, pc));
+            String pns = pc < 0 ? (modelExists(ns, Ids.normalizePath(parent)) ? ns : "minecraft") : UnitIds1122.namespace(parent.substring(0, pc));
             chainOf(pns + ":" + Ids.normalizePath(pc < 0 ? parent : parent.substring(pc + 1)), out, chain, depth + 1);
         }
     }
@@ -3654,7 +3656,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     /** True when the texture has any texel that is not fully opaque (cached per texture). */
     private static boolean hasTransparentTexels(String ref) {
         int colon = ref.indexOf(':');
-        String ns = colon < 0 ? "minecraft" : Ids.namespace(ref.substring(0, colon));
+        String ns = colon < 0 ? "minecraft" : UnitIds1122.namespace(ref.substring(0, colon));
         String path = Ids.normalizePath(colon < 0 ? ref : ref.substring(colon + 1));
         if (ns.equals("minecraft")) return false;
         return TRANSPARENT_TEXTURES.computeIfAbsent(ns + ":" + path, k -> {
@@ -3797,7 +3799,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         String parent = m.get("parent").getAsString().toLowerCase(java.util.Locale.ROOT);
         if (parent.startsWith("builtin/") || parent.startsWith("minecraft:")) return true;
         int colon = parent.indexOf(':');
-        String pns = colon < 0 ? null : Ids.namespace(parent.substring(0, colon));
+        String pns = colon < 0 ? null : UnitIds1122.namespace(parent.substring(0, colon));
         String ppath = Ids.normalizePath(colon < 0 ? parent : parent.substring(colon + 1));
         if (pns == null) pns = modelExists(ns, ppath) ? ns : "minecraft";
         return modelResolves(pns, ppath, out, depth + 1);
@@ -4037,8 +4039,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 String normalized = Ids.normalizePath(path);
                 String ns = colon >= 0 ? m.substring(0, colon) : modelExists(defaultNamespace, "block/" + normalized) ? defaultNamespace : "minecraft";
                 // a name that already carries the folder ("block/cube_all") would be models/block/block/..., which only exists by mistake
-                if (Ids.namespace(ns).equals("minecraft") && normalized.startsWith("block/") && !normalized.startsWith("block/builtin/")) normalized = normalized.substring(6);
-                model = Ids.namespace(ns) + ":block/" + normalized;
+                if (UnitIds1122.namespace(ns).equals("minecraft") && normalized.startsWith("block/") && !normalized.startsWith("block/builtin/")) normalized = normalized.substring(6);
+                model = UnitIds1122.namespace(ns) + ":block/" + normalized;
             } else if (k.equals("x") || k.equals("y")) {
                 int angle = e.getValue().isJsonPrimitive() ? Math.floorMod((int) Math.round(Math.round(e.getValue().getAsDouble() / 90.0) * 90.0), 360) : 0;
                 if (angle != 0) copy.addProperty(k, angle);
@@ -4150,8 +4152,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         String path = colon < 0 ? ref : ref.substring(colon + 1);
         String normalized = Ids.normalizePath(path);
         // vanilla textures are named the 1.12 way in a mod's blockstate ("blocks/dirt", "minecraft:blocks/slime")
-        if (Ids.namespace(ns).equals("minecraft")) normalized = VanillaTextures1122.modern(normalized);
-        return Ids.namespace(ns) + ":" + normalized;
+        if (UnitIds1122.namespace(ns).equals("minecraft")) normalized = VanillaTextures1122.modern(normalized);
+        return UnitIds1122.namespace(ns) + ":" + normalized;
     }
 
     /** A plain cube textured with the first texture the variant names (or the block's own texture, or gray concrete): never a missing model. */
@@ -4269,7 +4271,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     textures.addProperty("layer0", texture);
                     model.add("textures", textures);
                     var mrl = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$model(item, meta);
-                    String atNs = Ids.namespace(mrl != null ? mrl.getNamespace() : item.getRegistryName().getNamespace());
+                    String atNs = UnitIds1122.namespace(mrl != null ? mrl.getNamespace() : item.getRegistryName().getNamespace());
                     String at = Ids.normalizePath(mrl != null ? mrl.getPath() : item.getRegistryName().getPath());
                     if (noModel(atNs, at, file1122 -> readJson(file1122) != null) && !loaderAccepts(atNs, "item/" + at)
                             && (mrl == null || legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoaderRegistry.mcc$loaderFor(mrl) == null)) {
@@ -4341,7 +4343,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                     if (variant != null && (variant.equals("inventory") || variant.startsWith("inventory,")) && alt.has("model") && alt.get("model").isJsonPrimitive()) {
                         String named = alt.get("model").getAsString().toLowerCase(java.util.Locale.ROOT);
                         int colon = named.indexOf(':');
-                        String mNs = colon < 0 ? blockId.getNamespace() : Ids.namespace(named.substring(0, colon));
+                        String mNs = colon < 0 ? blockId.getNamespace() : UnitIds1122.namespace(named.substring(0, colon));
                         String mPath = Ids.normalizePath(colon < 0 ? named : named.substring(colon + 1));
                         if (!mNs.equals("forge") && !ObjAssets1122.isObj(mPath)) {
                             String folderPath = mPath.startsWith("item/") || mPath.startsWith("block/") ? mPath : "block/" + mPath;

@@ -25,6 +25,7 @@ import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
 import org.kylebeep.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -133,7 +134,7 @@ public final class Hosts1122 {
         // (a namespace of its own stays as it is written: the language keys have it so)
         if ("minecraft".equals(ns)) ns = org.kylebeep.legacyconnector.v1_12_2.bridge.GameNamed1122.owner(ns,
                 legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId());
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Ids.modernModId(ns), modernPath);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(UnitIds1122.modernModId(ns), modernPath);
         if (BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
             id = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_" + Integer.toHexString(cls.getName().hashCode()));
         }

@@ -1,0 +1,127 @@
+package org.kylebeep.legacyconnector.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import com.google.gson.JsonParser;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.TagParser;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/** A world whose names were one version's of a mod before a second version came. */
+class UnitWorldsTest {
+    @BeforeAll
+    static void bootstrapMinecraft() throws Exception {
+        var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
+        dist.setAccessible(true);
+        dist.set(null, net.neoforged.api.distmarker.Dist.CLIENT);
+        net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    private static final Map<String, Map<String, String>> UNITS = Map.of("magic", Map.of("1.12.2", "magic_l1122"));
+    /** The older copy has these; "scythe" is the newer one's alone. */
+    private static final Set<String> HAS = Set.of("magic_l1122:altar", "magic_l1122:slate", "magic_l1122:golem", "magic_l1122:curse", "magic_l1122:sharp", "magic_l1122:moor");
+    private static final UnitWorlds.Rule RULE = UnitWorlds.rule(Map.of("magic", "1.12.2"), UNITS, Map.of(), (what, name) -> HAS.contains(name));
+
+    private static CompoundTag nbt(String s) throws Exception {
+        return TagParser.parseTag(s);
+    }
+
+    private static CompoundTag saved(List<Map<String, String>> eras) {
+        ListTag list = new ListTag();
+        for (var era : eras) {
+            CompoundTag e = new CompoundTag();
+            era.forEach(e::putString);
+            list.add(e);
+        }
+        CompoundTag out = new CompoundTag();
+        out.put("Eras", list);
+        return out;
+    }
+
+    private static List<Map<String, String>> open(List<Map<String, String>> eras, String before, String now) {
+        return UnitWorlds.eras(eras.isEmpty() ? new CompoundTag() : saved(eras), Set.of("magic"), n -> before, n -> now);
+    }
+
+    @Test
+    void anEraBeginsWhenTheNamespaceChangesHands() {
+        var both = open(List.of(), "1.12.2", "other");
+        assertEquals(List.of(Map.of("magic", "1.12.2"), Map.of("magic", "other")), both);
+        assertEquals(both, open(both, "other", "other"), "the same mods: no new era");
+        var alone = open(both, "other", "1.12.2");
+        assertEquals(3, alone.size());
+        var again = open(alone, "1.12.2", "other");
+        assertEquals(List.of("1.12.2", "other", "1.12.2", "other"), again.stream().map(e -> e.get("magic")).toList());
+        // what the newer copy placed in its era stays its own, what the older one placed when it was alone is the older one's
+        assertNull(UnitWorlds.rule(again.get(1), UNITS, Map.of(), (w, n) -> true));
+        assertEquals("magic_l1122:altar", UnitWorlds.rule(again.get(2), UNITS, Map.of(), (w, n) -> true).of(UnitWorlds.What.BLOCK, "magic:altar"));
+    }
+
+    @Test
+    void aWorldOfTheNewerCopyOrOfNeitherChangesNothing() {
+        assertNull(UnitWorlds.rule(open(List.of(), "other", "other").get(0), UNITS, Map.of(), (w, n) -> true));
+        assertNull(UnitWorlds.rule(open(List.of(), "", "other").get(0), UNITS, Map.of(), (w, n) -> true));
+        assertNull(UnitWorlds.rule(Map.of("magic", "1.12.2"), Map.of(), Map.of(), (w, n) -> true), "the mod is alone");
+    }
+
+    @Test
+    void theOwnerIsReadFromLevelDat() throws Exception {
+        String names = "legacyconnector_names:{names:{\"1.12.2\":{block:[{K:\"magic:altar\"}]}}}";
+        assertEquals("1.12.2", UnitWorlds.ownerIn(nbt("{" + names + "}"), "magic"));
+        assertEquals("", UnitWorlds.ownerIn(nbt("{" + names + "}"), "magi"));
+        String older = "\"1.7.10\":{block:[{K:\"magic:altar\"}]}", newer = "\"1.12.2\":{item:[{K:\"magic:slate\"}]}";
+        assertEquals("1.12.2", UnitWorlds.ownerIn(nbt("{legacyconnector_names:{names:{" + older + "," + newer + "}}}"), "magic"), "the newer one, by number");
+        assertEquals("other", UnitWorlds.ownerIn(nbt("{" + names + ",fml:{Registries:{\"minecraft:block\":{ids:[{K:\"magic:altar\",V:3}]}}}}"), "magic"));
+    }
+
+    @Test
+    void theNamesOfAChunkAreTheOlderCopys() throws Exception {
+        CompoundTag chunk = nbt("{sections:[{block_states:{palette:[{Name:\"minecraft:air\"},{Name:\"magic:altar\",Properties:{meta:\"3\"}},{Name:\"magic:scythe\"}]},"
+                + "biomes:{palette:[\"magic:moor\",\"minecraft:plains\"]}}],block_ticks:[{i:\"magic:altar\",x:1}],"
+                + "block_entities:[{id:\"legacyconnector:legacy_tile_1_12_2\",legacy:{id:\"magic:altar\",Items:[{id:\"magic:slate\",Count:1b}]}},"
+                + "{id:\"minecraft:chest\",Items:[{Slot:0b,id:\"magic:slate\",count:2,components:{\"minecraft:custom_data\":{id:\"magic:slate\",count:1},"
+                + "\"minecraft:enchantments\":{levels:{\"magic:sharp\":2}},\"minecraft:container\":[{slot:0,item:{id:\"magic:slate\",count:1}}]}}]}]}");
+        UnitWorlds.chunk(chunk, RULE);
+        assertEquals(nbt("{sections:[{block_states:{palette:[{Name:\"minecraft:air\"},{Name:\"magic_l1122:altar\",Properties:{meta:\"3\"}},{Name:\"magic:scythe\"}]},"
+                + "biomes:{palette:[\"magic_l1122:moor\",\"minecraft:plains\"]}}],block_ticks:[{i:\"magic_l1122:altar\",x:1}],"
+                + "block_entities:[{id:\"legacyconnector:legacy_tile_1_12_2\",legacy:{id:\"magic:altar\",Items:[{id:\"magic:slate\",Count:1b}]}},"
+                + "{id:\"minecraft:chest\",Items:[{Slot:0b,id:\"magic_l1122:slate\",count:2,components:{\"minecraft:custom_data\":{id:\"magic:slate\",count:1},"
+                + "\"minecraft:enchantments\":{levels:{\"magic_l1122:sharp\":2}},\"minecraft:container\":[{slot:0,item:{id:\"magic_l1122:slate\",count:1}}]}}]}]}"), chunk);
+    }
+
+    @Test
+    void entitiesAndPlayers() throws Exception {
+        CompoundTag entities = nbt("{Entities:[{id:\"magic:golem\",Passengers:[{id:\"magic:golem\"}],HandItems:[{id:\"magic:slate\",count:1},{}],"
+                + "active_effects:[{id:\"magic:curse\",duration:20}]},{id:\"minecraft:enderman\",carriedBlockState:{Name:\"magic:altar\"}}]}");
+        UnitWorlds.chunk(entities, RULE);
+        assertEquals(nbt("{Entities:[{id:\"magic_l1122:golem\",Passengers:[{id:\"magic_l1122:golem\"}],HandItems:[{id:\"magic_l1122:slate\",count:1},{}],"
+                + "active_effects:[{id:\"magic_l1122:curse\",duration:20}]},{id:\"minecraft:enderman\",carriedBlockState:{Name:\"magic_l1122:altar\"}}]}"), entities);
+        CompoundTag player = nbt("{Dimension:\"magic:depths\",Inventory:[{Slot:1b,id:\"magic:slate\",count:3}],EnderItems:[{Slot:0b,id:\"minecraft:dirt\",count:1}]}");
+        UnitWorlds.player(player, RULE);
+        assertEquals(nbt("{Dimension:\"magic_l1122:depths\",Inventory:[{Slot:1b,id:\"magic_l1122:slate\",count:3}],EnderItems:[{Slot:0b,id:\"minecraft:dirt\",count:1}]}"), player);
+    }
+
+    @Test
+    void statistics() {
+        var json = JsonParser.parseString("{\"stats\":{\"minecraft:mined\":{\"magic:altar\":2,\"minecraft:dirt\":1},\"minecraft:used\":{\"magic:slate\":4,\"magic:scythe\":1}}}").getAsJsonObject();
+        UnitWorlds.stats(json, RULE);
+        assertEquals(JsonParser.parseString("{\"stats\":{\"minecraft:mined\":{\"magic_l1122:altar\":2,\"minecraft:dirt\":1},\"minecraft:used\":{\"magic_l1122:slate\":4,\"magic:scythe\":1}}}"), json);
+    }
+
+    @Test
+    void whenTheNewerCopyLeavesTheOlderOneGetsThePlainNamesBack() throws Exception {
+        assertEquals("magic_l1122", UnitWorlds.unit("magic", "1.12.2"));
+        var eras = open(open(List.of(), "1.12.2", "other"), "other", "1.12.2");
+        var rule = UnitWorlds.rule(eras.get(1), Map.of(), Map.of("magic_l1122", "magic"), (w, n) -> n.equals("magic:golem_spawn_egg"));
+        CompoundTag chunk = nbt("{block_entities:[{id:\"minecraft:chest\",Items:[{Slot:0b,id:\"magic_l1122:golem_spawn_egg\",count:1},{Slot:1b,id:\"magic_l1122:gone\",count:1}]}]}");
+        UnitWorlds.chunk(chunk, rule);
+        assertEquals(nbt("{block_entities:[{id:\"minecraft:chest\",Items:[{Slot:0b,id:\"magic:golem_spawn_egg\",count:1},{Slot:1b,id:\"magic_l1122:gone\",count:1}]}]}"), chunk);
+    }
+}

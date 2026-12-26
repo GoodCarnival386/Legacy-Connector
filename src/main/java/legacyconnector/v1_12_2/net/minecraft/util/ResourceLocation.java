@@ -8,7 +8,7 @@ public class ResourceLocation implements Comparable<ResourceLocation> {
     protected final String path;
 
     public ResourceLocation(String namespace, String path) {
-        this.namespace = namespace == null || namespace.isEmpty() ? "minecraft" : namespace.toLowerCase(Locale.ROOT);
+        this.namespace = namespace == null || namespace.isEmpty() ? "minecraft" : org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.legacy(namespace.toLowerCase(Locale.ROOT));
         this.path = path == null ? "" : path.toLowerCase(Locale.ROOT);
     }
 
@@ -20,7 +20,7 @@ public class ResourceLocation implements Comparable<ResourceLocation> {
     public ResourceLocation(String location) {
         int colon = location.indexOf(':');
         if (colon >= 0) {
-            this.namespace = colon == 0 ? "minecraft" : location.substring(0, colon).toLowerCase(Locale.ROOT);
+            this.namespace = colon == 0 ? "minecraft" : org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.legacy(location.substring(0, colon).toLowerCase(Locale.ROOT));
             this.path = location.substring(colon + 1).toLowerCase(Locale.ROOT);
         } else {
             this.namespace = "minecraft";
@@ -84,7 +84,7 @@ public class ResourceLocation implements Comparable<ResourceLocation> {
     }
 
     public net.minecraft.resources.ResourceLocation mcc$modern() {
-        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(org.kylebeep.legacyconnector.core.Ids.normalizePath(namespace), org.kylebeep.legacyconnector.core.Ids.normalizePath(path));
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(org.kylebeep.legacyconnector.core.Ids.normalizePath(namespace)), org.kylebeep.legacyconnector.core.Ids.normalizePath(path));
     }
 
     /** Gson form: the location as plain text. */

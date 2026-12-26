@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.jar.JarFile;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 
 /**
  * Resource URLs as legacy mods expect them. Mod jars are served through NeoForge's union file system
@@ -26,10 +27,27 @@ import java.util.regex.Pattern;
 public final class ResourceCompat {
     private static final Pattern UNION = Pattern.compile("^union:(.*?)(?:%23\\d+)?!(/.*)?$");
 
+    private static final StackWalker CALLER = StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
     private ResourceCompat() {}
+
+    /**
+     * Whether a class is of a 1.12.2 mod or library. Asked only for a file named after a 1.12.2 mod that runs next to its newer copy: the file of that name
+     * is the newer copy's, the 1.12.2 one is under the unit id ({@link UnitIds1122}).
+     */
+    private static boolean of1122(Class<?> cls) {
+        CodeSource source = cls.getProtectionDomain().getCodeSource();
+        var mod = source == null || source.getLocation() == null ? null : recordOf(fileLocation(source));
+        return mod != null && "1.12.2".equals(mod.version);
+    }
 
     public static URL getResource(Class<?> cls, String name) {
         if (unnamable(name)) return null;
+        String unit = UnitIds1122.ownPath(name);
+        if (unit != name && of1122(cls)) {
+            URL own = getResource(cls, unit);
+            if (own != null) return own;
+        }
         URL url = cls.getClassLoader() == null ? null : original(cls.getClassLoader(), loaderPath(cls, name));
         if (url == null) url = cls.getResource(name);
         if (url == null) {
@@ -43,6 +61,11 @@ public final class ResourceCompat {
 
     public static URL getResource(ClassLoader loader, String name) {
         if (unnamable(name)) return null;
+        String unit = UnitIds1122.ownPath(name);
+        if (unit != name && of1122(CALLER.getCallerClass())) {
+            URL own = getResource(loader, unit);
+            if (own != null) return own;
+        }
         URL url = original(loader, name);
         if (url == null) url = loader.getResource(name);
         if (url == null) {
@@ -54,6 +77,11 @@ public final class ResourceCompat {
 
     public static java.io.InputStream getResourceAsStream(Class<?> cls, String name) {
         if (unnamable(name)) return null;
+        String unit = UnitIds1122.ownPath(name);
+        if (unit != name && of1122(cls)) {
+            java.io.InputStream own = getResourceAsStream(cls, unit);
+            if (own != null) return own;
+        }
         java.io.InputStream in = cls.getClassLoader() == null ? null : originalStream(cls.getClassLoader(), loaderPath(cls, name));
         if (in == null) in = cls.getResourceAsStream(name);
         if (in == null) {
@@ -320,6 +348,11 @@ public final class ResourceCompat {
 
     public static java.io.InputStream getResourceAsStream(ClassLoader loader, String name) {
         if (unnamable(name)) return null;
+        String unit = UnitIds1122.ownPath(name);
+        if (unit != name && of1122(CALLER.getCallerClass())) {
+            java.io.InputStream own = getResourceAsStream(loader, unit);
+            if (own != null) return own;
+        }
         java.io.InputStream in = originalStream(loader, name);
         if (in == null) in = loader.getResourceAsStream(name);
         if (in == null) {
@@ -366,6 +399,8 @@ public final class ResourceCompat {
     public static Enumeration<URL> getResources(ClassLoader loader, String name) throws IOException {
         List<URL> out = new ArrayList<>();
         if (unnamable(name)) return Collections.enumeration(out);
+        String unit = UnitIds1122.ownPath(name);
+        if (unit != name && of1122(CALLER.getCallerClass())) name = unit;
         for (Enumeration<URL> e = loader.getResources(name); e.hasMoreElements(); ) {
             URL original = e.nextElement();
             URL converted = legacy(original);
