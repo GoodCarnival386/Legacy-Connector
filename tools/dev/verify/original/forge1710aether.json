@@ -9,7 +9,7 @@
   8
  ],
  "census": 8,
- "dimension": "DIM4",
+ "dimension": "Dim-Aether",
  "commands": [
   "setblock <x+2> 150 <z+1> glowstone",
   "setblock <x+2> 151 <z+1> glowstone",
