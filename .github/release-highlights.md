@@ -10,6 +10,7 @@
 - **Ender Storage's chests (1.7.10) are visible again.**
 - **Village distance settings of 1.12.2 mods count,** and machines in structures the game places face the right way.
 - **Aperture Props (1.16.5): the laser beam starts at its emitter,** not somewhere in the air.
+- **Creatures of 1.13.2 and 1.14.4 mods are drawn:** some were invisible, with only their shadow on the ground (Endergetic Expansion's Booflo, Horse Colors).
 - **Old Fabric mods: several crashes fixed,** among them Milk+ and Enchanted Shulkers (1.18.2).
 - **You are asked before a world loses the content of a mod that failed to load,** now for 1.16.5 to 1.20.1 mods too.
 - **Worlds with old mods are safer:** when a mod cannot read its saved data, a copy is kept before anything replaces it, and a mod that fails while saving keeps what it saved last and no longer stops the rest (1.7.10, 1.12.2 and the versions that run on them; data on players, creatures and machines up to 1.20.1, also when the mod cannot read it).
