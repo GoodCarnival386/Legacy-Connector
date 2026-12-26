@@ -197,7 +197,7 @@ def make_originals(names):
             continue
         jars = suite_jars.download(manifest(name), os.path.join(ROOT, "test-mods-ci", "original-" + name))
         try:
-            original_world.build(spec, os.path.join(ORIGINALS, spec), [path for _, path in jars])
+            original_world.build(spec, os.path.join(ORIGINALS, spec), [path for line, path in jars if line != "."])
         except (Exception, SystemExit) as e:
             os.makedirs(OUT, exist_ok=True)
             with open(os.path.join(OUT, "log.txt"), "a", encoding="utf-8") as f:

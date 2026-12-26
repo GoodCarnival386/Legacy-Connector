@@ -18,7 +18,7 @@ import org.slf4j.LoggerFactory;
  * its first write of the file, so it is kept under {@link #KEY} for as long as the world exists: chunks are converted when they are first read, which may
  * be years later. {@code numbered}: a 1.7.10 world, whose stacks and much of its mods' data name things by these numbers. Nothing is written before the game itself writes the file, which is after the player agreed ({@code core.WorldQuestion}).
  */
-public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> items, boolean numbered) {
+public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> items, Map<Integer, String> biomes, boolean numbered) {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/OriginalWorld");
     static final String KEY = "legacyconnector_original";
     /** The data version of 1.12.2, the newest game that wrote FML's table. */
@@ -92,12 +92,13 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
 
     /** The table of a {@code level.dat}: the one kept there, or FML's own; null for a world with neither. */
     static OriginalIds read(CompoundTag root) {
-        Map<Integer, String> blocks = new LinkedHashMap<>(), items = new LinkedHashMap<>();
+        Map<Integer, String> blocks = new LinkedHashMap<>(), items = new LinkedHashMap<>(), biomes = new LinkedHashMap<>();
         boolean numbered;
         if (root.contains(KEY, Tag.TAG_COMPOUND)) {
             CompoundTag kept = root.getCompound(KEY);
             load(kept.getCompound("blocks"), blocks);
             load(kept.getCompound("items"), items);
+            load(kept.getCompound("biomes"), biomes);
             numbered = kept.getBoolean("numbered");
         } else {
             if (!root.contains("FML", Tag.TAG_COMPOUND)) return null;
@@ -116,8 +117,9 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
             // 1.8.9 on: one list per registry
             registry(fml, "minecraft:blocks", blocks);
             registry(fml, "minecraft:items", items);
+            registry(fml, "minecraft:biomes", biomes);
         }
-        return blocks.isEmpty() && items.isEmpty() ? null : new OriginalIds(blocks, items, numbered);
+        return blocks.isEmpty() && items.isEmpty() ? null : new OriginalIds(blocks, items, biomes, numbered);
     }
 
     private static void registry(CompoundTag fml, String registry, Map<Integer, String> into) {
@@ -129,6 +131,7 @@ public record OriginalIds(Map<Integer, String> blocks, Map<Integer, String> item
         CompoundTag out = new CompoundTag();
         out.put("blocks", save(blocks));
         out.put("items", save(items));
+        out.put("biomes", save(biomes));
         out.putBoolean("numbered", numbered);
         return out;
     }
