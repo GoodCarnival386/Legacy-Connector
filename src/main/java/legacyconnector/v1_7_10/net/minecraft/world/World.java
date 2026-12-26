@@ -1362,6 +1362,21 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         return state.is(Blocks.DEEPSLATE) || state.is(Blocks.TUFF) || state.is(net.minecraft.tags.BlockTags.DEEPSLATE_ORE_REPLACEABLES);
     }
 
+    /**
+     * Whether the chunk of {@code p} has deepslate below {@code y = 0}, told by the sections' palettes. Tuff alone does not count: it lies in plain
+     * stone as well. A level without chunks to ask counts as deepslate, as every place below {@code y = 0} did (#569).
+     */
+    private static boolean mcc$deepslateBelow(LevelAccessor level, BlockPos p) {
+        var chunk = level.getChunk(p);
+        if (chunk == null) return true;
+        var sections = chunk.getSections();
+        for (int i = 0; i < sections.length && chunk.getSectionYFromSectionIndex(i) < 0; i++) {
+            var section = sections[i];
+            if (!section.hasOnlyAir() && section.maybeHas(s -> !s.is(Blocks.TUFF) && mcc$isDeepslateHost(s))) return true;
+        }
+        return false;
+    }
+
     /** Whether {@code state} is a deep-layer rock host or an already-placed deepslate ore (mod or vanilla). */
     private static boolean mcc$isDeepslateOrDeepOre(BlockState state) {
         if (mcc$isDeepslateHost(state)) return true;
@@ -1371,8 +1386,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     /**
-     * An ore placed into deepslate/tuff (or over a deepslate ore), or generated anywhere below {@code y = 0}, becomes the ore's deepslate
-     * variant so stone ore variants never spawn below {@code y = 0}.
+     * An ore placed into deepslate/tuff (or over a deepslate ore) becomes the ore's deepslate variant, and so does one generated anywhere below
+     * {@code y = 0} where the ground there is deepslate ({@link #mcc$deepslateBelow}): no stone ore among deepslate, no deepslate ore in a dimension
+     * (or a flat world) that has none.
      */
     public static BlockState mcc$deepslateOre(LevelAccessor level, BlockState state, BlockPos p, boolean worldgen) {
         if (state == null || level == null) return state;
@@ -1381,7 +1397,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             // vanilla ores placed by legacy generators below y=0 or into deepslate/tuff use the deepslate variant
             var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
             if ("minecraft".equals(key.getNamespace()) && key.getPath().endsWith("_ore") && !key.getPath().startsWith("deepslate_")
-                    && (belowZero || mcc$isDeepslateOrDeepOre(level.getBlockState(p)))) {
+                    && (mcc$isDeepslateOrDeepOre(level.getBlockState(p)) || belowZero && mcc$deepslateBelow(level, p))) {
                 var twin = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(
                         net.minecraft.resources.ResourceLocation.withDefaultNamespace("deepslate_" + key.getPath()));
                 if (twin.isPresent()) return twin.get().defaultBlockState();
@@ -1392,9 +1408,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // a form another mod has for this ore (compat/backport) goes before the layer's own
         BlockState own = org.kylebeep.legacyconnector.compat.backport.BackportOres.deep(state);
         if (own != null) {
-            if (belowZero) return own;
             BlockState there = level.getBlockState(p);
-            return there == own || mcc$isDeepslateOrDeepOre(there) ? own : state;
+            return there == own || mcc$isDeepslateOrDeepOre(there) || belowZero && mcc$deepslateBelow(level, p) ? own : state;
         }
         var twin = a.familyBase().deepVariant(); // a flattened subtype block shares its base's twin
         if (twin == null) return state;
@@ -1402,10 +1417,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         // an ore sharing its block with machines: only the values without a tile entity are rock
         if (a instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyEntityHost && ((Block) a.legacy()).hasTileEntity(meta)) return state;
         if (a.familyBase().inOwnRock(meta)) return state; // an ore drawn in limestone or marble stays in it at any depth (Artifice)
-        if (belowZero) return twin.stateForMeta(meta);
         BlockState current = level.getBlockState(p);
         boolean deep = mcc$isDeepslateOrDeepOre(current)
-                || org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.sameFamily(current.getBlock(), twin.block());
+                || org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.sameFamily(current.getBlock(), twin.block())
+                || belowZero && mcc$deepslateBelow(level, p);
         return deep ? twin.stateForMeta(meta) : state;
     }
 
