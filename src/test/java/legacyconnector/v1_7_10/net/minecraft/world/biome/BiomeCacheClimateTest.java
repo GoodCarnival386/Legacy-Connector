@@ -42,6 +42,19 @@ class BiomeCacheClimateTest {
         }
     }
 
+    @Test
+    void onlyAManagerWithItsOwnTemperatureIsAskedByTheWeather() {
+        org.junit.jupiter.api.Assertions.assertFalse(new Climate().mcc$hasOwnTemperature());
+        WorldChunkManager seasons = new WorldChunkManager() {
+            @Override
+            public float getTemperatureAtHeight(float temperature, int height) {
+                return -5F;
+            }
+        };
+        org.junit.jupiter.api.Assertions.assertTrue(seasons.mcc$hasOwnTemperature());
+        org.junit.jupiter.api.Assertions.assertTrue(WorldChunkManager.mcc$ownTemperature);
+    }
+
     @BeforeAll
     static void bootstrap() throws ReflectiveOperationException {
         var dist = net.neoforged.fml.loading.FMLLoader.class.getDeclaredField("dist");
