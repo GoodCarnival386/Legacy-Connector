@@ -14,7 +14,7 @@ way and have not been tried.
 - chests, machines and other block entities with their data;
 - items in containers, frames, dropped items and on mobs, and in each player's inventory, armour and ender chest (every player's own file, also of
   players who were offline, and the single player in `level.dat`);
-- the mods' creatures and other entities;
+- the mods' creatures and other entities, with their data (checked for one kind per version so far);
 - the Nether and the End.
 
 The numbers are read from the world itself, so it does not matter that a server used other ID settings than this computer.
@@ -30,7 +30,8 @@ The numbers are read from the world itself, so it does not matter that a server 
 - items that a mod keeps in its own data and that belong to a mod that is not installed.
 
 Maps and the game's own saved data are upgraded by the game; this has not been checked here. Land that nobody has visited is made by today's game
-with the world's seed and the mods' generators, so its edges need not fit the old land.
+with the world's seed and the mods' generators, so its edges need not fit the old land. Below the old bedrock (y 0) today's game adds the
+new deep underground, ores of the mods included.
 
 **ID extenders:** the chunks of NotEnoughIDs and EndlessIDs (1.7.10) and of JustEnoughIDs and RoughlyEnoughIDs (1.12.2) are read, as their public
 sources write them; checked with hand-made chunk data, not yet with worlds they saved. A world that stores its blocks in any other way stays closed
