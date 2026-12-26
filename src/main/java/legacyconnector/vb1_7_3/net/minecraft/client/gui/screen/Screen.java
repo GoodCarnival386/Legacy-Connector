@@ -102,9 +102,21 @@ public class Screen extends DrawContext {
         if (current.get() == before) tick();
     }
 
-    public void onMouseEvent() {}
+    /** MCP {@code handleMouseInput}: the mouse event being read, as a click or a release at its place of this screen. */
+    public void onMouseEvent() {
+        if (minecraft == null || minecraft.displayWidth <= 0 || minecraft.displayHeight <= 0) return;
+        int x = legacyconnector.vb1_7_3.org.lwjgl.input.Mouse.getEventX() * width / minecraft.displayWidth;
+        int y = height - legacyconnector.vb1_7_3.org.lwjgl.input.Mouse.getEventY() * height / minecraft.displayHeight - 1;
+        int button = legacyconnector.vb1_7_3.org.lwjgl.input.Mouse.getEventButton();
+        if (legacyconnector.vb1_7_3.org.lwjgl.input.Mouse.getEventButtonState()) mouseClicked(x, y, button);
+        else mouseReleased(x, y, button);
+    }
 
-    public void onKeyboardEvent() {}
+    /** MCP {@code handleKeyboardInput}: the key event being read, when it is a press. */
+    public void onKeyboardEvent() {
+        if (legacyconnector.vb1_7_3.org.lwjgl.input.Keyboard.getEventKeyState()) keyPressed(
+                legacyconnector.vb1_7_3.org.lwjgl.input.Keyboard.getEventCharacter(), legacyconnector.vb1_7_3.org.lwjgl.input.Keyboard.getEventKey());
+    }
 
     /** MCP {@code updateScreen}. */
     public void tick() {}
