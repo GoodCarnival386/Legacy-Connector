@@ -221,6 +221,10 @@ net/minecraft/data/BuiltinRegistries	register	(Lnet/minecraft/core/Registry;Ljav
 net/minecraft/data/BuiltinRegistries	registerExact	(Lnet/minecraft/core/Registry;Ljava/lang/String;Ljava/lang/Object;)Lnet/minecraft/core/Holder;	org/kylebeep/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	register	-
 net/minecraft/data/BuiltinRegistries	register	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceKey;Ljava/lang/Object;)Lnet/minecraft/core/Holder;	org/kylebeep/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	register	-
 net/minecraft/data/BuiltinRegistries	register	(Lnet/minecraft/core/Registry;Lnet/minecraft/resources/ResourceLocation;Ljava/lang/Object;)Lnet/minecraft/core/Holder;	org/kylebeep/legacyconnector/v1_19_2/migrate/BuiltinRegistries1192	register	-
+# 1.19.0 (hosted as 1.19.2): a system message named its chat type by key (1.19.1 took it away), and a remote player was made with the profile's public key
+# (1.19.3 took that; mods' fake players of 1.19.2 pass it too)
+net/minecraft/server/level/ServerPlayer	m_215098_	(Lnet/minecraft/network/chat/Component;Lnet/minecraft/resources/ResourceKey;)V	org/kylebeep/legacyconnector/v1_19_2/migrate/Stage1Commands	sendSystemMessage	-
+net/minecraft/client/player/RemotePlayer	<init>	(Lnet/minecraft/client/multiplayer/ClientLevel;Lcom/mojang/authlib/GameProfile;Lnet/minecraft/world/entity/player/ProfilePublicKey;)V	=args	0,1	(Lnet/minecraft/client/multiplayer/ClientLevel;Lcom/mojang/authlib/GameProfile;)V
 
 # ====================================================================================================
 # 1.19.2 LanguageInfo getters (also com.mojang.bridge.game.Language, mapped to LanguageInfo): the record accessors
