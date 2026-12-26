@@ -500,6 +500,7 @@ public final class ForgeApi1201 {
     /** Forge accepted {@code bus.register(obj)} for an object without subscriber methods (a mod registering its main class "just in case"); NeoForge throws. */
     public static void busRegister(net.neoforged.bus.api.IEventBus bus, Object target) {
         // Forge's register returned at once for a target the bus already had, whichever path put it there (Subscriptions1201)
+        org.slf4j.LoggerFactory.getLogger("DIAG").info("DIAG busRegister {} active={} claimed={}", target, org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), target != null && org.kylebeep.legacyconnector.v1_20_1.Subscriptions1201.registered(bus, target));
         if (target == null || !org.kylebeep.legacyconnector.v1_20_1.Subscriptions1201.claim(bus, target)) return;
         try {
             busRegister0(bus, target);
@@ -782,6 +783,7 @@ public final class ForgeApi1201 {
                             ? org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.guardGame(mod, callback)
                             : org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.guard(mod, callback));
                     org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(on, sub.priority(), sub.receiveCanceled(), t, guarded, bus, target);
+                    org.slf4j.LoggerFactory.getLogger("DIAG").info("DIAG added {} {} modBus={}", m.getName(), t.getName(), on == bus);
                     if (on != bus) routed(target, guarded);
                 } catch (IllegalArgumentException ignored) {
                     // an event of the other bus: Forge never delivered it here either
@@ -1317,6 +1319,7 @@ public final class ForgeApi1201 {
             if (event.getRegistryKey().equals(key)) consumer.accept(recording);
             return;
         }
+        if (event.getRegistryKey().equals(key)) org.slf4j.LoggerFactory.getLogger("DIAG").info("DIAG register {} by {}", key.location(), consumer);
         java.util.function.Consumer<RegisterEvent.RegisterHelper> wrapped = helper -> {
             int[] calls = {0};
             RegisterEvent.RegisterHelper converting = (id, value) -> {
@@ -1325,6 +1328,7 @@ public final class ForgeApi1201 {
                 if (!alreadyRegistered(event, key, (ResourceLocation) id, converted)) helper.register((ResourceLocation) id, converted);
             };
             consumer.accept(converting);
+            org.slf4j.LoggerFactory.getLogger("DIAG").info("DIAG registered {} entries for {}", calls[0], key.location());
             if (calls[0] == 0) org.kylebeep.legacyconnector.v1_20_1.RegisterOrder1201.registeredNothing(key, consumer);
         };
         event.register(key, (java.util.function.Consumer) wrapped);

@@ -14,7 +14,7 @@ import net.neoforged.fml.ModContainer;
 public enum ModLoadingStage {
     ERROR, VALIDATE, CONSTRUCT, CREATE_REGISTRIES, LOAD_REGISTRIES, COMMON_SETUP, SIDED_SETUP, ENQUEUE_IMC, PROCESS_IMC, COMPLETE, GATHER, DONE;
 
-    private final MainThreadQueue queue = new MainThreadQueue(name());
+    private final DeferredWorkQueue queue = new MainThreadQueue(name());
 
     /**
      * The 1.20.1 stage queue ran its work on the main thread after the parallel dispatch of that stage. NeoForge 1.21.1 has one queue per dispatch event that
@@ -30,7 +30,7 @@ public enum ModLoadingStage {
      * game's first tick, long after other mods' registry events (Crust makes its config manager there, and Special Mobs needs it while registering).
      */
     public void mcc$run() {
-        queue.run();
+        ((MainThreadQueue) queue).run();
     }
 
     /** The stages NeoForge has an event with a work queue for. */
@@ -93,7 +93,9 @@ public enum ModLoadingStage {
     /** Client-only part, loaded only when the client dist asks for it. */
     private static final class ClientHolder {
         static void execute(Runnable task) {
-            net.minecraft.client.Minecraft.getInstance().execute(task);
+            var game = net.minecraft.client.Minecraft.getInstance();
+            if (game == null) task.run(); // no game (unit tests)
+            else game.execute(task);
         }
     }
 }
