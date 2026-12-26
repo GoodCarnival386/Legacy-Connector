@@ -109,3 +109,10 @@ srparasites1122-terrablender
 chestlid1122-blocks
 cart1122-own-speed
 falling1122-chandelier
+real1122-culinary-construct
+real1122-enchanting-plus
+real1122-first-aid
+real1122-opencomputers
+real1122-scaling-health
+real1122-spartan-shields
+real1122-techguns
