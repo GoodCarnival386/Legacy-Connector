@@ -1,5 +1,6 @@
 # Epic Fight 1.12.2 in first person: in battle mode it cancels RenderSpecificHandEvent and draws the player's own body and weapon from there.
-# judge: hand-down shows the player's body, arms and katana from above; hand-attack the arms or the blade in a swing; hand-down-nocull is the same picture as hand-down.
+# judge: hand-ahead shows the player's body without a head, from behind, with the katana; hand-down and hand-attack-* show of it what the answers count as on the screen (the mod sets the
+#        body back while the player looks down).
 failures: all
 mods: 1.12.2 EpicFightMod-1.12.2-2.2.8
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
@@ -28,13 +29,22 @@ js HAND.mode = "measure"; "on"
 wait 10
 shot hand-down
 expect ^vertices [1-9] :: HAND.last
-js HAND.mode = "nocull"; "on"
+# control: the same drawing two blocks ahead has to be seen
+js HAND.mode = "ahead"; "on"
 wait 10
-shot hand-down-nocull
+shot hand-ahead
 expect ^vertices [1-9] :: HAND.last
-js HAND.mode = "off"; "off"
+js HAND.mode = "measure"; "on"
 look 0 0
 wait 10
+js HAND.reset()
 button 0 2
+shot hand-attack-a
+wait 1
+shot hand-attack-b
+wait 2
+shot hand-attack-c
 wait 3
-shot hand-attack
+shot hand-attack-d
+wait 20
+expect ^most :: 'most '+HAND.most+' of the body on screen in '+HAND.frames+' frames, now '+HAND.last.replace(/.* on screen/,'')
