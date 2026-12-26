@@ -1315,7 +1315,7 @@ public class GameSettings {
                     case GRAPHICS -> o.graphicsMode().set(next(net.minecraft.client.GraphicsStatus.values(), o.graphicsMode().get(), step));
                     case RENDER_CLOUDS -> o.cloudStatus().set(next(net.minecraft.client.CloudStatus.values(), o.cloudStatus().get(), step));
                     case MAIN_HAND -> o.mainHand().set(o.mainHand().get().getOpposite());
-                    case AMBIENT_OCCLUSION -> o.ambientOcclusion().set(!o.ambientOcclusion().get());
+                    case AMBIENT_OCCLUSION -> org.kylebeep.legacyconnector.v1_12_2.client.DeferredOption.smoothLighting(!org.kylebeep.legacyconnector.v1_12_2.client.DeferredOption.smoothLighting());
                     case CHAT_VISIBILITY -> o.chatVisibility().set(next(net.minecraft.world.entity.player.ChatVisiblity.values(), o.chatVisibility().get(), step));
                     default -> {
                     }
@@ -1336,7 +1336,7 @@ public class GameSettings {
                     case GRAPHICS -> o.graphicsMode().get().getCaption().getString();
                     case RENDER_CLOUDS -> o.cloudStatus().get().getCaption().getString();
                     case MAIN_HAND -> o.mainHand().get().getCaption().getString();
-                    case AMBIENT_OCCLUSION -> legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format(o.ambientOcclusion().get() ? "options.on" : "options.off");
+                    case AMBIENT_OCCLUSION -> legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format(org.kylebeep.legacyconnector.v1_12_2.client.DeferredOption.smoothLighting() ? "options.on" : "options.off");
                     case CHAT_VISIBILITY -> legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format(o.chatVisibility().get().getKey());
                     default -> "";
                 };

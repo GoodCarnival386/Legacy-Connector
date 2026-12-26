@@ -179,6 +179,8 @@ the stacks of the server thread and of every generating thread, with the locks t
 A thread with one of the plain monitors above (a generation monitor, a structure generator's, the chunk generator's, or a block's while it works out its shape) never waits for a
 chunk (`core/worldgen/GenerationMonitors`): the worker making that chunk may stand at the same monitor, and a monitor cannot be lent as the mod locks are. In a structure search or
 layout on the server thread a chunk that is not ready therefore reads as not loaded, also in a command that otherwise loads what it reads, and its biome is the generator's.
+On the client a rebuild of all chunks, a change of smooth lighting and leaving the world wait for the next task when a legacy renderer draws (`client/RendererReload`): Sodium
+then waits for its chunk builder threads, which may be waiting for that renderer.
 
 The server thread never waits on generation: legacy chunk reads there (`getChunkFromChunkCoords`, `provideChunk`, `blockExists`,
 `activeChunkSet`, biome lookups) answer from loaded chunks or the empty chunk, never from a chunk a worker is still generating, and a chunk nobody has loaded reads
