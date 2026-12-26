@@ -1639,6 +1639,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
     @Override
     public void knockback(double strength, double x, double z) {
         if (hitBy != null && HostForwards1710.knockBack(legacy, hitBy.getEntity(), hitAmount, x, z)) return;
-        super.knockback(strength, x, z);
+        if (living() == null) super.knockback(strength, x, z);
+        else if (hitBy != null) mcc$knockBack(strength, x, z);
+        else org.kylebeep.legacyconnector.core.LegacyKnockback.shove(this, strength, x, z);
+    }
+
+    /** The game's own {@code knockBack}: what a blow, a mod's call or a mod class's {@code super.knockBack} does. */
+    public void mcc$knockBack(double strength, double x, double z) {
+        org.kylebeep.legacyconnector.core.LegacyKnockback.knock(this, strength, x, z, true);
     }
 }

@@ -2033,6 +2033,19 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
     @Override
     public void knockback(double strength, double x, double z) {
         if (hitBy != null && HostForwards1122.knockBack(legacy, hitBy.getEntity(), (float) strength, x, z)) return;
-        super.knockback(strength, x, z);
+        if (living() == null) super.knockback(strength, x, z);
+        else if (hitBy != null || !upTo189()) mcc$knockBack(strength, x, z);
+        else org.kylebeep.legacyconnector.core.LegacyKnockback.shove(this, strength, x, z);
+    }
+
+    /** The game's own {@code knockBack}: what a blow, a mod's call or a mod class's {@code super.knockBack} does. 1.8 knew one strength. */
+    public void mcc$knockBack(double strength, double x, double z) {
+        boolean old = upTo189();
+        org.kylebeep.legacyconnector.core.LegacyKnockback.knock(this, old ? 0.4F : strength, x, z, old);
+    }
+
+    /** Whether the mob's mod is written for 1.8.x, whose rules for mobs are 1.7.10's in places. */
+    private boolean upTo189() {
+        return legacy != null && org.kylebeep.legacyconnector.util.LegacyCallers.sourceVersion(legacy.getClass()).startsWith("1.8");
     }
 }

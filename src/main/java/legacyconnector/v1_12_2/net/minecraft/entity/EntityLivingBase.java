@@ -1415,7 +1415,8 @@ public abstract class EntityLivingBase extends Entity {
         var l = mcc$living();
         if (l == null) return;
         try (var scope = org.kylebeep.legacyconnector.core.swap.SwapGuard.forward(l, org.kylebeep.legacyconnector.core.swap.SwapSlot.KNOCKBACK)) {
-            l.knockback(strength, xRatio, zRatio);
+            if (l instanceof org.kylebeep.legacyconnector.v1_12_2.entity.MobHost1122 host) host.mcc$knockBack(strength, xRatio, zRatio);
+            else l.knockback(strength, xRatio, zRatio);
         }
     }
 
