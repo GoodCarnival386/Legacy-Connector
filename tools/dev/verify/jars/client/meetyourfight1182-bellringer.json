@@ -1,0 +1,5 @@
+{"suite": "meetyourfight1182-bellringer",
+ "jars": [
+  {"line": ["1.18.2", "meetyourfight-1.18.2"], "file": "meetyourfight-1.18.2-1.2.5.jar", "project": "D9r5EYDa", "version": "6U7LG2fM", "size": 2035057, "sha1": "8fd488d237dcbbfff6cb3e7ce2f865fab34c4e99", "sha512": "34b3d34132c5c34db1a8a4c7b3bce2157c5d62047a55dc55d4918c0e799c92368a130b636360324eb2522f9dc3a3957497f75b328d8ef8f994fcc75e532ced41", "url": "https://cdn.modrinth.com/data/D9r5EYDa/versions/1.2.5/meetyourfight-1.18.2-1.2.5.jar"}
+ ],
+ "missing": []}

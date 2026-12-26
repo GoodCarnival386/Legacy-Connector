@@ -440,9 +440,14 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
                     getIdForBiome(claimed);
                     return MCC_BY_ID[id] != null ? MCC_BY_ID[id] : claimed;
                 }
-                // a mod biome nobody numbered yet: number the registered biomes in registration order
+                // a mod biome nobody numbered yet: number the registered biomes in registration order, again only after another was registered (the
+                // hills layer asks for the variant of every place it reads, and most biomes have none)
                 synchronized (MCC_BY_ID) {
-                    for (Biome r : REGISTRY) getIdForBiome(r);
+                    var registered = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.BIOMES.getValues();
+                    if (registered != mcc$numberedOf) {
+                        for (Biome r : REGISTRY) getIdForBiome(r);
+                        mcc$numberedOf = registered;
+                    }
                     if (MCC_BY_ID[id] == null && MCC_MISSING_LOGGED.add(id) && MCC_MISSING_LOGGED.size() <= 20) {
                         org.slf4j.LoggerFactory.getLogger("LegacyConnector/Biomes").info("No biome has the numeric id {} (asked for it; claimed ids: {})", id, java.util.Arrays.stream(MCC_CLAIMED).filter(java.util.Objects::nonNull).count());
                     }
@@ -463,6 +468,8 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     private static final java.util.Set<Integer> MCC_MISSING_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final java.util.Map<Biome, Integer> MCC_IDS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
     private static boolean mcc$numbered;
+    /** The registry's list of biomes when all of them last got numbers; it makes another list after a change. */
+    private static java.util.Collection<Biome> mcc$numberedOf;
     private static final String[] MCC_VANILLA = {
             "OCEAN 0", "PLAINS 1", "DESERT 2", "EXTREME_HILLS 3", "FOREST 4", "TAIGA 5", "SWAMPLAND 6", "RIVER 7", "HELL 8", "SKY 9",
             "FROZEN_OCEAN 10", "FROZEN_RIVER 11", "ICE_PLAINS 12", "ICE_MOUNTAINS 13", "MUSHROOM_ISLAND 14", "MUSHROOM_ISLAND_SHORE 15", "BEACH 16",

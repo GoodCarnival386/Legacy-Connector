@@ -311,6 +311,13 @@ public final class ModernAccess1122 {
     private static final Field FALLING_DAMAGE_MAX = find(net.minecraft.world.entity.item.FallingBlockEntity.class, "fallDamageMax");
     private static final Field FALLING_DAMAGE_PER_DISTANCE = find(net.minecraft.world.entity.item.FallingBlockEntity.class, "fallDamagePerDistance");
 
+    private static final Field FALLING_NOT_PLACED = find(net.minecraft.world.entity.item.FallingBlockEntity.class, "cancelDrop");
+
+    /** FallingBlockEntity.cancelDrop (1.12 EntityFallingBlock.dontSetBlock). */
+    public static boolean fallingNotPlaced(net.minecraft.world.entity.item.FallingBlockEntity e) {
+        return getBoolean(FALLING_NOT_PLACED, e);
+    }
+
     /** FallingBlockEntity.hurtEntities (1.12 EntityFallingBlock.hurtEntities). */
     public static boolean fallingHurts(net.minecraft.world.entity.item.FallingBlockEntity e) {
         return getBoolean(FALLING_HURTS, e);

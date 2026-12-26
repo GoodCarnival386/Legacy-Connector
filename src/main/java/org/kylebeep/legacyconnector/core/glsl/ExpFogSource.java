@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 /**
  * Exponential fog (GL's {@code GL_EXP} and {@code GL_EXP2}) in shaders that only know linear fog. Legacy code that sets exponential fog gets, as the
  * frame's shader fog, the linear range that looks like it: from the camera to where the exponential fog is about 98% thick ({@link #END_EXP} or
- * {@link #END_EXP2} divided by the density). The start of that range is marked: a tiny negative value ({@link #MARK_EXP}, {@link #MARK_EXP2}) instead
+ * {@link #END_EXP2} divided by the density). The start of that range is marked: a tiny value ({@link #MARK_EXP}, {@link #MARK_EXP2}) instead
  * of 0, which a linear fog function draws the same, so a shader the layer does not know draws the look-alike unchanged. The linear fog functions of
  * the game's shaders (and of other renderers' copies, see {@link FogFunction}) are rewritten as their source is compiled: a marked start makes them
  * draw the exponential equation itself, with the density read back from the end. Pure Java, unit tested.
@@ -15,8 +15,11 @@ import java.util.regex.Pattern;
 public final class ExpFogSource {
     private ExpFogSource() {}
 
-    /** The marked fog starts: GL_EXP and GL_EXP2. Below 0 (a linear function still fogs from the camera), far above any start a renderer uses. */
-    public static final float MARK_EXP = -1.0e-6F, MARK_EXP2 = -2.0e-6F;
+    /**
+     * The marked fog starts: GL_EXP and GL_EXP2. Above 0, so other mods that read the frame's fog find a valid range (Dynamic Surroundings refuses a
+     * negative start, with a warning each frame), and far nearer than any start a renderer sets (a linear function still fogs from the camera).
+     */
+    public static final float MARK_EXP = 1.0e-6F, MARK_EXP2 = 2.0e-6F;
     /** Where {@code exp(-d z)} and {@code exp(-(d z)^2)} are about 2% (98% fog): the end of the look-alike range is this divided by the density. */
     public static final float END_EXP = 3.9F, END_EXP2 = 2.0F;
 
@@ -105,8 +108,8 @@ public final class ExpFogSource {
         StringBuilder s = new StringBuilder(512);
         s.append("\n    // Legacy Connector: a marked start (").append(MARK_EXP).append(" GL_EXP, ").append(MARK_EXP2)
                 .append(" GL_EXP2) is legacy exponential fog; the density is read back from the end\n");
-        s.append("    if (").append(start).append(" < 0.0 && ").append(start).append(" > -1.0e-4) {\n");
-        s.append("        bool lcExp2 = ").append(start).append(" < -1.5e-6;\n");
+        s.append("    if (").append(start).append(" > 5.0e-7 && ").append(start).append(" < 4.0e-6) {\n");
+        s.append("        bool lcExp2 = ").append(start).append(" > 1.5e-6;\n");
         s.append("        float lcZ = (lcExp2 ? ").append(glsl(END_EXP2)).append(" : ").append(glsl(END_EXP)).append(") / ").append(end).append(" * ").append(dist)
                 .append(";\n");
         s.append("        float lcFog = clamp(lcExp2 ? exp(-lcZ * lcZ) : exp(-lcZ), 0.0, 1.0);\n");

@@ -250,6 +250,15 @@ public final class Redirects147 {
         return block.getMaterial().isOpaque() && block.renderAsNormalBlock();
     }
 
+    /**
+     * 1.4.7 {@code world.isBlockNormalCube(x, y, z)}: the block's material and shape alone. A full block that gives power counts; from 1.5 on it does not,
+     * which the 1.7.10 method answers.
+     */
+    public static boolean isBlockNormalCube(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess w, int x, int y, int z) {
+        var block = w.getBlock(x, y, z);
+        return block != null && block.getMaterial().isOpaque() && block.renderAsNormalBlock();
+    }
+
     /** {@code world.setBlockMetadataWithNotify(x, y, z, meta)}. */
     public static void setBlockMetadataWithNotify(World w, int x, int y, int z, int meta) {
         w.setBlockMetadataWithNotify(x, y, z, meta, 3);

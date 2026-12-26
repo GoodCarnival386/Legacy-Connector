@@ -38,6 +38,21 @@ class StandInHelpers147Test {
         assertEquals("/gui/items.png", Redirects147.sheetPath(new ResourceLocation("textures/atlas/items.png")));
     }
 
+    /** A full block that gives power is a normal cube up to 1.4.7 and is none from 1.5 on. */
+    @Test
+    void aFullBlockThatGivesPowerIsANormalCube() {
+        var full = new legacyconnector.v1_7_10.net.minecraft.block.Block(legacyconnector.v1_7_10.net.minecraft.block.material.Material.rock) {
+            @Override
+            public boolean canProvidePower() {
+                return true;
+            }
+        };
+        var world = (legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess.class}, (p, method, args) -> method.getName().equals("getBlock") ? full : null);
+        assertTrue(Redirects147.isBlockNormalCube(world, 0, 0, 0));
+        org.junit.jupiter.api.Assertions.assertFalse(full.isNormalCube());
+    }
+
     @Test
     void theMarkersOfAMapAsTheListTheyWere() {
         MapData data = new MapData("map_0");

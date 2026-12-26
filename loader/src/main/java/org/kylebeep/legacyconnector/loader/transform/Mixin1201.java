@@ -1146,6 +1146,8 @@ final class Mixin1201 {
             if (successor != null && StandInTargets1201.listed(successor) && StandInTargets1201.unmet(node, successor, h) == null && retargetMixin(mixin, successor)) {
                 st.repair.notes.add("Mixin " + node.name + ": moved from " + targets.get(0) + ", an interface in 1.21.1, onto " + successor + ", the class in its place");
                 targets = targets(mixin);
+            } else if (interfaces.size() == targets.size() && asInterfaceMixin(node)) {
+                st.repair.notes.add("Mixin " + node.name + ": an interface mixin now, as " + targets.get(0) + " is an interface in 1.21.1 (it only has static members)");
             } else if (interfaces.size() == targets.size()) {
                 st.dropped.add(node.name + " (target " + targets.get(0) + " is an interface in 1.21.1" + (successor != null ? "; the class in its place, "
                         + successor + ", is only what a mod's own subclass extends" : "") + ")");
@@ -5372,6 +5374,32 @@ final class Mixin1201 {
     }
 
     /** Whether a mixin target is an interface on the host: by the stages of the jar's version, or by the game's class itself. */
+    /**
+     * Turns a mixin class into the interface mixin a target that became an interface needs (1.18's Registry). Only a class with nothing but static methods can
+     * be one: what it injects into or shadows is static, so nothing of an instance is lost.
+     */
+    static boolean asInterfaceMixin(ClassNode node) {
+        if (!"java/lang/Object".equals(node.superName) || node.interfaces != null && !node.interfaces.isEmpty() || !node.fields.isEmpty()) return false;
+        if ((node.version & 0xFFFF) < org.objectweb.asm.Opcodes.V1_8) return false;
+        for (MethodNode m : node.methods) if (!m.name.equals("<init>") && (m.name.equals("<clinit>") || (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0)) return false;
+        node.methods.removeIf(m -> m.name.equals("<init>"));
+        node.access = node.access & org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_INTERFACE | org.objectweb.asm.Opcodes.ACC_ABSTRACT;
+        for (MethodNode m : node.methods) {
+            if ((m.access & org.objectweb.asm.Opcodes.ACC_PUBLIC) == 0) m.access = m.access & ~org.objectweb.asm.Opcodes.ACC_PROTECTED | org.objectweb.asm.Opcodes.ACC_PRIVATE;
+            for (var in : m.instructions) {
+                if (in instanceof org.objectweb.asm.tree.MethodInsnNode call && call.owner.equals(node.name)) call.itf = true;
+                if (in instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode indy) {
+                    for (int i = 0; i < indy.bsmArgs.length; i++) {
+                        if (indy.bsmArgs[i] instanceof org.objectweb.asm.Handle h && h.getOwner().equals(node.name)) {
+                            indy.bsmArgs[i] = new org.objectweb.asm.Handle(h.getTag(), h.getOwner(), h.getName(), h.getDesc(), true);
+                        }
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
     private static boolean interfaceNow(String target, Mc1201Hierarchy h, Stats st) {
         return st.source != null && StageInterfaces.of(st.source).contains(target) || h.isMinecraft(target) && Boolean.TRUE.equals(h.exactInterface(target));
     }
