@@ -551,7 +551,7 @@ public class Item {
     }
 
     public boolean isItemTool(ItemStack stack) {
-        return getItemStackLimit() == 1 && isDamageable();
+        return getItemStackLimit(stack) == 1 && isDamageable();
     }
 
     public boolean isMap() {

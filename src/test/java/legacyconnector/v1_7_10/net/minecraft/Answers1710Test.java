@@ -174,4 +174,30 @@ class Answers1710Test {
         world.onEntityAdded(null);
         assertEquals(java.util.List.of("created", "destroyed", "still true"), heard);
     }
+
+    @Test
+    void aTreeTurnsTheGrassUnderItToDirt() throws ReflectiveOperationException {
+        var world = Allocated.of(testmod1710.GridWorld1710.class).reset();
+        var grass = legacyconnector.v1_7_10.net.minecraft.init.Blocks.grass;
+        var stone = legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+        world.setBlock(0, 0, 0, grass);
+        world.setBlock(1, 0, 0, stone);
+        grass.onPlantGrow(world, 0, 0, 0, 0, 1, 0);
+        stone.onPlantGrow(world, 1, 0, 0, 1, 1, 0);
+        org.junit.jupiter.api.Assertions.assertSame(legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt, world.getBlock(0, 0, 0));
+        org.junit.jupiter.api.Assertions.assertSame(stone, world.getBlock(1, 0, 0));
+    }
+
+    public static class Kept extends legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity {}
+
+    /** Forge asked by class name whether the tile entity is the game's. */
+    @Test
+    void theGamesTileEntityOutlivesAChangeOfMetadata() throws ReflectiveOperationException {
+        var stone = legacyconnector.v1_7_10.net.minecraft.init.Blocks.stone;
+        var dirt = legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt;
+        var chest = Allocated.of(legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.class);
+        assertFalse(chest.shouldRefresh(stone, stone, 0, 1, null, 0, 0, 0));
+        assertTrue(chest.shouldRefresh(stone, dirt, 0, 0, null, 0, 0, 0));
+        assertTrue(Allocated.of(Kept.class).shouldRefresh(stone, stone, 0, 1, null, 0, 0, 0));
+    }
 }
