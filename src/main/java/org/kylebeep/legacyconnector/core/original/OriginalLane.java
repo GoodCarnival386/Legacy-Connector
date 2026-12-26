@@ -46,6 +46,11 @@ public interface OriginalLane {
         return null;
     }
 
+    /** The key in a player's persistent data from which this platform reads what mods saved on the player; null for none. */
+    default String playerDataKey() {
+        return null;
+    }
+
     /** The name the platform knows the block or item by, which may differ in case from the world's. */
     default String currentName(boolean block, String name) {
         return name;

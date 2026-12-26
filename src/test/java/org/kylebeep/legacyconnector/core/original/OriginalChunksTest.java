@@ -346,6 +346,47 @@ class OriginalChunksTest {
     }
 
     @Test
+    void whatModsSavedOnAPlayerIsHandedToTheHostedPlayer() {
+        table();
+        OriginalChunks.lanes = () -> List.of(new OriginalLane() {
+            @Override
+            public net.minecraft.world.level.block.state.BlockState block(String name, int meta) {
+                return null;
+            }
+
+            @Override
+            public CompoundTag item(String name, CompoundTag stack, net.minecraft.core.HolderLookup.Provider registries) {
+                return null;
+            }
+
+            @Override
+            public CompoundTag blockEntity(net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.BlockPos pos, CompoundTag tile) {
+                return null;
+            }
+
+            @Override
+            public String playerDataKey() {
+                return "Hosted";
+            }
+        });
+        CompoundTag player = new CompoundTag(), research = new CompoundTag(), forge = new CompoundTag();
+        research.putInt("aspects", 3);
+        forge.putBoolean("gotTheBook", true);
+        player.put("Research", research);
+        player.put("ForgeData", forge);
+        ListTag inventory = new ListTag();
+        CompoundTag stack = new CompoundTag();
+        stack.putShort("id", (short) 4500);
+        stack.putByte("Count", (byte) 1);
+        inventory.add(stack);
+        player.put("Inventory", inventory);
+        CompoundTag persistent = OriginalPlayers.read(player).getCompound("NeoForgeData");
+        assertEquals(3, persistent.getCompound("Hosted").getCompound("Research").getInt("aspects"));
+        assertTrue(persistent.getBoolean("gotTheBook"));
+        assertTrue(!persistent.getCompound("Hosted").contains("Inventory"));
+    }
+
+    @Test
     void aFlowerPotKeepsItsPlant() {
         table();
         CompoundTag saved = chunk();

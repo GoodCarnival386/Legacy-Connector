@@ -16,9 +16,11 @@ public final class OriginalPlayers {
     public static CompoundTag read(CompoundTag player) {
         OriginalIds ids = OriginalIds.current();
         if (ids != null && old(player)) {
+            CompoundTag saved = player.copy();
             OriginalDimensions.mark(player);
             OriginalRepairs.apply(player, ids);
             OriginalStacks.wrap(player, ids);
+            handOver(player, saved);
         }
         return player;
     }
@@ -29,14 +31,34 @@ public final class OriginalPlayers {
             OriginalIds ids = OriginalIds.read(root);
             CompoundTag data = root.getCompound("Data");
             if (ids != null && old(data) && data.contains("Player", Tag.TAG_COMPOUND)) {
-                OriginalDimensions.mark(data.getCompound("Player"));
-                OriginalRepairs.apply(data.get("Player"), ids);
-                OriginalStacks.wrap(data.get("Player"), ids);
+                CompoundTag player = data.getCompound("Player"), saved = player.copy();
+                OriginalDimensions.mark(player);
+                OriginalRepairs.apply(player, ids);
+                OriginalStacks.wrap(player, ids);
+                handOver(player, saved);
             }
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/OriginalWorld").error("The player in level.dat of the original world cannot be read", e);
         }
         return root;
+    }
+
+    /**
+     * What mods saved on the player (extended properties, capabilities, keys of their own), which the game would drop: the player as it was saved goes
+     * where the hosted player's data is read from, so that each mod's own reading finds it. Old {@code ForgeData} goes along as the persistent data.
+     */
+    private static void handOver(CompoundTag player, CompoundTag saved) {
+        if (player.contains("NeoForgeData")) return;
+        // the game's own lists, which the game converts and no mod reads here
+        saved.remove("Inventory");
+        saved.remove("EnderItems");
+        CompoundTag persistent = saved.getCompound("ForgeData").copy();
+        saved.remove("ForgeData");
+        for (OriginalLane lane : OriginalChunks.lanes.get()) {
+            String key = lane.playerDataKey();
+            if (key != null) persistent.put(key, saved.copy());
+        }
+        if (!persistent.isEmpty()) player.put("NeoForgeData", persistent);
     }
 
     private static boolean old(CompoundTag tag) {
