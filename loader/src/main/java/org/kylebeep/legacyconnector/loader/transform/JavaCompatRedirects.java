@@ -224,6 +224,11 @@ public final class JavaCompatRedirects {
         // Guava 26: Futures.addCallback needs an executor.
         staticToStatic("com/google/common/util/concurrent/Futures", "addCallback",
                 "(Lcom/google/common/util/concurrent/ListenableFuture;Lcom/google/common/util/concurrent/FutureCallback;)V", COMPAT + "GuavaCompat", "addCallback");
+        // Guava 26: Futures.whenAllComplete(...).call and callAsync need an executor.
+        virtualToStatic("com/google/common/util/concurrent/Futures$FutureCombiner", "call",
+                "(Ljava/util/concurrent/Callable;)Lcom/google/common/util/concurrent/ListenableFuture;", COMPAT + "GuavaCompat");
+        virtualToStatic("com/google/common/util/concurrent/Futures$FutureCombiner", "callAsync",
+                "(Lcom/google/common/util/concurrent/AsyncCallable;)Lcom/google/common/util/concurrent/ListenableFuture;", COMPAT + "GuavaCompat");
         // fastutil 8: no boxed get(Integer) on int-keyed maps.
         virtualToStatic("it/unimi/dsi/fastutil/ints/Int2ObjectOpenHashMap", "get", "(Ljava/lang/Integer;)Ljava/lang/Object;", COMPAT + "LibraryCompat");
         virtualToStatic("it/unimi/dsi/fastutil/bytes/ByteArrayList", "rem", "(Ljava/lang/Object;)Z", COMPAT + "LibraryCompat");

@@ -342,6 +342,13 @@ longer depends on the block it starts in. The ground of 1.21.1 adds dripstone an
 differences are the same in both games: Actually Additions' lush caves, halls of up to 1,900 blocks, stand higher in one world than in the other. The mod draws their height
 from 15 up to 15 below the ground of one column, and a trunk counts as ground there: one other tree, and the cave moves.
 
+Which kinds are left (`samegen-village1122` on GitHub, 25 December 2026, three of the five mods, 441 chunks; 309 differ, 331 without any mod). The village
+is the same in both worlds. What differs is all made in the hosted overworld's features step and reaches over a chunk's border: ore veins of all three mods
+(a vein takes only stone, so of two that meet the first one wins), Forestry's trees (a tree needs free air and its height starts on what stands there), Actually
+Additions' lush caves and the plants and ores in them. Nothing of it draws other random numbers than in the other world. To make it the same, the neighbours
+would have to be decorated in a fixed order, the game's own features and other mods' included, which means one chunk at a time; the old game did not have that
+either, so the layer leaves it. A report's "blocks that never do without mods" therefore always lists a mod's ores; the number of chunks behind each block says what moves.
+
 ## Structures, fluids and input
 
 ### Legacy structures as modern structures

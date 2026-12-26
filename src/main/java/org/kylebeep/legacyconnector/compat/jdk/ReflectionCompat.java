@@ -73,11 +73,32 @@ public final class ReflectionCompat {
     private static final java.util.concurrent.atomic.AtomicInteger INVOCATION_FAILURES = new java.util.concurrent.atomic.AtomicInteger();
     private static final java.util.concurrent.atomic.AtomicInteger MODULE_OPENS = new java.util.concurrent.atomic.AtomicInteger();
 
+    /** The method {@link #nothing()} hands out. */
+    public static Object doNothing(Object... args) {
+        return null;
+    }
+
+    private static final java.lang.reflect.Method NOTHING = nothingMethod();
+
+    private static java.lang.reflect.Method nothingMethod() {
+        try {
+            return ReflectionCompat.class.getMethod("doNothing", Object[].class);
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The stand-in Forge's 1.12.2 helper answers for a method the layer lacks: {@link #invoke} on it does nothing, whatever the mod passes. */
+    public static java.lang.reflect.Method nothing() {
+        return NOTHING;
+    }
+
     /** Method.invoke that records what an InvocationTargetException wraps (callers often log only the wrapper). */
     public static Object invoke(java.lang.reflect.Method method, Object target, Object... args)
             throws IllegalAccessException, java.lang.reflect.InvocationTargetException {
         // the stand-in for LaunchWrapper's runTransformers handed out by getDeclaredMethod: nothing is left to transform
         if (method.equals(RUN_TRANSFORMERS) && !(method.getDeclaringClass().isInstance(target))) return args[2];
+        if (method.equals(NOTHING)) return null;
         if (isFacadeInstanceCall(method, args)) {
             Object[] withReceiver = new Object[method.getParameterCount()];
             withReceiver[0] = java.util.Objects.requireNonNull(target, "instance method called without an object");
@@ -523,6 +544,11 @@ public final class ReflectionCompat {
             // a field a legacy coremod's transformer added to this game class: a stand-in over the per-object coremod state
             Field added = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.reflect(owner, name, true);
             if (added != null) return added;
+            Field absent = LegacyFieldOrder.absent(owner, mcp != null ? mcp : name);
+            if (absent != null) {
+                org.kylebeep.legacyconnector.core.degraded.Ledgers.missReflection("field " + owner.getName() + "." + (mcp != null ? mcp : name));
+                return absent;
+            }
             throw e;
         }
     }

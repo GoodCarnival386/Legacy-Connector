@@ -149,6 +149,22 @@ public final class LegacyFieldOrder {
         return ordered == AS_DECLARED ? type.getDeclaredFields() : ordered.clone();
     }
 
+    /**
+     * The stand-in of a field the game's class declared under this name and the shim does not, or null. A mod that asks for it by name had it in every game
+     * it ran in, so nothing catches the exception (LittleTiles reads {@code RenderGlobal.prevRenderSortX} each frame, GregTech's dummy world empties
+     * {@code World.lightUpdateBlockList} in its constructor): it reads as its type's default and keeps what is written.
+     */
+    static Field absent(Class<?> type, String name) {
+        Entry entry = name == null ? null : forgeOrder(type);
+        if (entry == null) return null;
+        for (int i = 0; i < entry.names().length; i++) {
+            if (!entry.names()[i].equals(name)) continue;
+            Field f = ORDERED.get(type)[i];
+            return org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(f) ? f : null;
+        }
+        return null;
+    }
+
     private static Field[] view(Class<?> type, String version) {
         return switch (version) {
             case "1.5.2" -> ORDERED_1_5_2.get(type);

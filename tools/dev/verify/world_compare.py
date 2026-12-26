@@ -135,8 +135,9 @@ def compare_blocks(dim, one, two, head, known=None):
     total = lambda chunks: {k: sum(c.get(k, 0) for c in chunks) for k in sorted({k for c in chunks for k in c})}
     ta, tb = total([a[c] for c in both]), total([b[c] for c in both])
     ids = {k for c in differ for k in set(a[c]) | set(b[c]) if a[c].get(k, 0) != b[c].get(k, 0)}
-    # blocks of mods first: their places are what players see move
-    ranked = sorted(ids, key=lambda k: (k.startswith("minecraft:"), -abs(ta.get(k, 0) - tb.get(k, 0)), k))
+    where = {k: sum(a[c].get(k, 0) != b[c].get(k, 0) for c in differ) for k in ids}
+    # blocks of mods first: their places are what players see move. Then what moves in the most chunks: equal totals hide a vein or tree that changed places
+    ranked = sorted(ids, key=lambda k: (k.startswith("minecraft:"), -where[k], -abs(ta.get(k, 0) - tb.get(k, 0)), k))
     if known:
         line, own = beyond(known, both, differ, a, b, head)
         ranked = [k for k in ranked if k not in known["blocks"]]
@@ -144,7 +145,7 @@ def compare_blocks(dim, one, two, head, known=None):
     else:
         out = ["%s: %d of %d chunks hold other blocks%s" % (head, len(differ), len(both), "" if not differ else ": " + some(differ))]
     if ranked:
-        out.append("%s: blocks %s" % (head, some("%s %d -> %d" % (k, ta.get(k, 0), tb.get(k, 0)) for k in ranked)))
+        out.append("%s: blocks %s" % (head, some("%s %d -> %d (%d chunks)" % (k, ta.get(k, 0), tb.get(k, 0), where[k]) for k in ranked)))
     mods = lambda chunks: {c for c in both if any(not k.startswith("minecraft:") for k in chunks[c])}
     if mods(a) != mods(b):
         out.append("%s: chunks with blocks of mods in one world only: %s" % (head, some(sorted(mods(a) ^ mods(b)))))

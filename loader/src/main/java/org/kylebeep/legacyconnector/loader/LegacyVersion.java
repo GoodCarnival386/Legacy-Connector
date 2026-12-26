@@ -170,6 +170,8 @@ public enum LegacyVersion {
             "org/lwjgl/opengl/Display",
             "org/lwjgl/opengl/DisplayMode",
             "org/lwjgl/opengl/Drawable",
+            "org/lwjgl/opengl/SharedDrawable",
+            "org/lwjgl/opengl/ContextAttribs",
             "org/lwjgl/opengl/GL11",
             "org/lwjgl/opengl/GL15",
             "org/lwjgl/opengl/PixelFormat",
@@ -186,6 +188,7 @@ public enum LegacyVersion {
             "org/lwjgl/openal/ALCdevice",
             "org/lwjgl/openal/ALCcontext",
             "org/lwjgl/openal/EFX10",
+            "org/lwjgl/openal/EFXUtil",
             "org/lwjgl/Sys",
             // The sound library 1.7.10 bundled (mods configure it directly); the modern game has its own engine.
             "paulscode/sound/",
