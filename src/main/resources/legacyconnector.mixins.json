@@ -9,7 +9,7 @@
     "BlockStateMaterialAccess1192", "BlockStateFluidInitGuardMixin", "BlockStateSolidLegacy1192Mixin", "FlowingFluidMaterial1192Mixin", "SpawnUtilGolemMaterial1192Mixin",
     "FolderSourceLegacy1192Mixin",
     "MobCategoryNamesLegacy1201Mixin", "BiomeSpawnersLegacy1201Mixin", "StructureSpawnOverridesLegacy1201Mixin",
-    "JukeboxOtherItemStop1201Mixin", "CrossbowShotLegacy1201Mixin", "CrossbowMobShotLegacy1201Mixin", "EntityPoseBoxLegacy1201Mixin", "PlayerPoseBoxLegacy1201Mixin", "AbstractContainerMenuSlotInitialize1192Mixin", "ItemStackVerifyTagLegacy1201Mixin",
+    "JukeboxOtherItemStop1201Mixin", "ItemFoodHooksLegacy1201Mixin", "ItemStackHookedFoodLegacy1201Mixin", "CrossbowShotLegacy1201Mixin", "CrossbowMobShotLegacy1201Mixin", "EntityPoseBoxLegacy1201Mixin", "PlayerPoseBoxLegacy1201Mixin", "AbstractContainerMenuSlotInitialize1192Mixin", "ItemStackVerifyTagLegacy1201Mixin",
     "BlockItemPlacedDataLegacy1201Mixin", "ContainerBlockEntityPlacedLegacy1201Mixin",
     "PressurePlateEntityListLegacy1192Mixin",
     "SculkSensorLegacy1182Mixin", "SculkSensorUserLegacy1182Mixin", "SculkListenerLegacy1182Mixin", "CatTypesLegacy1182Mixin", "CatVariantKeyAccessor",
@@ -666,6 +666,7 @@
     "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
+    "ShadowVertexLegacy1201Mixin", "FishingBobberVertexLegacy1201Mixin",
     "ClientPayloadHandlerIdMapping1201Mixin",
     "MinecraftLeaveIdMapping1201Mixin",
     "WorldOpenFlowsMissingContentMixin",

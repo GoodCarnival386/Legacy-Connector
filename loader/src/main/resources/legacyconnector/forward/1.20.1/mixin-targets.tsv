@@ -1576,6 +1576,16 @@ E	net/minecraft/world/entity/monster/piglin/Piglin	shootCrossbowProjectile	(Lnet
 E	net/minecraft/world/entity/Entity	getBoundingBoxForPose	(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/phys/AABB;	protected
 # 1.20.1 Player drew particles around itself on entity event 43 (addParticlesAroundSelf); 1.21.1's handleEntityEvent has no such event, nothing is drawn
 covered	net/minecraft/world/entity/player/Player	addParticlesAroundSelf	*	net/minecraft/world/entity/player/Player.handleEntityEvent(B)V	1.21.1's Player answers the events 9, 22 and 23 only; the particles of event 43 the hooked method drew are no longer drawn
+# 1.20.1 Item.isEdible() and getFoodProperties() (hooks make an item food, or change what it feeds): ItemFoodHooksLegacy1201Mixin puts them back, a stack's food asks them
+E	net/minecraft/world/item/Item	isEdible	()Z	public
+E	net/minecraft/world/item/Item	getFoodProperties	()Lnet/minecraft/world/food/FoodProperties;	public
+# every ResourceLocation came from a constructor with an unused third parameter (always null); a hook at its end renames old ids of the mod in saved worlds
+M	net/minecraft/resources/ResourceLocation	<init>	(Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation$Dummy;)V	(Ljava/lang/String;Ljava/lang/String;)V	0,1,MixinTargetCompat.noDummy@
+# private draw helpers mods shadow to draw an entity's shadow or the fishing bobber themselves: ShadowVertexLegacy1201Mixin, FishingBobberVertexLegacy1201Mixin
+E	net/minecraft/client/renderer/entity/EntityRenderDispatcher	shadowVertex	(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFF)V	static private
+E	net/minecraft/client/renderer/entity/FishingHookRenderer	vertex	(Lcom/mojang/blaze3d/vertex/VertexConsumer;Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;IFIII)V	static private
+# Forge's curePotionEffects(curative item) is NeoForge's removeEffectsCuredBy(kind of cure), with the same loop (Cures1201)
+M	net/minecraft/world/entity/LivingEntity	curePotionEffects	(Lnet/minecraft/world/item/ItemStack;)Z	(Lnet/neoforged/neoforge/common/EffectCure;)Z	Cures1201.stackOf@0		name=removeEffectsCuredBy
 # 1.20.1 PathfinderMob.tickLeash kept a mob near its holder itself; 1.21.1 does those steps in closeRangeLeashBehaviour
 S	net/minecraft/world/entity/PathfinderMob	tickLeash	()V	closeRangeLeashBehaviour	(Lnet/minecraft/world/entity/Entity;)V	Lnet/minecraft/world/entity/ai/goal/GoalSelector;enableControlFlag(Lnet/minecraft/world/entity/ai/goal/Goal$Flag;)V	Lnet/minecraft/world/entity/ai/goal/GoalSelector;enableControlFlag(Lnet/minecraft/world/entity/ai/goal/Goal$Flag;)V				-		callbackOnly
 # up to 1.20.1 FlyNodeEvaluator.getStart tried the four corners of the mob's box when its block is blocked; 1.21.1 asks for the candidates there

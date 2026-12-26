@@ -254,6 +254,65 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
     }
 
+    @Test
+    void hooksOfAnItemsFoodAndOfIdsStay() {
+        ClassNode n = mixin("m/FoodMixin", "net/minecraft/world/item/Item");
+        MethodNode edible = handler(n, 0, "edible", "(" + CIR + ")V", INJECT, "isEdible", "cancellable", true);
+        MethodNode food = handler(n, 0, "food", "(" + CIR + ")V", INJECT, "getFoodProperties", "cancellable", true);
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertTrue(selector(edible).startsWith("isEdible"), selector(edible));
+        // Item also inherits getFoodProperties(stack, entity) from NeoForge's extension: the name alone means the put-back one
+        assertTrue(st.addedNodes.isEmpty() && selector(food).matches("getFoodProperties(\\(\\).*)?"), selector(food));
+
+        ClassNode id = mixin("m/IdMixin", "net/minecraft/resources/ResourceLocation");
+        handler(id, 0, "rename", "(Ljava/lang/String;Ljava/lang/String;Lorg/kylebeep/legacyconnector/v1_20_1/migrate/ResourceLocationDummy;" + CI + ")V", INJECT,
+                "<init>(Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/resources/ResourceLocation$Dummy;)V");
+        ((AnnotationNode) ((List<?>) id.methods.get(0).visibleAnnotations.get(0).values.get(3)).get(0)).values = new ArrayList<>(List.of("value", "TAIL"));
+        st = run(id);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        assertTrue(id.methods.stream().anyMatch(m -> m.name.equals("rename$mcc1201") && m.desc.equals("(Ljava/lang/String;Ljava/lang/String;" + CI + ")V")));
+    }
+
+    @Test
+    void hooksThatUseAPutBackDrawHelperOrARenamedFieldStay() {
+        String pose = "Lcom/mojang/blaze3d/vertex/PoseStack$Pose;", consumer = "Lcom/mojang/blaze3d/vertex/VertexConsumer;";
+        ClassNode shadow = mixin("m/ShadowMixin", "net/minecraft/client/renderer/entity/EntityRenderDispatcher");
+        helper(shadow, "shadowVertex", "(" + pose + consumer + "FFFFFF)V");
+        ClassNode bobber = mixin("m/BobberMixin", "net/minecraft/client/renderer/entity/FishingHookRenderer");
+        helper(bobber, "vertex", "(" + consumer + "Lorg/joml/Matrix4f;Lorg/joml/Matrix3f;IFIII)V");
+        for (ClassNode n : List.of(shadow, bobber)) {
+            Mixin1201.Stats st = run(n);
+            assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+            assertTrue(n.methods.stream().anyMatch(m -> m.name.equals("use") && m.visibleAnnotations != null), String.valueOf(st.repair.notes));
+        }
+
+        ClassNode cure = mixin("m/CureMixin", "net/minecraft/world/entity/LivingEntity");
+        MethodNode h = handler(cure, 0, "cured", "(Lnet/minecraft/world/item/ItemStack;" + CIR + ")V", INJECT, "curePotionEffects");
+        Mixin1201.Stats st = run(cure);
+        assertEquals(0, st.repair.dropped, String.valueOf(st.repair.notes));
+        MethodNode w = cure.methods.stream().filter(m -> m.name.equals("cured$mcc1201")).findFirst().orElseThrow();
+        assertEquals("(Lnet/neoforged/neoforge/common/EffectCure;" + CIR + ")V", w.desc);
+        assertTrue(selector(w).startsWith("removeEffectsCuredBy"), selector(w) + h.name);
+        assertEquals("lastSentMovement", Mc1201Tables.get().renamedMember("net/minecraft/server/level/ServerEntity", "ap", ":Lnet/minecraft/world/phys/Vec3;"));
+    }
+
+    /** A static shadow and a handler at the head of a method without parameters that calls it. */
+    private static void helper(ClassNode n, String name, String desc) {
+        MethodNode s = new MethodNode(ACC_PRIVATE | ACC_STATIC, name, desc, null, null);
+        s.instructions.add(new InsnNode(RETURN));
+        s.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.methods.add(s);
+        MethodNode h = handler(n, 0, "use", "(" + CI + ")V", INJECT, "toString");
+        h.visibleAnnotations.get(0).values.set(1, new ArrayList<Object>(List.of("<init>")));
+        org.objectweb.asm.tree.InsnList il = new org.objectweb.asm.tree.InsnList();
+        for (Type t : Type.getArgumentTypes(desc)) il.add(new InsnNode(t.getSort() >= Type.ARRAY ? ACONST_NULL : t.getSort() == Type.FLOAT ? FCONST_0 : ICONST_0));
+        il.add(new MethodInsnNode(INVOKESTATIC, n.name, name, desc, false));
+        h.instructions.insert(il);
+        h.maxStack = 10;
+        ((AnnotationNode) ((List<?>) h.visibleAnnotations.get(0).values.get(3)).get(0)).values = new ArrayList<>(List.of("value", "RETURN"));
+    }
+
     private static Mixin1201.Stats run(ClassNode n) {
         Mixin1201.Stats st = new Mixin1201.Stats();
         Mixin1201.apply(n, Map.of(), new Mc1201Hierarchy(), Mc1201Tables.get(), st);
