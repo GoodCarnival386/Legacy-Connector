@@ -217,6 +217,11 @@ public class ForgeHooks {
         net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(x, y, z);
         net.minecraft.world.level.GameType type = gameType == null || gameType.getID() < 0 ? sp.gameMode.getGameModeForPlayer()
                 : net.minecraft.world.level.GameType.byId(gameType.getID());
+        // a mod's block: the caller drops what the event names (its own harvest code drops none)
+        var state = level.getBlockState(pos);
+        event.setExpToDrop(org.kylebeep.legacyconnector.core.BreakExperience.toCaller(
+                state.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockHostBase, null,
+                () -> org.kylebeep.legacyconnector.core.BreakExperience.of(sp, level, pos, state)));
         mcc$pendingBreak.set(event);
         mcc$legacyBreakDepth.set(mcc$legacyBreakDepth.get() + 1);
         try {

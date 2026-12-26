@@ -154,7 +154,9 @@ public final class EventBridge1122 {
             Side previousSide = legacyconnector.v1_12_2.net.minecraftforge.fml.common.FMLCommonHandler.mcc$enterEffectiveSide(side);
             try {
                 var view = EntityBridge1122.wrap(e.getEntity());
-                if (view != null && post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent(view, WorldBridge1122.wrap(e.getLevel())))) {
+                if (view != null && org.kylebeep.legacyconnector.core.EventRules.joinCancels(
+                        post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityJoinWorldEvent(view, WorldBridge1122.wrap(e.getLevel()))),
+                        e.getEntity() instanceof net.minecraft.world.entity.player.Player)) {
                     e.setCanceled(true);
                 }
             } finally {
@@ -363,6 +365,8 @@ public final class EventBridge1122 {
         // 1.12.2: a dying player's drops go through PlayerDropsEvent (Tombstone, soulbound mods), everything else through LivingDropsEvent
         bus.addListener((net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) -> {
             boolean isPlayer = e.getEntity() instanceof net.minecraft.world.entity.player.Player;
+            if (!org.kylebeep.legacyconnector.core.EventRules.postsDrops(isPlayer,
+                    e.getEntity().level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY), e.getEntity().isSpectator())) return;
             Class<? extends Event> type = isPlayer ? legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerDropsEvent.class
                     : legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingDropsEvent.class;
             if (!wants(type) && !(isPlayer && wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingDropsEvent.class))) return;
@@ -498,6 +502,7 @@ public final class EventBridge1122 {
             if (player != null) post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickEmpty(player));
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e) -> {
+            if (!org.kylebeep.legacyconnector.core.LeftClicks.posted1122(e.getAction())) return;
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.class)) return;
             EntityPlayer player = player(e.getEntity());
             if (player == null) return;
@@ -563,57 +568,82 @@ public final class EventBridge1122 {
             if (legacyState == null) return; // a block 1.12 never had
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.BreakEvent(WorldBridge1122.wrap(level), pos(e.getPos()),
                     legacyState, player(e.getPlayer()));
+            int exp = org.kylebeep.legacyconnector.core.BreakExperience.of(e.getPlayer(), level, e.getPos(), e.getState());
+            event.setExpToDrop(exp);
             if (post(event)) e.setCanceled(true);
+            else if (event.getExpToDrop() != exp) org.kylebeep.legacyconnector.core.BreakExperience.changed(level, e.getPos(), event.getExpToDrop());
         });
         bus.addListener((net.neoforged.neoforge.event.level.BlockDropsEvent e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent.class)) return;
             harvestDrops(e);
         });
+        org.kylebeep.legacyconnector.core.ExplosionDrops.add(EventBridge1122::explosionDrops);
     }
 
     /**
      * HarvestDropsEvent over the modern drops: the legacy list holds the dropped stacks; if handlers change it (or lower the drop
      * chance) the item entities are rebuilt from it at the block.
      */
+    /** What an explosion drops passes the handlers too: no harvester, and no drop chance, which the explosion's decay has applied. */
+    private static java.util.List<net.minecraft.world.item.ItemStack> explosionDrops(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos at,
+            net.minecraft.world.level.block.state.BlockState state, java.util.List<net.minecraft.world.item.ItemStack> items) {
+        if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent.class)) return items;
+        var changed = harvested(level, at, state, items, null, net.minecraft.world.item.ItemStack.EMPTY);
+        return changed == null ? items : changed;
+    }
+
     private static void harvestDrops(net.neoforged.neoforge.event.level.BlockDropsEvent e) {
         var level = e.getLevel();
+        var at = e.getPos();
+        var changed = harvested(level, at, e.getState(), e.getDrops().stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).toList(),
+                e.getBreaker(), e.getTool());
+        if (changed == null) return;
+        e.getDrops().clear();
+        for (var modern : changed) {
+            var item = new net.minecraft.world.entity.item.ItemEntity(level, at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D, modern);
+            item.setDefaultPickUpDelay();
+            e.getDrops().add(item);
+        }
+    }
+
+    /** Posts HarvestDropsEvent; what is to drop now, or null when the handlers left it alone. */
+    private static java.util.List<net.minecraft.world.item.ItemStack> harvested(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos at,
+            net.minecraft.world.level.block.state.BlockState state, java.util.List<net.minecraft.world.item.ItemStack> items,
+            net.minecraft.world.entity.Entity harvester, net.minecraft.world.item.ItemStack tool) {
         java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> drops = new java.util.ArrayList<>();
         // iron and gold ore dropped themselves in this version: shown so, and the raw metal again if no handler touches it
-        for (var entity : e.getDrops()) {
-            var old = org.kylebeep.legacyconnector.core.OldOreDrops.asBefore(e.getState(), entity.getItem());
-            var shown = Stacks1122.fromModern(old != null ? old : entity.getItem());
+        for (var item : items) {
+            var old = org.kylebeep.legacyconnector.core.OldOreDrops.asBefore(state, item);
+            var shown = Stacks1122.fromModern(old != null ? old : item);
             if (old != null) shown.mcc$shownAsOre = true;
             drops.add(shown);
         }
         java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> before = new java.util.ArrayList<>();
         for (var d : drops) before.add(d.copy());
-        var breaker = e.getBreaker() instanceof net.minecraft.world.entity.player.Player p ? player(p) : null;
+        var breaker = harvester instanceof net.minecraft.world.entity.player.Player p ? player(p) : null;
         int fortune = 0;
         boolean silk = false;
-        if (!e.getTool().isEmpty()) {
+        if (!tool.isEmpty()) {
             var enchantments = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
-            fortune = e.getTool().getEnchantmentLevel(enchantments.getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.FORTUNE));
-            silk = e.getTool().getEnchantmentLevel(enchantments.getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH)) > 0;
+            fortune = tool.getEnchantmentLevel(enchantments.getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.FORTUNE));
+            silk = tool.getEnchantmentLevel(enchantments.getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH)) > 0;
         }
-        var legacyState = StatesBridge1122.toLegacy(e.getState());
-        if (legacyState == null) return; // a block 1.12 never had: no legacy handler knows it (and none expects a null state)
-        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent(WorldBridge1122.wrap(level), pos(e.getPos()),
+        var legacyState = StatesBridge1122.toLegacy(state);
+        if (legacyState == null) return null; // a block 1.12 never had: no legacy handler knows it (and none expects a null state)
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent(WorldBridge1122.wrap(level), pos(at),
                 legacyState, fortune, 1.0F, drops, breaker, silk);
         post(event);
         boolean changed = event.getDropChance() < 1.0F || drops.size() != before.size();
         for (int i = 0; !changed && i < drops.size(); i++) {
             changed = !legacyconnector.v1_12_2.net.minecraft.item.ItemStack.areItemStacksEqual(drops.get(i), before.get(i));
         }
-        if (!changed) return;
-        e.getDrops().clear();
-        var at = e.getPos();
+        if (!changed) return null;
+        java.util.List<net.minecraft.world.item.ItemStack> out = new java.util.ArrayList<>();
         for (var stack : drops) {
             if (stack == null || stack.isEmpty() || level.random.nextFloat() > event.getDropChance()) continue;
-            var modern = Stacks1122.dropped(stack);
-            var item = new net.minecraft.world.entity.item.ItemEntity(level, at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D, modern);
-            item.setDefaultPickUpDelay();
-            e.getDrops().add(item);
+            out.add(Stacks1122.dropped(stack));
         }
+        return out;
     }
 
     private static int dimension(net.minecraft.server.MinecraftServer server, net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> key) {

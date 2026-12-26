@@ -157,7 +157,7 @@
     "RecipeManagerEmulationMixin", "RecipeManagerNoRecipe1201Mixin",
     "LootModifierListMissingEntryMixin",
     "LootModifierLocationsLegacy1182Mixin",
-    "LootModifierOldOreDropsMixin",
+    "ExplosionHarvestMixin", "LootModifierOldOreDropsMixin",
     "LootParamsLegacyCreateHooks1192Mixin",
     "LegacyRecipeIdBindMixin",
     "ModLoadedConditionLegacyMixin",
@@ -666,6 +666,7 @@
     "LivingAttackEvent1201Mixin", "PlayerAttackEvent1201Mixin"
   ],
   "client": [
+    "EmptyHandClickMixin",
     "ShadowVertexLegacy1201Mixin", "FishingBobberVertexLegacy1201Mixin", "FontSetProvidersAccess",
     "ClientPayloadHandlerIdMapping1201Mixin",
     "MinecraftLeaveIdMapping1201Mixin",

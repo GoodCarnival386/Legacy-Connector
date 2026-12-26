@@ -8,6 +8,8 @@ mods are installed. Code: `core/original`.
 For worlds of **1.7.10** and **1.12.2** Forge, checked against worlds saved by the original server. Worlds of 1.8.9 to 1.11.2 and 1.7.2 go the same
 way and have not been tried.
 
+**Converted a 1.8.9 to 1.12.2 world with an earlier nightly?** Those builds turned mods' blocks and items with variants (colors, ore types, facing) into the first variant. The game says so when you open such a world. Unpack the zip made before the conversion and open that copy with the current build; what you built or changed since is not in it.
+
 **Comes over**, for the mods installed here:
 
 - blocks with their metadata, also with numbers above 255 and, with an ID extender, above 4095 (metadata above 15 is not);
@@ -145,6 +147,15 @@ block entities' own NBT with what the original server saved. A server saves no p
 `original-terrain-forge1710` and `-forge1122` do the same with normal terrain: 784 columns around the spawn are compared (height, top block, biome,
 sky light, heightmap), the game's blocks that keep their state in metadata or a tile entity are checked (stairs, door, bed, rail, wire, sign, skull,
 flower pot, torch, banner, water, lava), and chunks are generated beyond the saved world's edge. No village or other structure is looked for.
+
+### Biome maps
+
+`original-biomes-forge1710`, `-forge1122`, `-forge189` and `-forge1102` compare the biome layers (`GenLayer`) with what the original server without mods puts into its region files
+(`tools/dev/verify/original_biomes.py`): 15 places a version, three seeds, two of them also with large biomes, each 400 by 400 columns. The numbers are
+printed to the job's log as well. `OriginalBiomesTest` holds every 25th block of these maps, so a change of a layer that moves a biome fails without a
+game. In the game the scenarios compare every third column: all are equal for 1.7.10, 1.8.9 and 1.12.2, and for 1.10.2 all but one mutated birch forest,
+which that version's server numbers 156 instead of 155. These layers draw the mods' old biome map and the mod dimensions built on them; the overworld's
+terrain is the modern game's.
 
 They need Java 8 and `MINECRAFT_EULA=true`; nothing they make is committed. `original-world-1710` (a world written by the scenario itself) has
 passed in a game, as have `original-server-forge1710` and `-forge1122`. The terrain scenarios are not counted here.

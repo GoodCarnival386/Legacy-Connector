@@ -1,6 +1,7 @@
 # Epic Fight 1.12.2: battle mode draws the player and mobs from its own skinned meshes in place of the game's models, with its own animations and a skill bar on the screen.
 # judge: epicfight-battle shows the player from the front holding the katana in both hands, whole body and skin; epicfight-attack the same in a swing; epicfight-mobs a zombie and
-#        a skeleton with whole, textured bodies in poses of their own; no mesh stretched across the picture.
+#        a skeleton with whole, textured bodies in poses of their own; no mesh stretched across the picture;
+#        epicfight-front-tag the zombie's name readable, not mirrored.
 failures: all
 mods: 1.12.2 EpicFightMod-1.12.2-2.2.8
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/real1122.js").normalize().toAbsolutePath())); "loaded"
@@ -34,6 +35,12 @@ wait 20
 # the mod draws the player's name tag in RenderLivingEvent.Pre, with no legacy entity in sight that would have set the view: the tag was mirrored
 expect ^view 0$ :: R.client(function(){return 'view '+Math.abs(Math.round(R.type('legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager').mcc$instance().playerViewY-mc.gameRenderer.getMainCamera().getYRot()));})
 shot epicfight-battle
+# another creature's tag, beside the player and drawn by the mod too: read from the front it has to say "Front tag"
+cmd /summon minecraft:zombie 2.5 149 0.5 {NoAI:1b,CustomName:'"Front tag"',CustomNameVisible:1b,Tags:["lctag"]}
+wait 20
+shot epicfight-front-tag
+cmd /kill @e[tag=lctag]
+wait 30
 button 0 2
 wait 5
 shot epicfight-attack

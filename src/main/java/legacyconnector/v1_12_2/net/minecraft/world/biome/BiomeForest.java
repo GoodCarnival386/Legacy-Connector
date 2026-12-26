@@ -64,6 +64,11 @@ public class BiomeForest extends Biome {
         }
     }
 
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenAbstractTree getRandomTreeFeature(Random rand) {
+        return org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaTrees1122.forest(type, rand, TREE_FEATURE);
+    }
+
     /** The dark grass of the roofed forest. */
     static int mcc$roofed(int color) {
         return (color & 16711422) + 2634762 >> 1;

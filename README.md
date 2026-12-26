@@ -248,6 +248,7 @@ Yes, worlds of the original **1.7.10** and **1.12.2** Forge. Install the same mo
 
 - **Comes over:** the land, the Nether and the End, the mods' dimensions and biomes (copy their configs, so that they keep their numbers), the mods' blocks and creatures, chests and machines with what is in them, and every player's inventory, armor and ender chest, with what mods saved on the player itself (such as the Aether's life shards) and, from 1.7.10, what was worn in Baubles' slots. Below the old bedrock, today's game adds its deep underground, with the mods' ores in it.
 - **Does not come over:** biomes of mods that are missing (those places get one of the game's), dimensions of mods that are missing or have another number now (those a mod makes while you play, as Mystcraft does, only if the mod registers them again), what mods kept about players in files of their own, and what they saved for the whole world, such as networks, teams or quests.
+- **Converted a 1.8.9 to 1.12.2 world with an earlier nightly?** Those builds turned mods' blocks and items with variants (colors, ore types, facing) into the first variant. The game says so when you open such a world. Unpack the zip made before the conversion and open that copy with the current build; what you built or changed since is not in it.
 - **ID extenders:** worlds made with NotEnoughIDs, EndlessIDs, JustEnoughIDs or RoughlyEnoughIDs open like any other.
 - **Without mod content:** worlds of 1.6.4 and older open without the content of their mods.
 

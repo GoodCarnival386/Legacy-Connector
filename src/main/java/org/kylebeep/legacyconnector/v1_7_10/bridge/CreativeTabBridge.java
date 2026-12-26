@@ -61,63 +61,65 @@ public final class CreativeTabBridge {
 
     /** Registers modern tabs for every legacy custom tab; runs at the end of legacy loading. */
     public static synchronized void registerTabs() {
-        for (CreativeTabs tab : CUSTOM) {
-            // A mod that failed to load would crash the creative screen through its tab's callbacks.
-            if (org.kylebeep.legacyconnector.core.LegacyLifecycle.isFailed(OWNER.get(tab))) continue;
-            ResourceLocation id = TAB_IDS.get(tab);
-            if (id == null) {
-                // every CreativeTabs instance was a tab of its own, also when two have one label (HEE's items and charms tabs)
-                String path = "legacy_" + Ids.normalizePath(label(tab)).replace('/', '_').replace('.', '_');
-                id = ResourceLocation.fromNamespaceAndPath("legacyconnector", path);
-                for (int n = 2; new java.util.HashSet<>(TAB_IDS.values()).contains(id); n++) id = ResourceLocation.fromNamespaceAndPath("legacyconnector", path + "_" + n);
-                TAB_IDS.put(tab, id);
-            }
-            if (BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(id)) continue;
-            // title, search bar and panel are client matters: a mod's methods for them are not called on a dedicated server
-            boolean client = net.neoforged.fml.loading.FMLEnvironment.dist.isClient();
-            Component name = Component.literal(label(tab));
-            CreativeModeTab.Builder builder = CreativeModeTab.builder()
-                    .title(client ? new org.kylebeep.legacyconnector.core.LiveTitle(name, () -> tabTitle(tab)) : name)
-                    .icon(() -> icon(tab).copy())
-                    .displayItems((params, output) -> {
-                        List<net.minecraft.world.item.ItemStack> listing = new ArrayList<>();
-                        for (net.minecraft.world.item.ItemStack s : contents(tab, listing)) acceptWithTwin(output, s);
-                        org.kylebeep.legacyconnector.core.CreativeGaps.listed(modernTabId(tab), listing);
-                    })
-                    .withTabsBefore(CreativeModeTabs.SPAWN_EGGS);
-            try {
-                if (client && tab.hasSearchBar()) builder.withSearchBar(tab.getSearchbarWidth());
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not check whether tab {} has a search bar", label(tab), e);
-            }
-            org.kylebeep.legacyconnector.core.LegacyModRecord owner = org.kylebeep.legacyconnector.core.LegacyMods.find(OWNER.get(tab));
-            boolean flatImages = owner != null && ("1.5.2".equals(owner.version) || "1.4.7".equals(owner.version));
-            if (client) org.kylebeep.legacyconnector.core.CreativeTabLook.apply(builder, label(tab), new org.kylebeep.legacyconnector.core.CreativeTabLook.Look() {
-                @Override
-                public String background() {
-                    // 1.5.2 and older kept the panels elsewhere under other names (/gui/creative_inv/list_items.png)
-                    return flatImages ? null : org.kylebeep.legacyconnector.core.CreativeTabLook.image(tab.getBackgroundImageName());
-                }
-
-                @Override
-                public boolean title() {
-                    return tab.drawInForegroundOfTab();
-                }
-
-                @Override
-                public boolean scrollBar() {
-                    return tab.shouldHidePlayerInventory();
-                }
-
-                @Override
-                public int titleColor() {
-                    return 0x404040;
-                }
-            });
-            CreativeModeTab modern = builder.build();
-            LegacyRegistrar.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, modern);
-        }
+        org.kylebeep.legacyconnector.core.LoadSteps.each(CUSTOM, "the creative tab", tab -> OWNER.get(tab), CreativeTabBridge::registerTab);
         registerUnlistedTabs();
+    }
+
+    private static void registerTab(CreativeTabs tab) {
+        // A mod that failed to load would crash the creative screen through its tab's callbacks.
+        if (org.kylebeep.legacyconnector.core.LegacyLifecycle.isFailed(OWNER.get(tab))) return;
+        ResourceLocation id = TAB_IDS.get(tab);
+        if (id == null) {
+            // every CreativeTabs instance was a tab of its own, also when two have one label (HEE's items and charms tabs)
+            String path = "legacy_" + Ids.normalizePath(label(tab)).replace('/', '_').replace('.', '_');
+            id = ResourceLocation.fromNamespaceAndPath("legacyconnector", path);
+            for (int n = 2; new java.util.HashSet<>(TAB_IDS.values()).contains(id); n++) id = ResourceLocation.fromNamespaceAndPath("legacyconnector", path + "_" + n);
+            TAB_IDS.put(tab, id);
+        }
+        if (BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(id)) return;
+        // title, search bar and panel are client matters: a mod's methods for them are not called on a dedicated server
+        boolean client = net.neoforged.fml.loading.FMLEnvironment.dist.isClient();
+        Component name = Component.literal(label(tab));
+        CreativeModeTab.Builder builder = CreativeModeTab.builder()
+                .title(client ? new org.kylebeep.legacyconnector.core.LiveTitle(name, () -> tabTitle(tab)) : name)
+                .icon(() -> icon(tab).copy())
+                .displayItems((params, output) -> {
+                    List<net.minecraft.world.item.ItemStack> listing = new ArrayList<>();
+                    for (net.minecraft.world.item.ItemStack s : contents(tab, listing)) acceptWithTwin(output, s);
+                    org.kylebeep.legacyconnector.core.CreativeGaps.listed(modernTabId(tab), listing);
+                })
+                .withTabsBefore(CreativeModeTabs.SPAWN_EGGS);
+        try {
+            if (client && tab.hasSearchBar()) builder.withSearchBar(tab.getSearchbarWidth());
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not check whether tab {} has a search bar", label(tab), e);
+        }
+        org.kylebeep.legacyconnector.core.LegacyModRecord owner = org.kylebeep.legacyconnector.core.LegacyMods.find(OWNER.get(tab));
+        boolean flatImages = owner != null && ("1.5.2".equals(owner.version) || "1.4.7".equals(owner.version));
+        if (client) org.kylebeep.legacyconnector.core.CreativeTabLook.apply(builder, label(tab), new org.kylebeep.legacyconnector.core.CreativeTabLook.Look() {
+            @Override
+            public String background() {
+                // 1.5.2 and older kept the panels elsewhere under other names (/gui/creative_inv/list_items.png)
+                return flatImages ? null : org.kylebeep.legacyconnector.core.CreativeTabLook.image(tab.getBackgroundImageName());
+            }
+
+            @Override
+            public boolean title() {
+                return tab.drawInForegroundOfTab();
+            }
+
+            @Override
+            public boolean scrollBar() {
+                return tab.shouldHidePlayerInventory();
+            }
+
+            @Override
+            public int titleColor() {
+                return 0x404040;
+            }
+        });
+        CreativeModeTab modern = builder.build();
+        LegacyRegistrar.register(BuiltInRegistries.CREATIVE_MODE_TAB, id, modern);
     }
 
     /** Source versions with numeric ids, whose mods' creative listings were read by NEI-era tools, not only by the tabs (1.4.7 to 1.6.4). */

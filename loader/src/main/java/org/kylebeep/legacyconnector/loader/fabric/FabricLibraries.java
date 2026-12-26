@@ -86,6 +86,36 @@ final class FabricLibraries {
         }
     }
 
+    /** The ids of the mods a jar nests, NeoForge's ({@code jarjar}) as well as Fabric's. */
+    static Set<String> nestedModIds(Path jar) {
+        Set<String> out = nestedIds(jar);
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            ArchiveBudget budget = new ArchiveBudget(MAX_ENTRY, MAX_JAR);
+            for (var en = zip.entries(); en.hasMoreElements(); ) {
+                ZipEntry e = en.nextElement();
+                if (!e.getName().endsWith(".jar")) continue;
+                try (InputStream in = zip.getInputStream(e)) {
+                    tomlIds(budget.read(in), 1, budget, out);
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            // the jar's own reader reports it
+        }
+        return out;
+    }
+
+    private static final java.util.regex.Pattern TOML_ID = java.util.regex.Pattern.compile("(?ms)^\\s*\\[\\[mods]]\\s*$(?:(?!^\\s*\\[).)*?^\\s*modId\\s*=\\s*[\"']([^\"']+)[\"']");
+
+    private static void tomlIds(byte[] jar, int depth, ArchiveBudget budget, Set<String> out) throws IOException {
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(jar))) {
+            for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
+                if (e.getName().equals("META-INF/neoforge.mods.toml")) {
+                    for (var m = TOML_ID.matcher(new String(budget.read(in), java.nio.charset.StandardCharsets.UTF_8)); m.find(); ) out.add(m.group(1));
+                } else if (e.getName().endsWith(".jar") && depth < MAX_DEPTH) tomlIds(budget.read(in), depth + 1, budget, out);
+            }
+        }
+    }
+
     /** A mod's id and the ids it stands in for ({@code provides}). */
     static List<String> ids(FabricMetadata meta) {
         List<String> out = new ArrayList<>();

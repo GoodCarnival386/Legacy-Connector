@@ -21,7 +21,13 @@ public final class LegacyWorldPresets1122 {
     /** World types registered by legacy mods that can be created. */
     public static List<WorldType> modTypes() {
         List<WorldType> out = new ArrayList<>();
-        for (WorldType t : WorldType.WORLD_TYPES) if (t != null && t.mcc$owner != null && t.canBeCreated()) out.add(t);
+        for (WorldType t : WorldType.WORLD_TYPES) {
+            try {
+                if (t != null && t.mcc$owner != null && t.canBeCreated()) out.add(t);
+            } catch (RuntimeException | LinkageError e) {
+                // a type that cannot say whether it is offered is not
+            }
+        }
         return out;
     }
 
@@ -51,47 +57,49 @@ public final class LegacyWorldPresets1122 {
 
     private static List<LegacyWorldPresetPack.Preset> presets() {
         List<LegacyWorldPresetPack.Preset> out = new ArrayList<>();
-        for (WorldType t : modTypes()) {
-            JsonObject generator = null;
-            if (hasOwnGenerator(t)) {
-                JsonObject source = new JsonObject();
-                source.addProperty("type", "legacyconnector:legacy_1122");
-                source.addProperty("dimension", 0);
-                JsonArray biomes = new JsonArray();
-                org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.providerBiomeIds().forEach(biomes::add);
-                source.add("biomes", biomes);
-                generator = new JsonObject();
-                generator.addProperty("type", "legacyconnector:legacy_1122");
-                generator.addProperty("dimension", 0);
-                generator.addProperty("world_type", t.getName());
-                // (a type without a biome provider of its own gets 1.12's vanilla layers as its provider, see WorldProvider.init: the modern
-                // multi-noise sampler is not available to a generator that is not the noise one)
-                generator.add("biome_source", source);
-            }
-            else if (t.isCustomizable()) {
-                // a customizable type (Topography) may swap dimension 0's world provider for its own when the server starts, after this preset is read:
-                // the overworld is the vanilla one until it does (SwitchGenerator1122)
-                JsonObject vanilla = new JsonObject();
-                vanilla.addProperty("type", "minecraft:multi_noise");
-                vanilla.addProperty("preset", "minecraft:overworld");
-                JsonObject legacySource = new JsonObject();
-                legacySource.addProperty("type", "legacyconnector:legacy_1122");
-                legacySource.addProperty("dimension", 0);
-                JsonArray biomes = new JsonArray();
-                org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.providerBiomeIds().forEach(biomes::add);
-                legacySource.add("biomes", biomes);
-                JsonObject source = new JsonObject();
-                source.addProperty("type", "legacyconnector:legacy_1122_switch");
-                source.add("vanilla", vanilla);
-                source.add("legacy", legacySource);
-                generator = new JsonObject();
-                generator.addProperty("type", "legacyconnector:legacy_1122_switch");
-                generator.addProperty("world_type", t.getName());
-                generator.add("biome_source", source);
-            }
-            out.add(new LegacyWorldPresetPack.Preset(t.mcc$presetId(), t.getName(), t.mcc$owner, t.getTranslationKey(), generator));
-        }
+        org.kylebeep.legacyconnector.core.LoadSteps.each(modTypes(), "the world type", t -> t.mcc$owner, t -> out.add(preset(t)));
         return out;
+    }
+
+    private static LegacyWorldPresetPack.Preset preset(WorldType t) {
+        JsonObject generator = null;
+        if (hasOwnGenerator(t)) {
+            JsonObject source = new JsonObject();
+            source.addProperty("type", "legacyconnector:legacy_1122");
+            source.addProperty("dimension", 0);
+            JsonArray biomes = new JsonArray();
+            org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.providerBiomeIds().forEach(biomes::add);
+            source.add("biomes", biomes);
+            generator = new JsonObject();
+            generator.addProperty("type", "legacyconnector:legacy_1122");
+            generator.addProperty("dimension", 0);
+            generator.addProperty("world_type", t.getName());
+            // (a type without a biome provider of its own gets 1.12's vanilla layers as its provider, see WorldProvider.init: the modern
+            // multi-noise sampler is not available to a generator that is not the noise one)
+            generator.add("biome_source", source);
+        }
+        else if (t.isCustomizable()) {
+            // a customizable type (Topography) may swap dimension 0's world provider for its own when the server starts, after this preset is read:
+            // the overworld is the vanilla one until it does (SwitchGenerator1122)
+            JsonObject vanilla = new JsonObject();
+            vanilla.addProperty("type", "minecraft:multi_noise");
+            vanilla.addProperty("preset", "minecraft:overworld");
+            JsonObject legacySource = new JsonObject();
+            legacySource.addProperty("type", "legacyconnector:legacy_1122");
+            legacySource.addProperty("dimension", 0);
+            JsonArray biomes = new JsonArray();
+            org.kylebeep.legacyconnector.v1_12_2.dimension.Dimensions1122.providerBiomeIds().forEach(biomes::add);
+            legacySource.add("biomes", biomes);
+            JsonObject source = new JsonObject();
+            source.addProperty("type", "legacyconnector:legacy_1122_switch");
+            source.add("vanilla", vanilla);
+            source.add("legacy", legacySource);
+            generator = new JsonObject();
+            generator.addProperty("type", "legacyconnector:legacy_1122_switch");
+            generator.addProperty("world_type", t.getName());
+            generator.add("biome_source", source);
+        }
+        return new LegacyWorldPresetPack.Preset(t.mcc$presetId(), t.getName(), t.mcc$owner, t.getTranslationKey(), generator);
     }
 
     public static void contribute(Map<String, Supplier<byte[]>> out) {

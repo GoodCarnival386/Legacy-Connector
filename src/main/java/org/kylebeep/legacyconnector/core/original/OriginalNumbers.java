@@ -28,7 +28,7 @@ public final class OriginalNumbers {
         names.forEach((number, name) -> {
             if (!OriginalIds.ofMod(name)) return;
             String current = name;
-            for (OriginalLane lane : OriginalChunks.lanes.get()) {
+            for (OriginalLane lane : OriginalChunks.lanes()) {
                 current = lane.currentName(block, name);
                 if (!current.equals(name)) break;
             }

@@ -616,7 +616,9 @@ public final class ReflectiveEventBus {
             if (streak >= DISABLE_AFTER) disable(l, t, n);
             // Mixin reports an attempt to load an unapplied accessor interface as an Error,
             // not a LinkageError. It is still a broken legacy handler, not a fatal JVM error.
+            // While the mods load, the event is the same for all of them: an assertion of one mod would keep it from the mods after it.
             if (t instanceof Error err && !(t instanceof LinkageError)
+                    && !(org.kylebeep.legacyconnector.core.LegacyLifecycle.isLoading() && (!(t instanceof VirtualMachineError) || t instanceof StackOverflowError))
                     && !(t instanceof org.spongepowered.asm.mixin.transformer.throwables.IllegalClassLoadError)) throw err;
         } finally {
             org.kylebeep.legacyconnector.core.SafeLog.repairAfter("legacy event handler " + l.name);
