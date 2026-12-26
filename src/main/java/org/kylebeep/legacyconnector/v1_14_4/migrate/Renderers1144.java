@@ -299,6 +299,11 @@ public final class Renderers1144 {
         for (Class<?> c = entityClass; c != null && c != Entity.class && c != Object.class; c = c.getSuperclass()) {
             EntityType<?> type = ClassRenderers1144.typeOf(c);
             EntityRenderer<?> renderer = type == null ? null : dispatcher.renderers.get(type);
+            // before the first build (a mod adding its layers at load complete) the model layers are not there yet: the early renderer of the type,
+            // whose layers move onto the game's one, as for a 1.16 mod reading the renderers map
+            if (renderer == null && type != null && dispatcher.renderers.isEmpty()) {
+                renderer = org.kylebeep.legacyconnector.v1_16_5.client.EntityRenderers1165.early(dispatcher, type);
+            }
             if (renderer == null && type != null) renderer = made(dispatcher, type);
             if (renderer != null) return renderer;
         }
