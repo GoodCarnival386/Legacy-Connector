@@ -57,6 +57,8 @@ public class EntityFallingBlock extends Entity {
         mcc$set$preventEntitySpawning(this, true);
         mcc$kindSize(0.98F, 0.98F);
         yOffset = mcc$get$height(this) / 2.0F;
+        // a mod's own class is hosted and follows its yOffset already
+        if (mcc$falling() != null) mcc$posYShift = yOffset;
         setPosition(x, y, z);
         setVelocity(0.0D, 0.0D, 0.0D);
         mcc$set$prevPosX(this, x);
@@ -71,9 +73,11 @@ public class EntityFallingBlock extends Entity {
         }
     }
 
-    /** View of a modern falling block. */
+    /** View of a modern falling block. Its posY is the middle of its box as well: 1.7.10 made those in the world, on the client too, with the constructor above. */
     public EntityFallingBlock(FallingBlockEntity modern) {
         super(modern);
+        yOffset = 0.98F / 2.0F;
+        mcc$posYShift = yOffset;
     }
 
     private FallingBlockEntity mcc$falling() {

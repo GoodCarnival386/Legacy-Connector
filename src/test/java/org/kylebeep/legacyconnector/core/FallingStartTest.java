@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
+import legacyconnector.v1_7_10.net.minecraft.entity.item.EntityFallingBlock;
 import java.util.Map;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
@@ -15,6 +17,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.BlocksLevel;
 import org.kylebeep.legacyconnector.GameForTests;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 
 /** 1.12.2 and before: a falling block stands until the first tick of its entity, which ends when another block stands there by then. */
 class FallingStartTest {
@@ -69,6 +73,32 @@ class FallingStartTest {
         assertTrue(FallingStart.firstTick(falling));
         assertFalse(falling.isRemoved());
         assertSame(Blocks.STONE, level.getBlockState(AT).getBlock());
+    }
+
+    /** 1.7.10's constructor sets yOffset to half the height (0.98) and the box at posY - yOffset: a block that falls from y starts at y + 0.01, not in the block above. */
+    @Test
+    void oneOf1710StartsWhereItsBlockStood() throws ReflectiveOperationException {
+        var level = sandInTheAir();
+        var modern = FallingBlockEntity.fall(level, AT.above(9), Blocks.SAND.defaultBlockState());
+        var world = new legacyconnector.v1_7_10.net.minecraft.world.World(level) {};
+        var legacy = (EntityFallingBlock) EntityBridge.construct(modern, () -> new EntityFallingBlock(world, AT.getX() + 0.5D, AT.getY() + 0.5D, AT.getZ() + 0.5D,
+                BlockBridge.legacyBlock(Blocks.SAND.defaultBlockState()), 0));
+        assertEquals(AT.getY() + 0.01D, modern.getY(), 1.0E-6);
+        assertEquals(modern.getY(), modern.yo, 1.0E-6);
+        assertEquals(AT, modern.getStartPos());
+        assertEquals(AT.getY() + 0.5D, Entity.mcc$get$posY(legacy), 1.0E-6);
+        assertEquals(AT.getY() + 0.5D, Entity.mcc$get$prevPosY(legacy), 1.0E-6);
+    }
+
+    @Test
+    void aViewOf1710HasItsPositionInTheMiddle() throws ReflectiveOperationException {
+        var modern = FallingBlockEntity.fall(sandInTheAir(), AT, Blocks.SAND.defaultBlockState());
+        var view = new EntityFallingBlock(modern);
+        assertEquals(AT.getY() + 0.49D, Entity.mcc$get$posY(view), 1.0E-6);
+        assertEquals(AT.getY(), Entity.mcc$get$boundingBox(view).minY, 1.0E-6);
+        view.setPosition(1.5D, 80.5D, 2.5D);
+        assertEquals(80.01D, modern.getY(), 1.0E-6);
+        assertEquals(80.5D, Entity.mcc$get$posY(view), 1.0E-6);
     }
 
     @Test
