@@ -87,7 +87,8 @@ There is no rewrite pass: a chunk is converted when it is read and reaches the d
 
 The old `DIM<n>` folder (or the one the mod's provider names) is not moved: the hosted dimension reads and writes it where it is
 (`core/original/OriginalDimensions`). The match is by number, as FML saved no names. A player file or `level.dat` player in such a dimension is put back
-there. A dimension the game already made chunks for under `dimensions/` keeps those.
+there. A dimension the game already made chunks for under `dimensions/` keeps those. Dimensions a mod creates while the game is played (Mystcraft ages
+and the like) are read only when the mod registers them again under their old numbers. Tested with the Aether of 1.7.10 and 1.12.2.
 
 ## Players
 
