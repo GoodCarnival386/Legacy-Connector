@@ -31,13 +31,10 @@ class BiomeLayers1122Test {
         return GenLayer.initializeAllBiomeGenerators(1, WorldType.DEFAULT, null)[0];
     }
 
-    /**
-     * The number held since the layers looked their random up in a thread local, but for one change: the hills and edge layers compare biomes by their
-     * classes, which the game's own biomes have since then (before, all of them counted as one kind).
-     */
+    /** The number of the layers whose maps are the original game's (OriginalBiomesTest). */
     @Test
     void theMapIsTheOneOfBefore() {
-        assertEquals(1398921047, read(layers()));
+        assertEquals(-2094995440, read(layers()));
     }
 
     @Test
