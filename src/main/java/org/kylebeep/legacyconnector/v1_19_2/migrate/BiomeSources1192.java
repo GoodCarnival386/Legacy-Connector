@@ -236,4 +236,12 @@ public final class BiomeSources1192 {
             return list().size();
         }
     }
+
+    static {
+        // the closed world's biome registry and holders
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            HOLDERS.clear();
+            cachedFor = null;
+        });
+    }
 }

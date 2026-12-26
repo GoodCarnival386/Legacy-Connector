@@ -256,7 +256,7 @@ public final class CoremodSitesGen {
     /** The private chunk view {@link #canSeeSky} hands the hook, kept per thread for the same chunk (one at a time, like the world's region view). */
     private record SkyChunk(legacyconnector.v1_7_10.net.minecraft.world.World world, ChunkAccess access, legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk view) {}
 
-    private static final ThreadLocal<SkyChunk> SKY_CHUNK = new ThreadLocal<>();
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<SkyChunk> SKY_CHUNK = new org.kylebeep.legacyconnector.core.WorldLocal<>();
 
     /**
      * {@link #CAN_SEE_SKY}: the hook's answer, its default ({@code y >= heightMap[...]}, 1.7.10's own check) being the layer's answer {@code sky}: the hook

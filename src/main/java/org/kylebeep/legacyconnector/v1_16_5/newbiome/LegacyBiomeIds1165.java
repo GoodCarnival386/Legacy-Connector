@@ -154,4 +154,11 @@ public final class LegacyBiomeIds1165 {
         ResourceKey<Biome> key = key(id);
         return key == null ? null : key.location();
     }
+
+    static {
+        // the closed world's biome registry
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            lastRegistry = null;
+        });
+    }
 }

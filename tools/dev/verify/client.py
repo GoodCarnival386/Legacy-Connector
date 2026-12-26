@@ -269,7 +269,7 @@ def log_hit(pattern, log_text):
 
 def step_timeout(step):
     """Seconds a step may take to answer: a minute plus the ticks it holds keys or waits."""
-    if step.line.startswith(("reload", "connect")):
+    if step.line.startswith(("reload", "connect", "newworld")):
         return 240
     m = re.match(r"(wait|holduse|walk|attack|sneak|jump|button)\s+(?:\w+\s+)?(\d+)", step.line)
     return 60 + (int(m.group(2)) / 10 if m else 0)
@@ -836,7 +836,7 @@ def resolve(sc):
 # A scenario runs in a client of its own (never in a group) when it has a server, legacy scripts or data files, or when its steps change what
 # a new world does not reset: options, system properties, config or other files of the game folder, or leave the world themselves
 SOLO_STEPS = re.compile(r"mc\.options|options\.txt|System\.setProperty|config/|\.toml\b|\.json5?\b|gameDirectory|"
-                        r"^(title|connect|quit|forcekey|forcebutton)\b", re.M)
+                        r"^(title|connect|quit|newworld|forcekey|forcebutton)\b", re.M)
 
 
 def solo_reason(sc):

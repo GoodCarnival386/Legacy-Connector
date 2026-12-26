@@ -34,4 +34,12 @@ public final class ReloadRecipes {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         return server == null ? null : server.registryAccess();
     }
+
+    static {
+        // the closed world's recipe manager and registries
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            manager = null;
+            registries = null;
+        });
+    }
 }

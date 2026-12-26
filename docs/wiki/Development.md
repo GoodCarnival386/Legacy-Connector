@@ -1241,7 +1241,8 @@ levels and anything caching a result computed from them are world-dependent. Do 
 - `core/WorldStateReset`: `onServerStopped(Runnable)`, `onClientLogout(Runnable)`, `onWorldLeft(Runnable)` (both); register from the owner's static
   initializer; actions run on the thread that fires the event, one failing action does not stop the others.
 - A `ThreadLocal` that holds world state (the render thread's copy cannot be cleared from the server thread) carries a generation counter bumped by
-  the reset and ignores older entries (`MigrateContext`).
+  the reset and ignores older entries (`MigrateContext`). A counter only ignores the value, the thread still holds it: what would keep a world in
+  memory on a generation worker is a `core/WorldLocal`, whose values are dropped for every thread when the server stops.
 - Reset on stop/logout, not on server start: the data pack reload of an integrated server runs before `ServerAboutToStartEvent`, so state remembered
   there belongs to the new world and a start-time clear would erase it.
 
@@ -1261,6 +1262,12 @@ world), the dimension ids of the 1.12.2 `DimensionManager` (numbered in order of
 from the first world's data packs, an empty answer before any server cached for good), `ArrivalUnstick` and the 1.6.4 `ModLoader` command bookkeeping.
 Left: client statics that keep the old `ClientLevel` or player until the next client tick (Beta presentation classes; memory only, they compare by identity
 and reset on a change).
+
+Audit of 2026-12-25 (697 candidates): no `none` row left. Fixed: recipe managers, registries and biome registries remembered past their world (also
+by script, 1.12.2 recipe and 1.16/1.19 worldgen code), a feature holder of the first world shared with an equal feature of the next, pending
+attribute maps and login timeouts, and the last chunk or region generation workers held. The scanner now counts `field::clear` as clearing.
+`cleared` rows are still only as good as the moment of their clear. The client scenario `world-a-then-b` looks for carried-over blocks and tables
+and counts the levels left after a garbage collection.
 Client check after a change here: scenarios `reload-twice-1710` and `reload-twice-1122` (create a world, quit to title, open another, act with enchanted and modded items), plus a
 `jmap -histo:live` that shows no old `ServerLevel`/`ClientLevel`.
 

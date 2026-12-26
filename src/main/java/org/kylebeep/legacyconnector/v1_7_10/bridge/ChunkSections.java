@@ -17,7 +17,7 @@ public final class ChunkSections {
         Runnable stored;
     }
 
-    private static final ThreadLocal<Last> LAST = ThreadLocal.withInitial(Last::new);
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Last> LAST = new org.kylebeep.legacyconnector.core.WorldLocal<>(Last::new);
 
     /** Called by the shim's {@code Chunk.getBlockStorageArray}: the array it just handed out and how to make a section view of its chunk at any index. */
     public static void remember(Object[] array, IntFunction<Object> views) {

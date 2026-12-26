@@ -339,4 +339,13 @@ public final class LoginExchange {
             return TASK;
         }
     }
+
+    static {
+        // timeouts of logins into the closed world
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
+            synchronized (PENDING) {
+                PENDING.clear();
+            }
+        });
+    }
 }
