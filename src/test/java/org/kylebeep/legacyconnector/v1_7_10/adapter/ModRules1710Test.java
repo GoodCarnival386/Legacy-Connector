@@ -23,6 +23,7 @@ class ModRules1710Test {
         net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     @Test
@@ -60,5 +61,35 @@ class ModRules1710Test {
         assertEquals(6.0F, new Plain().getExplosionResistance(null, null, 0, 5, 0, 0, 0, 0));
         assertEquals(6000.0F, new Special().getExplosionResistance(null, null, 0, 5, 0, 0, 0, 0));
         assertEquals(1.0F, new Special().getExplosionResistance(null, null, 0, 50, 0, 0, 0, 0));
+    }
+
+    /** Writes its first data when it is crafted, and goes on the enchanting table though it never wears. */
+    private static final class Wand extends Item {
+        @Override
+        public void onCreated(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, World world,
+                legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+            stack.setItemDamage(7);
+        }
+
+        @Override
+        public boolean isItemTool(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
+            return true;
+        }
+    }
+
+    @Test
+    void anItemTakenFromTheGamesOwnResultSlotIsAskedOnce() {
+        var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
+        ItemCallbacks.created(new Wand(), stack, null, null);
+        assertEquals(7, stack.getDamageValue());
+        ItemCallbacks.created(new Wand(), net.minecraft.world.item.ItemStack.EMPTY, null, null);
+    }
+
+    @Test
+    void anItemDecidesWhetherItIsATool() {
+        var stack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK);
+        assertEquals(true, ItemCallbacks.enchantable(LegacyItemBinding.of(new Wand().setMaxStackSize(1)), stack));
+        assertEquals(false, ItemCallbacks.enchantable(LegacyItemBinding.of(new Wand()), stack)); // 64 to a stack
+        assertEquals(null, ItemCallbacks.enchantable(LegacyItemBinding.of(new Item().setMaxStackSize(1)), stack));
     }
 }
