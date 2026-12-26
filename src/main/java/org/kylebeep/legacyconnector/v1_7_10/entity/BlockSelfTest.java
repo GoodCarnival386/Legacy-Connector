@@ -203,7 +203,10 @@ public final class BlockSelfTest {
                 var world = org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122.wrap(level);
                 var at = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ());
                 return !legacy.canPlaceBlockAt(world, at) || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockBush bush
-                        && !bush.canBlockStay(world, at, legacy.getStateFromMeta(meta));
+                        && !bush.canBlockStay(world, at, legacy.getStateFromMeta(meta))
+                        // a wall torch without its wall, though it could stand on the floor
+                        || legacy instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockTorch
+                        && !legacyconnector.v1_12_2.net.minecraft.block.BlockTorch.mcc$held(world, at, legacy.getStateFromMeta(meta));
             }
         } catch (RuntimeException | LinkageError e) {
             return false; // unknown: reported
