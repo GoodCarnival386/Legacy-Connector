@@ -133,5 +133,3 @@ original-mobs-forge1710
 mobrules-b173
 original-world-1710-low-numbers
 tanks1710-fluid
-nether-portal-1710
-texture-names-1710

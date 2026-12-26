@@ -1,5 +1,5 @@
 # A mod deletes the texture that is bound, makes a new one and binds it: the driver hands the same name out again, and the game must really bind it.
-# judge: texture-names-1710: the measures are the steps before it; the picture shows only sky.
+# judge: texture-names-1710: the measures are the steps before it; the picture shows only sky and grass.
 mods: 1.7.10 IronChest-6.2.0
 world: minecraft:flat
 failures: all

@@ -43,3 +43,5 @@ original-marks-forge1122
 original-numbers-forge1710
 movement-keys-1710
 server-hang-report
+nether-portal-1710
+texture-names-1710
