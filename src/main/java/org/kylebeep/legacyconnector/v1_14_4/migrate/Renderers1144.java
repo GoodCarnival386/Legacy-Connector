@@ -368,8 +368,15 @@ public final class Renderers1144 {
         immediate(scale, (pose, out) -> model.renderCloak(pose, out, 0xF000F0, OverlayTexture.NO_OVERLAY));
     }
 
-    /** {@code cube.compile(builder, scale)}: the box' faces go into the builder the mod began. */
+    /**
+     * {@code cube.compile(builder, scale)}: the box' faces go into the builder the mod began. 1.14's box began and drew each face itself, so a mod may hand
+     * it the tesselator's builder with no batch open (its own display list of a model part): the box is then drawn at once.
+     */
     public static void compile(ModelPart.Cube cube, CompatBufferBuilder builder, float scale) {
+        if (!builder.isBuilding()) {
+            immediate(scale, (pose, out) -> cube.compile(pose.last(), out, 0xF000F0, OverlayTexture.NO_OVERLAY, -1));
+            return;
+        }
         PoseStack pose = new PoseStack();
         float unit = scale * 16.0F;
         if (unit != 1.0F) pose.scale(unit, unit, unit);
