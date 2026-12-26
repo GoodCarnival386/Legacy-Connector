@@ -503,9 +503,9 @@ public final class LegacyVertices {
         GuiHold.white(gui::flush);
     }
 
-    /** A line of the world with a texture along it is drawn as {@link LineStrip} says, every other one by its colour. */
+    /** A line of a screen, and one of the world with a texture along it, is drawn as {@link LineStrip} says, every other one by its colour. */
     static void line(RenderContext.State st, Snapshot s, double[] a, double[] b, LineStrip strip) {
-        if (strip == null || !LineStrip.textured(a, b)) {
+        if (strip == null || !LineStrip.drawn(RenderContext.gui(st) != null, a, b)) {
             line(st, s, a, b);
             return;
         }
@@ -514,8 +514,8 @@ public final class LegacyVertices {
     }
 
     /**
-     * A line is a thin quad (the pipelines draw no lines): one GUI unit wide in screens, a hair wide in the world; it lies in the xy plane
-     * when the segment does, and otherwise is widened sideways.
+     * A line is a thin quad where neither {@link LineStrip} nor the line pipeline can draw it: one GUI unit wide in screens (no camera to be had),
+     * a hair wide in the world; it lies in the xy plane when the segment does, and otherwise is widened sideways.
      */
     private static void line(RenderContext.State st, Snapshot s, double[] a, double[] b) {
         double dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
@@ -603,13 +603,14 @@ public final class LegacyVertices {
     private static void emit(RenderContext.State st, Snapshot s, double[] a, double[] b, double[] c, double[] d) {
         // glPolygonMode(..., GL_LINE), per thread: filled primitives are drawn as their edges (CustomOreGen's wireframes)
         if (st.lineMode) {
-            line(st, s, a, b);
-            line(st, s, b, c);
+            LineStrip strip = RenderContext.gui(st) != null ? LineStrip.current(st) : null;
+            line(st, s, a, b, strip);
+            line(st, s, b, c, strip);
             if (c != d) {
-                line(st, s, c, d);
-                line(st, s, d, a);
+                line(st, s, c, d, strip);
+                line(st, s, d, a, strip);
             } else {
-                line(st, s, c, a);
+                line(st, s, c, a, strip);
             }
             return;
         }

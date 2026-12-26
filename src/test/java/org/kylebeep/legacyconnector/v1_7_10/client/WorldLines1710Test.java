@@ -60,6 +60,37 @@ class WorldLines1710Test {
         assertArrayEquals(new double[] {0, 0, 1, 1}, new double[] {c[0][4], c[1][4], c[2][4], c[3][4]});
     }
 
+    /** A block enlarged 48 times on a book page: its lines stay as many window pixels wide as the mod asked for. */
+    @Test
+    void aLineOfAScreenDoesNotGrowWithTheModel() {
+        Matrix4f view = new Matrix4f().translate(100, 60, -2000).scale(48, -48, 48).rotateX(0.4F).rotateY(1.1F);
+        Matrix4f projection = new Matrix4f().setOrtho(0, W / 2F, H / 2F, 0, 1000, 21000);
+        for (float width : new float[] {1, 2.5F, 10}) {
+            double[][] c = new LineStrip(view, projection, width, W, H).corners(vertex(0, 0, 0, 0), vertex(0.3, 0.5, 0.2, 0));
+            for (int end = 0; end < 2; end++) {
+                double[] p = pixel(view, projection, c[end * 2]), q = pixel(view, projection, c[end * 2 + 1]);
+                assertEquals(width, Math.hypot(p[0] - q[0], p[1] - q[1]), 0.05, "pixels across end " + end);
+            }
+        }
+        assertTrue(LineStrip.drawn(true, vertex(0, 0, 0, 0), vertex(1, 0, 0, 0)));
+        assertTrue(!LineStrip.drawn(false, vertex(0, 0, 0, 0), vertex(1, 0, 0, 0)), "in the world the line pipeline draws it");
+    }
+
+    @Test
+    void theLineWidthIsAnsweredAndRestored() {
+        RenderContext.setLineWidth(2.5F);
+        try {
+            RenderContext.pushAttrib(0xFFFFF);
+            RenderContext.setLineWidth(10);
+            assertEquals(10, RenderContext.lineWidth());
+            RenderContext.popAttrib();
+            assertEquals(2.5F, RenderContext.lineWidth());
+        } finally {
+            RenderContext.setLineWidth(0);
+        }
+        assertEquals(1, RenderContext.lineWidth(), "GL began with 1");
+    }
+
     @Test
     void aLineThatStartsBehindTheEyeIsCut() {
         Matrix4f view = new Matrix4f(), projection = new Matrix4f().perspective(1.2F, (float) W / H, 0.05F, 100);
