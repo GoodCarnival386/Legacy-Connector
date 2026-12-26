@@ -763,6 +763,8 @@ M	net/minecraft/server/ReloadableServerResources	loadResources	(Lnet/minecraft/s
 # calls 1.21.1 makes in another shape at the same place (an @Inject there, or a handler that sees only an unchanged value)
 # LevelRenderer.renderLevel draws each section layer through renderSectionLayer (solid first), where 1.20.1 called renderChunkLayer
 A	net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V	renderSectionLayer	(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V
+# 1.15.2 and 1.16.5 passed no projection: mods draw after a layer of their choice from renderLevel (lines, parts fixed to walls)
+A	net/minecraft/client/renderer/LevelRenderer	renderChunkLayer	(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDD)V	renderSectionLayer	(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V
 # Connection.exceptionCaught asks the packet flow where 1.20.1 asked the protocol (only an @Inject follows: the value has another type)
 A	net/minecraft/network/Connection	getCurrentProtocol	()Lnet/minecraft/network/ConnectionProtocol;	getSending	()Lnet/minecraft/network/protocol/PacketFlow;
 # NbtIo writes to a Path (HotbarManager.save and the other savers)

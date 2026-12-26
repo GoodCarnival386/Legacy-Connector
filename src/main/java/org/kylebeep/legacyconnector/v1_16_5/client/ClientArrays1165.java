@@ -171,6 +171,7 @@ public final class ClientArrays1165 {
     public static void glBindVertexArray(int array) {
         switchObject(array);
         GL30.glBindVertexArray(array);
+        ModVertexArray1165.bound(array);
     }
 
     static void switchObject(int array) {
@@ -365,8 +366,8 @@ public final class ClientArrays1165 {
                 p.enabled = true;
             }
             case GENERIC -> {
-                GL20.glEnableVertexAttribArray(e.index());
-                GL20.glVertexAttribPointer(e.index(), e.count(), glType, false, stride, offset);
+                ModVertexArray1165.glEnableVertexAttribArray(e.index()); // never into the game's arrays
+                ModVertexArray1165.glVertexAttribPointer(e.index(), e.count(), glType, false, stride, offset);
             }
             default -> {
                 // padding: nothing
@@ -381,7 +382,7 @@ public final class ClientArrays1165 {
             case COLOR -> COLOR.enabled = false;
             case NORMAL -> NORMAL.enabled = false;
             case UV -> TEXCOORD[Math.max(0, Math.min(UNITS - 1, e.index()))].enabled = false;
-            case GENERIC -> GL20.glDisableVertexAttribArray(e.index());
+            case GENERIC -> ModVertexArray1165.glDisableVertexAttribArray(e.index());
             default -> {}
         }
     }
