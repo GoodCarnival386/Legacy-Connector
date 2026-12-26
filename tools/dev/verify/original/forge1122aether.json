@@ -9,7 +9,7 @@
   8
  ],
  "census": 8,
- "dimension": "DIM4",
+ "dimension": "Dim-Aether",
  "commands": [
   "forge generate <x+8> 64 <z+8> 120 4",
   "wait 90"
