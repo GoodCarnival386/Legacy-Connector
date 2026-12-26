@@ -17,7 +17,7 @@ import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
  * from it ({@code handleTooltip(GuiRecipe, ...)} via {@code gui.manager.getMousePosition()}). Every drawing call goes to the legacy render
  * context the 1.7.10 handlers draw in (the recipe area's coordinates, the texture bound by the handler), through {@link GuiDraw}.
  *
- * <p>The handler lists are kept for mods that register hooks, but under JEI there is no NEI panel or container overlay to run them in.</p>
+ * <p>The input and tooltip handlers mods register run in every window with slots ({@code compat.nei.ContainerHooks}).</p>
  */
 public class GuiContainerManager {
     /** The manager the recipe drawing hands to handlers (the mouse is the real one). */

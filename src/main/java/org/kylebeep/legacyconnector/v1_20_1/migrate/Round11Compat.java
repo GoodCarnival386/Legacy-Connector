@@ -645,10 +645,4 @@ public final class Round11Compat {
             net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
         return net.minecraft.world.level.block.ChorusPlantBlock.getStateWithConnections(level, pos, block.defaultBlockState());
     }
-
-    /** 1.20.1's {@code CompositeEntryBase.children}, an array there. */
-    public static net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[] compositeChildren(
-            net.minecraft.world.level.storage.loot.entries.CompositeEntryBase entry) {
-        return entry.children.toArray(new net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer[0]);
-    }
 }

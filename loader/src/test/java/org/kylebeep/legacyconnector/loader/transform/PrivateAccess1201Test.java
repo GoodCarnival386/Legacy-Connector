@@ -9,6 +9,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
@@ -45,5 +46,22 @@ class PrivateAccess1201Test {
         // public in 1.20.1, package-private in 1.21.1: LDLib's model renderer calls it (#322)
         assertTrue(McMembers1201.hidden("net/minecraft/client/resources/model/ModelBakery").methods()
                 .contains("getModel(Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/resources/model/UnbakedModel;"));
+    }
+
+    @Test
+    void aPrivateGameMethodCalledThroughAModSubclassIsOpened() {
+        ClassNode model = new ClassNode();
+        model.version = Opcodes.V17;
+        model.name = "mod/CapModel";
+        model.superName = "net/minecraft/client/model/HumanoidModel";
+        MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, "arm", "()V", null, null);
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, model.name, "getAttackArm",
+                "(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/entity/HumanoidArm;", false));
+        model.methods.add(m);
+        Mc1201Hierarchy h = new Mc1201Hierarchy().add(model);
+        org.junit.jupiter.api.Assumptions.assumeTrue(h.minecraftAncestors(model.superName).size() > 1, "mc-hierarchy.tsv.gz not on the test classpath");
+
+        assertTrue(PrivateAccess1201.lines(List.of(model), h).contains("public net.minecraft.client.model.HumanoidModel "
+                + "getAttackArm(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/entity/HumanoidArm;"));
     }
 }

@@ -3249,7 +3249,6 @@ net/minecraft/world/level/block/state/BlockState	onDestroyedByPlayer	(Lnet/minec
 # Forge's default of onInventoryTick did nothing for a slot that is not armour (armour ran onArmorTick, bridged above)
 net/minecraft/world/item/Item	onInventoryTick	(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;II)V	MiscCompat	noInventoryTick	-
 # a composite loot entry's children, an array in 1.20.1 and a list in 1.21.1, read through a mixin accessor
-net/minecraft/world/level/storage/loot/entries/CompositeEntryBase	$get$children	()[Lnet/minecraft/world/level/storage/loot/entries/LootPoolEntryContainer;	Round11Compat	compositeChildren	-
 # the beacon's effects written through a static mixin accessor (1.20.1: arrays of effects, 1.21.1: lists of holders)
 net/minecraft/world/level/block/entity/BeaconBlockEntity	$put$BEACON_EFFECTS	([[Lnet/minecraft/world/effect/MobEffect;)V	Round17Compat	setBeaconEffects	-
 # a mixin into ItemStack that implements Forge's IForgeItemStack asks itself for an enchantment's level

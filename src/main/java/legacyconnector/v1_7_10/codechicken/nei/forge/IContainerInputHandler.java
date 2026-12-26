@@ -2,7 +2,7 @@ package legacyconnector.v1_7_10.codechicken.nei.forge;
 
 import legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer;
 
-/** NEI 1.4.7 / 1.5.2 keyboard and mouse hook of container GUIs (kept by {@link GuiContainerManager#addInputHandler}; nothing calls it under JEI). */
+/** NEI 1.4.7 / 1.5.2 keyboard and mouse hook of container GUIs ({@link GuiContainerManager#addInputHandler}), run in every window with slots by {@code compat.nei.ContainerHooks}. */
 public interface IContainerInputHandler {
     default boolean keyTyped(GuiContainer gui, char keyChar, int keyCode) {
         return false;

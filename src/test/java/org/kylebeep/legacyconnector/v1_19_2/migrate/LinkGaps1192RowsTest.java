@@ -52,6 +52,7 @@ class LinkGaps1192RowsTest {
         // 150: and the 8 Quaternion i/j/k/r field rows of 1.19.2 (gaps1165 top3)
         // 151: and the super call of a falling block's own getFallDamageSource()
         // 152: and the super call of a screen's own renderTooltipInternal
-        assertEquals(152, checked);
+        // 154: and the reads of FolderRepositorySource.folder and ChunkGenerator.placementsForStructure
+        assertEquals(154, checked);
     }
 }

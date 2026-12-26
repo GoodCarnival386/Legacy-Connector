@@ -23,7 +23,11 @@ final class PrivateAccess1201 {
     static Set<String> lines(List<ClassNode> nodes, Mc1201Hierarchy h) {
         Set<String> out = new TreeSet<>();
         Set<String> own = new java.util.HashSet<>();
-        for (ClassNode n : nodes) own.add(n.name);
+        java.util.Map<String, ClassNode> byName = new java.util.HashMap<>();
+        for (ClassNode n : nodes) {
+            own.add(n.name);
+            byName.put(n.name, n);
+        }
         for (ClassNode n : nodes) {
             for (MethodNode m : n.methods) {
                 if (m.instructions == null) continue;
@@ -41,8 +45,11 @@ final class PrivateAccess1201 {
                         if (!isHidden && !isHiddenFinal) continue;
                         boolean write = f.getOpcode() == Opcodes.PUTFIELD || f.getOpcode() == Opcodes.PUTSTATIC;
                         out.add((write && isHiddenFinal ? "public-f " : "public ") + declaring.replace('/', '.') + " " + f.name);
-                    } else if (in instanceof MethodInsnNode mi && mi.owner.startsWith("net/minecraft/") && !own.contains(mi.owner)
-                            && mi.getOpcode() != Opcodes.INVOKEINTERFACE) {
+                    } else if (in instanceof MethodInsnNode mi && (mi.owner.startsWith("net/minecraft/") || own.contains(mi.owner))
+                            && mi.getOpcode() != Opcodes.INVOKEINTERFACE && !mi.name.startsWith("<")) {
+                        // called through a class of the jar that inherits it (a model subclass's this.getAttackArm(e)): a private method is not inherited, so
+                        // the call fails where it runs unless the game's method is open
+                        if (own.contains(mi.owner) && declaredByJar(byName, mi.owner, mi.name, mi.desc)) continue;
                         String key = mi.name + mi.desc;
                         String declaring = declaring(h, mi.owner, key, false);
                         if (declaring == null) continue;
@@ -54,6 +61,17 @@ final class PrivateAccess1201 {
             }
         }
         return out;
+    }
+
+    /** Whether {@code owner}, or a class of the jar above it, declares the method itself (it then hides the game's). */
+    private static boolean declaredByJar(java.util.Map<String, ClassNode> jar, String owner, String name, String desc) {
+        for (int depth = 0; depth < 64; depth++) {
+            ClassNode n = jar.get(owner);
+            if (n == null) return false;
+            if (n.methods.stream().anyMatch(m -> m.name.equals(name) && m.desc.equals(desc))) return true;
+            owner = n.superName;
+        }
+        return false;
     }
 
     /** The first class up the super chain that declares the member (JVM resolution), or null. */
