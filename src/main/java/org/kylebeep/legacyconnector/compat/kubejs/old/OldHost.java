@@ -79,16 +79,16 @@ public final class OldHost {
     // ---- members, objects, events ---------------------------------------------------------------------------------------------------------------------
 
     /** Members a class no longer has: methods, getters and setters, each an object of functions. */
-    public void add(Context cx, String types, Scriptable methods, Scriptable getters, Scriptable setters) {
+    public void add(Context cx, String types, Object methods, Object getters, Object setters) {
         define(cx, false, types, methods, getters, setters);
     }
 
     /** Members a class has with another meaning: these go first for an old script. */
-    public void replace(Context cx, String types, Scriptable methods, Scriptable getters, Scriptable setters) {
+    public void replace(Context cx, String types, Object methods, Object getters, Object setters) {
         define(cx, true, types, methods, getters, setters);
     }
 
-    private void define(Context cx, boolean replaces, String types, Scriptable... kinds) {
+    private void define(Context cx, boolean replaces, String types, Object... kinds) {
         for (String name : types.split(" ")) {
             Class<?> type;
             try {
@@ -97,13 +97,17 @@ public final class OldHost {
                 continue; // a client class on a server, or an addition of a KubeJS build this is not
             }
             for (int kind = 0; kind < kinds.length; kind++) {
-                if (kinds[kind] == null || Undefined.isUndefined(kinds[kind])) continue;
-                for (Object id : kinds[kind].getIds(cx)) {
+                if (!(kinds[kind] instanceof Scriptable of) || Undefined.isUndefined(of)) continue;  // JavaScript's undefined is no Scriptable to Rhino's argument check
+                for (Object id : of.getIds(cx)) {
                     String member = String.valueOf(id);
-                    scope.members.put(replaces, kind, type, member, (Callable) kinds[kind].get(cx, member, kinds[kind]));
+                    scope.members.put(replaces, kind, type, member, (Callable) of.get(cx, member, of));
                 }
             }
         }
+    }
+
+    public Object answers(Object get) {
+        return answers(get, null);
     }
 
     public Object answers(Object get, Object call) {

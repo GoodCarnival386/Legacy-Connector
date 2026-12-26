@@ -44,4 +44,51 @@ class OldScriptsPreludeTest {
         assertTrue(calls > 50);
         assertEquals(Set.of(), missing);
     }
+
+    /** Rhino matches a Java method by the number of arguments: one left out is no null, it is "Can't find method". */
+    @Test
+    void theCallsPassAsManyArgumentsAsTheHostTakes() throws Exception {
+        String host = Files.readString(Path.of("src/main/java/org/kylebeep/legacyconnector/compat/kubejs/old/OldHost.java"));
+        String js = prelude();
+        Set<String> wrong = new TreeSet<>();
+        var m = Pattern.compile("\\bLC\\.(\\w+)\\(").matcher(js);
+        while (m.find()) {
+            int given = arguments(js, m.end() - 1);
+            var sig = Pattern.compile("\\n    public [^=;(]*\\b" + m.group(1) + "\\(([^)]*)\\)").matcher(host);
+            boolean fits = false;
+            while (sig.find()) {
+                String params = sig.group(1).replaceAll("<[^>]*>", "").replaceFirst("^Context \\w+(?:, )?", "").trim();
+                int takes = params.isEmpty() ? 0 : params.split(",").length;
+                fits |= takes == given || params.contains("...") && given >= takes - 1;
+            }
+            if (!fits) wrong.add(m.group(1) + " with " + given + " in line " + js.substring(0, m.start()).lines().count());
+        }
+        assertEquals(Set.of(), wrong);
+    }
+
+    private static int arguments(String js, int open) {
+        int depth = 0;
+        int commas = 0;
+        boolean any = false;
+        char quote = 0;
+        for (int i = open; i < js.length(); i++) {
+            char c = js.charAt(i);
+            if (quote != 0) {
+                if (c == '\\') i++;
+                else if (c == quote) quote = 0;
+                continue;
+            }
+            if (c == '(' || c == '[' || c == '{') {
+                any |= depth++ > 0;
+            } else if (c == ')' || c == ']' || c == '}') {
+                if (--depth == 0) return any ? commas + 1 : 0;
+            } else if (c == ',' && depth == 1) {
+                commas++;
+            } else if (!Character.isWhitespace(c)) {
+                any = true;
+                if (c == '\'' || c == '"' || c == '`') quote = c;
+            }
+        }
+        throw new IllegalArgumentException("unclosed call");
+    }
 }
