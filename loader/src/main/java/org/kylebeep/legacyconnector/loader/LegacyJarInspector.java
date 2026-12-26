@@ -998,7 +998,8 @@ public final class LegacyJarInspector {
             if (dependencyRange(text, "neoforge") != null) return null;
             mc = null;
         }
-        if (mc != null) return rangeContains(mc, new int[] {1, 20, 1}) ? "mods.toml depends on minecraft " + mc : null;
+        // 1.20.0 alone ([1.20], [1.20,1.20.1)) is taken too: the same data pack format and, but for a handful of members, the same API
+        if (mc != null) return rangeContains(mc, new int[] {1, 20, 1}) || rangeContains(mc, new int[] {1, 20}) ? "mods.toml depends on minecraft " + mc : null;
         int forge = lowerBoundMajor(dependencyRange(text, "forge"));
         if (forge < 0) {
             var l = java.util.regex.Pattern.compile("(?m)^\\s*loaderVersion\\s*=\\s*[\"']([^\"']*)[\"']").matcher(text);

@@ -289,7 +289,7 @@ public final class ForgeEvents1122 {
      * the shim's getCanSpawnHere, if its class gets there.
      */
     static void groundRefuses(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) {
-        if (e.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION || e.getEntity() instanceof MobHost1122 || !asksTheGround(e.getEntity().getClass())) return;
+        if (!org.kylebeep.legacyconnector.core.SpawnAsk.due(e.getSpawnType()) || e.getSpawnType() == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION || e.getEntity() instanceof MobHost1122 || !asksTheGround(e.getEntity().getClass())) return;
         var ground = e.getLevel().getBlockState(net.minecraft.core.BlockPos.containing(e.getX(), e.getY(), e.getZ()).below());
         if (refusesSpawn(ground, e.getEntity())) e.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck.Result.FAIL);
     }
@@ -321,7 +321,7 @@ public final class ForgeEvents1122 {
     private static void registerEntityEvents(net.neoforged.bus.api.IEventBus game) {
         game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, ForgeEvents1122::groundRefuses);
         game.addListener((net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) -> {
-            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn.class)) return;
+            if (!org.kylebeep.legacyconnector.core.SpawnAsk.due(e.getSpawnType()) || !wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn.class)) return;
             if (!(entity(e.getEntity()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving mob)) return;
             var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn(mob, WorldBridge1122.wrap(e.getLevel()),
                     (float) e.getX(), (float) e.getY(), (float) e.getZ(), e.getSpawner() != null);

@@ -21,6 +21,17 @@ class ScannedFoldersTest {
     }
 
     @Test
+    void theFolderOfAnyReleaseIsScanned() {
+        Path mods = Path.of("mods");
+        List<Path> scanned = LegacyModLocator.scannedFolders(mods);
+        for (String release : new String[] {"1.2.1", "1.4", "1.6.2", "1.7.4", "1.8", "1.9.3", "1.12", "1.12.1", "1.16.4", "1.18.1", "1.19.4", "1.20"}) {
+            assertTrue(scanned.contains(mods.resolve(release)), release);
+        }
+        assertEquals(scanned.size(), new java.util.HashSet<>(scanned).size(), "a folder is scanned twice");
+        assertTrue(!scanned.contains(mods.resolve("1.21.1")), "native mods' folders are left alone");
+    }
+
+    @Test
     void everyHostedVersionIsScanned() {
         Path mods = Path.of("mods");
         var missing = new TreeSet<String>();

@@ -3,10 +3,16 @@ package org.kylebeep.legacyconnector.loader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Enumeration;
+import java.util.List;
+import java.util.Locale;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -38,13 +44,44 @@ final class LeftOutJars {
             if (zip.getEntry("META-INF/mods.toml") != null) {
                 String text = text(zip, "META-INF/mods.toml");
                 String mc = LegacyJarInspector.dependencyRange(text, "minecraft"), forge = LegacyJarInspector.dependencyRange(text, "forge");
-                return "a Forge mod for " + (mc != null ? "Minecraft " + mc : forge != null ? "Forge " + forge : "an unnamed Minecraft version") + ", which is no version Legacy Connector hosts";
+                return "a Forge mod for " + (mc != null ? "Minecraft " + mc : forge != null ? "Forge " + forge : "an unnamed Minecraft version") + ", which is no version Legacy Connector hosts; use the mod's build for Minecraft 1.21.1 if it has one, else its build for 1.20.1 or an earlier release";
             }
             if (zip.getEntry("fabric.mod.json") != null || zip.getEntry("quilt.mod.json") != null) return "a Fabric or Quilt mod, not a Forge mod" + (versionFolder ? "" : " (a loader for those may still take it)" + org.kylebeep.legacyconnector.loader.fabric.FabricLane.hint(archive));
             for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
                 if (en.nextElement().getName().endsWith(".class")) return "it has code, but nothing in it is a Forge or ModLoader mod Legacy Connector recognises";
             }
             return "it has no code and no mod metadata, so it is not a mod";
+        }
+    }
+
+    /**
+     * One line for each folder under mods/ that holds mod jars and that nothing reads ({@code mods/1.12.x/}, {@code mods/my pack/}): neither NeoForge nor this
+     * layer looks there, so without a line such a mod did nothing without a word. Only jars with mod metadata count, so that a mod's own data folders stay quiet.
+     * {@code read}: the folders the scan reads.
+     */
+    static List<String> unreadFolders(Path modsDir, Collection<Path> read) {
+        List<String> out = new ArrayList<>();
+        try (Stream<Path> folders = Files.list(modsDir)) {
+            for (Path folder : folders.filter(Files::isDirectory).filter(f -> !read.contains(f)).sorted().toList()) {
+                String name = folder.getFileName().toString();
+                if (name.startsWith(".") || name.startsWith("fabric-") || name.equals("memory_repo") || Files.exists(folder.resolve("mcmod.info"))) continue;
+                try (Stream<Path> files = Files.list(folder)) {
+                    long mods = files.filter(f -> f.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar")).filter(LeftOutJars::namesAMod).count();
+                    if (mods > 0) out.add("mods/" + name + "/: " + mods + " mod jar(s) there are not loaded, nothing reads this folder; move them into mods/");
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            // an unreadable folder: nothing to say about it
+        }
+        return out;
+    }
+
+    private static boolean namesAMod(Path jar) {
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            return zip.getEntry("mcmod.info") != null || zip.getEntry("META-INF/mods.toml") != null || zip.getEntry("META-INF/neoforge.mods.toml") != null
+                    || zip.getEntry("fabric.mod.json") != null;
+        } catch (IOException | RuntimeException e) {
+            return false;
         }
     }
 

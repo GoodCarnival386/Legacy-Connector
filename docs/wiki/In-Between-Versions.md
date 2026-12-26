@@ -1,0 +1,57 @@
+# Versions in between
+
+Legacy Connector has its own support for one release of each Minecraft line, usually the last one (1.12.2, 1.16.5, 1.19.2, ...).
+This page says what happens with mods made for the other releases of a line, such as 1.12.1 or 1.19.4.
+
+**If a mod also has a build for a supported release, take that one.** It is always the safer choice.
+
+## How to read the table
+
+- **Fits** counts mods that find everything they use after translation (the offline link check, see [Development](Development.md)). It is not a
+  test in the game: a mod that fits can still have faults, and none of these sets has been started on a server yet.
+- The samples are up to about 60 of the most downloaded Forge builds on Modrinth that do **not** also name the supported release.
+- A line gets an **x** (1.12.x) when mods for all its releases fit about as well as those for the supported one.
+
+## State on 26 December 2026
+
+| Line | Release | Taken as | Fits | Supported release, for comparison | Verdict |
+|---|---|---|---|---|---|
+| **1.12.x** | 1.12 | 1.12.2 | 58 of 59 | 52 of 53 | works like 1.12.2 |
+| | 1.12.1 | 1.12.2 | 34 of 35 | 52 of 53 | works like 1.12.2 |
+| **1.20** | 1.20 | 1.20.1 | 47 of 48 | 27 of 29 | works like 1.20.1 |
+| **1.19** | 1.19, 1.19.1 | 1.19.2 | not measured yet | | taken |
+| | 1.19.3 | refused, or 1.20.1 when the mod allows it | 11 of 35 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
+| | 1.19.4 | refused, or 1.20.1 when the mod allows it | 13 of 58 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
+| **1.18** | 1.18 | 1.18.2 | 32 of 51 | 27 of 30 | partly: 1.18.2 changed tags and world generation; a step is in work |
+| | 1.18.1 | 1.18.2 | 28 of 46 | 27 of 30 | partly, same reason |
+| **1.17** | 1.17 | 1.17.1 | not measured yet | | taken |
+| **1.16** | 1.16.4 | 1.16.5 | 60 of 60 | 36 of 37 | works like 1.16.5 |
+| | 1.16.3 | 1.16.5 | not measured yet | | taken |
+| | 1.16.2 | 1.16.5 | 53 of 54 | 36 of 37 | works like 1.16.5 |
+| | 1.16.1 | 1.16.5 | 28 of 51 | 36 of 37 | partly: 1.16.2 changed biomes, registries and screens; a step is in work |
+| | 1.16 | 1.16.5 | not measured yet | | taken |
+| **1.13 to 1.15** | all others | 1.13.2, 1.14.4, 1.15.2 | not measured yet | | taken |
+| **1.8 to 1.11** | all others | 1.8.9, 1.9.4, 1.10.2, 1.11.2 | not measured yet | | taken |
+| **1.7** | 1.7.3 to 1.7.9 | 1.7.10 | not measured yet | | taken |
+| **1.6** | 1.6.1, 1.6.2 | 1.6.4, with a name table of their own | not measured yet | | taken |
+| | 1.6.3 | 1.6.4 | not measured yet | | name table in work |
+| **1.5** | 1.5.1 | 1.5.2, with a name table of its own | not measured yet | | taken; some small mods are still mistaken for 1.4.7, fix in work |
+| | 1.5 | 1.5.2 | not measured yet | | name table in work |
+| **1.4** | 1.4.5 | 1.4.7, with a name table of its own | not measured yet | | taken |
+| | 1.4 to 1.4.4, 1.4.6 | 1.4.7 | not measured yet | | name tables in work |
+| **1.3** | 1.3.1 | 1.3.2 | not measured yet | | name table in work |
+| **1.2** | 1.2.1 to 1.2.4 | refused | not measured yet | | in work; 1.2.4 has nearly the same names as 1.2.5 |
+
+Minecraft 1.20.2 and later releases before 1.21.1 are not covered.
+
+## Where to put the jar
+
+Use the folder of the supported release of the line: a mod for 1.12.1 goes into `mods/1.12.2/`, one for 1.16.4 into `mods/1.16.5/`.
+A folder named after a release in between, such as `mods/1.12.1/`, is read as well.
+
+## Why a release in between can fail
+
+- **1.6 and older:** the game's internal names were scrambled anew in each release, so a mod for 1.5.1 names other classes than one for 1.5.2. A
+  name table per release solves this.
+- **1.13 and newer:** the names are stable, but some small releases changed the game's code a lot (1.16.2, 1.18.2, 1.19.3, 1.19.4). Such a mod also
+  fails on the original Forge of the later release. It needs a translation step of its own.
