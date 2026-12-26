@@ -158,9 +158,34 @@ public final class MissingMappings1201 {
         try {
             question(root.getCompound(FML), id -> net.neoforged.fml.ModList.get().isLoaded(id)
                     && !org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.before1165(org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(id)));
+            Set<String> failed = new HashSet<>(org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.failed().keySet());
+            for (String id : org.kylebeep.legacyconnector.core.flags.Flags.FORGE1201_LEFT_OUT.get("").split(",")) if (!id.isBlank()) failed.add(id);
+            questionFailed(root.getCompound(FML), contentNamespaces(failed, legacyconnector.v1_20_1.ForgeApi1201::originalNamespace,
+                    id -> net.neoforged.fml.ModList.get().isLoaded(id)));
         } catch (Throwable t) {
             LOG.error("Reading the missing names of the world failed", t);
         }
+    }
+
+    /**
+     * Forge 1.16.5 to 1.20.1 only logged what was missing, and so does the layer for a mod that was taken out. A mod that is installed and did not load
+     * (an update of the mod or of the layer broke it, or it was left out after that) is another matter: its blocks and items are asked about before the
+     * world is written without them. {@code failed}: the namespaces of those mods.
+     */
+    static void questionFailed(CompoundTag fml, Set<String> failed) {
+        if (failed.isEmpty()) return;
+        Saved.UP_TO_1152.forEach((rn, kind) -> {
+            Registry<?> registry = registry(rn);
+            if (registry == null) return;
+            ListTag ids = fml.getCompound(REGISTRIES).getCompound(rn.toString()).getList("ids", Tag.TAG_COMPOUND);
+            for (int i = 0; i < ids.size(); i++) {
+                ResourceLocation key = ResourceLocation.tryParse(ids.getCompound(i).getString("K"));
+                if (key == null || !failed.contains(key.getNamespace()) || registry.containsKey(registry.resolve(key))
+                        || HANDLED.getOrDefault(rn, Set.of()).contains(key)) continue;
+                org.kylebeep.legacyconnector.core.WorldQuestion.didNotLoad(key.getNamespace());
+                org.kylebeep.legacyconnector.core.WorldQuestion.add(kind, key.toString());
+            }
+        });
     }
 
     /** {@code newer}: whether the namespace is now that of a mod for a version that did not ask. */

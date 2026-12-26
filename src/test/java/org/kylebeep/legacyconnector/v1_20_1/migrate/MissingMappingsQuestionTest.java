@@ -32,6 +32,24 @@ class MissingMappingsQuestionTest {
         return WorldQuestion.take();
     }
 
+    /** 1.16.5 to 1.20.1: only an installed mod that did not load is asked about, never one that was taken out. */
+    @Test
+    void aModThatFailedToLoadIsAskedAbout() throws Exception {
+        WorldQuestion.begin();
+        MissingMappings1201.questionFailed(fml(""), java.util.Set.of());
+        assertNull(WorldQuestion.take());
+        MissingMappings1201.questionFailed(fml(""), java.util.Set.of("absentmod", "minecraft"));
+        assertNull(WorldQuestion.take(), "nothing of theirs is missing: the game's own names are there");
+        MissingMappings1201.questionFailed(fml(""), java.util.Set.of("newmod"));
+        WorldQuestion q = WorldQuestion.take();
+        assertNotNull(q);
+        assertFalse(q.isRefusal());
+        String text = q.message(true).getString();
+        assertTrue(text.contains("did not load"), text);
+        assertTrue(text.contains("newmod: gone"), text);
+        assertFalse(text.contains("oldmod"), text);
+    }
+
     @Test
     void onlyModsOfTheVersionsThatAskedAreAskedAbout() throws Exception {
         assertNull(ask("", false), "a world of an earlier build does not say");
