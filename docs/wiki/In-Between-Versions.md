@@ -29,10 +29,10 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.18.1 | 1.18.2 | 28 of 46 | 27 of 30 | partly, same reason |
 | **1.17.x** | 1.17 | 1.17.1 | 5 of 5 | 36 of 37 | works like 1.17.1 (Forge was never made for 1.17 itself, so there are hardly any such mods) |
 | **1.16** | 1.16.4 | 1.16.5 | 60 of 60 | 36 of 37 | works like 1.16.5 |
-| | 1.16.3 | 1.16.5 | not measured yet | | taken |
+| | 1.16.3 | 1.16.5 | 56 of 58 | 36 of 37 | works like 1.16.5 |
 | | 1.16.2 | 1.16.5 | 53 of 54 | 36 of 37 | works like 1.16.5 |
 | | 1.16.1 | 1.16.5 | 28 of 51 | 36 of 37 | partly: 1.16.2 changed biomes, registries and screens; a step is in work |
-| | 1.16 | 1.16.5 | not measured yet | | taken |
+| | 1.16 | 1.16.5 | 37 of 45 | 36 of 37 | partly: misses the same things as 1.16.1 |
 | **1.15.x** | 1.15 | 1.15.2 | 29 of 31 | 37 of 41 | works like 1.15.2 |
 | | 1.15.1 | 1.15.2 | 45 of 51 | 37 of 41 | works like 1.15.2 |
 | **1.14** | 1.14.3 | 1.14.4 | 22 of 32 | 30 of 43 | like 1.14.4, which itself still misses a lot |
