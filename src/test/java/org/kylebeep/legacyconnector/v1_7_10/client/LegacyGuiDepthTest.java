@@ -62,4 +62,19 @@ class LegacyGuiDepthTest {
         Matrix4f raised = LegacyGuiDepth.unfold(new Matrix4f(folded).translate(0, -6, 0), base, shift);
         assertTrue(raised.equals(new Matrix4f(layer).translate(0, -6, 0), 1e-3f), "a handler that raised the element");
     }
+
+    /** Letters and shadow of a text get one depth, so a rectangle drawn at the text's depth afterwards covers both (24 bits for a screen 20000 deep). */
+    @Test
+    void aTextsLettersAreNotAboveARectangleDrawnLater() {
+        Matrix4f projection = new Matrix4f().setOrtho(0, 640, 360, 0, 1000, 21000);
+        Matrix4f pose = new Matrix4f().translation(3, 4, -10600);
+        double step = 2.0 / (1 << 24);
+        float rect = projection.transformProject(pose.transformPosition(new Vector3f(10, 10, 0))).z;
+        float modern = projection.transformProject(pose.transformPosition(new Vector3f(10, 10, 0.03F))).z;
+        assertTrue(Math.abs(rect - modern) > step, "the modern step is seen by the depth buffer: the premise");
+        float level = projection.transformProject(new Matrix4f(pose).scale(1, 1, RenderContext.LEVEL).transformPosition(new Vector3f(10, 10, 0.03F))).z;
+        assertEquals(rect, level, step / 2);
+        assertTrue(RenderContext.mcc$level(new Matrix4f(pose).rotateZ(0.5F).scale(2)));
+        assertFalse(RenderContext.mcc$level(new Matrix4f(pose).rotateY(0.5F)));
+    }
 }

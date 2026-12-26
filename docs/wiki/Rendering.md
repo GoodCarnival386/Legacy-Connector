@@ -90,6 +90,10 @@ Back to [Home](Home.md); see also [Entities](Entities.md). The GL emulation is c
   the terrain (ChromatiCraft's crystalline stone under pylons and rune shrines).
 - **Full-bright parts:** corners a block renderer drew with its own full block light (`setBrightness(240)`, the 1.7.10 idiom for glowing overlays) keep
   that light in the baked quad; the modern pipeline uses the larger of baked and world light, so they glow in the dark.
+- **Shadowed text has one depth:** the modern font puts letters 0.03 above their shadow; in 1.7.10 and 1.12.2 screens that step is scaled below the depth
+  buffer's (`RenderContext.mcc$drawLevel`), so what a screen draws over a text afterwards covers the letters too.
+- **Shimmer of icons the layer draws (1.7.10):** an item whose `IItemRenderer` declines a slot or a hand is drawn as its icon by `LegacyItemRenderer`, which adds
+  1.7.10's shimmer for every pass `hasEffect(stack, pass)` names; the game adds none to an item that draws itself.
 - **Sky, cloud and weather renderers of vanilla dimensions:** `WorldProvider.setSkyRenderer`, `setCloudRenderer` and `setWeatherRenderer` on the Overworld, the
   Nether or the End draw instead of the game's (1.7.10, 1.12.2 and the versions hosted on them: `LevelRendererProviderHandlersMixin`, one flag test while no
   mod set one; 1.13.2 to 1.15.2: `RenderHandlers1152.changed`, sky and clouds, only in the level they were set for). Mods' own dimensions ask their provider in
