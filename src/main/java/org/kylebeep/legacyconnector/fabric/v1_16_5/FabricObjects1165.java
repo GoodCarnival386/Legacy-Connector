@@ -43,6 +43,11 @@ public final class FabricObjects1165 {
         return settings;
     }
 
+    /** {@code build()} of the first {@code FabricBlockSettings}: the settings themselves. */
+    public static net.minecraft.world.level.block.state.BlockBehaviour.Properties build(FabricBlockSettings settings) {
+        return settings;
+    }
+
     /** {@code breakByHand(false)}: only the right tool gets a drop, which 1.21.1 says with the block's own requirement. */
     public static FabricBlockSettings breakByHand(FabricBlockSettings settings, boolean byHand) {
         if (!byHand) settings.requiresCorrectToolForDrops();
