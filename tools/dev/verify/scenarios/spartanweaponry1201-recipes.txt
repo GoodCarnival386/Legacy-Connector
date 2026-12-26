@@ -23,4 +23,9 @@ wait 10
 expect ^HAS spartanweaponry:iron_katana :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var s=mc.player.getInventory(),BR=Java.type('net.minecraft.core.registries.BuiltInRegistries');for(var i=0;i<s.getContainerSize();i++)if(''+BR.ITEM.getKey(s.getItem(i).getItem())=='spartanweaponry:iron_katana')return 'HAS spartanweaponry:iron_katana '+i;return 'MISSING';}catch(e){return 'ERR '+e;}}})).get()
 wait 10
 shot spartan-weapons
+cmd /summon minecraft:item_display -0.8 150.2 3.0 {item:{id:"spartanweaponry:iron_dagger",count:1},item_display:"none",Rotation:[25f,0f]}
+cmd /summon minecraft:item_display 1.2 150.2 3.0 {item:{id:"minecraft:iron_sword",count:1},item_display:"none",Rotation:[25f,0f]}
+wait 20
+wait 10
+shot dagger-model
 logabsent Parsing error loading recipe spartanweaponry
