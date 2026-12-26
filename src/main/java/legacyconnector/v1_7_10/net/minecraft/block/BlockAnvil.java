@@ -60,7 +60,7 @@ public class BlockAnvil extends BlockFalling {
 
     @Override
     public void onBlockPlacedBy(World world, int x, int y, int z, EntityLivingBase placer, ItemStack stack) {
-        if (mcc$vanilla != null || placer == null) return;
+        if (org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSwap1710.superToVanilla(this, "onBlockPlacedBy") || placer == null) return;
         int facing = legacyconnector.v1_7_10.net.minecraft.util.MathHelper.floor_double(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$rotationYaw(placer) * 4.0F / 360.0F + 0.5D) & 3;
         int damage = world.getBlockMetadata(x, y, z) >> 2;
         int[] byFacing = {2, 3, 0, 1};
