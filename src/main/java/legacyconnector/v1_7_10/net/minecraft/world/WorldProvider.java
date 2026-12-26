@@ -264,7 +264,7 @@ public class WorldProvider {
     }
 
     public long getWorldTime() {
-        return worldObj == null ? 0L : worldObj.getWorldTime();
+        return worldObj == null ? 0L : worldObj.mcc$levelTime();
     }
 
     /** The world's height (see the shim World's getHeight: the modern top where players act, 256 during generation). */

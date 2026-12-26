@@ -3279,13 +3279,26 @@ public class World implements IBlockAccess {
         return lvl().getLevelData().getGameTime();
     }
 
+    /** Forge: {@code provider.getWorldTime()}; a mod dimension with a clock of its own answers (Mystcraft's ages). */
     public long getWorldTime() {
+        var p = mcc$levelObject() == null ? null : mcc$get$provider(this);
+        return p != null && org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(p.getClass(), "getWorldTime") ? p.getWorldTime() : mcc$levelTime();
+    }
+
+    /** The time of the level itself (what the shim's default {@code WorldProvider.getWorldTime} returns). */
+    public long mcc$levelTime() {
         var info = mcc$modInfo();
         if (info != null) return info.getWorldTime();
         return lvl().getLevelData().getDayTime();
     }
 
     public void setWorldTime(long time) {
+        var p = mcc$levelObject() == null ? null : mcc$get$provider(this);
+        if (p != null && org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts.overrides(p.getClass(), "setWorldTime", long.class)) p.setWorldTime(time);
+        else mcc$setLevelTime(time);
+    }
+
+    private void mcc$setLevelTime(long time) {
         var info = mcc$modInfo();
         if (info != null) info.setWorldTime(time);
         else if (mcc$levelObject() instanceof ServerLevel s) s.setDayTime(time);
