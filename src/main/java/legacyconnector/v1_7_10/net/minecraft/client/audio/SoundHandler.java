@@ -209,6 +209,15 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         return out;
     }
 
+    /** {@link #mcc$playingSounds} the other way round, live: {@code invPlayingSounds}. */
+    java.util.Map<ISound, String> mcc$invPlayingSounds() {
+        return new org.kylebeep.legacyconnector.core.client.LiveMap<>(() -> {
+            java.util.Map<ISound, String> out = new java.util.LinkedHashMap<>();
+            mcc$playingSounds().forEach((source, sound) -> out.put(sound, source));
+            return out;
+        }, sound -> sound instanceof ISound s && isSoundPlaying(s) ? Integer.toHexString(System.identityHashCode(s)) : null);
+    }
+
     java.util.Map<ISound, Integer> mcc$delayedSounds() {
         return new org.kylebeep.legacyconnector.core.client.DelayedSounds<>(() -> {
             synchronized (playing) {

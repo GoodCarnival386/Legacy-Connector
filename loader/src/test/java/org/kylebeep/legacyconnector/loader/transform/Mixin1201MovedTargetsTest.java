@@ -346,6 +346,22 @@ class Mixin1201MovedTargetsTest implements Opcodes {
         assertEquals("Lnet/minecraft/client/DeltaTracker;getGameTimeDeltaTicks()F", at.values.get(3));
     }
 
+    /** Path evaluators got the level; since 1.20.5 a context holds it. Hooks with and without the mob, on evaluators that declare or inherit the method. */
+    @Test
+    void hooksOfPathEvaluatorsGetTheLevelOfTheContext() {
+        String getter = "Lnet/minecraft/world/level/BlockGetter;III", mob = "Lnet/minecraft/world/entity/Mob;", type = ")Lnet/minecraft/world/level/pathfinder/PathType;";
+        for (String c : new String[] {"Walk", "Fly", "Swim"}) {
+            for (String[] shape : new String[][] {{getter + mob, "getPathTypeOfMob("}, {getter, "getPathType("}}) {
+                ClassNode n = mixin("m/PathMixin", "net/minecraft/world/level/pathfinder/" + c + "NodeEvaluator");
+                handler(n, 0, "hook", "(" + shape[0] + CIR + ")V", INJECT, "getBlockPathType(" + shape[0] + type);
+                Mixin1201.Stats st = run(n);
+                assertEquals(0, st.repair.dropped, c + st.repair.notes);
+                assertTrue(n.methods.stream().anyMatch(m -> m.visibleAnnotations != null && !m.visibleAnnotations.isEmpty() && INJECT.equals(m.visibleAnnotations.get(0).desc)
+                        && selector(m).startsWith(shape[1]) && m.desc.startsWith("(Lnet/minecraft/world/level/pathfinder/PathfindingContext;III")), c + shape[1] + st.repair.notes);
+            }
+        }
+    }
+
     /** Points the (only) @At of an @Inject handler at a call. */
     @SuppressWarnings("unchecked")
     private static AnnotationNode at(MethodNode handler, String call) {

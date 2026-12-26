@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.loader;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
@@ -204,19 +205,34 @@ class LegacyJarInspectorForge1201Test {
         assertEquals(null, LegacyJarInspector.inspect(p));
     }
 
+    /** A 1.20.1 Forge jar that ships the metadata of its author's 1.20.6 NeoForge build beside its own (The Man From The Fog 1.4): the code decides. */
+    @Test
+    void forgeJarBesideMetadataOf1206IsHosted(@TempDir Path dir) throws Exception {
+        String neo = "modLoader=\"javafml\"\nloaderVersion=\"[2,)\"\n[[mods]]\nmodId=\"multi\"\nversion=\"1\"\n"
+                + "[[dependencies.multi]]\nmodId=\"minecraft\"\ntype=\"required\"\nversionRange=\"[1.20.6]\"\nordering=\"AFTER\"\nside=\"BOTH\"\n";
+        LegacyJar hosted = LegacyJarInspector.inspect(twoBuilds(dir, toml("[47,)", "forge", "[47,)", "[1.20.1]"), neo, modClass("multi/Entry", "Lnet/minecraftforge/fml/common/Mod;", "net/minecraftforge/common/MinecraftForge")));
+        assertNotNull(hosted);
+        assertEquals(LegacyVersion.V1_20_1, hosted.version);
+        assertNull(LegacyJarInspector.inspect(twoBuilds(dir, toml("[47,)", "forge", "[47,)", "[1.20.1]"), neo, modClass("multi/Entry", "Lnet/neoforged/fml/common/Mod;", "net/neoforged/neoforge/common/NeoForge"))));
+    }
+
     // --- a Forge jar that packs the NeoForge metadata template unfilled (Neruina 2.1.2 for 1.18.2) ---
 
     private static final String NEO_TEMPLATE = "modLoader = \"javafml\"\nloaderVersion = \"${loader_version}\"\n[[mods]]\nmodId = \"multi\"\nversion = \"${version}\"\n"
             + "[[dependencies.multi]]\nmodId = \"minecraft\"\ntype = \"required\"\nversionRange = \"${minecraft_dependency}\"\nordering = \"NONE\"\nside = \"BOTH\"\n";
 
     private static Path templateJar(Path dir, byte[] cls) throws Exception {
+        return twoBuilds(dir, toml("[40,)", "forge", "[40,)", "[1.18.2,)"), NEO_TEMPLATE, cls);
+    }
+
+    private static Path twoBuilds(Path dir, String forgeToml, String neoToml, byte[] cls) throws Exception {
         Path p = dir.resolve("template.jar");
         try (ZipOutputStream o = new ZipOutputStream(Files.newOutputStream(p))) {
             o.putNextEntry(new ZipEntry("META-INF/mods.toml"));
-            o.write(toml("[40,)", "forge", "[40,)", "[1.18.2,)").replace("ranges", "multi").getBytes(StandardCharsets.UTF_8));
+            o.write(forgeToml.replace("ranges", "multi").getBytes(StandardCharsets.UTF_8));
             o.closeEntry();
             o.putNextEntry(new ZipEntry("META-INF/neoforge.mods.toml"));
-            o.write(NEO_TEMPLATE.getBytes(StandardCharsets.UTF_8));
+            o.write(neoToml.getBytes(StandardCharsets.UTF_8));
             o.closeEntry();
             o.putNextEntry(new ZipEntry("multi/Entry.class"));
             o.write(cls);

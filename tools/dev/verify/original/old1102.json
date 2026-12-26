@@ -10,10 +10,8 @@
  ],
  "census": 5,
  "commands": [
-  "setblock 3 4 3 minecraft:chest 0 replace {Items:[{Slot:0b,id:\"Mekanism:Ingot\",Count:17b,Damage:1s},{Slot:1b,id:\"minecraft:stone\",Count:7b,Damage:0s}]}",
-  "setblock 5 4 3 Mekanism:OreBlock 1",
-  "setblock 7 4 3 Mekanism:MachineBlock 0 replace {Items:[{Slot:0b,id:\"minecraft:iron_ore\",Count:5b,Damage:0s}]}",
-  "setblock 9 4 3 Mekanism:EnergyCube 0 replace {electricityStored:1000.0d}",
-  "setblock 11 4 3 Mekanism:BasicBlock 0"
+  "setblock 3 4 3 minecraft:chest 0 replace {Items:[{Slot:0b,id:\"biomesoplenty:gem\",Count:17b,Damage:3s},{Slot:1b,id:\"minecraft:stone\",Count:7b,Damage:0s},{Slot:2b,id:\"minecraft:wool\",Count:3b,Damage:14s}]}",
+  "setblock 7 4 3 biomesoplenty:gem_ore 1",
+  "setblock 9 4 3 biomesoplenty:gem_block 2"
  ]
 }
