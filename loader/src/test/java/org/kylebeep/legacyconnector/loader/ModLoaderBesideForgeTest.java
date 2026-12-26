@@ -79,6 +79,19 @@ class ModLoaderBesideForgeTest {
         }
     }
 
+    /** Existing worlds have the ModLoader classes' blocks and items under the {@code @Mod}'s id, the only mod of such a jar that loaded before. */
+    @Test
+    void theirContentKeepsTheIdOfTheMod(@TempDir Path dir) throws IOException {
+        LegacyJar jar = jar(dir, "1.6.4", false);
+        var mods = com.google.gson.JsonParser.parseString(new String(org.kylebeep.legacyconnector.loader.meta.ModMetadataGenerator.legacyJson(jar),
+                java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("mods");
+        assertEquals(3, mods.size());
+        for (var e : mods) assertEquals("mobs", e.getAsJsonObject().get("modernId").getAsString());
+        assertFalse(mods.get(0).getAsJsonObject().has("contentId"));
+        assertEquals("mobs", mods.get(1).getAsJsonObject().get("contentId").getAsString());
+        assertEquals("mod_blocks", jar.mods.get(1).fmlId(), "a mod of its own for everything else");
+    }
+
     @Test
     void aClassThatIsBothLoadsOnce(@TempDir Path dir) throws IOException {
         LegacyJar jar = jar(dir, "1.6.4", true);

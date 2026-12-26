@@ -462,6 +462,7 @@ public final class LegacyJarInspector {
      * keep its items, mobs and world generation in {@code mod_*} classes beside its {@code @Mod} class. A class that is both is loaded once.
      */
     private static void addModLoaderMods(LegacyJar jar, List<String> classes, Map<String, JsonObject> infos) {
+        LegacyModDecl first = jar.mods.get(0);
         java.util.Set<String> taken = new java.util.HashSet<>();
         for (LegacyModDecl mod : jar.mods) {
             taken.add(mod.mainClass);
@@ -469,6 +470,7 @@ public final class LegacyJarInspector {
         }
         for (String cls : classes) {
             LegacyModDecl decl = modLoaderMod(cls);
+            decl.beside = first;
             if (taken.contains(cls) || !taken.add(decl.modernId())) continue;
             JsonObject info = infos.get(decl.legacyId);
             if (info != null) applyMcModInfo(decl, info);

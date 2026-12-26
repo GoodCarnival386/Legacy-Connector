@@ -26,6 +26,11 @@ public final class LegacyModDecl {
     public String acceptedMinecraftVersions;
     /** A ModLoader mod (1.4.x and earlier): the main class extends {@code BaseMod} and there is no {@code @Mod} annotation. */
     public boolean modLoader;
+    /**
+     * The {@code @Mod} of the jar this ModLoader mod sits beside, or null. The layer loaded only the {@code @Mod} of such a jar before and filed what the
+     * ModLoader classes' static initialisers made under it: their content keeps that mod's names, so existing worlds keep their blocks and items.
+     */
+    public LegacyModDecl beside;
     /** Set by {@link SideBySidePlanner} when this copy of a library runs isolated next to another one: the FML id it loads as. */
     public String fmlIdOverride;
     /**
@@ -40,6 +45,12 @@ public final class LegacyModDecl {
     public boolean serverSideOnly;
     /** A coremod's mod container listed as a mod ({@code LegacyJar.containerMod}): {@link #mainClass} is the container class; no lifecycle runs. */
     public boolean containerOnly;
+
+    /** The registry namespace of this mod's content at runtime. */
+    public String contentNamespace() {
+        if (beside != null) return beside.contentNamespace();
+        return namespaceOverride != null ? namespaceOverride : modernId();
+    }
 
     /**
      * NeoForge requires mod ids to match {@code [a-z][a-z0-9_]{1,63}}. Legacy ids like {@code BuildCraft|Core}
