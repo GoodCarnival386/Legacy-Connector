@@ -523,6 +523,9 @@ successor). Not tested in a game client.
   item sheet (`BlendedBlockItems1122`). 1.13.2 and 1.14.4 mods too: the game went over to the block's layer in 1.15.
 - **Small and odd sprites.** The smallest sprite decides how many mip levels the whole block atlas gets, so one 1x1 or 18x18 sprite of an old mod made every distant
   block flicker. `client/EvenSprites` stitches such sprites larger, their pixels repeated: a coordinate within the sprite shows the same pixel as before.
+- **Only the nearest see-through face (1.6.4 and older).** With fancy graphics those versions drew the see-through layer for the depth first and then in colour,
+  so faces behind a see-through face were not seen; from 1.7 on all are. `FrontmostLayer` leaves out what a 1.6.4 or older (or Beta) mod draws between two equal full
+  blocks: a wall of framed glass shows one frame, not one per block. A see-through wall behind another one is still seen through it.
 - **Half see-through texels in the cut-out layer.** From 1.7 to 1.16 terrain was cut off at alpha 0.5; the modern `cutout` type cuts at 0.1, and with
   Sodium `cutout_mipped` does too. Faces of those versions' cut-out blocks whose texture has texels between the two (stained glass in an oven's door)
   are drawn with a copy of the sprite in which those texels are empty (`client/HoledSprites`, stitched into the block atlas as

@@ -48,6 +48,8 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
     private final ChunkRenderTypeSet renderTypes;
     /** A 1.3.2 or older mod's block: the bounds its renderer leaves are the block's (see {@code LegacyBlockCore.settleBounds}). */
     private final boolean leavesBounds;
+    /** A 1.6.4 or older mod's block: see {@link org.kylebeep.legacyconnector.core.client.FrontmostLayer}. */
+    private final boolean frontmost;
     private static final ChunkRenderTypeSet BOTH = ChunkRenderTypeSet.of(net.minecraft.client.renderer.RenderType.cutout(),
             net.minecraft.client.renderer.RenderType.translucent());
 
@@ -68,7 +70,8 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
             // keep cutout
         }
         if (!p0 && !p1) p0 = true;
-        this.leavesBounds = builtIn == null && ofPre14Mod(block);
+        this.leavesBounds = builtIn == null && org.kylebeep.legacyconnector.core.LegacyMods.isPre14(modOf(block));
+        this.frontmost = p1 && org.kylebeep.legacyconnector.core.LegacyMods.isPre17(modOf(block));
         this.pass0 = p0;
         this.pass1 = p1;
         boolean cube = false;
@@ -134,6 +137,10 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
                     solid.size(), translucent.size(), block.getClass().getSimpleName(), IsbrhQuads.describeLast());
         }
         if (fallback) return base;
+        if (frontmost && !translucent.isEmpty()) {
+            translucent = org.kylebeep.legacyconnector.core.client.FrontmostLayer.seen(translucent,
+                    org.kylebeep.legacyconnector.core.client.FrontmostLayer.sameAround(level, pos, state));
+        }
         List<BakedQuad> underlays = IsbrhQuads.underlays(translucent, org.kylebeep.legacyconnector.core.client.AtlasSprites::opaque);
         if (!underlays.isEmpty()) {
             solid = new java.util.ArrayList<>(solid);
@@ -333,10 +340,10 @@ public class IsbrhBlockModel extends BakedModelWrapper<BakedModel> {
         return IsbrhQuads.bake(capture, pos.getX() - ox, pos.getY(), pos.getZ() - oz, getParticleIcon(ModelData.EMPTY));
     }
 
-    private static boolean ofPre14Mod(Block block) {
-        if (block == null || !(block.mcc$modern instanceof net.minecraft.world.level.block.Block modern)) return false;
+    private static org.kylebeep.legacyconnector.core.LegacyModRecord modOf(Block block) {
+        if (block == null || !(block.mcc$modern instanceof net.minecraft.world.level.block.Block modern)) return null;
         String ns = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(modern).getNamespace();
-        return org.kylebeep.legacyconnector.core.LegacyMods.isPre14(org.kylebeep.legacyconnector.core.LegacyMods.find(ns));
+        return org.kylebeep.legacyconnector.core.LegacyMods.find(ns);
     }
 
     /** The 1.4.7 sprite sheet a block names ({@code getTextureFile}) when the pack cut it into tiles, else null (every later version). */
