@@ -269,7 +269,7 @@ The probe `tools/dev/ore-probe.sh` (with `tools/dev/server-scripts/ore-connectiv
 measures vein connectivity over 11x11 chunks of one seed, for before/after comparisons.
 
 **Deepslate ore variants.** A legacy ore written into deepslate during generation becomes a deepslate variant, `<modid>:<ore>_deepslate`, the same
-legacy block (and metadata) with deepslate textures. Variants (1.12.2 `TwinOres1122`, 1.7.10 and older `TwinOreItems1710`: ore-named or
+legacy block (and metadata) with deepslate textures. A dimension or flat world without deepslate gets none, also below y=0: its ores keep their stone form. Variants (1.12.2 `TwinOres1122`, 1.7.10 and older `TwinOreItems1710`: ore-named or
 ore-dictionary rock blocks) have one item per ore metadata, listed after the ore in creative tabs, in the ore's recipes and `c:ores` tags; legacy
 code sees the ore's own item, but the two do not stack. The game's own deepslate ores are read the same way, as the stone ore. Only newly generated
 chunks have mod variants. Subtypes that sit in sand, gravel, netherrack or end stone (told by their names and harvest tool, `OreHost`) get none.
