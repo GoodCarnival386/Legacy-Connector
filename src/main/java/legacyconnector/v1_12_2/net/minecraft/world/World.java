@@ -3042,7 +3042,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (level == null) return false;
         var p = modern(pos);
         return org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.worldAnswer(
-                org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.SNOW_AT, this, pos, acc().getBiome(p).value().shouldSnow(acc(), p));
+                org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.SNOW_AT, this, pos,
+                checkLight ? acc().getBiome(p).value().shouldSnow(acc(), p) : acc().getBiome(p).value().coldEnoughToSnow(p)); // without the light: the cold alone
     }
 
     public void updateWeatherBody() {

@@ -100,11 +100,18 @@ public class NetworkManager {
         if (modern != null && connection.isConnected()) connection.send(modern);
     }
 
-    /** 1.12 send with completion listeners: the packet is sent, the listeners are not called (the modern connection reports no result here). */
+    /** 1.12 send with completion listeners: told on the connection's thread once the packet is on its way (closing the connection after a message). */
     @SafeVarargs
     public final void sendPacket(Packet<?> packetIn, io.netty.util.concurrent.GenericFutureListener<? extends io.netty.util.concurrent.Future<? super Void>> listener,
             io.netty.util.concurrent.GenericFutureListener<? extends io.netty.util.concurrent.Future<? super Void>>... listeners) {
         sendPacket(packetIn);
+        var channel = channel();
+        if (channel == null) return;
+        channel.eventLoop().execute(() -> { // behind the packet, which this thread writes too
+            var sent = channel.newSucceededFuture();
+            if (listener != null) sent.addListener(listener);
+            if (listeners != null) for (var other : listeners) if (other != null) sent.addListener(other);
+        });
     }
 
     public java.net.SocketAddress getRemoteAddress() {

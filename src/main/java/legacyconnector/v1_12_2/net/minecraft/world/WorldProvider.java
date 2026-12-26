@@ -286,8 +286,9 @@ public abstract class WorldProvider {
         return dimensionId < 0;
     }
 
+    /** Forge: where a player who died here, in a dimension without respawning, wakes up: the dimension of its spawn point. */
     public int getRespawnDimension(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP player) {
-        return canRespawnHere() ? dimensionId : 0;
+        return player == null ? 0 : player.getSpawnDimension();
     }
 
     public boolean isDaytime() {

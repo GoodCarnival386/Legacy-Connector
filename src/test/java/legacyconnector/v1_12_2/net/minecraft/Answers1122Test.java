@@ -124,4 +124,15 @@ class Answers1122Test {
         item.addPropertyOverride(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("test", "pull"), (stack, world, entity) -> 0.5F);
         assertEquals(0.5F, item.getAnimationParameters(null, null, null).get("test:pull").apply(3.0F));
     }
+
+    @Test
+    void aListOptionKeepsItsLimits() {
+        var config = new legacyconnector.v1_12_2.net.minecraftforge.common.config.Configuration();
+        var pattern = java.util.regex.Pattern.compile("[a-z]+");
+        var list = config.get("general", "names", new String[] {"a", "b"}, "", true, 2, pattern);
+        assertTrue(list.isListLengthFixed());
+        assertEquals(2, list.getMaxListLength());
+        org.junit.jupiter.api.Assertions.assertSame(pattern, list.getValidationPattern());
+        org.junit.jupiter.api.Assertions.assertSame(pattern, config.get("general", "name", "a", "", pattern).getValidationPattern());
+    }
 }

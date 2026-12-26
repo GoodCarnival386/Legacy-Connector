@@ -292,7 +292,7 @@ public class WorldProvider {
     }
 
     public double getVoidFogYFactor() {
-        return 0.03125D;
+        return terrainType == WorldType.FLAT ? 1.0D : 0.03125D;
     }
 
     public String getSaveFolder() {
