@@ -198,6 +198,8 @@ public class DataWatcher {
             return;
         } else {
             o.object = value;
+            // 1.7.10 told the entity about its own change too, on either side (a backported shulker sizes its box there)
+            if (owner != null) owner.func_145781_i(id);
         }
         o.watched = true;
         objectChanged = true;
