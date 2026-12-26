@@ -160,6 +160,12 @@ public final class Structures1171 {
         if (NO_GRID.add(structure)) LOG.info("Legacy Connector: the structure {} has no spacing in the structure settings before the world loads; it is not placed", structure);
     }
 
+    /** A grid added to the default settings after the shared ones were made from them: they get it too. */
+    public static void addDefaultGrid(StructureFeature1171<?> feature, StructureFeatureConfiguration1171 grid) {
+        StructureSettings1171 s = shared;
+        if (s != null && s.structureConfig != null) s.structureConfig.put(feature, grid);
+    }
+
     static StructureFeatureConfiguration1171 grid(StructureFeature1171<?> feature) {
         StructureSettings1171 s = shared;
         if (s != null && s.structureConfig != null && s.structureConfig.get(feature) != null) return s.structureConfig.get(feature);
