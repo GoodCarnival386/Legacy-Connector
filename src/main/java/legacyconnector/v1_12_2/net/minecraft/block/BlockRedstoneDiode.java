@@ -146,6 +146,7 @@ public abstract class BlockRedstoneDiode extends BlockHorizontal {
 
     @Override
     public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockPlacedBy")) return; // a mod's block running in a vanilla one: the game placed it its way
         if (shouldBePowered(worldIn, pos, state)) worldIn.scheduleUpdate(pos, this, 1);
     }
 

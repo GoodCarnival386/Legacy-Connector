@@ -12,7 +12,7 @@ import org.kylebeep.legacyconnector.core.LegacyModLocks;
 /** Explicit population spawns become immutable native NBT on their owning worker, then replay on the native level thread. */
 public final class BetaDeferredGenEntities {
     private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger("LegacyConnector/BetaGenerationEntities");
-    private static final ThreadLocal<Map<ServerLevel,List<Entity>>> STAGED=ThreadLocal.withInitial(HashMap::new);
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Map<ServerLevel,List<Entity>>> STAGED = new org.kylebeep.legacyconnector.core.WorldLocal<>(HashMap::new);
     private static final Map<ServerLevel,Long> CURSORS=new java.util.concurrent.ConcurrentHashMap<>();
     private static final Map<ServerLevel,Long> FAILURES=new java.util.concurrent.ConcurrentHashMap<>();
     private static boolean installed;

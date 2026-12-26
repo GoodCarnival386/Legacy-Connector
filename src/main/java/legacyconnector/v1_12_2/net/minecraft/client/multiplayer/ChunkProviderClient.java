@@ -53,7 +53,21 @@ public class ChunkProviderClient implements legacyconnector.v1_12_2.net.minecraf
     public it.unimi.dsi.fastutil.longs.Long2ObjectMap<Chunk> loadedChunks;
 
     public static it.unimi.dsi.fastutil.longs.Long2ObjectMap<Chunk> mcc$get$loadedChunks(ChunkProviderClient p) {
-        return new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Chunk>() {
+        long now = p.world.mcc$level().getGameTime();
+        if (p.mcc$loaded == null || p.mcc$loadedAt != now) {
+            p.mcc$loaded = p.mcc$collect();
+            p.mcc$loadedAt = now;
+        }
+        return p.mcc$loaded;
+    }
+
+    private it.unimi.dsi.fastutil.longs.Long2ObjectMap<Chunk> mcc$loaded;
+    private long mcc$loadedAt;
+
+    /** The chunks around the player the client holds, for mods that walk the map (Mahou Tsukai's ley lines, every frame: collected once a tick). */
+    private it.unimi.dsi.fastutil.longs.Long2ObjectMap<Chunk> mcc$collect() {
+        ChunkProviderClient p = this;
+        var out = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Chunk>() {
             @Override
             public Chunk get(long key) {
                 return p.getLoadedChunk((int) key, (int) (key >>> 32));
@@ -64,5 +78,16 @@ public class ChunkProviderClient implements legacyconnector.v1_12_2.net.minecraf
                 return get(key) != null;
             }
         };
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || mc.player == null) return out;
+        int radius = mc.options.getEffectiveRenderDistance() + 3;
+        var center = mc.player.chunkPosition();
+        for (int x = center.x - radius; x <= center.x + radius; x++) {
+            for (int z = center.z - radius; z <= center.z + radius; z++) {
+                Chunk chunk = getLoadedChunk(x, z);
+                if (chunk != null) out.put(x & 0xFFFFFFFFL | (long) z << 32, chunk);
+            }
+        }
+        return out;
     }
 }

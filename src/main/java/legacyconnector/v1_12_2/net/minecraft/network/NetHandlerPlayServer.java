@@ -240,11 +240,32 @@ public class NetHandlerPlayServer implements legacyconnector.v1_12_2.net.minecra
     /** Sends a vanilla packet a mod built, as the modern packet it describes. */
     public void sendPacket(Packet<?> packetIn) {
         var m = modern();
+        if (m != null && packetIn instanceof legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketConfirmTransaction confirm && !confirm.wasAccepted()) {
+            // the client of 1.12.2 answered a refused click at once and could click again; today's does not know the packet. In a later tick, as the answer came
+            m.player.server.tell(new net.minecraft.server.TickTask(m.player.server.getTickCount(), () -> processConfirmTransaction(
+                    new legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketConfirmTransaction(confirm.getWindowId(), confirm.getActionNumber(), true))));
+            return;
+        }
         var packet = packetIn == null ? null : packetIn.mcc$modern();
         if (packet == null && m != null && packetIn instanceof legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity te) {
             packet = te.mcc$modern(m.player.level());
         }
         if (m != null && packet != null) m.send(packet);
+    }
+
+    /** The number of the refused click of each window (private; Colossal Chests' own click packet writes it by reflection). */
+    private final legacyconnector.v1_12_2.net.minecraft.util.IntHashMap<Short> pendingTransactions = new legacyconnector.v1_12_2.net.minecraft.util.IntHashMap<>();
+
+    /** The client has seen that its click was refused: it may click again. */
+    @Override
+    public void processConfirmTransaction(legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketConfirmTransaction packetIn) {
+        if (player == null) return;
+        var open = legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$openContainer(player);
+        if (open == null) return;
+        Short number = pendingTransactions.lookup(open.windowId);
+        if (number != null && packetIn.getUid() == number && open.windowId == packetIn.getWindowId() && !open.getCanCraft(player) && !player.isSpectator()) {
+            open.setCanCraft(player, true);
+        }
     }
 
     /** 1.11.2: the reason as plain text. */

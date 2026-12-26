@@ -140,6 +140,14 @@ class Forge1201HoldbacksTest {
     }
 
     @Test
+    void modsOfTheClassPathCountInDevelopmentRunsOnly() throws Exception {
+        Path lib = write("biomelib.jar", zip("META-INF/neoforge.mods.toml", "modLoader=\"javafml\"\nloaderVersion=\"[4,)\"\n[[mods]]\nmodId=\"biomelib\"\nversion=\"4\"\n"));
+        Path plain = write("plain.jar", zip("a.txt", "a"));
+        assertEquals(Set.of("biomelib"), Forge1201Holdbacks.developmentMods(false, List.of(lib, plain, dir.resolve("absent.jar"))));
+        assertEquals(Set.of(), Forge1201Holdbacks.developmentMods(true, List.of(lib)));
+    }
+
+    @Test
     void nestedModsOfANativeLibraryJarCountAsInstalled() throws Exception {
         Path mods = Files.createDirectories(dir.resolve("mods"));
         String nestedMod = new String(zip("META-INF/neoforge.mods.toml", "modLoader=\"kotlinforforge\"\nloaderVersion=\"[5,)\"\n[[mods]]\nmodId=\"kotlinforforge\"\nversion=\"5\"\n"),

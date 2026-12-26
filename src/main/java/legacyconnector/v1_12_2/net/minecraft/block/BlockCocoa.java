@@ -152,6 +152,7 @@ public class BlockCocoa extends BlockHorizontal implements IGrowable {
     /** Hangs where its placer looks. */
     @Override
     public void onBlockPlacedBy(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase placer, legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockPlacedBy")) return; // a mod's block running in a vanilla one: the game placed it its way
         world.setBlockState(pos, state.withProperty(FACING, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.fromAngle(legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$rotationYaw(placer))), 2);
     }
 }

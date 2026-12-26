@@ -103,6 +103,31 @@ public final class AlphaTest1165 {
         ref = Float.intBitsToFloat((int) v);
     }
 
+    /** What {@code glPushAttrib} saves of the test. */
+    record Test(boolean on, int func, float ref, boolean asked) {}
+
+    static Test save() {
+        return new Test(on, func, ref, asked);
+    }
+
+    /** {@code glPopAttrib}: the switch ({@code GL_ENABLE_BIT}, {@code GL_COLOR_BUFFER_BIT}), the function ({@code GL_COLOR_BUFFER_BIT} alone). */
+    static void restore(Test saved, boolean function) {
+        on = saved.on;
+        asked = saved.asked;
+        if (!function) return;
+        func = saved.func;
+        ref = saved.ref;
+    }
+
+    static boolean on() {
+        return on;
+    }
+
+    /** What {@code glGet} answers: the function and reference set, whether the test is on or not. */
+    static int func() {
+        return func;
+    }
+
     // ------------------------------------------------------------------ the draw
 
     /** The GL function in force ({@code GL_ALWAYS} when the test is off or the function is not one). */

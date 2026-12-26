@@ -25,32 +25,29 @@ public class Mouse {
     }
 
     /**
-     * What {@link #setCursorPosition} moved the pointer by, relative to the game's own tracked position. GLFW delivers the cursor callback
-     * later (and not at all while the pointer is grabbed, where the tracked position is a free-running virtual one: values like -4549), so
-     * LWJGL 2's "set, then read back what was set" is kept by remembering the difference and applying it to what the game reports.
+     * What {@link #setCursorPosition} moved a free pointer by, until the game's own position moves on: GLFW delivers the cursor callback later, and
+     * LWJGL 2 read back at once what was set. A held mouse has its position in {@link org.kylebeep.legacyconnector.core.input.GrabbedPointer}.
      */
     private static volatile double offsetX;
     private static volatile double offsetY;
     private static volatile double baseX = Double.NaN;
     private static volatile double baseY = Double.NaN;
 
-    /** The offset while it still applies: until the game's own position moved on (the pointer is free), always while the pointer is grabbed. */
-    private static double offsetX() {
-        var h = net.minecraft.client.Minecraft.getInstance().mouseHandler;
-        if (!h.isMouseGrabbed() && h.xpos() != baseX) offsetX = 0;
-        return offsetX;
-    }
-
-    private static double offsetY() {
-        var h = net.minecraft.client.Minecraft.getInstance().mouseHandler;
-        if (!h.isMouseGrabbed() && h.ypos() != baseY) offsetY = 0;
-        return offsetY;
+    /** LWJGL 2's poll, once a frame and before each answer. */
+    public static void mcc$poll() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || mc.mouseHandler == null || mc.getWindow() == null) return;
+        var h = mc.mouseHandler;
+        org.kylebeep.legacyconnector.core.input.GrabbedPointer.GAME.poll(h.xpos(), h.ypos(), h.isMouseGrabbed(), mc.getWindow().getWidth(), mc.getWindow().getHeight());
     }
 
     public static int getX() {
         try {
             var mc = net.minecraft.client.Minecraft.getInstance();
-            return (int) (mc.mouseHandler.xpos() + offsetX());
+            mcc$poll();
+            var h = mc.mouseHandler;
+            if (!h.isMouseGrabbed() && h.xpos() != baseX) offsetX = 0;
+            return (int) (org.kylebeep.legacyconnector.core.input.GrabbedPointer.GAME.x() + (h.isMouseGrabbed() ? 0 : offsetX));
         } catch (RuntimeException | LinkageError e) {
             return 0;
         }
@@ -60,7 +57,10 @@ public class Mouse {
     public static int getY() {
         try {
             var mc = net.minecraft.client.Minecraft.getInstance();
-            return (int) (mc.getWindow().getHeight() - (int) mc.mouseHandler.ypos() - 1 + offsetY());
+            mcc$poll();
+            var h = mc.mouseHandler;
+            if (!h.isMouseGrabbed() && h.ypos() != baseY) offsetY = 0;
+            return (int) (mc.getWindow().getHeight() - (int) org.kylebeep.legacyconnector.core.input.GrabbedPointer.GAME.y() - 1 + (h.isMouseGrabbed() ? 0 : offsetY));
         } catch (RuntimeException | LinkageError e) {
             return 0;
         }
@@ -233,6 +233,12 @@ public class Mouse {
     public static void setCursorPosition(int x, int y) {
         var window = net.minecraft.client.Minecraft.getInstance().getWindow();
         if (window == null) return;
+        if (isGrabbed()) {
+            // LWJGL 2 left the device alone then; moved, it would turn the view
+            mcc$poll();
+            org.kylebeep.legacyconnector.core.input.GrabbedPointer.GAME.put(x, window.getHeight() - y - 1);
+            return;
+        }
         org.lwjgl.glfw.GLFW.glfwSetCursorPos(window.getWindow(), x, window.getScreenHeight() - y);
         try {
             var handler = net.minecraft.client.Minecraft.getInstance().mouseHandler;

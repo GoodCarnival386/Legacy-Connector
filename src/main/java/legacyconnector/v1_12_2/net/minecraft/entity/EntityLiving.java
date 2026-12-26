@@ -352,7 +352,8 @@ public abstract class EntityLiving extends EntityLivingBase {
     /** The difficulty where the entity is placed: of the region being generated, or of its level. */
     protected final boolean mcc$peaceful() {
         if (mcc$entity == null) return false;
-        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        var region = mcc$region();
+        var level = region != null ? region : mcc$entity.level();
         return level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL;
     }
 
@@ -360,7 +361,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     public boolean getCanSpawnHere() {
         Mob m = mcc$mob();
         if (m == null) return true;
-        var region = mcc$worldOverride;
+        var region = mcc$region();
         if (region != null) {
             var pos = m.blockPosition().below();
             var ground = region.getBlockState(pos);
@@ -376,7 +377,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     public boolean isNotColliding() {
         Mob m = mcc$mob();
         if (m == null) return true;
-        var region = mcc$worldOverride;
+        var region = mcc$region();
         if (region != null) return !region.containsAnyLiquid(m.getBoundingBox()) && region.noCollision(m) && region.isUnobstructed(m);
         var level = m.level();
         return !level.containsAnyLiquid(m.getBoundingBox()) && level.noCollision(m) && level.isUnobstructed(m);

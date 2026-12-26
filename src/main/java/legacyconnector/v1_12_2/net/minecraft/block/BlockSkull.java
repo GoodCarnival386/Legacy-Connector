@@ -92,7 +92,8 @@ public class BlockSkull extends BlockContainer {
 
     @Override
     public void onBlockHarvested(World worldIn, BlockPos pos, IBlockState state, EntityPlayer player) {
-        if (player.isCreative()) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockHarvested")) return; // a mod's block running in a vanilla one: the game removes the rest itself
+        if (player.isCreative() && !mcc$ofTheGame()) { // the game's head has no such state (it became another head), and drops by its own loot table
             state = state.withProperty(NODROP, true);
             worldIn.setBlockState(pos, state, 4);
         }
@@ -103,7 +104,16 @@ public class BlockSkull extends BlockContainer {
     public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
         if (!worldIn.isRemote && !state.getValue(NODROP)) {
             TileEntity te = worldIn.getTileEntity(pos);
-            if (te instanceof TileEntitySkull) spawnAsEntity(worldIn, pos, getItem(worldIn, pos, state));
+            if (te instanceof TileEntitySkull skull) {
+                ItemStack head = getItem(worldIn, pos, state);
+                if (skull.getSkullType() == 3 && skull.getPlayerProfile() != null) {
+                    var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+                    tag.setTag("SkullOwner", legacyconnector.v1_12_2.net.minecraft.nbt.NBTUtil.writeGameProfile(
+                            new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(), skull.getPlayerProfile()));
+                    head.setTagCompound(tag);
+                }
+                spawnAsEntity(worldIn, pos, head);
+            }
         }
         super.breakBlock(worldIn, pos, state);
     }

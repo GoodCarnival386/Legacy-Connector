@@ -23,6 +23,11 @@ public class ChunkGeneratorFlat implements IChunkGenerator {
     private boolean hasDecoration;
     private boolean hasLake;
     private boolean hasLavaLake;
+    /** Private in 1.12.2 too, and read by generators built on this one (Just Enough Dimensions' copies them in its constructor). */
+    private boolean hasDungeons;
+    private FlatGeneratorInfo flatWorldGenInfo;
+    private legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenLakes waterLakeGenerator;
+    private legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenLakes lavaLakeGenerator;
     /** The structure generators the preset names (1.12 keyed them by the preset's feature name); the game's structures generate natively. */
     private final java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenStructure> structureGenerators = new java.util.HashMap<>();
 
@@ -36,6 +41,12 @@ public class ChunkGeneratorFlat implements IChunkGenerator {
         } catch (RuntimeException e) {
             parse("3;minecraft:bedrock,2*minecraft:dirt,minecraft:grass;1;village");
         }
+        flatWorldGenInfo = FlatGeneratorInfo.createFlatGeneratorFromString(preset);
+        hasDungeons = flatWorldGenInfo.getWorldFeatures().containsKey("dungeon");
+        var water = hasLake ? ChunkGeneratorOverworld.block("water") : null;
+        var lava = hasLavaLake ? ChunkGeneratorOverworld.block("lava") : null;
+        if (water != null) waterLakeGenerator = new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenLakes(water);
+        if (lava != null) lavaLakeGenerator = new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenLakes(lava);
         int top = 0;
         for (int y = 255; y >= 0; y--) {
             if (cachedBlockIDs[y] != null) {
@@ -128,15 +139,19 @@ public class ChunkGeneratorFlat implements IChunkGenerator {
             long l = this.random.nextLong() / 2L * 2L + 1L;
             this.random.setSeed((long) x * k + (long) z * l ^ this.world.getSeed());
             if (hasLake && this.random.nextInt(4) == 0) {
-                var water = ChunkGeneratorOverworld.block("water");
-                if (water != null) new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenLakes(water).generate(this.world, this.random,
+                if (waterLakeGenerator != null) waterLakeGenerator.generate(this.world, this.random,
                         pos.add(this.random.nextInt(16) + 8, this.random.nextInt(256), this.random.nextInt(16) + 8));
             }
             if (hasLavaLake && this.random.nextInt(8) == 0) {
                 BlockPos p = pos.add(this.random.nextInt(16) + 8, this.random.nextInt(this.random.nextInt(248) + 8), this.random.nextInt(16) + 8);
-                var lava = ChunkGeneratorOverworld.block("lava");
-                if (lava != null && (p.getY() < this.world.getSeaLevel() || this.random.nextInt(10) == 0)) {
-                    new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenLakes(lava).generate(this.world, this.random, p);
+                if (lavaLakeGenerator != null && (p.getY() < this.world.getSeaLevel() || this.random.nextInt(10) == 0)) {
+                    lavaLakeGenerator.generate(this.world, this.random, p);
+                }
+            }
+            if (hasDungeons) {
+                var dungeon = new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenDungeons();
+                for (int n = 0; n < 8; n++) {
+                    dungeon.generate(this.world, this.random, pos.add(this.random.nextInt(16) + 8, this.random.nextInt(256), this.random.nextInt(16) + 8));
                 }
             }
             if (hasDecoration && biome != null) biome.decorate(this.world, this.random, pos);

@@ -14,12 +14,8 @@ public final class GuardedLookups1201 {
 
     public static Field findField(Class<?> owner, String name, String handlers) {
         try {
-            return Round7Compat.retyped(ObfuscationReflectionHelper.findField(owner, name));
+            return Round7Compat.lookup(owner, name); // with every stand-in an unguarded lookup gets (a config's childConfig and configData too)
         } catch (ObfuscationReflectionHelper.UnableToFindFieldException e) {
-            // Item.maxDamage / maxStackSize, default data components now: the stand-in the plain lookups also answer (ComponentFields1201)
-            Field standIn = legacyconnector.v1_20_1.ComponentFields1201.find(owner, name);
-            if (standIn == null) standIn = org.kylebeep.legacyconnector.v1_16_5.migrate.ReflectedFields1165.standIn(owner, name);
-            if (standIn != null) return standIn;
             throw reported(e, handlers);
         }
     }

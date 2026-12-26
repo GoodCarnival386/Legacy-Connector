@@ -29,13 +29,14 @@ public class Mouse extends legacyconnector.v1_7_10.org.lwjgl.input.Mouse {
 
     private static boolean clipMouseCoordinatesToWindow = !Boolean.getBoolean("org.lwjgl.input.Mouse.allowNegativeMouseCoords");
 
-    /** Whether positions outside the window are cut to its edge. Only remembered: the game's window reports the position it has. */
+    /** Whether positions outside the window are cut to its edge: those of a held mouse are; a free one is where the game's window reports it. */
     public static boolean isClipMouseCoordinatesToWindow() {
         return clipMouseCoordinatesToWindow;
     }
 
     public static void setClipMouseCoordinatesToWindow(boolean clip) {
         clipMouseCoordinatesToWindow = clip;
+        org.kylebeep.legacyconnector.core.input.GrabbedPointer.GAME.clip = clip;
     }
 
     /** LWJGL 2 names BUTTON0 through BUTTON15, independent of the current device. */

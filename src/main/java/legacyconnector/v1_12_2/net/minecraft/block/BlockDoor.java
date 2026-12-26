@@ -200,6 +200,7 @@ public class BlockDoor extends Block {
 
     @Override
     public void onBlockHarvested(World worldIn, BlockPos pos, IBlockState state, EntityPlayer player) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockHarvested")) return; // a mod's block running in a vanilla one: the game removes the rest itself
         BlockPos down = pos.down();
         BlockPos up = pos.up();
         if (player.isCreative() && state.getValue(HALF) == EnumDoorHalf.UPPER && worldIn.getBlockState(down).getBlock() == this) worldIn.setBlockToAir(down);

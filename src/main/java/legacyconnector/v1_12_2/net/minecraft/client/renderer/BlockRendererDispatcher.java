@@ -22,7 +22,7 @@ public class BlockRendererDispatcher {
 
     public BlockRendererDispatcher(BlockModelShapes shapes, BlockColors colors) {
         blockModelShapes = shapes;
-        blockModelRenderer = new BlockModelRenderer(colors);
+        blockModelRenderer = new legacyconnector.v1_12_2.net.minecraftforge.client.model.pipeline.ForgeBlockModelRenderer(colors); // as Forge's did
         fluidRenderer = new BlockFluidRenderer(colors);
     }
 

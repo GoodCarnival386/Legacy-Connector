@@ -78,6 +78,8 @@ public final class EntityBridge1122 {
     public static Entity wrap(net.minecraft.world.entity.Entity modern) {
         if (modern == null) return null;
         if (modern instanceof org.kylebeep.legacyconnector.core.host.LegacyPartEntity part && part.legacy() instanceof Entity legacy) return legacy;
+        // a host knows its own: the map is asked for the game's entities only (none yet while the host is being made)
+        if (modern instanceof org.kylebeep.legacyconnector.v1_12_2.entity.Host1122 host && host.mcc$legacy() instanceof Entity legacy) return legacy;
         Entity view = ENTITIES.get(modern);
         if (view != null) return view;
         synchronized (ENTITIES) {

@@ -101,7 +101,8 @@ public abstract class EntityAnimal extends EntityAgeable implements IAnimals {
     @Override
     public boolean getCanSpawnHere() {
         if (mcc$entity == null) return true;
-        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        var region = mcc$region();
+        var level = region != null ? region : mcc$entity.level();
         var pos = mcc$entity.blockPosition();
         // 1.12: the block under the animal is its spawnableBlock (grass unless the mod set another: animals of mod dimensions spawn on their soil)
         var below = level.getBlockState(pos.below());

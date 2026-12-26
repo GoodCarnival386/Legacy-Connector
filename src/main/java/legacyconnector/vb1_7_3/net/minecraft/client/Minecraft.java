@@ -38,6 +38,11 @@ public class Minecraft {
      */
     private World mcc$world;
     private volatile World mcc$clientWorld, mcc$serverWorld;
+    static {
+        // mods keep the shared instance for good, and with it the last world a callback ran on
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(()->INSTANCE.mcc$serverWorld=null);
+        org.kylebeep.legacyconnector.core.WorldStateReset.onWorldLeft(()->INSTANCE.mcc$clientWorld=null);
+    }
     /** True on the client's render thread; tests substitute it ({@link #mcc$clientThreadCheck}). */
     private static volatile java.util.function.BooleanSupplier CLIENT_THREAD=Minecraft::mcc$renderThread;
     private static boolean mcc$renderThread(){
@@ -78,8 +83,8 @@ public class Minecraft {
     public legacyconnector.vb1_7_3.net.minecraft.client.util.Session session=legacyconnector.vb1_7_3.net.minecraft.client.util.Session.mcc$current();
     private legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity explicitPlayer;
     private record Context(World world,legacyconnector.vb1_7_3.net.minecraft.entity.Entity focus){}
-    private static final ThreadLocal<Context> CONTEXT=new ThreadLocal<>();
-    private static final ThreadLocal<legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity> PLAYER_OVERRIDE=new ThreadLocal<>();
+    private static final ThreadLocal<Context> CONTEXT = new org.kylebeep.legacyconnector.core.WorldLocal<>(null, true);
+    private static final ThreadLocal<legacyconnector.vb1_7_3.net.minecraft.entity.player.ClientPlayerEntity> PLAYER_OVERRIDE = new org.kylebeep.legacyconnector.core.WorldLocal<>(null, true);
     public legacyconnector.vb1_7_3.net.minecraft.client.gui.hud.InGameHud inGameHud=new legacyconnector.vb1_7_3.net.minecraft.client.gui.hud.InGameHud();
     public legacyconnector.vb1_7_3.net.minecraft.client.option.GameOptions options=new legacyconnector.vb1_7_3.net.minecraft.client.option.GameOptions();
     public InteractionManager interactionManager = new InteractionManager(this);

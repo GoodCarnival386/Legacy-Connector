@@ -547,7 +547,7 @@ public final class CoremodSitesWorld {
     }
 
     /** The neighbour a fence or wall is about to ask about (set by the sturdy-face check the game runs just before). */
-    private static final ThreadLocal<Object[]> NEIGHBOUR = new ThreadLocal<>();
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Object[]> NEIGHBOUR = new org.kylebeep.legacyconnector.core.WorldLocal<>(null, true);
 
     /** Records the neighbour of the next connection check. */
     public static void neighbour(net.minecraft.world.level.BlockGetter getter, BlockPos pos) {
@@ -1073,7 +1073,7 @@ public final class CoremodSitesWorld {
             new Class<?>[] {java.util.Random.class, int.class, legacyconnector.v1_7_10.net.minecraft.world.gen.structure.MapGenVillage.Start.class}, "net/minecraft/world/gen/structure/MapGenVillage$Start.<init>(Lnet/minecraft/world/World;Ljava/util/Random;III)V#replace:func_75084_a(Ljava/util/Random;I)Ljava/util/List;").returns(java.util.List.class);
 
     /** The hooked piece list of the village being decorated (computed once per village: the buildings of one village ask in turn). */
-    private static final ThreadLocal<Object[]> VILLAGE_LIST = new ThreadLocal<>();
+    private static final org.kylebeep.legacyconnector.core.WorldLocal<Object[]> VILLAGE_LIST = new org.kylebeep.legacyconnector.core.WorldLocal<>();
 
     /** {@link #VILLAGE_PIECES} for the village whose start is at that chunk, or null without an answer. */
     public static java.util.List<?> villagePieces(java.util.Random rand, int chunkX, int chunkZ) {

@@ -87,6 +87,7 @@ public class BlockChest extends BlockContainer {
     /** Faces the placer and turns a neighbouring chest of the same kind the same way. */
     @Override
     public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
+        if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockPlacedBy")) return; // a mod's block running in a vanilla one: the game placed it its way
         state = state.withProperty(FACING, placer.getHorizontalFacing().getOpposite());
         for (BlockPos p : new BlockPos[] {pos.north(), pos.south(), pos.west(), pos.east()}) {
             if (worldIn.getBlockState(p).getBlock() == this) worldIn.setBlockState(p, state, 3);

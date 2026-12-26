@@ -30,6 +30,17 @@ public class GameSettings {
         return out;
     }
 
+    /** The private set of the skin layers switched on (Customizable Player Models reads it by reflection each time it syncs): the game's own options. */
+    public static java.util.Set<legacyconnector.v1_12_2.net.minecraft.entity.player.EnumPlayerModelParts> mcc$get$setModelParts(GameSettings s) {
+        return s.getModelParts();
+    }
+
+    public static void mcc$set$setModelParts(GameSettings s, java.util.Set<legacyconnector.v1_12_2.net.minecraft.entity.player.EnumPlayerModelParts> parts) {
+        for (var part : legacyconnector.v1_12_2.net.minecraft.entity.player.EnumPlayerModelParts.values()) {
+            if (s.getModelParts().contains(part) != parts.contains(part)) s.setModelPartEnabled(part, parts.contains(part));
+        }
+    }
+
     /** Switches one skin layer and tells the server, so other players see it too. */
     public void setModelPartEnabled(legacyconnector.v1_12_2.net.minecraft.entity.player.EnumPlayerModelParts part, boolean enable) {
         net.minecraft.client.Minecraft.getInstance().options.toggleModelPart(part.mcc$modern(), enable);

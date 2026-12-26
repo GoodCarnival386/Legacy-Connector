@@ -26,6 +26,10 @@ public final class ClientArrays {
     /** Per-thread state: GL state is per context, and legacy code uses one context. */
     private static int boundArray, boundElements;
     private static final Pointer VERTEX = new Pointer(), NORMAL = new Pointer(), TEXCOORD = new Pointer(), COLOR = new Pointer();
+    /** The coordinates of the lightmap's unit: each vertex's own light. */
+    private static final Pointer LIGHT = new Pointer();
+    /** glClientActiveTexture: the unit {@link #TEXTURE_COORD_ARRAY} calls mean (0 the texture, 1 the lightmap). */
+    private static int clientUnit;
 
     private static final class Pointer {
         boolean enabled;
@@ -205,9 +209,29 @@ public final class ClientArrays {
         return out;
     }
 
+    /** {@code glClientActiveTexture} (GL_TEXTURE0 + n). Without it the lightmap's coordinates were taken for the texture's. */
+    public static void clientUnit(int texture) {
+        clientUnit = texture - 0x84C0;
+    }
+
+    /** Whether vertices carry their own lightmap coordinates; component {@code component} of vertex {@code index} (0 block light, 1 sky light, 0 to 240). */
+    public static boolean hasLight() {
+        return LIGHT.enabled && source(LIGHT) != null;
+    }
+
+    public static float lightValue(int index, int component) {
+        return read(LIGHT, source(LIGHT), index, component);
+    }
+
     public static void enable(int array, boolean on) {
-        Pointer p = pointer(array);
+        Pointer p = selected(array);
         if (p != null) p.enabled = on;
+    }
+
+    /** The array a pointer or client state call means; reads ask for the texture's coordinates whatever unit is active. */
+    private static Pointer selected(int array) {
+        if (array != TEXTURE_COORD_ARRAY || clientUnit == 0) return pointer(array);
+        return clientUnit == 1 ? LIGHT : null;
     }
 
     private static Pointer pointer(int array) {
@@ -221,7 +245,7 @@ public final class ClientArrays {
     }
 
     public static void setPointer(int array, int size, int type, int stride, long offset) {
-        Pointer p = pointer(array);
+        Pointer p = selected(array);
         if (p == null) return;
         p.size = size;
         p.type = type;
@@ -232,7 +256,7 @@ public final class ClientArrays {
     }
 
     public static void setPointer(int array, int size, int type, int stride, Buffer data) {
-        Pointer p = pointer(array);
+        Pointer p = selected(array);
         if (p == null) return;
         p.size = size;
         p.type = type;
@@ -329,6 +353,7 @@ public final class ClientArrays {
             ByteBuffer ts = source(TEXCOORD);
             if (ts != null) out.texCoord(read(TEXCOORD, ts, i, 0), read(TEXCOORD, ts, i, 1));
         }
+        if (hasLight()) out.light(lightValue(i, 0), lightValue(i, 1));
         if (NORMAL.enabled) {
             ByteBuffer ns = source(NORMAL);
             if (ns != null) out.normal(read(NORMAL, ns, i, 0), read(NORMAL, ns, i, 1), read(NORMAL, ns, i, 2));
@@ -346,6 +371,9 @@ public final class ClientArrays {
         void color(float r, float g, float b, float a);
 
         void normal(float x, float y, float z);
+
+        /** The next vertex's lightmap coordinates: block and sky light, 0 to 240. */
+        default void light(float block, float sky) {}
 
         void vertex(float x, float y, float z);
 
