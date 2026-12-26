@@ -84,6 +84,7 @@ final class RemoteControlSurvey {
     private Entity entity;
     private Object renderer;
     private boolean oldHideGui;
+    private boolean waitedLonger;
 
     RemoteControlSurvey(String[] args, File out) {
         this.out = out;
@@ -208,10 +209,17 @@ final class RemoteControlSurvey {
                     Entity client = mc.level.getEntity(entity.getId());
                     if (client != null) renderer = mc.getEntityRenderDispatcher().getRenderer(client);
                 }
-                tested++;
                 BufferedImage[] thumb = new BufferedImage[1];
                 int[] shot = pixels(mc, thumb);
                 int changed = changed(empty, shot);
+                // a mob that rises from the ground or fades in as it appears is looked at again a few seconds later
+                if (!blocks && !waitedLonger && changed(empty, shot, 6) < CHANGED && !entity.isRemoved()) {
+                    waitedLonger = true;
+                    ticks = -50;
+                    framesAt = frames;
+                    return;
+                }
+                tested++;
                 String status = "OK";
                 if (renderer != null && TranslatedRenderGuard.failed(renderer.getClass())) status = "THREW";
                 else if (!blocks && entity.isRemoved()) status = "GONE";
@@ -219,6 +227,11 @@ final class RemoteControlSurvey {
                 else if (changed < CHANGED && changed(empty, shot, 6) >= CHANGED) status = "FAINT";
                 else if (changed < CHANGED) status = "INVISIBLE";
                 thumbs.add(label(thumb[0], id, status));
+                if (status.equals("INVISIBLE") && !blocks) {
+                    Entity seen = mc.level.getEntity(entity.getId());
+                    if (seen != null) LOG.info("[survey] {} on the client: box {} (camera at {}), invisible={}, age={}", id, seen.getBoundingBox(),
+                            mc.player.getEyePosition(), seen.isInvisible(), seen.tickCount);
+                }
                 record(id, status, changed);
                 if (blocks && status.equals("OK")) {
                     empty = shot;
@@ -354,6 +367,7 @@ final class RemoteControlSurvey {
     }
 
     private void next() {
+        waitedLonger = false;
         index++;
         phase = 0;
         ticks = 0;
