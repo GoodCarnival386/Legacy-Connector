@@ -17,6 +17,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import org.kylebeep.legacyconnector.core.SwappedNumbers;
 import org.kylebeep.legacyconnector.util.Declared;
 import org.slf4j.LoggerFactory;
 
@@ -72,11 +73,37 @@ public final class VanillaSwapB173 {
         return type == Block.class;
     }
 
-    /** The mod's block took the id of the vanilla block {@code modern} is. */
-    static void replaced(net.minecraft.world.level.block.Block modern) {
+    /**
+     * The mod's block took the id of the vanilla block {@code modern} is. Hardness, explosion resistance and light its constructor set differently from
+     * Beta's block of that id are written into the vanilla one; answers what was changed, or "".
+     */
+    static String replaced(net.minecraft.world.level.block.Block modern, Block mine) {
         active = true;
         BY_STATE.clear();
         for (BlockState state : modern.getStateDefinition().getPossibleStates()) state.initCache(); // whether it ticks at random
+        SwappedNumbers before = NUMBERS.get(mine.id);
+        if (before == null) return "";
+        return new SwappedNumbers(mine.hardness, mine.resistance / 5.0F, Block.BLOCKS_LIGHT_LUMINANCE[mine.id]).write(before, modern, state -> {
+            VanillaSwapB173 swap = of(state);
+            return swap != null && swap.legacy == mine;
+        });
+    }
+
+    /** {id: what Beta's own block had}, see the header of the file. */
+    private static final Map<Integer, SwappedNumbers> NUMBERS = numbers();
+
+    private static Map<Integer, SwappedNumbers> numbers() {
+        Map<Integer, SwappedNumbers> out = new java.util.HashMap<>();
+        try (var in = VanillaSwapB173.class.getResourceAsStream("/legacyconnector/b1.7.3/vanilla-block-numbers.tsv")) {
+            for (String line : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                if (line.isBlank() || line.startsWith("#")) continue;
+                String[] p = line.split("\t");
+                out.put(Integer.parseInt(p[0]), new SwappedNumbers(Float.parseFloat(p[1]), Float.parseFloat(p[2]) / 5.0F, Integer.parseInt(p[3])));
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return out;
     }
 
     static void clear() {

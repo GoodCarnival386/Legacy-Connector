@@ -17,6 +17,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biomes;
 import org.kylebeep.legacyconnector.core.worldgen.BiomeMapEdits;
+import org.kylebeep.legacyconnector.core.worldgen.BiomeMapReader;
 import org.kylebeep.legacyconnector.core.worldgen.BiomePlacement;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -90,35 +91,36 @@ public final class LegacyBiomeClimate1122 {
         return out;
     }
 
-    private static volatile List<BiomeMapEdits.Edit> edits;
+    private static final BiomeMapReader MAP = new BiomeMapReader(LegacyBiomeClimate1122::biomeMap, id -> {
+        Biome b = Biome.getBiomeForId(id);
+        return b != null && BiomeBridge1122.isModBiome(b);
+    });
 
     /** What the mods' own layers put on the default overworld's biome map ({@code InitBiomeGens}). Read once, after the mods are loaded. */
     static List<BiomeMapEdits.Edit> edits() {
-        List<BiomeMapEdits.Edit> known = edits;
-        if (known != null) return known;
-        synchronized (LegacyBiomeClimate1122.class) {
-            if (edits != null) return edits;
-            List<BiomeMapEdits.Edit> found = List.of();
-            try {
-                WorldType type = WorldType.DEFAULT;
-                GenLayer before = GenLayer.initializeAllBiomeGenerators(1, type, null)[0];
-                GenLayer[] own = GenLayer.initializeAllBiomeGenerators(1, type, null);
-                var event = new WorldTypeEvent.InitBiomeGens(type, 1, own);
-                MinecraftForge.TERRAIN_GEN_BUS.post(event);
-                GenLayer after = event.getNewBiomeGens()[0];
-                if (after != own[0]) {
-                    long start = System.nanoTime();
-                    found = BiomeMapEdits.between(before::getInts, after::getInts, id -> {
-                        Biome b = Biome.getBiomeForId(id);
-                        return b != null && BiomeBridge1122.isModBiome(b);
-                    });
-                    LOG.info("Biomes that mods put on the biome map with layers of their own: {} (read in {} ms)", found, (System.nanoTime() - start) / 1_000_000);
-                }
-            } catch (RuntimeException | LinkageError e) {
-                LOG.warn("Could not read what mods change on the biome map: {}", e.toString());
-            }
-            return edits = found;
+        return MAP.edits();
+    }
+
+    /** Starts reading {@link #edits}, once the mods have registered everything. */
+    public static void readAhead() {
+        MAP.ahead();
+    }
+
+    private static BiomeMapReader.Map biomeMap() {
+        if (LegacyBiomes1122.modBiomes().isEmpty()) return null;
+        WorldType type = WorldType.DEFAULT;
+        GenLayer before = GenLayer.initializeAllBiomeGenerators(1, type, null)[0];
+        GenLayer[] own = GenLayer.initializeAllBiomeGenerators(1, type, null);
+        var event = new WorldTypeEvent.InitBiomeGens(type, 1, own);
+        MinecraftForge.TERRAIN_GEN_BUS.post(event);
+        GenLayer after = event.getNewBiomeGens()[0];
+        if (after == own[0]) return null;
+        List<Object> madeOf = new ArrayList<>(after.mcc$layers());
+        madeOf.add(List.copyOf(Registries1122.BIOMES.getValues()));
+        for (BiomeManager.BiomeType list : BiomeManager.BiomeType.values()) {
+            for (BiomeManager.BiomeEntry e : BiomeManager.getBiomes(list)) java.util.Collections.addAll(madeOf, list, e.biome, e.itemWeight);
         }
+        return new BiomeMapReader.Map(before::getInts, after::getInts, madeOf);
     }
 
     /** No relief of its own: root height near sea level and a height variation of 0.1 at most (legacy {@code Biome.getBaseHeight/getHeightVariation}). */

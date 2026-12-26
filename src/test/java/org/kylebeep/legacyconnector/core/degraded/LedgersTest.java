@@ -62,6 +62,18 @@ class LedgersTest {
         assertTrue(Degraded.totalEvents() > 0);
     }
 
+    /** Tinkers' Construct asks for 900,000 ore names while it loads, most of them again and again. */
+    @Test
+    void aKeyThatIsNotKeptIsCountedWithoutTheStack() {
+        for (int i = 0; i < Degraded.MAX_KEYS_PER_OWNER; i++) Ledgers.missName("ore", "kept" + i);
+        int before = Ledgers.walks;
+        for (int round = 0; round < 1000; round++) for (int i = 0; i < 100; i++) Ledgers.missName("ore", "other" + i);
+        assertEquals(100, Ledgers.walks - before, "one look for each name");
+        Ledgers.flush();
+        assertEquals(Degraded.MAX_KEYS_PER_OWNER + 100_000, Degraded.totals(Category.MISS_NAME, null)[1], "every call counts");
+        assertEquals(Degraded.MAX_KEYS_PER_OWNER + 1, Degraded.totals(Category.MISS_NAME, null)[0]);
+    }
+
     @Test
     void aSwitchedOffLedgerRecordsNothing() {
         LedgerSwitches.override(Ledger.SWALLOWED, false);
@@ -111,7 +123,7 @@ class LedgersTest {
         for (int i = 0; i < 1000; i++) Ledgers.count(Category.RENDER_EMPTY, "mod", "renderer" + i, 1);
         Degraded.writeFile("test");
         String text = Files.readString(f);
-        assertTrue(text.contains("renderer is not listed beyond the cap") || text.contains("+"), text.substring(0, Math.min(400, text.length())));
+        assertTrue(text.contains("more than 200 distinct, 1000 time(s)") && text.contains("(others, not kept: 800 time(s))"), text.substring(0, Math.min(400, text.length())));
         assertTrue(Degraded.distinct(Category.RENDER_EMPTY, "mod") <= Degraded.MAX_KEYS_PER_OWNER);
         assertTrue(text.length() < 200_000);
     }

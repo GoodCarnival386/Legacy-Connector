@@ -98,6 +98,31 @@ public final class StructureSpacing1165 {
                 a.legacyconnector$salt(), a.legacyconnector$exclusionZone());
     }
 
+    /** A set with another grid under its own name and tags: other mods ask the sets of a dimension for their names. */
+    private static final class Regridded extends Holder.Reference<StructureSet> {
+        private final Holder<StructureSet> of;
+
+        Regridded(Holder<StructureSet> of, StructureSet set) {
+            super(Holder.Reference.Type.STAND_ALONE, new net.minecraft.core.HolderOwner<>() {}, of.unwrapKey().orElseThrow(), set);
+            this.of = of;
+        }
+
+        @Override
+        public boolean is(net.minecraft.tags.TagKey<StructureSet> tag) {
+            return of.is(tag);
+        }
+
+        @Override
+        public java.util.stream.Stream<net.minecraft.tags.TagKey<StructureSet>> tags() {
+            return of.tags();
+        }
+
+        @Override
+        public boolean canSerializeIn(net.minecraft.core.HolderOwner<StructureSet> owner) {
+            return of.canSerializeIn(owner);
+        }
+    }
+
     /** The sets with the dimension's grids, by structure set id; null when none of them changes. */
     static List<Holder<StructureSet>> apply(List<Holder<StructureSet>> sets, Map<String, JsonObject> bySet,
             java.util.function.Function<StructurePlacement, Parts> parts) {
@@ -109,7 +134,7 @@ public final class StructureSpacing1165 {
             if (p == null) {
                 out.add(h);
             } else {
-                out.add(Holder.direct(new StructureSet(h.value().structures(), p)));
+                out.add(new Regridded(h, new StructureSet(h.value().structures(), p)));
                 changed = true;
             }
         }

@@ -14,6 +14,11 @@ public interface SolidFaces {
     /** The mod's own {@code isSideSolid} for the face, or null when its class has none (the shape decides). */
     Boolean mcc$sideSolid(BlockState state, BlockGetter getter, BlockPos pos, Direction face);
 
+    /** Whether the block keeps a chest under it shut: by its solid bottom, as old Forge asked; null when the game decides. */
+    default Boolean mcc$shutsChest(BlockState state, BlockGetter getter, BlockPos pos) {
+        return mcc$sideSolid(state, getter, pos, Direction.DOWN);
+    }
+
     /** Whether the mod's own {@code canPlaceTorchOnTop} says yes; false when its class has none. */
     boolean mcc$torchOnTop(BlockState state, BlockGetter getter, BlockPos pos);
 

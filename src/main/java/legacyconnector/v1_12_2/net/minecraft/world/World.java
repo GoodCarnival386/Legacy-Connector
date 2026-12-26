@@ -1621,7 +1621,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 for (int z = (int) Math.floor(box.minZ); z < Math.ceil(box.maxZ); z++) {
                     p.set(x, y, z);
                     IBlockState s = StatesBridge1122.toLegacy(mcc$state(p));
-                    if (s != null && s.getMaterial() == material) return true;
+                    if (s == null) continue;
+                    // Forge: the block may answer for itself (a carved block holds water in a part of its space), yes or no for the whole box
+                    Boolean own = s.getBlock().isAABBInsideMaterial(this, new BlockPos(x, y, z), bb, material);
+                    if (own != null) return own;
+                    if (s.getMaterial() == material) return true;
                 }
             }
         }
@@ -2092,6 +2096,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         if (live == null || live.isClientSide()) return;
         var at = modern(pos);
         var state = live.getBlockState(at);
+        if (state.isAir()) return;
         if (state.getBlock() instanceof net.minecraft.world.level.block.ObserverBlock observer) {
             if (!state.getValue(net.minecraft.world.level.block.ObserverBlock.POWERED)
                     && at.relative(state.getValue(net.minecraft.world.level.block.ObserverBlock.FACING)).equals(modern(changedBlockPos))
@@ -2099,7 +2104,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             return;
         }
         Block block = StatesBridge1122.legacyBlock(state);
-        if (block != null) block.observedNeighborChange(StatesBridge1122.toLegacy(state), this, pos, changedBlock, changedBlockPos);
+        if (block == null) return;
+        org.kylebeep.legacyconnector.v1_12_2.bridge.ObservedChanges1122.tell(() -> live.getServer().getMaxChainedNeighborUpdates(), () -> {
+            var now = live.getBlockState(at); // an earlier change of the chain may have put another block here
+            if (StatesBridge1122.legacyBlock(now) == block) block.observedNeighborChange(StatesBridge1122.toLegacy(now), this, pos, changedBlock, changedBlockPos);
+        });
     }
 
     public void updateObservingBlocksAt(BlockPos pos, Block blockType) {

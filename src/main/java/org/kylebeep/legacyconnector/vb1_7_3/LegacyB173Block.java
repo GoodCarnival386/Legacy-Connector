@@ -62,6 +62,19 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
         return Shapes.box(Math.max(0, x0), Math.max(0, y0), Math.max(0, z0), Math.min(1, x1), Math.min(1, y1), Math.min(1, z1));
     }
 
+    /** Beta's {@code isBlockNormalCube}: conducts redstone, suffocates, carries torches. By material and {@code isFullCube}, not by the collision box. */
+    public boolean normalCube() {
+        return normalCube(legacy);
+    }
+
+    static boolean normalCube(Block legacy) {
+        try {
+            return legacy != null && legacy.material != null && legacy.material.suffocates() && legacy.isFullCube();
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
     public Block legacy() {
         return legacy;
     }

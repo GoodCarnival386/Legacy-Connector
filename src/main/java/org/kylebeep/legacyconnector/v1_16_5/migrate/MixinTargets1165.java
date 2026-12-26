@@ -72,11 +72,13 @@ public final class MixinTargets1165 {
         return (HugeMushroomFeatureConfiguration) ctx.config();
     }
 
-    /** 1.16 {@code renderSky(MatrixStack, float)}: the stack carried the camera's view rotation, which 1.21.1 passes as the frustum (model-view) matrix. */
+    /**
+     * 1.16 {@code renderSky(MatrixStack, float)} and {@code renderChunkLayer}: the stack carried the camera's view rotation, which 1.21.1 passes as the
+     * frustum (model-view) matrix. From the entities to the weather RenderSystem's model view holds it too (the translucent terrain layers are drawn there),
+     * and the pose must not add it a second time: a beam drawn after such a layer hung in the air beside its emitter ({@link org.kylebeep.legacyconnector.v1_20_1.migrate.LevelPose1201}).
+     */
     public static PoseStack viewPose(Matrix4f view) {
-        PoseStack pose = new PoseStack();
-        pose.mulPose(view);
-        return pose;
+        return org.kylebeep.legacyconnector.v1_20_1.migrate.LevelPose1201.pose(view);
     }
 
     /**

@@ -92,23 +92,24 @@ class OriginalWorldTest {
     }
 
     @Test
-    void aWorldOfAnIdExtenderStaysClosed(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+    void aWorldWhoseBlocksCannotBeReadStaysClosed(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
         CompoundTag fml = new CompoundTag();
         fml.put("ItemData", names("\u0001somemod:ore"));
         region(dir, "Blocks");
         assertTrue(!OriginalWorld.unreadable(dir));
-        region(dir, "Blocks16");
+        region(dir, "Blocks64");
         WorldQuestion.begin();
         OriginalWorld.onLevelRead(world(fml, null), dir);
         WorldQuestion q = WorldQuestion.take();
         assertTrue(q.isRefusal());
-        assertTrue(q.message(true).getString().contains("ID extender"), q.message(true).getString());
+        assertTrue(q.message(true).getString().contains("cannot be read"), q.message(true).getString());
     }
 
     /** A region file with one chunk whose section holds its blocks under this name. */
     private static void region(java.nio.file.Path world, String blocks) throws Exception {
         CompoundTag chunk = new CompoundTag(), level = new CompoundTag(), section = new CompoundTag();
         section.putByteArray(blocks, new byte[4096]);
+        section.putByteArray("Data", new byte[2048]);
         ListTag sections = new ListTag();
         sections.add(section);
         level.put("Sections", sections);

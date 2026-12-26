@@ -13,8 +13,13 @@ public final class BurningBlocks {
 
     /** The entity is inside a burning block this tick. */
     public static void touch(Entity entity) {
+        touch(entity, () -> entity.hurt(entity.damageSources().inFire(), 1.0F));
+    }
+
+    /** The same with the version's own way to hurt it; {@code burn} says whether the hit landed. */
+    public static void touch(Entity entity, java.util.function.BooleanSupplier burn) {
         if (entity.level().isClientSide() || entity.fireImmune()) return;
-        boolean hurt = entity.hurt(entity.damageSources().inFire(), 1.0F);
+        boolean hurt = burn.getAsBoolean();
         // a player caught fire after a second only (its fire counter starts at -20), which is about when the second hit lands
         if (entity.getRemainingFireTicks() <= 0 && !entity.isInWaterRainOrBubble() && ignites(entity instanceof Player, hurt, entity.tickCount)) entity.igniteForSeconds(8.0F);
     }

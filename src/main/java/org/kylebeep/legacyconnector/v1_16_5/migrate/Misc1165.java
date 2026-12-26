@@ -681,6 +681,16 @@ public final class Misc1165 {
         return type.isValid(block.defaultBlockState());
     }
 
+    /** {@code super.isValid(block)} of a mod's own type: the set it was made with, without asking the type again. */
+    public static boolean plainValid(Object type, Block block) {
+        return ((net.minecraft.world.level.block.entity.BlockEntityType<?>) type).getValidBlocks().contains(block);
+    }
+
+    /** The block a mod's {@code isValid(block)} override is asked about when the game asks by state. */
+    public static Block blockOf(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getBlock();
+    }
+
     /** {@code Entity.getHorizontalDistanceSqr(vec)}. */
     public static double horizontalDistanceSqr(net.minecraft.world.phys.Vec3 vec) {
         return vec.horizontalDistanceSqr();

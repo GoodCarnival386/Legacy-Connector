@@ -28,12 +28,20 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201;
 public final class BlockMembers1152 {
     private BlockMembers1152() {}
 
-    /** Forge 31's {@code state.canBeConnectedTo(level, pos, side)}: its answer for a block that did not write one (no block of the game did). */
+    /**
+     * Forge 28 to 31's {@code state.canBeConnectedTo(level, pos, side)}: no block of the game answers yes; a 1.13.2 block that wrote the method
+     * ({@code OldConnect1132}) is asked.
+     */
     public static boolean canBeConnectedTo(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
-        return false;
+        return state.getBlock() instanceof org.kylebeep.legacyconnector.v1_13_2.migrate.OldConnect1132 old && old.canBeConnectedTo(state, level, pos, side);
     }
 
     public static boolean canBeConnectedTo(Block block, BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        return canBeConnectedTo(state, level, pos, side);
+    }
+
+    /** {@code super.canBeConnectedTo(...)}. */
+    public static boolean plainConnect(Object block, BlockState state, BlockGetter level, BlockPos pos, Direction side) {
         return false;
     }
 

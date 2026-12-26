@@ -59,6 +59,17 @@ class DataRegisters1192Test {
         assertEquals(1, calls[0], "made once");
     }
 
+    /** A mod walks {@code getEntries()} of such a register (to pick a random biome): the entries are there. */
+    @Test
+    void getEntriesHoldsTheEntriesTheRegisterNeverGot() {
+        DeferredRegister<PlacedFeature> register = DeferredRegister.create(Registries.PLACED_FEATURE, "dr1192test");
+        PlacedFeature feature = new PlacedFeature(Holder.direct(new ConfiguredFeature<>(Feature.NO_OP, NoneFeatureConfiguration.INSTANCE)), List.of());
+        var holder = DataRegisters1192.register(register, "walked", () -> feature);
+        assertEquals(List.of(holder), List.copyOf(DataRegisters1192.entries(register)));
+        DataRegisters1192.flush();
+        assertEquals(List.of(holder), List.copyOf(DataRegisters1192.entries(register)), "still there once made");
+    }
+
     /** A supplier that reads its own entry by key through the stand-in (directly or through another lookup) does not recurse. */
     @Test
     @SuppressWarnings({"unchecked"})
