@@ -236,7 +236,7 @@ public final class BlockItem1165 {
     /** 1.16's {@code sapling.treeGrower} (an {@code AbstractTreeGrower} then): the legacy grower it was made with, or a view of the game's grower. */
     public static LegacyTreeGrower saplingGrower(SaplingBlock sapling) {
         LegacyTreeGrower legacy = ApiCompat.legacyGrower(sapling.treeGrower);
-        return legacy != null ? legacy : new VanillaTreeGrower1165(sapling.treeGrower);
+        return legacy != null ? legacy : VanillaGrowers1165.view(sapling.treeGrower);
     }
 
     // ---- Forge 36 tags of any registry (block entity types, potions) -------------------------------------------------------------------------

@@ -199,13 +199,14 @@ org/kylebeep/legacyconnector/v1_16_5/migrate/TurtleNodeEvaluator1165	net/minecra
 org/kylebeep/legacyconnector/v1_16_5/migrate/ShulkerSharedHelper1165	java/lang/Object
 org/kylebeep/legacyconnector/v1_16_5/client/RealmsBridge1165	net/minecraft/realms/RealmsScreen
 # r10-block-item (1.16.5 round 10): the vanilla tree grower stand-ins
+org/kylebeep/legacyconnector/v1_16_5/migrate/VanillaMegaTreeGrower1165	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyMegaTreeGrower
 org/kylebeep/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165	org/kylebeep/legacyconnector/v1_20_1/migrate/LegacyTreeGrower
 org/kylebeep/legacyconnector/v1_16_5/migrate/OakTreeGrower1165	org/kylebeep/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
 org/kylebeep/legacyconnector/v1_16_5/migrate/BirchTreeGrower1165	org/kylebeep/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
-org/kylebeep/legacyconnector/v1_16_5/migrate/SpruceTreeGrower1165	org/kylebeep/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
-org/kylebeep/legacyconnector/v1_16_5/migrate/JungleTreeGrower1165	org/kylebeep/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+org/kylebeep/legacyconnector/v1_16_5/migrate/SpruceTreeGrower1165	org/kylebeep/legacyconnector/v1_16_5/migrate/VanillaMegaTreeGrower1165
+org/kylebeep/legacyconnector/v1_16_5/migrate/JungleTreeGrower1165	org/kylebeep/legacyconnector/v1_16_5/migrate/VanillaMegaTreeGrower1165
 org/kylebeep/legacyconnector/v1_16_5/migrate/AcaciaTreeGrower1165	org/kylebeep/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
-org/kylebeep/legacyconnector/v1_16_5/migrate/DarkOakTreeGrower1165	org/kylebeep/legacyconnector/v1_16_5/migrate/VanillaTreeGrower1165
+org/kylebeep/legacyconnector/v1_16_5/migrate/DarkOakTreeGrower1165	org/kylebeep/legacyconnector/v1_16_5/migrate/VanillaMegaTreeGrower1165
 
 # RewindableStream (round 10, wide rows)
 org/kylebeep/legacyconnector/v1_16_5/migrate/RewindableStream1165	java/lang/Object
