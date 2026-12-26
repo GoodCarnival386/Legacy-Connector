@@ -43,6 +43,7 @@
 # ==================================================================================================== end
 # a deferred register on a built-in worldgen registry (data since 1.19.3, no RegisterEvent): the entry goes into the stand-in registry (DataRegisters1192)
 net/neoforged/neoforge/registries/DeferredRegister.register(Ljava/lang/String;Ljava/util/function/Supplier;)Lnet/neoforged/neoforge/registries/DeferredHolder;	org/kylebeep/legacyconnector/v1_19_2/migrate/DataRegisters1192.register
+net/neoforged/neoforge/registries/DeferredRegister.getEntries()Ljava/util/Collection;	org/kylebeep/legacyconnector/v1_19_2/migrate/DataRegisters1192.entries
 # Forge 43 CraftingHelper.getIngredient(JsonElement) (1.19.3: an allowEmpty argument; the old one refused empty arrays)
 legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper.getIngredient(Lcom/google/gson/JsonElement;)Lnet/minecraft/world/item/crafting/Ingredient;	org/kylebeep/legacyconnector/v1_19_2/migrate/Recipes1192.getIngredient
 # ForgeHooks.loadLootTable(gson, name, json, custom, lootTables): 1.20 dropped the manager
