@@ -12,4 +12,9 @@ public final class Old1143 {
     public static void redraw(Level level, BlockPos pos) {
         level.setBlocksDirty(pos, Blocks.AIR.defaultBlockState(), level.getBlockState(pos));
     }
+
+    /** {@code MinecraftServer.getLevelName()} of 1.14. */
+    public static String levelName(net.minecraft.server.MinecraftServer server) {
+        return server.getWorldData().getLevelName();
+    }
 }
