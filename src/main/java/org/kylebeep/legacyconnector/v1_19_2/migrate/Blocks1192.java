@@ -24,6 +24,35 @@ public final class Blocks1192 {
         return BlockSetType.OAK;
     }
 
+    /** 1.19.3's {@code DoorBlock(Properties, close, open)}: the block set that opens with that sound, else oak's with the mod's sound. */
+    public static BlockSetType doorSounds(net.minecraft.sounds.SoundEvent open) {
+        return setFor(open, BlockSetType::doorOpen);
+    }
+
+    /** The trapdoor's, as {@link #doorSounds}. */
+    public static BlockSetType trapdoorSounds(net.minecraft.sounds.SoundEvent open) {
+        return setFor(open, BlockSetType::trapdoorOpen);
+    }
+
+    /** 1.19.3's {@code ButtonBlock(Properties, ticks, arrows, off, on)}: the block set that clicks with that sound. */
+    public static BlockSetType buttonSounds(net.minecraft.sounds.SoundEvent on) {
+        return setFor(on, BlockSetType::buttonClickOn);
+    }
+
+    private static final java.util.Map<String, BlockSetType> SOUND_SETS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static BlockSetType setFor(net.minecraft.sounds.SoundEvent sound, java.util.function.Function<BlockSetType, net.minecraft.sounds.SoundEvent> of) {
+        // oak, then stone and iron before the other vanilla sets that share their sounds
+        for (BlockSetType t : new BlockSetType[] {BlockSetType.OAK, BlockSetType.STONE, BlockSetType.IRON, BlockSetType.BAMBOO, BlockSetType.CHERRY,
+                BlockSetType.CRIMSON}) {
+            if (of.apply(t) == sound) return t;
+        }
+        BlockSetType o = BlockSetType.OAK;
+        return SOUND_SETS.computeIfAbsent("legacyconnector_" + sound.getLocation(), name -> new BlockSetType(name, o.canOpenByHand(), o.canOpenByWindCharge(),
+                o.canButtonBeActivatedByArrows(), o.pressurePlateSensitivity(), o.soundType(), sound, sound, sound, sound, o.pressurePlateClickOff(),
+                o.pressurePlateClickOn(), sound, sound));
+    }
+
     /** {@code FenceGateBlock(Properties)}: the oak wood type (sounds of the 1.19.2 gate). */
     public static WoodType oakWood(BlockBehaviour.Properties properties) {
         return WoodType.OAK;
