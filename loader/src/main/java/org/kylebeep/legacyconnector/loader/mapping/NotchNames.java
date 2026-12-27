@@ -108,6 +108,7 @@ public final class NotchNames {
      * the overrides of a mod's subclass this version's notch names already, and the walk has to get past the class to find them.
      */
     private static final Map<String, String> LAYER_CLASSES = Map.of("net/minecraft/src/EntityDragonBase", "net/minecraft/src/EntityLiving",
+            "net/minecraft/src/ItemBlockWithMetadata", "net/minecraft/src/ItemBlock",
             // ModLoader's, named without a package by obfuscated jars
             "EntityRendererProxy", "net/minecraft/client/renderer/EntityRenderer",
             "ModTextureAnimation", "net/minecraft/client/renderer/texturefx/TextureFX", "ModTextureStatic", "net/minecraft/client/renderer/texturefx/TextureFX");

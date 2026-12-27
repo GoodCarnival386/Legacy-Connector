@@ -226,6 +226,21 @@ public class BlockEvent extends Event {
         }
     }
 
+    /** Several blocks placed at once by an entity that is no player, or by nothing. */
+    @Cancelable
+    public static class EntityMultiPlaceEvent extends EntityPlaceEvent {
+        private final List<legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot> blockSnapshots;
+
+        public EntityMultiPlaceEvent(List<legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot> blockSnapshots, IBlockState placedAgainst, Entity entity) {
+            super(blockSnapshots.get(0), placedAgainst, entity);
+            this.blockSnapshots = com.google.common.collect.ImmutableList.copyOf(blockSnapshots);
+        }
+
+        public List<legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot> getReplacedBlockSnapshots() {
+            return blockSnapshots;
+        }
+    }
+
     /** A flowing fluid between two sources is about to become a source: the result DENY stops it, ALLOW forces it. */
     @Event.HasResult
     public static class CreateFluidSourceEvent extends BlockEvent {

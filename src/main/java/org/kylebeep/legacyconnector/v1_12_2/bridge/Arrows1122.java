@@ -52,7 +52,7 @@ public final class Arrows1122 {
             if (punch > 0) arrow.setKnockbackStrength(punch);
             if (enchantment(legacyconnector.v1_12_2.net.minecraft.init.Enchantments.FLAME, bow) > 0) arrow.setFire(100);
             boolean creative = shooter instanceof net.minecraft.world.entity.player.Player p && p.getAbilities().instabuild;
-            if (creative || legacyShooter instanceof EntityPlayer p2 && item.isInfinite(stack, bow, p2)) arrow.pickupStatus = EntityArrow.PickupStatus.CREATIVE_ONLY;
+            if (creative || legacyShooter instanceof EntityPlayer p2 && item.isInfinite(stack, bow, p2)) EntityArrow.mcc$set$pickupStatus(arrow, EntityArrow.PickupStatus.CREATIVE_ONLY);
             return EntityBridge1122.host(world, arrow) instanceof Projectile projectile ? projectile : null;
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("The arrow of {} could not be made: {}", item.getClass().getName(), e.toString());

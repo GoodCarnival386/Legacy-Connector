@@ -26,6 +26,16 @@ public class PotionHelper {
             new MixPredicate<>(org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.itemForModern(net.minecraft.world.item.Items.SPLASH_POTION),
                     Ingredient.fromItem(org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.itemForModern(net.minecraft.world.item.Items.DRAGON_BREATH)),
                     org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.itemForModern(net.minecraft.world.item.Items.LINGERING_POTION))));
+    /** Makes an item one a brewing stand takes a potion in. */
+    public static void addContainer(legacyconnector.v1_12_2.net.minecraft.item.ItemPotion container) {
+        POTION_ITEMS.add(Ingredient.fromItems(container));
+    }
+
+    /** One kind of bottle brewed into another, as gunpowder makes a splash potion. */
+    public static void addContainerRecipe(legacyconnector.v1_12_2.net.minecraft.item.ItemPotion input, Item reagent, legacyconnector.v1_12_2.net.minecraft.item.ItemPotion output) {
+        POTION_ITEM_CONVERSIONS.add(new MixPredicate<>(input, Ingredient.fromItems(reagent), output));
+    }
+
     /** Whether a stack is one of the brewing stand's potion containers ({@link #POTION_ITEMS}). */
     public static final com.google.common.base.Predicate<ItemStack> IS_POTION_ITEM = stack -> {
         for (Ingredient i : POTION_ITEMS) if (i.apply(stack)) return true;

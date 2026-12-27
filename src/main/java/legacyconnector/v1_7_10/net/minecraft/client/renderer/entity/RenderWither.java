@@ -11,13 +11,13 @@ import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 
 /**
  * 1.7.10's wither renderer (mods extend it for their own withers): twice the model size, growing while invulnerable, the
- * blinking invulnerable texture, the boss bar, and the glowing armour layer below half health. The armour layer's
- * scrolling texture matrix has no core-profile equivalent; it is drawn unscrolled.
+ * blinking invulnerable texture, the boss bar, and the glowing armour layer, drifting over it, below half health.
  */
 public class RenderWither extends RenderLiving {
     private static final ResourceLocation invulnerableWitherTextures = new ResourceLocation("textures/entity/wither/wither_invulnerable.png");
     private static final ResourceLocation field_110911_f = new ResourceLocation("textures/entity/wither/wither.png");
-    private static final ResourceLocation field_110912_g = new ResourceLocation("textures/entity/wither/wither_armor.png");
+    /** The armour layer wears the invulnerable wither's picture in 1.7.10, not an armour one. */
+    private static final ResourceLocation field_110912_g = invulnerableWitherTextures;
     private int field_82419_a;
 
     public RenderWither() {
@@ -71,7 +71,12 @@ public class RenderWither extends RenderLiving {
             if (pass == 1) {
                 GL11.glDepthMask(!wither.isInvisible());
                 bindTexture(field_110912_g);
+                GL11.glMatrixMode(GL11.GL_TEXTURE);
+                GL11.glLoadIdentity();
+                float age = (float) Entity.mcc$get$ticksExisted(wither) + partialTicks;
+                GL11.glTranslatef(legacyconnector.v1_7_10.net.minecraft.util.MathHelper.cos(age * 0.02F) * 3.0F, age * 0.01F, 0.0F);
                 setRenderPassModel(mainModel);
+                GL11.glMatrixMode(GL11.GL_MODELVIEW);
                 GL11.glEnable(GL11.GL_BLEND);
                 GL11.glColor4f(0.5F, 0.5F, 0.5F, 1.0F);
                 GL11.glDisable(GL11.GL_LIGHTING);
@@ -81,6 +86,9 @@ public class RenderWither extends RenderLiving {
                 return 1;
             }
             if (pass == 2) {
+                GL11.glMatrixMode(GL11.GL_TEXTURE);
+                GL11.glLoadIdentity();
+                GL11.glMatrixMode(GL11.GL_MODELVIEW);
                 GL11.glDepthMask(true);
                 GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
                 GL11.glEnable(GL11.GL_LIGHTING);

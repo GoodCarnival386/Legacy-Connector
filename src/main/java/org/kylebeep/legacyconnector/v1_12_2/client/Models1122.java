@@ -305,7 +305,7 @@ public final class Models1122 {
             }
             // not known, or a name the mapper did not give then: it is asked (again), it may name more states later in the event
             Map<String, List<net.minecraft.client.resources.model.ModelResourceLocation>> byName = new HashMap<>();
-            for (var e : mapper.putStateModelLocations(block).entrySet()) {
+            for (var e : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$ownStateModels(mapper, block).entrySet()) {
                 BlockState state = org.kylebeep.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.canonical(modern.stateForMeta(block.getMetaFromState(e.getKey()) & 15));
                 var target = BlockModelShaper.stateToModelLocation(state);
                 var found = byName.computeIfAbsent(e.getValue().toString(), k -> new ArrayList<>());
@@ -381,7 +381,7 @@ public final class Models1122 {
                 if (mapper == null) mapper = new legacyconnector.v1_12_2.net.minecraft.client.renderer.block.statemap.DefaultStateMapper();
                 int[] aliases = metaAliases(block);
                 Map<String, Integer> held = new java.util.LinkedHashMap<>();
-                for (var e : mapper.putStateModelLocations(block).entrySet()) {
+                for (var e : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$ownStateModels(mapper, block).entrySet()) {
                     String name = e.getValue().toString();
                     originals.putIfAbsent(name, e.getValue());
                     var own = StatesBridge1122.metaHolds(e.getKey()) ? null : org.kylebeep.legacyconnector.v1_12_2.Assets1122.stateModel(name);
@@ -574,6 +574,50 @@ public final class Models1122 {
         return legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.SOLID;
     }
 
+    /** The layers a block asks to be drawn in; null for none or only the solid one, the default: the layer the model's own json gave stays. */
+    private static net.neoforged.neoforge.client.ChunkRenderTypeSet askedLayers(IBlockState state) {
+        if (state == null) return null;
+        List<net.minecraft.client.renderer.RenderType> types = new ArrayList<>(4);
+        var block = state.getBlock();
+        for (var layer : legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.values()) {
+            if (!block.canRenderInLayer(state, layer)) continue;
+            types.add(switch (layer) {
+                case SOLID -> net.minecraft.client.renderer.RenderType.solid();
+                case CUTOUT_MIPPED -> net.minecraft.client.renderer.RenderType.cutoutMipped();
+                case CUTOUT -> net.minecraft.client.renderer.RenderType.cutout();
+                case TRANSLUCENT -> net.minecraft.client.renderer.RenderType.translucent();
+            });
+        }
+        if (types.isEmpty() || types.size() == 1 && types.get(0) == net.minecraft.client.renderer.RenderType.solid()) return null;
+        return net.neoforged.neoforge.client.ChunkRenderTypeSet.of(types.toArray(new net.minecraft.client.renderer.RenderType[0]));
+    }
+
+    /**
+     * A model of a mod's loader as the model of a block's state. A loader that sets its textures on a json model answers a model of the game, which knows no
+     * layer: drawn solid, an ore's overlay hid the rock behind it. It is drawn in the layers its block asks for, as a mod's own model is.
+     */
+    static BakedModel ofBlock(BakedModel model) {
+        return model == null || model instanceof ModernView || model instanceof InLayersOfBlock ? model : new InLayersOfBlock(model);
+    }
+
+    private static final class InLayersOfBlock extends net.neoforged.neoforge.client.model.BakedModelWrapper<BakedModel> {
+        InLayersOfBlock(BakedModel model) {
+            super(model);
+        }
+
+        @Override
+        public net.neoforged.neoforge.client.ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand,
+                net.neoforged.neoforge.client.model.data.ModelData data) {
+            try {
+                var asked = state != null && state.getBlock() instanceof Legacy1122Block ? askedLayers(StatesBridge1122.toLegacy(state)) : null;
+                if (asked != null) return asked;
+            } catch (RuntimeException | LinkageError e) {
+                // a layer check that needs a world: the model's own layers
+            }
+            return super.getRenderTypes(state, rand, data);
+        }
+    }
+
     /** The legacy (actual, extended) state of a block position, computed in {@code getModelData}. */
     static final net.neoforged.neoforge.client.model.data.ModelProperty<IBlockState> LEGACY_STATE = new net.neoforged.neoforge.client.model.data.ModelProperty<>();
 
@@ -661,24 +705,8 @@ public final class Models1122 {
             if (state != null && state.getBlock() instanceof Legacy1122Block) {
                 try {
                     IBlockState given = data == null ? null : data.get(LEGACY_STATE);
-                    IBlockState legacyState = given != null ? given : StatesBridge1122.toLegacy(state);
-                    if (legacyState != null) {
-                        List<net.minecraft.client.renderer.RenderType> types = new ArrayList<>(4);
-                        var block = legacyState.getBlock();
-                        for (var layer : legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.values()) {
-                            if (!block.canRenderInLayer(legacyState, layer)) continue;
-                            types.add(switch (layer) {
-                                case SOLID -> net.minecraft.client.renderer.RenderType.solid();
-                                case CUTOUT_MIPPED -> net.minecraft.client.renderer.RenderType.cutoutMipped();
-                                case CUTOUT -> net.minecraft.client.renderer.RenderType.cutout();
-                                case TRANSLUCENT -> net.minecraft.client.renderer.RenderType.translucent();
-                            });
-                        }
-                        // only the solid layer (the default): the render type the block's own model json gave stays
-                        if (!types.isEmpty() && !(types.size() == 1 && types.get(0) == net.minecraft.client.renderer.RenderType.solid())) {
-                            return net.neoforged.neoforge.client.ChunkRenderTypeSet.of(types.toArray(new net.minecraft.client.renderer.RenderType[0]));
-                        }
-                    }
+                    var asked = askedLayers(given != null ? given : StatesBridge1122.toLegacy(state));
+                    if (asked != null) return asked;
                 } catch (RuntimeException | LinkageError e) {
                     // a layer check that needs a world: the default layers
                 }

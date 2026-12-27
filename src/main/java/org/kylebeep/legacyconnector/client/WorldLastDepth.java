@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.common.NeoForgeConfig;
 import org.kylebeep.legacyconnector.compat.IrisState;
-import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
@@ -17,8 +17,9 @@ import org.lwjgl.opengl.GL30;
  * The depth that RenderWorldLastEvent handlers draw against. 1.7.10 to 1.14.4 drew the translucent block layer with depth writes off
  * ({@code glDepthMask(false)} around the pass), so what a mod drew at the end of the world (particles, beams) showed through translucent blocks. The
  * modern layer writes depth, and a beam inside or behind a mod's translucent barrier was gone. The depth buffer is copied right before that
- * layer and stands in for the real one while legacy handlers draw. The layer itself and everything modern keep their depth. Frames in which no
- * handler draws copy nothing ({@link DepthStandIn}).
+ * layer, and while legacy handlers draw the main target has that copy's texture as its depth, and its own again after: one full-screen copy a frame.
+ * The layer itself and everything modern keep their depth. Frames in which no handler draws copy nothing ({@link DepthStandIn}). The main target
+ * still names its own depth texture meanwhile ({@code getDepthTextureId}): a mod that hangs that one on a target of its own has the real depth.
  *
  * <p>With "Fabulous!" graphics the layer has a target of its own, but putting the targets together clears the main depth and fills it with that of a
  * screen-wide quad, so that at the end of the world everything a mod draws was hidden by nothing visible; the copy is the depth it needs there too. A
@@ -31,9 +32,12 @@ public final class WorldLastDepth {
 
     private static final boolean ON = org.kylebeep.legacyconnector.core.flags.Flags.WORLD_LAST_DEPTH.on();
     private static final List<BooleanSupplier> LISTENERS = new CopyOnWriteArrayList<>();
-    /** The depth before the translucent layer, and the real one while the former stands in for it. */
-    private static RenderTarget before, real;
+    /** The depth (and stencil) before the translucent layer. */
+    private static RenderTarget before;
     private static boolean failed;
+    /** The main target last asked for its depth attachment, and whether that is the texture it names (another mod may give it something else). */
+    private static int askedTarget = -1, askedDepth = -1;
+    private static boolean ownDepth;
     private static final DepthStandIn STAND_IN = new DepthStandIn(new DepthStandIn.Copies() {
         @Override
         public boolean keep() {
@@ -42,23 +46,24 @@ public final class WorldLastDepth {
 
         @Override
         public boolean onScreen() {
-            return bound(Minecraft.getInstance().getMainRenderTarget());
+            RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+            return bound(GL30.GL_DRAW_FRAMEBUFFER_BINDING, main) || bound(GL30.GL_READ_FRAMEBUFFER_BINDING, main);
         }
 
         @Override
         public boolean putIn() {
             RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-            if (SecondWorldView.drawingWholeView() || !fits(before, main) || !fits(real, main)) return false;
+            if (SecondWorldView.drawingWholeView() || !fits(before, main)) return false;
             // the copy stays valid until the next frame: 1.7.10 and 1.12.2 mods in one pack each draw their own event
-            copy(main, real, main);
-            copy(before, main, main);
+            depthOf(main, before.getDepthTextureId());
             return true;
         }
 
         @Override
         public void putBack() {
             RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-            copy(real, main, main);
+            // asked for now: a handler that made the main target anew (a first enableStencil) gave it another texture
+            depthOf(main, main.getDepthTextureId());
         }
     });
 
@@ -77,8 +82,9 @@ public final class WorldLastDepth {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         // these two leave another target bound, or none; the world's depth is the main target's all the same
         boolean elsewhere = Minecraft.useShaderTransparency() || Boolean.TRUE.equals(IrisState.shaderPackInUse());
-        if (!elsewhere) return bound(main) && copyBefore(main);
-        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING), read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        if (!elsewhere && draw != main.frameBufferId) return false;
+        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         try {
             return copyBefore(main);
         } finally {
@@ -88,40 +94,34 @@ public final class WorldLastDepth {
     }
 
     private static boolean copyBefore(RenderTarget main) {
+        if (!ownDepth(main)) return false;
         RenderTarget last = before;
-        before = fitting(before, main);
-        real = fitting(real, main); // here, not at a handler's draw: making a target changes the bound texture
+        before = fitting(before, main); // here, not at a handler's draw: making a target changes the bound texture
         // asked for a new target only: the answer makes some drivers wait for everything drawn so far
         boolean check = before != last;
         if (check) for (int i = 0; i < 16 && GL11.glGetError() != GL11.GL_NO_ERROR; i++) { /* errors made by others */ }
-        copy(main, before, main);
+        copy(main, before);
         if (check && GL11.glGetError() != GL11.GL_NO_ERROR) failed = true; // depth formats that do not match (another mod's main target): the real depth stays in use
         return !failed;
     }
 
     /**
-     * Something is about to be drawn or cleared on the render thread: every way a mod has to draw comes here (the game's vertex buffers, the raw GL and
-     * the client arrays the layer draws for old mods). Outside the handlers it does nothing.
+     * Something is about to be drawn, cleared or read back on the render thread: every way a mod has to do that comes here (the game's vertex buffers, which
+     * the emulated immediate mode, display lists and client arrays end in too, raw GL draws, and the copies and reads of a framebuffer). A change of the
+     * emulated GL state is none: most handlers set some up in every frame and then find nothing to draw. Outside the handlers it does nothing.
      */
     public static void using() {
-        STAND_IN.drawing();
+        if (RenderSystem.isOnRenderThread()) STAND_IN.drawing();
     }
 
-    /** Runs legacy handlers against the depth before this frame's translucent layer, when there is one; it is exchanged once one of them draws ({@link #using}). */
+    /** Runs legacy handlers against the depth before this frame's translucent layer, when there is one; it is put in place once one of them draws ({@link #using}). */
     public static void draw(Runnable handlers) {
         STAND_IN.draw(handlers, () -> {});
     }
 
-    /** {@link #draw(Runnable)} for handlers that draw through the emulated GL state: also exchanged when one of them uses that (it draws in batches, later). */
+    /** {@link #draw(Runnable)} for handlers that draw through the emulated GL state, which batches: {@code finish} draws what they left, with the same depth. */
     public static void draw(Runnable handlers, Runnable finish) {
-        STAND_IN.draw(() -> {
-            RenderContext.onFirstUse(STAND_IN::drawing);
-            try {
-                handlers.run();
-            } finally {
-                RenderContext.onFirstUse(null);
-            }
-        }, finish);
+        STAND_IN.draw(handlers, finish);
     }
 
     private static boolean wanted() {
@@ -129,14 +129,45 @@ public final class WorldLastDepth {
         return false;
     }
 
-    private static void copy(RenderTarget from, RenderTarget to, RenderTarget main) {
+    /** Depth, and the stencil that shares its texture. The caller restores both framebuffer bindings. */
+    private static void copy(RenderTarget main, RenderTarget to) {
         WorldLastCount.copied();
-        to.copyDepthFrom(from);
-        main.bindWrite(false); // copyDepthFrom leaves no target bound
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
+        int what = GL11.GL_DEPTH_BUFFER_BIT | (main.isStencilEnabled() ? GL11.GL_STENCIL_BUFFER_BIT : 0);
+        GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, to.width, to.height, what, GL11.GL_NEAREST);
     }
 
-    private static boolean bound(RenderTarget main) {
-        return GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) == main.frameBufferId;
+    /** Hangs a depth texture on the main target, the way {@link RenderTarget#createBuffers} does. The bound targets stay. */
+    private static void depthOf(RenderTarget main, int texture) {
+        int bound = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        if (bound != main.frameBufferId) GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, main.frameBufferId);
+        if (main.isStencilEnabled() && NeoForgeConfig.CLIENT.useCombinedDepthStencilAttachment.get()) {
+            GlStateManager._glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_STENCIL_ATTACHMENT, GL11.GL_TEXTURE_2D, texture, 0);
+        } else {
+            GlStateManager._glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, texture, 0);
+            if (main.isStencilEnabled()) GlStateManager._glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_STENCIL_ATTACHMENT, GL11.GL_TEXTURE_2D, texture, 0);
+        }
+        if (bound != main.frameBufferId) GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, bound);
+    }
+
+    /** Whether the depth the main target draws with is the texture it names, so that it can be taken off and hung back. Asked once per target. */
+    private static boolean ownDepth(RenderTarget main) {
+        int depth = main.getDepthTextureId();
+        if (askedTarget == main.frameBufferId && askedDepth == depth) return ownDepth;
+        askedTarget = main.frameBufferId;
+        askedDepth = depth;
+        main.bindWrite(false);
+        ownDepth = attached(GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) == GL11.GL_TEXTURE && attached(GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME) == depth;
+        return ownDepth;
+    }
+
+    private static int attached(int what) {
+        return GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, what);
+    }
+
+    private static boolean bound(int binding, RenderTarget main) {
+        return GL11.glGetInteger(binding) == main.frameBufferId;
     }
 
     private static boolean fits(RenderTarget target, RenderTarget main) {

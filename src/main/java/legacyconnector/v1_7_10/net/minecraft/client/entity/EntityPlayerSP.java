@@ -182,6 +182,19 @@ public class EntityPlayerSP extends AbstractClientPlayer {
         if (p.mcc$player() instanceof net.minecraft.client.player.LocalPlayer l) l.yBobO = v;
     }
 
+    /** As in 1.7.10 the client shows the given stack, whatever hand or slot it came from. */
+    @Override
+    public void displayGUIBook(legacyconnector.v1_7_10.net.minecraft.item.ItemStack book) {
+        if (book == null) return;
+        var item = book.getItem();
+        boolean unsigned = item == legacyconnector.v1_7_10.net.minecraft.init.Items.writable_book;
+        if (unsigned || item == legacyconnector.v1_7_10.net.minecraft.init.Items.written_book) {
+            legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().displayGuiScreen(
+                    new legacyconnector.v1_7_10.net.minecraft.client.gui.GuiScreenBook(this, book, unsigned));
+        }
+    }
+
+    @Override
     public void closeScreen() {
         mcc$player().closeContainer();
     }

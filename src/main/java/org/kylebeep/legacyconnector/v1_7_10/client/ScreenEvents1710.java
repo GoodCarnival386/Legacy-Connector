@@ -32,6 +32,7 @@ public final class ScreenEvents1710 {
             if (screenOpen && !open && wants(GuiOpenEvent.class)) MinecraftForge.EVENT_BUS.post(new GuiOpenEvent(null));
             screenOpen = open;
         });
+        org.kylebeep.legacyconnector.core.client.WorldTypeEditors.add(ModernViews1710::worldTypes, ModernViews1710::createWorld);
         NeoForge.EVENT_BUS.addListener(ModernViews1710::onInit);
         NeoForge.EVENT_BUS.addListener(ModernViews1710::followButtons);
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Closing e) -> ModernViews1710.closed(e.getScreen()));

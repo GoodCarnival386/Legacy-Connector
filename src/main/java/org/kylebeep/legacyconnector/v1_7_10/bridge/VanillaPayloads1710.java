@@ -42,6 +42,7 @@ public final class VanillaPayloads1710 {
         if (player == null) return;
         net.minecraft.server.level.ServerPlayer sp = player.mcc$serverPlayer();
         switch (channel) {
+            case "MC|BEdit", "MC|BSign" -> org.kylebeep.legacyconnector.core.network.OldBookEdits.accept(sp, bookEdit(channel, data, sp.getInventory().selected));
             case "MC|ItemName" -> {
                 String name = data == null || data.length == 0 ? "" : net.minecraft.util.StringUtil.filterText(new String(data, StandardCharsets.UTF_8));
                 if (name.length() > 30) return;
@@ -65,12 +66,38 @@ public final class VanillaPayloads1710 {
                 if (data == null || data.length < 8) return;
                 var buf = java.nio.ByteBuffer.wrap(data);
                 int primary = buf.getInt(), secondary = buf.getInt();
-                if (sp.containerMenu instanceof net.minecraft.world.inventory.BeaconMenu beacon && beacon.stillValid(sp)) {
-                    beacon.updateEffects(effect(primary), effect(secondary));
+                if (sp.containerMenu instanceof net.minecraft.world.inventory.BeaconMenu beacon) {
+                    if (beacon.stillValid(sp)) beacon.updateEffects(effect(primary), effect(secondary));
+                } else if (EntityPlayer.mcc$get$openContainer(player) instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerBeacon own
+                        && own.getSlot(0).getHasStack()) { // a mod's own beacon
+                    own.getSlot(0).decrStackSize(1);
+                    var tile = own.func_148327_e();
+                    tile.setPrimaryEffect(primary);
+                    tile.setSecondaryEffect(secondary);
+                    tile.markDirty();
                 }
             }
             default -> {
             }
+        }
+    }
+
+    /** What a book screen sent: the edited stack. Null when it is not a valid book, as 1.7.10 checked it (pages up to 256 characters, a title up to 16). */
+    static net.minecraft.network.protocol.game.ServerboundEditBookPacket bookEdit(String channel, byte[] data, int slot) {
+        boolean signed = channel.equals("MC|BSign");
+        try {
+            var book = new legacyconnector.v1_7_10.net.minecraft.network.PacketBuffer(io.netty.buffer.Unpooled.wrappedBuffer(data == null ? new byte[0] : data)).readItemStackFromBuffer();
+            if (book == null || book.getItem() != (signed ? legacyconnector.v1_7_10.net.minecraft.init.Items.written_book : legacyconnector.v1_7_10.net.minecraft.init.Items.writable_book)) return null;
+            var tag = book.getTagCompound();
+            if (signed ? !legacyconnector.v1_7_10.net.minecraft.item.ItemEditableBook.validBookTagContents(tag)
+                    : !legacyconnector.v1_7_10.net.minecraft.item.ItemWritableBook.validBookPageTagContents(tag)) return null;
+            var list = tag.getTagList("pages", 8);
+            java.util.List<String> pages = new java.util.ArrayList<>();
+            for (int i = 0; i < list.tagCount(); i++) pages.add(list.getStringTagAt(i));
+            return org.kylebeep.legacyconnector.core.network.OldBookEdits.packet(slot, pages, signed ? tag.getString("title") : null);
+        } catch (java.io.IOException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/FmlChannels").debug("A book edit could not be read: {}", e.toString());
+            return null;
         }
     }
 

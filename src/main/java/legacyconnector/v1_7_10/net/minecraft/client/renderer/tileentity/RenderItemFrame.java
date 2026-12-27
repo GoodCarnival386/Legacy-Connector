@@ -22,6 +22,7 @@ public class RenderItemFrame extends Render {
         updateIcons(new TextureMap(0, "textures/blocks"));
     }
 
+    @Override
     public void updateIcons(IIconRegister register) {
         this.field_94147_f = register.registerIcon("itemframe_background");
     }

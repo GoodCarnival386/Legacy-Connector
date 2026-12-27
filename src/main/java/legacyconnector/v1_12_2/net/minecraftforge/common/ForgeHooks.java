@@ -667,4 +667,104 @@ public class ForgeHooks {
     public static ItemStack getGrassSeed(Random rand) {
         return getGrassSeed(rand, 0);
     }
+
+    public static void onDifficultyChange(legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty difficulty, legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty oldDifficulty) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.DifficultyChangeEvent(difficulty, oldDifficulty));
+    }
+
+    /** False when a handler cancels the attack on a player ({@link #onLivingAttack} leaves players to this one). */
+    public static boolean onPlayerAttack(EntityLivingBase entity, legacyconnector.v1_12_2.net.minecraft.util.DamageSource src, float amount) {
+        return !mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingAttackEvent(entity, src, amount));
+    }
+
+    /** Whether the entity climbs: the block it stands in is a ladder for it, or with {@code fullBoundingBoxLadders} any block its box touches. */
+    public static boolean isLivingOnLadder(IBlockState state, World world, BlockPos pos, EntityLivingBase entity) {
+        if (entity instanceof EntityPlayer player && player.isSpectator()) return false;
+        if (!ForgeModContainer.fullBoundingBoxLadders) return state.getBlock().isLadder(state, world, pos, entity);
+        var box = entity.getEntityBoundingBox();
+        int x0 = net.minecraft.util.Mth.floor(box.minX), y0 = net.minecraft.util.Mth.floor(box.minY), z0 = net.minecraft.util.Mth.floor(box.minZ);
+        for (int y = y0; y < box.maxY; y++) {
+            for (int x = x0; x < box.maxX; x++) {
+                for (int z = z0; z < box.maxZ; z++) {
+                    BlockPos at = new BlockPos(x, y, z);
+                    IBlockState there = world.getBlockState(at);
+                    if (there.getBlock().isLadder(there, world, at, entity)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The chat line as handlers leave it, null when one canceled it. */
+    public static ITextComponent onServerChatEvent(legacyconnector.v1_12_2.net.minecraft.network.NetHandlerPlayServer net, String raw, ITextComponent comp) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.ServerChatEvent(net.player, raw, comp);
+        return mcc$bus().post(event) ? null : event.getComponent();
+    }
+
+    /** True when the anvil should work out its result itself; false when a handler set the result or canceled the event. */
+    public static boolean onAnvilChange(legacyconnector.v1_12_2.net.minecraft.inventory.ContainerRepair container, ItemStack left, ItemStack right, legacyconnector.v1_12_2.net.minecraft.inventory.IInventory outputSlot, String name,
+            int baseCost) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.AnvilUpdateEvent(left, right, name, baseCost);
+        if (mcc$bus().post(event)) return false;
+        if (event.getOutput().isEmpty()) return true;
+        outputSlot.setInventorySlotContents(0, event.getOutput());
+        container.maximumCost = event.getCost();
+        container.materialCost = event.getMaterialCost();
+        return false;
+    }
+
+    /** Whether the entity's eyes are below the surface of the fluid at the position. */
+    public static boolean isInsideOfMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material material, Entity entity, BlockPos pos) {
+        World world = Entity.mcc$get$world(entity);
+        IBlockState state = world.getBlockState(pos);
+        var block = state.getBlock();
+        double eyes = Entity.mcc$get$posY(entity) + (double) entity.getEyeHeight();
+        double filled = 1.0D;
+        if (block instanceof legacyconnector.v1_12_2.net.minecraftforge.fluids.IFluidBlock fluid) {
+            filled = fluid.getFilledPercentage(world, pos);
+        } else if (block instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid) {
+            filled = 1.0D - (legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid.getLiquidHeightPercent(block.getMetaFromState(state)) - 1.0D / 9.0D);
+        }
+        // a fluid lighter than air fills its block from the top
+        return filled < 0.0D ? eyes > pos.getY() + (filled + 1.0D) : eyes < pos.getY() + filled;
+    }
+
+    /** What a handler that canceled the click on the entity answers, null when none did. */
+    public static legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult onInteractEntity(EntityPlayer player, Entity entity, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract(player, hand, entity);
+        mcc$bus().post(event);
+        return event.isCanceled() ? event.getCancellationResult() : null;
+    }
+
+    public static boolean onThrowableImpact(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityThrowable throwable, RayTraceResult ray) {
+        return ForgeEventFactory.onProjectileImpact(throwable, ray);
+    }
+
+    public static void onAdvancement(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP player, legacyconnector.v1_12_2.net.minecraft.advancements.Advancement advancement) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.AdvancementEvent(player, advancement));
+    }
+
+    /**
+     * The mod a stack comes from: its item's, and for the game's enchanted books (with one enchantment), potions, tipped arrows and spawn eggs the mod of
+     * what they hold.
+     */
+    public static String getDefaultCreatorModId(ItemStack stack) {
+        var item = stack.getItem();
+        var name = item.getRegistryName();
+        String modId = name == null ? null : name.getNamespace();
+        if (!"minecraft".equals(modId)) return modId;
+        legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation held = null;
+        if (item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemEnchantedBook) {
+            var enchantments = legacyconnector.v1_12_2.net.minecraft.item.ItemEnchantedBook.getEnchantments(stack);
+            if (enchantments.tagCount() == 1) {
+                var enchantment = legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment.getEnchantmentByID(enchantments.getCompoundTagAt(0).getShort("id"));
+                if (enchantment != null) held = enchantment.getRegistryName();
+            }
+        } else if (item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemPotion || item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemTippedArrow) {
+            held = legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getPotionFromItem(stack).getRegistryName();
+        } else if (item instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemMonsterPlacer) {
+            held = legacyconnector.v1_12_2.net.minecraft.item.ItemMonsterPlacer.getNamedIdFrom(stack);
+        }
+        return held == null ? modId : held.getNamespace();
+    }
 }

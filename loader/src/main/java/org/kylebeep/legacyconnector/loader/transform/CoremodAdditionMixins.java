@@ -62,8 +62,16 @@ public final class CoremodAdditionMixins {
      * 1.6.4 calls Player API's {@code getMcField} accessor on the client player class itself, not through Player API's interface).
      */
     static boolean addedThroughInterface(String owner, String nameAndDesc) {
+        TranslationDeps.record(SetAnswersHosted.COREMOD_ADDED, owner, () -> interfaceAdditions(owner));
         if (CHANGES.isEmpty()) return false;
         return INTERFACE_ADDED.computeIfAbsent(owner, CoremodAdditionMixins::interfaceAdded).contains(nameAndDesc);
+    }
+
+    /** What {@link #addedThroughInterface} says about a class, as one answer for a translation's dependency file. */
+    static String interfaceAdditions(String owner) {
+        if (CHANGES.isEmpty()) return "-";
+        Set<String> added = INTERFACE_ADDED.computeIfAbsent(owner, CoremodAdditionMixins::interfaceAdded);
+        return added.isEmpty() ? "-" : TranslationDeps.digest(new java.util.TreeSet<>(added).toString());
     }
 
     private static Set<String> interfaceAdded(String owner) {

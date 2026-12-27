@@ -41,4 +41,9 @@ public class DyeUtils {
         int damage = rawDyeDamageFromStack(stack);
         return damage < 0 ? Optional.empty() : Optional.of(EnumDyeColor.byDyeDamage(damage));
     }
+
+    /** {@link #metaFromStack} as a number, -1 when the stack is no dye. */
+    public static int rawMetaFromStack(ItemStack stack) {
+        return metaFromStack(stack).orElse(-1);
+    }
 }

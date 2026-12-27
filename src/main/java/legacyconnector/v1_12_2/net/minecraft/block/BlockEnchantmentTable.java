@@ -17,7 +17,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
-/** 1.12.2 enchanting table: a 3/4-high block that opens the modern enchanting screen (with the bookshelves around it). */
+/** 1.12.2 enchanting table: a 3/4-high block; the game's opens the modern enchanting screen, a mod's asks its tile entity as the old game did. */
 public class BlockEnchantmentTable extends BlockContainer {
     protected static final AxisAlignedBB AABB = new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.75D, 1.0D);
 
@@ -50,7 +50,7 @@ public class BlockEnchantmentTable extends BlockContainer {
 
     @Override
     public TileEntity createNewTileEntity(World worldIn, int meta) {
-        return null;
+        return new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityEnchantmentTable();
     }
 
     /** Opens the modern enchanting menu at the table (its bookshelf count read from the world around it). */
@@ -58,6 +58,10 @@ public class BlockEnchantmentTable extends BlockContainer {
     public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, EntityPlayer playerIn, EnumHand hand, EnumFacing facing, float hitX,
             float hitY, float hitZ) {
         if (worldIn.isRemote) return true;
+        if (mcc$vanilla == null) {
+            if (worldIn.getTileEntity(pos) instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityEnchantmentTable table) playerIn.displayGui(table);
+            return true;
+        }
         var player = playerIn.mcc$player();
         var level = worldIn.mcc$level();
         if (player == null || level == null) return true;
@@ -71,6 +75,9 @@ public class BlockEnchantmentTable extends BlockContainer {
     @Override
     public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
         super.onBlockPlacedBy(worldIn, pos, state, placer, stack);
+        if (mcc$vanilla == null && stack.hasDisplayName() && worldIn.getTileEntity(pos) instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityEnchantmentTable table) {
+            table.setCustomName(stack.getDisplayName());
+        }
     }
 
     @Override

@@ -262,6 +262,12 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
         org.kylebeep.legacyconnector.core.LegacyPlayerGameType.apply(mcc$entity, tag.mcc$modern());
     }
 
+    /** The player listens to the container it has open (a mod that opens a container of its own by hand calls it; the game's menu host may have done it). */
+    public void addSelfToInternalCraftingInventory() {
+        var open = mcc$get$openContainer(this);
+        if (open != null && !open.mcc$hasCrafter(this)) open.addCraftingToCrafters(this);
+    }
+
     public static int mcc$get$ping(EntityPlayerMP e) {
         var m = e.mcc$serverPlayer();
         return m == null || m.connection == null ? 0 : m.connection.latency();

@@ -106,6 +106,10 @@ public abstract class Render {
         GL11.glPopMatrix();
     }
 
+    /** Asked while the block atlas is put together: the icons this renderer draws with. */
+    public void updateIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+    }
+
     public boolean isStaticEntity() {
         return false;
     }
