@@ -53,7 +53,7 @@ public final class BiomeGround {
         Old(long seed) throws Exception {
             generator = new ChunkProviderGenerate(null, seed, false);
             biomes = ChunkProviderGenerate.class.getDeclaredField("biomesForGeneration");
-            noise = ChunkProviderGenerate.class.getDeclaredField("noiseField");
+            noise = ChunkProviderGenerate.class.getDeclaredField("field_147434_q");
             biomes.setAccessible(true);
             noise.setAccessible(true);
         }
