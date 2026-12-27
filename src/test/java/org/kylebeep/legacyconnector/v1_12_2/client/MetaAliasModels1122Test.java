@@ -105,6 +105,56 @@ class MetaAliasModels1122Test {
         }
     }
 
+    /** As Ender IO's machines: the mod's smart model takes the place of the stored state only, its item draws the plain model of a render part. */
+    @Test
+    void aStateThatLooksLikeTheStoredOneKeepsItsLookWhenTheStoredOnesModelIsReplaced() throws Exception {
+        var part = PropertyInteger.create("part", 0, 3);
+        var block = new Block(Material.IRON) {
+            @Override
+            public BlockStateContainer createBlockState() {
+                return new BlockStateContainer(this, part);
+            }
+
+            @Override
+            public int getMetaFromState(IBlockState state) {
+                return 0;
+            }
+
+            @Override
+            public IBlockState getStateFromMeta(int meta) {
+                return getDefaultState().withProperty(part, 0);
+            }
+        };
+        register(block, "spawner");
+        var likeMeta = org.kylebeep.legacyconnector.v1_12_2.Assets1122.class.getDeclaredField("likeMeta");
+        likeMeta.setAccessible(true);
+        Object known = likeMeta.get(null);
+        try {
+            likeMeta.set(null, java.util.Set.of("aliasfixture:spawner#part=1", "aliasfixture:spawner#part=2"));
+            var cube = Models1122.modern(Models1122.unbaked());
+            var smart = new net.neoforged.neoforge.client.model.BakedModelWrapper<net.minecraft.client.resources.model.BakedModel>(cube) {};
+            var shape = new net.neoforged.neoforge.client.model.BakedModelWrapper<net.minecraft.client.resources.model.BakedModel>(cube) {};
+            var models = new HashMap<net.minecraft.client.resources.model.ModelResourceLocation, net.minecraft.client.resources.model.BakedModel>();
+            for (var place : Models1122.modernLocations(new ModelResourceLocation("aliasfixture:spawner", "part=0"))) models.put(place, cube);
+            var registry = new BakedRegistry1122(models);
+            registry.putObject(new ModelResourceLocation("aliasfixture:spawner", "part=0"), Models1122.legacy(smart));
+            registry.putObject(new ModelResourceLocation("aliasfixture:spawner", "part=2"), Models1122.legacy(shape));
+            assertEquals(java.util.Set.of(smart), new HashSet<>(models.values()));
+            assertEquals(Models1122.legacy(smart), registry.getObject(new ModelResourceLocation("aliasfixture:spawner", "part=0")));
+            assertEquals(Models1122.legacy(cube), registry.getObject(new ModelResourceLocation("aliasfixture:spawner", "part=1")));
+            Models1122.setBakedLooks(registry.stateModels, registry.keptLooks());
+            IBlockState stored = block.getDefaultState();
+            assertEquals(Models1122.legacy(cube), Models1122.stateModel(stored.withProperty(part, 1)));
+            assertEquals(Models1122.legacy(shape), Models1122.stateModel(stored.withProperty(part, 2)));
+            // not said to look like the stored state: the stored state's model draws it, as before
+            org.junit.jupiter.api.Assertions.assertNull(Models1122.stateModel(stored.withProperty(part, 3)));
+        } finally {
+            likeMeta.set(null, known);
+            Models1122.setBakedLooks(Map.of(), Map.of());
+            Models1122.invalidate();
+        }
+    }
+
     private static void register(Block block, String path) throws Exception {
         block.setRegistryName(new ResourceLocation("aliasfixture", path));
         var registry = net.minecraft.core.registries.BuiltInRegistries.BLOCK;

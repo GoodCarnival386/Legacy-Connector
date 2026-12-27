@@ -102,20 +102,18 @@ public final class CoremodSitesClientGui {
     }
 
     /** The values copied into the legacy options before a hook ran (to write back only what the hook changed). */
-    private record Mirror(boolean clouds, boolean fancy, int thirdPerson) {}
+    private record Mirror(boolean fancy, int thirdPerson) {}
 
-    /** Copies the modern options into the 1.7.10 fields hooks read (the shim's options are otherwise a snapshot of 1.7.10's defaults). */
+    /** The modern options as hooks read them; the other fields of the 1.7.10 options (the clouds) are the modern options themselves. */
     private static Mirror pull(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings s, Options o) {
-        s.clouds = o.cloudStatus().get() != CloudStatus.OFF;
         legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$set$fancyGraphics(s, o.graphicsMode().get() != GraphicsStatus.FAST);
         legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$set$thirdPersonView(s, o.getCameraType().ordinal());
-        return new Mirror(s.clouds, legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$fancyGraphics(s), legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$thirdPersonView(s));
+        return new Mirror(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$fancyGraphics(s), legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$thirdPersonView(s));
     }
 
     /** Writes the fields a hook changed back to the modern options (1.7.10's options were the game's own). */
     private static void push(legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings s, Options o, Mirror before) {
         boolean fancy = legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$fancyGraphics(s);
-        if (s.clouds != before.clouds()) o.cloudStatus().set(!s.clouds ? CloudStatus.OFF : fancy ? CloudStatus.FANCY : CloudStatus.FAST);
         if (fancy != before.fancy()) o.graphicsMode().set(fancy ? GraphicsStatus.FANCY : GraphicsStatus.FAST);
         if (legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$thirdPersonView(s) != before.thirdPerson()) {
             var types = net.minecraft.client.CameraType.values();

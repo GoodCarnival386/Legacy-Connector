@@ -44,6 +44,7 @@ public final class KeyClientB173 {
         int code=KeyBinding.mcc$get$code(key);
         var mapping=new KeyMapping(name,org.kylebeep.legacyconnector.core.input.MouseButtons.fromLegacyBinding(code)>=0?InputConstants.Type.MOUSE:InputConstants.Type.KEYSYM,
                 org.kylebeep.legacyconnector.core.input.MouseButtons.fromLegacyBinding(code)>=0?code+100:KeysB173.glfw(code),registration.title());
+        org.kylebeep.legacyconnector.core.input.OptionKeyNames.hosted(mapping);
         MAPPINGS.put(key,mapping);
         key.mcc$bind(()->legacyCode(mapping),key::mcc$clientPressed,value->Minecraft.getInstance().execute(()->{
             mapping.setKey(org.kylebeep.legacyconnector.core.input.MouseButtons.fromLegacyBinding(value)>=0?InputConstants.Type.MOUSE.getOrCreate(value+100):InputConstants.Type.KEYSYM.getOrCreate(KeysB173.glfw(value)));
@@ -68,7 +69,7 @@ public final class KeyClientB173 {
         if(minecraft.options==null)return;
         if(Arrays.stream(minecraft.options.keyMappings).noneMatch(value->value==mapping)){
             var keys=Arrays.copyOf(minecraft.options.keyMappings,minecraft.options.keyMappings.length+1);
-            keys[keys.length-1]=mapping;minecraft.options.keyMappings=keys;KeyMapping.resetMapping();
+            keys[keys.length-1]=mapping;minecraft.options.keyMappings=keys;org.kylebeep.legacyconnector.core.input.OptionKeyNames.arrange(minecraft.options);KeyMapping.resetMapping();
         }
     }
     private static void refreshPressed(){for(var entry:MAPPINGS.entrySet())KeyBinding.mcc$set$pressed(entry.getKey(),down(entry.getValue()));}

@@ -40,6 +40,10 @@ public final class LegacySprites {
     private static int reportedMissing;
 
     public static final class ModResources extends legacyconnector.v1_7_10.net.minecraft.client.resources.SimpleReloadableResourceManager {
+        public ModResources() {
+            domainResourceManagers = new legacyconnector.v1_7_10.net.minecraft.client.resources.GamePackDomains(LegacyResourcePacks::defaultPacks);
+        }
+
         @Override
         public Set getResourceDomains() {
             return Set.of();

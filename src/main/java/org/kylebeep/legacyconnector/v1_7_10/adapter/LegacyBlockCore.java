@@ -1331,8 +1331,6 @@ public final class LegacyBlockCore {
             legacy.updateTick(w, pos.getX(), pos.getY(), pos.getZ(), w.rand);
         } catch (RuntimeException | LinkageError e) {
             legacyFailure("updateTick", e);
-        } finally {
-            legacyconnector.v1_7_10.net.minecraft.block.BlockFalling.mcc$updateTickOver();
         }
     }
 
@@ -1343,8 +1341,6 @@ public final class LegacyBlockCore {
             legacy.updateTick(w, pos.getX(), pos.getY(), pos.getZ(), w.rand);
         } catch (RuntimeException | LinkageError e) {
             legacyFailure("updateTick", e);
-        } finally {
-            legacyconnector.v1_7_10.net.minecraft.block.BlockFalling.mcc$updateTickOver();
         }
     }
 

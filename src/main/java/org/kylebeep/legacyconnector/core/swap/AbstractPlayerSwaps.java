@@ -153,6 +153,8 @@ public abstract class AbstractPlayerSwaps implements SwapAdapter {
     @Override
     public final Class<?> swappedClass(Entity entity) {
         if (!(entity instanceof Player) && !ClassSwaps.NON_PLAYER) return null;
+        // asked many times a frame: a version without a swap does not look for (or make) its view of the player because another version has one
+        if (!ClassSwaps.listed(mc())) return null;
         Object view = currentView(entity);
         if (view == null) return null;
         Class<?> cls = view.getClass();

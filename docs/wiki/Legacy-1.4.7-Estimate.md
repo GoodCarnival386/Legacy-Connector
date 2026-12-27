@@ -192,6 +192,27 @@ again through the re-entry guarded `Redirects147`, `WorldGenerator.setBlock(worl
   saplings draw this way.
 - **Open:** trees generated on top of other trees (ExtrabiomesXL), Forestry ores without deepslate textures.
 
-## Jars built for Minecraft 1.4.5
+## Jars built for Minecraft 1.4 to 1.4.6
 
-A 1.4.5 jar has its own obfuscation, so read as 1.4.7 a part of its letters means other members. When the build carries the 1.4.5 name table (`-Pmappings125` or `bundleJar`; joined by SRG id from the Forge source zip, never committed), `NeighbourNames` renames such a jar to 1.4.7's letters first. It is used only when it resolves references the 1.4.7 names do not, loses none, and explains at least 60 % of the references to game classes, of which there must be 15 or more. A field counts as lost too, unless the old letter names one of another kind of type (a primitive against an object or array, or two unrelated game classes), which the reference could never link to; the translation notes name those with both types. Limits: a class that extends a game class through another jar's class keeps its letters, and coremods see the jar unrenamed. Not run in a game.
+Each release has its own obfuscation, so a 1.4.5 jar read as 1.4.7 names other members by the same letters. A build with the name tables (`-Pmappings125`, or `bundleJar`: every nightly and release) renames such a jar to 1.4.7's letters before translation (`NeighbourNames`). The tables are joined by SRG id from `joined.srg` of the Forge source zip of each release (`:loader:genNeighbourMappings<release>`) and never committed. The same goes for 1.5 and 1.5.1 (read as 1.5.2) and 1.6.1 to 1.6.3 (read as 1.6.4).
+
+| Release | Members that exist in the supported release | Same letters there |
+|---|---|---|
+| 1.4, 1.4.1, 1.4.2 | 99.3 % | 5 % |
+| 1.4.3 | 99.5 % | 17 % |
+| 1.4.4, 1.4.5 | 99.5 % | 33 % |
+| 1.4.6 | 99.4 % | 99.6 % |
+| 1.5 | 99.3 % | 27 % |
+| 1.5.1 | 99.5 % | 84 % |
+| 1.6.1 | 99.5 % | 8 % |
+| 1.6.2 | 99.6 % | 9 % |
+| 1.6.3 | 99.8 % | 96 % |
+
+Which release a jar is for, in this order:
+
+1. **The folder:** `mods/1.4.5/`, `mods/1.5.1/`, `mods/1.6.2/` and so on, unless nearly all of the jar's letters fit another release and fewer than 60 % fit the folder's.
+2. **A declared version** (`mcmod.info`, `@Mod(acceptedMinecraftVersions)`) that names one release, when the letters fit it no worse than the supported one.
+3. **The letters:** the release that resolves the most references, when it resolves some the supported release does not and loses none, or leads by 15 points, and explains at least 60 % of the references to game classes, of which there must be 15 or more. A field counts as lost too, unless the old letter names one of another kind of type, which the reference could never link to; the translation notes name those with both types. A release under which a class of the jar would implement a class, or extend an interface, is out.
+4. Else the supported release. 1.4.6 and 1.4.7, and 1.6.3 and 1.6.4, differ in so few letters that most jars are the same in both.
+
+Members the supported release no longer has stay unresolved under their SRG id and are reported. Limits: a class that extends a game class through another jar's class keeps its letters, and coremods see the jar unrenamed.

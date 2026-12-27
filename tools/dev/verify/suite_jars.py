@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The mod jars of the regression suites from their public source (Modrinth), for a machine without our gitignored jar folders (GitHub's runners).
+"""The mod jars of the regression suites from their public source (Modrinth, else MCArchive), for a machine without our gitignored jar folders (GitHub's runners).
 
   suite_jars.py pin <resolved.txt>   writes jars/<suite>.json from `tools/dev/verify.sh --list` output of a machine that has the jars
   suite_jars.py pin-client <list.txt>                the same for client scenarios (jars/client/<scenario>.json, ci_client.py), from lines
@@ -10,8 +10,9 @@
                                                      and left_out=<each other word or suite, and why>: the workflow runs the first and then fails for the last
   suite_jars.py fetch <suite> <dir>                  downloads the suite's jars to <dir>/<version>/, every one checked against size and SHA-512
 
-A manifest names a file by project, version id and hashes and holds nothing of the mod itself; a jar whose exact bytes are not on Modrinth is listed
-under "missing" and never fetched from elsewhere. A suite with less than half of its jars there gets no manifest: such a game says nothing about the suite. Pinned files only: nothing here asks for "the newest". Standard library only.
+A manifest names a file by project, version id and hashes and holds nothing of the mod itself. Two sources, no other: Modrinth, and for files it does not
+have MCArchive (mods of Beta to 1.6, which probe.yml reads as well), whose address holds the file's SHA-256. A jar whose exact bytes are on neither is listed
+under "missing" and never fetched from elsewhere. Look into a jar before you pin it: classes and resources only, no installer, no script. A suite with less than half of its jars there gets no manifest: such a game says nothing about the suite. Pinned files only: nothing here asks for "the newest". Standard library only.
 """
 import hashlib
 import json
@@ -20,6 +21,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +33,7 @@ JARS = os.path.join(HERE, "jars")
 CLIENT = os.path.join(JARS, "client")
 API = "https://api.modrinth.com/v2"
 CDN = "https://cdn.modrinth.com/data/"
+ARCHIVE = "https://b2.mcarchive.net/file/mcarchive/"
 AGENT = {"User-Agent": "mod-suite-fetch/1.0"}
 # the folder under mods/: "." is mods/ itself (native 1.21.1 jars), "1.12.2/api" the libraries of a version, "fabric-1.20.1", "fabric-1.19.2", "fabric-1.18.2", "fabric-1.16.5" the Fabric lane
 VERSION = re.compile(r"^(?:lib|\.|b1\.7\.3|fabric-1\.(?:16\.5|18\.2|19\.2|20\.1)|1\.\d{1,2}(?:\.\d{1,2})?(?:/api)?)$")
@@ -99,6 +102,26 @@ def lookup(hashes):
     return found
 
 
+def archived(path):
+    """MCArchive's entry for exactly these bytes, or None."""
+    sha256, name = digest(path, "sha256"), os.path.basename(path)
+    url = ARCHIVE + sha256 + "/" + urllib.parse.quote(name)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT, method="HEAD"), timeout=60) as r:
+            if int(r.headers.get("Content-Length") or -1) != os.path.getsize(path):
+                return None
+    except OSError:
+        return None
+    return {"file": name, "project": "mcarchive", "version": sha256, "size": os.path.getsize(path), "sha1": digest(path, "sha1"), "sha512": digest(path, "sha512"), "url": url}
+
+
+def known_source(entry):
+    """Whether the address is a file of one of the two sources, and of the project and version the entry names."""
+    if entry["project"] == "mcarchive":
+        return bool(re.match(r"^[0-9a-f]{64}$", entry["version"])) and entry["url"] == ARCHIVE + entry["version"] + "/" + urllib.parse.quote(entry["file"])
+    return entry["url"].startswith(CDN + entry["project"] + "/versions/")
+
+
 def pin(listing, folder=JARS):
     rows, hashes = parse_list(listing), {}
     for lines in rows.values():
@@ -114,8 +137,12 @@ def pin(listing, folder=JARS):
             sha1 = hashes.get(path) if status == "ok" else None
             version = found.get(sha1)
             entry = next((f for f in version["files"] if f["hashes"]["sha1"] == sha1), None) if version else None
+            other = archived(path) if sha1 and not entry else None
+            if other:
+                jars.append({"line": [ver, frag], **other})
+                continue
             if not entry:
-                why = "not on Modrinth" if sha1 else "not on the machine that wrote this"
+                why = "not on Modrinth or MCArchive" if sha1 else "not on the machine that wrote this"
                 missing.append({"line": [ver, frag], "file": os.path.basename(path) if sha1 else "", "why": why})
                 continue
             # some files are listed with two slashes in front of data/
@@ -161,7 +188,7 @@ def bad_entries(suite, doc):
         if "generator" in e:  # a test mod of the repository's own, built where it is used (download)
             if not (GENERATOR.match(e["generator"]) and os.path.isfile(os.path.join(HERE, e["generator"])) and e["sha512"] == e["generator"]):
                 out.append("%s: bad generator: %s" % (suite, e["file"]))
-        elif not (e["url"].startswith(CDN + e["project"] + "/versions/") and re.match(r"^[0-9a-f]{128}$", e["sha512"]) and 0 < e["size"] <= MAX_BYTES):
+        elif not (known_source(e) and re.match(r"^[0-9a-f]{128}$", e["sha512"]) and 0 < e["size"] <= MAX_BYTES):
             out.append("%s: bad source, hash or size: %s" % (suite, e["file"]))
         if names.setdefault((e["line"][0], e["file"].lower()), e["sha512"]) != e["sha512"]:
             out.append("%s: two different files named %s" % (suite, e["file"]))

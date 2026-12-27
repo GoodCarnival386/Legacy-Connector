@@ -391,6 +391,11 @@ coremod found nothing.
 
 A 1.7.10 or 1.12.2 mixin on a Minecraft class cannot be applied to 1.21.1's class, which is another one, and many cannot be applied to the shim class either (of
 the mixins a coremod lists in code only the accessors and the added interfaces are). Such a mixin's `@Inject` handlers at the start, the end or the return of a method and its `@Redirect`s of a call are hooks like a transformer's.
+A handler that answers for the method (`CallbackInfoReturnable`) is carried at the start (its result ends the method, null and false included) and at the end (it
+gets the result, the one it sets is returned), also on Forge's own classes. After `RenderBlocks.renderBlockByRenderType` has set the bounds a handler may draw the
+block itself and gets the render type; at the start of `ForgeHooksClient.renderInventoryItem`, `renderEntityItem` and `renderEquippedItem` it may draw the item
+(asked for items an `IItemRenderer` draws; item frames, the left hand and the head keep their usual path). A handler that captures any other local variable is
+reported and not run; one carried for a method the layer has no place in does nothing.
 `VanillaMixinHooks` (loader) copies them into static methods of the jar and lists them under the same keys; a place that exists calls them.
 
 - **The patched object.** A handler that uses `this`, a shadowed or an inherited member gets the object as its first parameter (a replaced call: as its last), and

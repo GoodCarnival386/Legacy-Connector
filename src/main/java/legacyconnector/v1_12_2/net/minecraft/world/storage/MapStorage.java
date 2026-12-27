@@ -54,6 +54,7 @@ public class MapStorage {
     public synchronized WorldSavedData getOrLoadData(Class<? extends WorldSavedData> clazz, String dataIdentifier) {
         WorldSavedData cached = loadedDataMap.get(dataIdentifier);
         if (cached != null || storage == null) return cached;
+        org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOriginal(storage, dataIdentifier);
         Adapter adapter = (Adapter) org.kylebeep.legacyconnector.core.LayerSavedData.load(storage, file(dataIdentifier), VERSION, tag -> Adapter.load(create(clazz, dataIdentifier), tag));
         if (adapter == null || adapter.legacy == null || !clazz.isInstance(adapter.legacy)) return null;
         loadedDataMap.put(dataIdentifier, adapter.legacy);

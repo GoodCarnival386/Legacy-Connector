@@ -30,6 +30,7 @@ public final class LegacyInventoryJeiPlugin implements IModPlugin {
         registration.addGuiScreenHandler(InventoryScreen.class, (IScreenHandler<InventoryScreen>) screen -> {
             // JEI asks the handler of the exact screen class and takes its answer: null would mean "no properties", and JEI then hides its
             // ingredient list beside every survival inventory. An inventory without a moved crafting grid answers the screen's own corner and size.
+            if (!placed(screen)) return null;
             int[] shift = shiftOf(screen);
             int left = screen.getGuiLeft() + shift[0], top = screen.getGuiTop() + shift[1];
             int right = screen.getGuiLeft() + screen.getXSize(), bottom = screen.getGuiTop() + screen.getYSize();
@@ -43,6 +44,14 @@ public final class LegacyInventoryJeiPlugin implements IModPlugin {
                 @Override public int screenHeight() { return screen.height; }
             };
         });
+    }
+
+    /**
+     * Whether the screen has its size. JEI asks as soon as a screen is about to open, before it is laid out, and JEI's own handler has no properties then:
+     * a width of 0 is an error to it (one for each of its two overlays, whenever the inventory opened).
+     */
+    static boolean placed(net.minecraft.client.gui.screens.Screen screen) {
+        return screen.width > 0 && screen.height > 0;
     }
 
     private static boolean modernApi() {

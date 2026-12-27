@@ -148,6 +148,43 @@ class DeepslateOre1710Test {
                 && "block.legacyconnector.deepslate_ore".equals(tc.getKey()));
     }
 
+    /** A level of one chunk whose section below y=0 holds {@code ground}, and {@code host} where the ore goes. */
+    private static LevelAccessor levelOn(BlockState host, BlockState... ground) {
+        var biomes = new net.minecraft.core.MappedRegistry<net.minecraft.world.level.biome.Biome>(net.minecraft.core.registries.Registries.BIOME,
+                com.mojang.serialization.Lifecycle.stable());
+        net.minecraft.core.Registry.register(biomes, net.minecraft.world.level.biome.Biomes.PLAINS, new net.minecraft.world.level.biome.Biome.BiomeBuilder()
+                .hasPrecipitation(false).temperature(0.5F).downfall(0.5F)
+                .specialEffects(new net.minecraft.world.level.biome.BiomeSpecialEffects.Builder().fogColor(0).waterColor(0).waterFogColor(0).skyColor(0).build())
+                .mobSpawnSettings(net.minecraft.world.level.biome.MobSpawnSettings.EMPTY)
+                .generationSettings(net.minecraft.world.level.biome.BiomeGenerationSettings.EMPTY).build());
+        var chunk = new net.minecraft.world.level.chunk.ProtoChunk(new net.minecraft.world.level.ChunkPos(0, 0), net.minecraft.world.level.chunk.UpgradeData.EMPTY,
+                net.minecraft.world.level.LevelHeightAccessor.create(-64, 384), biomes, null);
+        for (int i = 0; i < ground.length; i++) chunk.getSection(chunk.getSectionIndex(-32)).setBlockState(i, 0, 0, ground[i], false);
+        chunk.getSection(chunk.getSectionIndex(4)).setBlockState(0, 0, 0, Blocks.DEEPSLATE.defaultBlockState(), false); // above y=0: says nothing about the ground
+        LevelAccessor plain = levelReturning(host);
+        return (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class}, (proxy, method, args) ->
+                method.getName().equals("getChunk") ? chunk : method.invoke(plain, args));
+    }
+
+    /** A dimension or a flat world of plain stone below y=0 keeps the ore's stone form; one with deepslate there gets the deepslate form everywhere. */
+    @Test
+    void belowZeroTheDeepslateFormNeedsDeepslateGround() {
+        Block legacyOre = new CustomRenderOreBlock(true, true);
+        LegacyBlockAdapter base = LegacyBlockAdapter.create(legacyOre);
+        LegacyBlockAdapter twin = LegacyBlockAdapter.create(legacyOre);
+        base.linkDeepVariant(twin);
+        BlockState ore = base.stateForMeta(0), iron = Blocks.IRON_ORE.defaultBlockState(), stone = Blocks.STONE.defaultBlockState();
+        BlockState deepslate = Blocks.DEEPSLATE.defaultBlockState(), tuff = Blocks.TUFF.defaultBlockState();
+        BlockPos below = new BlockPos(0, -32, 0);
+
+        for (LevelAccessor none : new LevelAccessor[] {levelOn(stone), levelOn(stone, stone), levelOn(stone, stone, tuff)}) {
+            assertEquals(ore, World.mcc$deepslateOre(none, ore, below, true));
+            assertEquals(iron, World.mcc$deepslateOre(none, iron, below, true));
+        }
+        assertEquals(twin.stateForMeta(0), World.mcc$deepslateOre(levelOn(stone, stone, deepslate), ore, below, true));
+        assertEquals(Blocks.DEEPSLATE_IRON_ORE.defaultBlockState(), World.mcc$deepslateOre(levelOn(stone, stone, deepslate), iron, below, true));
+    }
+
     @Test
     void vanillaOreSubstitutesIntoDeepslateAndTuffAndAlwaysBelowZeroInWorldgen() {
         BlockPos above = new BlockPos(0, 4, 0);

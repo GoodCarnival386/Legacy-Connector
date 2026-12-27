@@ -247,7 +247,7 @@ public final class LegacyJarTransformer {
             }
             c.notes.addAll(Notch125To147.apply(jar, c.classes));
         }
-        if (jar.neighbour != null) c.notes.add(NeighbourNames.apply(jar.neighbour, jar.version.id(), c.classes));
+        else if (jar.neighbour != null) c.notes.add(NeighbourNames.apply(jar.neighbour, jar.version.id(), c.classes));
         c.notes.addAll(editedEnums(c.classes, jar.version));
         return c;
     }
@@ -1113,6 +1113,7 @@ public final class LegacyJarTransformer {
             if (org.kylebeep.legacyconnector.loader.transform.compat.Ic2MinerDepth.apply(node, version) > 0) result.notes.add("The mining machine digs down to the bottom of the world, not only to y=0");
             org.kylebeep.legacyconnector.loader.transform.compat.AtumKilnRecipeIds.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.HeeEndReset1710.apply(node, version);
+            org.kylebeep.legacyconnector.loader.transform.compat.GtnhlibMainThread1710.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.TinkersTraitHooks1710.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.TinkersStationHooks1710.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.TinkersProjectileHooks1710.apply(node, version);

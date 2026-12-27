@@ -76,12 +76,21 @@ class BackportEntitiesTest {
     void everyEntityHasATypeOfTheGame() {
         // the names the mod registers (CommonProxy.registerEntities); its fireproof item stays registered, the seat is part of the game's boat
         for (String name : List.of("rabbit", "wooden_armorstand", "endermite", "tipped_arrow", "husk", "stray", "lingering_potion", "lingering_effect", "villager_zombie",
-                "end_crystal", "ender_dragon", "snow_golem", "brown_mooshroom", "new_boat", "chest_boat", "shulker", "shulker_candy", "boosting_firework_rocket", "bee")) {
+                "end_crystal", "ender_dragon", "snow_golem", "brown_mooshroom", "new_boat", "chest_boat", "shulker", "shulker_candy", "boosting_firework_rocket", "bee", "fox")) {
             String to = BackportEntities.id("etfuturum:" + name);
             assertTrue(to.startsWith("minecraft:") && BuiltInRegistries.ENTITY_TYPE.containsKey(ResourceLocation.parse(to)), name + " -> " + to);
         }
         assertEquals("minecraft:cow", BackportEntities.id("minecraft:cow"));
         assertEquals("etfuturum:fireproof_item", BackportEntities.id("etfuturum:fireproof_item"));
+    }
+
+    @Test
+    void aFoxKeepsItsColourAndWhomItTrusts() throws Exception {
+        CompoundTag fox = walked("{id:'etfuturum:fox',Air:300s,Health:9f,Type:'snow',Sleeping:1b,Sitting:0b,Crouching:0b,FollowOwner:1b,Trusted:['00000000-0000-0001-0000-000000000002','']}");
+        assertEquals("minecraft:fox snow true", fox.getString("id") + " " + fox.getString("Type") + " " + fox.getBoolean("Sleeping"));
+        ListTag trusted = fox.getList("Trusted", Tag.TAG_INT_ARRAY);
+        assertEquals(1, trusted.size());
+        assertEquals(new UUID(1, 2), NbtUtils.loadUUID(trusted.get(0)));
     }
 
     @Test
