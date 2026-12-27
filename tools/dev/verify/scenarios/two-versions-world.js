@@ -37,13 +37,15 @@
         for (i = 0; i < 36; i++) out.inventory.push(stack(player(server).getInventory().getItem(i)));
         var at = new BP(ALTAR[0], ALTAR[1], ALTAR[2]), t = tile(server, ALTAR), h = l.getCapability(ITEMS, at, null);
         out.altar = String(R.BLOCK.getKey(l.getBlockState(at).getBlock())) + ' ' + (t == null ? 'no tile' : t.getCurrentBlood() + ' LP') + ' holds ' + (h == null ? 'no items' : stack(h.getStackInSlot(0)));
+        var box = new (J('net.minecraft.world.phys.AABB'))(-4, -62, 24, 4, -56, 32), carts = l.getEntitiesOfClass(J('net.minecraft.world.entity.vehicle.MinecartChest').class, box);
+        out.cart = 'cart with ' + (carts.size() != 1 ? carts.size() + ' carts' : stack(carts.get(0).getItem(0)));
         out.network = older(server).getCurrentEssence() + ' LP';
         return out;
     }
     function flat(o) {
         var out = o.blocks.concat([]);
         o.chests.forEach(function (c) { out = out.concat(c); });
-        return out.concat(o.inventory, [o.altar, o.network]);
+        return out.concat(o.inventory, [o.altar, o.network, o.cart]);
     }
     // names of the 1.12.2 copy as they are when it is alone
     function plain(s) { return String(s).replace(/bloodmagic_l1122:/g, 'bloodmagic:'); }
@@ -67,6 +69,10 @@
                 var t = tile(server, ALTAR), blood = t.fillMainTank(4000), h = l.getCapability(ITEMS, at, null);
                 var left = h == null ? 'no item handler' : stack(h.insertItem(0, new IS(R.ITEM.get(RL.parse(items.filter(function (n) { return /:slate/.test(n); })[0]))), false));
                 older(server).setCurrentEssence(12345);
+                // entities are in files of their own
+                var cart = new (J('net.minecraft.world.entity.vehicle.MinecartChest'))(l, 0.5, -60, 28.5);
+                cart.setItem(0, new IS(R.ITEM.get(RL.parse('bloodmagic:altar')), 3));
+                l.addFreshEntity(cart);
                 return 'made ' + blocks.length + ' blocks ' + items.length + ' items, altar took ' + blood + ' left [' + left + ']';
             });
         },
@@ -74,7 +80,7 @@
             return on(server, function () {
                 var o = look(server);
                 Files.write(file(server), new S(JSON.stringify(o)).getBytes('UTF-8'));
-                return 'kept ' + o.blocks.filter(function (b) { return b.indexOf('{bloodmagic:') > 0; }).length + ' blocks, ' + o.altar + ', network ' + o.network;
+                return 'kept ' + o.blocks.filter(function (b) { return b.indexOf('{bloodmagic:') > 0; }).length + ' blocks, ' + o.altar + ', network ' + o.network + ', ' + o.cart;
             });
         },
         /** What differs from the first start; `ns` is the namespace the 1.12.2 mod's things have now. */

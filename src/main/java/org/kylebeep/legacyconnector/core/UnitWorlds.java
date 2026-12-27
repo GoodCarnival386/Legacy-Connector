@@ -525,16 +525,31 @@ public final class UnitWorlds {
         }
     }
 
-    /** A chunk, or the entities of one, was read. */
+    /** Whether a chunk of this world may have names of another era. */
+    public static boolean changes() {
+        return state != null;
+    }
+
+    /** {@link #chunk(CompoundTag)} for a chunk the game does not have to upgrade; another one is left for later. */
+    public static CompoundTag chunkOfThisVersion(CompoundTag chunk) {
+        return chunk.getInt("DataVersion") == net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion() ? chunk(chunk) : chunk;
+    }
+
+    /** A chunk, or the entities of one, was read. Asked twice about one, it changes nothing the second time. */
     public static CompoundTag chunk(CompoundTag chunk) {
         State now = state;
         if (now == null || chunk == null) return chunk;
+        return chunk(chunk, now);
+    }
+
+    static CompoundTag chunk(CompoundTag chunk, State now) {
         int era = Math.max(0, chunk.getInt(STAMP));
         if (era == now.era()) return chunk; // saved with the names of today
         Rule rule = era < now.rules.size() ? now.rules.get(era) : null;
         if (rule != null) {
             try {
                 chunk(chunk, rule);
+                chunk.putInt(STAMP, now.era());
             } catch (RuntimeException e) {
                 LOG.error("The names in a chunk could not be changed", e);
             }

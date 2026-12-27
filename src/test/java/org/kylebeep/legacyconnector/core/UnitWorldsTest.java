@@ -410,6 +410,18 @@ class UnitWorldsTest {
         assertEquals(1, state.folders());
     }
 
+    /** The game upgrades every chunk it reads, C2ME only those of another version: whichever way it comes, a chunk is changed once. */
+    @Test
+    void aChunkIsChangedOnce() throws Exception {
+        var state = UnitWorlds.open(folder, new CompoundTag(), UNITS, Map.of(), (what, name) -> HAS.contains(name), n -> ALONE, n -> BOTH);
+        CompoundTag chunk = nbt("{sections:[{block_states:{palette:[{Name:\"magic:altar\"}]}}]}");
+        String older = "[{Name:\"magic_l1122:altar\"}]";
+        for (int i = 0; i < 2; i++) assertEquals(older, UnitWorlds.chunk(chunk, state).getList("sections", 10).getCompound(0).getCompound("block_states").getList("palette", 10).toString());
+        assertEquals(state.era(), chunk.getInt(UnitWorlds.STAMP));
+        CompoundTag newer = nbt("{legacyconnector_era:1,sections:[{block_states:{palette:[{Name:\"magic:altar\"}]}}]}");
+        assertEquals(newer.copy(), UnitWorlds.chunk(newer, state));
+    }
+
     /** What C2ME 0.3.0's NbtWriter offers. */
     public static final class RawWriter {
         final List<String> put = new java.util.ArrayList<>();
