@@ -132,66 +132,82 @@ public class GL32 {
     }
 
     public static void glDrawElementsBaseVertex(int p0, int p1, int p2, long p3, int p4) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawElementsBaseVertex(p0, p1, p2, p3, p4);
     }
 
     public static void glDrawElementsBaseVertex(int p0, int p1, java.nio.ByteBuffer p2, int p3) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawElementsBaseVertex(p0, p1, p2, p3);
     }
 
     public static void glDrawElementsBaseVertex(int p0, java.nio.ByteBuffer p1, int p2) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawElementsBaseVertex(p0, p1, p2);
     }
 
     public static void glDrawElementsBaseVertex(int p0, java.nio.ShortBuffer p1, int p2) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawElementsBaseVertex(p0, p1, p2);
     }
 
     public static void glDrawElementsBaseVertex(int p0, java.nio.IntBuffer p1, int p2) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawElementsBaseVertex(p0, p1, p2);
     }
 
     public static void glDrawRangeElementsBaseVertex(int p0, int p1, int p2, int p3, int p4, long p5, int p6) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawRangeElementsBaseVertex(p0, p1, p2, p3, p4, p5, p6);
     }
 
     public static void glDrawRangeElementsBaseVertex(int p0, int p1, int p2, int p3, java.nio.ByteBuffer p4, int p5) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawRangeElementsBaseVertex(p0, p1, p2, p3, p4, p5);
     }
 
     public static void glDrawRangeElementsBaseVertex(int p0, int p1, int p2, java.nio.ByteBuffer p3, int p4) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawRangeElementsBaseVertex(p0, p1, p2, p3, p4);
     }
 
     public static void glDrawRangeElementsBaseVertex(int p0, int p1, int p2, java.nio.ShortBuffer p3, int p4) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawRangeElementsBaseVertex(p0, p1, p2, p3, p4);
     }
 
     public static void glDrawRangeElementsBaseVertex(int p0, int p1, int p2, java.nio.IntBuffer p3, int p4) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawRangeElementsBaseVertex(p0, p1, p2, p3, p4);
     }
 
     public static void glDrawElementsInstancedBaseVertex(int p0, int p1, int p2, long p3, int p4, int p5) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawElementsInstancedBaseVertex(p0, p1, p2, p3, p4, p5);
     }
 
     public static void glDrawElementsInstancedBaseVertex(int p0, int p1, java.nio.ByteBuffer p2, int p3, int p4) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawElementsInstancedBaseVertex(p0, p1, p2, p3, p4);
     }
 
     public static void glDrawElementsInstancedBaseVertex(int p0, java.nio.ByteBuffer p1, int p2, int p3) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawElementsInstancedBaseVertex(p0, p1, p2, p3);
     }
 
     public static void glDrawElementsInstancedBaseVertex(int p0, java.nio.ShortBuffer p1, int p2, int p3) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawElementsInstancedBaseVertex(p0, p1, p2, p3);
     }
 
     public static void glDrawElementsInstancedBaseVertex(int p0, java.nio.IntBuffer p1, int p2, int p3) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glDrawElementsInstancedBaseVertex(p0, p1, p2, p3);
     }
 
     public static void glMultiDrawElementsBaseVertex(int p0, java.nio.IntBuffer p1, int p2, org.lwjgl.PointerBuffer p3, java.nio.IntBuffer p4) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glMultiDrawElementsBaseVertex(p0, p1, p2, p3, p4);
     }
 
@@ -268,6 +284,7 @@ public class GL32 {
     }
 
     public static void glMultiDrawElementsBaseVertex(int p0, int[] p1, int p2, org.lwjgl.PointerBuffer p3, int[] p4) {
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
         org.lwjgl.opengl.GL32.glMultiDrawElementsBaseVertex(p0, p1, p2, p3, p4);
     }
 

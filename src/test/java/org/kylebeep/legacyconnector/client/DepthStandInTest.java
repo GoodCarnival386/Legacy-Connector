@@ -44,7 +44,6 @@ class DepthStandInTest {
                 log.add("drawn");
             }
         }, () -> {
-            depth.drawing(); // the end of the pass uses the same state; that is no drawing of a handler
             log.add("finish");
         });
     }
@@ -113,6 +112,29 @@ class DepthStandInTest {
             log.add("beam");
         }, () -> {});
         assertEquals(List.of("map", "in", "beam", "back"), log);
+    }
+
+    @Test
+    void whatAHandlerLeftBatchedIsDrawnAtTheEndWithTheKeptDepth() {
+        for (int i = 0; i < 2; i++) {
+            log.clear();
+            depth.frame(true);
+            depth.draw(() -> log.add("batched"), () -> {
+                depth.drawing();
+                log.add("drawn");
+            });
+        }
+        assertEquals(List.of("keep", "batched", "in", "drawn", "back"), log);
+        log.clear();
+        depth.drawing(); // the frame is over: the game's own drawing changes nothing
+        assertEquals(List.of(), log);
+    }
+
+    @Test
+    void drawingOnlyInATargetOfTheModsCostsNoCopy() {
+        onScreen = false;
+        for (int i = 0; i < 1000; i++) frame(true);
+        assertEquals(0, log.stream().filter(s -> s.equals("keep") || s.equals("in") || s.equals("back")).count());
     }
 
     @Test
