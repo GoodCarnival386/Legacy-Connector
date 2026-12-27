@@ -39,4 +39,13 @@ class TileFieldsTest {
     void aSavedChunksOtherKeysAreNotTaken() {
         assertEquals(tag("{a:1}"), TileFields.of(tag("{legacy:{a:1},someMixin:{b:2},a:7}"), false));
     }
+
+    @Test
+    void anUpdateTagHoldsNoFields() {
+        // LegacyBlockEntity.getUpdateTag: a custom-channel packet, a sign's lines, and a description packet whose own data stands beside the keys
+        assertNull(TileFields.of(tag("{\"mcc$tileId\":\"chest\",\"mcc$channel\":\"c\",\"mcc$fml\":[B;1b,2b]}"), false));
+        assertNull(TileFields.of(tag("{x:1,\"mcc$tileId\":\"Sign\",\"mcc$line0\":\"a\"}"), true));
+        assertNull(TileFields.of(tag("{facing:3,\"mcc$type\":1,\"mcc$tileId\":\"chest\"}"), false), "what the packet says is for onDataPacket");
+        assertEquals(tag("{a:1}"), TileFields.of(tag("{legacy:{a:1},\"mcc$tileId\":\"chest\"}"), true));
+    }
 }

@@ -66,4 +66,35 @@ class CommandTileData1710Test {
             type.set(null, before);
         }
     }
+
+    public static class Described extends Painted {
+        @Override
+        public legacyconnector.v1_7_10.net.minecraft.network.Packet getDescriptionPacket() {
+            var tag = new NBTTagCompound();
+            tag.setInteger("facing", 3);
+            return new legacyconnector.v1_7_10.net.minecraft.network.play.server.S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 1, tag);
+        }
+    }
+
+    /** The tag for the client holds a packet. Loaded into a host (a moving contraption's copy), it is none of the tile's own data. */
+    @Test
+    void anUpdateTagIsNotTheTilesData() throws Exception {
+        TileEntity.addMapping(Described.class, "described_test_tile");
+        var type = org.kylebeep.legacyconnector.v1_7_10.bridge.TileEntityBridge.class.getDeclaredField("type");
+        type.setAccessible(true);
+        Object before = type.get(null);
+        type.set(null, BlockEntityType.Builder.of(LegacyBlockEntity::new, Blocks.STONE).build(null));
+        try {
+            var host = new LegacyBlockEntity(new BlockPos(3, 64, -5), Blocks.STONE.defaultBlockState());
+            var tile = new Described();
+            tile.color = 5;
+            host.replaceLegacy(tile);
+            var update = host.getUpdateTag(RegistryAccess.EMPTY);
+            assertEquals(3, update.getInt("facing"), "the packet's data stands at the top level");
+            host.loadWithComponents(update, RegistryAccess.EMPTY);
+            assertEquals(5, tile.color);
+        } finally {
+            type.set(null, before);
+        }
+    }
 }

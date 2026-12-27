@@ -12,6 +12,8 @@ public final class TileFields {
 
     /** What every block entity tag may carry, and the layer's own keys; anything else at the top level is a field of the old tile entity. */
     private static final Set<String> NOT_FIELDS = Set.of("x", "y", "z", "id", "components", "neoforge:attachments", "NeoForgeData", "keepPacked", "legacy", "hosted", "legacy_turns");
+    /** The keys of the hosts' update tags begin with this: such a tag holds a packet for the client's tile entity, not its fields. */
+    private static final String SYNC = "mcc$";
 
     /**
      * The old tile entity's data, or null when the tag says nothing about it.
@@ -23,9 +25,10 @@ public final class TileFields {
         boolean saved = tag.contains("legacy");
         CompoundTag data = saved ? tag.getCompound("legacy") : null;
         if (saved && !running) return data;
+        if (!saved) for (String key : tag.getAllKeys()) if (key.startsWith(SYNC)) return null;
         boolean copied = false;
         for (String key : tag.getAllKeys()) {
-            if (NOT_FIELDS.contains(key)) continue;
+            if (NOT_FIELDS.contains(key) || key.startsWith(SYNC)) continue;
             if (!saved) return tag.copy();
             if (!copied) data = data.copy();
             copied = true;
