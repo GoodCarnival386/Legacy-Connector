@@ -109,7 +109,7 @@ public final class LegacyRuntimePacks1122 extends AbstractPackResources {
                     legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$listPacks();
                 }
                 for (String domain : legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft().mcc$runtimeExtraPackDomains(forced))
-                    if (ResourceLocation.isValidNamespace(domain)) result.add(domain);
+                    if (ResourceLocation.isValidNamespace(domain)) result.add(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(domain));
             } catch (RuntimeException | LinkageError ignored) { }
         }
         return result;

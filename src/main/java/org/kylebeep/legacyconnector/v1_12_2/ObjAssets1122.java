@@ -110,7 +110,7 @@ public final class ObjAssets1122 {
     static String sprite(String ref, String namespace) {
         String r = ref.trim();
         int colon = r.indexOf(':');
-        String ns = colon < 0 ? namespace : Ids.namespace(r.substring(0, colon));
+        String ns = colon < 0 ? namespace : UnitIds1122.namespace(r.substring(0, colon));
         String path = colon < 0 ? r : r.substring(colon + 1);
         if (path.endsWith(".png")) path = path.substring(0, path.length() - 4);
         if (path.startsWith("textures/")) path = path.substring("textures/".length());
@@ -132,7 +132,7 @@ public final class ObjAssets1122 {
         if (lib == null) return null;
         int slash = objPath.lastIndexOf('/');
         String dir = slash < 0 ? "" : objPath.substring(0, slash + 1);
-        String mtl = lib.contains(":") ? read("assets/" + Ids.namespace(lib.substring(0, lib.indexOf(':'))) + "/" + lib.substring(lib.indexOf(':') + 1))
+        String mtl = lib.contains(":") ? read("assets/" + UnitIds1122.namespace(lib.substring(0, lib.indexOf(':'))) + "/" + lib.substring(lib.indexOf(':') + 1))
                 : read("assets/" + namespace + "/models/" + dir + lib);
         // Forge 1.12 took a library name with a folder as a path under the domain ("mtllib models/block/x.mtl")
         if (mtl == null && !lib.contains(":") && lib.contains("/")) mtl = read("assets/" + namespace + "/" + lib);

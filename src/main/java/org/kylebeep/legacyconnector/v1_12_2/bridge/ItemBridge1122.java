@@ -277,7 +277,7 @@ public final class ItemBridge1122 {
     static synchronized boolean registerHybridItemBlock(ItemBlock item, legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
         if (item.getClass() != ItemBlock.class || !(item.getBlock() instanceof HybridBlock1122 view)) return false;
         var host = org.kylebeep.legacyconnector.core.crossversion.CrossVersion.hybridHost(view.mcc$hybrid());
-        Object modern = host == null ? null : host.registerItemBlock(view.mcc$hybrid(), name.getNamespace(), name.getPath());
+        Object modern = host == null ? null : host.registerItemBlock(view.mcc$hybrid(), org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(name.getNamespace()), name.getPath());
         if (!(modern instanceof net.minecraft.world.item.Item m)) return false;
         item.mcc$modern = m;
         Map<Integer, net.minecraft.world.item.Item> v = new LinkedHashMap<>();

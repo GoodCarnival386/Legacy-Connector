@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-238 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+239 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (41)
 
@@ -262,7 +262,7 @@ How they behave:
 | `survey.sample` | int | `30` | loader | 1.20.1 mixin survey: number of samples per target. |
 | `triage.tables` | path | `unset` | loader | 1.20.1 mixin triage: directory with the rename tables. |
 
-### Internal (21)
+### Internal (22)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
@@ -287,6 +287,7 @@ How they behave:
 | `legacyconnector.overlayOriginals` | string | empty | both | Set by the loader: one line per class-only translated jar, the translated jar and the user's jar it reads its unchanged files from, tab separated. |
 | `legacyconnector.presentLegacyMods` | string | empty | both | Set by the loader: ids of the legacy mods and APIs present in the pack. |
 | `legacyconnector.side` | string | `unset` | both | Set by the loader: SERVER or CLIENT, answered to coremods asking for the side. |
+| `legacyconnector.unitNamespaces1122` | string | empty | both | Set by the loader: mod id=unit id pairs, 1.12.2 mods next to a newer hosted copy of the same mod, whose blocks, items and files are named after the unit id. |
 
 <!-- switches:end -->
 

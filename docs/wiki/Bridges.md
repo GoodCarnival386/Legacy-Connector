@@ -237,11 +237,25 @@ duplicate trigger, default-attribute and config registrations are skipped or ren
 mixins are left out (they would shadow or patch over the native build's); its saved data is kept under `<name>_l1201`; and its game-bus listeners (added in
 code, or `@EventBusSubscriber` classes, whose annotation is removed at translation) are not registered (its game logic would run a second time against the
 native build's objects). Its mod-bus work still runs. Copies of libraries without a native build keep all of that. One exception: when two legacy versions of one mod are
-both hosted in full and the isolated older copy is of the 1.7.10 family (1.2.5 to 1.7.10), that copy registers its content under its unit id
-(Tinkers' Construct 1.7.10 next to 1.12.2: `tconstruct_l1710:...`, the 1.12.2 copy keeps `tconstruct:...`). Both copies registered the same names
-before, and the second registration of each was dropped. Those versions have no asset files named after registry ids, so nothing else moves; legacy
-lookups by name (`GameRegistry.findItem("TConstruct", ...)`) are unchanged. A world that already holds the older copy's items under the shared
-names reads them as the newer copy's. Report line: `side-by-side: ... its content registered as <id>_l1710:...`. Older versions (1.4.7 to 1.12.2) already relocate packages shared
+both hosted in full and the isolated older copy is of the 1.7.10 family (1.2.5 to 1.7.10) or a 1.12.2 mod, that copy registers its content under its unit id
+(Tinkers' Construct 1.7.10 next to 1.12.2: `tconstruct_l1710:...`, the 1.12.2 copy keeps `tconstruct:...`; Blood Magic 1.12.2 next to 1.20.1:
+`bloodmagic_l1122:...`, the 1.20.1 copy keeps `bloodmagic:...`). Both copies registered the same names before, and the second registration of each was
+dropped. Legacy lookups by name (`GameRegistry.findItem("TConstruct", ...)`) are unchanged. Report line: `side-by-side: ... its content registered as <id>_l1710:...`.
+A mod that is alone keeps its plain names. For the two groups:
+  - *1.7.10 family:* no asset files are named after registry ids, so nothing else moves.
+  - *1.12.2:* blockstates, models, textures, lang files, recipes, loot tables and advancements are named after the id, so `UnitNamespaces1122` moves the copy's
+    `assets/<id>` and `data/<id>` folders to the unit id and rewrites the names in the files the game reads. The mod's own code keeps seeing `<id>:...`:
+    `UnitIds1122` translates where a legacy name meets the modern game (registries, resources, packs), and `ResourceCompat` finds the moved files for `getResource`.
+  - *Worlds of both groups:* a world made while the older copy was alone keeps its blocks, items, entities, effects, statistics and advancements: `core/UnitWorlds` notes in
+    `data/legacyconnector_units.dat` whose names the plain ones were and changes them to the unit id, players at the start and each chunk when it loads.
+    Names the newer copy owned stay the newer copy's, also in a world where the mods came and went. A world that never had both copies is not touched.
+    In a world an older build of the layer saved with both copies (it gave both the plain names, so the newer copy had every name both use), only the
+    names the newer copy does not have become the older copy's.
+    Not renamed: items other mods keep in data files of their own (`data/*.dat`, network storages) under a name both copies have; they turn into the newer copy's.
+  - *Saved data:* both copies may name a file alike (`BloodMagic-SoulNetworks.dat`). `core/SavedDataFiles` keeps the legacy one as `legacy_<name>.dat`, and moves a file
+    the legacy mod wrote before the newer copy came to that name, so the newer copy does not read it as its own.
+
+Older versions (1.4.7 to 1.12.2) already relocate packages shared
 with modern mods or another version through `CrossVersionPackages`; the unit adds the id isolation there. Per-library overrides: `experimental.sideBySideLibraries.include`/`.exclude`.
 Implementation: `loader/.../SideBySide.java` (plan, relocation), `SideBySidePlanner.java` (decision), `Forge1201Transformer` (1.20.1 application).
 
@@ -311,7 +325,8 @@ translated in place) meet through that modern object. One copy of a mod serves t
   string (reflection: `Class.forName`, members looked up by name), stays absent: that use cannot be checked. If the version links to it and
   all of the members exist, that mod counts as loaded for the
   version: `Loader.isModLoaded`, `@Optional` and integrations run. If the API was rewritten between the versions, the mod stays absent
-  for that version, as before, and the log names one missing member. A rewritten API needs an adapter in `compat/` that feeds the
+  for that version, as before, and the log names one missing member. The same holds for a class in the other mod's own package that no installed
+  jar has (Guide-API 1.7.10's `EntryUniText`, gone in 1.12.2). A rewritten API needs an adapter in `compat/` that feeds the
   other version's registry (Tinkers' Construct 1.12.2 add-ons on 1.7.10 Tinkers is one, see `compat/tinkers/Tinkers1122On1710`). The
   result is cached in `.legacyconnector/cache/cross-version-fit.txt` and reaches the runtime as `legacyconnector.crossVersionMods`.
 - **Optional interfaces of a mod hosted in another version.** An `@Optional.Interface` stays on a class when only another version's jar holds
