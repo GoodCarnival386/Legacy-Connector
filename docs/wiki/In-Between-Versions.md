@@ -42,7 +42,7 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.16 | 1.16.5 | 40 of 46 | 36 of 37 | takes the same step as 1.16.1 |
 | **1.15.x** | 1.15 | 1.15.2 | 29 of 31 | 37 of 41 | works like 1.15.2 (server test passed) |
 | | 1.15.1 | 1.15.2 | 45 of 51 | 37 of 41 | works like 1.15.2 |
-| **1.14** | 1.14.3 | 1.14.4 | 31 of 32 | 37 of 43 | works like 1.14.4 (server and client test passed) |
+| **1.14.x** | 1.14.3 | 1.14.4 | 31 of 32 | 37 of 43 | works like 1.14.4 (server and client test passed) |
 | | 1.14.2 | 1.14.4 | 30 of 32 | 37 of 43 | works like 1.14.4 (server and client test passed) |
 | | 1.14, 1.14.1 | 1.14.4 | Forge released no builds for these | 37 of 43 | nothing missing |
 | **1.13** | 1.13, 1.13.1 | 1.13.2 | Forge released no builds for these | 28 of 41 | nothing missing |
