@@ -108,8 +108,9 @@ public class SharedMonsterAttributes {
         if (holder == null) return null;
         AttributeInstance instance = entity.getAttribute(holder);
         if (instance == null) return null;
-        if (entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost && (holder == Attributes.MAX_HEALTH || holder == Attributes.ATTACK_DAMAGE)) {
-            ((org.kylebeep.legacyconnector.core.UncappedAttribute) instance).legacyconnector$uncap(); // 1.7.10 had no upper limit here
+        if (entity instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyLivingHost && (holder == Attributes.MAX_HEALTH || holder == Attributes.ATTACK_DAMAGE)
+                && (Object) instance instanceof org.kylebeep.legacyconnector.core.UncappedAttribute uncapped) { // unit tests run without the mixin
+            uncapped.legacyconnector$uncap(); // 1.7.10 had no upper limit here
         }
         return new ModernInstance(attribute, instance);
     }
