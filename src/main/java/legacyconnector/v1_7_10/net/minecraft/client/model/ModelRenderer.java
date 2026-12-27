@@ -116,9 +116,12 @@ public class ModelRenderer {
      */
     private void compileDisplayList(float scale) {
         compiledScale = scale;
+        // the list goes on for good: a mod that makes its model anew for every frame must not keep them all through it
+        var self = new java.lang.ref.WeakReference<>(this);
         displayList = DisplayLists.part(() -> {
             PoseStack pose = RenderContext.pose();
-            if (pose != null) draw(pose, scale);
+            ModelRenderer part = self.get();
+            if (pose != null && part != null) part.draw(pose, scale);
         });
         compiled = true;
     }
