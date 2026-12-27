@@ -371,11 +371,11 @@ public class ForgeHooks {
         return CommonHooks.onLivingFall(living, distance, damageMultiplier);
     }
 
-    /** How far away a mob notices the player: the distance, scaled by what the listeners of {@code PlayerEvent.Visibility} say, up to a most. */
+    /** The distance times what {@code PlayerEvent.Visibility} answers, at most {@code maxXZDistance}; sneaking and the like are the caller's. */
     public static double getPlayerVisibilityDistance(EntityPlayer player, double xzDistance, double maxXZDistance) {
-        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.Visibility(player);
-        MinecraftForge.EVENT_BUS.post(event);
-        double value = event.getVisibilityModifier() * xzDistance;
+        var p = player == null ? null : player.mcc$player();
+        if (p == null) return xzDistance;
+        double value = CommonHooks.getEntityVisibilityMultiplier(p, null, 1.0D) * xzDistance;
         return value >= maxXZDistance ? maxXZDistance : value;
     }
 
