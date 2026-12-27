@@ -5,11 +5,12 @@
 mods: 1.7.10 1Legends-1.7.10-8.6.2
 world: minecraft:flat
 failures: all
-cmd /gamemode survival @s
+cmd /gamemode creative @s
 cmd /gamerule doMobSpawning false
 cmd /time set noon
 cmd /tp @s 0.5 -60 0.5 0 0
 wait 20
+cmd /gamemode survival @s
 expect ^WORN true$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var M=Java.type('com.tihyo.superheroes.characters.ironman.Mark3'),S=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack'),E=Java.type('net.minecraft.world.entity.EquipmentSlot'),p=server.getPlayerList().getPlayers().get(0);p.setItemSlot(E.HEAD,new S(M.ironManHelmet).mcc$modern());p.setItemSlot(E.CHEST,new S(M.ironManChest).mcc$modern());p.setItemSlot(E.LEGS,new S(M.ironManLegs).mcc$modern());p.setItemSlot(E.FEET,new S(M.ironManBoots).mcc$modern());return 'WORN '+!p.getItemBySlot(E.CHEST).isEmpty();}})).get()
 wait 100
 expect within 60 ^FLIGHT true grounded false energy [1-9]\d+ :: (function(){var P=Java.type('com.tihyo.legends.management.PlayerHelper'),I=Java.type('com.tihyo.superheroes.management.ironman.IronMan'),v=Java.type('org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge').wrap(mc.player);return 'FLIGHT '+P.hasFlight(v)+' grounded '+P.isGrounded(v)+' energy '+I.getEnergy(v,v.getCurrentArmor(2));})()
