@@ -288,7 +288,10 @@ public class ForgeEventFactory {
 
     /** True when a mod stops the lightning bolt hitting the entity. */
     public static boolean onEntityStruckByLightning(Entity entity, legacyconnector.v1_12_2.net.minecraft.entity.effect.EntityLightningBolt bolt) {
-        if (entity == null || entity.mcc$modern() == null || bolt == null || !(bolt.mcc$modern() instanceof net.minecraft.world.entity.LightningBolt modern)) return false;
+        if (entity == null || entity.mcc$modern() == null || bolt == null) return false;
+        if (!(bolt.mcc$modern() instanceof net.minecraft.world.entity.LightningBolt modern)) { // a mod's own kind of bolt: the game has no event for it
+            return legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityStruckByLightningEvent(entity, bolt));
+        }
         return EventHooks.onEntityStruckByLightning(entity.mcc$modern(), modern);
     }
 

@@ -1,0 +1,2 @@
+# Forge 39 (1.18.1) had the optional named tag; 40 (1.18.2) dropped it with Tag.
+net/minecraftforge/common/Tags$IOptionalNamedTag	org/kylebeep/legacyconnector/v1_17_1/migrate/Tag1171$Named	hand
