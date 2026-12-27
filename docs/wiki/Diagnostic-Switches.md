@@ -13,7 +13,7 @@ How they behave:
 
 <!-- switches:begin (generated from Flags, CompatFlags and LoaderFlags; run SwitchRegistryTest with SWITCH_DOCS_UPDATE=1 to rewrite) -->
 
-238 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
+239 switches. "Read by" says which half of the layer reads (or, for internal ones, sets) the property.
 
 ### Debug (41)
 
@@ -262,7 +262,7 @@ How they behave:
 | `survey.sample` | int | `30` | loader | 1.20.1 mixin survey: number of samples per target. |
 | `triage.tables` | path | `unset` | loader | 1.20.1 mixin triage: directory with the rename tables. |
 
-### Internal (21)
+### Internal (22)
 
 | Switch | Type | Default | Read by | What it does |
 |---|---|---|---|---|
