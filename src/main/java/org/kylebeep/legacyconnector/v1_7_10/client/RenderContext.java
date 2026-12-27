@@ -1847,6 +1847,23 @@ public final class RenderContext {
     }
 
     /**
+     * A mod's own font starts drawing a text of the game (an item's tooltip or count). The old game had switched GL lighting off for those; the letters are
+     * geometry here, and lit they took the brightness of a face of the last block drawn (tooltips at 55 %, #293). {@link #endFont} ends it
+     * with what this returns.
+     */
+    public static boolean beginFont(PoseStack pose, MultiBufferSource buffers, int light) {
+        beginWorld(pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        boolean before = isLightingEnabled();
+        setLighting(false);
+        return before;
+    }
+
+    public static void endFont(boolean lighting) {
+        setLighting(lighting);
+        end();
+    }
+
+    /**
      * What {@code glIsEnabled} answers for GL_LIGHTING, GL_FOG and GL_ALPHA_TEST: renderers ask, switch it off for an effect and switch it back
      * on only if it was on. Screens began with lighting and fog off in the old game.
      */
