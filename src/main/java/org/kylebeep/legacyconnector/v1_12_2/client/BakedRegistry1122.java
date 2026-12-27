@@ -173,8 +173,10 @@ public final class BakedRegistry1122 extends legacyconnector.v1_12_2.net.minecra
                 skipped = true;
                 continue;
             }
-            BakedModel old = models.put(location, modern);
-            if (!states.isEmpty() && old != null && old != modern) before.putIfAbsent(location, old);
+            // asked for, not taken from put: a map that bakes on demand answers null there, and bakes what it is asked for
+            BakedModel old = keepsLooks(states) && !before.containsKey(location) ? models.get(location) : null;
+            models.put(location, modern);
+            if (old != null && old != modern) before.put(location, old);
             replaced++;
             String other = writtenBy.get(location);
             if (other != null && !other.equals(key.toString())) standing.remove(other);
@@ -203,6 +205,16 @@ public final class BakedRegistry1122 extends legacyconnector.v1_12_2.net.minecra
         // the same lists, not equal ones: a state mapper that names other states later in the event gives new ones
         return known != null && known.model() == value && known.states() == states && known.places() == places && models.get(places.get(0)) == modern;
     }
+
+    /** Whether the block of these states has states beyond its metadata that look like their metadata's state ({@link #keptLooks}). */
+    private boolean keepsLooks(List<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> states) {
+        if (states.isEmpty()) return false;
+        var names = named.get(states.get(0).getBlock());
+        return names != null && lookalikes.computeIfAbsent(states.get(0).getBlock(),
+                b -> names.keySet().stream().anyMatch(org.kylebeep.legacyconnector.v1_12_2.Assets1122::looksLikeItsMeta));
+    }
+
+    private final Map<legacyconnector.v1_12_2.net.minecraft.block.Block, Boolean> lookalikes = new java.util.IdentityHashMap<>();
 
     /** The models of metadata states a mod's own were put in place of, as baked. */
     private final Map<net.minecraft.client.resources.model.ModelResourceLocation, BakedModel> before = new java.util.HashMap<>();
