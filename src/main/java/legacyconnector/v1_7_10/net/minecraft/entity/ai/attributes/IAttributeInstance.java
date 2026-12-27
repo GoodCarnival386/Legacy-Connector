@@ -10,7 +10,12 @@ public interface IAttributeInstance {
 
     void setBaseValue(double value);
 
-    Collection<AttributeModifier> getModifiersByOperation(int operation);
+    /** Not in 1.7.10's interface, only in its {@code ModifiableAttributeInstance}: a mod's own instance has none and is read through its list. */
+    default Collection<AttributeModifier> getModifiersByOperation(int operation) {
+        Collection<AttributeModifier> out = new java.util.ArrayList<>();
+        for (AttributeModifier modifier : func_111122_c()) if (modifier.getOperation() == operation) out.add(modifier);
+        return out;
+    }
 
     /** {@code getModifiersByOperation} by its id. */
     default Collection<AttributeModifier> func_111130_a(int operation) {

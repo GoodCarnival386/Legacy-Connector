@@ -253,6 +253,21 @@ public final class Redirects1112 {
 
     // ------------------------------------------------------------------ bridge method helpers (the loader's BridgeMethods call these)
 
+    private static final ThreadLocal<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> PLACING = new ThreadLocal<>();
+
+    /** The stack of the placement in progress on this thread (null: none), set around the block's {@code canPlaceBlockOnSide}. */
+    public static void placing(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack) {
+        if (stack == null) PLACING.remove();
+        else PLACING.set(stack);
+    }
+
+    /** The stack 1.10 handed {@code canReplace}: the one being placed, else one of the block's own item (metadata 0); never null. */
+    public static Object placedStack(Object block) {
+        legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack = PLACING.get();
+        if (stack != null) return stack;
+        return block instanceof Block b ? new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(Item.getItemFromBlock(b)) : null;
+    }
+
     /** The item of a block (1.11's {@code getSubBlocks(Item, ...)} passed it). */
     public static Object itemOfBlock(Object block) {
         return block instanceof Block b ? Item.getItemFromBlock(b) : null;

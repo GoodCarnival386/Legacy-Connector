@@ -53,4 +53,44 @@ class LoaderAlternatives1122Test {
         assertEquals(3, picks.get(a));
         for (IBakedModel b : List.of(b1, b2, b3)) assertEquals(1, picks.get(b));
     }
+
+    private static com.google.gson.JsonObject settings(String json) {
+        return com.google.gson.JsonParser.parseString(json).getAsJsonObject();
+    }
+
+    @Test
+    void aFileWithTheSameSettingsIsBakedOnce() {
+        var bakes = new CustomModels1122.SharedBakes();
+        int[] baked = {0};
+        java.util.function.Supplier<IBakedModel> bake = () -> model("m" + baked[0]++);
+        IBakedModel first = bakes.look("mod", "block/pile", settings("{\"y\":90,\"weight\":1}"), bake);
+        assertSame(first, bakes.look("mod", "block/pile", settings("{\"y\":90,\"weight\":3}"), bake)); // the weight is no part of the model
+        assertEquals(1, baked[0]);
+        org.junit.jupiter.api.Assertions.assertNotSame(first, bakes.look("mod", "block/pile", settings("{\"y\":180}"), bake));
+        org.junit.jupiter.api.Assertions.assertNotSame(first, bakes.look("mod", "block/other", settings("{\"y\":90}"), bake));
+        assertEquals(3, baked[0]);
+        int[] asked = {0};
+        for (int i = 0; i < 2; i++) assertNull(bakes.look("mod", "block/broken", settings("{}"), () -> {
+            asked[0]++;
+            return null;
+        }));
+        assertEquals(1, asked[0]);
+    }
+
+    @Test
+    void statesWithTheSameAlternativesShareTheirModel() {
+        var bakes = new CustomModels1122.SharedBakes();
+        IBakedModel a = model("a"), b = model("b");
+        int[] made = {0};
+        java.util.function.Supplier<net.minecraft.client.resources.model.BakedModel> make = () -> {
+            made[0]++;
+            return new Models1122.ModernView(a);
+        };
+        var once = List.of(new CustomModels1122.Weighted(List.of(a), 1), new CustomModels1122.Weighted(List.of(b), 3));
+        var same = List.of(new CustomModels1122.Weighted(List.of(a), 1), new CustomModels1122.Weighted(List.of(b), 3));
+        var otherWeight = List.of(new CustomModels1122.Weighted(List.of(a), 3), new CustomModels1122.Weighted(List.of(b), 3));
+        assertSame(bakes.modern(once, make), bakes.modern(same, make));
+        org.junit.jupiter.api.Assertions.assertNotSame(bakes.modern(once, make), bakes.modern(otherWeight, make));
+        assertEquals(2, made[0]);
+    }
 }

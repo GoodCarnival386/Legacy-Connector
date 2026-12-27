@@ -1731,4 +1731,9 @@ public final class MixinTargetCompat {
         return java.util.Optional.of(new net.minecraft.world.item.enchantment.EnchantedItemInUse((net.minecraft.world.item.ItemStack) e.getValue(),
                 (net.minecraft.world.entity.EquipmentSlot) e.getKey(), in.owner()));
     }
+
+    /** The block 1.20.1's {@code CropBlock.getGrowthSpeed} took, from the state 1.21.1 passes. */
+    public static net.minecraft.world.level.block.Block blockOfState(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getBlock();
+    }
 }

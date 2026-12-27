@@ -16,6 +16,7 @@
     "LootingChanceOlderNeoForge1201Mixin",
     "BlockPredicateLegacyBlocksMixin",
     "EntityPushthrough1165Mixin",
+    "FallingBlockPlace1710Mixin",
     "FarClick1165Mixin",
     "LegacyBlockSpawnRuleMixin",
     "LegacyBannerUpgrade1165Mixin",

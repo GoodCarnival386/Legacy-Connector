@@ -503,6 +503,8 @@ public final class Platform1122 implements LegacyPlatform {
                     || !(mod.platformData instanceof LegacyModContainer1122 container)) continue;
             LegacyModContainer1122.setActive(container);
             try {
+                if (mod.mainClass != null) org.kylebeep.legacyconnector.compat.betterconfig.BetterConfigs1122.sync(mod.legacyId,
+                        mod.container.getModInfo().getOwningFile().getFile().getScanResult(), mod.mainClass.getClassLoader());
                 legacyconnector.v1_12_2.net.minecraftforge.common.config.ConfigManager.sync(mod.legacyId, legacyconnector.v1_12_2.net.minecraftforge.common.config.Config.Type.INSTANCE);
             } finally {
                 LegacyModContainer1122.setActive(null);

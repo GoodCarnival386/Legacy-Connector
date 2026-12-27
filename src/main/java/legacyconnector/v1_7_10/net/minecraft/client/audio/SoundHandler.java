@@ -65,7 +65,7 @@ public class SoundHandler implements legacyconnector.v1_7_10.net.minecraft.clien
         }
 
         @Override
-        public int getWeight() {
+        public int func_148721_a() {
             return 1;
         }
 

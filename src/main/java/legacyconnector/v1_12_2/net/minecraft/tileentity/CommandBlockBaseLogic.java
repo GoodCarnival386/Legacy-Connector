@@ -115,6 +115,11 @@ public abstract class CommandBlockBaseLogic implements legacyconnector.v1_12_2.n
         if (!(level instanceof net.minecraft.server.level.ServerLevel server)) return false;
         if (mcc$modern != null) return mcc$modern.performCommand(server);
         if (worldIn.getTotalWorldTime() == lastExecution) return false;
+        if ("Searge".equalsIgnoreCase(getCommand())) {
+            lastOutput = new TextComponentString("#itzlipofutzli");
+            successCount = 1;
+            return true;
+        }
         lastExecution = mcc$updateLastExecution ? worldIn.getTotalWorldTime() : -1L;
         // a server with command blocks switched off runs none, a mod's no more than the game's
         if (server.getServer() == null || !server.getServer().isCommandBlockEnabled()) {
@@ -122,8 +127,12 @@ public abstract class CommandBlockBaseLogic implements legacyconnector.v1_12_2.n
             return true;
         }
         String command = getCommand();
-        if (command.isEmpty()) {
-            successCount = 0;
+        lastOutput = null;
+        successCount = 0;
+        if (command.isEmpty()) { // the original's handler looked for a command of no name
+            var unknown = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("commands.generic.notFound");
+            unknown.getStyle().setColor(legacyconnector.v1_12_2.net.minecraft.util.text.TextFormatting.RED);
+            sendMessage(unknown);
             return true;
         }
         var pos = mcc$at();
@@ -132,8 +141,6 @@ public abstract class CommandBlockBaseLogic implements legacyconnector.v1_12_2.n
                 .withCallback((success, result) -> {
                     if (success) ++successCount;
                 });
-        successCount = 0;
-        lastOutput = null;
         try {
             server.getServer().getCommands().performPrefixedCommand(source, command);
         } catch (RuntimeException e) {

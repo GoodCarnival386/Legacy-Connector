@@ -123,6 +123,14 @@ public final class Ids {
         return "1.5.2".equals(version) || "1.4.7".equals(version);
     }
 
+    /** Whether a mod for 1.5.2 or older made this block or item, also when it is an object of the layer's own class ({@code new ItemSword(id, material)}). */
+    public static boolean madeBefore16(Object content) {
+        if (LOADER_VERSION.isEmpty()) return false;
+        var mod = constructedBy(content);
+        if (mod == null) mod = constructedIn(content);
+        return mod == null ? before16(content.getClass()) : java.util.Set.of("1.5.2", "1.4.7", "1.3.2", "1.2.5").contains(mod.version);
+    }
+
     /** The version of the mod a class belongs to, null for any other class (JDK frames have no class loader: the map takes no null key). */
     private static String versionOfClass(Class<?> cls) {
         Object key = spaceKey(cls);
@@ -155,6 +163,36 @@ public final class Ids {
                 leave(previous);
             }
         }
+    }
+
+    /** The id space a mod of version {@code own} is in now, as {@link #versionOfCaller} finds it (the caller's version is known, so the stack is not walked); null: walk. */
+    static String spaceFor(String own) {
+        String v = phaseVersion;
+        return own == null || v != null || SPACES.size() <= 1 ? versionOfCaller() : own;
+    }
+
+    /** The {@code blocksList} of an id space. */
+    static synchronized Block[] blocksOf(String version) {
+        return space(version).blocks;
+    }
+
+    /** What an id space has at the id, null for nothing or an id out of range; gives no ids. */
+    static synchronized Block blockIn(String version, int id) {
+        Block[] all = blocksOf(version);
+        return id > 0 && id < all.length ? all[id] : null;
+    }
+
+    /** A block's id in an id space, -1 for none; gives no ids. */
+    static synchronized int claimedIn(String version, Block block) {
+        return space(version).registry.blockId(block);
+    }
+
+    /** The ids blocks asked for and did not get, another block had them. */
+    private static final java.util.Map<Block, Integer> REFUSED = new java.util.IdentityHashMap<>();
+
+    /** The id the block asked for when it got another, else -1. */
+    static synchronized int refusedId(Block block) {
+        return REFUSED.getOrDefault(block, -1);
     }
 
     private Ids() {}
@@ -297,6 +335,7 @@ public final class Ids {
         }
         var numbers = new java.util.IdentityHashMap<Object, Integer>(b == null ? s.start : shown);
         SPACES.put(version, s);
+        BlockTables.renumbered(version); // before the ids are given again: what stood at one of them was another block's
         var now = new java.util.HashMap<>(worlds);
         if (s.world == null) now.remove(version);
         else now.put(version, s.world);
@@ -333,6 +372,7 @@ public final class Ids {
         s.items[id] = null;
         if (kind == IdRegistry.Kind.BLOCK) {
             s.blocks[id] = null;
+            if (s == current) BlockTables.released(currentVersion, id);
             s.pendingItemBlocks.remove((Integer) id);
         }
     }
@@ -435,6 +475,8 @@ public final class Ids {
 
     /** Test hook: forgets every table, so that the next question makes the game's own again. */
     static synchronized void forgetForTest() {
+        BlockTables.forgetForTest();
+        REFUSED.clear();
         SPACES.clear();
         worlds = java.util.Map.of();
         phaseVersion = null;
@@ -452,6 +494,8 @@ public final class Ids {
         sp.registry = r;
         sp.blocks = b;
         sp.items = i;
+        BlockTables.forgetForTest();
+        REFUSED.clear();
         SPACES.clear();
         SPACES.put("1.6.4", sp);
         phaseVersion = null;
@@ -603,6 +647,8 @@ public final class Ids {
         if (holder != null && id >= 0 && id != requested) noteConflict("block", requested, id, block, owner, holder);
         if (id >= 0) {
             blocks[id] = block;
+            if (id != requested && requested > 0) REFUSED.put(block, requested);
+            BlockTables.claimed(currentVersion, id, block, cleared == null);
             pendingItemBlocks.add(id);
             if (id == requested && cleared instanceof Block original && original != block) {
                 org.kylebeep.legacyconnector.v1_6_4.bridge.BlockSwaps164.replaced(original, block);
@@ -630,6 +676,7 @@ public final class Ids {
             if (!registry.isFreeId(IdRegistry.Kind.BLOCK, id)) continue; // a reserved vanilla id without an object: nothing to take over
             claimEarlier(IdRegistry.Kind.BLOCK, stored, id, held);
             registry.claimBlock(stored, id, ownerLabel(stored));
+            BlockTables.claimed(currentVersion, id, stored, held == null);
             pendingItemBlocks.add(id);
             if (held instanceof Block original && original != stored) org.kylebeep.legacyconnector.v1_6_4.bridge.BlockSwaps164.replaced(original, stored);
             moved++;

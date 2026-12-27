@@ -1,0 +1,15 @@
+# 1.19.3 and 1.19.4 held the game's creative tabs themselves; 1.20 holds their keys
+net/minecraft/world/item/CreativeModeTabs	BUILDING_BLOCKS	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	COLORED_BLOCKS	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	NATURAL_BLOCKS	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	FUNCTIONAL_BLOCKS	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	REDSTONE_BLOCKS	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	HOTBAR	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	SEARCH	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	TOOLS_AND_UTILITIES	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	COMBAT	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	FOOD_AND_DRINKS	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	INGREDIENTS	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	SPAWN_EGGS	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	OP_BLOCKS	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+net/minecraft/world/item/CreativeModeTabs	INVENTORY	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab

@@ -242,9 +242,45 @@ final class Mixin1201 {
     }
 
     /** A class dropped from its config stays in the jar: without {@code @Mixin} it is a plain class, so a later load of it (Mixin: "Illegal classload request for accessor mixin") cannot fail. */
-    private static void stripMixinMarker(ClassNode node) {
-        if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
-        if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+    static void stripMixinMarker(ClassNode node) {
+        // kept under another name: a class a config's plugin lists by itself has to come back as an empty mixin when the jar still refers to it
+        for (List<AnnotationNode> list : Arrays.asList(node.invisibleAnnotations, node.visibleAnnotations)) {
+            if (list != null) for (AnnotationNode a : list) if (MIXIN.equals(a.desc)) a.desc = GIVEN_UP;
+        }
+    }
+
+    /** What {@code @Mixin} of a given-up class is renamed to. */
+    static final String GIVEN_UP = "Lorg/kylebeep/legacyconnector/GivenUpMixin;";
+
+    /**
+     * The given-up class as a mixin that does nothing: no members, its targets named softly (a target 1.21.1 lacks is a warning then). Null when the class was
+     * not a mixin given up by this translation.
+     */
+    static byte[] emptyMixin(byte[] bytes) {
+        ClassNode node = new ClassNode();
+        new org.objectweb.asm.ClassReader(bytes).accept(node, org.objectweb.asm.ClassReader.SKIP_CODE);
+        AnnotationNode mark = find(node.invisibleAnnotations, GIVEN_UP);
+        if (mark == null) mark = find(node.visibleAnnotations, GIVEN_UP);
+        if (mark == null) return null;
+        List<Object> targets = new ArrayList<>();
+        Object priority = null;
+        for (int i = 0; mark.values != null && i < mark.values.size(); i += 2) {
+            Object key = mark.values.get(i), value = mark.values.get(i + 1);
+            if (key.equals("value") && value instanceof List<?> l) for (Object type : l) targets.add(((org.objectweb.asm.Type) type).getClassName());
+            else if (key.equals("targets") && value instanceof List<?> l) targets.addAll(l);
+            else if (key.equals("priority")) priority = value;
+        }
+        mark.desc = MIXIN;
+        mark.values = new ArrayList<>(List.of("targets", targets));
+        if (priority != null) mark.values.addAll(List.of("priority", priority));
+        node.superName = "java/lang/Object";
+        node.signature = null;
+        node.interfaces = new ArrayList<>();
+        node.methods = new ArrayList<>();
+        node.fields = new ArrayList<>();
+        org.objectweb.asm.ClassWriter writer = new org.objectweb.asm.ClassWriter(0);
+        node.accept(writer);
+        return writer.toByteArray();
     }
 
     /**
@@ -1003,8 +1039,7 @@ final class Mixin1201 {
             if (stoodIn && node.methods.stream().allMatch(m -> (m.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT)) == 0 && !hasMixinAnnotation(m))) {
                 st.droppedClasses.add(node.name);
                 // a plain interface from here on: Mixin refuses a class that still carries @Mixin but is in no config ("is invalid")
-                if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
-                if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+                stripMixinMarker(node);
                 return 1;
             }
             // the interface keeps accessors Mixin applies (BYG's HoeItemAccess: its constructor invoker stood in, its TILLABLES accessors not): a plain static
@@ -1023,8 +1058,7 @@ final class Mixin1201 {
             // an accessor interface left without annotations has nothing to apply: a plain interface out of the config (the call sites go to the helper)
             if (instanceStoodIn && node.methods.stream().allMatch(m -> !hasMixinAnnotation(m))) {
                 st.droppedClasses.add(node.name);
-                if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
-                if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+                stripMixinMarker(node);
                 return 1;
             }
         }
@@ -1032,8 +1066,7 @@ final class Mixin1201 {
         if (targets.size() == 1 && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && standInRetypedAccessors(node, targets.get(0), h, t, st) > 0
                 && node.methods.stream().allMatch(m -> (m.invisibleAnnotations == null || m.invisibleAnnotations.isEmpty()) && (m.visibleAnnotations == null || m.visibleAnnotations.isEmpty()))) {
             st.droppedClasses.add(node.name);
-            if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
-            if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+            stripMixinMarker(node);
             return 1;
         }
         // a constructor @Invoker ("<init>": an enum mixin adding a constant from its own static initializer) whose constructor 1.21.1 reshaped: the
@@ -1151,6 +1184,11 @@ final class Mixin1201 {
             String real = StandInTargets1201.keptClass(targets.get(0), x -> !isMissing(x, h));
             if (real != null && !StandInTargets1201.names(node, targets.get(0)) && retargetMixin(mixin, real)) {
                 st.repair.notes.add("Mixin " + node.name + ": moved from the layer's stand-in " + targets.get(0) + " onto " + real + ", the 1.21.1 class it extends");
+                targets = targets(mixin);
+            }
+            String working = targets.size() == 1 ? StandInTargets1201.workingClass(node, targets.get(0), x -> !isMissing(x, h)) : null;
+            if (working != null && retargetMixin(mixin, working)) {
+                st.repair.notes.add("Mixin " + node.name + ": moved from the layer's stand-in " + targets.get(0) + " onto " + working + ", which does its work in 1.21.1");
                 targets = targets(mixin);
             }
         }
@@ -3858,22 +3896,35 @@ final class Mixin1201 {
      * A {@code @Shadow} field of a game class that mods get a stand-in for, where the stand-in extends that class (AbstractSkeleton.meleeGoal, a
      * {@code MeleeAttackGoal}): the target's own field holds the game's object, which is no stand-in. When the mixin only reads it, and only as what the
      * game's class is too ({@link #usesOnlyAs}), the shadow and its reads take the field's real type. Returns whether it did (nothing changed otherwise).
+     * The same for a field whose type 1.21.1 widened to a class above the old one (RangedCrossbowAttackGoal.mob, a Monster and now a Mob;
+     * ChorusFlowerBlock.plant, a ChorusPlantBlock and now a Block): no cast is put in, since the wider field may hold what the old type is not.
      */
     static boolean shadowOfReplacedClass(ClassNode node, FieldNode f, String target, Mc1201Hierarchy h) {
-        if (!f.desc.startsWith("Lorg/kylebeep/legacyconnector/") && !f.desc.startsWith("Llegacyconnector/")) return false;
+        if (!f.desc.startsWith("Lorg/kylebeep/legacyconnector/") && !f.desc.startsWith("Llegacyconnector/") && !f.desc.startsWith("Lnet/minecraft/")) return false;
         McMembers1201.Members own = McMembers1201.get(target);
         String prefix = f.name + ":", now = own == null ? null : own.fields().stream().filter(x -> x.startsWith(prefix)).findFirst().map(x -> x.substring(prefix.length())).orElse(null);
         if (now == null || !now.startsWith("L")) return false;
         String type = now.substring(1, now.length() - 1);
         if (!h.isSubclassOf(f.desc.substring(1, f.desc.length() - 1), type)) return false;
         List<org.objectweb.asm.tree.FieldInsnNode> reads = new ArrayList<>();
+        List<org.objectweb.asm.tree.MethodInsnNode> calls = new ArrayList<>();
         for (MethodNode m : node.methods) {
             Set<org.objectweb.asm.tree.AbstractInsnNode> from = new HashSet<>();
             for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
                 if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !fi.owner.equals(node.name) || !fi.name.equals(f.name) || !fi.desc.equals(f.desc)) continue;
                 if (fi.getOpcode() != org.objectweb.asm.Opcodes.GETFIELD && fi.getOpcode() != org.objectweb.asm.Opcodes.GETSTATIC) return false;
-                from.add(fi);
                 reads.add(fi);
+                org.objectweb.asm.tree.AbstractInsnNode next = fi.getNext();
+                while (next != null && next.getOpcode() < 0) next = next.getNext();
+                // a cast or a check of its own right after the read asks the object, whatever the field's type is
+                if (next != null && (next.getOpcode() == org.objectweb.asm.Opcodes.CHECKCAST || next.getOpcode() == org.objectweb.asm.Opcodes.INSTANCEOF)) continue;
+                // a call without arguments of a method the wider class has too (plant.defaultBlockState()) is made on that class
+                if (next instanceof org.objectweb.asm.tree.MethodInsnNode mi && mi.getOpcode() == org.objectweb.asm.Opcodes.INVOKEVIRTUAL && mi.desc.startsWith("()")
+                        && mi.owner.equals(f.desc.substring(1, f.desc.length() - 1)) && Boolean.TRUE.equals(hasMember(type, mi.name + mi.desc, true, h, new HashSet<>()))) {
+                    calls.add(mi);
+                    continue;
+                }
+                from.add(fi);
             }
             if (from.isEmpty()) continue;
             try {
@@ -3883,6 +3934,7 @@ final class Mixin1201 {
             }
         }
         for (org.objectweb.asm.tree.FieldInsnNode fi : reads) fi.desc = now;
+        for (org.objectweb.asm.tree.MethodInsnNode mi : calls) mi.owner = type;
         f.desc = now;
         f.signature = null;
         return true;

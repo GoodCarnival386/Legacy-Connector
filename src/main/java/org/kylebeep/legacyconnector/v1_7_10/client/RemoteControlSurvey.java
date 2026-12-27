@@ -41,6 +41,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.LogEvent;
 import org.apache.logging.log4j.core.appender.AbstractAppender;
 import org.apache.logging.log4j.core.config.Property;
+import org.kylebeep.legacyconnector.core.client.MissingTextures;
 import org.kylebeep.legacyconnector.core.client.TranslatedRenderGuard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,9 +49,10 @@ import org.slf4j.LoggerFactory;
 /**
  * The remote control's {@code survey} command: every living entity type, or every block with a block entity renderer, of the installed mods is put
  * in front of the camera one after the other, and the picture is compared with the one without it. A type that changes nothing is invisible; a
- * translated renderer that throws, a spawn that fails and errors logged meanwhile are named too. {@code survey-<kind>.png} is the contact sheet.
+ * translated renderer that throws, a spawn that fails, errors logged meanwhile and textures that are not there are named too. {@code survey-<kind>.png}
+ * is the contact sheet. For blocks, the models of all the mods' blocks are searched for the missing texture as well, with a renderer or without.
  *
- * <pre>survey entities|blocks [mods=a,b] [only=ns:id,...] [skip=ns:id,...] [max=n]</pre>
+ * <pre>survey entities|blocks [mods=a,b] [only=ns:id,...] [skip=ns:id,...] [known=STATUS@ns:id,...] [max=n]</pre>
  *
  * <p>Names come from the game's registries, so it works for mods of every lane. Each type is written to the log as it is done ({@code [survey]}),
  * so a run that dies still says where.</p>
@@ -71,7 +73,10 @@ final class RemoteControlSurvey {
     private final File out;
 
     private final List<BufferedImage> thumbs = new ArrayList<>();
-    private final List<String> findings = new ArrayList<>();
+    private final SurveyFindings findings = new SurveyFindings();
+    private final List<ResourceLocation> models = new ArrayList<>();
+    /** Missing textures asked for while nothing stood on the stage (the hand, the sky): not the type's. */
+    private Set<String> before = Set.of();
     private final List<String> errors = new ArrayList<>();
     private AbstractAppender appender;
 
@@ -90,7 +95,7 @@ final class RemoteControlSurvey {
     RemoteControlSurvey(String[] args, File out) {
         this.out = out;
         if (args.length == 0 || !args[0].equals("entities") && !args[0].equals("blocks"))
-            throw new IllegalArgumentException("survey entities|blocks [mods=a,b] [only=ns:id] [skip=ns:id] [max=n]");
+            throw new IllegalArgumentException("survey entities|blocks [mods=a,b] [only=ns:id] [skip=ns:id] [known=STATUS@ns:id] [max=n]");
         blocks = args[0].equals("blocks");
         Set<String> mods = new HashSet<>(), only = new HashSet<>(), skip = new HashSet<>();
         int max = Integer.MAX_VALUE;
@@ -101,6 +106,7 @@ final class RemoteControlSurvey {
                 case "mods" -> mods.addAll(values);
                 case "only" -> only.addAll(values);
                 case "skip" -> skip.addAll(values);
+                case "known" -> findings.known(values);
                 case "max" -> max = Integer.parseInt(kv[1]);
                 default -> throw new IllegalArgumentException("survey: unknown option " + args[i]);
             }
@@ -109,6 +115,7 @@ final class RemoteControlSurvey {
         for (ResourceLocation id : registry.keySet().stream().sorted().toList()) {
             if (NOT_MODS.contains(id.getNamespace()) || !mods.isEmpty() && !mods.contains(id.getNamespace())) continue;
             if (!only.isEmpty() && !only.contains(id.toString()) || skip.contains(id.toString())) continue;
+            if (blocks) models.add(id);
             if (blocks && !BuiltInRegistries.BLOCK.get(id).defaultBlockState().hasBlockEntity()) continue;
             ids.add(id);
         }
@@ -133,7 +140,7 @@ final class RemoteControlSurvey {
             step(mc, server, id);
         } catch (Throwable t) {
             LOG.error("[survey] {} could not be surveyed", id, t);
-            findings.add(id + "(SURVEY-FAILED " + t.getClass().getSimpleName() + ")");
+            findings.add(id, "SURVEY-FAILED", t.getClass().getSimpleName());
             TranslatedRenderGuard.suppressed = null;
             next();
         }
@@ -165,22 +172,24 @@ final class RemoteControlSurvey {
                 });
                 if (failed[0] != null) {
                     LOG.error("[survey] {} could not be created", id, failed[0]);
-                    findings.add(id + "(SPAWN-FAILED " + failed[0].getClass().getSimpleName() + ")");
+                    findings.add(id, "SPAWN-FAILED", failed[0].getClass().getSimpleName());
                     next();
                 } else if (!blocks && entity == null) {
                     LOG.warn("[survey] {} could not be created: the type made nothing", id);
-                    findings.add(id + "(NOT-CREATED)");
+                    findings.add(id, "NOT-CREATED", "");
                     next();
                 } else if (!blocks && !(entity instanceof LivingEntity)) {
                     LOG.info("[survey] {} is not a living entity ({}), left out", id, entity.getClass().getName()); // projectiles and the like
                     next();
                 } else {
+                    MissingTextures.watch();
                     advance();
                 }
             }
             case 1 -> { // the picture without it, then put it there
                 errors.clear();
                 empty = pixels(mc, null);
+                before = MissingTextures.take();
                 Throwable[] failed = new Throwable[1];
                 server.executeBlocking(() -> {
                     try {
@@ -192,7 +201,7 @@ final class RemoteControlSurvey {
                 });
                 if (failed[0] != null) {
                     LOG.error("[survey] {} could not be placed", id, failed[0]);
-                    findings.add(id + "(SPAWN-FAILED " + failed[0].getClass().getSimpleName() + ")");
+                    findings.add(id, "SPAWN-FAILED", failed[0].getClass().getSimpleName());
                     next();
                 } else {
                     advance();
@@ -228,13 +237,15 @@ final class RemoteControlSurvey {
                 // barely there (a mob that fades in the dark, a faint particle cloud): named in the log, not a finding
                 else if (changed < CHANGED && changed(empty, shot, 6) >= CHANGED) status = "FAINT";
                 else if (changed < CHANGED) status = "INVISIBLE";
-                thumbs.add(label(thumb[0], id, status));
+                Set<String> missing = MissingTextures.take();
+                missing.removeAll(before);
+                thumbs.add(label(thumb[0], id, status.equals("OK") && !missing.isEmpty() ? "MISSING-TEXTURE" : status));
                 if (status.equals("INVISIBLE") && !blocks) {
                     Entity seen = mc.level.getEntity(entity.getId());
                     if (seen != null) LOG.info("[survey] {} on the client: box {} (camera at {}), invisible={}, age={}", id, seen.getBoundingBox(),
                             mc.player.getEyePosition(), seen.isInvisible(), seen.tickCount);
                 }
-                record(id, status, changed);
+                record(id, status, changed, missing);
                 if (blocks && status.equals("OK")) {
                     empty = shot;
                     TranslatedRenderGuard.suppressed = renderer;
@@ -254,11 +265,27 @@ final class RemoteControlSurvey {
         }
     }
 
-    private void record(ResourceLocation id, String status, int changed) {
+    private void record(ResourceLocation id, String status, int changed, Set<String> missing) {
         String error = errors.isEmpty() ? "" : " error: " + errors.get(0);
-        LOG.info("[survey] {} {} changed={} renderer={}{}", id, status, changed, renderer == null ? "none" : renderer.getClass().getName(), error);
-        if (!status.equals("OK") && !status.equals("FAINT")) findings.add(id + "(" + status + ")");
-        else if (!errors.isEmpty()) findings.add(id + "(ERRORS)");
+        LOG.info("[survey] {} {} changed={} renderer={}{}{}", id, status, changed, renderer == null ? "none" : renderer.getClass().getName(), error,
+                missing.isEmpty() ? "" : " missing textures: " + missing);
+        if (!status.equals("OK") && !status.equals("FAINT")) findings.add(id, status, "");
+        else if (!errors.isEmpty()) findings.add(id, "ERRORS", "");
+        if (!missing.isEmpty()) findings.add(id, "MISSING-TEXTURE", String.join(", ", missing));
+    }
+
+    /** The models of all the mods' blocks: a face with the missing texture is a finding, also on a block no renderer draws. */
+    private void searchModels() {
+        for (ResourceLocation id : models) {
+            try {
+                BlockState state = MissingTextures.inModel(BuiltInRegistries.BLOCK.get(id), 512);
+                if (state == null) continue;
+                LOG.info("[survey] {} MISSING-TEXTURE on a face of the model of {}", id, state);
+                findings.add(id, "MISSING-TEXTURE", "model");
+            } catch (RuntimeException | LinkageError e) { // a model that wants more than its state
+                LOG.info("[survey] the model of {} could not be searched: {}", id, e.toString());
+            }
+        }
     }
 
     private void spawn(ServerLevel level) {
@@ -357,13 +384,15 @@ final class RemoteControlSurvey {
 
     private String finish(Minecraft mc) {
         TranslatedRenderGuard.suppressed = null;
+        MissingTextures.stop();
+        if (blocks) searchModels();
         ((org.apache.logging.log4j.core.Logger) LogManager.getRootLogger()).removeAppender(appender);
         appender.stop();
         mc.options.hideGui = oldHideGui;
         String kind = blocks ? "blocks" : "entities";
         writeSheet(new File(out, "survey-" + kind + ".png"));
         String summary = "SURVEY " + kind + ": " + tested + " tested of " + ids.size() + ", " + findings.size() + " findings"
-                + (blocks ? ", " + notDrawnByRenderer + " renderers adding nothing" : "") + (findings.isEmpty() ? "" : ": " + String.join(" ", findings));
+                + (blocks ? ", " + notDrawnByRenderer + " renderers adding nothing" : "") + (blocks ? ", " + models.size() + " models searched" : "") + findings.text();
         LOG.info("[survey] {}", summary);
         return (findings.isEmpty() ? "" : "error: ") + summary;
     }

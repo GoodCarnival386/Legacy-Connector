@@ -107,6 +107,38 @@ class ParticleStreamCodec1201Test {
         assertEquals(42, back.power);
     }
 
+    /** Options that extend the game's plain type, as a 1.16.5 mod's coloured particle does: the plain type's codec writes nothing and names no value. */
+    static class Coloured extends net.minecraft.core.particles.SimpleParticleType {
+        final float red;
+
+        Coloured(float red) {
+            super(false);
+            this.red = red;
+        }
+
+        public void writeToNetwork(FriendlyByteBuf buf) {
+            buf.writeFloat(red);
+        }
+
+        public String writeToString() {
+            return "lc:coloured " + red;
+        }
+    }
+
+    @Test
+    void optionsThatExtendThePlainTypeWriteThemselves() {
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            // a subclass without methods of its own inherits them
+            Round5Compat.writeParticle(new Coloured(0.5F) {}, buf);
+            assertEquals(0.5F, buf.readFloat());
+            assertEquals(0, buf.readableBytes());
+        } finally {
+            buf.release();
+        }
+        assertEquals("lc:coloured 0.5", FacadeCompat.writeToString(new Coloured(0.5F)));
+    }
+
     @Test
     void theOldCommandTextIsReadByTheDeserializer() {
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();

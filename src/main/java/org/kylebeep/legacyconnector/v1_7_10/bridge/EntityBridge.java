@@ -54,7 +54,7 @@ public final class EntityBridge {
         // only one that a mod knows has anything to take along
         org.kylebeep.legacyconnector.core.EntityLegacyData.keepTravelling((old, copy) -> {
             Entity view = existing(old);
-            if (view != null && wrap(copy) instanceof Entity arrived) arrived.mcc$copyPortal(view);
+            if (view != null && wrap(copy) instanceof Entity arrived) arrived.mcc$travelledFrom(view);
         });
         var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> saveExtended(e.getEntity()));
@@ -118,16 +118,15 @@ public final class EntityBridge {
         return m;
     }
 
-    /** The modern entities whose view this thread is constructing. */
-    private static final ThreadLocal<java.util.Set<net.minecraft.world.entity.Entity>> CREATING =
-            ThreadLocal.withInitial(() -> java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+    /** The views being constructed, by thread. */
+    private static final org.kylebeep.legacyconnector.core.FirstView<net.minecraft.world.entity.Entity, Entity> MAKING =
+            new org.kylebeep.legacyconnector.core.FirstView<>(VIEWS);
 
     /** The mod classes among the views of entities that host nothing (see {@link #wanted}). */
     private static final org.kylebeep.legacyconnector.core.EntityViewSearch.OwnViews OWN_VIEWS = new org.kylebeep.legacyconnector.core.EntityViewSearch.OwnViews();
 
-    private static void record(net.minecraft.world.entity.Entity modern, Entity view) {
+    private static void noteClass(net.minecraft.world.entity.Entity modern, Entity view) {
         if (!(modern instanceof org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost)) OWN_VIEWS.note(view.getClass());
-        VIEWS.put(modern, view);
     }
 
     /** Hosts and views for {@link org.kylebeep.legacyconnector.core.EntityViewSearch}. */
@@ -174,15 +173,17 @@ public final class EntityBridge {
         // while its view is being constructed the entity has none yet: 1.7.10 code run by the constructor (a coremod's constructor insertion,
         // CoremodConstructorTails) saw the object only as `this`, never through the game (Minecraft.thePlayer was set after the player was
         // constructed; Smart Moving resets its options when it is still null), and a lookup here would construct another view, endlessly
-        var creating = CREATING.get();
-        if (!creating.add(modern)) return null;
+        if (!MAKING.begin(modern)) return null;
         try {
             view = create(modern);
-        } finally {
-            creating.remove(modern);
+        } catch (Throwable t) {
+            MAKING.failed(modern);
+            throw t;
         }
-        record(modern, view);
-        remember(modern, view);
+        noteClass(modern, view);
+        Entity counts = MAKING.settle(modern, view);
+        remember(modern, counts);
+        if (counts != view) return counts; // another thread was faster: its view has the properties
         // Legacy fired EntityConstructing for every entity; mods attach attributes and extended properties here.
         view.mcc$fireConstructing();
         readSaved(view, modern);
@@ -248,14 +249,19 @@ public final class EntityBridge {
             Entity typed = VanillaMobViews.create(living);
             return typed != null ? typed : new LivingView(living);
         }
-        return new View(modern);
+        if (modern instanceof net.minecraft.world.entity.boss.EnderDragonPart part && wrap(part.parentMob) instanceof legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon dragon) {
+            var known = dragon.mcc$part(part);
+            if (known != null) return known;
+        }
+        Entity thing = org.kylebeep.legacyconnector.v1_7_10.entity.VanillaThings1710.create(modern);
+        return thing != null ? thing : new View(modern);
     }
 
     /** Registers an existing legacy object as the view of a freshly created modern entity. */
     public static void bind(Entity legacy, net.minecraft.world.entity.Entity modern) {
         legacy.mcc$entity = modern;
-        record(modern, legacy);
-        remember(modern, legacy);
+        noteClass(modern, legacy);
+        if (MAKING.bind(modern, legacy)) remember(modern, legacy);
     }
 
     /** Mirrors a VIEWS entry into the entity's own field (perf.entityViewCache). */
@@ -288,8 +294,8 @@ public final class EntityBridge {
             }
             entity.mcc$hosted(host.mcc$self());
         }
-        record(entity.mcc$entity, entity);
-        remember(entity.mcc$entity, entity);
+        noteClass(entity.mcc$entity, entity);
+        if (MAKING.bind(entity.mcc$entity, entity)) remember(entity.mcc$entity, entity);
         org.kylebeep.legacyconnector.core.EntityKinds.spawning(entity.mcc$entity);
         // 1.7.10 added a dead entity and dropped it on the next tick; the modern level refuses it (and logs every attempt).
         if (entity.mcc$entity.isRemoved()) return false;

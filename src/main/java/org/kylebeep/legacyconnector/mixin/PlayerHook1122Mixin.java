@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.injection.At;
 import org.kylebeep.legacyconnector.mixinplugin.CoremodHook;
@@ -34,12 +33,5 @@ public abstract class PlayerHook1122Mixin {
     private boolean legacyconnector$coremodPlayerNoClip(Player self, Operation<Boolean> original) {
         boolean value = original.call(self); // the first read is noPhysics = isSpectator()
         return CoremodSitesMore1122.PLAYER_NO_CLIP.listed() ? CoremodSitesMore1122.playerNoClip(self, value) : value;
-    }
-
-    @WrapOperation(method = "tick", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/inventory/AbstractContainerMenu;stillValid(Lnet/minecraft/world/entity/player/Player;)Z"), require = 0)
-    private boolean legacyconnector$coremodContainerKept(AbstractContainerMenu menu, Player player, Operation<Boolean> original) {
-        if (CoremodSitesMore1122.CONTAINER_KEPT.listed() && !CoremodSitesMore1122.containerChecked(player)) return true;
-        return original.call(menu, player);
     }
 }

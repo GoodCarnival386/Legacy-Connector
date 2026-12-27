@@ -21,6 +21,14 @@ public final class TextureNames {
         return name == 1 ? driver.getAsInt() : name; // 1 stays taken, so it does not come again
     }
 
+    /**
+     * Gives a texture back; on the render thread only. Through the game's own call: it remembers what is bound and leaves out a bind it takes for done. A name
+     * deleted behind its back while bound came again from the driver, and the bind of the new texture, its picture and its draws went to no texture at all.
+     */
+    public static void delete(int name) {
+        com.mojang.blaze3d.platform.GlStateManager._deleteTexture(name);
+    }
+
     /** Fills the buffer, from its position to its limit, with new names; its position stays. */
     public static void fill(java.nio.IntBuffer names) {
         for (int i = names.position(); i < names.limit(); i++) names.put(i, next());

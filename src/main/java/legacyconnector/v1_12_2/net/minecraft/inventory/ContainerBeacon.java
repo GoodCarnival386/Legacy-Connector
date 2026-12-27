@@ -13,8 +13,7 @@ public class ContainerBeacon extends Container {
         this.beaconSlot = new Slot(tileBeaconIn, 0, 136, 110) {
             @Override
             public boolean isItemValid(ItemStack stack) {
-                String name = String.valueOf(stack.getItem().getRegistryName());
-                return name.equals("minecraft:emerald") || name.equals("minecraft:diamond") || name.equals("minecraft:gold_ingot") || name.equals("minecraft:iron_ingot");
+                return stack.getItem().isBeaconPayment(stack);
             }
 
             @Override
@@ -75,8 +74,8 @@ public class ContainerBeacon extends Container {
             if (index == 0) {
                 failed = !mergeItemStack(itemstack1, 1, 37, true);
                 if (!failed) slot.onSlotChange(itemstack1, itemstack);
-            } else if (beaconSlot.isItemValid(itemstack1) && itemstack1.getCount() == 1) {
-                failed = !mergeItemStack(itemstack1, 0, 1, false);
+            } else if (mergeItemStack(itemstack1, 0, 1, false)) { // one of a larger stack too (Forge)
+                return ItemStack.EMPTY;
             } else if (index < 28) {
                 failed = !mergeItemStack(itemstack1, 28, 37, false);
             } else {

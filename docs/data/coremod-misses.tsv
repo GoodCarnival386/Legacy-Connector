@@ -1,0 +1,295 @@
+# mc	kind	class or transformer	method or reason	mods	jars	which (tools/dev/coremod-hooks/rank_misses.py)
+1.12.2	load	coremod plugin com.creativemd.littletiles.LittlePatchingLoader of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: com/creativemd		1	3	littletiles
+1.12.2	load	coremod plugin com.cleanroommc.modularui.core.ModularUICore of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinbo		1	2	modularui
+1.12.2	load	coremod plugin zone.rong.mixinbooter.MixinBooterPlugin of <jar> failed; its transformers are not applied: java.lang.ExceptionInInitializerError at zone.rong.mix		1	2	mixinbooter
+1.12.2	load	class transformer club.sk1er.patcher.tweaker.ClassTransformer of <jar> could not be created and is skipped: java.lang.NoSuchMethodError: 'void org.spongepowered		1	1	polypatcher
+1.12.2	load	coremod plugin co.neeve.nae2.NAE2MixinPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinbooter/ILateMixin		1	1	nae2
+1.12.2	load	coremod plugin codechicken.lib.asm.CCLCorePlugin of <jar> failed; its transformers are not applied: java.lang.ClassNotFoundException: codechicken.lib.asm.CCLCor		1	1	codechickenlib
+1.12.2	load	coremod plugin com.caedis.duradisplay.core.DuraDisplayCore of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinboo		1	1	duradisplay
+1.12.2	load	coremod plugin com.cleanroommc.bogosorter.core.BogoSorterCore of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixin		1	1	bogosorter
+1.12.2	load	coremod plugin com.cleanroommc.groovyscript.core.GroovyScriptCore of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/m		1	1	groovyscript
+1.12.2	load	coremod plugin com.cleanroommc.multiblocked.core.MultiblockedLoadingPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zo		1	1	multiblocked
+1.12.2	load	coremod plugin com.github.alexthe666.iceandfire.asm.IceAndFirePlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: net/ilex		1	1	iceandfire
+1.12.2	load	coremod plugin com.github.alexthe666.rats.server.asm.RatsPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: net/ilexiconn		1	1	rats
+1.12.2	load	coremod plugin com.github.terminatornl.tickcentral.TickCentral of <jar> failed; its transformers are not applied: java.lang.RuntimeException: java.lang.NoSuchFi		1	1	tickcentral
+1.12.2	load	coremod plugin com.invadermonky.magicultureintegrations.core.EarlyMixinsMI of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zo		1	1	magicultureintegrations
+1.12.2	load	coremod plugin com.kbp.client.EarlyMixinInit of [MC-1.12.2] Key Binding Patch v1.3.3.3 - <jar> failed; its transformers are not applied: java.lang.NoClassDefFou		1	1	key binding patch
+1.12.2	load	coremod plugin com.kingcontaria.fastquit.plugin.FastQuitLoadingPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/ro		1	1	fastquit
+1.12.2	load	coremod plugin com.leclowndu93150.wakes.core.WakesMixinPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixin		1	1	wakes
+1.12.2	load	coremod plugin com.leobeliik.extremesoundmuffler.core.ESMCore of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixin		1	1	esm-legacy
+1.12.2	load	coremod plugin com.nyfaria.nyfsspiders.core.NyfsSpidersLoadingPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/ron		1	1	nyfsspiders
+1.12.2	load	coremod plugin com.sirsquidly.oe.core.OECore of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinbooter/IEarlyMixi		1	1	oceanicexpanse
+1.12.2	load	coremod plugin dev.kostromdan.mods.crash_assistant.forge_coremod.CrashAssistantEntrypoint of <jar> failed; its transformers are not applied: java.lang.NullPoint		1	1	crashassistant
+1.12.2	load	coremod plugin dev.obscuria.tooltips.core.ObscureTooltipsCore of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixin		1	1	obscure_tooltips
+1.12.2	load	coremod plugin dev.redstudio.alfheim.asm.AlfheimPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinbooter/		1	1	alfheim
+1.12.2	load	coremod plugin dev.tr7zw.entityculling.EntityCullingEarlyLoader of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mix		1	1	entityculling
+1.12.2	load	coremod plugin github.kasuminova.stellarcore.mixin.StellarCoreEarlyMixinLoader of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError		1	1	stellarcore
+1.12.2	load	coremod plugin hellfall.visualores.mixins.VOEarlyMixinLoader of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinb		1	1	visualores
+1.12.2	load	coremod plugin me.decce.gnetum.GnetumPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinbooter/IEarlyMixin		1	1	gnetum
+1.12.2	load	coremod plugin mod.acgaming.extrasounds.core.ESLoadingPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinb		1	1	extrasounds
+1.12.2	load	coremod plugin mod.acgaming.universaltweaks.core.UTLoadingPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mi		1	1	universaltweaks
+1.12.2	load	coremod plugin mod.emt.thaumictweaker.core.EarlyMixinsTT of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinboote		1	1	thaumictweaker
+1.12.2	load	coremod plugin noobanidus.mods.lootr.LootrCore of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinbooter/IEarlyMi		1	1	lootr
+1.12.2	load	coremod plugin openmods.core.OpenModsCorePlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinbooter/IEarlyM		1	1	openblocksreopened
+1.12.2	load	coremod plugin org.dimdev.jeid.core.JEIDLoadingPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinbooter/I		1	1	roughlyenoughids
+1.12.2	load	coremod plugin org.embeddedt.vintagefix.core.VintageFixCore of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinbo		1	1	vintagefix
+1.12.2	load	coremod plugin org.valkyrienskies.mixin.MixinLoaderForge of <jar> failed; its transformers are not applied: org.spongepowered.asm.mixin.throwables.MixinExceptio		1	1	[[[valkyrien-skies
+1.12.2	load	coremod plugin thecodex6824.thaumcraftfix.core.ThaumcraftFixCore of <jar> failed; its transformers are not applied: java.lang.RuntimeException: java.lang.ClassN		1	1	thaumcraftfix
+1.12.2	load	coremod plugin wily.legacy.core.LegacyLoadingPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinbooter/IEa		1	1	legacy4j
+1.12.2	load	coremod plugin xaeroplus.mixin.MixinLoaderForge of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinbooter/IEarlyM		1	1	xaeroplus
+1.12.2	load	coremod plugin youyihj.zenutils.impl.core.ZenUtilsPlugin of <jar> failed; its transformers are not applied: java.lang.ExceptionInInitializerError at youyihj.zen		1	1	zenutils
+1.12.2	load	coremod plugin zone.rong.loliasm.core.LoliLoadingPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/rong/mixinbooter		1	1	loliasm
+1.12.2	load	coremod plugin zzzank.mod.jei_area_fixer.mixin.JEIAreaFixerEarlyMixin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: zone/ro		1	1	jei_area_fixer
+1.12.2	log	net/minecraft/client/gui/inventory/GuiBeacon$PowerButton	Could not locate, injecting method (Names [drawButton, func_191745_a] Descriptor (Lnet/minecraft/client/Minecraft;IIF)V)	2	2	quark, quarkrotn
+1.12.2	log	net/minecraft/client/gui/GuiIngame	Could not find method to apply *RenderAttackIndicator	1	1	shouldersurfing
+1.12.2	log	net/minecraft/client/model/ModelBiped	Failed to get method mapping for net/ilexiconn/llibrary/server/core/patcher/LLibraryHooks/renderModel(Lnet/minecraft/client/model/*;Lnet/minecraft/entity/Entity	1	1	llibrary-core
+1.12.2	log	net/minecraft/client/model/ModelBiped	Failed to get method mapping for net/ilexiconn/llibrary/server/core/patcher/LLibraryHooks/setRotationAngles(Lnet/minecraft/client/model/*;Lnet/minecraft/entity/	1	1	llibrary-core
+1.12.2	log	net/minecraft/client/renderer/EntityRenderer	Could not find method to apply *GetMouseOver	1	1	shouldersurfing
+1.12.2	log	net/minecraft/client/renderer/EntityRenderer	Could not find method to apply *GetMouseOver2	1	1	shouldersurfing
+1.12.2	log	net/minecraft/client/renderer/EntityRenderer	Could not find method to apply *OrientCamera	1	1	shouldersurfing
+1.12.2	log	net/minecraft/client/renderer/EntityRenderer	Could not find method to apply *RayTrace	1	1	shouldersurfing
+1.12.2	log	net/minecraft/client/renderer/EntityRenderer	Failed to get method mapping for net/ilexiconn/llibrary/server/core/patcher/LLibraryHooks/getViewDistance(Lnet/minecraft/entity/Entity;F)F	1	1	llibrary-core
+1.12.2	log	net/minecraft/client/renderer/GlStateManager	Could not find method to apply *BlendFunc	1	1	shouldersurfing
+1.12.2	log	net/minecraft/client/renderer/GlStateManager	Could not find method to apply *BlendFuncSeparate	1	1	shouldersurfing
+1.12.2	log	net/minecraft/client/renderer/GlStateManager	Could not find method to apply *Color	1	1	shouldersurfing
+1.12.2	log	net/minecraft/client/renderer/GlStateManager	Could not find method to apply *DepthMask	1	1	shouldersurfing
+1.12.2	log	net/minecraft/client/renderer/GlStateManager	Could not find method to apply *DisableBlend	1	1	shouldersurfing
+1.12.2	log	net/minecraft/client/renderer/entity/RenderLivingBase	Failed to get method mapping for net/ilexiconn/llibrary/server/core/patcher/LLibraryHooks/applyRotationsPost(Lnet/minecraft/client/renderer/entity/*;Lnet/minecr	1	1	llibrary-core
+1.12.2	log	net/minecraft/client/renderer/entity/RenderLivingBase	Failed to get method mapping for net/ilexiconn/llibrary/server/core/patcher/LLibraryHooks/applyRotationsPre(Lnet/minecraft/client/renderer/entity/*;Lnet/minecra	1	1	llibrary-core
+1.12.2	log	net/minecraft/client/renderer/entity/RenderPlayer	Failed to get method mapping for net/ilexiconn/llibrary/server/core/patcher/LLibraryHooks/assignModel(Lnet/minecraft/client/renderer/entity/*;Lnet/minecraft/cli	1	1	llibrary-core
+1.12.2	log	net/minecraft/client/renderer/entity/RenderPlayer	Failed to get method mapping for net/ilexiconn/llibrary/server/core/patcher/LLibraryHooks/renderArmPost(Lnet/minecraft/client/renderer/entity/*;Lnet/minecraft/c	1	1	llibrary-core
+1.12.2	log	net/minecraft/client/renderer/entity/RenderPlayer	Failed to get method mapping for net/ilexiconn/llibrary/server/core/patcher/LLibraryHooks/renderArmPre(Lnet/minecraft/client/renderer/entity/*;Lnet/minecraft/cl	1	1	llibrary-core
+1.12.2	log	net/minecraft/client/renderer/tileentity/TileEntityItemStackRenderer	Failed to get method mapping for net/ilexiconn/llibrary/server/core/patcher/LLibraryHooks/provideStackContext(Lnet/minecraft/item/ItemStack;)V	1	1	llibrary-core
+1.12.2	log	net/minecraft/client/resources/Locale	Failed to get method mapping for net/ilexiconn/llibrary/server/core/patcher/LLibraryHooks/addRemoteLocalizations(Ljava/lang/String;Ljava/util/Map;)V	1	1	llibrary-core
+1.12.2	log	net/minecraft/entity/boss/EntityWither and 1 more	Failed to locate the method!	1	1	charm
+1.12.2	log	net/minecraft/item/Item	Could not find method to apply *RayTraceBlocks	1	1	shouldersurfing
+1.12.2	log	net/minecraft/item/ItemBoat	Could not find method to apply *RayTraceBlocks_1_11	1	1	shouldersurfing
+1.12.2	log	net/minecraft/item/ItemBoat	Could not find method to apply *RayTraceBlocks_1_9	1	1	shouldersurfing
+1.12.2	log	net/minecraft/server/MinecraftServer	Failed to fetch hierarchy node for net.minecraftforge.fml.common.StartupQuery$AbortedException. This may cause patch issues	1	1	llibrary-core
+1.12.2	log	net/minecraft/server/MinecraftServer	Failed to get method mapping for net/ilexiconn/llibrary/server/core/patcher/LLibraryHooks/getTickRate()J	1	1	llibrary-core
+1.12.2	log	net/minecraft/util/text/TextFormatting	Failed to get method mapping for java/lang/String/format(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;	1	1	llibrary-core
+1.12.2	log	net/minecraft/util/text/TextFormatting	Failed to get method mapping for net/minecraft/client/model/ModelBiped/<init>(FZ)V	1	1	llibrary-core
+1.12.2	log	net/minecraft/util/text/TextFormatting	Failed to get method mapping for net/minecraft/client/renderer/entity/RenderPlayer/<init>(Lnet/minecraft/client/renderer/entity/RenderManager;Z)V	1	1	llibrary-core
+1.12.2	log	net/minecraft/util/text/TextFormatting	Failed to get method mapping for net/minecraftforge/client/ForgeHooksClient/handleCameraTransforms(Lnet/minecraft/client/renderer/block/model/IBakedModel;Lnet/m	1	1	llibrary-core
+1.12.2	miss	net/minecraft/item/ItemStack		5	16	advancedrocketry, applecore, bnbgamingcore, botaniatweaks, foamfix
+1.12.2	miss	net/minecraft/world/World		4	8	applecore, bedpatch, gregtech, logisticspipes
+1.12.2	miss	net/minecraft/world/WorldProvider		3	7	advancedrocketry, bnbgamingcore, darkness
+1.12.2	miss	net/minecraft/client/entity/AbstractClientPlayer		3	3	xaerominimap, xaeros_minimap_fp, xaeroworldmap
+1.12.2	miss	net/minecraft/entity/player/EntityPlayer		3	3	xaerominimap, xaeros_minimap_fp, xaeroworldmap
+1.12.2	miss	net/minecraft/client/renderer/RenderGlobal		2	10	advancedrocketry, foamfix
+1.12.2	miss	net/minecraft/block/state/IBlockState		2	7	advancedrocketry, applecore
+1.12.2	miss	net/minecraft/util/EnumHand		2	7	advancedrocketry, applecore
+1.12.2	miss	net/minecraft/util/math/BlockPos		2	7	advancedrocketry, applecore
+1.12.2	miss	net/minecraft/entity/Entity		2	5	advancedrocketry, applecore
+1.12.2	miss	net/minecraft/util/DamageSource		2	4	applecore, bnbgamingcore
+1.12.2	miss	net/minecraft/client/renderer/EntityRenderer		2	3	bnbgamingcore, nonausea
+1.12.2	miss	net/minecraft/server/MinecraftServer		2	3	biggerpacketsplz-since, bnbgamingcore
+1.12.2	miss	net/minecraft/network/datasync/EntityDataManager		1	6	foamfix
+1.12.2	miss	net/minecraft/tileentity/TileEntityHopper		1	6	foamfix
+1.12.2	miss	net/minecraft/util/ClassInheritanceMultiMap		1	6	foamfix
+1.12.2	miss	net/minecraft/block/Block		1	4	advancedrocketry
+1.12.2	miss	net/minecraft/block/BlockBed		1	4	advancedrocketry
+1.12.2	miss	net/minecraft/client/renderer/culling/ICamera		1	4	advancedrocketry
+1.12.2	miss	net/minecraft/entity/EntityLivingBase		1	4	advancedrocketry
+1.12.2	miss	net/minecraft/util/EnumFacing		1	4	advancedrocketry
+1.12.2	miss	net/minecraft/client/Minecraft		1	3	applecore
+1.12.2	miss	net/minecraft/client/entity/EntityPlayerSP		1	3	applecore
+1.12.2	miss	net/minecraft/client/renderer/texture/TextureAtlasSprite		1	3	ctm
+1.12.2	miss	net/minecraft/item/ItemFood		1	3	applecore
+1.12.2	miss	net/minecraft/util/EnumHandSide		1	3	applecore
+1.12.2	miss	net/minecraft/advancements/Advancement$Builder		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/advancements/AdvancementList		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/advancements/AdvancementManager		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/advancements/AdvancementProgress		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/advancements/DisplayInfo		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/advancements/FunctionManager		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/advancements/ICriterionTrigger$Listener		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/advancements/PlayerAdvancements		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/client/renderer/block/model/multipart/ConditionAnd		1	2	foamfix
+1.12.2	miss	net/minecraft/client/renderer/block/model/multipart/ConditionOr		1	2	foamfix
+1.12.2	miss	net/minecraft/client/renderer/block/model/multipart/ConditionPropertyValue		1	2	foamfix
+1.12.2	miss	net/minecraft/inventory/Container		1	2	foamfix
+1.12.2	miss	net/minecraft/inventory/InventoryCraftResult		1	2	foamfix
+1.12.2	miss	net/minecraft/item/Item		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/network/NettyCompressionEncoder		1	2	foamfix
+1.12.2	miss	net/minecraft/tileentity/TileEntity		1	2	applecore
+1.12.2	miss	net/minecraft/util/JsonUtils		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/world/WorldServer		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/world/gen/MapGenBase		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/world/gen/structure/MapGenStructure		1	2	bnbgamingcore
+1.12.2	miss	net/minecraft/client/renderer/texture/DynamicTexture		1	1	darkness
+1.12.2	miss	net/minecraft/client/settings/KeyBinding		1	1	xaerominimap
+1.12.2	miss	net/minecraft/nbt/NBTTagCompound		1	1	justenoughids
+1.12.2	miss	net/minecraft/network/PacketBuffer		1	1	justenoughids
+1.12.2	miss	net/minecraft/util/ResourceLocation		1	1	botaniatweaks
+1.12.2	miss	net/minecraft/world/WorldEntitySpawner		1	1	bnbgamingcore
+1.12.2	miss	net/minecraft/world/gen/structure/StructureVillagePieces		1	1	bnbgamingcore
+1.12.2	miss	net/minecraft/world/gen/structure/StructureVillagePieces$Village		1	1	bnbgamingcore
+1.12.2	part	net/minecraft/entity/EntityLivingBase	func_70636_d	3	5	applecore, baubley-elytra, thaumicaugmentation
+1.12.2	part	net/minecraft/world/World	func_180495_p	3	5	foamfix, gregtech, randomthings
+1.12.2	part	net/minecraft/client/model/ModelBiped	func_78088_a	3	3	quark, quarkrotn, thaumicaugmentation
+1.12.2	part	net/minecraft/entity/Entity	func_70071_h_	3	3	quark, quarkrotn, wizardry
+1.12.2	part	net/minecraft/item/ItemStack	func_77986_q	3	3	astralsorcery, quark, quarkrotn
+1.12.2	part	net/minecraft/client/renderer/RenderItem	func_191961_a	2	3	librarianlib, librarianlib-continuous
+1.12.2	part	net/minecraft/client/renderer/entity/Render	func_188300_b	2	3	quark, quarkrotn
+1.12.2	part	net/minecraft/client/gui/inventory/GuiBeacon$PowerButton	func_146111_b	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/client/gui/inventory/GuiContainer	func_146979_b	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/client/renderer/EntityRenderer	func_78479_a	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/client/renderer/entity/Render	func_110776_a	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/client/renderer/entity/Render	func_76986_a	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/client/renderer/entity/RenderBoat	func_76986_a	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/entity/Entity	func_145775_I	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/entity/Entity	func_145778_a	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/entity/Entity	func_70097_a	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/entity/Entity	func_70099_a	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/entity/EntityLivingBase	func_184582_a	2	2	baubley-elytra, thaumicaugmentation
+1.12.2	part	net/minecraft/entity/EntityLivingBase	func_70071_h_	2	2	thaumicaugmentation, wizardry
+1.12.2	part	net/minecraft/entity/item/EntityBoat	func_70071_h_	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/entity/item/EntityItem	func_70097_a	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/entity/item/EntityMinecart	func_70071_h_	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/entity/item/EntityMinecart	func_70097_a	2	2	quark, quarkrotn
+1.12.2	part	net/minecraft/block/BlockBed	func_149915_a	1	6	foamfix
+1.12.2	part	net/minecraft/block/BlockHopper	func_189540_a	1	6	foamfix
+1.12.2	part	net/minecraft/util/math/Vec3i	func_177952_p	1	6	foamfix
+1.12.2	part	net/minecraft/util/math/Vec3i	func_177956_o	1	6	foamfix
+1.12.2	part	net/minecraft/util/math/Vec3i	func_177958_n	1	6	foamfix
+1.12.2	part	net/minecraft/world/World	func_72939_s	1	6	foamfix
+1.12.2	part	net/minecraft/block/BlockFarmland	func_189540_a	1	3	foamfix
+1.12.2	part	net/minecraft/entity/EntityLivingBase	func_110143_aJ	1	3	applecore
+1.12.2	part	net/minecraft/util/FoodStats	func_75116_a	1	3	applecore
+1.12.2	part	net/minecraft/client/Minecraft	func_71384_a	1	2	resourceloader
+1.12.2	part	net/minecraft/entity/EntityLivingBase	func_70664_aZ	1	2	applecore
+1.12.2	part	net/minecraft/entity/EntityLivingBase	func_70665_d	1	2	applecore
+1.12.2	part	net/minecraft/entity/player/EntityPlayer	func_71020_j	1	2	applecore
+1.12.2	part	net/minecraft/block/Block	func_176195_g	1	1	thaumicaugmentation
+1.12.2	part	net/minecraft/block/Block	func_176225_a	1	1	randomthings
+1.12.2	part	net/minecraft/block/Block	func_180645_a	1	1	thaumicaugmentation
+1.12.2	part	net/minecraft/client/entity/EntityPlayerSP	func_70071_h_	1	1	thaumicaugmentation
+1.12.2	part	net/minecraft/client/renderer/GlStateManager	func_179140_f	1	1	hammerlib
+1.12.2	part	net/minecraft/client/renderer/RenderGlobal	func_180443_s	1	1	thaumicaugmentation
+1.12.2	part	net/minecraft/entity/EntityLivingBase	func_184610_a	1	1	apotheosis
+1.12.2	part	net/minecraft/entity/EntityLivingBase	func_70031_b	1	1	thaumicaugmentation
+1.12.2	part	net/minecraft/entity/EntityLivingBase	func_70097_a	1	1	hammerlib
+1.12.2	part	net/minecraft/entity/EntityLivingBase	func_70670_a	1	1	astralsorcery
+1.12.2	part	net/minecraft/entity/EntityLivingBase	func_70672_c	1	1	apotheosis
+1.12.2	part	net/minecraft/entity/EntityLivingBase	func_70695_b	1	1	astralsorcery
+1.12.2	part	net/minecraft/entity/ai/EntityAIEatGrass	func_75246_d	1	1	thaumicaugmentation
+1.12.2	part	net/minecraft/entity/ai/EntityAIHarvestFarmland	func_75246_d	1	1	thaumicaugmentation
+1.12.2	part	net/minecraft/entity/ai/EntityAIHarvestFarmland	func_75250_a	1	1	thaumicaugmentation
+1.12.2	part	net/minecraft/entity/monster/EntityEnderman$AITakeBlock	func_75250_a	1	1	thaumicaugmentation
+1.12.2	part	net/minecraft/entity/passive/EntityRabbit$AIRaidFarm	func_75246_d	1	1	thaumicaugmentation
+1.12.2	part	net/minecraft/entity/passive/EntityRabbit$AIRaidFarm	func_75250_a	1	1	thaumicaugmentation
+1.12.2	part	net/minecraft/entity/player/EntityPlayer	func_191986_a	1	1	wizardry
+1.12.2	part	net/minecraft/item/ItemStack	func_77942_o	1	1	astralsorcery
+1.12.2	part	net/minecraft/tileentity/TileEntityBeacon	func_180462_a	1	1	charm
+1.12.2	part	net/minecraft/tileentity/TileEntityBeacon	func_94041_b	1	1	charm
+1.12.2	part	net/minecraft/tileentity/TileEntityFurnace	func_180462_a	1	1	charm
+1.12.2	part	net/minecraft/world/World	func_180494_b	1	1	sereneseasons
+1.12.2	throw	org.dimdev.jeid.JEIDTransformer	org.dimdev.jeid.ASMException: JustEnoughIDs - Class transformation error The class NBTTagCompound has broken mappings, should be net/minecraft/nbt/NBTTagCompoun	1	1	justenoughids
+1.7.10	load	could not create AE2's config for its coremod (java.lang.ExceptionInInitializerError); its integrations may be stripped wrongly		2	2	appliedenergistics2-rv2-stable, appliedenergistics2-rv3-beta
+1.7.10	load	coremod plugin codechicken.nei.asm.NEICorePlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: codechicken/lib/asm/ASMInit 		1	5	notenoughitems
+1.7.10	load	access transformer class codechicken.core.asm.CodeChickenAccessTransformer of <jar> could not be created and is skipped: java.lang.NoClassDefFoundError: codechi		1	4	codechickencore
+1.7.10	load	class transformer codechicken.core.asm.DefaultImplementationTransformer of <jar> could not be created and is skipped: java.lang.NoClassDefFoundError: codechicke		1	4	codechickencore
+1.7.10	load	class transformer codechicken.core.asm.InterfaceDependancyTransformer of <jar> could not be created and is skipped: java.lang.NoClassDefFoundError: codechicken/		1	4	codechickencore
+1.7.10	load	class transformer codechicken.core.asm.TweakTransformer of <jar> could not be created and is skipped: java.lang.NoClassDefFoundError: codechicken/lib/asm/Modula		1	4	codechickencore
+1.7.10	load	class transformer codechicken.lib.asm.ClassHeirachyManager of <jar> could not be created and is skipped: java.lang.ClassNotFoundException: codechicken.lib.asm.C		1	4	codechickencore
+1.7.10	load	coremod plugin codechicken.core.launch.CodeChickenCorePlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: codechicken/lib/		1	4	codechickencore
+1.7.10	load	coremod plugin openblocks.OpenBlocksCorePlugin of <jar> failed; its transformers are not applied: java.lang.IllegalStateException: OpenModsLib not present, not 		1	4	openblocks
+1.7.10	load	class transformer cofh.asm.PCCASMTransformer of <jar> could not be created and is skipped: java.lang.NoClassDefFoundError: org/objectweb/asm/commons/RemappingCl		1	1	cofhcore
+1.7.10	load	class transformer openblocks.asm.OpenBlocksClassTransformer of <jar> could not be created and is skipped: java.lang.NoClassDefFoundError: openmods/asm/VisitorHe		1	1	openblocks
+1.7.10	load	coremod plugin cam72cam.mod.UMCMixinPlugin of <jar> failed; its transformers are not applied: org.spongepowered.asm.service.ServiceNotAvailableError: No mixin h		1	1	universalmodcore
+1.7.10	load	coremod plugin com.bisecthosting.mods.bhmenu.coremod.BHMenuLoadingPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: com/		1	1	bhmenu
+1.7.10	load	coremod plugin com.gtnewhorizons.angelica.loading.AngelicaTweaker of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: com/gtnewho		1	1	angelica
+1.7.10	load	coremod plugin com.seibel.distanthorizons.DistantHorizonsTweaker of <jar> failed; its transformers are not applied: java.lang.IllegalStateException: Distant Hor		1	1	distanthorizons
+1.7.10	load	coremod plugin connor135246.campfirebackport.CampfireBackportMixins of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: Could not		1	1	campfirebackport
+1.7.10	load	coremod plugin dev.kostromdan.mods.crash_assistant.forge_coremod.CrashAssistantEntrypoint of <jar> failed; its transformers are not applied: java.lang.NullPoint		1	1	crashassistant
+1.7.10	load	coremod plugin ganymedes01.etfuturum.mixinplugin.EtFuturumEarlyMixins of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: com/gtn		1	1	etfuturum
+1.7.10	load	coremod plugin glowredman.defaultserverlist.LoadingPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: com/gtnewhorizon/gt		1	1	defaultserverlist
+1.7.10	load	coremod plugin io.github.legacymoddingmc.unimixins.all.AllCore of <jar> failed; its transformers are not applied: java.lang.Error: Mixin has not been initialize		1	1	unimixins
+1.7.10	load	coremod plugin jss.bugtorch.mixinplugin.BugTorchEarlyMixins of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: com/gtnewhorizon/		1	1	bugtorch
+1.7.10	load	coremod plugin mod.azure.azurelib.coremod.AzureLibLoadingPlugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: com/gtnewhori		1	1	azurelib
+1.7.10	load	coremod plugin net.coolsimulations.InfinityWaterBucket.core.CoreMod of <jar> failed; its transformers are not applied: org.spongepowered.asm.service.ServiceNotA		1	1	infinity-water-bucket
+1.7.10	load	coremod plugin net.minecraftcapes.mixin.MixinLoader of MinecraftCapes Forge <jar> failed; its transformers are not applied: org.spongepowered.asm.service.Servic		1	1	minecraftcapes
+1.7.10	load	coremod plugin org.embeddedt.archaicfix.ArchaicCore of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: com/gtnewhorizon/gtnhmixi		1	1	archaicfix
+1.7.10	load	coremod plugin org.zeith.cloudflared.forge1710.CloudflaredEarlyMixinLoader of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: co		1	1	cloudflared
+1.7.10	load	coremod plugin ru.timeconqueror.spongemixins.core.SpongeMixinsCore of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: sun/misc/U		1	1	spongemixins
+1.7.10	load	coremod plugin squeek.applecore.mixinplugin.AppleCoreLoadingPugin of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: com/gtnewho		1	1	applecore
+1.7.10	load	coremod plugin streams.core.StreamsCoreMod of <jar> failed; its transformers are not applied: java.lang.NoClassDefFoundError: farseek/core/FarseekBaseCoreMod at		1	1	streams
+1.7.10	load	could not create AE2's config for its coremod (java.lang.NoSuchMethodException: appeng.core.AEConfig.<init>(java.io.File)); its integrations may be stripped wro		1	1	appliedenergistics2-rv2-beta
+1.7.10	load	mod container of Binnie Patcher <jar> could not be created: java.lang.NoClassDefFoundError: forestry/api/genetics/IFlowerAcceptableRule		1	1	binnie patcher
+1.7.10	miss	net/minecraft/world/World		9	10	applecore, binnie patcher, codechickencore, cofhcore, dynamiclightspatch, micdoodlecore, patcher, randomthings, sereneseasons
+1.7.10	miss	net/minecraft/client/entity/AbstractClientPlayer		3	3	xaeros_minimap, xaeros_minimap_fp, xaerosworldmap
+1.7.10	miss	net/minecraft/entity/player/EntityPlayer		3	3	xaeros_minimap, xaeros_minimap_fp, xaerosworldmap
+1.7.10	miss	net/minecraft/client/renderer/RenderBlocks		2	6	cofhcore, terrafirmacraft
+1.7.10	miss	mc		2	3	mb_battlegear2-bullseye, patcher
+1.7.10	miss	net/minecraft/client/entity/EntityPlayerSP		2	2	xaeros_minimap, xaeros_minimap_fp
+1.7.10	miss	net/minecraft/client/renderer/RenderGlobal		2	2	pokepatch, terrafirmacraft
+1.7.10	miss	net/minecraft/server/management/PlayerManager$PlayerInstance		1	3	cofhcore
+1.7.10	miss	net/minecraft/entity/EntityLivingBase		1	2	applecore
+1.7.10	miss	net/minecraft/item/ItemFood		1	2	applecore
+1.7.10	miss	net/minecraft/item/ItemStack		1	2	applecore
+1.7.10	miss	net/minecraft/profiler/Profiler		1	2	cofhcore
+1.7.10	miss	net/minecraft/util/DamageSource		1	2	applecore
+1.7.10	miss	net/minecraft/world/GameRules		1	2	applecore
+1.7.10	miss	net/minecraft/block/BlockLeavesBase		1	1	randomthings
+1.7.10	miss	net/minecraft/block/BlockPane		1	1	cofhcore
+1.7.10	miss	net/minecraft/client/Minecraft		1	1	cofhcore
+1.7.10	miss	net/minecraft/client/multiplayer/PlayerControllerMP		1	1	cofhcore
+1.7.10	miss	net/minecraft/client/renderer/EntityRenderer		1	1	pokepatch
+1.7.10	miss	net/minecraft/client/renderer/tileentity/TileEntityRendererDispatcher		1	1	pokepatch
+1.7.10	miss	net/minecraft/enchantment/EnchantmentProtection		1	1	factorization
+1.7.10	miss	net/minecraft/entity/Entity		1	1	cofhcore
+1.7.10	miss	net/minecraft/entity/item/EntityFallingBlock		1	1	terrafirmacraft
+1.7.10	miss	net/minecraft/entity/item/EntityItem		1	1	cofhcore
+1.7.10	miss	net/minecraft/inventory/ContainerPlayer		1	1	trashslot
+1.7.10	miss	net/minecraft/tileentity/TileEntity		1	1	cofhcore
+1.7.10	miss	net/minecraft/util/ChunkCoordinates		1	1	thaumcraft4tweaks
+1.7.10	miss	net/minecraft/util/LongHashMap		1	1	cofhcore
+1.7.10	miss	net/minecraft/world/WorldServer		1	1	cofhcore
+1.7.10	miss	net/minecraft/world/biome/BiomeGenMutated		1	1	biometweaker
+1.7.10	miss	net/minecraft/world/chunk/Chunk		1	1	cofhcore
+1.7.10	miss	net/minecraft/world/chunk/storage/ExtendedBlockStorage		1	1	malisiscore
+1.7.10	part	net/minecraft/enchantment/EnchantmentHelper	func_77513_b	3	6	bookshelf, endercore, ttcore
+1.7.10	part	net/minecraft/client/gui/inventory/GuiContainer	func_146977_a	3	3	appliedenergistics2-rv2-beta, appliedenergistics2-rv2-stable, appliedenergistics2-rv3-beta
+1.7.10	part	net/minecraft/client/gui/GuiRepair	func_73863_a	2	5	endercore, ttcore
+1.7.10	part	net/minecraft/inventory/ContainerRepair	func_82846_b	2	5	endercore, ttcore
+1.7.10	part	net/minecraft/block/BlockPane	func_150098_a	1	4	cofhcore
+1.7.10	part	net/minecraft/client/settings/KeyBinding	func_151463_i	1	4	cofhcore
+1.7.10	part	net/minecraft/entity/Entity	func_70104_M	1	4	cofhcore
+1.7.10	part	net/minecraft/tileentity/TileEntity	func_145830_o	1	4	cofhcore
+1.7.10	part	net/minecraft/util/LongHashMap	func_76160_c	1	4	cofhcore
+1.7.10	part	net/minecraft/world/World	func_147439_a	1	4	cofhcore
+1.7.10	part	net/minecraft/world/World	func_72945_a	1	4	cofhcore
+1.7.10	part	net/minecraft/world/WorldServer	func_72939_s	1	4	cofhcore
+1.7.10	part	net/minecraft/entity/player/EntityPlayer	func_71028_bD	1	2	mb_battlegear2-bullseye
+1.7.10	part	net/minecraft/item/ItemStack	func_77944_b	1	2	mb_battlegear2-bullseye
+1.7.10	part	net/minecraft/block/BlockBasePressurePlate	func_150062_a	1	1	fiskheroes
+1.7.10	part	net/minecraft/block/BlockBasePressurePlate	func_150065_e	1	1	fiskheroes
+1.7.10	part	net/minecraft/block/BlockReed	func_149720_d	1	1	sereneseasons
+1.7.10	part	net/minecraft/block/BlockStem	func_149720_d	1	1	sereneseasons
+1.7.10	part	net/minecraft/client/Minecraft	func_147112_ai	1	1	fiskheroes
+1.7.10	part	net/minecraft/client/renderer/EntityRenderer	func_78479_a	1	1	purescale-normal
+1.7.10	part	net/minecraft/client/renderer/OpenGlHelper	func_153186_a	1	1	openmodslib
+1.7.10	part	net/minecraft/client/renderer/entity/RendererLivingEntity	func_77036_a	1	1	customplayermodels
+1.7.10	part	net/minecraft/creativetab/CreativeTabs	func_111225_m	1	1	bookshelf
+1.7.10	part	net/minecraft/creativetab/CreativeTabs	func_92116_a	1	1	bookshelf
+1.7.10	part	net/minecraft/entity/Entity	func_145780_a	1	1	fiskheroes
+1.7.10	part	net/minecraft/entity/EntityLivingBase	func_70088_a	1	1	bookshelf
+1.7.10	part	net/minecraft/entity/EntityLivingBase	func_70658_aO	1	1	bookshelf
+1.7.10	part	net/minecraft/entity/EntityLivingBase	func_70670_a	1	1	bookshelf
+1.7.10	part	net/minecraft/entity/EntityLivingBase	func_70688_c	1	1	bookshelf
+1.7.10	part	net/minecraft/entity/EntityLivingBase	func_70695_b	1	1	bookshelf
+1.7.10	part	net/minecraft/entity/passive/EntityHorse	func_110241_cb	1	1	bookshelf
+1.7.10	part	net/minecraft/entity/passive/EntityHorse	func_110257_ck	1	1	bookshelf
+1.7.10	part	net/minecraft/entity/passive/EntityHorse	func_70085_c	1	1	bookshelf
+1.7.10	part	net/minecraft/entity/player/EntityPlayer	func_70097_a	1	1	applecore
+1.7.10	part	net/minecraft/entity/player/EntityPlayer	func_70996_bM	1	1	applecore
+1.7.10	part	net/minecraft/potion/PotionEffect	func_82722_b	1	1	potionextension
+1.7.10	part	net/minecraft/util/FoodStats	func_75113_a	1	1	applecore
+1.7.10	part	net/minecraft/world/World	func_72933_a	1	1	factorization
+1.7.10	part	net/minecraft/world/WorldProvider	func_76569_d	1	1	perfectspawn
+1.7.10	part	net/minecraft/world/biome/BiomeGenBase	func_150558_b	1	1	biometweaker
+1.7.10	part	net/minecraft/world/biome/BiomeGenBase	func_150571_c	1	1	biometweaker
+1.7.10	part	net/minecraft/world/biome/BiomeGenBase	func_150573_a	1	1	biometweaker
+1.7.10	throw	cofh.asm.CoFHAccessTransformer	java.lang.RuntimeException: java.lang.ClassNotFoundException: net.minecraft.inventory.Slot on net.minecraft.inventory.ContainerBrewingStand$Ingredient	1	2	cofhcore
+1.7.10	throw	codechicken.core.asm.TweakTransformer	java.lang.RuntimeException: Method not found: [alb.func_149674_a(Lahb;IIILjava/util/Random;)V] on net.minecraft.block.BlockFire	1	1	codechickencore

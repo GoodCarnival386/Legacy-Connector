@@ -20,6 +20,13 @@ public class GameData {
         return BLOCK_ITEM;
     }
 
+    private static final java.util.Map<Block, Item> PLAIN_BLOCK_ITEM = new org.kylebeep.legacyconnector.v1_12_2.bridge.ManyKeysMap<>(BLOCK_ITEM);
+
+    /** The same association as the plain map 1.8 handed out, where two blocks may share one item. */
+    public static java.util.Map<Block, Item> mcc$plainBlockItemMap() {
+        return PLAIN_BLOCK_ITEM;
+    }
+
     /** {@code GameRegistry.register}'s implementation: the entry goes into the registry of its type (an unknown type is logged, not thrown). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static <V extends IForgeRegistryEntry<V>> V register_impl(V value) {
@@ -30,39 +37,9 @@ public class GameData {
         return value;
     }
 
-    /** Block state ids ({@code Block.getStateId}/{@code getStateById}) as 1.12.2's id map. */
-    private static final legacyconnector.v1_12_2.net.minecraft.util.ObjectIntIdentityMap<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> BLOCK_STATE_IDS =
-            new legacyconnector.v1_12_2.net.minecraft.util.ObjectIntIdentityMap<>() {
-                @Override
-                public int get(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
-                    return state == null ? -1 : Block.getStateId(state);
-                }
-
-                @Override
-                public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState getByValue(int id) {
-                    return Block.getStateById(id);
-                }
-
-                @Override
-                public void put(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState key, int value) {
-                    // the ids are computed from the block's id and metadata
-                }
-
-                @Override
-                public java.util.Iterator<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> iterator() {
-                    return Block.BLOCK_STATE_IDS.iterator();
-                }
-
-                @Override
-                public int size() {
-                    int count = 0;
-                    for (var ignored : this) count++;
-                    return count;
-                }
-            };
-
+    /** Block states by {@code id << 4 | meta}: the map {@code Block.BLOCK_STATE_IDS} is. */
     public static legacyconnector.v1_12_2.net.minecraft.util.ObjectIntIdentityMap<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> getBlockStateIDMap() {
-        return BLOCK_STATE_IDS;
+        return Block.BLOCK_STATE_IDS;
     }
 
     public static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation BLOCKS = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft:blocks");

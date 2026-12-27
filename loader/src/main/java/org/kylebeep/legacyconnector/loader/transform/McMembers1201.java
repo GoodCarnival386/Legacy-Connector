@@ -49,6 +49,15 @@ public final class McMembers1201 {
         return m;
     }
 
+    /** Drops the loaded tables (perf.releaseLoaderData: after discovery; they are read again if needed). */
+    public static synchronized void releaseCaches() {
+        lines = new SoftReference<>(null);
+        names = new SoftReference<>(null);
+        statics = new SoftReference<>(null);
+        finals = new SoftReference<>(null);
+        PARSED.clear();
+    }
+
     /** The members of a Minecraft or NeoForge class, or null when 1.21.1 has no such class. */
     public static synchronized Members get(String owner) {
         if (testOverride != null) return testOverride.get(owner);
