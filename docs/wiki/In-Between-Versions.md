@@ -12,8 +12,8 @@ This page says what happens with mods made for the other releases of a line, suc
 - **Server test** means that a small set of mods made only for the releases in between also starts on a dedicated server and registers its content.
   So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. For 1.15.x, eight mods loaded and all 2045 blocks passed the check. For 1.20, eight mods loaded and all 495 blocks passed the check.
   For 1.6 and older, one set per line: 1.6.1 and 1.6.2 with 14 mods (681 items, 88 blocks), 1.5 and 1.5.1 with 11 mods (164 items, 24 blocks), 1.4.4 to 1.4.6
-  (501 items, 70 blocks), 1.2.3 and 1.2.4 with 9 mods (173 items, 27 blocks); no mod failed.
-  The sets for 1.2.3 to 1.6.2 are the suites `between12`, `between14`, `between15` and `between16` in `tools/dev/verify/suites/`.
+  (501 items, 70 blocks), 1.4.2 with 6 mods (312 items, 51 blocks), 1.2.3 and 1.2.4 with 9 mods (173 items, 27 blocks); no mod failed.
+  The sets for 1.2.3 to 1.6.2 are the suites `between12`, `between14`, `between142`, `between15` and `between16` in `tools/dev/verify/suites/`.
 - The samples are up to about 60 of the most downloaded Forge builds on Modrinth that do **not** also name the supported release.
 - A line gets an **x** (1.12.x) when mods for all its releases fit about as well as those for the supported one.
 
@@ -59,10 +59,10 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.6.3 | 1.6.4 | no mods made only for it found | 41 of 42 | taken |
 | **1.5.x** | 1.5.1 | 1.5.2, with a name table of its own | 19 of 19 | 41 of 44 | works like 1.5.2 (server test passed) |
 | | 1.5 | 1.5.2, with a name table of its own | 13 of 13 | 41 of 44 | works like 1.5.2 (server test passed) |
-| **1.4** | 1.4.6 | 1.4.7, with a name table of its own | 6 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
+| **1.4.x** | 1.4.6 | 1.4.7, with a name table of its own | 6 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
 | | 1.4.5 | 1.4.7, with a name table of its own | 18 of 19 | 43 of 44 | works like 1.4.7 (server test passed) |
 | | 1.4.4 | 1.4.7, with a name table of its own | 8 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
-| | 1.4.2 | 1.4.7, with a name table of its own | 13 of 15 | 43 of 44 | works like 1.4.7 |
+| | 1.4.2 | 1.4.7, with a name table of its own | 13 of 15 | 43 of 44 | works like 1.4.7 (server test passed) |
 | | 1.4, 1.4.1, 1.4.3 | 1.4.7 | too few mods to tell | 43 of 44 | taken |
 | **1.3** | 1.3.1 | 1.3.2, with a name table of its own | too few mods to tell | 28 of 32 | taken; most of its mods are client mods |
 | **1.2.x** | 1.2.4 | 1.2.5, with a name table of its own | 3 of 3 | 43 of 46 (1.2.5) | works like 1.2.5 (server test passed) |
