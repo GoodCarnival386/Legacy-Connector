@@ -1333,8 +1333,6 @@ public final class Forge1201Transformer {
             }
         }
         result.notes.addAll(ShadedMixinExtras1201.apply(classes, other, path -> HostLibraries.classFile(path) != null));
-        List<String> dangling = dropDanglingProviders(other, provider -> classes.containsKey(provider.replace('.', '/')));
-        if (!dangling.isEmpty()) result.notes.add("Service file line(s) naming a class the jar does not have, left out: " + String.join(", ", dangling));
         Mcp1165Names mcp = mcpNames();
         MixinAddedMembers1201.RawNames rawMixins = MixinAddedMembers1201.RawNames.of(classes);
         // a mod method named like a game method that the class calls by SRG id: the two must stay apart once the id takes the Mojang name
@@ -2592,7 +2590,6 @@ public final class Forge1201Transformer {
         if (coremodsConverted > 0) result.notes.add("JavaScript coremods: " + coremodsConverted + " script(s) use NeoForge's ASMAPI, NeoForge class names and Mojang member names");
         if (!plan.isEmpty()) {
             outResources = new LinkedHashMap<>(plan.rewriteResources(sbsVersion(), outResources));
-            if (ownUnit) dropDanglingProviders(outResources, provider -> outClasses.containsKey(provider.replace('.', '/') + ".class"));
             if (ownUnit) {
                 int shadowed = dropNativeOwnedData(outResources);
                 if (shadowed > 0) result.notes.add("Side-by-side library: " + shadowed + " data/asset file(s) in the namespace of the installed native build left out (its own 1.21.1 data stays in charge)");
@@ -2759,6 +2756,7 @@ public final class Forge1201Transformer {
         // the jar names an item its bridged library's native build dropped: the runtime registers it
         byte[] dropped = org.kylebeep.legacyconnector.loader.compat.DroppedLibraryItems1201.scan(nodes, outResources);
         if (dropped != null) outResources.put(org.kylebeep.legacyconnector.loader.compat.DroppedLibraryItems1201.RESOURCE, dropped);
+        ServiceFiles.dropDangling(outResources, outClasses.keySet(), result.notes);
         LegacyJarTransformer.write(output, outManifest, outClasses, outResources, overlayOriginal);
         return result;
     }
@@ -3197,36 +3195,6 @@ public final class Forge1201Transformer {
                     || n.startsWith("assets/" + id + "/") && (nativeAssets == null || nativeAssets.contains(n)));
         }
         return before - resources.size();
-    }
-
-    /**
-     * Leaves out the lines of service files that name a provider class the jar does not contain; returns those names. On one class path such a line did
-     * nothing. The module system adds the provider's package to the jar's automatic module, and when another module exports that package no mod
-     * loads (a service file kept under its first name after its class was relocated with a shaded MixinExtras; Citadel lists net.sourceforge.jaad...,
-     * which only its native build has).
-     */
-    static List<String> dropDanglingProviders(Map<String, byte[]> resources, java.util.function.Predicate<String> hasClass) {
-        List<String> dropped = new ArrayList<>();
-        for (String name : new ArrayList<>(resources.keySet())) {
-            if (!name.startsWith("META-INF/services/")) continue;
-            StringBuilder kept = new StringBuilder();
-            int before = dropped.size();
-            boolean any = false;
-            for (String line : new String(resources.get(name), StandardCharsets.UTF_8).split("\\R")) {
-                int hash = line.indexOf('#');
-                String provider = (hash >= 0 ? line.substring(0, hash) : line).strip();
-                if (provider.matches("[\\w$]+(\\.[\\w$]+)+") && !hasClass.test(provider)) {
-                    dropped.add(provider);
-                    continue;
-                }
-                any |= !provider.isEmpty();
-                kept.append(line).append('\n');
-            }
-            if (dropped.size() == before) continue;
-            if (any) resources.put(name, kept.toString().getBytes(StandardCharsets.UTF_8));
-            else resources.remove(name);
-        }
-        return dropped;
     }
 
     private static final String MIXIN_DESC = "Lorg/spongepowered/asm/mixin/Mixin;";
