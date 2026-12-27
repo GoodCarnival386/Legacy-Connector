@@ -5,6 +5,11 @@ var MOB = "sonicraft:wingtail";
 if (tick == 0) {
   var level = server.overworld(), at = level.getSharedSpawnPos();
   var type = T("net.minecraft.core.registries.BuiltInRegistries").ENTITY_TYPE.get(T("net.minecraft.resources.ResourceLocation").parse(MOB));
+  // the player's connection takes what any installed mod sends
+  var table = T("net.neoforged.neoforge.network.registration.NetworkRegistry").class.getDeclaredField("PAYLOAD_REGISTRATIONS");
+  table.setAccessible(true);
+  EXTRA_CH = [];
+  table.get(null).values().forEach(function (phase) { phase.keySet().forEach(function (id) { EXTRA_CH.push(String(id)); }); });
   G = { sp: realPlayer("Rider"), mob: type.create(level), clicks: 0, ridden: 0, hits: 0, hurt: false, last: 0 };
   G.id = String(T("net.minecraft.world.entity.EntityType").getKey(G.mob.getType()));
   G.sp.setInvulnerable(true);
