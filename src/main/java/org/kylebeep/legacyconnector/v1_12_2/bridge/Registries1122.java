@@ -514,12 +514,21 @@ public final class Registries1122 {
         private final Set<ResourceLocation> unasked = new java.util.HashSet<>();
 
         /** {@link #find} for such an answer. */
-        synchronized V mcc$unasked(ResourceLocation name) {
-            V known = byName.get(name);
-            if (known != null) return known;
-            V value = find(name);
-            if (byName.containsKey(name)) unasked.add(name);
-            return value;
+        V mcc$unasked(ResourceLocation name) {
+            synchronized (makersLock()) {
+                synchronized (this) {
+                    V known = byName.get(name);
+                    if (known != null) return known;
+                    V value = find(name);
+                    if (byName.containsKey(name)) unasked.add(name);
+                    return value;
+                }
+            }
+        }
+
+        /** What to hold before this registry's own lock when an entry may have to be made, see {@link #find}. */
+        private Object makersLock() {
+            return type == Block.class || type == Item.class ? Vanilla1122.class : this;
         }
 
         /** Types a registry whose entry class is synthesized: the class is looked up by its legacy name once. */
@@ -1131,11 +1140,12 @@ public final class Registries1122 {
             synchronized (this) {
                 ensureVanilla();
                 V known = byName.get(key);
-                if (known != null && (hidden == null || !hidden.test(known))) return known;
+                // one only the layer asked for so far gets its place now that somebody else does, in make
+                if (known != null && !unasked.contains(key) && (hidden == null || !hidden.test(known))) return known;
             }
             // Making a vanilla wrapper takes Vanilla1122's lock, whose own methods hold it while they take this registry's: taken in the other
             // order here, the render thread (tooltips for the search tree) and the server thread froze each other for good.
-            synchronized (type == Block.class || type == Item.class ? Vanilla1122.class : this) {
+            synchronized (makersLock()) {
                 return make(key);
             }
         }
