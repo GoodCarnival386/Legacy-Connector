@@ -60,6 +60,8 @@ public final class DeferredGenWrites {
         int charged;
         /** All of it was looked at in a loaded chunk and waits for land beside it: only the next new write asks for a look of its own. */
         boolean lookedAt;
+        /** Since when ({@code System.nanoTime}) something of this loaded chunk waits for land beside it; 0 = nothing was held back. */
+        long heldSince;
 
         /** Each position once, with the last block written beside it. */
         void tell(long pos, BlockState source) {
@@ -187,7 +189,20 @@ public final class DeferredGenWrites {
         int waitingChunks = 0;
         for (var m : PENDING.values()) waitingChunks += m.size();
         return "queued=" + QUEUED_TOTAL.get() + " placedDuringGeneration=" + APPLIED_GEN.get() + " placedInLoadedChunks=" + APPLIED_LOADED.get()
-                + " waiting=" + (BLOCKS.get() + COUNT.get()) + " bytes=" + BYTES.get() + " inChunks=" + waitingChunks;
+                + " waiting=" + (BLOCKS.get() + COUNT.get()) + " bytes=" + BYTES.get() + " inChunks=" + waitingChunks + held(PENDING.values());
+    }
+
+    /** What waits in chunks that were loaded, for land beside them: writes, chunks and the seconds the oldest of these chunks waits. */
+    private static String held(java.util.Collection<Map<Long, Waiting>> levels) {
+        int writes = 0, chunks = 0;
+        long oldest = 0, now = System.nanoTime();
+        for (var byChunk : levels) for (Waiting w : byChunk.values()) synchronized (w) {
+            if (w.heldSince == 0) continue;
+            writes += w.size();
+            chunks++;
+            oldest = Math.max(oldest, now - w.heldSince);
+        }
+        return " held=" + writes + " heldInChunks=" + chunks + " heldLongest=" + oldest / 1_000_000_000L + "s";
     }
 
     /** Chunks of a level that still have writes waiting (diagnostics): packed chunk positions. */
@@ -1101,7 +1116,10 @@ public final class DeferredGenWrites {
                 ATTACHES.remove(level);
                 NEIGHBOURS.remove(level);
                 Map<Long, Waiting> dropped = PENDING.remove(level);
-                if (dropped != null) dropped.values().forEach(DeferredGenWrites::release);
+                if (dropped == null) return;
+                if (!dropped.isEmpty()) LOG.info("Generated writes of {} that still wait for their chunk: inChunks={}{} (held: their chunk was loaded, land beside it was not)",
+                        level.dimension().location(), dropped.size(), held(java.util.List.of(dropped)));
+                dropped.values().forEach(DeferredGenWrites::release);
             }
         });
     }
@@ -1311,7 +1329,12 @@ public final class DeferredGenWrites {
             return;
         }
         try {
-            place(level, key);
+            long since = place(level, key);
+            Map<Long, Waiting> byChunk = PENDING.get(level);
+            Waiting left = byChunk == null ? null : byChunk.get(key);
+            if (left != null) synchronized (left) {
+                left.heldSince = since;
+            }
         } finally {
             if (IN_WORK.remove(at)) later(level, () -> {
                 if (level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key)) != null) apply(level, key);
@@ -1322,10 +1345,12 @@ public final class DeferredGenWrites {
     /**
      * Whatever belongs to a position (the contents of its tile entity, a metadata change, a Beta record) goes with the block of that position: while the block waits
      * it waits too, in the old order; once the block stands it needs no more than the land right beside it, even if placing the block just showed that it looks further.
+     *
+     * @return since when something of this chunk is held back, if anything is
      */
-    private static void place(ServerLevel level, long key) {
+    private static long place(ServerLevel level, long key) {
         Waiting waiting = take(level, key);
-        if (waiting == null) return;
+        if (waiting == null) return 0;
         APPLIED_LOADED.addAndGet(waiting.size());
         VERSION.incrementAndGet();
         int baseX = ChunkPos.getX(key) << 4, baseZ = ChunkPos.getZ(key) << 4;
@@ -1382,6 +1407,7 @@ public final class DeferredGenWrites {
                 LOG.debug("Deferred neighbour update at {} failed", pos, x);
             }
         });
+        return waiting.heldSince != 0 ? waiting.heldSince : System.nanoTime();
     }
 
     private static void placeOthers(ServerLevel level, long key, java.util.List<Write> others, java.util.List<Write> again, java.util.Set<BlockPos> waits) {

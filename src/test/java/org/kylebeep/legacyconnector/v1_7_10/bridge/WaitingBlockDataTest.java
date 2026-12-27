@@ -206,6 +206,90 @@ class WaitingBlockDataTest {
         assertEquals(LOOT, loot(level, POS));
     }
 
+    /** Beta's writes keep a saved record each, which goes when they are placed. */
+    private static org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData records(ServerLevel level, org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData data) throws Exception {
+        var f = org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData.class.getDeclaredField("LIVE");
+        f.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var live = (Map<ServerLevel, org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData>) f.get(null);
+        live.put(level, data);
+        return data;
+    }
+
+    @Test
+    void aBetaBlockWaitsWithItsTile() throws Exception {
+        var records = records(level, new org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData());
+        looksFar(Blocks.CHEST);
+        var loot = new CompoundTag();
+        loot.putString("LootTable", LOOT);
+        DeferredGenWrites.interceptedBlock(level, POS, Blocks.CHEST.defaultBlockState());
+        assertEquals("stand-in", DeferredGenWrites.interceptedTile(level, POS, s -> "stand-in", be -> be.loadCustomOnly(loot, level.registryAccess())));
+        tick(level);
+        assertSame(Blocks.AIR, level.getBlockState(POS).getBlock());
+        assertEquals(2, records.entries().size(), "both records stay in the save");
+        everythingArrives(chunks);
+        assertSame(Blocks.CHEST, level.getBlockState(POS).getBlock());
+        assertEquals(LOOT, loot(level, POS));
+        assertEquals(0, records.entries().size());
+        assertEquals(0, DeferredGenWrites.pendingChunks(level).length);
+        assertNull(DeferredGenWrites.standIn(level, POS));
+    }
+
+    @Test
+    void betaWritesToOnePlaceKeepTheirOrder() throws Exception {
+        var records = records(level, new org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData());
+        looksFar(Blocks.CHEST);
+        DeferredGenWrites.interceptedBlock(level, POS, Blocks.CHEST.defaultBlockState());
+        DeferredGenWrites.interceptedBlock(level, POS, Blocks.BRICKS.defaultBlockState());
+        DeferredGenWrites.interceptedBlock(level, POS.above(), Blocks.CHEST.defaultBlockState());
+        DeferredGenWrites.block(level, POS.above(), Blocks.BRICKS.defaultBlockState());
+        DeferredGenWrites.interceptedBlock(level, POS.below(), Blocks.STONE.defaultBlockState());
+        tick(level);
+        assertSame(Blocks.STONE, level.getBlockState(POS.below()).getBlock(), "nothing holds this one");
+        assertSame(Blocks.AIR, level.getBlockState(POS).getBlock());
+        assertSame(Blocks.AIR, level.getBlockState(POS.above()).getBlock());
+        assertEquals(3, records.entries().size());
+        everythingArrives(chunks);
+        assertSame(Blocks.BRICKS, level.getBlockState(POS).getBlock());
+        assertSame(Blocks.BRICKS, level.getBlockState(POS.above()).getBlock());
+        assertEquals(0, records.entries().size());
+        assertEquals(0, DeferredGenWrites.pendingChunks(level).length);
+    }
+
+    @Test
+    void aBetaBlockThatWaitsIsPlacedAfterARestart() throws Exception {
+        var records = records(level, new org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData());
+        looksFar(Blocks.CHEST);
+        DeferredGenWrites.interceptedBlock(level, POS, Blocks.CHEST.defaultBlockState());
+        tick(level);
+        var after = land(4, 5);
+        var saved = records(after.level, org.kylebeep.legacyconnector.vb1_7_3.BetaDeferredGenData.load(records.save(new CompoundTag(), null), null));
+        for (var e : saved.entries()) DeferredGenWrites.restoreIntercepted(after.level, e.sequence(), e.position(), e.state(), e.attachment(), saved.tile(e.position()));
+        tick(after.level);
+        assertSame(Blocks.AIR, after.level.getBlockState(POS).getBlock());
+        everythingArrives(after);
+        assertSame(Blocks.CHEST, after.level.getBlockState(POS).getBlock());
+        assertEquals(0, saved.entries().size());
+    }
+
+    @Test
+    void whatIsHeldBackIsCounted() throws Exception {
+        String before = DeferredGenWrites.stats();
+        looksFar(Blocks.CHEST);
+        DeferredGenWrites.block(level, POS, Blocks.CHEST.defaultBlockState());
+        DeferredGenWrites.block(level, POS.offset(64, 0, 0), Blocks.CHEST.defaultBlockState()); // its own chunk is not there
+        tick(level);
+        assertEquals(held(before) + 1, held(DeferredGenWrites.stats()));
+        everythingArrives(chunks);
+        assertEquals(held(before), held(DeferredGenWrites.stats()));
+    }
+
+    private static int held(String stats) {
+        var m = java.util.regex.Pattern.compile(" held=(\\d+) ").matcher(stats);
+        assertEquals(true, m.find(), stats);
+        return Integer.parseInt(m.group(1));
+    }
+
     static class Part extends legacyconnector.v1_7_10.net.minecraft.block.Block {
         Part() {
             super(Material.rock);
