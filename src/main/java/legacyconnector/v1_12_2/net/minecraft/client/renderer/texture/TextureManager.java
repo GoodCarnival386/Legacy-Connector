@@ -53,7 +53,7 @@ public class TextureManager implements ITickable, IResourceManagerReloadListener
         if (path.equals("textures/map/map_icons.png") && "minecraft".equals(location.getNamespace())) {
             return org.kylebeep.legacyconnector.v1_12_2.client.MapIcons1122.sheet();
         }
-        return TextureLocations.modern(location.getNamespace(), path);
+        return TextureLocations.modern(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace()), path);
     }
 
     public void bindTexture(ResourceLocation resource) {

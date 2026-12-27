@@ -1111,6 +1111,7 @@ public final class LegacyJarTransformer {
             if (jar.sourceVersion == LegacyVersion.V1_2_5) org.kylebeep.legacyconnector.loader.transform.compat.BuildCraftWorlds125.apply(node, version);
             if (org.kylebeep.legacyconnector.loader.transform.compat.InventoryPetsFoodList1710.apply(node, version) > 0) result.notes.add("The custom pet's food list has room for every item");
             if (org.kylebeep.legacyconnector.loader.transform.compat.Ic2MinerDepth.apply(node, version) > 0) result.notes.add("The mining machine digs down to the bottom of the world, not only to y=0");
+            if (org.kylebeep.legacyconnector.loader.transform.compat.Ic2UuNullRecipes.apply(node, version) > 0) result.notes.add("Unknown recipe outputs are left out of the UU values");
             org.kylebeep.legacyconnector.loader.transform.compat.AtumKilnRecipeIds.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.HeeEndReset1710.apply(node, version);
             org.kylebeep.legacyconnector.loader.transform.compat.GtnhlibMainThread1710.apply(node, version);
@@ -1271,6 +1272,10 @@ public final class LegacyJarTransformer {
         if (version == LegacyVersion.V1_12_2) {
             int moved = org.kylebeep.legacyconnector.loader.transform.compat.CellsMixinPackages.apply(jar, outResources, outClasses);
             if (moved > 0) result.notes.add("Moved " + moved + " mixin class(es) to keep ordinary classes in their original package loadable");
+        }
+        if (version == LegacyVersion.V1_12_2) {
+            int moved = org.kylebeep.legacyconnector.loader.resource.UnitNamespaces1122.apply(outResources, org.kylebeep.legacyconnector.loader.resource.UnitNamespaces1122.current());
+            if (moved > 0) result.notes.add(moved + " file(s) named after a mod that runs next to its newer copy are under its unit id");
         }
         outClasses = sanitizePackages(outClasses);
         Manifest outManifest = cleanManifest(manifest, jar);

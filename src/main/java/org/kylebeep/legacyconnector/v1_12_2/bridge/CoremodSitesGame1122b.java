@@ -751,7 +751,7 @@ public final class CoremodSitesGame1122b {
             kept.add(id);
             if (views.get(id) == e.getValue()) continue;
             var modern = org.kylebeep.legacyconnector.v1_12_2.advancement.BuiltAdvancements1122.toModern(id, e.getValue());
-            var key = net.minecraft.resources.ResourceLocation.tryParse(id);
+            var key = net.minecraft.resources.ResourceLocation.tryParse(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.ownName(id));
             if (key == null) continue;
             if (modern != null) files.put(key, modern);
             else files.remove(key);

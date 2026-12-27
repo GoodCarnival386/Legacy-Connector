@@ -49,7 +49,11 @@ public class ItemColored extends ItemBlock {
 
     @Override
     public String getUnlocalizedName(ItemStack stack) {
-        if (field_150945_c == null) return super.getUnlocalizedName(stack);
+        if (mcc$vanilla != null && field_150945_c != null) {
+            int damage = stack == null ? 0 : stack.getItemDamage();
+            return getUnlocalizedName() + (damage >= 0 && damage < field_150945_c.length ? "." + field_150945_c[damage] : "");
+        }
+        if (field_150945_c == null || mcc$vanilla != null) return super.getUnlocalizedName(stack);
         int damage = stack.getItemDamage();
         return damage >= 0 && damage < field_150945_c.length ? super.getUnlocalizedName(stack) + "." + field_150945_c[damage] : super.getUnlocalizedName(stack);
     }

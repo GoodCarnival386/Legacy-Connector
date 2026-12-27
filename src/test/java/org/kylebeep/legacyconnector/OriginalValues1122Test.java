@@ -78,4 +78,12 @@ class OriginalValues1122Test {
         registry.iterator().forEachRemaining(all::add);
         assertEquals(List.of("first", "second"), all);
     }
+
+    @Test
+    void mapColoursAreRedFirst() {
+        var sand = legacyconnector.v1_12_2.net.minecraft.block.material.MapColor.SAND;
+        assertEquals(-2766452, sand.getMapColor(64)); // beyond the four shades: the second one
+        assertEquals(sand.getMapColor(1), sand.getMapColor(64));
+        assertEquals(0xFF000000 | sand.colorValue, sand.getMapColor(2));
+    }
 }

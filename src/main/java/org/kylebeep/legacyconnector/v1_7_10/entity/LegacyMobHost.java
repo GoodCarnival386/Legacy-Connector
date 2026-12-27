@@ -1129,6 +1129,9 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
             // checkSpawnObstruction right after, which must not veto what the mod allowed (a worm spawned inside its buried spawner's rock)
             mcc$spawnerAllowed = reason == net.minecraft.world.entity.MobSpawnType.SPAWNER && allowed;
             return allowed;
+        } catch (RuntimeException | LinkageError e) {
+            // a rule that throws must not take the server tick with it: the mob does not spawn, noted once
+            return org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("getCanSpawnHere", l, e, false);
         } finally {
             if (region) l.mcc$worldOverride = null;
         }

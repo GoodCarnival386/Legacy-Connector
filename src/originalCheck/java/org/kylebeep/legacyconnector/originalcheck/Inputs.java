@@ -23,11 +23,26 @@ final class Inputs {
 
     /** Members whose ints are sizes, places in a table or bit counts: the limits of int only fill the memory there, in both worlds. */
     private static final java.util.regex.Pattern SMALL = java.util.regex.Pattern.compile("IntIdentityHashBiMap|NonNullList\\.withSize|BitArray|Registry|ObjectIntIdentityMap|PacketBuffer"
-            + "|IntHashMap\\.<init>|NoiseGenerator|NibbleArray|PropertyInteger");
+            + "|Inventory(Basic|Crafting)|IntHashMap\\.<init>|NoiseGenerator|NibbleArray|PropertyInteger");
     /** Members that never end for a negative place. */
-    private static final java.util.regex.Pattern NOT_NEGATIVE = java.util.regex.Pattern.compile("IntIdentityHashBiMap|Registry|PropertyInteger|NoiseGenerator");
+    private static final java.util.regex.Pattern NOT_NEGATIVE = java.util.regex.Pattern.compile("IntIdentityHashBiMap|Inventory(Basic|Crafting)|Registry|PropertyInteger|NoiseGenerator");
+
+    /** What needs a running world: null, and only calls the original answers all the same are compared. */
+    private static final java.util.regex.Pattern WORLDLY = java.util.regex.Pattern.compile("net\\.minecraft\\.(world\\.(World|WorldServer|Explosion|chunk\\.Chunk)|entity\\.(.*\\.)?(Entity|Inventory)\\w*"
+            + "|tileentity\\.\\w+|inventory\\.Container|server\\..*|client\\..*|util\\.ITooltipFlag|stats\\..*)");
+    /** Members that write into the list they are given. */
+    private static final java.util.regex.Pattern FILLED = java.util.regex.Pattern.compile("\\.(addCollisionBox|getSub|addInformation|displayAll|addPotionTooltip|addCustomPotionEffectToList|addEnchantmentBooks)");
+    /** Members that change their object: a registered one would stay changed for all later calls. */
+    private static final java.util.regex.Pattern CHANGES = java.util.regex.Pattern.compile("\\.(set(?!BlockBounds(BasedOnState|ForItemRender))|disable|enable|add|register|genTerrainBlocks|genBiomeTerrain)\\w*\\(");
 
     private final Side original;
+    final Registered registered;
+    /** Set when null was given for something that needs a world. */
+    boolean worldly;
+    private boolean changes, subject, filled;
+    private int turn;
+    /** The item a member is called on. */
+    private Expr holder;
     private boolean small, notNegative, noise;
     private final Map<String, Function<Random, Expr>> own = new HashMap<>();
     private final Map<String, List<Object[]>> constructors = new HashMap<>();
@@ -35,6 +50,7 @@ final class Inputs {
 
     Inputs(Side original) {
         this.original = original;
+        this.registered = new Registered(original);
         nbt();
         own.put("java.util.Random", r -> Expr.random(r.nextInt(1000)));
         own.put("java.util.UUID", r -> Expr.of(r.nextInt(6) == 0 ? new UUID(0, 0) : new UUID(r.nextLong(), r.nextLong())));
@@ -55,8 +71,9 @@ final class Inputs {
             own.put(type, r -> Expr.create(type, new String[] {"java.util.Random"}, Expr.random(r.nextInt(1000))));
         }
         own.put("net.minecraft.entity.ai.attributes.AttributeModifier", r -> Expr.create("net.minecraft.entity.ai.attributes.AttributeModifier",
-                new String[] {"java.util.UUID", "java.lang.String", "double", "int"}, make("java.util.UUID", r), Expr.of(string(r)), make("double", r), Expr.of(r.nextInt(3))));
+                new String[] {"java.util.UUID", "java.lang.String", "double", "int"}, make("java.util.UUID", r), Expr.of("a" + string(r)), make("double", r), Expr.of(r.nextInt(3))));
         filled();
+        game();
         String vector = "net.minecraft.util.Vec3", box = "net.minecraft.util.AxisAlignedBB"; // 1.7.10 makes them through a factory
         String[] three = {"double", "double", "double"}, six = {"double", "double", "double", "double", "double", "double"};
         own.put(vector, r -> Expr.call(vector, "createVectorHelper", three, make("double", r), make("double", r), make("double", r)));
@@ -88,6 +105,110 @@ final class Inputs {
         });
     }
 
+    private void game() {
+        for (String t : new String[] {"net.minecraft.block.state.IBlockState", "net.minecraft.block.state.IBlockProperties"}) own.put(t, r -> registered.state(r, turn++));
+        own.put("net.minecraft.world.IBlockAccess", r -> registered.view(r.nextInt(50)));
+        String stack = "net.minecraft.item.ItemStack", item = "net.minecraft.item.Item";
+        own.put(stack, r -> {
+            // an item is asked about its own stacks
+            Expr i = holder != null && r.nextInt(8) > 0 ? registered.held(holder) : null;
+            if (i == null) i = registered.pickHeld(item, r.nextInt(3) == 0 ? turn++ : r.nextInt(1 << 20));
+            // the layer turns a potion's number (1.8.9) into the tag 1.12.2 has for it, so none is asked for here
+            int meta = r.nextInt(3) > 0 || i.show().endsWith(":potion") ? 0 : r.nextInt(16);
+            Expr e = Expr.create(stack, new String[] {item, "int", "int"}, i, Expr.of(r.nextInt(6) == 0 ? r.nextInt(70) : 1 + r.nextInt(3)), Expr.of(meta));
+            return r.nextInt(3) > 0 ? e : e.then("setTagCompound", new String[] {NBT + "NBTTagCompound"}, make(NBT + "NBTTagCompound", r));
+        });
+        String attributes = "net.minecraft.entity.ai.attributes.", ranged = attributes + "RangedAttribute", instance = attributes + "ModifiableAttributeInstance";
+        for (String t : new String[] {"AttributeMap", "ServersideAttributeMap"}) own.put(attributes + t, r -> Expr.create(attributes + t, new String[0]));
+        own.put(attributes + "AbstractAttributeMap", own.get(attributes + "AttributeMap"));
+        own.put(attributes + "BaseAttributeMap", own.get(attributes + "ServersideAttributeMap"));
+        own.put(attributes + "IAttribute", r -> {
+            double low = r.nextInt(50), high = 50 + r.nextInt(50);
+            return Expr.create(ranged, new String[] {attributes + "IAttribute", "java.lang.String", "double", "double", "double"}, Expr.of(null), Expr.of("generic." + string(r)),
+                    Expr.of((low + high) / 2), Expr.of(low), Expr.of(high));
+        });
+        own.put(instance, r -> {
+            String map = attributes + (original.has(attributes + "AttributeMap") ? "AbstractAttributeMap" : "BaseAttributeMap");
+            Expr e = Expr.create(instance, new String[] {map, attributes + "IAttribute"}, make(map, r), make(attributes + "IAttribute", r));
+            if (r.nextBoolean()) e = e.then("setBaseValue", new String[] {"double"}, make("double", r));
+            for (int i = r.nextInt(4); i > 0; i--) e = e.then("applyModifier", new String[] {attributes + "AttributeModifier"}, make(attributes + "AttributeModifier", r));
+            return e;
+        });
+        // 1.7.10: a number that is an effect; the others only show that the original looks nothing up before it needs it
+        if (original.has("net.minecraft.potion.Potion") && !original.has("net.minecraft.potion.PotionType")) {
+            String effect = "net.minecraft.potion.PotionEffect";
+            own.put(effect, r -> Expr.create(effect, new String[] {"int", "int", "int", "boolean"}, Expr.of(1 + r.nextInt(23)), Expr.of(r.nextInt(3) == 0 ? r.nextInt(40000) : r.nextInt(200)),
+                    Expr.of(r.nextInt(6)), Expr.of(r.nextBoolean())));
+        }
+        String tab = "net.minecraft.world.WorldType", biome = "net.minecraft.world.biome.BiomeGenBase", ingredient = "net.minecraft.item.crafting.Ingredient", property = "net.minecraft.block.properties.PropertyEnum";
+        own.put(tab, r -> Expr.constant(tab, new String[] {"DEFAULT", "FLAT", "LARGE_BIOMES", "AMPLIFIED"}[r.nextInt(4)]));
+        if (original.has(biome)) own.put(biome, r -> subject ? null : Expr.call(biome, "getBiome", new String[] {"int"}, Expr.of(r.nextInt(40))));
+        own.put(ingredient, r -> {
+            Expr[] stacks = new Expr[1 + r.nextInt(3)];
+            for (int i = 0; i < stacks.length; i++) stacks[i] = make(stack, r);
+            return Expr.call(ingredient, "fromStacks", new String[] {stack + "[]"}, Expr.array(stack, stacks));
+        });
+        own.put(property, r -> Expr.call(property, "create", new String[] {"java.lang.String", "java.lang.Class"}, Expr.of("facing"), make("java.lang.Class", r)));
+        own.put("java.lang.Class", r -> Expr.expr("EnumFacing.class", side -> side.type("net.minecraft.util.EnumFacing")));
+        own.put("java.lang.Enum", r -> make("net.minecraft.util.EnumFacing", r));
+        own.put("java.lang.Long", r -> make("long", r));
+        for (String[] one : new String[][] {{"FurnaceRecipes", "smelting"}, {"FurnaceRecipes", "instance"}, {"CraftingManager", "getInstance"}}) {
+            String type = "net.minecraft.item.crafting." + one[0];
+            try {
+                original.type(type).getMethod(one[1]);
+                own.put(type, r -> Expr.call(type, one[1], new String[0]));
+            } catch (ReflectiveOperationException e) {
+                // the other version's name
+            }
+        }
+        own.put("java.util.Map", r -> {
+            boolean numbers = original.has("net.minecraft.potion.PotionHelper") && !original.has("net.minecraft.potion.PotionType");
+            Expr[] k = new Expr[r.nextInt(4)], v = new Expr[k.length];
+            for (int i = 0; i < k.length; i++) {
+                k[i] = numbers ? Expr.of(new int[] {0, 1, 7, 16, 32, 34, 35, 48}[r.nextInt(8)]) : make("net.minecraft.enchantment.Enchantment", r);
+                v[i] = Expr.of(1 + r.nextInt(5));
+            }
+            return Expr.expr("map" + Expr.show(k) + Expr.show(v), side -> {
+                Map<Object, Object> m = new java.util.LinkedHashMap<>();
+                for (int i = 0; i < k.length; i++) m.put(k[i].in(side), v[i].in(side));
+                return m;
+            });
+        });
+        String grid = "net.minecraft.inventory.InventoryCrafting";
+        own.put(grid, r -> {
+            worldly = true;
+            // without a container: the slot is filled before the container is told, which both do without
+            int size = 2 + r.nextInt(2);
+            Expr e = Expr.create(grid, new String[] {"net.minecraft.inventory.Container", "int", "int"}, Expr.of(null), Expr.of(size), Expr.of(size));
+            int one = r.nextInt(1 << 20);
+            for (int k = 0; k < size * size; k++) if (r.nextInt(3) > 0) {
+                Expr s = Expr.create(stack, new String[] {item, "int", "int"}, registered.pickHeld(item, r.nextInt(4) == 0 ? r.nextInt(1 << 20) : one), Expr.of(1), Expr.of(0));
+                int slot = k;
+                Expr before = e;
+                e = Expr.expr(before.show() + "[" + slot + "]=" + s.show(), side -> {
+                    Object g = before.in(side);
+                    var m = side.type(grid).getMethod("setInventorySlotContents", int.class, side.type(stack));
+                    m.setAccessible(true);
+                    Object value = s.in(side);
+                    try {
+                        Expr.invoke(() -> m.invoke(g, slot, value));
+                    } catch (NullPointerException x) {
+                        // the missing container
+                    }
+                    return g;
+                });
+            }
+            return e;
+        });
+    }
+
+    /** How many calls it takes to ask everything registered at least twice. */
+    int calls(String receiver, int usual) {
+        if (receiver == null) return usual;
+        String of = receiver.contains(".IBlock") ? "net.minecraft.block.Block" : receiver;
+        return registered.kind(of).isEmpty() ? usual : Math.max(usual, 2 * registered.keys(of).size());
+    }
+
     /** Objects with something in them; an empty map or style answers nothing. */
     private void filled() {
         String map = "net.minecraft.util.IntHashMap";
@@ -109,7 +230,7 @@ final class Inputs {
             return e;
         });
         String list = "net.minecraft.util.NonNullList";
-        own.put(list, r -> Expr.call(list, "withSize", new String[] {"int", "java.lang.Object"}, Expr.of(r.nextInt(6)), Expr.of(string(r))));
+        own.put(list, r -> filled ? Expr.call(list, "create", new String[0]) : Expr.call(list, "withSize", new String[] {"int", "java.lang.Object"}, Expr.of(r.nextInt(6)), Expr.of(string(r))));
         for (String text : new String[] {"net.minecraft.util.text.", "net.minecraft.util."}) {
             boolean old = text.endsWith("util.");
             String style = text + (old ? "ChatStyle" : "Style"), colour = text + (old ? "EnumChatFormatting" : "TextFormatting");
@@ -194,20 +315,43 @@ final class Inputs {
 
     /** The next inputs are for this member. */
     void member(String key) {
+        turn = 0;
+        holder = null;
+        changes = CHANGES.matcher(key).find();
         small = SMALL.matcher(key).find();
         notNegative = NOT_NEGATIVE.matcher(key).find();
         noise = key.contains("NoiseGenerator");
         own.put("java.lang.String", key.contains("JsonToNBT") ? r -> Expr.of(TAGS[r.nextInt(TAGS.length)]) : r -> Expr.of(string(r)));
         // what the lists of this member hold
         String element = key.contains("WeightedRandom") ? "net.minecraft.util.WeightedRandom$Item" : key.contains("NBTTagByteArray") ? "byte" : key.contains("NBTTagIntArray") ? "int"
-                : key.contains("PropertyDirection") ? "net.minecraft.util.EnumFacing" : null;
+                : key.contains("PropertyDirection") || key.contains("PropertyEnum") ? "net.minecraft.util.EnumFacing" : key.contains("ShapelessRecipes") ? "net.minecraft.item.ItemStack"
+                : key.contains("PotionUtils.") || key.contains("PotionHelper.") ? "net.minecraft.potion.PotionEffect" : null;
+        filled = FILLED.matcher(key).find();
         for (String t : new String[] {"java.util.List", "java.util.Collection"}) {
-            if (element == null) own.remove(t);
+            if (filled) own.put(t, r -> Expr.list());
+            else if (element == null) own.remove(t);
             else own.put(t, r -> {
                 Expr[] e = new Expr[r.nextInt(5)];
                 for (int i = 0; i < e.length; i++) e[i] = element.endsWith("$Item") ? Expr.create(element, new String[] {"int"}, Expr.of(r.nextInt(20))) : make(element, r);
                 return Expr.list(e);
             });
+        }
+    }
+
+    /** The object a member is called on, or null when none can be made: a new one for a member that changes it. */
+    Expr receiver(String type, Random r) {
+        subject = changes;
+        holder = null;
+        try {
+            // nothing but the fixed sources is public
+            if (changes && type.equals("net.minecraft.util.DamageSource")) return Expr.create(type, new String[] {"java.lang.String"}, Expr.of(string(r)));
+            // one for the whole game; the tables of a new one are the game's own again
+            if (changes && type.equals("net.minecraft.item.crafting.FurnaceRecipes")) return Expr.create(type, new String[0]);
+            Expr out = make(type, r);
+            if (out != null && registered.kind(type).equals("net.minecraft.item.Item")) holder = out;
+            return out;
+        } finally {
+            subject = false;
         }
     }
 
@@ -219,6 +363,16 @@ final class Inputs {
     private Expr make(String type, Random r, int depth) {
         Function<Random, Expr> maker = own.get(type);
         if (maker != null) return maker.apply(r);
+        if (WORLDLY.matcher(type).matches()) {
+            worldly = true;
+            return Expr.of(null);
+        }
+        if (Side.isGame(type) && !type.endsWith("[]")) {
+            List<Expr> all = constants.computeIfAbsent("registered " + type, t -> { List<Expr> c = registered.constants(type); return c == null ? List.of() : c; });
+            if (!all.isEmpty() && !(subject && depth == 0)) return all.get(r.nextInt(all.size()));
+            if (!registered.kind(type).isEmpty() && !(subject && depth == 0)) return registered.pick(type, depth == 0 ? turn++ : r.nextInt(1 << 20));
+            if (type.equals("net.minecraft.block.Block")) return Expr.create(type, new String[] {"net.minecraft.block.material.Material"}, make("net.minecraft.block.material.Material", r, 1));
+        }
         switch (type) {
             case "int": return Expr.of(integer(r));
             case "long": return Expr.of(r.nextInt(3) == 0 ? r.nextLong() : r.nextInt(3) == 0 ? (r.nextBoolean() ? Long.MAX_VALUE : Long.MIN_VALUE) : (long) integer(r));
