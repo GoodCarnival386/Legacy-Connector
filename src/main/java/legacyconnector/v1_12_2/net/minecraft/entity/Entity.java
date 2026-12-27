@@ -2411,12 +2411,14 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
         return null;
     }
 
+    private org.kylebeep.legacyconnector.core.LandBreath mcc$landBreath;
+
     public int getAir() {
-        return mcc$entity != null ? mcc$entity.getAirSupply() : 300;
+        return mcc$entity != null ? org.kylebeep.legacyconnector.core.LandBreath.read(mcc$landBreath, mcc$entity) : 300;
     }
 
     public void setAir(int air) {
-        if (mcc$entity != null) mcc$entity.setAirSupply(air);
+        if (mcc$entity != null) mcc$landBreath = org.kylebeep.legacyconnector.core.LandBreath.put(mcc$entity, air, () -> isInsideOfMaterial(legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER));
     }
 
     public boolean isInWater() {

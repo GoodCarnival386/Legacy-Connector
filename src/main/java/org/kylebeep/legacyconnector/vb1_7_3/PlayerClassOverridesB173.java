@@ -120,7 +120,7 @@ public final class PlayerClassOverridesB173 {
                 if (writeBackState) {
                     // the subclass's own changes (damage through its callbacks, air, fall distance) belong to the native player
                     if (donor.mcc$fallDistance() != modern.fallDistance) modern.fallDistance = donor.mcc$fallDistance();
-                    if (donor.air != modern.getAirSupply()) modern.setAirSupply(donor.air);
+                    if (donor.air != modern.getAirSupply()) org.kylebeep.legacyconnector.core.LandBreath.put(modern, donor.air, () -> donor.isInFluid(legacyconnector.vb1_7_3.net.minecraft.block.material.Material.WATER));
                     if (view != null) view.writeBack();
                 }
             } catch (RuntimeException | LinkageError error) {
