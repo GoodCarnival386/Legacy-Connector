@@ -884,7 +884,7 @@ a pattern that every difference of the member has to match, the reason, and if t
 gets `null` for its world counts only if the original answers all the same; a member without one such call is `NEEDS_WORLD`. Icons, language keys and biome colours
 are there, but the original has no textures, today's language file and no colour map in this check.
 
-**Which class next:** `python3 tools/dev/original-check/rank.py` ranks the members by the number of mods that call them. **The value tables:** `BlockTable` (1.12.2,
+**Which class next:** `python3 tools/dev/original-check/rank.py <version> <mappings folder> <report of the check> <folder with mod jars>` ranks the members by the number of mods that call them. **The value tables:** `BlockTable` (1.12.2,
 `vanilla-1122.tsv`) and `BlockTable1710` (`v1_7_10/vanilla-objects.tsv`) in `src/originalCheck` write the table columns anew from the official jar: numbers and flags only.
 
 **Mojang cannot be reached:** `run.sh` asks four times, with pauses of 20, 60 and 120 seconds, before it says `NOT RUN`.
