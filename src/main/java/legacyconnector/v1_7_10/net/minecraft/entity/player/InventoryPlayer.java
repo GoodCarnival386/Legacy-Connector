@@ -309,13 +309,14 @@ public class InventoryPlayer implements IInventory {
      * empty hotbar slot (or the selected one) when none is there.
      */
     public void setCurrentItem(Item item, int meta, boolean useMeta, boolean creative) {
+        currentItemStack = getCurrentItem();
         int slot = useMeta ? getInventorySlotContainItemAndDamage(item, meta) : getInventorySlotContainItem(item);
         if (slot >= 0 && slot < 9) {
             mcc$inv.selected = slot;
         } else if (creative && item != null) {
             int empty = getFirstEmptyStack();
             if (empty >= 0 && empty < 9) mcc$inv.selected = empty;
-            mcc$inv.items.set(mcc$inv.selected, new ItemStack(item, 1, useMeta ? meta : 0).mcc$modern());
+            func_70439_a(item, meta);
         }
     }
 
@@ -337,12 +338,19 @@ public class InventoryPlayer implements IInventory {
         return held == null ? 1.0F : held.getStrVsBlock(block);
     }
 
-    /** Creative pick: the item goes to the selected slot, traded with the slot that has it, else as one new item. */
+    /** What was held when {@link #setCurrentItem} was called last. */
+    private ItemStack currentItemStack;
+
+    /**
+     * Creative pick: the item goes to the selected slot as a new stack, traded with the slot that has it, else as one item. A tool or armour without enchantments
+     * that was held at the last {@link #setCurrentItem} and is selected still stays.
+     */
     public void func_70439_a(Item item, int meta) {
         if (item == null) return;
         int selected = mcc$get$currentItem(this);
+        if (currentItemStack != null && currentItemStack.isItemEnchantable()
+                && getInventorySlotContainItemAndDamage(currentItemStack.getItem(), currentItemStack.getItemDamageForDisplay()) == selected) return;
         int slot = getInventorySlotContainItemAndDamage(item, meta);
-        if (slot == selected) return;
         int size = 1;
         if (slot >= 0) {
             size = ItemStack.mcc$get$stackSize(getStackInSlot(slot));

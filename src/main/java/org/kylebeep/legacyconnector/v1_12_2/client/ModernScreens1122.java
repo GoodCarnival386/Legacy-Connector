@@ -73,7 +73,9 @@ public final class ModernScreens1122 {
     }
 
     static CreateWorldView createWorld(net.minecraft.client.gui.screens.worldselection.CreateWorldScreen screen) {
-        return org.kylebeep.legacyconnector.core.client.WorldTypeEditors.view(screen, "1.12.2", () -> new CreateWorldView(screen));
+        CreateWorldView view = org.kylebeep.legacyconnector.core.client.WorldTypeEditors.view(screen, "1.12.2", () -> new CreateWorldView(screen));
+        view.mcc$sync(); // the window may have another size since
+        return view;
     }
 
     /** The mods' world types with their settings screens ({@code WorldType.onCustomizeButton}), by preset. */

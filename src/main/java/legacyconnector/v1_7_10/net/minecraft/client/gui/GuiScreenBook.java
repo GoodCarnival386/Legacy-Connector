@@ -67,9 +67,10 @@ public class GuiScreenBook extends GuiScreen {
     public net.minecraft.client.gui.screens.Screen mcc$modern() {
         if (bookIsUnsigned) {
             var player = net.minecraft.client.Minecraft.getInstance().player;
+            var book = ItemStack.mcc$toModern(bookObj);
             if (player == null || !player.getMainHandItem().is(net.minecraft.world.item.Items.WRITABLE_BOOK)
-                    || !ItemStack.mcc$toModern(bookObj).is(net.minecraft.world.item.Items.WRITABLE_BOOK)) return null;
-            return new net.minecraft.client.gui.screens.inventory.BookEditScreen(player, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND);
+                    || !book.is(net.minecraft.world.item.Items.WRITABLE_BOOK)) return null;
+            return new net.minecraft.client.gui.screens.inventory.BookEditScreen(player, book, net.minecraft.world.InteractionHand.MAIN_HAND);
         }
         List<net.minecraft.network.chat.Component> pages = new ArrayList<>();
         if (bookPages != null) {

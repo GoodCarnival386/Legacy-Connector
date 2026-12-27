@@ -74,12 +74,13 @@ public class GuiScreenBook extends GuiScreen {
         if (stack.isEmpty()) return null;
         var player = net.minecraft.client.Minecraft.getInstance().player;
         if (bookIsUnsigned && player != null && stack.is(net.minecraft.world.item.Items.WRITABLE_BOOK)) {
+            // the book the mod gave; it is written back to the hand that holds it, else to the first one with a book and quill
+            net.minecraft.world.InteractionHand into = null;
             for (var hand : net.minecraft.world.InteractionHand.values()) {
                 var held = player.getItemInHand(hand);
-                if (held.is(net.minecraft.world.item.Items.WRITABLE_BOOK)) {
-                    return new net.minecraft.client.gui.screens.inventory.BookEditScreen(player, held, hand);
-                }
+                if (held == stack || into == null && held.is(net.minecraft.world.item.Items.WRITABLE_BOOK)) into = hand;
             }
+            if (into != null) return new net.minecraft.client.gui.screens.inventory.BookEditScreen(player, stack, into);
         }
         var access = net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess.fromItem(stack);
         return access == null ? null : new net.minecraft.client.gui.screens.inventory.BookViewScreen(access);
