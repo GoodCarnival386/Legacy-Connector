@@ -1111,6 +1111,13 @@ public final class RenderContext {
     }
 
     public static void bindTexture(ResourceLocation rl) {
+        // while a display list is compiled the bind is part of the list: every way a mod binds a texture ended in glBindTexture
+        if (DisplayLists.recording() && DisplayLists.recordBind(rl, false, () -> bindTexture(rl))) return;
+        bindUnkept(rl);
+    }
+
+    /** {@link #bindTexture} for a caller that has kept the bind in the list being compiled itself. */
+    public static void bindUnkept(ResourceLocation rl) {
         // the resources being reloaded are not visible yet while the pack is built (mods bind textures in TextureStitchEvent.Pre)
         if (org.kylebeep.legacyconnector.core.pack.GeneratedPack.building()) return;
         bindNow(rl);
@@ -1204,6 +1211,7 @@ public final class RenderContext {
     }
 
     public static void setSheet(String path) {
+        if (DisplayLists.recording() && DisplayLists.record(() -> setSheet(path))) return; // goes with the bind before it
         st().sheet = path;
     }
 
@@ -1648,6 +1656,11 @@ public final class RenderContext {
     }
 
     /** What GL answers for GL_LINE_WIDTH: the width the mod set last, 1 where it set none. */
+    /** A list being replayed changes state that {@link BakeState} does not compare (fog, lights, materials): it is not baked, or its later calls would lose the change. */
+    public static void mcc$changesUncompared() {
+        st().gl.changes++;
+    }
+
     /** {@code glEnable(GL_LINE_STIPPLE)}: the dots are window pixels, so a display list that switches it on is not baked. */
     public static void setLineStipple(boolean on) {
         State s = st();

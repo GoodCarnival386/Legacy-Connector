@@ -22,7 +22,7 @@ public class OpenGlHelper {
     /** The unit later GL_TEXTURE_2D switches and binds apply to (emulated, see RenderContext.setActiveTexture). */
     public static void setActiveTexture(int unit) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("OGH.setActiveTexture", unit);
-        if (org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.recording() && org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.record(() -> setActiveTexture(unit))) return;
+        if (org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.recording() && org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.recordBind(null, false, () -> setActiveTexture(unit))) return;
         RenderContext.setActiveTexture(unit);
     }
 
@@ -40,12 +40,15 @@ public class OpenGlHelper {
             // is block light 15. Packed as it is, the value is a negative short in the vertex's light attribute and the shader's clamp
             // reads it as the darkest light, so every glow layer written that way drew black (invisible when added).
             int block = Math.max(0, Math.min(240, (int) blockLight)), sky = Math.max(0, Math.min(240, (int) skyLight));
+            // glMultiTexCoord2f: kept in a list being compiled (the two fields above are set at once, as in the original)
+            if (org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.recording() && org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.record(() -> RenderContext.setForcedLight(block | sky << 16))) return;
             RenderContext.setForcedLight(block | sky << 16);
         }
     }
 
     public static void glBlendFunc(int srcRgb, int dstRgb, int srcAlpha, int dstAlpha) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("OGH.glBlendFunc", srcRgb, dstRgb, srcAlpha, dstAlpha);
+        if (org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.recording() && org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.record(() -> glBlendFunc(srcRgb, dstRgb, srcAlpha, dstAlpha))) return;
         RenderContext.setBlendFunc(srcRgb, dstRgb, srcAlpha, dstAlpha);
         RenderContext.mcc$beforeGlChange(0x0BE1); // GL_BLEND_SRC
         RenderSystem.blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
