@@ -99,6 +99,37 @@ class Targeting1710Test {
         });
     }
 
+    /** Minecraft 1.2.5's search knew the distance and creative mode only. */
+    @Test
+    void aMobOfMinecraft125LooksAtTheDistanceAlone() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of()).withWorldData();
+        var player = AServerPlayer.of(level, GameType.SURVIVAL);
+        player.setPos(10.0D, 64.0D, 0.0D);
+        player.setShiftKeyDown(true);
+        player.setInvisible(true);
+        level.here = List.of(player);
+        World world = World.mcc$wrap(level);
+        var type = new ClassLoader(Plain.class.getClassLoader()) {
+            Class<?> again(Class<?> known) {
+                try (var in = known.getResourceAsStream("/" + known.getName().replace('.', '/') + ".class")) {
+                    byte[] bytes = in.readAllBytes();
+                    return defineClass(known.getName(), bytes, 0, bytes.length);
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }
+        }.again(Plain.class).asSubclass(EntityCreature.class);
+        org.kylebeep.legacyconnector.v1_6_4.bridge.Mc125Host.registerSingleWorld(type);
+        var old = HostedMob1710.in(type, level);
+        var newer = HostedMob1710.in(Plain.class, level);
+        old.setPosition(0.0D, 64.0D, 0.0D);
+        newer.setPosition(0.0D, 64.0D, 0.0D);
+        assertNotNull(world.getClosestVulnerablePlayerToEntity(old, 12.0D));
+        assertNull(world.getClosestVulnerablePlayerToEntity(old, 9.0D));
+        assertNull(world.getClosestVulnerablePlayerToEntity(newer, 12.0D), "a mob of a later version beside it");
+        Visibility.with(e -> e.modifyVisibility(0.0D), () -> assertNull(world.getClosestVulnerablePlayerToEntity(old, 12.0D)));
+    }
+
     public static class Plain extends EntityCreature {
         public Plain(World world) {
             super(world);
