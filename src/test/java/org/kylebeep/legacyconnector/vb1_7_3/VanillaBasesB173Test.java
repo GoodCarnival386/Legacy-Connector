@@ -34,7 +34,7 @@ class VanillaBasesB173Test {
     private record Cell(int x, int y, int z) {}
 
     /** Stone below y 64, air above, plus what was written. */
-    private static final class Scene extends World {
+    private static class Scene extends World {
         final Map<Cell, int[]> blocks = new HashMap<>();
         void put(int x, int y, int z, int id) { blocks.put(new Cell(x, y, z), new int[]{id, 0}); }
         @Override public int getBlockId(int x, int y, int z) { int[] b = blocks.get(new Cell(x, y, z)); return b != null ? b[0] : y < 64 ? 1 : 0; }
@@ -52,6 +52,38 @@ class VanillaBasesB173Test {
     private static <T> T withFreeSlot(int slot, java.util.function.Supplier<T> body) {
         Block old = Block.BLOCKS[slot];
         try { Block.BLOCKS[slot] = null; return body.get(); } finally { Block.BLOCKS[slot] = old; }
+    }
+
+    public static final class ModWire extends legacyconnector.vb1_7_3.net.minecraft.block.RedstoneWireBlock {
+        ModWire(int id) { super(id, 164); }
+    }
+
+    /** A mod's block on the wire class lies flat, loses one power each step and gives it on only where it leads. */
+    @Test void aModsWireCarriesPower() {
+        ModWire wire = withFreeSlot(200, () -> new ModWire(200));
+        assertEquals(5, wire.getRenderType());
+        assertEquals(0.0625, wire.maxY, 1e-6);
+        assertFalse(wire.isFullCube());
+        boolean[] source = {true};
+        Scene scene = new Scene() {
+            @Override public boolean isEmittingRedstonePower(int x, int y, int z) { return source[0] && x == 0 && y == 64 && z == 0; }
+            @Override public boolean setBlockMetaWithoutNotifyingNeighbors(int x, int y, int z, int meta) { setBlockMeta(x, y, z, meta); return true; }
+            @Override public void notifyNeighbors(int x, int y, int z, int id) {}
+        };
+        for (int x = 0; x < 4; x++) scene.put(x, 64, 0, 200);
+        Block old = Block.BLOCKS[200];
+        Block.BLOCKS[200] = wire;
+        try {
+            wire.onPlaced(scene, 0, 64, 0);
+            for (int x = 0; x < 4; x++) assertEquals(15 - x, scene.getBlockMeta(x, 64, 0), "wire " + x);
+            assertTrue(wire.isEmittingRedstonePowerInDirection(scene, 3, 64, 0, 4), "along the wire");
+            assertFalse(wire.isEmittingRedstonePowerInDirection(scene, 3, 64, 0, 2), "not beside it");
+            source[0] = false;
+            wire.neighborUpdate(scene, 0, 64, 0, 0);
+            for (int x = 0; x < 4; x++) assertEquals(0, scene.getBlockMeta(x, 64, 0), "wire " + x);
+        } finally {
+            Block.BLOCKS[200] = old;
+        }
     }
 
     public static final class ModRail extends legacyconnector.vb1_7_3.net.minecraft.block.RailBlock {

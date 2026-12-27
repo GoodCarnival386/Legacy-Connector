@@ -115,7 +115,7 @@ public class DataWatcher {
     public short getWatchableObjectShort(int id) {
         if (id == 1) {
             var m = modern();
-            if (m != null) return (short) m.getAirSupply();
+            if (m != null) return (short) field_151511_a.mcc$readAir();
         }
         Object v = value(id);
         return v instanceof Number n ? n.shortValue() : 0;
@@ -183,7 +183,7 @@ public class DataWatcher {
                 return;
             }
             if (id == 1 && value instanceof Number n) {
-                m.setAirSupply(n.intValue());
+                field_151511_a.mcc$writeAir(n.intValue());
                 return;
             }
             if (id == 6 && living(id) && value instanceof Number n && m instanceof LivingEntity l) {

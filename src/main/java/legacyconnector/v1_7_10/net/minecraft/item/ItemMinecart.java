@@ -1,6 +1,15 @@
 package legacyconnector.v1_7_10.net.minecraft.item;
 
+import legacyconnector.v1_7_10.net.minecraft.block.Block;
+import legacyconnector.v1_7_10.net.minecraft.block.BlockDispenser;
+import legacyconnector.v1_7_10.net.minecraft.block.BlockRailBase;
+import legacyconnector.v1_7_10.net.minecraft.block.material.Material;
+import legacyconnector.v1_7_10.net.minecraft.dispenser.BehaviorDefaultDispenseItem;
+import legacyconnector.v1_7_10.net.minecraft.dispenser.IBehaviorDispenseItem;
+import legacyconnector.v1_7_10.net.minecraft.dispenser.IBlockSource;
+import legacyconnector.v1_7_10.net.minecraft.entity.item.EntityMinecart;
 import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_7_10.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 
 /**
@@ -28,7 +37,38 @@ public class ItemMinecart extends Item {
         this.maxStackSize = 1;
         this.minecartType = type;
         setCreativeTab(legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.tabTransport);
+        BlockDispenser.dispenseBehaviorRegistry.putObject(this, dispenserMinecartBehavior);
     }
+
+    /** Dispensers put the cart on the rail in front of them, or on the one below that place; without a rail they drop the item. */
+    private static final IBehaviorDispenseItem dispenserMinecartBehavior = new BehaviorDefaultDispenseItem() {
+        private final BehaviorDefaultDispenseItem behaviourDefaultDispenseItem = new BehaviorDefaultDispenseItem();
+
+        @Override
+        public ItemStack dispenseStack(IBlockSource source, ItemStack stack) {
+            EnumFacing facing = BlockDispenser.getFacingDirection(source.getBlockMetadata());
+            World world = source.getWorld();
+            int x = source.getXInt() + facing.getFrontOffsetX();
+            int y = source.getYInt() + facing.getFrontOffsetY();
+            int z = source.getZInt() + facing.getFrontOffsetZ();
+            Block there = world.getBlock(x, y, z);
+            double up;
+            if (BlockRailBase.isRailBlock(there)) up = 0.0D;
+            else if (there.getMaterial() == Material.air && BlockRailBase.isRailBlock(world.getBlock(x, y - 1, z))) up = -1.0D;
+            else return behaviourDefaultDispenseItem.dispense(source, stack);
+            EntityMinecart cart = EntityMinecart.createMinecart(world, source.getX() + facing.getFrontOffsetX() * 1.125F, source.getY() + facing.getFrontOffsetY() * 1.125F + up,
+                    source.getZ() + facing.getFrontOffsetZ() * 1.125F, ((ItemMinecart) stack.getItem()).minecartType);
+            if (stack.hasDisplayName()) cart.setMinecartName(stack.getDisplayName());
+            world.spawnEntityInWorld(cart);
+            stack.splitStack(1);
+            return stack;
+        }
+
+        @Override
+        protected void playDispenseSound(IBlockSource source) {
+            source.getWorld().playAuxSFX(1000, source.getXInt(), source.getYInt(), source.getZInt(), 0);
+        }
+    };
 
     /** Places this item's vanilla cart on the rail that was clicked. */
     @Override

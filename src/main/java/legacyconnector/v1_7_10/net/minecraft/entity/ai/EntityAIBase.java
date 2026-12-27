@@ -9,6 +9,11 @@ public abstract class EntityAIBase {
         return e instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityCreature c ? c : null;
     }
 
+    /** The navigator's speed for a task: the 1.7.10 multiplier as it is, or an {@code absolute} 1.5.2 speed in relation to the mob's own. */
+    static double mcc$pace(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving mob, double speed, boolean absolute) {
+        return absolute && mob != null && mob.mcc$entity instanceof net.minecraft.world.entity.PathfinderMob m ? GoalTask.mcc$multiplier(m, speed) : speed;
+    }
+
     public abstract boolean shouldExecute();
 
     public boolean continueExecuting() {

@@ -5,6 +5,7 @@ import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityTameable;
+import legacyconnector.v1_12_2.net.minecraft.pathfinding.PathNodeType;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
@@ -18,6 +19,7 @@ public class EntityAIFollowOwner extends EntityAIBase {
     private int timeToRecalcPath;
     float maxDist;
     float minDist;
+    private float oldWaterCost;
 
     public EntityAIFollowOwner(EntityTameable tameable, double followSpeed, float minDist, float maxDist) {
         this.tameable = tameable;
@@ -46,12 +48,15 @@ public class EntityAIFollowOwner extends EntityAIBase {
     @Override
     public void startExecuting() {
         timeToRecalcPath = 0;
+        oldWaterCost = tameable.getPathPriority(PathNodeType.WATER);
+        tameable.setPathPriority(PathNodeType.WATER, 0.0F);
     }
 
     @Override
     public void resetTask() {
         owner = null;
         tameable.getNavigator().clearPath();
+        tameable.setPathPriority(PathNodeType.WATER, oldWaterCost);
     }
 
     @Override

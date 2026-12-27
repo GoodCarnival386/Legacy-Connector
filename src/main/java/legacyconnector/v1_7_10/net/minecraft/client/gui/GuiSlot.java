@@ -211,7 +211,7 @@ public abstract class GuiSlot {
         var gui = RenderContext.gui();
         if (gui == null) return;
         Tessellator tessellator = Tessellator.mcc$get$instance();
-        Gui.mcc$drawOptionsBackground(left, top, right, bottom, (int) amountScrolled, 0x202020);
+        drawContainerBackground(tessellator);
         int x = left + width / 2 - getListWidth() / 2 + 2;
         int y = top + 4 - (int) amountScrolled;
         gui.enableScissor(left, top, right, bottom);
@@ -235,6 +235,11 @@ public abstract class GuiSlot {
             gui.fill(barLeft, thumbTop, barRight - 1, thumbTop + thumb - 1, 0xFFC0C0C0);
         }
         func_148142_b(mouseX, mouseY);
+    }
+
+    /** The dark dirt behind the rows, which moves with them (a mod's list may draw something else or nothing). */
+    protected void drawContainerBackground(Tessellator tessellator) {
+        Gui.mcc$drawOptionsBackground(left, top, right, bottom, (int) amountScrolled, 0x202020);
     }
 
     private int thumbHeight() {

@@ -243,4 +243,10 @@ public class PotionHelper {
         if (hasBit) meta = brewBitOperations(meta, bit, unset, invert, require);
         return meta & 32767;
     }
+
+    /** Whether every one of the effects comes from a beacon (its particles are then drawn faint). */
+    public static boolean func_82817_b(Collection<?> effects) {
+        for (Object effect : effects) if (!((PotionEffect) effect).getIsAmbient()) return false;
+        return true;
+    }
 }

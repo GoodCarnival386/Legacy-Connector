@@ -736,12 +736,8 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         if (item != null) mcc$world().spawnEntityInWorld(item);
     }
 
-    /** Opens the written book in the main hand for reading (other items have no reading screen). */
-    public void displayGUIBook(ItemStack book) {
-        if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || book == null) return;
-        net.minecraft.world.item.ItemStack modern = ItemStack.mcc$toModern(book);
-        if (modern.is(net.minecraft.world.item.Items.WRITTEN_BOOK)) sp.openItemGui(modern, net.minecraft.world.InteractionHand.MAIN_HAND);
-    }
+    /** Shows a book's screen. Only the client's own player does ({@code EntityPlayerSP}); on the server 1.7.10 did nothing here. */
+    public void displayGUIBook(ItemStack book) {}
 
     /**
      * {@code func_146100_a} (MCP {@code displayGUIEditSign}): opens the sign editor (front text) of a vanilla sign. A mod's own sign block is hosted by a
@@ -1439,6 +1435,12 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return 0;
         var home = sp.server.getLevel(sp.getRespawnDimension());
         return home == null ? 0 : legacyconnector.v1_7_10.net.minecraft.world.WorldProvider.dimensionId(home.dimension());
+    }
+
+    /** The worn armour takes its share of a hit (mods that work out their own damage call it). */
+    @Override
+    protected void damageArmor(float damage) {
+        inventory.damageArmor(damage);
     }
 
     /** How far a sleeping player's model moves along the bed, from the pillow to the feet; 0 awake. */

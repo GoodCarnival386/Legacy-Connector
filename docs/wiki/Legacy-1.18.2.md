@@ -6,7 +6,7 @@ Forge 1.18.2 mods (Forge 38 to 40) run through the Forge 1.20.1 pipeline: a 1.18
 `org.kylebeep.legacyconnector.v1_18_2`. The plan and the measurements behind it are in [Legacy-1.18.2-Estimate](Legacy-1.18.2-Estimate.md).
 
 Status: plumbing, stage B tables and the adapters are built and unit tested. A dedicated server with the whole ATM 7 pack (its original 1.18.2
-jars) gets through mod loading and into data pack loading, but does not start yet (2026-12-15). **Nothing has been played in a game client.**
+jars) gets through mod loading and into data pack loading, but does not start yet (2026-12-15). Scripted client scenes ran for small sets (Blue Skies, Mythic Botany, Immersive Engineering, Twilight Forest and others); nobody has played with a set of such mods for a longer time.
 
 ## How a jar is recognised
 
@@ -350,4 +350,4 @@ reference it.
     (`TagBuilders1182`), and the old `getResource` / `getResources` / `getRootResource` forms (`PackResources1192Pass`).
 - A mod whose original code loads a client class on a dedicated server (Legendary Tooltips) is left out of the server test, as it would fail on
   a Forge 1.18.2 server too; it must still load in a client.
-- Nothing has been played in a game client.
+- Client: scripted scenes of small sets only.

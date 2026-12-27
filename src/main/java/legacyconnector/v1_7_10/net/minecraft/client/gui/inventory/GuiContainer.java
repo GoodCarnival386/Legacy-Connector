@@ -34,8 +34,18 @@ public abstract class GuiContainer extends GuiScreen {
     /** NEI's transfer areas come before the buttons and slots, and after a GUI's own code: one that overrides this reaches them with its super call. */
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int button) {
+        mcc$clicks.reached();
         if (org.kylebeep.legacyconnector.compat.nei.TransferAreas.click(this, mouseX, mouseY, button)) mcc$areaClicked = true;
         else super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /** The hosting screen clicks the slots, when a press or release comes this far. */
+    public final org.kylebeep.legacyconnector.core.client.WindowClicks mcc$clicks = new org.kylebeep.legacyconnector.core.client.WindowClicks();
+
+    @Override
+    protected void mouseMovedOrUp(int mouseX, int mouseY, int which) {
+        mcc$clicks.reached();
+        super.mouseMovedOrUp(mouseX, mouseY, which);
     }
 
     /** True once after a click a transfer area took: the hosting screen does not click a slot with it. */

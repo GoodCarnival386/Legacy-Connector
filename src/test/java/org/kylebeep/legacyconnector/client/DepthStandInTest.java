@@ -44,7 +44,6 @@ class DepthStandInTest {
                 log.add("drawn");
             }
         }, () -> {
-            depth.drawing(); // the end of the pass uses the same state; that is no drawing of a handler
             log.add("finish");
         });
     }
@@ -116,11 +115,87 @@ class DepthStandInTest {
     }
 
     @Test
+    void whatAHandlerLeftBatchedIsDrawnAtTheEndWithTheKeptDepth() {
+        for (int i = 0; i < 2; i++) {
+            log.clear();
+            depth.frame(true);
+            depth.draw(() -> log.add("batched"), () -> {
+                depth.drawing();
+                log.add("drawn");
+            });
+        }
+        assertEquals(List.of("keep", "batched", "in", "drawn", "back"), log);
+        log.clear();
+        depth.drawing(); // the frame is over: the game's own drawing changes nothing
+        assertEquals(List.of(), log);
+    }
+
+    @Test
+    void aHandlerThatRendersTheLevelAgainAfterItDrewKeepsTheDepthInPlace() {
+        frame(true);
+        log.clear();
+        depth.frame(true);
+        depth.draw(() -> {
+            depth.drawing();
+            frame(true);
+            depth.drawing();
+            log.add("outer");
+        }, () -> log.add("end"));
+        assertEquals(List.of("keep", "in", "handler", "drawn", "finish", "outer", "end", "back"), log);
+        log.clear();
+        frame(true);
+        assertEquals(List.of("keep", "handler", "in", "drawn", "finish", "back"), log);
+    }
+
+    @Test
+    void aHandlerThatRendersTheLevelAgainBeforeItDrawsStillGetsTheDepth() {
+        frame(true);
+        depth.frame(true);
+        log.clear();
+        depth.draw(() -> {
+            depth.draw(depth::drawing, () -> {});
+            depth.drawing();
+            log.add("outer");
+        }, () -> {});
+        assertEquals(List.of("in", "back", "in", "outer", "back"), log);
+    }
+
+    @Test
+    void drawingOnlyInATargetOfTheModsCostsNoCopy() {
+        onScreen = false;
+        for (int i = 0; i < 1000; i++) frame(true);
+        assertEquals(0, log.stream().filter(s -> s.equals("keep") || s.equals("in") || s.equals("back")).count());
+    }
+
+    @Test
     void nothingIsExchangedWithoutAKeptDepth() {
         frame(true);
         canKeep = false;
         log.clear();
         frame(true);
         assertEquals(List.of("keep", "handler", "drawn", "finish"), log);
+    }
+
+    @Test
+    void aFailedRestoreDoesNotPoisonTheNextFrame() {
+        var scope = new DepthStandIn(new DepthStandIn.Copies() {
+            boolean fail = true;
+            public boolean keep() { log.add("keep"); return true; }
+            public boolean onScreen() { return true; }
+            public boolean putIn() { log.add("in"); return true; }
+            public void putBack() {
+                log.add("back");
+                if (fail) {
+                    fail = false;
+                    throw new IllegalStateException();
+                }
+            }
+        });
+        scope.draw(scope::drawing, () -> {});
+        scope.frame(true);
+        assertThrows(IllegalStateException.class, () -> scope.draw(scope::drawing, () -> {}));
+        scope.frame(true);
+        scope.draw(scope::drawing, () -> {});
+        assertEquals(List.of("keep", "in", "back", "keep", "in", "back"), log);
     }
 }

@@ -35,17 +35,20 @@ public class BlockReed extends Block implements IPlantable {
 
     @Override
     public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand) {
-        if (!checkForDrop(worldIn, pos, state) || !worldIn.isAirBlock(pos.up())) return;
+        boolean onReeds = worldIn.getBlockState(pos.down()).getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.REEDS;
+        if (!onReeds && !checkForDrop(worldIn, pos, state) || !worldIn.isAirBlock(pos.up())) return;
         int height = 1;
         while (worldIn.getBlockState(pos.down(height)).getBlock() == this) ++height;
         if (height >= 3) return;
         int age = state.getValue(AGE);
+        if (!legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onCropsGrowPre(worldIn, pos, state, true)) return;
         if (age == 15) {
             worldIn.setBlockState(pos.up(), getDefaultState());
             worldIn.setBlockState(pos, state.withProperty(AGE, 0), 4);
         } else {
             worldIn.setBlockState(pos, state.withProperty(AGE, age + 1), 4);
         }
+        legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onCropsGrowPost(worldIn, pos, state, worldIn.getBlockState(pos));
     }
 
     @Override

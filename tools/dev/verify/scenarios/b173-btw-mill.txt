@@ -45,7 +45,10 @@ wait 60
 useat 1 149 -6
 wait 60
 shot milled
-expect within 60 ^FLOUR [1-9][0-9]*$ :: lcOn(function(l,p){var n=0,all=[];l.getAllEntities().forEach(function(e){if(e.getClass().getSimpleName().indexOf("ItemEntity")>=0&&e.distanceToSqr(0.5,149,-5.5)<64){var s=e.getItem();all.push(s.getHoverName().getString());if(/flour/i.test(s.getHoverName().getString()))n+=s.getCount();}});return n>0?"FLOUR "+n:"no flour, items: "+all.join(",")+" mill "+l.getBlockState(lcPos(0,149,-6))+" crank "+l.getBlockState(lcPos(1,149,-6));})
+# the mill throws the flour out on a random side: the player next to it may have picked it up
+expect within 60 ^FLOUR [1-9][0-9]*$ :: lcOn(function(l,p){var n=0,all=[];l.getAllEntities().forEach(function(e){if(e.getClass().getSimpleName().indexOf("ItemEntity")>=0&&e.distanceToSqr(0.5,149,-5.5)<64){var s=e.getItem();all.push(s.getHoverName().getString());if(/flour/i.test(s.getHoverName().getString()))n+=s.getCount();}});var v=p.getInventory();for(var i=0;i<v.getContainerSize();i++)if(/flour/i.test(v.getItem(i).getHoverName().getString()))n+=v.getItem(i).getCount();return n>0?"FLOUR "+n:"no flour, items: "+all.join(",")+" mill "+l.getBlockState(lcPos(0,149,-6))+" crank "+l.getBlockState(lcPos(1,149,-6));})
 # the cement asks its neighbours for their material (a block over the game's own rail class had none)
 logabsent updateTick of .*Cement.* failed
 logabsent Beta block renderer failed for .*Cement
+# the renderer of a block lifted by a platform calls the classes of the game's rail and dust
+logabsent FCEntityBlockLiftedByPlatform not admitted

@@ -87,6 +87,22 @@ public final class OreHost {
         return host;
     }
 
+    /**
+     * Whether a value of a block state's property is the rock an ore sits in ({@code type=dacite}). A property is about rocks when one of its values is a rock
+     * nobody mines for itself: lignite among limestone, chalk and shale is a rock, among copper and tin it is what is mined.
+     *
+     * @param value the name of the subtype's value
+     * @param values the names of all values the property has
+     */
+    public static boolean isRockAmong(String value, Collection<String> values) {
+        return hasWord(value, OTHER_ROCKS) || hasWord(value, MINED_ROCKS) && values.stream().anyMatch(v -> hasWord(v, OTHER_ROCKS));
+    }
+
+    private static boolean hasWord(String name, Set<String> words) {
+        for (String w : name.toLowerCase(Locale.ROOT).split("[^a-z]+")) if (words.contains(w)) return true;
+        return false;
+    }
+
     /** The words of a name from its first part that says "ore" on: what stands before ({@code tile.}, a mod's id) says nothing. Empty when none says so. */
     private static List<String> oreWords(String text) {
         List<String> out = new java.util.ArrayList<>();

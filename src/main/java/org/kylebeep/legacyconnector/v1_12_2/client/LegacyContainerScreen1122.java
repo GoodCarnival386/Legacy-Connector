@@ -272,6 +272,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
         if (legacy != null && !failed) {
             keys.flush(legacy);
             boolean[] onButton = {false};
+            legacy.mcc$clicks.begin();
             guard(() -> {
                 // a plain hit test, never mousePressed: the legacy mouseClicked below calls that itself, and buttons act in it (Techguns'
                 // inventory toggles send their packet from mousePressed; asked twice per click, safe mode and the rest toggled back at once)
@@ -280,7 +281,9 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
                 }
                 legacy.mcc$mouseClicked((int) x, (int) y, button);
             });
-            if (onButton[0]) return true;
+            boolean hostClicks = failed || legacy.mcc$clicks.pressed(false);
+            if (!onButton[0] && !hostClicks) org.kylebeep.legacyconnector.core.client.WindowClicks.pressOthers(this, x, y, button);
+            if (onButton[0] || !hostClicks) return true;
         }
         return super.mouseClicked(x, y, button);
     }
@@ -288,7 +291,14 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
     @Override
     public boolean mouseReleased(double x, double y, int button) {
         syncSlots();
-        if (legacy != null) guard(() -> legacy.mcc$mouseReleased((int) x, (int) y, button));
+        if (legacy != null) {
+            legacy.mcc$clicks.begin();
+            guard(() -> legacy.mcc$mouseReleased((int) x, (int) y, button));
+            if (!legacy.mcc$clicks.released() && !failed) {
+                org.kylebeep.legacyconnector.core.client.WindowClicks.releaseOthers(this, x, y, button);
+                return true;
+            }
+        }
         return super.mouseReleased(x, y, button);
     }
 

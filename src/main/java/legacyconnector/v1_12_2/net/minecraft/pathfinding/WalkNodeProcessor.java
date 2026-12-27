@@ -288,6 +288,7 @@ public class WalkNodeProcessor extends NodeProcessor {
             if (open) return PathNodeType.DOOR_OPEN;
             return material == Material.IRON ? PathNodeType.DOOR_IRON_CLOSED : PathNodeType.DOOR_WOOD_CLOSED;
         }
+        if (BlockDoor.mcc$newDoor(access, block, pos) != null) return BlockDoor.isOpen(access, pos) ? PathNodeType.DOOR_OPEN : PathNodeType.DOOR_WOOD_CLOSED;
         if (mcc$isRail(access, pos)) return PathNodeType.RAIL;
         if (block instanceof BlockFence || block instanceof BlockWall
                 || block instanceof BlockFenceGate && !Boolean.TRUE.equals(state.getValue(BlockFenceGate.OPEN))) {

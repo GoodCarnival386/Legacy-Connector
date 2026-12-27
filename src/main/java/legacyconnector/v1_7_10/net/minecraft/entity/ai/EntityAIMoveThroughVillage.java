@@ -11,10 +11,12 @@ import legacyconnector.v1_7_10.net.minecraft.village.Village;
 import legacyconnector.v1_7_10.net.minecraft.village.VillageDoorInfo;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 
-/** Walks from door to door of the village the entity is in (zombies at night, golems at any time). */
+/** Walks from door to door of the village the entity is in (zombies at any time, golems at night). */
 public class EntityAIMoveThroughVillage extends EntityAIBase {
     private EntityCreature theEntity;
     private double movementSpeed;
+    /** Built by a 1.5.2 mod: the speed is the mob's own, not a multiplier of it. */
+    private boolean mcc$absolute;
     private PathEntity entityPathNavigate;
     private VillageDoorInfo doorInfo;
     private boolean isNocturnal;
@@ -24,6 +26,7 @@ public class EntityAIMoveThroughVillage extends EntityAIBase {
     /** 1.5.2 form: the owner is an EntityLiving, speeds are floats. */
     public EntityAIMoveThroughVillage(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving e, float speed, boolean n) {
         this(mcc$creature(e), (double) speed, n);
+        this.mcc$absolute = true;
     }
 
     public EntityAIMoveThroughVillage(EntityCreature entity, double speed, boolean nightOnly) {
@@ -70,7 +73,7 @@ public class EntityAIMoveThroughVillage extends EntityAIBase {
 
     @Override
     public void startExecuting() {
-        theEntity.getNavigator().setPath(entityPathNavigate, movementSpeed);
+        theEntity.getNavigator().setPath(entityPathNavigate, mcc$pace(theEntity, movementSpeed, mcc$absolute));
     }
 
     @Override

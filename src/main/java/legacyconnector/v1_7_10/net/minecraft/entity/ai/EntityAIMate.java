@@ -17,10 +17,13 @@ public class EntityAIMate extends EntityAIBase {
     private EntityAnimal targetMate;
     private int spawnBabyDelay;
     private final double moveSpeed;
+    /** Built by a 1.5.2 mod: the speed is the mob's own, not a multiplier of it. */
+    private boolean mcc$absolute;
 
     /** 1.5.2 form: the owner is an EntityLiving, speeds are floats. */
     public EntityAIMate(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityAnimal a, float speed) {
         this(a, (double) speed);
+        this.mcc$absolute = true;
     }
 
     public EntityAIMate(EntityAnimal animal, double speed) {
@@ -51,7 +54,7 @@ public class EntityAIMate extends EntityAIBase {
     @Override
     public void updateTask() {
         theAnimal.getLookHelper().setLookPositionWithEntity(targetMate, 10.0F, theAnimal.getVerticalFaceSpeed());
-        theAnimal.getNavigator().tryMoveToEntityLiving(targetMate, moveSpeed);
+        theAnimal.getNavigator().tryMoveToEntityLiving(targetMate, mcc$pace(theAnimal, moveSpeed, mcc$absolute));
         ++spawnBabyDelay;
         if (spawnBabyDelay >= 60 && theAnimal.getDistanceSqToEntity(targetMate) < 9.0D) spawnBaby();
     }

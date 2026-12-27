@@ -136,13 +136,19 @@ public final class Enchantments1710 {
             Enchantment e = Enchantment.enchantmentsList[legacy];
             if (e == null || vanilla(e) || !overridesTranslatedName(e.getClass())) return null;
             String name = e.getTranslatedName(level);
-            return name == null ? null : net.minecraft.network.chat.Component.literal(name);
+            return tooltipName(name);
         } catch (RuntimeException | LinkageError ex) {
             return null;
         }
     }
 
-    private static boolean overridesTranslatedName(Class<?> c) {
+    /** An old name as the tooltip's line: GuiScreen put grey before every line but the first; colour codes in the name win over it. */
+    public static net.minecraft.network.chat.Component tooltipName(String name) {
+        return name == null ? null : net.minecraft.network.chat.Component.literal(name).withStyle(net.minecraft.ChatFormatting.GRAY);
+    }
+
+    /** Whether the mod's class, or one above it that is no class of the game, has its own {@code getTranslatedName(level)}. */
+    public static boolean overridesTranslatedName(Class<?> c) {
         for (; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
             if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "getTranslatedName", int.class)) return true;
         }
