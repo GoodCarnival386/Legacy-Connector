@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityHusk extends EntityZombie {
     public EntityHusk(World world) {
         super(world);
-        setSize(0.6F, 1.95F);
+        mcc$kindSize(0.6F, 1.95F);
     }
 
     protected EntityHusk(net.minecraft.world.entity.LivingEntity modern) {

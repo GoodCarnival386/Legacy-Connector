@@ -72,8 +72,11 @@ public final class GenerationFarReads {
     public static BlockState state(WorldGenRegion region, BlockPos pos) {
         ServerLevel level = region.getLevel();
         if (level.isOutsideBuildHeight(pos.getY())) return Blocks.AIR.defaultBlockState();
+        var land = region instanceof org.kylebeep.legacyconnector.core.worldgen.StructurePreviews.Land l ? l : null;
+        if (land != null) land.goOn();
         BlockState pending = DeferredGenWrites.pendingState(level, pos);
         if (pending != null) return pending;
+        if (land != null) return land.beyond(pos.getY()); // the world's own terrain has nothing to do with it, and is dear to work out
         try {
             var holder = org.kylebeep.legacyconnector.core.ReadyChunks.holder(level, pos.getX() >> 4, pos.getZ() >> 4);
             if (holder != null) {

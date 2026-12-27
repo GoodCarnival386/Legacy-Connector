@@ -289,7 +289,7 @@ public class DataWatcher {
         CompoundTag tag = new CompoundTag();
         for (WatchableObject o : watched.values()) {
             // slot 6 is the health of living entities only: a thrown potion, a balloon or a chair has data of its own there
-            if (o.dataValueId == 0 || o.dataValueId == 1 || o.object == null || o.dataValueId == 6 && owner instanceof EntityLivingBase && living(6)) continue;
+            if (o.dataValueId == 0 || o.dataValueId == 1 || o.object == null && o.objectType != 5 || o.dataValueId == 6 && owner instanceof EntityLivingBase && living(6)) continue;
             String key = Integer.toString(o.dataValueId);
             switch (o.objectType) {
                 case 0 -> tag.putByte(key, ((Number) o.object).byteValue());
@@ -298,8 +298,8 @@ public class DataWatcher {
                 case 3 -> tag.putFloat(key, ((Number) o.object).floatValue());
                 case 4 -> tag.putString(key, (String) o.object);
                 case 5 -> {
-                    NBTTagCompound stack = new NBTTagCompound();
-                    ((ItemStack) o.object).writeToNBT(stack);
+                    NBTTagCompound stack = new NBTTagCompound(); // empty: no stack, which the old packet told the clients too
+                    if (o.object != null) ((ItemStack) o.object).writeToNBT(stack);
                     tag.put(key, stack.mcc$modern());
                 }
                 case 6 -> {
@@ -336,8 +336,8 @@ public class DataWatcher {
                 }
                 default -> null;
             };
-            if (value == null) continue;
             WatchableObject o = watched.get(id);
+            if (value == null && !(t instanceof CompoundTag none && none.isEmpty() && o != null && o.objectType == 5)) continue;
             if (o != null && java.util.Objects.equals(o.object, value)) continue;
             if (o == null) watched.put(id, new WatchableObject(typeOf(value), id, value));
             else o.object = value;

@@ -233,16 +233,23 @@ public final class VillagerBridge {
         return out;
     }
 
+    /** Whether handlers of mods have a say in this villager's trades. */
+    public static boolean tradesOfMods(Villager villager) {
+        if (HANDLERS.isEmpty()) return false;
+        VillagerProfession profession = villager.getVillagerData().getProfession();
+        int id = idOf(profession);
+        return profession != VillagerProfession.NONE && (id != 0 || profession == VillagerProfession.FARMER) && HANDLERS.containsKey(id);
+    }
+
     /**
      * A villager has just made its offers (its first, or those of a new level): as 1.7.10, every trade handler of its profession is asked for this
      * villager, in the loaded world. What a handler adds to the villager's {@code buyingList} is offered as it is; of the list it is given, recipes
      * are picked ({@link #picks}). NeoForge's per-profession pool cannot do this: it is filled before any world is loaded.
      */
     public static void offersMade(Villager villager) {
-        if (HANDLERS.isEmpty() || villager.level().isClientSide()) return;
+        if (HANDLERS.isEmpty() || villager.level().isClientSide() || !tradesOfMods(villager)) return;
         VillagerProfession profession = villager.getVillagerData().getProfession();
         int id = idOf(profession);
-        if (profession == VillagerProfession.NONE || id == 0 && profession != VillagerProfession.FARMER || !HANDLERS.containsKey(id)) return;
         if (!(EntityBridge.wrap(villager) instanceof EntityVillager view)) return;
         int vanilla = vanillaTrades(profession, villager.getVillagerData().getLevel());
         Random random = new Random(villager.getRandom().nextLong());
@@ -306,9 +313,9 @@ public final class VillagerBridge {
             Optional<ItemCost> second = Optional.empty();
             if (recipe.hasSecondItemToBuy()) {
                 var s = ItemStack.mcc$toModern(recipe.getSecondItemToBuy());
-                if (s != null && !s.isEmpty()) second = Optional.of(new ItemCost(s.getItem(), s.getCount()));
+                if (s != null && !s.isEmpty()) second = Optional.of(org.kylebeep.legacyconnector.core.OldTradeCosts.anyKind(s));
             }
-            return new MerchantOffer(new ItemCost(buy.getItem(), buy.getCount()), second, sell, 0, Math.max(1, recipe.getMaxTradeUses()), 5, 0.05F);
+            return new MerchantOffer(org.kylebeep.legacyconnector.core.OldTradeCosts.anyKind(buy), second, sell, 0, Math.max(1, recipe.getMaxTradeUses()), 5, 0.05F);
         };
     }
 }

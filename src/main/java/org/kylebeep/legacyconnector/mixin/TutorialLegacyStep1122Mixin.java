@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.tutorial.Tutorial;
@@ -11,7 +12,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import org.kylebeep.legacyconnector.v1_12_2.client.Tutorials1122;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -23,10 +26,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(Tutorial.class)
 public abstract class TutorialLegacyStep1122Mixin {
+    @Shadow @Final private Minecraft minecraft;
+
+    /** At the head: a performance mod leaves the rest of the method out, since the game's own steps do nothing outside the demo. */
+    @Inject(method = "tick", at = @At("HEAD"), require = 0)
+    private void legacyconnector$tickModStep(CallbackInfo ci) {
+        if (minecraft.level != null && Tutorials1122.modStep() != null) Tutorials1122.tick();
+    }
+
     @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/tutorial/TutorialStepInstance;tick()V"), require = 0)
     private void legacyconnector$tickStep(TutorialStepInstance step, Operation<Void> original) {
-        if (Tutorials1122.modStep() != null) Tutorials1122.tick();
-        else original.call(step);
+        if (Tutorials1122.modStep() == null) original.call(step);
     }
 
     @Inject(method = "onInput", at = @At("HEAD"), cancellable = true, require = 0)

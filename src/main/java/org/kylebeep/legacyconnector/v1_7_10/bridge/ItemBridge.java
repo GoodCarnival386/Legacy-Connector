@@ -625,7 +625,8 @@ public final class ItemBridge {
         // a mapping list, or for a numbered id the item's own name, gives an unreadable name a readable one (blocks.names,
         // core/NameMappings); the derived ids stay aliases. After the item block case: that one takes its block's id.
         ResourceLocation base = org.kylebeep.legacyconnector.core.NameMappings.mappedOrOwnName(org.kylebeep.legacyconnector.core.NameMappings.Kind.BLOCK_ITEM,
-                derivedBase, domain, () -> BlockBridge.ownName(item.getUnlocalizedName()), BlockBridge::idTaken, derivedBase.getPath(), name);
+                derivedBase, domain, () -> BlockBridge.ownName(item.getUnlocalizedName()),
+                () -> org.kylebeep.legacyconnector.core.NameMappings.formerNameOfKey(item.getUnlocalizedName()), BlockBridge::idTaken, derivedBase.getPath(), name);
         index(legacyName, takeId(), item);
         MOD_ITEMS.add(item);
         if (org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710.registered(item, legacyName) || VanillaEquivalents.considerItem(item, name)) {
@@ -1107,19 +1108,9 @@ public final class ItemBridge {
         return 1.6D;
     }
 
-    /** Whether the stack carries the no-cooldown attack speed of {@link #registeredAttackSpeed} (its tooltip line is noise). */
-    public static boolean hasNoCooldownSpeed(net.minecraft.world.item.ItemStack stack) {
-        for (var entry : stack.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS,
-                net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers()) {
-            if (entry.attribute().is(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED)
-                    && entry.modifier().amount() == LegacyCombat1710.NO_COOLDOWN_SPEED - 4.0D) return true;
-        }
-        return false;
-    }
-
     /** Drops the attack speed line of legacy weapons that have no cooldown (the number would only say 1024). */
     public static void hideNoCooldownLine(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) {
-        if (!hasNoCooldownSpeed(e.getItemStack())) return;
+        if (!LegacyCombat1710.hasNoCooldown(e.getItemStack())) return;
         e.getToolTip().removeIf(LegacyCombat1710::isAttackSpeedLine);
     }
 
@@ -1729,11 +1720,11 @@ public final class ItemBridge {
     }
 
     private static Object[] vanillaReverse(net.minecraft.world.item.Item modern) {
-        Object[] subtype = SUBTYPE_REVERSE.get(modern);
-        if (subtype != null) return subtype;
         Map<net.minecraft.world.item.Item, Object[]> reverse = vanillaReverse;
         if (reverse == null) reverse = buildVanillaReverse();
-        return reverse.get(modern);
+        // an item 1.7.10 had is that item, also when a stand-in's subtype gives it out
+        Object[] own = reverse.get(modern);
+        return own != null || modern == Items.AIR || modern == Items.BARRIER ? own : SUBTYPE_REVERSE.get(modern);
     }
 
     /**

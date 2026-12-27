@@ -56,9 +56,10 @@ class ModelHookArmorTest {
     }
 
     @Test
-    void theHooksOfTheBipedModelAreTheOnesThatAsk() throws Exception {
+    void theHooksThatPoseOrDrawThePlayerAreTheOnesThatAsk() throws Exception {
         String source = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/org/kylebeep/legacyconnector/v1_7_10/bridge/CoremodSites.java"));
-        for (String site : new String[] {"RENDER_PRE", "RENDER_POST", "RENDER_POSED", "ANGLES_PRE", "ANGLES_POST"}) {
+        for (String site : new String[] {"RENDER_PRE", "RENDER_POST", "RENDER_POSED", "ANGLES_PRE", "ANGLES_POST",
+                "FIRST_PERSON_ARM", "FIRST_PERSON_ARM_DRAWS", "FIRST_PERSON_ARM_END", "FIRST_PERSON_ARM_START"}) {
             int at = source.indexOf("Site " + site + " = ");
             assertTrue(source.substring(at, source.indexOf(";\n", at) < 0 ? source.indexOf(";\r\n", at) : source.indexOf(";\n", at)).endsWith(".ofModel()"), site);
         }

@@ -143,7 +143,7 @@ final class LegacyMixinConfigs {
                 // fails the whole target class, and a failed super call is a fatal transformer error)
                 java.util.Set<String> mixinClasses = new java.util.HashSet<>(), ok = new java.util.HashSet<>(), reduced = new java.util.TreeSet<>();
                 if (cfg.has("plugin") && namesMixins(cfg, nodes)) addPluginMixins(cfg, pkg, nodes, listedAnywhere);
-                else if (!listsMixins(cfg)) addCodeListedAccessors(cfg, pkg, nodes);
+                else if (!listsMixins(cfg)) addCodeListed(cfg, pkg, nodes, hierarchy, listedAnywhere);
                 for (String section : new String[] {"mixins", "client", "server"}) {
                     if (!cfg.has(section) || !cfg.get(section).isJsonArray()) continue;
                     for (JsonElement m : cfg.getAsJsonArray(section)) {
@@ -327,22 +327,27 @@ final class LegacyMixinConfigs {
 
     /**
      * A config with neither a mixin list nor a plugin gets its list from the mod's code at launch (GTNH's early and late mixin loaders build
-     * it from an enum of mixins, each with the mods it needs). That code is not run here, so only the package's pure accessor and invoker
-     * interfaces join "mixins": they add access and change no behaviour, so applying them needs none of the mod's choices, and mod code that
-     * casts a class to one (GTNHLib casts FML's {@code ModAnnotation.EnumHolder} to its accessor) fails without them. The target check below
-     * still decides whether each applies.
+     * it from an enum of mixins, each with the mods it needs). That code is not run here, so only what needs none of the mod's choices joins the
+     * lists: the package's pure accessor and invoker interfaces, and its mixins on legacy API classes, of which the target check below keeps no more than
+     * the interfaces they add ({@link MixinInterfaceParts}). Neither changes a behaviour, and the mod casts the classes to both (GTNHLib FML's
+     * {@code ModAnnotation.EnumHolder}, the {@code Tessellator} and the {@code FontRenderer}). A mixin that changes another mod's class is not listed.
      */
-    private static void addCodeListedAccessors(JsonObject cfg, String pkg, Map<String, ClassNode> nodes) {
-        List<String> added = new ArrayList<>();
+    private static void addCodeListed(JsonObject cfg, String pkg, Map<String, ClassNode> nodes, Hierarchy hierarchy, java.util.Set<String> listedAnywhere) {
+        Map<String, java.util.TreeSet<String>> added = new java.util.LinkedHashMap<>();
         for (ClassNode node : nodes.values()) {
-            if (!node.name.startsWith(pkg) || !hasAnnotation(node.invisibleAnnotations, MIXIN_DESC) || !accessorOnly(node)) continue;
-            added.add(node.name.substring(pkg.length()).replace('/', '.'));
+            if (!node.name.startsWith(pkg) || !hasAnnotation(node.invisibleAnnotations, MIXIN_DESC)) continue;
+            boolean access = accessorOnly(node);
+            if (!access && (hierarchy.version() != org.kylebeep.legacyconnector.loader.LegacyVersion.V1_7_10 || !targetsOnlyShims(node, hierarchy))) continue;
+            // the early and the late config of a mod can share their package
+            if (!listedAnywhere.add(node.name)) continue;
+            // a server has no use for the client's classes, and not all that they extend
+            added.computeIfAbsent(!access && targetsClient(node) ? "client" : "mixins", k -> new java.util.TreeSet<>()).add(node.name.substring(pkg.length()).replace('/', '.'));
         }
-        if (added.isEmpty()) return;
-        java.util.Collections.sort(added);
-        JsonArray mixins = new JsonArray();
-        for (String rel : added) mixins.add(rel);
-        cfg.add("mixins", mixins);
+        added.forEach((section, names) -> {
+            JsonArray mixins = new JsonArray();
+            for (String rel : names) mixins.add(rel);
+            cfg.add(section, mixins);
+        });
     }
 
     private static void addPluginMixins(JsonObject cfg, String pkg, Map<String, ClassNode> nodes, java.util.Set<String> listedAnywhere) {
@@ -510,6 +515,21 @@ final class LegacyMixinConfigs {
         return changed;
     }
 
+    /** Whether a class the mixin targets is one only the client's game has. */
+    private static boolean targetsClient(ClassNode mixin) {
+        for (AnnotationNode a : mixin.invisibleAnnotations) {
+            if (!MIXIN_DESC.equals(a.desc) || a.values == null) continue;
+            for (Object value : a.values) {
+                if (!(value instanceof List<?> targets)) continue;
+                for (Object target : targets) {
+                    String name = target instanceof Type t ? t.getInternalName() : String.valueOf(target).replace('.', '/');
+                    if (name.contains("/client/")) return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static boolean targetsOnlyShims(ClassNode mixin, Hierarchy hierarchy) {
         if (mixin.invisibleAnnotations == null) return false;
         for (AnnotationNode a : mixin.invisibleAnnotations) {
@@ -545,6 +565,29 @@ final class LegacyMixinConfigs {
         return any;
     }
 
+    /**
+     * 1.7.10's rules of a world that a mod may replace as a whole ({@code @Overwrite}, Serene Seasons' snow in winter): the API class has them under these names
+     * and the modern game's weather asks it for them once they are replaced (runtime {@code v1_7_10/bridge/WorldRules1710}, which lists the same names).
+     */
+    private static final Map<String, java.util.Set<String>> WORLD_RULES = Map.of("net/minecraft/world/World", java.util.Set.of("canSnowAtBody(IIIZ)Z", "canBlockFreezeBody(IIIZ)Z", "canLightningStrikeAt(III)Z"));
+
+    /** A mixin that does nothing but replace {@link #WORLD_RULES}: other code it brings would run among the layer's own bodies, which are not the game's. */
+    private static boolean overwritesRulesOnly(ClassNode mixin, String target) {
+        java.util.Set<String> rules = java.util.Set.of();
+        for (var e : WORLD_RULES.entrySet()) if (target.endsWith("/" + e.getKey())) rules = e.getValue();
+        boolean any = false;
+        for (var m : mixin.methods) {
+            List<AnnotationNode> of = anns(m.visibleAnnotations, m.invisibleAnnotations);
+            if (hasAnnotation(of, OVERWRITE_DESC)) {
+                if (!rules.contains(m.name + m.desc)) return false;
+                any = true;
+            } else if (!hasAnnotation(of, SHADOW_DESC) && !m.name.equals("<init>")) {
+                return false;
+            }
+        }
+        return any && mixin.interfaces.isEmpty();
+    }
+
     private static boolean targetsLegacy(ClassNode mixin, Map<String, ClassNode> nodes, Hierarchy hierarchy, boolean shimTargets) {
         List<AnnotationNode> annotations = mixin.invisibleAnnotations;
         if (annotations == null) return false;
@@ -561,7 +604,8 @@ final class LegacyMixinConfigs {
                     // a mixin on a vanilla class the shim has (EntityWolf: Wolf Armor and Storage makes it implement its IArmoredWolf):
                     // the shim class is what the mod sees at run time, so the mixin applies there when its @Shadow/@Accessor members exist
                     // 1.7.10 jars: only pure accessor/invoker interfaces (they change no body; GTNHLib casts FML's EnumHolder to one)
-                    if ((shimTargets || accessorOnly(mixin)) && hierarchy.isShim(target) && shadowsExist(mixin, target, hierarchy)
+                    // and those that replace a whole rule the modern game asks the API class for
+                    if ((shimTargets || accessorOnly(mixin) || overwritesRulesOnly(mixin, target)) && hierarchy.isShim(target) && shadowsExist(mixin, target, hierarchy)
                             && injectorsResolve(mixin, target, hierarchy)) return true;
                 }
             }

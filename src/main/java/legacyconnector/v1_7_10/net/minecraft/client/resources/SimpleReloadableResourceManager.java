@@ -15,6 +15,16 @@ import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 public class SimpleReloadableResourceManager implements IReloadableResourceManager {
     /** Domain -> per-domain manager; mods inspect or extend it by reflection. */
     public Map domainResourceManagers = new HashMap();
+
+    private Object mcc$present(String domain) {
+        return domainResourceManagers instanceof GamePackDomains game ? game.present(domain) : domainResourceManagers.get(domain);
+    }
+
+    /** What a mod put in for a domain (its own manager, or the layer's with packs the mod added), or null: for the layer's own look-ups. */
+    public IResourceManager mcc$added(String domain) {
+        Object manager = mcc$present(domain);
+        return manager instanceof FallbackResourceManager f && !f.mcc$hasAdded() ? null : manager instanceof IResourceManager m ? m : null;
+    }
     protected final List<IResourceManagerReloadListener> reloadListeners = new ArrayList<>();
 
     @Override
@@ -48,7 +58,7 @@ public class SimpleReloadableResourceManager implements IReloadableResourceManag
         for (Object o : domains) {
             if (!(o instanceof String domain)) continue;
             setResourceDomains.add(domain);
-            FallbackResourceManager fallback = domainResourceManagers.get(domain) instanceof FallbackResourceManager f ? f : null;
+            FallbackResourceManager fallback = mcc$present(domain) instanceof FallbackResourceManager f ? f : null;
             if (fallback == null) {
                 fallback = new FallbackResourceManager(new legacyconnector.v1_7_10.net.minecraft.client.resources.data.IMetadataSerializer());
                 domainResourceManagers.put(domain, fallback);

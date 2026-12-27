@@ -32,6 +32,10 @@ public class ContainerMerchant extends Container {
         this.merchantInventory = inventory;
     }
 
+    public IMerchant mcc$merchant() {
+        return theMerchant;
+    }
+
     public InventoryMerchant getMerchantInventory() {
         return merchantInventory;
     }

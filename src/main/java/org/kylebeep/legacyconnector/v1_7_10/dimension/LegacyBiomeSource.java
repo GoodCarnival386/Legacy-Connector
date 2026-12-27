@@ -20,7 +20,8 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyBiomes;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyEntitySpawns;
 
 /** Biomes of a mod dimension: its provider's legacy chunk manager, mapped to the modern biomes of the legacy ones. */
-public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator {
+public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legacyconnector.core.worldgen.LateBiomes.Source,
+        org.kylebeep.legacyconnector.core.worldgen.LevelBoundGenerator {
     public static final MapCodec<LegacyBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.INT.fieldOf("dimension").forGetter(s -> s.dimension),
             Biome.LIST_CODEC.fieldOf("biomes").forGetter(s -> s.biomes)).apply(i, LegacyBiomeSource::new));
@@ -31,8 +32,11 @@ public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legac
     private volatile Map<ResourceLocation, Holder<Biome>> byKey = Map.of();
     private volatile WorldChunkManager manager;
     private volatile boolean failureLogged;
-    /** The level whose world provider answers the biomes (see {@link #bind}); null: the dimension's level found by id. */
-    private volatile net.minecraft.server.level.ServerLevel own;
+    /**
+     * The level whose world provider answers the biomes (see {@link #bind}); null: the dimension's level found by id. Weakly held: the registries of a
+     * stopped server, which keep this source, are held by NeoForge until the next one has loaded its data.
+     */
+    private volatile java.lang.ref.WeakReference<net.minecraft.server.level.ServerLevel> own;
 
     public LegacyBiomeSource(int dimension, HolderSet<Biome> biomes) {
         this.dimension = dimension;
@@ -44,6 +48,7 @@ public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legac
         List<String> out = new ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (BiomeGenBase b : LegacyBiomes.allModBiomes()) {
+            if (org.kylebeep.legacyconnector.core.worldgen.LateBiomes.isLate(b.mcc$modernId())) continue; // a saved list may name only what data packs have
             String id = b.mcc$modernId().toString();
             if (seen.add(id)) out.add(id);
         }
@@ -60,22 +65,28 @@ public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legac
      * one id each ask their own provider's chunk manager. Tiles and the manager found by id before are dropped.
      */
     synchronized void bind(net.minecraft.server.level.ServerLevel level) {
-        if (own != null) return;
-        own = level;
+        if (own() != null) return;
+        own = new java.lang.ref.WeakReference<>(level);
         manager = null;
         for (int i = 0; i < tiles.length(); i++) tiles.set(i, null);
     }
 
+    private net.minecraft.server.level.ServerLevel own() {
+        var ref = own;
+        return ref == null ? null : ref.get();
+    }
+
     @Override
     public synchronized void releaseLevel(net.minecraft.server.level.ServerLevel level) {
-        if (own != null && own != level) return;
+        var bound = own();
+        if (bound != null && bound != level) return;
         own = null;
         manager = null;
     }
 
     /** The world provider of this source's level: the bound level's, else the dimension's level found by id. */
     private legacyconnector.v1_7_10.net.minecraft.world.WorldProvider worldProvider() {
-        var level = own;
+        var level = own();
         return level != null ? LegacyDimensions.provider(level, dimension) : LegacyDimensions.provider(dimension);
     }
 
@@ -89,11 +100,39 @@ public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legac
         return biomes.stream();
     }
 
+    /** What the mod registered when its provider was created (LateBiomes). */
+    private volatile Map<ResourceLocation, Holder<Biome>> late = Map.of();
+
+    @Override
+    public java.util.Set<Holder<Biome>> possibleBiomes() {
+        var known = super.possibleBiomes();
+        var more = late;
+        if (more.isEmpty()) return known;
+        var all = new java.util.LinkedHashSet<>(known);
+        all.addAll(more.values());
+        return all;
+    }
+
+    @Override
+    public Map<ResourceLocation, java.util.function.Supplier<com.google.gson.JsonObject>> askProvider(net.minecraft.server.level.ServerLevel level) {
+        LegacyDimensions.provider(level, dimension);
+        return LegacyBiomes.registered();
+    }
+
+    @Override
+    public void joined(Map<ResourceLocation, Holder<Biome>> joined) {
+        late = joined;
+        byLegacyId = null;
+        byInstance.clear();
+        for (int i = 0; i < tiles.length(); i++) tiles.set(i, null);
+    }
+
     private Map<Integer, Holder<Biome>> byLegacyId() {
         Map<Integer, Holder<Biome>> map = byLegacyId;
         if (map == null) {
             Map<ResourceLocation, Holder<Biome>> keys = new HashMap<>();
             for (Holder<Biome> h : biomes) h.unwrapKey().ifPresent(k -> keys.put(k.location(), h));
+            keys.putAll(late);
             byKey = keys;
             map = new HashMap<>();
             for (BiomeGenBase b : BiomeGenBase.getBiomeGenArray()) {
@@ -195,7 +234,7 @@ public class LegacyBiomeSource extends BiomeSource implements org.kylebeep.legac
     private Tile customTile(int tx, int tz, long key) {
         var provider = worldProvider();
         if (!legacyconnector.v1_7_10.net.minecraft.world.World.mcc$hasCustomBiomes(provider)) return null;
-        var level = own;
+        var level = own();
         if (level == null) {
             var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
             level = server == null ? null : server.getLevel(LegacyDimensions.levelKey(dimension));

@@ -91,4 +91,11 @@ public enum TextFormatting {
         for (TextFormatting f : values()) if (f.colorIndex == index) return f;
         return null;
     }
+
+    /** The names of all formats, the colours and the styles only when asked for. */
+    public static java.util.Collection<String> getValidValues(boolean colors, boolean styles) {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (TextFormatting f : values()) if ((!f.isColor() || colors) && (!f.isFancyStyling() || styles)) names.add(f.getFriendlyName());
+        return names;
+    }
 }

@@ -6,6 +6,8 @@ import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyBool;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer;
@@ -15,7 +17,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
-/** 1.12.2 tripwire string: powered (bit 0), attached (bit 2), disarmed (bit 3); the sides it connects to are its actual state. */
+/** 1.12.2 tripwire string: powered (bit 0), attached (bit 2), disarmed (bit 3); the sides it connects to are its actual state. The game's own acts in its modern block. */
 public class BlockTripWire extends Block {
     public static final PropertyBool POWERED = PropertyBool.create("powered");
     public static final PropertyBool ATTACHED = PropertyBool.create("attached");
@@ -54,6 +56,89 @@ public class BlockTripWire extends Block {
             return other.getValue(BlockHorizontal.FACING) == direction.getOpposite();
         }
         return false;
+    }
+
+    @Override
+    public void onBlockAdded(World worldIn, BlockPos pos, IBlockState state) {
+        if (mcc$ofTheGame()) {
+            super.onBlockAdded(worldIn, pos, state);
+            return;
+        }
+        worldIn.setBlockState(pos, state, 3);
+        notifyHook(worldIn, pos, state);
+    }
+
+    @Override
+    public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
+        if (mcc$ofTheGame()) super.breakBlock(worldIn, pos, state);
+        else notifyHook(worldIn, pos, state.withProperty(POWERED, true));
+    }
+
+    /** Shears cut it without setting it off. */
+    @Override
+    public void onBlockHarvested(World worldIn, BlockPos pos, IBlockState state, EntityPlayer player) {
+        if (mcc$ofTheGame()) {
+            super.onBlockHarvested(worldIn, pos, state, player);
+            return;
+        }
+        if (worldIn.isRemote) return;
+        ItemStack held = player.getHeldItemMainhand();
+        if (!held.isEmpty() && held.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.SHEARS) worldIn.setBlockState(pos, state.withProperty(DISARMED, true), 4);
+    }
+
+    /** Tells the hooks at both ends of the line. */
+    private void notifyHook(World worldIn, BlockPos pos, IBlockState state) {
+        for (EnumFacing side : new EnumFacing[] {EnumFacing.SOUTH, EnumFacing.WEST}) {
+            for (int i = 1; i < 42; ++i) {
+                BlockPos at = pos.offset(side, i);
+                IBlockState there = worldIn.getBlockState(at);
+                if (BlockTripWireHook.isGameHook(there.getBlock())) {
+                    if (there.getValue(BlockTripWireHook.FACING) == side.getOpposite()) {
+                        legacyconnector.v1_12_2.net.minecraft.init.Blocks.TRIPWIRE_HOOK.calculateState(worldIn, at, there, false, true, i, state);
+                    }
+                    break;
+                }
+                if (!isGameWire(there.getBlock())) break;
+            }
+        }
+    }
+
+    /** {@code Blocks.TRIPWIRE}: 1.12.2's line is made of that one, a mod's wire is only its changed part. */
+    static boolean isGameWire(Block block) {
+        return block == legacyconnector.v1_12_2.net.minecraft.init.Blocks.TRIPWIRE || Block.mcc$named(block, "tripwire");
+    }
+
+    @Override
+    public void onEntityCollision(World worldIn, BlockPos pos, IBlockState state, Entity entityIn) {
+        if (mcc$ofTheGame()) super.onEntityCollision(worldIn, pos, state, entityIn);
+        else if (!worldIn.isRemote && !state.getValue(POWERED)) updateState(worldIn, pos);
+    }
+
+    @Override
+    public void randomTick(World worldIn, BlockPos pos, IBlockState state, Random random) {}
+
+    @Override
+    public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand) {
+        if (mcc$ofTheGame()) super.updateTick(worldIn, pos, state, rand);
+        else if (!worldIn.isRemote && worldIn.getBlockState(pos).getValue(POWERED)) updateState(worldIn, pos);
+    }
+
+    /** Pressed while something that sets off pressure plates is in it. */
+    private void updateState(World worldIn, BlockPos pos) {
+        IBlockState state = worldIn.getBlockState(pos);
+        boolean was = state.getValue(POWERED), pressed = false;
+        for (Object o : worldIn.getEntitiesWithinAABBExcludingEntity(null, state.getBoundingBox(worldIn, pos).offset(pos))) {
+            if (!((Entity) o).doesEntityNotTriggerPressurePlate()) {
+                pressed = true;
+                break;
+            }
+        }
+        if (pressed != was) {
+            state = state.withProperty(POWERED, pressed);
+            worldIn.setBlockState(pos, state, 3);
+            notifyHook(worldIn, pos, state);
+        }
+        if (pressed) worldIn.scheduleUpdate(new BlockPos(pos), this, tickRate(worldIn));
     }
 
     @Override

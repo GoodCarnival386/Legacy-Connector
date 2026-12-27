@@ -25,6 +25,7 @@ public final class NeighbourUpdates {
 
     /** {@code level.setBlock}, with the updates of neighbours in chunks that are not loaded put off. */
     public static boolean setBlock(LevelAccessor level, BlockPos pos, BlockState state, int flags) {
+        if (UnloadingChunk.writing()) UnloadingChunk.wrote(level, pos);
         if (!enter(level, pos)) return level.setBlock(pos, state, flags);
         try {
             return level.setBlock(pos, state, flags);

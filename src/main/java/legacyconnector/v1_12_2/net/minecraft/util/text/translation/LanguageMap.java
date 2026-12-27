@@ -79,13 +79,12 @@ public class LanguageMap {
 
     private static String translation(String key) {
         var language = net.minecraft.locale.Language.getInstance();
-        if (!language.has(key)) {
-            String alias = modernKey(key);
-            if (!alias.equals(key) && language.has(alias)) return language.getOrDefault(alias);
-            String old = org.kylebeep.legacyconnector.core.VanillaLangKeys.text(language, key);
-            if (old != null) return old;
-        }
-        return language.getOrDefault(key);
+        String known = language.getOrDefault(key, null);
+        if (known != null || key == null) return known;
+        String alias = modernKey(key);
+        if (!alias.equals(key) && language.has(alias)) return language.getOrDefault(alias);
+        String old = org.kylebeep.legacyconnector.core.VanillaLangKeys.text(language, key);
+        return old != null ? old : language.getOrDefault(key);
     }
 
     public static boolean gameHasKey(String key) {

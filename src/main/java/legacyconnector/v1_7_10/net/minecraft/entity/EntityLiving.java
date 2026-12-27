@@ -40,6 +40,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     protected EntityLookHelper lookHelper;
     protected EntityMoveHelper moveHelper;
     protected EntityJumpHelper jumpHelper;
+    private EntityBodyHelper bodyHelper;
     protected PathNavigate navigator;
     /** 1.5.2: chance per armour slot to pick up dropped loot (mods read and write it). */
     public float[] pickUpLootProability = new float[] {0.085F, 0.085F, 0.085F, 0.085F, 0.085F};
@@ -98,6 +99,15 @@ public abstract class EntityLiving extends EntityLivingBase {
         super.entityInit();
         dataWatcher.addObject(11, Byte.valueOf((byte) 0));
         dataWatcher.addObject(10, "");
+    }
+
+    /** The body of a mob on the task AI follows its helper; the easing of {@link EntityLivingBase#func_110146_f} is for the others. */
+    @Override
+    protected float func_110146_f(float yaw, float movement) {
+        if (!isAIEnabled()) return super.func_110146_f(yaw, movement);
+        if (bodyHelper == null) bodyHelper = new EntityBodyHelper(this);
+        bodyHelper.updateRenderAngles();
+        return movement;
     }
 
     public EntityLookHelper getLookHelper() {
@@ -327,7 +337,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     /** The difficulty where the entity is placed: of the region being generated, or of its level. */
     protected final boolean mcc$peaceful() {
         if (mcc$entity == null) return false;
-        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        var level = mcc$around();
         return level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL;
     }
 
@@ -335,7 +345,7 @@ public abstract class EntityLiving extends EntityLivingBase {
     protected final boolean mcc$freeSpot() {
         Mob m = mcc$mob();
         if (m == null) return true;
-        var region = mcc$worldOverride;
+        var region = mcc$region();
         if (region != null) {
             // During chunk generation the real level must not be read (its chunks are the ones being generated, so
             // a blocking getChunk deadlocks the worldgen pool): scan the generation region's blocks instead.

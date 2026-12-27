@@ -180,8 +180,9 @@ public class GuiMerchant extends GuiContainer {
             if (!visible) return;
             hovered = mouseX >= x && mouseY >= y && mouseX < x + width && mouseY < y + height;
             mc.getTextureManager().bindTexture(MERCHANT_GUI_TEXTURE);
-            int u = forward ? 176 : 176 + width;
-            int v = !enabled ? 2 * height : hovered ? height : 0;
+            RenderContext.color(1.0F, 1.0F, 1.0F, 1.0F);
+            int u = 176 + (!enabled ? 2 * width : hovered ? width : 0);
+            int v = forward ? 0 : height;
             drawTexturedModalRect(x, y, u, v, width, height);
         }
     }

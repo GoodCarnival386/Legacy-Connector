@@ -9,7 +9,7 @@ import legacyconnector.v1_7_10.net.minecraftforge.common.IPlantable;
 import legacyconnector.v1_7_10.net.minecraftforge.common.util.ForgeDirection;
 
 /** Helpers the ported 1.7.10 feature generators share (not a legacy class). */
-final class LegacyFeatures {
+public final class LegacyFeatures {
     private LegacyFeatures() {}
 
     /** A sapling as a plantable: the vanilla sapling when it is one, else a plains plant (grass, dirt, farmland). */
@@ -55,7 +55,7 @@ final class LegacyFeatures {
      * Places a liquid source (a spring) and lets it start flowing: a vanilla liquid gets its fluid tick, a mod liquid its own update,
      * run at once as 1.7.10 did with {@code scheduledUpdatesAreImmediate}.
      */
-    static void spring(World world, Block liquid, int x, int y, int z, java.util.Random random) {
+    public static void spring(World world, Block liquid, int x, int y, int z, java.util.Random random) {
         if (!world.setBlock(x, y, z, liquid, 0, 2)) return;
         if (liquid.mcc$vanilla != null) {
             var level = world.mcc$level();

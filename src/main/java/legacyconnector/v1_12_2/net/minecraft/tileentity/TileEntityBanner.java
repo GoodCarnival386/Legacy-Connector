@@ -275,4 +275,14 @@ public class TileEntityBanner extends TileEntity implements legacyconnector.v1_1
         NBTTagCompound nbt = stack.getSubCompound("BlockEntityTag");
         return nbt != null && nbt.hasKey("Base") ? EnumDyeColor.byDyeDamage(nbt.getInteger("Base")) : EnumDyeColor.BLACK;
     }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity getUpdatePacket() {
+        return new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity(pos, 6, getUpdateTag());
+    }
+
+    @Override
+    public boolean mcc$loadsPacket(int type) {
+        return type == 6;
+    }
 }

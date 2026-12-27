@@ -225,6 +225,13 @@ public final class Data1192 {
     // ---- biomes ------------------------------------------------------------------------------------------------------------------
 
     static void biome(JsonObject o, Set<String> hits) {
+        // up to 1.19.2 a biome's sound was a location the codec made a sound event of; 1.21.1 wants a registered one there, and a mod that named one it
+        // never registered (a sounds.json key, or a misspelling) lost the whole biome and every structure that named the biome
+        if (o.get("effects") instanceof JsonObject effects) {
+            String before = effects.toString();
+            Worldgen1165.effectSounds(effects);
+            if (!before.equals(effects.toString())) hits.add("1192_biome_sounds");
+        }
         if (!o.has("precipitation") || o.has("has_precipitation")) return;
         JsonElement p = o.remove("precipitation");
         o.addProperty("has_precipitation", !(isString(p) && p.getAsString().equals("none")));

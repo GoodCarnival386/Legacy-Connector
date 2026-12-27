@@ -57,6 +57,27 @@ final class ItemCallbacksB173 {
         return null;
     }
 
+    /**
+     * The translation key of the stack's own name: a subtype has one of its own beside the item's ({@code <item key>.m<damage>}), with the text the mod
+     * registered for it, for what asks a stack for its key rather than its name. {@code itemKey} when the mod names no subtype.
+     */
+    public String getDescriptionId(ItemStack stack,String itemKey){
+        try{
+            var name=getName(stack);var original=StacksB173.toLegacy(stack);
+            if(name==null||original==null)return itemKey;
+            return subtypeKey(itemKey,original.getDamage(),name.getString());
+        }catch(RuntimeException|LinkageError unnamed){
+            return itemKey; // Beta threw for damage values the item does not know
+        }
+    }
+
+    static String subtypeKey(String itemKey,int damage,String text){
+        String key=itemKey+".m"+damage;
+        if(!text.equals(org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.get("en_us",key)))
+            org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.put("en_us",key,text);
+        return key;
+    }
+
      public net.minecraft.network.chat.Component getName(ItemStack stack){
         var original=StacksB173.toLegacy(stack);
         if(original!=null&&legacy.hasSubtypes()){

@@ -21,4 +21,24 @@ public class BlockWoodSlab extends BlockSlab {
     protected legacyconnector.v1_7_10.net.minecraft.item.ItemStack createStackedBlock(int meta) {
         return mcc$vanilla != null ? super.createStackedBlock(meta) : new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.item.Item.getItemFromBlock(legacyconnector.v1_7_10.net.minecraft.init.Blocks.wooden_slab), 2, meta & 7);
     }
+
+    /** The woods by metadata. */
+    public static final String[] field_150005_b = {"oak", "spruce", "birch", "jungle", "acacia", "big_oak"};
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        return mcc$vanilla != null || blockIndexInTexture >= 0 || mcc$ownIcon() != null ? super.getIcon(side, meta) : legacyconnector.v1_7_10.net.minecraft.init.Blocks.planks.getIcon(side, meta & 7);
+    }
+
+    @Override
+    public String getFullSlabName(int meta) {
+        if (mcc$vanilla != null) return super.getFullSlabName(meta);
+        return getUnlocalizedName() + "." + field_150005_b[meta < 0 || meta >= field_150005_b.length ? 0 : meta];
+    }
+
+    @Override
+    public void getSubBlocks(legacyconnector.v1_7_10.net.minecraft.item.Item item, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
+        if (mcc$vanilla != null) super.getSubBlocks(item, tab, list);
+        else for (int meta = 0; meta < field_150005_b.length; ++meta) list.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta));
+    }
 }

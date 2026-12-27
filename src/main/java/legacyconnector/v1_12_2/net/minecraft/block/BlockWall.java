@@ -209,4 +209,10 @@ public class BlockWall extends Block {
             return unlocalizedName;
         }
     }
+
+    /** The name of the plain wall. */
+    @Override
+    public String getLocalizedName() {
+        return legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal(getTranslationKey() + "." + EnumType.NORMAL.getTranslationKey() + ".name");
+    }
 }

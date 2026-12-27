@@ -24,6 +24,24 @@ class TemplateFilesTest {
         assertTrue(out.containsKey("assets/m/blockstates/auto/frame.json"));
     }
 
+    /** GTNHLib reads JSON block models in 1.7.10 and asks the atlas for {@code minecraft:blocks/cobblestone}; the game's copy has today's name. */
+    @Test
+    void aModelOf1710IsKeptAsItsOwnReaderKnowsIt() throws Exception {
+        String model = "{\"parent\": \"m:block/generator\", \"textures\": {\"material\": \"minecraft:blocks/cobblestone\"}}";
+        String same = "{\"parent\":\"block/cube_all\",\"textures\":{\"all\":\"m:blocks/bone\"}}";
+        var converter = new LegacyResourceConverter().keepLaterVanilla(true);
+        converter.accept("assets/m/models/block/cobblegen.json", bytes(model));
+        converter.accept("assets/m/models/block/bone.json", bytes(same));
+        var out = converter.finish();
+        assertArrayEquals(bytes(model), out.get(LegacyResourceConverter.RAW_ROOT + "assets/m/models/block/cobblegen.json"));
+        assertTrue(new String(out.get("assets/m/models/block/cobblegen.json"), StandardCharsets.UTF_8).contains("minecraft:block/cobblestone"));
+        assertFalse(out.containsKey(LegacyResourceConverter.RAW_ROOT + "assets/m/models/block/bone.json"));
+        // 1.12.2's own game read these files, and what stands in for it reads the game's copy
+        converter = new LegacyResourceConverter().keepLaterVanilla(false);
+        converter.accept("assets/m/models/block/cobblegen.json", bytes(model));
+        assertFalse(converter.finish().containsKey(LegacyResourceConverter.RAW_ROOT + "assets/m/models/block/cobblegen.json"));
+    }
+
     @Test
     void otherFilesAreNotKeptTwice() throws Exception {
         assertFalse(LegacyResourceConverter.isTemplate(bytes("{\"parent\": \"m:item/internal/x$from_item(m:x)\"}")));

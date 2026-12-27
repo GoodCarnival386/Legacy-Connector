@@ -231,7 +231,12 @@ public final class WorldGenBridge1122 {
             if (modDimension && CoremodSitesGame1122b.generatorsStoodIn(chunkX, chunkZ, world, GeneratorProviders1122.forWorld(world, DUMMY), provider)) return;
             for (IWorldGenerator g : gens) {
                 fmlRandom.setSeed(chunkSeed);
-                runOne(world, chunkX, chunkZ, g, fmlRandom, provider);
+                var buildings = modDimension ? org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.begin(level, g) : null; // for /locate
+                try {
+                    runOne(world, chunkX, chunkZ, g, fmlRandom, provider);
+                } finally {
+                    org.kylebeep.legacyconnector.core.worldgen.LegacyDimensionStructures.end(buildings);
+                }
             }
         } finally {
             legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$endPopulating();

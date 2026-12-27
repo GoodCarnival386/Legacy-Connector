@@ -86,15 +86,31 @@ public class Loader {
     /** {@code afterMods}: what hears an event after the mods did (listeners on FML's own bus, containers that ask to be sorted after a mod), else the other containers. */
     public static void mcc$postToCoreModBuses(Object event, boolean afterMods) {
         for (com.google.common.eventbus.EventBus bus : MCC$CORE_BUSES) {
-            if (MCC$LATE_BUSES.contains(bus) != afterMods) continue;
-            try {
-                ModContainer container = MCC$BUS_CONTAINERS.get(bus);
-                // this one says whose it is
-                bus.post(container != null && event instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLPreInitializationEvent
-                        ? new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLPreInitializationEvent(container) : event);
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/CoreMods").warn("A coremod container failed handling {}: {}", event.getClass().getSimpleName(), e.toString());
-            }
+            if (MCC$LATE_BUSES.contains(bus) == afterMods) mcc$post(bus, event);
+        }
+    }
+
+    /** The coremods' containers alone, FML's own bus not (see {@link #mcc$postToMasterBus}). */
+    public static void mcc$postToContainers(Object event) {
+        for (com.google.common.eventbus.EventBus bus : MCC$CORE_BUSES) if (bus != LoadController.mcc$master()) mcc$post(bus, event);
+    }
+
+    /**
+     * What listens on FML's own bus. FML's load controller was the first listener there and handed the event to every mod, so the others (a library
+     * a mod brings) heard a state's event after the last mod did, with the loader still in that state.
+     */
+    public static void mcc$postToMasterBus(Object event) {
+        mcc$post(LoadController.mcc$master(), event);
+    }
+
+    private static void mcc$post(com.google.common.eventbus.EventBus bus, Object event) {
+        try {
+            ModContainer container = MCC$BUS_CONTAINERS.get(bus);
+            // this one says whose it is
+            bus.post(container != null && event instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLPreInitializationEvent
+                    ? new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLPreInitializationEvent(container) : event);
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/CoreMods").warn("A coremod container failed handling {}: {}", event.getClass().getSimpleName(), e.toString());
         }
     }
 
@@ -174,15 +190,22 @@ public class Loader {
     private static volatile long mcc$namesStamp = -1L;
 
     /**
+     * The same number while the mod list is the same; below 0 while it can change at any time (the containers appear while the mods are constructed:
+     * until then what is made from the list is made anew on each call, afterwards once per state).
+     */
+    public static long mcc$modListStamp() {
+        LoaderState state = mcc$state;
+        return state.ordinal() <= LoaderState.CONSTRUCTING.ordinal() ? -1L : (long) state.ordinal() << 32 | MCC$CORE_CONTAINERS.size();
+    }
+
+    /**
      * The mod id of the one loaded mod (hosted on this shim, or a coremod's container) whose display name is exactly {@code name}; null when
      * none or several carry it. O(1) once the mods are constructed (mods look up thousands of absent names).
      */
     private static String mcc$idForDisplayName(String name) {
-        // the containers appear while the mods are constructed: until then the index is rebuilt on each call, afterwards once per state
-        LoaderState state = mcc$state;
-        long stamp = ((long) state.ordinal() << 32) | MCC$CORE_CONTAINERS.size();
+        long stamp = mcc$modListStamp();
         Map<String, String> index = mcc$namesIndex;
-        if (stamp != mcc$namesStamp || state.ordinal() <= LoaderState.CONSTRUCTING.ordinal()) {
+        if (stamp != mcc$namesStamp || stamp < 0) {
             Map<String, String> idToName = new LinkedHashMap<>();
             for (LegacyModRecord r : LegacyMods.ordered()) {
                 if (r.platformData instanceof LegacyModContainer1710) idToName.putIfAbsent(r.legacyId, r.name());
@@ -219,7 +242,7 @@ public class Loader {
     }
 
     public List<ModContainer> getModList() {
-        return new ArrayList<>(getIndexedModList().values());
+        return new ArrayList<>(mcc$mods().values());
     }
 
     public List<ModContainer> getActiveModList() {
@@ -237,18 +260,20 @@ public class Loader {
         md.name = name;
         md.version = version;
         DummyModContainer c = new DummyModContainer(md);
-        c.mcc$source = new java.io.File(id.equals("Minecraft") ? "minecraft.jar" : "minecraftforge-universal.jar");
+        c.mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.source(id);
         return c;
     }
 
     private static ModContainer pseudo(String id) {
         return PSEUDO.computeIfAbsent(id, k -> {
             if (k.equals("Minecraft")) return new MinecraftDummyContainer(MC_VERSION);
-            return mcc$container(k, k, switch (k) {
+            return mcc$container(k, org.kylebeep.legacyconnector.core.ForgeContainers.name(k), switch (k) {
                 case "Forge" -> "10.13.4.1614";
                 case "FML" -> "7.10.99.99";
                 case "mcp" -> "9.05";
                 case "Minecraft" -> "1.7.10";
+                // the build whose API the stand-in follows (mods ask for the tooltip event, the item filters and the recipe transfer by it)
+                case "NotEnoughItems" -> "2.7.8-GTNH";
                 default -> {
                     var record = LegacyMods.byLegacyId(k);
                     yield record == null || record.modVersion() == null || record.modVersion().isBlank() ? "1.0.0" : record.modVersion();
@@ -292,7 +317,34 @@ public class Loader {
         }
     }
 
+    /** The list as it was made for one state of the loader; never changed afterwards. */
+    private record Kept(long stamp, LegacyMods.ListState state, Map<String, ModContainer> mods) {}
+
+    private static volatile Kept mcc$kept;
+
+    /**
+     * The mod list, to read only. Once the mods are loaded it is made once and kept until something it is made of changes: mods ask for it every
+     * tick (a mod that fetches its runtime messages, an add-on that looks a container up), and making it splits the loader's lists of ids each time.
+     */
+    static Map<String, ModContainer> mcc$mods() {
+        LoaderState loader = mcc$state;
+        if (loader.ordinal() < LoaderState.AVAILABLE.ordinal()) return mcc$makeModList();
+        long stamp = (long) loader.ordinal() << 32 | MCC$CORE_CONTAINERS.size();
+        LegacyMods.ListState state = LegacyMods.listState();
+        Kept kept = mcc$kept;
+        if (kept == null || kept.stamp() != stamp || !kept.state().equals(state)) mcc$kept = kept = new Kept(stamp, state, mcc$makeModList());
+        return kept.mods();
+    }
+
+    /** A map of the caller's own: what a mod does to it stays with that mod. */
     public Map<String, ModContainer> getIndexedModList() {
+        if (mcc$state.ordinal() < LoaderState.AVAILABLE.ordinal()) return mcc$makeModList();
+        Map<String, ModContainer> out = new IdMap();
+        out.putAll(mcc$mods());
+        return out;
+    }
+
+    private static Map<String, ModContainer> mcc$makeModList() {
         Map<String, ModContainer> out = new IdMap();
         for (LegacyModRecord r : LegacyMods.ordered()) {
             if (r.platformData instanceof LegacyModContainer1710 c) out.put(r.legacyId, c);

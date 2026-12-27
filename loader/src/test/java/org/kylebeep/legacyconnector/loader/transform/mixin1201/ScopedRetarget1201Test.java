@@ -305,6 +305,38 @@ class ScopedRetarget1201Test {
     }
 
     @Test
+    void anInjectorBeforeTheProjectileEntersTheWorldRunsBeforeTheSoundWithItsLocals_crossbowShootProjectile() {
+        // 1.20.1's shootProjectile added the aimed projectile to the level and played the sound; 1.21.1's caller adds it afterwards
+        String crossbow = "net/minecraft/world/item/CrossbowItem";
+        String old = "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;"
+                + "Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;FZFFF)V";
+        String callback = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;";
+        for (String locals : new String[] {"ZLnet/minecraft/world/entity/projectile/Projectile;", "Z", ""}) {
+            AnnotationNode a = inject("shootProjectile", "Lnet/minecraft/world/level/Level;addFreshEntity(Lnet/minecraft/world/entity/Entity;)Z");
+            AnnotationNode at = (AnnotationNode) value(a, "at");
+            if (!locals.isEmpty()) a.values.addAll(List.of("locals", new String[] {"Lorg/spongepowered/asm/mixin/injection/callback/LocalCapture;", "CAPTURE_FAILSOFT"}));
+            assertTrue(InjectionRepair.scopedInject(a, List.of(crossbow), old, "test", new InjectionRepair.Counts()));
+            assertTrue(String.valueOf(value(at, "target")).startsWith("Lnet/minecraft/world/level/Level;playSound("), () -> "" + at.values);
+            assertEquals(null, value(a, "locals"));
+            org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+            node.name = "test/CrossbowMixin";
+            node.access = org.objectweb.asm.Opcodes.ACC_PUBLIC;
+            MethodNode handler = new MethodNode(org.objectweb.asm.Opcodes.ACC_PRIVATE | org.objectweb.asm.Opcodes.ACC_STATIC, "markShot",
+                    old.substring(0, old.length() - 2) + callback + locals + ")V", null, null);
+            handler.visibleAnnotations = new ArrayList<>(List.of(a));
+            node.methods.add(handler);
+            assertTrue(TargetRemap.wrap(node, handler, a, TargetRemap.method(crossbow, "shootProjectile", old, List.of())), locals);
+            MethodNode w = node.methods.get(1);
+            assertEquals("(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/projectile/Projectile;IFFFLnet/minecraft/world/entity/LivingEntity;"
+                    + callback + ")V", w.desc);
+            List<String> calls = new ArrayList<>();
+            for (var insn : w.instructions) if (insn instanceof org.objectweb.asm.tree.MethodInsnNode m) calls.add(m.name + m.desc);
+            assertTrue(calls.contains("markShot" + handler.desc), calls.toString());
+            assertFalse(calls.stream().anyMatch(c -> c.startsWith("arrow(")), "rockets too: " + calls);
+        }
+    }
+
+    @Test
     void anInjectorAfterTheUnbreakableTagReadMovesToTheComponentCheck_itemStackIsDamageableItem() {
         // a modifier that makes a damageable stack unbreakable: INVOKE_ASSIGN getTag() in isDamageableItem (name-only, refmap gives ()Z);
         // 1.21.1 asks has(UNBREAKABLE), ordinal 1, at that place

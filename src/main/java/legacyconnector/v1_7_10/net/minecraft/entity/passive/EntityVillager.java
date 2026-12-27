@@ -166,7 +166,7 @@ public class EntityVillager extends EntityAgeable implements legacyconnector.v1_
         super(world);
         // a view of a villager that is there already keeps what that one is
         if (!mcc$existingNativeView()) setProfession(profession);
-        setSize(0.6F, 1.8F);
+        mcc$kindSize(0.6F, 1.8F);
         mcc$breakDoors();
         mcc$avoidWater();
         if (mcc$host() == null) return; // one of the game's villagers has its own mind

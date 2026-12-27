@@ -31,7 +31,7 @@ public class EntitySheep extends EntityAnimal implements legacyconnector.v1_7_10
 
     public EntitySheep(World world) {
         super(world);
-        setSize(0.9F, 1.3F);
+        mcc$kindSize(0.9F, 1.3F);
         mcc$avoidWater();
         mcc$vanillaTasks();
     }
@@ -105,6 +105,11 @@ public class EntitySheep extends EntityAnimal implements legacyconnector.v1_7_10
     public static int getRandomSheepColor(Random random) {
         int roll = random.nextInt(100);
         return roll < 5 ? 15 : roll < 10 ? 7 : roll < 15 ? 8 : roll < 18 ? 12 : random.nextInt(500) == 0 ? 6 : 0;
+    }
+
+    /** 1.7.10's name of {@link #getRandomSheepColor}. */
+    public static int getRandomFleeceColor(Random random) {
+        return getRandomSheepColor(random);
     }
 
     @Override

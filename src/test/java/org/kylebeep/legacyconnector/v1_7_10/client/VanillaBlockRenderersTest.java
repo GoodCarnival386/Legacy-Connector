@@ -21,6 +21,21 @@ class VanillaBlockRenderersTest {
         assertNull(VanillaBlockRenderers.forRenderType(1000));
     }
 
+    /** A block of render type 0 that is wider than its place, as Runic Dungeons draws its circles. */
+    public static class Circle extends legacyconnector.v1_7_10.net.minecraft.block.Block {
+        public Circle(float size) {
+            super(legacyconnector.v1_7_10.net.minecraft.block.material.Material.circuits);
+            setBlockBounds(0, 0, 0, size, 0.0625F, size);
+        }
+    }
+
+    @Test
+    void aBlockBiggerThanItsPlaceIsDrawnAtItsSize() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        assertNotNull(VanillaBlockRenderers.forBlock(new Circle(4), 0));
+        assertNull(VanillaBlockRenderers.forBlock(new Circle(1), 0), "a flat block of its own place has a static model");
+    }
+
     @Test
     void unhandledVanillaTypesAreTheOnesNoModelOrHandlerDraws() {
         // every vanilla type has a static model or a built-in handler

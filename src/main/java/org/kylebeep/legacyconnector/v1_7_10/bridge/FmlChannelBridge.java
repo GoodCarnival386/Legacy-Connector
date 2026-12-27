@@ -218,6 +218,7 @@ public final class FmlChannelBridge {
                 VanillaPayloads1710.handleServer(channelName, data, s.playerEntity);
                 return;
             }
+            if (side == Side.CLIENT && VanillaPayloads1710.handleClient(channelName, data)) return;
             org.kylebeep.legacyconnector.core.degraded.Ledgers.packetDropped("channel no mod registered", channelName, String.valueOf(side));
             if (UNKNOWN_CHANNELS.first(side + "/" + channelName)) {
                 LOG.warn("A {}-side custom payload arrived for legacy channel '{}' that no mod registered (logged once per channel; its data is dropped)", side,

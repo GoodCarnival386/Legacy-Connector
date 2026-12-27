@@ -334,6 +334,65 @@ class RegistryOverride1122Test {
         assertSame(BrightWisp.class, org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.info(info.type()).legacyClass());
     }
 
+    abstract static class BareWisp extends Wisp {
+        BareWisp(World world) {
+            super(world);
+        }
+    }
+
+    abstract static class OtherBareWisp extends Wisp {
+        OtherBareWisp(World world) {
+            super(world);
+        }
+    }
+
+    abstract static class OwnZombie extends Wisp {
+        OwnZombie(World world) {
+            super(world);
+        }
+    }
+
+    private static legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry bare(Class<? extends legacyconnector.v1_12_2.net.minecraft.entity.Entity> cls, String name) {
+        var entry = new legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityEntry(cls, name);
+        entry.setRegistryName(new ResourceLocation(name));
+        Registries1122.ENTITIES.register(entry);
+        return entry;
+    }
+
+    /** #785: a name without the mod's id is minecraft:lcbarewisp. Each mob has a type of its own, the name leads to the later one, as in Forge's registry. */
+    @Test
+    void aNameWithoutTheModsIdIsAnEntityOfTheModAndTheLaterOneHasTheName() {
+        var first = bare(BareWisp.class, "LcBareWisp");
+        var firstInfo = org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.info(BareWisp.class);
+        assertNotNull(firstInfo);
+        assertTrue(!firstInfo.id().getNamespace().equals("minecraft"), firstInfo.id().toString());
+        assertSame(first, Registries1122.ENTITIES.getValue(new ResourceLocation("minecraft:lcbarewisp")));
+
+        var second = bare(OtherBareWisp.class, "LcBareWisp");
+        var secondInfo = org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.info(OtherBareWisp.class);
+        assertNotNull(secondInfo);
+        assertTrue(firstInfo.type() != secondInfo.type());
+        assertSame(BareWisp.class, org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.info(firstInfo.type()).legacyClass());
+        assertSame(second, Registries1122.ENTITIES.getValue(new ResourceLocation("minecraft:lcbarewisp")));
+
+        GameNamed1122.aliases();
+        var old = net.minecraft.resources.ResourceLocation.parse("minecraft:lcbarewisp");
+        assertSame(secondInfo.type(), BuiltInRegistries.ENTITY_TYPE.get(old)); // spawners, /summon
+        assertEquals(secondInfo.id(), org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.hostedType("minecraft:lcbarewisp")); // mobs of an original world
+    }
+
+    /** A mod's own version of one of the game's mobs does not become a mob beside it. */
+    @Test
+    void aModsZombieUnderTheGamesNameIsNoNewMob() {
+        Registries1122.ENTITIES.getValues(); // the game's are there first, so the entry other tests see stays
+        int before = BuiltInRegistries.ENTITY_TYPE.size();
+        bare(OwnZombie.class, "minecraft:zombie");
+        assertNull(org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.info(OwnZombie.class));
+        assertEquals(before, BuiltInRegistries.ENTITY_TYPE.size());
+        GameNamed1122.aliases();
+        assertSame(net.minecraft.world.entity.EntityType.ZOMBIE, BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("minecraft:zombie")));
+    }
+
     /** A mod's own registry entry. */
     static class Rune extends legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl<Rune> {
     }

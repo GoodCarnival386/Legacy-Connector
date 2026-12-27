@@ -54,6 +54,8 @@ contents back by itself; everything else, like the copied looks of covers, retur
 installed later (blocks only where nothing has been built since); its items stay where they are as placeholders ("Item of a missing mod") and turn
 into the mod's items then.
 
+**Worlds of 1.13 to 1.20.4 with mods** can be opened as well; Minecraft upgrades them itself. You are asked first, and the whole world is saved as a zip file. The mods' creatures stay, and so do the names, enchantments and other data of items in frames, chests and machines (checked with worlds of 1.16.5 and 1.20.1). Items of a mod that is no longer installed are lost, as in the original game. If you opened such a world with a build older than this one, what it lost does not come back by itself: use a copy made before.
+
 ## Which worlds
 
 - A `level.dat` with FML's table and no `DataVersion`, or one up to 1343 (1.12.2). `core/OriginalWorld` puts such a world to the player before
@@ -156,6 +158,34 @@ block entities' own NBT with what the original server saved. A server saves no p
 sky light, heightmap), the game's blocks that keep their state in metadata or a tile entity are checked (stairs, door, bed, rail, wire, sign, skull,
 flower pot, torch, banner, water, lava), and chunks are generated beyond the saved world's edge. No village or other structure is looked for.
 
+### Items and tile entities, key by key
+
+`original-nbt-forge1710` and `-forge1122` let the original server put tool, energy, book, head and custom-tag stacks into a chest and set mods' tiles,
+then compare the **whole NBT** of every one with what stands here (`tools/dev/verify/original/nbtdiff.js`), and again after the world was saved and read
+once more. Mods: Tinkers' Construct, Mekanism, BuildCraft, Actually Additions, ForgeMultipart, EnderStorage, and on 1.12.2 IC2 and Forestry.
+
+| Kind | 1.7.10 | 1.12.2 |
+|---|---|---|
+| Item NBT: tool tags, stored energy, own tags of every type, enchantments, book, name and lore, head | equal | equal |
+| Tiles: fluid tank, energy cube, machine with items | equal | equal |
+| Inventories in mods' tiles (tool station, grinder, bin), spawner, EnderStorage chest | equal | equal |
+| Multipart | not compared | equal |
+| Engines | not compared | equal |
+
+Allowed differences, each counted apart: the layer's note of which present item stands for a stack and the present game's data carried with it; a
+player head's name resolved to its profile; the `generation` and `resolved` defaults of a written book; a tick counter that runs while the world is
+open; a tile that writes its own `id` in another spelling, or leaves it to its host, when saved again (it reads back after a reload).
+
+Not covered: capabilities of items and tiles (`ForgeCaps`), IC2 machines on 1.7.10, multiparts and engines on 1.7.10 (a command places no tile for
+them), mods that are not on Modrinth, and numbers inside NBT that only mean something once a mod resolves them.
+
+### World data and entities
+
+The world is opened where it lies, so what mods keep in folders and files of their own in it stays there. `data/<name>.dat` with a name the layer spells
+another way (a space, or a name a modern mod shares) is copied to that spelling once (not seen in a game). `original-data-forge1122` compared Ender
+Storage's storage (a file of its own) and the entities an original server saved: minecarts with chests, a donkey with a chest, an armour stand, a
+dropped item and a zombie kept their stacks, the items' capabilities and `ForgeData`.
+
 ### Biome maps
 
 `original-biomes-forge1710`, `-forge1122`, `-forge189` and `-forge1102` compare the biome layers (`GenLayer`) with what the original server without mods puts into its region files
@@ -173,6 +203,6 @@ passed in a game, as have `original-server-forge1710` and `-forge1122`. The terr
 | Content | What it would take | How hard |
 |---|---|---|
 | Scheduled ticks of mod blocks | `TileTicks` entries, same id table. | Easy to medium |
-| `WorldSavedData` in `data/` | Same files; check that each name loads. | Unknown |
+| `WorldSavedData` in `data/` whose mod reads it too early or by another route | The files stay; each mod has to be checked (Immersive Engineering's mineral veins on 1.12.2 did not show). | Unknown |
 | Extended properties (1.7.10), capabilities (1.12.2) of players | Keep the old tags and hand them to the mod on first load. | Hard |
 | Mods renaming blocks between the world's version and the installed one | Forge's missing-mappings event with the world's table. | Medium |

@@ -134,4 +134,21 @@ public class ItemMonsterPlacer extends Item {
         }
         return true;
     }
+
+    /** Used on water or lava: the mob is set into the liquid. */
+    @Override
+    public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
+        if (mcc$vanilla != null) return super.onItemRightClick(stack, world, player);
+        if (world.isRemote) return stack;
+        var hit = getMovingObjectPositionFromPlayer(world, player, true);
+        if (hit == null || hit.typeOfHit != legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition.MovingObjectType.BLOCK) return stack;
+        int x = hit.blockX, y = hit.blockY, z = hit.blockZ;
+        if (!world.canMineBlock(player, x, y, z) || !player.canPlayerEdit(x, y, z, hit.sideHit, stack)) return stack;
+        if (!(world.getBlock(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockLiquid)) return stack;
+        Entity entity = spawnCreature(world, stack.getItemDamage(), x, y, z);
+        if (entity == null) return stack;
+        if (entity instanceof EntityLiving living && stack.hasDisplayName()) living.setCustomNameTag(stack.getDisplayName());
+        if (!legacyconnector.v1_7_10.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(player.capabilities)) stack.mcc$setCount(stack.mcc$count() - 1);
+        return stack;
+    }
 }

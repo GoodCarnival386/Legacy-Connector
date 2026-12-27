@@ -15,6 +15,7 @@ class Professions1122Test {
 
     @Test
     void aCareerWithoutATranslationIsNamedAfterItsId() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
         assertEquals("Jammer", Professions1122.readable("actuallyadditions.jammer"));
         assertEquals("Jam Seller", Professions1122.readable("jam_seller"));
         assertEquals("Stable Hand", Professions1122.readable("stableHand"));

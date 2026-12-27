@@ -60,4 +60,70 @@ public class BlockBrewingStand extends BlockContainer {
         double pz = z + 0.4F + random.nextFloat() * 0.2F;
         world.spawnParticle("smoke", px, py, pz, 0.0D, 0.0D, 0.0D);
     }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity createNewTileEntity(legacyconnector.v1_7_10.net.minecraft.world.World world, int meta) {
+        legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity own = super.createNewTileEntity(world, meta); // an older mod's factory without the metadata
+        return own != null || mcc$vanilla != null ? own : new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityBrewingStand();
+    }
+
+    /** The rod, then the plate. */
+    @Override
+    public void addCollisionBoxesToList(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB mask, java.util.List list,
+            legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        if (mcc$vanilla != null) {
+            super.addCollisionBoxesToList(world, x, y, z, mask, list, entity);
+            return;
+        }
+        setBlockBounds(0.4375F, 0.0F, 0.4375F, 0.5625F, 0.875F, 0.5625F);
+        super.addCollisionBoxesToList(world, x, y, z, mask, list, entity);
+        setBlockBoundsForItemRender();
+        super.addCollisionBoxesToList(world, x, y, z, mask, list, entity);
+    }
+
+    /** Shows the brewing stand window over the tile entity. */
+    @Override
+    public boolean onBlockActivated(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int side,
+            float hitX, float hitY, float hitZ) {
+        if (mcc$vanilla != null) return super.onBlockActivated(world, x, y, z, player, side, hitX, hitY, hitZ);
+        if (!world.isRemote && world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityBrewingStand tile) player.func_146098_a(tile);
+        return true;
+    }
+
+    /** A renamed stand hands its name to the tile entity. */
+    @Override
+    public void onBlockPlacedBy(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase placer, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
+        super.onBlockPlacedBy(world, x, y, z, placer, stack);
+        if (mcc$vanilla == null && stack != null && stack.hasDisplayName()
+                && world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityBrewingStand tile) tile.func_145937_a(stack.getDisplayName());
+    }
+
+    /** Spills the contents, in piles of 10 to 30. */
+    @Override
+    public void breakBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, Block block, int meta) {
+        if (mcc$vanilla == null && world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityBrewingStand tile) BlockHopper.mcc$spill(world, x, y, z, tile, rand);
+        super.breakBlock(world, x, y, z, block, meta);
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : legacyconnector.v1_7_10.net.minecraft.init.Items.brewing_stand;
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItem(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        return mcc$vanilla != null ? super.getItem(world, x, y, z) : legacyconnector.v1_7_10.net.minecraft.init.Items.brewing_stand;
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride() {
+        return mcc$vanilla == null || super.hasComparatorInputOverride();
+    }
+
+    @Override
+    public int getComparatorInputOverride(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int side) {
+        if (mcc$vanilla != null) return super.getComparatorInputOverride(world, x, y, z, side);
+        return world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.inventory.IInventory inv
+                ? legacyconnector.v1_7_10.net.minecraft.inventory.Container.calcRedstoneFromInventory(inv) : 0;
+    }
 }

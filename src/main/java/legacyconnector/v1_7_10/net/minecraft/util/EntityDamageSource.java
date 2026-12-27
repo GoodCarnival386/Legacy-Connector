@@ -23,12 +23,19 @@ public class EntityDamageSource extends DamageSource {
                 && !(damageSourceEntity instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer);
     }
 
-    /** "death.attack.&lt;type&gt;" naming the victim and the attacker (1.7.10 also named a renamed held item with the ".item" variant). */
+    /** "death.attack.&lt;type&gt;" with the victim and the attacker; ".item" and the item too when what the attacker holds has a name of its own. */
     @Override
     public IChatComponent getDeathMessage(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase victim) {
-        Entity attacker = getEntity();
+        return damageSourceEntity == null ? super.getDeathMessage(victim) : mcc$message(victim, damageSourceEntity, damageSourceEntity);
+    }
+
+    /** {@code named} is who the message names, {@code holder} whose hand counts. */
+    final IChatComponent mcc$message(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase victim, Entity named, Entity holder) {
+        var held = holder instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase living ? living.getHeldItem() : null;
         String key = "death.attack." + damageType;
-        if (attacker == null) return super.getDeathMessage(victim);
-        return new ChatComponentTranslation(key, victim.getFormattedCommandSenderName(), attacker.getFormattedCommandSenderName());
+        if (held != null && held.hasDisplayName() && StatCollector.canTranslate(key + ".item")) {
+            return new ChatComponentTranslation(key + ".item", victim.getFormattedCommandSenderName(), named.getFormattedCommandSenderName(), held.func_151000_E());
+        }
+        return new ChatComponentTranslation(key, victim.getFormattedCommandSenderName(), named.getFormattedCommandSenderName());
     }
 }

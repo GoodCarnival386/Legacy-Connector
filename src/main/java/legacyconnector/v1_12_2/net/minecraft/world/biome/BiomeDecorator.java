@@ -30,21 +30,10 @@ public class BiomeDecorator {
             legacyconnector.v1_12_2.net.minecraft.block.BlockFlower.EnumFlowerColor.YELLOW.getBlock(),
             legacyconnector.v1_12_2.net.minecraft.block.BlockFlower.EnumFlowerType.DANDELION);
     public legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator mushroomBrownGen =
-            mcc$modernPatch(net.minecraft.data.worldgen.features.VegetationFeatures.PATCH_BROWN_MUSHROOM);
+            new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBush(legacyconnector.v1_12_2.net.minecraft.init.Blocks.BROWN_MUSHROOM);
     public legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator mushroomRedGen =
-            mcc$modernPatch(net.minecraft.data.worldgen.features.VegetationFeatures.PATCH_RED_MUSHROOM);
+            new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBush(legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_MUSHROOM);
 
-    /** A plant patch placed as the modern game's feature of the same plant. */
-    private static legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator mcc$modernPatch(
-            net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> key) {
-        return new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator() {
-            @Override
-            public boolean generate(legacyconnector.v1_12_2.net.minecraft.world.World world, java.util.Random rand,
-                    legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
-                return org.kylebeep.legacyconnector.v1_12_2.bridge.ModernFeatures1122.place(world, key, rand, pos);
-            }
-        };
-    }
     public legacyconnector.v1_12_2.net.minecraft.world.gen.ChunkGeneratorSettings chunkProviderSettings;
     public legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator clayGen = new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenClay(4);
     public legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator sandGen = new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenSand(mcc$block("sand"), 7);
@@ -355,7 +344,8 @@ public class BiomeDecorator {
         if (mcc$decorate(worldIn, random, cp, "SHROOM")) {
             for (int i = 0; i < mushroomsPerChunk; ++i) {
                 if (random.nextInt(4) == 0) mcc$plant(worldIn, random, pos, mushroomBrownGen, 0);
-                if (random.nextInt(8) == 0) mcc$plant(worldIn, random, pos, mushroomRedGen, 0);
+                // the red ones start anywhere up to twice the surface, as in 1.12.2: most of them find no ground
+                if (random.nextInt(8) == 0) mcc$plant(worldIn, random, pos, mushroomRedGen, 2);
             }
             if (random.nextInt(4) == 0) mcc$plant(worldIn, random, pos, mushroomBrownGen, 2);
             if (random.nextInt(8) == 0) mcc$plant(worldIn, random, pos, mushroomRedGen, 2);
@@ -363,7 +353,7 @@ public class BiomeDecorator {
         if (mcc$decorate(worldIn, random, cp, "REED")) {
             for (int i = 0; i < reedsPerChunk + 10; ++i) mcc$plant(worldIn, random, pos, reedGen, 2);
         }
-        if (random.nextInt(32) == 0 && mcc$decorate(worldIn, random, cp, "PUMPKIN")) {
+        if (mcc$decorate(worldIn, random, cp, "PUMPKIN") && random.nextInt(32) == 0) {
             mcc$plant(worldIn, random, pos, new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenPumpkin(), 2);
         }
         if (mcc$decorate(worldIn, random, cp, "CACTUS")) {
@@ -415,7 +405,7 @@ public class BiomeDecorator {
 
     private void mcc$patches(legacyconnector.v1_12_2.net.minecraft.world.World world, java.util.Random random, legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos cp,
             legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenerator gen, int count, String type) {
-        if (gen == null || count <= 0 || !mcc$decorate(world, random, cp, type)) return;
+        if (!mcc$decorate(world, random, cp, type) || gen == null) return;
         for (int i = 0; i < count; ++i) {
             int x = random.nextInt(16) + 8;
             int z = random.nextInt(16) + 8;
@@ -436,7 +426,7 @@ public class BiomeDecorator {
     private static final java.util.concurrent.atomic.AtomicInteger MCC_FAILURES = new java.util.concurrent.atomic.AtomicInteger();
 
     /** One generator call; generation must never throw (a failure is logged a few times and skipped). */
-    private static void mcc$step(String what, Runnable step) {
+    static void mcc$step(String what, Runnable step) {
         try {
             step.run();
         } catch (RuntimeException | LinkageError e) {

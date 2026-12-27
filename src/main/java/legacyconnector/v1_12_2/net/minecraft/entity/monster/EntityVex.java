@@ -21,7 +21,7 @@ public class EntityVex extends EntityMob {
         super(world);
         mcc$set$isImmuneToFire(this, true);
         moveHelper = new Flight();
-        setSize(0.4F, 0.8F);
+        mcc$kindSize(0.4F, 0.8F);
         experienceValue = 3;
     }
 

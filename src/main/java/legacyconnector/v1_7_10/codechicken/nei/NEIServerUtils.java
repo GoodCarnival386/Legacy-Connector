@@ -11,6 +11,20 @@ import legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary;
 /** NEI's stack helpers (the ones mods call). */
 public class NEIServerUtils {
     /** NEI 1.4.7 / 1.5.2: orders stacks by item, then damage, then count (null last). */
+    /** The stack of {@code mod:item}, {@code mod:item:damage} or {@code mod:item:part:damage}, with the tag of the text; null when there is none. */
+    public static ItemStack getModdedItem(String itemId, String nbtString) {
+        String[] split = itemId.split(":");
+        if (split.length < 2) return null;
+        String name = split[0] + ":" + split[1];
+        int damageAt = 2;
+        if (split.length > 2 && !split[2].matches("\\d+")) {
+            name += ":" + split[2];
+            damageAt = 3;
+        }
+        int damage = split.length > damageAt && split[damageAt].matches("\\d{1,9}") ? Integer.parseInt(split[damageAt]) : 0;
+        return legacyconnector.v1_7_10.cpw.mods.fml.common.registry.GameRegistry.makeItemStack(name, damage, 1, nbtString == null ? "" : nbtString);
+    }
+
     public static int compareStacks(ItemStack a, ItemStack b) {
         if (a == b) return 0;
         if (a == null || b == null) return a == null ? -1 : 1;

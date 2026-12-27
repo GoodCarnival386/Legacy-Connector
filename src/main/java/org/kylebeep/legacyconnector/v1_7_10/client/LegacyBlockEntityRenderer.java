@@ -47,23 +47,24 @@ public class LegacyBlockEntityRenderer implements BlockEntityRenderer<LegacyBloc
             RETRY_AT.remove(be);
         }
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        dispatcher.mcc$setCamera(cam.x, cam.y, cam.z);
+        Vec3 origin = RenderEvents1710.legacyOrigin(partialTick); // in third person not the camera
+        dispatcher.mcc$setCamera(origin.x, origin.y, origin.z);
         if (be.getLevel() != null && te.worldObj == null) te.worldObj = World.mcc$wrap(be.getLevel());
         // a new world (joined, changed dimension): the renderers hear of it as in 1.7.10, where they make their block renderer for it
         if (be.getLevel() != null && (dispatcher.worldObj == null || dispatcher.worldObj.mcc$level() != be.getLevel())) {
             dispatcher.func_147543_a(World.mcc$wrap(be.getLevel()));
         }
         refreshEnvironment(dispatcher, Minecraft.getInstance());
-        double x = be.getBlockPos().getX() - cam.x, y = be.getBlockPos().getY() - cam.y, z = be.getBlockPos().getZ() - cam.z;
+        double x = be.getBlockPos().getX() - origin.x, y = be.getBlockPos().getY() - origin.y, z = be.getBlockPos().getZ() - origin.z;
         if (Math.abs(x) > FAR || Math.abs(y) > FAR || Math.abs(z) > FAR || org.kylebeep.legacyconnector.core.VirtualLevels.isVirtual(be.getLevel())) {
             // The block is not where the camera sees it: a moving Create contraption (contraption-local position in its render world)
             // or a Sable/Create Aeronautics sub-level (stored in plot chunks ~20 million blocks out, drawn through the ship's pose).
             // The pose already places the block; its translation is the block's offset from the camera, which the legacy renderer
             // gets instead (the -x/+x round trip in float would be off by blocks at plot coordinates, and distances would be absurd).
             var m = pose.last().pose();
-            x = m.m30();
-            y = m.m31();
-            z = m.m32();
+            x = m.m30() + cam.x - origin.x;
+            y = m.m31() + cam.y - origin.y;
+            z = m.m32() + cam.z - origin.z;
         }
         RenderContext.beginWorld(pose, buffers, light, overlay);
         RenderContext.startCulled();

@@ -24,6 +24,26 @@ class WallStates1152Test {
     }
 
     @Test
+    void aMultipartConditionInTodaysWords() {
+        assertEquals("low|tall", WallStates1152.condition(WallBlock.NORTH_WALL, "true"));
+        assertEquals("none", WallStates1152.condition(WallBlock.NORTH_WALL, "false"));
+        assertEquals("!low|tall", WallStates1152.condition(WallBlock.NORTH_WALL, "!true"));
+        assertEquals("low|tall|none", WallStates1152.condition(WallBlock.NORTH_WALL, "true|false"));
+        assertNull(WallStates1152.condition(WallBlock.NORTH_WALL, "low|tall"));
+        assertNull(WallStates1152.condition(WallBlock.UP, "true"));
+        assertNull(WallStates1152.condition(null, "true"));
+        // the game reads them
+        for (String old : new String[] {"true", "false", "!true", "!false"}) {
+            var test = new net.minecraft.client.renderer.block.model.multipart.KeyValueCondition("north", WallStates1152.condition(WallBlock.NORTH_WALL, old))
+                    .getPredicate(Blocks.COBBLESTONE_WALL.getStateDefinition());
+            boolean connected = old.equals("true") || old.equals("!false");
+            for (WallSide side : WallSide.values()) {
+                assertEquals(connected == (side != WallSide.NONE), test.test(Blocks.COBBLESTONE_WALL.defaultBlockState().setValue(WallBlock.NORTH_WALL, side)));
+            }
+        }
+    }
+
+    @Test
     void aMultipartConditionTakesLowAndTallForTrue() {
         BlockState wall = Blocks.COBBLESTONE_WALL.defaultBlockState();
         for (WallSide side : WallSide.values()) {

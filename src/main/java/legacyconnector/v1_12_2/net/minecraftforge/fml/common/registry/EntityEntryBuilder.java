@@ -96,7 +96,8 @@ public final class EntityEntryBuilder<E extends Entity> {
         entry.sendsVelocityUpdates = sendsVelocityUpdates;
         entry.mcc$factory = factory;
         entry.mcc$networkId = network;
-        if (eggPrimary >= 0) entry.setEgg(new legacyconnector.v1_12_2.net.minecraft.entity.EntityList.EntityEggInfo(id, eggPrimary, eggSecondary));
+        if (eggPrimary >= 0) entry.setEgg(new legacyconnector.v1_12_2.net.minecraft.entity.EntityList.EntityEggInfo(id, eggPrimary, eggSecondary,
+                legacyconnector.v1_12_2.net.minecraft.stats.StatList.mcc$kills(id, name, false), legacyconnector.v1_12_2.net.minecraft.stats.StatList.mcc$kills(id, name, true)));
         return entry;
     }
 

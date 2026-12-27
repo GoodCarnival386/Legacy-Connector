@@ -11,7 +11,7 @@ public class SoundEventAccessor implements ISoundEventAccessor {
     }
 
     @Override
-    public int getWeight() {
+    public int func_148721_a() {
         return weight;
     }
 

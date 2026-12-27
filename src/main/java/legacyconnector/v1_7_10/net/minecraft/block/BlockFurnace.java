@@ -89,4 +89,72 @@ public class BlockFurnace extends BlockContainer {
         world.spawnParticle("smoke", px, py, pz, 0.0D, 0.0D, 0.0D);
         world.spawnParticle("flame", px, py, pz, 0.0D, 0.0D, 0.0D);
     }
+
+    private final java.util.Random mcc$random = new java.util.Random();
+    /** {@code field_149935_N} and {@code field_149936_O}: top and bottom, and the front. */
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon mcc$top, mcc$front;
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity createNewTileEntity(legacyconnector.v1_7_10.net.minecraft.world.World world, int meta) {
+        legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity own = super.createNewTileEntity(world, meta); // an older mod's factory without the metadata
+        return own != null || mcc$vanilla != null ? own : new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFurnace();
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : legacyconnector.v1_7_10.net.minecraft.item.Item.getItemFromBlock(legacyconnector.v1_7_10.net.minecraft.init.Blocks.furnace);
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItem(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        return mcc$vanilla != null ? super.getItem(world, x, y, z) : legacyconnector.v1_7_10.net.minecraft.item.Item.getItemFromBlock(legacyconnector.v1_7_10.net.minecraft.init.Blocks.furnace);
+    }
+
+    /** Shows the furnace window over the tile entity. */
+    @Override
+    public boolean onBlockActivated(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int side,
+            float hitX, float hitY, float hitZ) {
+        if (mcc$vanilla != null) return super.onBlockActivated(world, x, y, z, player, side, hitX, hitY, hitZ);
+        if (!world.isRemote && world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFurnace tile) player.func_146101_a(tile);
+        return true;
+    }
+
+    /** Spills the contents, unless the block is only being swapped for its lit or unlit half. */
+    @Override
+    public void breakBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, Block block, int meta) {
+        if (mcc$vanilla == null && !field_149934_M && world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityFurnace tile) {
+            BlockHopper.mcc$spill(world, x, y, z, tile, mcc$random);
+            world.func_147453_f(x, y, z, block);
+        }
+        super.breakBlock(world, x, y, z, block, meta);
+    }
+
+    @Override
+    public boolean hasComparatorInputOverride() {
+        return mcc$vanilla == null || super.hasComparatorInputOverride();
+    }
+
+    @Override
+    public int getComparatorInputOverride(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int side) {
+        if (mcc$vanilla != null) return super.getComparatorInputOverride(world, x, y, z, side);
+        return world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.inventory.IInventory inv
+                ? legacyconnector.v1_7_10.net.minecraft.inventory.Container.calcRedstoneFromInventory(inv) : 0;
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        if (mcc$vanilla != null || blockIndexInTexture >= 0 || mcc$top == null) return super.getIcon(side, meta);
+        return side == 0 || side == 1 ? mcc$top : side == meta ? mcc$front : blockIcon;
+    }
+
+    @Override
+    public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        if (mcc$vanilla != null) {
+            super.registerBlockIcons(register);
+            return;
+        }
+        blockIcon = register.registerIcon("furnace_side");
+        mcc$front = register.registerIcon(isBurning ? "furnace_front_on" : "furnace_front_off");
+        mcc$top = register.registerIcon("furnace_top");
+    }
 }

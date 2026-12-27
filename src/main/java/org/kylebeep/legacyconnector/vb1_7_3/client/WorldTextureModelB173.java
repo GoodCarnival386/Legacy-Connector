@@ -110,7 +110,9 @@ final class WorldTextureModelB173 extends BakedModelWrapper<BakedModel> {
                 // a face drawn untextured is a glow (a lamp's halo, Beta drew it additively and unlit): baked full bright, the world light cannot darken it
                 if(untextured)packed[o+6]=net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
             }
-            result.add(new BakedQuad(packed,-1,Direction.getNearest(normal.x,normal.y,normal.z),sprite,!untextured,!untextured));
+            // Beta lit the corners it drew; the modern pipeline hands the shades out by the corners' order
+            var side=Direction.getNearest(normal.x,normal.y,normal.z);
+            result.add(new BakedQuad(org.kylebeep.legacyconnector.core.client.FaceCorners.inModernOrder(packed,side),-1,side,sprite,!untextured,!untextured));
         }
         return List.copyOf(result);
     }

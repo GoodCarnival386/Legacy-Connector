@@ -229,6 +229,7 @@ public final class CreativeTabBridge {
         java.util.Map<String, List<Item>> groups = new java.util.LinkedHashMap<>();
         java.util.Map<Item, List<ItemStack>> crafted = craftedStacks(legacyconnector.v1_7_10.net.minecraft.item.crafting.CraftingManager.getInstance().getRecipeList());
         CRAFTED.clear();
+        java.util.Map<String, List<String>> byName = new java.util.LinkedHashMap<>();
         for (Item item : ItemBridge.modItems()) {
             try {
                 if (item.getCreativeTab() != null) continue;
@@ -249,12 +250,15 @@ public final class CreativeTabBridge {
                     if (made != null && pre13 && made.stream().noneMatch(m -> m.getItemDamage() == 0)) made.add(0, new ItemStack(item, 1, 0));
                     if (made != null) CRAFTED.put(item, made);
                     else if (!listedWithoutListing(item.getClass(), pre13)) continue;
+                    else if (!pre13) byName.computeIfAbsent(ns, k -> new ArrayList<>()).add(BuiltInRegistries.ITEM.getKey(variant).getPath());
                 }
                 groups.computeIfAbsent(ns, k -> new ArrayList<>()).add(item);
             } catch (RuntimeException | LinkageError e) {
                 // an item whose tab or listing throws stays hidden
             }
         }
+        // every one named: a mod's technical items (placeholders, fluid pictures) would show here
+        byName.forEach((mod, names) -> org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").info("Listed by name alone: {} in {} {}", names.size(), mod, names));
         UNLISTED_GROUPS.clear();
         UNLISTED_GROUPS.putAll(groups);
         if (!groups.isEmpty()) {
@@ -514,10 +518,13 @@ public final class CreativeTabBridge {
         }
         // hashed by item and components, in listing order (a linear scan per stack took minutes on tabs listing tens of thousands of subtypes)
         java.util.Set<net.minecraft.world.item.ItemStack> out = net.minecraft.world.item.ItemStackLinkedSet.createTypeAndComponentsSet();
+        // a tab in a static field of the mod's main class is made before the mod is the active one: its class says whose it is
+        String mod = OWNER.getOrDefault(tab, tab.getClass().getModule().getName());
         for (Object o : raw) {
             if (o instanceof ItemStack s && safeNonEmpty(s)) {
                 net.minecraft.world.item.ItemStack m = s.mcc$modern().copy();
                 m.setCount(1);
+                if (org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710.listedAgain(mod, m)) continue;
                 if (out.add(m) && listing != null) listing.add(m);
             } else if (o == null && listing != null) {
                 listing.add(net.minecraft.world.item.ItemStack.EMPTY);
@@ -528,7 +535,8 @@ public final class CreativeTabBridge {
 
     private static boolean safeNonEmpty(ItemStack s) {
         try {
-            if (s.mcc$count() <= 0 || s.mcc$modern().isEmpty() || org.kylebeep.legacyconnector.compat.backport.BackportBoxes.plain(s.mcc$modern())) return false;
+            if (s.mcc$count() <= 0 || s.mcc$modern().isEmpty() || org.kylebeep.legacyconnector.compat.backport.BackportBoxes.plain(s.mcc$modern())
+                    || org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710.copy(s)) return false;
             return !org.kylebeep.legacyconnector.core.LegacyLifecycle.isFailed(BuiltInRegistries.ITEM.getKey(s.mcc$modern().getItem()).getNamespace());
         } catch (RuntimeException | LinkageError e) {
             return false;

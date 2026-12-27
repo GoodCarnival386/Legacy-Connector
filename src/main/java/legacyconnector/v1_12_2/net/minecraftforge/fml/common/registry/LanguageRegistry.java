@@ -73,7 +73,7 @@ public class LanguageRegistry {
         Map<String, Map<String, String>> files = new HashMap<>();
         for (ModContainer mod : Loader.instance().getActiveModList()) {
             File source = mod.getSource();
-            if (source != null && source.isFile()) mcc$readJar(source, files);
+            if (source != null && source.isFile() && !org.kylebeep.legacyconnector.core.ForgeContainers.isForge(source)) mcc$readJar(source, files);
         }
         files.forEach((lang, table) -> table.forEach(mcc$table(lang)::putIfAbsent));
     }

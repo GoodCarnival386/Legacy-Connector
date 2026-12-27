@@ -99,8 +99,8 @@ public final class RecipeBridge {
         return out;
     }
 
-    /** The JSON generated for each id in the last pack, to tell a recipe a data pack or KubeJS changed from the translation. */
-    private static volatile Map<ResourceLocation, JsonObject> jsonOf = Map.of();
+    /** The JSON text generated for each id in the last pack (the pack's own bytes), to tell a recipe a data pack or KubeJS changed from the translation. */
+    private static volatile Map<ResourceLocation, byte[]> jsonOf = Map.of();
     /** {@link #state()} as the last generation saw it. */
     private static long generatedState;
 
@@ -332,7 +332,7 @@ public final class RecipeBridge {
         Map<?, ?> smelting = FurnaceRecipes.smelting().getSmeltingList();
         Set<SmeltingContent.Entry> smelts = SmeltingContent.set(smeltingEntries(smelting));
         Map<Object, ResourceLocation> ids = new IdentityHashMap<>();
-        Map<ResourceLocation, JsonObject> jsons = new java.util.HashMap<>();
+        Map<ResourceLocation, byte[]> jsons = new java.util.HashMap<>();
         var used = new org.kylebeep.legacyconnector.core.pack.UniqueNames();
         int removed = 0;
         var cooking = org.kylebeep.legacyconnector.compat.backport.BackportCooking.open(); // null without a back-port mod's smoker and blast furnace
@@ -375,7 +375,7 @@ public final class RecipeBridge {
                 if (cooking != null && spec instanceof Smelting s) cooking.furnace(out, ns, path, s.input, s.output, s.xp, json, RecipeBridge::cooked);
                 ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, path);
                 ids.put(source, id);
-                jsons.put(id, json);
+                jsons.put(id, bytes);
             } catch (RuntimeException e) {
                 org.kylebeep.legacyconnector.core.degraded.Ledgers.swallowed("1.7.10 recipe conversion", null, e);
                 LOG.warn("Could not translate legacy recipe {}: {}", spec, e.toString());
@@ -492,13 +492,13 @@ public final class RecipeBridge {
     private static Replacement compare(net.minecraft.server.MinecraftServer server, ResourceLocation id) {
         var holder = server.getRecipeManager().byKey(id);
         if (holder.isEmpty()) return new Replacement(null);
-        JsonObject generated = jsonOf.get(id);
+        byte[] generated = jsonOf.get(id);
         if (generated == null) return UNCHANGED;
         try {
             var ops = server.registryAccess().createSerializationContext(JsonOps.INSTANCE);
             var codec = net.minecraft.world.item.crafting.Recipe.CODEC;
             JsonElement now = codec.encodeStart(ops, holder.get().value()).getOrThrow();
-            JsonElement translated = codec.encodeStart(ops, codec.parse(ops, generated).getOrThrow()).getOrThrow();
+            JsonElement translated = codec.encodeStart(ops, codec.parse(ops, com.google.gson.JsonParser.parseString(new String(generated, StandardCharsets.UTF_8))).getOrThrow()).getOrThrow();
             return now.equals(translated) ? UNCHANGED : new Replacement(holder.get().value());
         } catch (RuntimeException e) {
             return UNCHANGED; // cannot tell: the legacy object keeps working as registered

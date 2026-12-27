@@ -110,6 +110,6 @@ Known not to work or not verified:
 - Mystcraft age dimensions generate with errors without age data (self test).
 - The server self test reports "Listener already listening" for Mystcraft, Ender Storage pouch and similar GUIs opened by a fake player; real-client behaviour is not yet verified.
 
-## Jars built for Minecraft 1.5.1
+## Jars built for Minecraft 1.5 and 1.5.1
 
-A 1.5.1 jar has its own obfuscation, so read as 1.5.2 a part of its letters means other members. When the build carries the 1.5.1 name table (`-Pmappings125` or `bundleJar`; joined by SRG id from the Forge source zip, never committed), `NeighbourNames` renames such a jar to 1.5.2's letters first. It is used only when it resolves references the 1.5.2 names do not, loses none, and explains at least 60 % of the references to game classes, of which there must be 15 or more. A field counts as lost too, unless the old letter names one of another kind of type (a primitive against an object or array, or two unrelated game classes), which the reference could never link to; the translation notes name those with both types. Limits: a class that extends a game class through another jar's class keeps its letters, and coremods see the jar unrenamed. Not run in a game.
+Renamed to 1.5.2's letters before translation, or put into `mods/1.5/` and `mods/1.5.1/`: see [Jars built for Minecraft 1.4 to 1.4.6](Legacy-1.4.7-Estimate.md#jars-built-for-minecraft-14-to-146).

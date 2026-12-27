@@ -97,7 +97,8 @@ public class NetworkManager {
             return;
         }
         var modern = packetIn == null ? null : packetIn.mcc$modern();
-        if (modern != null && connection.isConnected()) connection.send(modern);
+        if (modern != null && connection.isConnected()
+                && !org.kylebeep.legacyconnector.core.AfterClick.later(() -> connection.send(modern))) connection.send(modern);
     }
 
     /** 1.12 send with completion listeners: told on the connection's thread once the packet is on its way (closing the connection after a message). */
@@ -135,6 +136,7 @@ public class NetworkManager {
     }
 
     public io.netty.channel.Channel channel() {
+        org.kylebeep.legacyconnector.core.network.FmlPipeline.ensure(connection.channel()); // a mod asks for it to add its own handler
         return connection.channel();
     }
 

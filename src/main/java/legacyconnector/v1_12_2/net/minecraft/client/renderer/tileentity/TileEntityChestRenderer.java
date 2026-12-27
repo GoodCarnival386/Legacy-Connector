@@ -1,5 +1,6 @@
 package legacyconnector.v1_12_2.net.minecraft.client.renderer.tileentity;
 
+import legacyconnector.v1_12_2.net.minecraft.block.BlockChest;
 import legacyconnector.v1_12_2.net.minecraft.client.model.ModelChest;
 import legacyconnector.v1_12_2.net.minecraft.client.model.ModelLargeChest;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager;
@@ -39,6 +40,10 @@ public class TileEntityChestRenderer extends TileEntitySpecialRenderer<TileEntit
         if (te.hasWorld()) {
             try {
                 meta = te.getBlockMetadata();
+                if (meta == 0 && te.getBlockType() instanceof BlockChest own) {
+                    own.checkForSurroundingChests(te.getWorld(), te.getPos(), te.getWorld().getBlockState(te.getPos()));
+                    meta = te.getBlockMetadata();
+                }
                 te.checkForAdjacentChests();
             } catch (RuntimeException e) {
                 meta = 0;
@@ -56,7 +61,7 @@ public class TileEntityChestRenderer extends TileEntitySpecialRenderer<TileEntit
             GlStateManager.matrixMode(5888);
         } else if (isChristmas) {
             bindTexture(single ? TEXTURE_CHRISTMAS : TEXTURE_CHRISTMAS_DOUBLE);
-        } else if (mcc$trapped(te)) {
+        } else if (te.getChestType() == BlockChest.Type.TRAP) {
             bindTexture(single ? TEXTURE_TRAPPED : TEXTURE_TRAPPED_DOUBLE);
         } else {
             bindTexture(single ? TEXTURE_NORMAL : TEXTURE_NORMAL_DOUBLE);
@@ -67,20 +72,11 @@ public class TileEntityChestRenderer extends TileEntitySpecialRenderer<TileEntit
         GlStateManager.translate((float) x, (float) y + 1.0F, (float) z + 1.0F);
         GlStateManager.scale(1.0F, -1.0F, -1.0F);
         GlStateManager.translate(0.5F, 0.5F, 0.5F);
-        int angle = switch (meta) {
-            case 2 -> 180;
-            case 4 -> 90;
-            case 5 -> -90;
-            default -> 0;
-        };
         if (meta == 2 && te.adjacentChestXPos != null) GlStateManager.translate(1.0F, 0.0F, 0.0F);
         if (meta == 5 && te.adjacentChestZPos != null) GlStateManager.translate(0.0F, 0.0F, -1.0F);
-        GlStateManager.rotate((float) angle, 0.0F, 1.0F, 0.0F);
+        GlStateManager.rotate(mcc$turn(meta), 0.0F, 1.0F, 0.0F);
         GlStateManager.translate(-0.5F, -0.5F, -0.5F);
-        float lid = te.prevLidAngle + (te.lidAngle - te.prevLidAngle) * partialTicks;
-        lid = 1.0F - lid;
-        lid = 1.0F - lid * lid * lid;
-        model.chestLid.rotateAngleX = -(lid * ((float) Math.PI / 2F));
+        model.chestLid.rotateAngleX = mcc$lid(te.prevLidAngle + (te.lidAngle - te.prevLidAngle) * partialTicks);
         model.renderAll();
         GlStateManager.disableRescaleNormal();
         GlStateManager.popMatrix();
@@ -92,14 +88,20 @@ public class TileEntityChestRenderer extends TileEntitySpecialRenderer<TileEntit
         }
     }
 
-    private static boolean mcc$trapped(TileEntityChest te) {
-        try {
-            var block = te.getBlockType();
-            var modern = block == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.BlockBridge1122.modern(block);
-            return modern == net.minecraft.world.level.block.Blocks.TRAPPED_CHEST;
-        } catch (RuntimeException | LinkageError e) {
-            return false;
-        }
+    /** Degrees about the upright axis for a chest's metadata: 2 north, 3 south, 4 west, 5 east. */
+    static float mcc$turn(int meta) {
+        return switch (meta) {
+            case 2 -> 180.0F;
+            case 4 -> 90.0F;
+            case 5 -> -90.0F;
+            default -> 0.0F;
+        };
+    }
+
+    /** The lid's angle in the model: fast at first, slower towards the end. */
+    static float mcc$lid(float open) {
+        float shut = 1.0F - open;
+        return -((1.0F - shut * shut * shut) * ((float) Math.PI / 2F));
     }
 
     /** A vanilla chest block entity at the tile entity's position: drawn by its modern renderer at (x, y, z) of the legacy matrix. */

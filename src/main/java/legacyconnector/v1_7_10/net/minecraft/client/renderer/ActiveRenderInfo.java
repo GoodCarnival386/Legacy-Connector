@@ -12,8 +12,8 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
  */
 public class ActiveRenderInfo {
     /**
-     * The camera's offset from the viewed entity's eye (1.7.10 unprojected the screen centre). Legacy code adds it to
-     * {@code RenderManager.renderPosX..}, which here already is the modern camera position, so it stays 0.
+     * The camera's offset from the origin of the world drawing (1.7.10 unprojected the screen centre): nothing in first person, the camera's distance in third
+     * person. Legacy code adds it to {@code RenderManager.renderPosX..}. Set every frame by RenderEvents1710.
      */
     public static float objectX;
     public static float objectY;
@@ -70,7 +70,7 @@ public class ActiveRenderInfo {
 
     /**
      * Recomputes the billboard rotations from the player's look, mirrored for the front-facing third-person view
-     * (as 1.7.10 did). The camera offset stays 0 (see {@link #objectX}).
+     * (as 1.7.10 did). The camera offset comes from the modern camera (see {@link #objectX}).
      */
     public static void updateRenderInfo(EntityPlayer player, boolean mirror) {
         if (player == null || player.mcc$entity == null) return;
@@ -93,9 +93,11 @@ public class ActiveRenderInfo {
         if (modern == null) return Vec3.createVectorHelper(0, 0, 0);
         var mc = net.minecraft.client.Minecraft.getInstance();
         var camera = mc.gameRenderer == null ? null : mc.gameRenderer.getMainCamera();
-        net.minecraft.world.phys.Vec3 eye = camera != null && camera.isInitialized() && camera.getEntity() == modern
-                ? camera.getPosition()
-                : modern.getEyePosition((float) partialTicks);
+        if (camera != null && camera.isInitialized() && camera.getEntity() == modern) {
+            var at = camera.getPosition();
+            return Vec3.createVectorHelper(at.x, at.y, at.z);
+        }
+        net.minecraft.world.phys.Vec3 eye = modern.getEyePosition((float) partialTicks);
         return Vec3.createVectorHelper(eye.x + objectX, eye.y + objectY, eye.z + objectZ);
     }
 

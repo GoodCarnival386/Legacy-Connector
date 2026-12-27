@@ -53,11 +53,8 @@ public class TextureUtil extends legacyconnector.v1_7_10.net.minecraft.client.re
         if (runtime != null) return runtime;
         // Mods read their textures while loading (preInit/init), before the game's first resource load has put their packs in: read the mod jar directly.
         String lower = org.kylebeep.legacyconnector.core.Ids.normalizePath(location.getPath());
-        for (var file : net.neoforged.fml.ModList.get().getModFiles()) {
-            java.nio.file.Path p = file.getFile().findResource("assets", location.getNamespace(), location.getPath());
-            if (p == null || !java.nio.file.Files.isRegularFile(p)) p = file.getFile().findResource("assets", location.getNamespace(), lower);
-            if (p != null && java.nio.file.Files.isRegularFile(p)) return java.nio.file.Files.newInputStream(p);
-        }
+        var held = org.kylebeep.legacyconnector.core.pack.ModAssetIndex.first(location.getNamespace(), location.getPath(), lower);
+        if (held != null) return java.nio.file.Files.newInputStream(held.path());
         throw new java.io.FileNotFoundException(location.toString());
     }
 

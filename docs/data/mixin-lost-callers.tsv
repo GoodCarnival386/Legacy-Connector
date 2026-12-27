@@ -1,0 +1,65 @@
+mods	target	callers 1.20.1	callers 1.21.1	callers lost	row	mods hooking it
+20	net/minecraft/client/renderer/entity/LivingEntityRenderer.render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V	3	12	MobRenderer		animation_overhaul astemirlib celestisynth dungeon now loading emotecraft-for entity_model_features entity_texture_features goeticlegacy goety goetyawaken jcraft lost_aether_content majrusz-library monsterexpansion nimble origins physics-mod player-animation-lib saintsdragons vminus
+19	net/minecraft/world/entity/LivingEntity.hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z	48	51	MobEffect Animal		aether aquamirae azurelib-neo biomemakeover bookshelf celestisynth cofh_core endergetic enigmaticaddons goeticlegacy goetyrevelation immersive_armors jcraft letsdo-vinery majrusz-library medievalorigins pehkui saintsdragons spider-caves
+12	net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer.renderArmorPiece(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/model/HumanoidModel;)V	1	0	HumanoidArmorLayer	row	azurelib-neo create doapi essential goeticlegacy immersive_armors jcraft letsdo-api neapolitan physics-mod simplehats supplementaries
+8	net/minecraft/world/entity/Entity.saveWithoutId(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	9	10	EntityType		blueprint kubejs letsdo-brewery majrusz-library neruina pehkui spiderstpo valkyrienskies
+7	net/minecraft/client/Minecraft.setScreen(Lnet/minecraft/client/gui/screens/Screen;)V	113	120	RealmsMainScreen$2 BackupConfirmScreen DatapackLoadFailureScreen		contingameime essential exposure fancymenu imblocker konkrete puzzleslib-v
+6	net/minecraft/world/level/block/BushBlock.mayPlaceOn(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z	11	10	PitcherCropBlock		bbb biomemakeover botania immersive_weathering letsdo-vinery rechiseled
+5	net/minecraft/client/renderer/entity/EntityRenderer.shouldRender(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z	3	4	MobRenderer		embeddium essential irons_spellbooks rubidium valkyrienskies
+5	net/minecraft/world/entity/Entity.isInvulnerableTo(Lnet/minecraft/world/damagesource/DamageSource;)Z	26	25	Animal HangingEntity AbstractMinecart Boat		botania endergetic jcraft neruina origins
+5	net/minecraft/world/entity/LivingEntity.eat(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;	2	0	Player Item	row	kubejs majrusz-library medievalorigins origins sob
+4	net/minecraft/client/gui/screens/Screen.init(Lnet/minecraft/client/Minecraft;II)V	14	16	RealmsMainScreen EditWorldScreen		emi essential fancymenu physics-mod
+4	net/minecraft/server/Bootstrap.bootStrap()V	4	6	StructureUtils		appliedenergistics global_packs towns-and-towers-v. towns_and_towers
+4	net/minecraft/world/entity/Entity.setPosRaw(DDD)V	9	8	ItemFrame		cerbonsapi freecam omnimobs valkyrienskies
+4	net/minecraft/world/entity/player/Player.drop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;	3	3	Player		exposure jcraft pehkui valkyrienskies
+3	net/minecraft/client/Minecraft.fillReport(Lnet/minecraft/CrashReport;)Lnet/minecraft/CrashReport;	2	1	LevelRenderer		notenoughanimations skinlayers waveycapes
+3	net/minecraft/client/gui/screens/Screen.keyPressed(III)Z	45	30	RealmsMainScreen RealmsBackupInfoScreen RealmsBackupScreen RealmsBrokenWorldScreen RealmsClientOutdatedScreen RealmsConfigureWorldScreen RealmsCreateRealmScreen RealmsDownloadLatestWorldScreen RealmsInviteScreen RealmsPendingInvitesScreen RealmsPlayerScreen RealmsResetWorldScreen RealmsSettingsScreen RealmsSlotOptionsScreen RealmsSubscriptionInfoScreen SelectWorldScreen		essential fancymenu physics-mod
+3	net/minecraft/client/renderer/MultiBufferSource$BufferSource.getBuffer(Lnet/minecraft/client/renderer/RenderType;)Lcom/mojang/blaze3d/vertex/VertexConsumer;	6	8	MultiBufferSource$BufferSource		embeddium entity_texture_features fusion
+3	net/minecraft/world/entity/Entity.getEyePosition(F)Lnet/minecraft/world/phys/Vec3;	6	7	MobRenderer		createbigcannons jcraft valkyrienskies
+3	net/minecraft/world/entity/Entity.teleportTo(DDD)V	3	2	ThrownEnderpearl		endergetic omnimobs valkyrienskies
+3	net/minecraft/world/entity/LivingEntity.canBeAffected(Lnet/minecraft/world/effect/MobEffectInstance;)Z	4	5	LivingEntity		cofh_core majrusz-library species
+3	net/minecraft/world/entity/LivingEntity.getEquipmentSlotForItem(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EquipmentSlot;	12	12	InventoryMenu$1		bookshelf clockwork createbigcannons
+3	net/minecraft/world/entity/LivingEntity.getJumpBoostPower()F	5	2	Rabbit Camel AbstractHorse		jcraft letsdo-vinery vminus
+3	net/minecraft/world/entity/LivingEntity.getVoicePitch()F	22	7	Mob AbstractFish Cat PolarBear Pufferfish Squid AbstractHorse Strider Zoglin Hoglin Piglin PiglinBrute AbstractVillager Villager Raider$RaiderCelebration		goetyawaken goetyrevelation mutantmore
+3	net/minecraft/world/entity/projectile/Projectile.setOwner(Lnet/minecraft/world/entity/Entity;)V	10	11	ThrownEnderpearl		goeticlegacy jcraft pehkui
+3	net/minecraft/world/item/Item.getEnchantmentValue()I	1	1	EnchantmentHelper		majruszs-enchantments mutant-skeleton-armor-tweaks vminus
+3	net/minecraft/world/item/Item.getUseAnimation(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/UseAnim;	2	1	LivingEntity		irons_spellbooks kubejs vminus
+3	net/minecraft/world/item/enchantment/Enchantment.canEnchant(Lnet/minecraft/world/item/ItemStack;)Z	8	0	EnchantCommand AnvilMenu EnchantRandomlyFunction	row	mutant-skeleton-armor-tweaks quark vminus
+3	net/minecraft/world/level/block/FireBlock.getBurnOdds(Lnet/minecraft/world/level/block/state/BlockState;)I	1	1	FireBlock		biomemakeover doapi letsdo-api
+2	com/mojang/blaze3d/vertex/PoseStack.scale(FFF)V	95	97	RealmsNotificationsScreen RenderStateShard BatRenderer PaintingRenderer		create fancymenu
+2	net/minecraft/client/gui/components/AbstractWidget.isMouseOver(DD)Z	3	2	RealmsWorldSlotButton RealmsResetWorldScreen$FrameButton OptionsList		fancymenu physics-mod
+2	net/minecraft/client/gui/screens/Screen.render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V	111	90	RealmsBackupInfoScreen RealmsClientOutdatedScreen RealmsCreateRealmScreen RealmsLongRunningMcoTaskScreen RealmsParentalConsentScreen RealmsPlayerScreen RealmsResetNormalWorldScreen RealmsResetWorldScreen CreateBuffetWorldScreen CreditsAndAttributionScreen DisconnectedScreen OutOfMemoryScreen StatsScreen AbstractContainerScreen WarningScreen PackSelectionScreen ChatReportScreen TelemetryInfoScreen ConfirmExperimentalFeaturesScreen ConfirmExperimentalFeaturesScreen$DetailsScreen EditGameRulesScreen ExperimentsScreen		panorama_screens relics
+2	net/minecraft/client/renderer/ItemBlockRenderTypes.getMovingBlockRenderType(Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/client/renderer/RenderType;	2	0	PistonHeadRenderer FallingBlockRenderer		embeddium rubidium
+2	net/minecraft/client/sounds/SoundBufferLibrary.getStream(Lnet/minecraft/resources/ResourceLocation;Z)Ljava/util/concurrent/CompletableFuture;	1	1	SoundEngine		auudio vminus
+2	net/minecraft/network/chat/Style.withHoverEvent(Lnet/minecraft/network/chat/HoverEvent;)Lnet/minecraft/network/chat/Style;	17	23	Pack		goetyawaken inline
+2	net/minecraft/network/chat/Style.withInsertion(Ljava/lang/String;)Lnet/minecraft/network/chat/Style;	6	6	Pack		goetyawaken inline
+2	net/minecraft/network/chat/Style.withItalic(Ljava/lang/Boolean;)Lnet/minecraft/network/chat/Style;	2	2	ItemStack		goetyawaken inline
+2	net/minecraft/world/damagesource/DamageSource.is(Lnet/minecraft/tags/TagKey;)Z	21	25	Inventory Item		goeticlegacy goetyrevelation
+2	net/minecraft/world/entity/AgeableMob.setAge(I)V	16	16	BeehiveBlockEntity		biomemakeover fusion
+2	net/minecraft/world/entity/Entity.discard()V	61	64	HangingEntity AbstractMinecart Boat TheEndGatewayBlockEntity		create_interactive goetyawaken
+2	net/minecraft/world/entity/Entity.getEyeHeight()F	25	25	FishingHookRenderer ItemEntity Phantom		astemirlib createbigcannons
+2	net/minecraft/world/entity/Entity.getEyePosition()Lnet/minecraft/world/phys/Vec3;	14	18	ServerPlayerGameMode ServerGamePacketListenerImpl		jcraft valkyrienskies
+2	net/minecraft/world/entity/Entity.isAlliedTo(Lnet/minecraft/world/entity/Entity;)Z	12	11	Illusioner Pillager Vindicator		goety irons_spellbooks
+2	net/minecraft/world/entity/Entity.isOnFire()Z	23	19	Panda$PandaPanicGoal Player		blazingbamboo goetyrevelation
+2	net/minecraft/world/entity/Entity.playSound(Lnet/minecraft/sounds/SoundEvent;FF)V	93	91	Mob AbstractFish Squid CrossbowAttackMob AbstractVillager Villager Raider$RaiderCelebration ChorusFruitItem		goeticlegacy sound-physics-remastered
+2	net/minecraft/world/entity/Entity.setPos(DDD)V	45	44	RemotePlayer DispenseItemBehavior PlayerList		freecam omnimobs
+2	net/minecraft/world/entity/LivingEntity.addEffect(Lnet/minecraft/world/effect/MobEffectInstance;)Z	21	24	Raider		goeticlegacy l_enders_cataclysm
+2	net/minecraft/world/entity/LivingEntity.getDimensions(Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;	11	8	LongJumpToRandomPos PolarBear Pufferfish Goat Sniffer Phantom Warden		pehkui vminus
+2	net/minecraft/world/entity/LivingEntity.getMaxHealth()F	21	21	MobEffect		goetyrevelation pehkui
+2	net/minecraft/world/entity/player/Inventory.add(Lnet/minecraft/world/item/ItemStack;)Z	17	16	CauldronInteraction		inventoryprofilesnext vminus
+2	net/minecraft/world/entity/player/Inventory.contains(Lnet/minecraft/world/item/ItemStack;)Z	2	1	MapItemSavedData		aether curios
+2	net/minecraft/world/entity/player/Player.causeFoodExhaustion(F)V	3	4	MobEffect		origins tetra
+2	net/minecraft/world/entity/projectile/Projectile.onHit(Lnet/minecraft/world/phys/HitResult;)V	16	14	AbstractArrow AbstractHurtingProjectile LlamaSpit ThrowableProjectile		cerbonsapi jcraft
+2	net/minecraft/world/entity/projectile/Projectile.shoot(DDDFF)V	12	11	DispenseItemBehavior$14 CrossbowAttackMob		medievalorigins pehkui
+2	net/minecraft/world/entity/projectile/ProjectileUtil.getHitResultOnMoveVector(Lnet/minecraft/world/entity/Entity;Ljava/util/function/Predicate;)Lnet/minecraft/world/phys/HitResult;	6	5	AbstractHurtingProjectile		goeticlegacy pehkui
+2	net/minecraft/world/inventory/Slot.mayPlace(Lnet/minecraft/world/item/ItemStack;)Z	8	9	BeaconMenu		jcraft vminus
+2	net/minecraft/world/item/ItemStack.getHoverName()Lnet/minecraft/network/chat/Component;	29	11	LockCode EntityType GrindstoneMenu MinecartItem MinecartItem$1 NameTagItem SpawnEggItem AbstractBannerBlock AbstractFurnaceBlock BarrelBlock BeaconBlock BrewingStandBlock ChestBlock CommandBlock ConduitBlock DispenserBlock HopperBlock BannerBlockEntity		enigmaticlegacy necronomicon
+2	net/minecraft/world/item/ItemStack.is(Lnet/minecraft/tags/TagKey;)Z	36	66	ItemPredicate ItemProperties ArmorTrim JukeboxBlockEntity		goetyrevelation tetra
+2	net/minecraft/world/level/Level.removeBlock(Lnet/minecraft/core/BlockPos;Z)Z	25	24	DispenseItemBehavior$18 ServerPlayerGameMode ThrownPotion		moonlight supplementaries
+2	net/minecraft/world/level/Level.setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z	133	140	MultiPlayerGameMode Player Explosion		block swap jcraft
+2	net/minecraft/world/level/block/BaseFireBlock.getState(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;	10	11	DispenseItemBehavior$18		endergetic goety
+2	net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity.getFuel()Ljava/util/Map;	4	3	AbstractFurnaceBlockEntity		decorative blocks decorative_blocks
+2	net/minecraft/world/level/block/state/BlockBehaviour.getDrops(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/storage/loot/LootParams$Builder;)Ljava/util/List;	5	4	PlayerWallHeadBlock		mutant-skeleton-armor-tweaks steam_rails
+2	net/minecraft/world/level/block/state/BlockBehaviour.randomTick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V	4	3	StairBlock		kubejs swampier_swamps
+2	net/minecraft/world/level/block/state/BlockBehaviour.tick(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/util/RandomSource;)V	4	1	FrostedIceBlock StairBlock BlockBehaviour		letsdo-beachparty swampier_swamps
+2	net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase.getDestroySpeed(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)F	5	3	DiggerItem SwordItem TridentItem		lootr vminus

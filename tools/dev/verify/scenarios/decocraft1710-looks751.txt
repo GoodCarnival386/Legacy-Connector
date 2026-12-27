@@ -21,6 +21,11 @@ mouse 2 2
 wait 40
 shot decocraft1710-looks751-items-0
 expect ^DRAWN .* ALL$ :: L751.drawn()
+# twice the size: a pipe a sixteenth of a block thick is less than a pixel otherwise
+js mc.execute(function(){mc.getWindow().setWindowed(1280,720);}); "asked"
+wait 40
+js (function(){mc.executeBlocking(function(){mc.options.guiScale().set(java.lang.Integer.valueOf(2));mc.resizeDisplay();});return "asked";})()
+expect ^2$ :: String(Math.round(mc.getWindow().getGuiScale()))
 close
 cmd /gamemode creative @s
 expect ^PAGE 1 HAS [1-9] :: L751.fill(L751.stacks("props"), 1)
@@ -42,5 +47,11 @@ expect ^PURPLE \d{1,2}$ :: L751.pink()
 cmd /tp @s 8.5 150 4.5 90 10
 wait 40
 shot decocraft1710-looks751-placed-side
-expect ^PURPLE \d{1,2}$ :: L751.pink()
+# one of the mod's own wood blocks is magenta: about 290 pixels of it from here
+expect ^PURPLE [1-3]?\d{1,2}$ :: L751.pink()
+cmd /fill -7 149 0 7 152 8 minecraft:air
+expect ^PLACED 1 OF 1 :: L751.row("props", [/Toilet Pipe/], 0, 149, 2, 2, 0)
+cmd /tp @s 0.5 149 0 0 25
+wait 60
+shot decocraft1710-looks751-pipe
 logabsent NoSuchMethodError|AbstractMethodError

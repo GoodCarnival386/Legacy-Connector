@@ -53,6 +53,30 @@ class ReshapedCalls1165Test {
     }
 
     @Test
+    void theBlockRenderersQuadsAreAskedForTheLayerBeingMeshed() {
+        String model = "net/minecraft/client/resources/model/BakedModel";
+        String old = "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/util/RandomSource;"
+                + "Lnet/neoforged/neoforge/client/model/data/ModelData;)Ljava/util/List;";
+        CallShape1201.Row row = TargetRemap.callShape(model, "getQuads", old);
+        assertNotNull(row);
+        at = new AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "L" + model + ";getQuads" + old));
+        AnnotationNode r = new AnnotationNode(CallShape1201.REDIRECT);
+        r.values = new ArrayList<>(List.of("method", List.of("renderModelSmooth"), "at", at));
+        ClassNode node = new ClassNode();
+        node.name = "mod/TheMixin";
+        // the call's values, then the target's arguments the mixin captures
+        handler = new MethodNode(Opcodes.ACC_PRIVATE, "cut", "(L" + model + ";" + old.substring(1, old.indexOf(')')) + "Z)Ljava/util/List;", null, null);
+        handler.visibleAnnotations = new ArrayList<>(List.of(r));
+        node.methods.add(handler);
+        assertTrue(CallShape1201.wrap(node, handler, r, model, old, row));
+        MethodNode w = node.methods.get(1);
+        assertTrue(w.desc.contains("RenderType;Z)"), w.desc);
+        assertTrue(calls(w).stream().anyMatch(c -> c.startsWith("layered(")), calls(w).toString());
+        assertTrue(calls(w).stream().anyMatch(c -> c.startsWith("unlayer(")), calls(w).toString());
+    }
+
+    @Test
     void theReachOfAHandlerDecidesWhetherTheBlockIsNear() {
         String attribute = "Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;";
         MethodNode w = wrap("INVOKE", "net/minecraft/world/entity/ai/attributes/AttributeInstance", "getValue", "()D", "(" + attribute + ")D", -1);

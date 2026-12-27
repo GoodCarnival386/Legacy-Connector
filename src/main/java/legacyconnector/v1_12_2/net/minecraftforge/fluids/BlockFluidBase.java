@@ -18,9 +18,8 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
  * flows and what it displaces), tick rate, temperature and render layer, and the displacement rules every fluid block shares.
  */
 public abstract class BlockFluidBase extends Block implements IFluidBlock {
-    /** The unlisted render properties of 1.12's fluid blocks (the layer renders fluids itself, so none are listed). */
-    public static final com.google.common.collect.ImmutableList<legacyconnector.v1_12_2.net.minecraftforge.common.property.IUnlistedProperty<Float>> FLUID_RENDER_PROPS =
-            com.google.common.collect.ImmutableList.of();
+    /** The unlisted render properties of 1.12's fluid blocks ({@link #getExtendedState} fills them for mods' models). */
+    public static final com.google.common.collect.ImmutableList<legacyconnector.v1_12_2.net.minecraftforge.common.property.IUnlistedProperty<?>> FLUID_RENDER_PROPS;
     /** The fluid level of the block (0 is a source block), stored as its metadata. */
     public static final legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyInteger LEVEL =
             legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyInteger.create("level", 0, 15);
@@ -35,6 +34,8 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
             LEVEL_CORNERS[i] = new legacyconnector.v1_12_2.net.minecraftforge.common.property.PropertyFloat("level_corner_" + i, 0.0F, 1.0F);
             SIDE_OVERLAYS[i] = new UnlistedPropertyBool("side_overlay_" + i);
         }
+        FLUID_RENDER_PROPS = com.google.common.collect.ImmutableList.<legacyconnector.v1_12_2.net.minecraftforge.common.property.IUnlistedProperty<?>>builder()
+                .add(FLOW_DIRECTION).add(LEVEL_CORNERS).add(SIDE_OVERLAYS).build();
     }
 
     /** An unlisted boolean property (a listed one used as unlisted). */
@@ -276,17 +277,65 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
         return density;
     }
 
-    /** The surface height of the fluid at a position for rendering (1 under more fluid). */
+    /** The surface height of the fluid at a position for rendering; {@code up} is the state the fluid would rise into (1 under more fluid). */
     public float getFluidHeightForRender(IBlockAccess world, BlockPos pos, IBlockState up) {
         IBlockState here = world.getBlockState(pos);
-        IBlockState above = world.getBlockState(pos.down(densityDir));
-        if (above.getBlock() == this) return 1.0F;
         if (here.getBlock() == this) {
-            int level = here.getValue(LEVEL);
-            if (level == getMaxRenderHeightMeta()) return quantaFraction;
-            return (quantaPerBlock - level) / quantaPerBlockFloat * quantaFraction;
+            if (mcc$isFluid(up)) return 1.0F;
+            if (getMetaFromState(here) == getMaxRenderHeightMeta()) return quantaFraction;
         }
-        return !here.getMaterial().isSolid() && above.getBlock() == this ? 1.0F : getQuantaPercentage(world, pos) * quantaFraction;
+        if (here.getBlock() instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid) {
+            int level = here.getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid.LEVEL);
+            return Math.min(1.0F - legacyconnector.v1_12_2.net.minecraft.block.BlockLiquid.getLiquidHeightPercent(level), quantaFraction);
+        }
+        return !here.getMaterial().isSolid() && up.getBlock() == this ? 1.0F : getQuantaPercentage(world, pos) * quantaFraction;
+    }
+
+    private static boolean mcc$isFluid(IBlockState state) {
+        return state.getMaterial().isLiquid() || state.getBlock() instanceof IFluidBlock;
+    }
+
+    /** The state a model draws: how high the fluid stands at its four corners, where it flows, and which sides meet a solid face. */
+    @Override
+    public IBlockState getExtendedState(IBlockState oldState, IBlockAccess world, BlockPos pos) {
+        if (!(oldState instanceof legacyconnector.v1_12_2.net.minecraftforge.common.property.IExtendedBlockState state)) return oldState;
+        state = state.withProperty(FLOW_DIRECTION, (float) getFlowDirection(world, pos));
+        IBlockState[][] upBlockState = new IBlockState[3][3];
+        float[][] height = new float[3][3];
+        float[][] corner = new float[2][2];
+        upBlockState[1][1] = world.getBlockState(pos.down(densityDir));
+        height[1][1] = getFluidHeightForRender(world, pos, upBlockState[1][1]);
+        if (height[1][1] == 1.0F) {
+            for (float[] row : corner) java.util.Arrays.fill(row, 1.0F);
+        } else {
+            for (int i = 0; i < 3; i++) {
+                for (int j = 0; j < 3; j++) {
+                    if (i == 1 && j == 1) continue;
+                    BlockPos other = pos.add(i - 1, 0, j - 1);
+                    upBlockState[i][j] = world.getBlockState(other.down(densityDir));
+                    height[i][j] = getFluidHeightForRender(world, other, upBlockState[i][j]);
+                }
+            }
+            for (int i = 0; i < 2; i++) {
+                for (int j = 0; j < 2; j++) corner[i][j] = getFluidHeightAverage(height[i][j], height[i][j + 1], height[i + 1][j], height[i + 1][j + 1]);
+            }
+            // fluid above a neighbour pulls the corners it touches up to the top
+            boolean n = mcc$isFluid(upBlockState[0][1]), s = mcc$isFluid(upBlockState[2][1]);
+            boolean w = mcc$isFluid(upBlockState[1][0]), e = mcc$isFluid(upBlockState[1][2]);
+            if (mcc$isFluid(upBlockState[0][0]) || n || w) corner[0][0] = 1.0F;
+            if (mcc$isFluid(upBlockState[0][2]) || n || e) corner[0][1] = 1.0F;
+            if (mcc$isFluid(upBlockState[2][0]) || s || w) corner[1][0] = 1.0F;
+            if (mcc$isFluid(upBlockState[2][2]) || s || e) corner[1][1] = 1.0F;
+        }
+        for (int i = 0; i < 4; i++) {
+            EnumFacing side = EnumFacing.byHorizontalIndex(i);
+            BlockPos other = pos.offset(side);
+            state = state.withProperty((legacyconnector.v1_12_2.net.minecraftforge.common.property.IUnlistedProperty<Boolean>) SIDE_OVERLAYS[i],
+                    world.getBlockState(other).getBlockFaceShape(world, other, side.getOpposite())
+                    == legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.SOLID);
+        }
+        return state.withProperty(LEVEL_CORNERS[0], corner[0][0]).withProperty(LEVEL_CORNERS[1], corner[0][1])
+                .withProperty(LEVEL_CORNERS[2], corner[1][1]).withProperty(LEVEL_CORNERS[3], corner[1][0]);
     }
 
     /** The fuller the block, the brighter. */
@@ -435,7 +484,7 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
     }
 
     /** The average of corner heights that are not air (-1 marks air), for the rendered surface. */
-    protected float getFluidHeightAverage(float... flow) {
+    public float getFluidHeightAverage(float... flow) {
         float total = 0;
         int count = 0;
         for (float f : flow) {
@@ -456,7 +505,7 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
             Material materialIn, boolean testingHead) {
         if (materialIn == null || materialIn != getDefaultState().getMaterial()) return null;
         if (!testingHead) return true;
-        float height = getFluidHeightForRender(world, blockpos, iblockstate);
+        float height = getFluidHeightForRender(world, blockpos, world.getBlockState(blockpos.down(densityDir)));
         double top = blockpos.getY() + (densityDir < 0 ? height : 1.0D - height);
         return densityDir < 0 ? yToTest < top : yToTest > top;
     }

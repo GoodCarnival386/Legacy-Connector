@@ -27,15 +27,15 @@ public final class EntityFireHook1122 {
         var legacy = EntityBridge1122.wrap(entity);
         if (legacy == null) return false;
         float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        double x = Mth.lerp(partialTick, entity.xOld, entity.getX()) - cam.x;
-        double y = Mth.lerp(partialTick, entity.yOld, entity.getY()) - cam.y;
-        double z = Mth.lerp(partialTick, entity.zOld, entity.getZ()) - cam.z;
+        Vec3 origin = WorldFrame1122.origin(partialTick);
+        double x = Mth.lerp(partialTick, entity.xOld, entity.getX()) - origin.x;
+        double y = Mth.lerp(partialTick, entity.yOld, entity.getY()) - origin.y;
+        double z = Mth.lerp(partialTick, entity.zOld, entity.getZ()) - origin.z;
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         pose.pushPose();
         try {
             legacyconnector.v1_12_2.net.minecraft.client.renderer.Tessellator.mcc$reset();
-            pose.translate(-x, -y, -z); // the pose is at the entity; the legacy code works relative to the camera
+            pose.translate(-x, -y, -z); // the pose is at the entity; the legacy code works from the origin of 1.12.2
             return CoremodSites1122.ENTITY_FIRE.cancels(legacy, x, y, z);
         } catch (RuntimeException | LinkageError e) {
             failures++;

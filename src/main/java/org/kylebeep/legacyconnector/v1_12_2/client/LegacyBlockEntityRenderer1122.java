@@ -23,7 +23,7 @@ public final class LegacyBlockEntityRenderer1122 implements BlockEntityRenderer<
     private static final double FAR = 4096;
 
     /**
-     * 1.12 called the renderer with the block's position relative to the camera and the matrix at the camera; renderers translate by
+     * 1.12 called the renderer with the block's position relative to the view entity ({@link WorldFrame1122}) and the matrix there; renderers translate by
      * x, y, z themselves and some use them for more: OpenComputers' screens draw their text only when the camera is in front
      * (a dot product of the facing and x, y, z), so with 0, 0, 0 a screen facing north or west never showed its text. The pose is moved
      * back by the offset, which the renderer's own translate undoes, as the 1.7.10 renderer does.
@@ -31,6 +31,14 @@ public final class LegacyBlockEntityRenderer1122 implements BlockEntityRenderer<
     @Override
     public void render(Legacy1122BlockEntity be, float partialTick, PoseStack pose, MultiBufferSource hostBuffers, int light, int overlay) {
         renderTile(be, be.legacy(), partialTick, pose, hostBuffers, light, overlay);
+    }
+
+    /** Draws a mod's own tile entity of a moving block; false when no renderer is bound to its class. */
+    public static boolean drawsMoving(net.minecraft.world.level.block.entity.BlockEntity be, TileEntity te, float partialTick, PoseStack pose, MultiBufferSource buffers, int light,
+            int overlay) {
+        if (TileEntityRendererDispatcher.instance.getRenderer(te) == null) return false;
+        renderTile(be, te, partialTick, pose, buffers, light, overlay);
+        return true;
     }
 
     /** Draws the legacy tile entity {@code te} of {@code be} (one it hosts, or the view of a block entity of the game's) with the renderer bound to its class. */
@@ -45,15 +53,17 @@ public final class LegacyBlockEntityRenderer1122 implements BlockEntityRenderer<
         // (devices that highlight the part the player aims at threw on it and drew nothing)
         var mc = legacyconnector.v1_12_2.net.minecraft.client.Minecraft.getMinecraft();
         dispatcher.prepare(te.getWorld(), dispatcher.renderEngine, null, mc == null ? null : mc.getRenderViewEntity(), null, partialTick);
+        WorldFrame1122.tell(mc == null ? null : mc.getRenderManager(), WorldFrame1122.origin(partialTick));
         var cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        double x = be.getBlockPos().getX() - cam.x, y = be.getBlockPos().getY() - cam.y, z = be.getBlockPos().getZ() - cam.z;
+        var origin = WorldFrame1122.origin(partialTick);
+        double x = be.getBlockPos().getX() - origin.x, y = be.getBlockPos().getY() - origin.y, z = be.getBlockPos().getZ() - origin.z;
         boolean virtual = Math.abs(x) > FAR || Math.abs(y) > FAR || Math.abs(z) > FAR || org.kylebeep.legacyconnector.core.VirtualLevels.isVirtual(be.getLevel());
         if (virtual) {
-            // the pose already places the block (a moving contraption, a sub-level far out): its translation is the offset from the camera
+            // the pose already places the block (a moving contraption, a sub-level far out): its translation is the offset from the camera (what is asked for is the one from the origin)
             var m = pose.last().pose();
-            x = m.m30();
-            y = m.m31();
-            z = m.m32();
+            x = m.m30() + cam.x - origin.x;
+            y = m.m31() + cam.y - origin.y;
+            z = m.m32() + cam.z - origin.z;
         }
         int stage = virtual ? -1 : BreakingCracks1122.stage(te);
         MultiBufferSource buffers = BreakingCracks1122.withoutOverlay(hostBuffers, stage >= 0);

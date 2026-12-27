@@ -11,6 +11,15 @@ public final class LegacyWorlds {
     private LegacyWorlds() {}
 
     /**
+     * The dimensions legacy mods registered while loading, by number; 1.7.10 stands for every version on its classes and 1.12.2 for those on its own,
+     * the other versions answer an empty list. Complete once the legacy mods are loaded, so also when a world's data packs are put together: a pack
+     * above the layer's own can replace {@code data/<namespace>/dimension/<path>.json} of a key. API 0.5.
+     */
+    public static java.util.List<LegacyDimension> dimensions(LegacyVersion version) {
+        return Hosting.dimensions(version);
+    }
+
+    /**
      * The legacy {@code World} (1.7.10) / {@code World} (1.12.2) wrapping {@code level}: the same object for the same level, so legacy
      * code that keys by world identity keeps working. An opaque object; call it through {@link LegacyAccess}.
      */

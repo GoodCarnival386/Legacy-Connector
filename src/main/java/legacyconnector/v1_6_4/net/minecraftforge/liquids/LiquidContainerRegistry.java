@@ -59,8 +59,15 @@ public final class LiquidContainerRegistry {
         return held != null && held.isLiquidEqual(liquid);
     }
 
+    /**
+     * Whether the stack is a liquid itself (the block or item a registered container holds, forge's stillLiquid), not a filled container: a mod puts
+     * what it gets back through this test into its tank and drops everything else (MineFactory Reloaded's Rancher poured its milk buckets into a tank
+     * and dropped Forestry's milk, #766).
+     */
     public static synchronized boolean isLiquid(ItemStack stack) {
-        return getLiquidForFilledItem(stack) != null;
+        if (stack == null || stack.getItem() == null) return false;
+        for (LiquidContainerData d : DATA) if (d.stillLiquid.isLiquidEqual(stack)) return true;
+        return false;
     }
 
     public static synchronized boolean isBucket(ItemStack stack) {

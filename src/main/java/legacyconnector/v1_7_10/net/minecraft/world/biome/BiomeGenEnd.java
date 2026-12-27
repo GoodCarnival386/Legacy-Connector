@@ -15,4 +15,9 @@ public class BiomeGenEnd extends BiomeGenBase {
         this.fillerBlock = Blocks.dirt;
         this.theBiomeDecorator = new BiomeEndDecorator();
     }
+
+    @Override
+    public int getSkyColorByTemp(float temp) {
+        return 0;
+    }
 }

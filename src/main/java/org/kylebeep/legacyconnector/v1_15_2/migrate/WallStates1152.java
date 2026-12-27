@@ -29,6 +29,28 @@ public final class WallStates1152 {
         return state -> connected == (state.getValue(property) != WallSide.NONE);
     }
 
+    /**
+     * The value of a multipart condition ({@code true}, {@code !false}, {@code true|low}) with its old sides in today's words; null when it has none.
+     * The condition then goes the game's way, or that of a mod that replaces it (FerriteCore).
+     */
+    public static String condition(Property<?> property, String value) {
+        boolean not = value.startsWith("!");
+        java.util.Set<String> sides = new java.util.LinkedHashSet<>();
+        boolean any = false;
+        for (String side : (not ? value.substring(1) : value).split("\\|")) {
+            if (!old(property, side)) {
+                sides.add(side);
+                continue;
+            }
+            any = true;
+            if (side.equals("true")) {
+                sides.add("low");
+                sides.add("tall");
+            } else sides.add("none");
+        }
+        return any ? (not ? "!" : "") + String.join("|", sides) : null;
+    }
+
     /** The side a saved state's {@code true} or {@code false} stands for; null when {@code value} is not an old wall side. */
     public static WallSide saved(Property<?> property, String value) {
         return !old(property, value) ? null : value.equals("true") ? WallSide.LOW : WallSide.NONE;

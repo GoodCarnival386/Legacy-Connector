@@ -18,7 +18,7 @@ public class EntityBlaze extends EntityMob {
     public EntityBlaze(World world) {
         super(world);
         this.isImmuneToFire = true;
-        setSize(0.6F, 1.8F);
+        mcc$kindSize(0.6F, 1.8F);
     }
 
     @Override

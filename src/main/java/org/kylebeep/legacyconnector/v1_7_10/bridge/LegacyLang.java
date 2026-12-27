@@ -123,11 +123,66 @@ public final class LegacyLang {
         }
     }
 
+    /** From this many on, one text for several of a mod's entity types names what they have in common ("Magic") and not each of them. */
+    private static final int SHARED = 3;
+
+    /** An entity type that is no living one: the mod it belongs to and the name made from its id. */
+    private record Thing(String owner, String readable) {}
+
+    /** Those types by description id; only ever added to. */
+    private static final java.util.Map<String, Thing> THINGS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** How many of a mod's types have a text, in one language; made again for another language, after new types and after new names from code. */
+    private record Texts(java.lang.ref.WeakReference<Language> lang, int types, int fromCode, java.util.Map<Thing, Integer> counts) {}
+
+    private static volatile Texts texts;
+
+    /**
+     * The name of a hosted entity type under its description id {@code key}, which lists show: the text of the first of {@code legacyKeys} the
+     * language has, else {@code readable}, the name made from its id. Mods never saw such lists: some give all their projectiles and effects one text
+     * that only had to fit a death message. Where {@link #SHARED} or more types of {@code owner} that are not living have the same text, {@code readable} is
+     * shown for them. The legacy keys keep the mod's text, and so does each entity's own name, which is a translation of those.
+     */
+    public static void entityType(String key, String owner, boolean living, java.util.function.Supplier<java.util.List<String>> legacyKeys, String readable) {
+        alias(key, legacyKeys);
+        fallbackText(key, readable);
+        if (!living && key != null && owner != null && readable != null && !readable.isBlank()) THINGS.putIfAbsent(key, new Thing(owner, readable));
+    }
+
+    /**
+     * What {@code key} shows in place of {@code text}, which the language has for it: the name made from the id for an entity type that shares the mod's
+     * text with others ({@link #entityType}), else {@code text}. A text that is not the mod's (a resource pack names the modern key) stays; the converted lang files
+     * of the mods hold the mod's own text under that key too. O(1) but for the first question to a language.
+     */
+    public static String entityLabel(Language lang, String key, String text) {
+        if (key == null || !key.startsWith("entity.")) return text;
+        Thing thing = THINGS.get(key);
+        if (thing == null || IN_ALIAS.get() != null) return text;
+        String own = aliased(lang, key);
+        if (own == null || text != null && !text.equals(own)) return text;
+        return counts(lang).getOrDefault(new Thing(thing.owner(), own), 0) >= SHARED ? thing.readable() : text;
+    }
+
+    /** Types per owner and text (a {@link Thing} with the text in the place of the readable name). */
+    private static java.util.Map<Thing, Integer> counts(Language lang) {
+        int types = THINGS.size(), fromCode = GeneratedTranslations.size("en_US");
+        Texts known = texts;
+        if (known != null && known.lang().get() == lang && known.types() == types && known.fromCode() == fromCode) return known.counts();
+        java.util.Map<Thing, Integer> counts = new java.util.HashMap<>();
+        for (var e : THINGS.entrySet()) {
+            String own = aliased(lang, e.getKey());
+            if (own != null) counts.merge(new Thing(e.getValue().owner(), own), 1, Integer::sum);
+        }
+        texts = new Texts(new java.lang.ref.WeakReference<>(lang), types, fromCode, counts);
+        return counts;
+    }
+
     /** The text of {@code key}, or null when no legacy source has it. O(1): a few map lookups. */
     public static String lookup(Language lang, String key) {
         if (key == null) return null;
         String registered = GeneratedTranslations.get("en_US", key);
-        if (registered != null) return registered;
+        String label = entityLabel(lang, key, registered);
+        if (label != null) return label;
         String alias = aliased(lang, key);
         if (alias != null) return alias;
         String computed = computed(key);
