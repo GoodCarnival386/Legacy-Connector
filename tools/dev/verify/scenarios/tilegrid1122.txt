@@ -23,9 +23,9 @@ js lgDo=function(l){mc.executeBlocking(function(){var C=lgT('net.minecraft.world
 js lgGive=function(){server.executeBlocking(function(){var p=server.getPlayerList().getPlayers().get(0),I=lgT('net.minecraft.world.item.Items'),S=lgT('net.minecraft.world.item.ItemStack');p.getInventory().clearContent();var g=p.serverLevel().getBlockEntity(new (lgT('net.minecraft.core.BlockPos'))(0,-59,2)).legacy().grid;for(var k=0;k<g.size();k++)g.set(k,lgT('legacyconnector.v1_12_2.net.minecraft.item.ItemStack').EMPTY);p.getInventory().setItem(0,new S(I.FLINT,8));p.getInventory().setItem(1,new S(I.IRON_INGOT,8));});return 'given';}; 'ready'
 js lgGive()
 wait 10
-useitem
+useat 0 -59 2
 wait 15
-expect ^open BOTH flint 8 clay 0 ingot 8 nugget 0 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('open')
+expect ^open BOTH flint 8 clay 0 ingot 8 nugget 0 result (0|1) minecraft:air$ :: lgSay('open')
 # one click after the other
 js lgDo([[37, 0]])
 wait 10
@@ -37,62 +37,62 @@ expect ^laid BOTH flint 8 clay 0 ingot 8 nugget 0 result 9 minecraft:clay_ball :
 shot tilegrid1122-laid
 js lgDo([[0, 0]])
 wait 10
-expect ^taken BOTH flint 7 clay 9 ingot 8 nugget 0 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('taken')
+expect ^taken BOTH flint 7 clay 9 ingot 8 nugget 0 result (0|1) minecraft:air$ :: lgSay('taken')
 js lgDo([[0, 0]])
 wait 10
-expect ^again BOTH flint 7 clay 9 ingot 8 nugget 0 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('again')
+expect ^again BOTH flint 7 clay 9 ingot 8 nugget 0 result (0|1) minecraft:air$ :: lgSay('again')
 js lgDo([[0, 0], [0, 0]])
 wait 10
-expect ^twice BOTH flint 7 clay 9 ingot 8 nugget 0 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('twice')
+expect ^twice BOTH flint 7 clay 9 ingot 8 nugget 0 result (0|1) minecraft:air$ :: lgSay('twice')
 js mc.executeBlocking(function(){mc.player.closeContainer();}); 'closed'
 wait 10
-expect ^shut BOTH flint 7 clay 9 ingot 8 nugget 0 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('shut')
-useitem
+expect ^shut BOTH flint 7 clay 9 ingot 8 nugget 0 result closed$ :: lgSay('shut')
+useat 0 -59 2
 wait 15
-expect ^reopened BOTH flint 7 clay 9 ingot 8 nugget 0 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('reopened')
+expect ^reopened BOTH flint 7 clay 9 ingot 8 nugget 0 result (0|1) minecraft:air$ :: lgSay('reopened')
 js lgDo([[0, 0]])
 wait 10
-expect ^nothing BOTH flint 7 clay 9 ingot 8 nugget 0 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('nothing')
+expect ^nothing BOTH flint 7 clay 9 ingot 8 nugget 0 result (0|1) minecraft:air$ :: lgSay('nothing')
 # all of it in one frame, and the game's own recipe
 js lgDo([[38, 0], [5, 1], [38, 0], [0, 0], [0, 0], [0, 0]])
 wait 10
-expect ^fast BOTH flint 7 clay 9 ingot 7 nugget 9 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('fast')
+expect ^fast BOTH flint 7 clay 9 ingot 7 nugget 9 result (0|1) minecraft:air$ :: lgSay('fast')
 js mc.executeBlocking(function(){mc.player.closeContainer();}); 'closed'
 wait 10
-useitem
+useat 0 -59 2
 wait 15
-expect ^fastopened BOTH flint 7 clay 9 ingot 7 nugget 9 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('fastopened')
+expect ^fastopened BOTH flint 7 clay 9 ingot 7 nugget 9 result (0|1) minecraft:air$ :: lgSay('fastopened')
 # left in the table, closed, opened, taken, closed at once and opened
 js lgDo([[37, 0], [3, 1], [37, 0]])
 wait 10
 js mc.executeBlocking(function(){mc.player.closeContainer();}); 'closed'
 wait 10
-expect ^left BOTH flint 7 clay 9 ingot 7 nugget 9 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('left')
-useitem
+expect ^left BOTH flint 7 clay 9 ingot 7 nugget 9 result closed$ :: lgSay('left')
+useat 0 -59 2
 wait 15
 expect ^found BOTH flint 7 clay 9 ingot 7 nugget 9 result 9 minecraft:clay_ball :: lgSay('found')
 js lgDo([[0,0]]);mc.executeBlocking(function(){mc.player.closeContainer();}); 'taken and closed'
 wait 10
-useitem
+useat 0 -59 2
 wait 15
-expect ^foundagain BOTH flint 6 clay 18 ingot 7 nugget 9 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('foundagain')
+expect ^foundagain BOTH flint 6 clay 18 ingot 7 nugget 9 result (0|1) minecraft:air$ :: lgSay('foundagain')
 js lgDo([[0, 0]])
 wait 10
-expect ^foundnothing BOTH flint 6 clay 18 ingot 7 nugget 9 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('foundnothing')
+expect ^foundnothing BOTH flint 6 clay 18 ingot 7 nugget 9 result (0|1) minecraft:air$ :: lgSay('foundnothing')
 # shift-click takes until the grid is empty
 js lgDo([[38, 0], [1, 1], [1, 1], [38, 0]])
 wait 10
 js lgDo([[0, 0, "QUICK_MOVE"]])
 wait 10
-expect ^shift BOTH flint 6 clay 18 ingot 5 nugget 27 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('shift')
+expect ^shift BOTH flint 6 clay 18 ingot 5 nugget 27 result (0|1) minecraft:air$ :: lgSay('shift')
 js lgDo([[0, 0, "QUICK_MOVE"]])
 wait 10
-expect ^shiftagain BOTH flint 6 clay 18 ingot 5 nugget 27 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('shiftagain')
+expect ^shiftagain BOTH flint 6 clay 18 ingot 5 nugget 27 result (0|1) minecraft:air$ :: lgSay('shiftagain')
 js mc.executeBlocking(function(){mc.player.closeContainer();}); 'closed'
 wait 10
-useitem
+useat 0 -59 2
 wait 15
-expect ^shiftopened BOTH flint 6 clay 18 ingot 5 nugget 27 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('shiftopened')
+expect ^shiftopened BOTH flint 6 clay 18 ingot 5 nugget 27 result (0|1) minecraft:air$ :: lgSay('shiftopened')
 # a double click on the result: the second gathers equal stacks, never from the result slot
 js lgDo([[37, 0], [1, 1], [1, 1], [1, 1], [37, 0]])
 wait 10
@@ -101,15 +101,15 @@ wait 10
 expect ^double BOTH flint 5 clay 27 ingot 5 nugget 27 result 9 minecraft:clay_ball :: lgSay('double')
 js mc.executeBlocking(function(){mc.player.closeContainer();}); 'closed'
 wait 10
-useitem
+useat 0 -59 2
 wait 15
 js lgDo([[0, 0, "QUICK_MOVE"]])
 wait 10
-expect ^doubleend BOTH flint 3 clay 45 ingot 5 nugget 27 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('doubleend')
+expect ^doubleend BOTH flint 3 clay 45 ingot 5 nugget 27 result (0|1) minecraft:air$ :: lgSay('doubleend')
 js lgDo([[0, 0], [0, 0]])
 wait 10
-expect ^end BOTH flint 3 clay 45 ingot 5 nugget 27 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('end')
+expect ^end BOTH flint 3 clay 45 ingot 5 nugget 27 result (0|1) minecraft:air$ :: lgSay('end')
 js mc.executeBlocking(function(){mc.player.closeContainer();}); 'closed'
 wait 10
-expect ^over BOTH flint 3 clay 45 ingot 5 nugget 27 result (0 minecraft:air|1 minecraft:air|closed) :: lgSay('over')
+expect ^over BOTH flint 3 clay 45 ingot 5 nugget 27 result closed$ :: lgSay('over')
 logabsent NoSuchMethodError|AbstractMethodError|NoSuchFieldError|Exception in legacy
