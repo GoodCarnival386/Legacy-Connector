@@ -1664,6 +1664,13 @@ the Twitch screens are left out.
   `minecraft:smoking` and `minecraft:blasting` recipes. Scripts that change the lists later are followed by a reload.
 - **Composter:** the mod's list becomes the data map `neoforge:compostables`. The game's own chances stand unless a script changed them.
 - **Bees:** flowers of the mod's list and of all 1.7.10 mods are in `minecraft:flowers`; crops and stems of 1.7.10 mods grow under the game's bee.
+- **Later versions of the mod:** the switches were compared for 2.6.2 and 2.7.12. A switch the table does not know (`blocksitems.cfg`, `entities.cfg`) is off
+  when it is named after a block, item or mob of 1.21.1 (`BackportSwitches.copied`, `names.txt`); the log names each. One in another file stays on.
+- **Creative tabs:** a copy that stays registered because the mod's own content needs it is the game's item, so the mod's tabs leave it out, as they do the
+  rockets and the spawner the mod lists because 1.7.10's own tabs lacked them.
+- **Own content on a copy's switch:** with Biomes O' Plenty or Witchery the switches of stripped logs, fences, doors, signs, boats and so on also add the
+  mod's forms of those woods, and the barrel's adds the cooper's mallet and, with Iron Chest, metal barrels. There the loader leaves the switch on
+  (`backport-own.tsv`) and the mod's copies stand for the game's blocks. Mallet and barrel upgrade work on the game's barrel (`BackportBarrels`).
 - **Server and client** compare the key while connecting; when it differs the player reads which key it is and the server's value.
 
 Limits:
@@ -1671,6 +1678,10 @@ Limits:
 - Ores a mod writes straight into chunk storage (`ExtendedBlockStorage`) keep their stone form, as without the back-port mod.
 - An item list entry with more than 100 percent in the composter counts as 100: the game adds one layer at a time.
 - The mod's blast furnace also took clay balls and netherrack (their results are called ingots); the game's does not.
+- Beside another mod's boats the mod's own ones are made with a wooden shovel, as with its setting `replaceOldBoats` off: with it on, the mod would turn
+  every boat of the game into its own.
+- With the mod's Mending off, its option to mend what is worn in bauble slots does nothing, and horses' deaths are no longer told to their owner (the
+  game does it for its tamed animals only).
 - A script that removes an entry from the mod's composter list does not take it from the game's.
 - The recipe viewer still shows the mod's dye recipe for shulker boxes with the mod's own plain box; crafting gives the game's.
 
