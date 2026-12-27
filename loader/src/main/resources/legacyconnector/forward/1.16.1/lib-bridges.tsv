@@ -1,0 +1,5 @@
+# 1.16.1 -> 1.16.5 (forward stage A01). Written by tools/gen_forward_1161.py from forward/1.15.2/ (the rows for what 1.16.2 and later changed);
+# rows below the line "# --- hand" are kept.
+vazkii/patchouli/api/IComponentProcessor	process	(Ljava/lang/String;)Ljava/lang/String;	process	(Ljava/lang/String;)Lvazkii/patchouli/api/IVariable;	-	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152.variable	-
+vazkii/patchouli/api/IVariablesAvailableCallback	onVariablesAvailable	(Ljava/util/function/Function;)V	onVariablesAvailable	(Ljava/util/function/UnaryOperator;)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Patchouli1152.lookup@0	-	-
+vazkii/patchouli/api/ICustomComponent	render	(Lvazkii/patchouli/api/IComponentRenderContext;FII)V	render	(Lcom/mojang/blaze3d/vertex/PoseStack;Lvazkii/patchouli/api/IComponentRenderContext;FII)V	1,2,3,4	-	-

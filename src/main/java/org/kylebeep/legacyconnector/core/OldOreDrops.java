@@ -64,7 +64,7 @@ public final class OldOreDrops {
     /** Whether a mod's class was written for a version of the in-place pipeline in which iron and gold ore dropped themselves. */
     public static boolean droppedItself(String writtenFor) {
         return switch (writtenFor) {
-            case "1.16.5", "1.15.2", "1.14.4", "1.13.2" -> true;
+            case "1.16.5", "1.16.1", "1.15.2", "1.14.4", "1.13.2" -> true;
             default -> false;
         };
     }

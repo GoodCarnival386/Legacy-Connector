@@ -73,7 +73,7 @@ public final class Audit1201 {
     private static Mcp1165Names srgIds(String source) {
         return switch (source) {
             case "1.16.5" -> Mcp1165Names.get();
-            case "1.13.2", "1.14.4", "1.15.2" -> Mcp1165Names.get(source);
+            case "1.13.2", "1.14.4", "1.15.2", "1.16.1" -> Mcp1165Names.get(source);
             default -> null;
         };
     }
