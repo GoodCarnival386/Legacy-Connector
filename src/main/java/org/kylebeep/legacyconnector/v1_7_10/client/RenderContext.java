@@ -2972,6 +2972,7 @@ public final class RenderContext {
     }
 
     private static VertexConsumer modelBuffer(State s) {
+        s.carriesMasks = false; // not every type below asks statedState: one that sets no mask must not wait over glDepthMask like the one before it
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)
         s.quadCount++;
         MultiBufferSource ordered = orderedBuffers(s);
