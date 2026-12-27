@@ -271,7 +271,7 @@ public final class BakedRegistry1122 extends legacyconnector.v1_12_2.net.minecra
                 byName = new java.util.HashMap<>();
                 var mapper = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$stateMapper(block);
                 if (mapper == null) mapper = new legacyconnector.v1_12_2.net.minecraft.client.renderer.block.statemap.DefaultStateMapper();
-                for (var e : mapper.putStateModelLocations(block).entrySet()) {
+                for (var e : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$ownStateModels(mapper, block).entrySet()) {
                     byName.computeIfAbsent(e.getValue().toString(), k -> new ArrayList<>()).add(e.getKey());
                 }
                 // an empty answer (a mapper that names nothing yet) is not kept: it may name the states later in the event

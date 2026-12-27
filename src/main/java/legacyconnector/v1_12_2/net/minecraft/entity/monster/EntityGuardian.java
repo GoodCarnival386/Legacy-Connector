@@ -2,6 +2,7 @@ package legacyconnector.v1_12_2.net.minecraft.entity.monster;
 
 import static org.kylebeep.legacyconnector.v1_12_2.entity.Sounds1122.legacy;
 
+import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
@@ -104,8 +105,81 @@ public class EntityGuardian extends EntityMob {
     @Override
     protected void initEntityAI() {
         super.initEntityAI();
+        var home = new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAIMoveTowardsRestriction(this, 1.0D);
         this.wander = new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAIWander(this, 1.0D, 80);
+        tasks.addTask(4, new AIGuardianAttack(this));
+        tasks.addTask(5, home);
         tasks.addTask(7, this.wander);
+        tasks.addTask(8, new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAIWatchClosest(this, EntityPlayer.class, 8.0F));
+        tasks.addTask(8, new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAIWatchClosest(this, EntityGuardian.class, 12.0F, 0.01F));
+        tasks.addTask(9, new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAILookIdle(this));
+        this.wander.setMutexBits(3);
+        home.setMutexBits(3);
+        targetTasks.addTask(1, new legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAINearestAttackableTarget<>(this, EntityLivingBase.class, 10, true, false,
+                e -> (e instanceof EntityPlayer || e instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.EntitySquid) && e.getDistanceSq(this) > 9.0D));
+    }
+
+    /** Aims its beam at a target out of reach until it is charged, then hurts it twice: by magic and as a mob. */
+    static class AIGuardianAttack extends legacyconnector.v1_12_2.net.minecraft.entity.ai.EntityAIBase {
+        private final EntityGuardian guardian;
+        private int tickCounter;
+        private final boolean isElder;
+
+        public AIGuardianAttack(EntityGuardian guardian) {
+            this.guardian = guardian;
+            this.isElder = guardian instanceof EntityElderGuardian;
+            setMutexBits(3);
+        }
+
+        @Override
+        public boolean shouldExecute() {
+            var target = guardian.getAttackTarget();
+            return target != null && target.isEntityAlive();
+        }
+
+        @Override
+        public boolean shouldContinueExecuting() {
+            return super.shouldContinueExecuting() && (isElder || guardian.getDistanceSq(guardian.getAttackTarget()) > 9.0D);
+        }
+
+        @Override
+        public void startExecuting() {
+            tickCounter = -10;
+            guardian.getNavigator().clearPath();
+            guardian.getLookHelper().setLookPositionWithEntity(guardian.getAttackTarget(), 90.0F, 90.0F);
+            mcc$set$isAirBorne(guardian, true);
+        }
+
+        @Override
+        public void resetTask() {
+            guardian.setTargetedEntity(0);
+            guardian.setAttackTarget(null);
+            guardian.wander.makeUpdate();
+        }
+
+        @Override
+        public void updateTask() {
+            var target = guardian.getAttackTarget();
+            guardian.getNavigator().clearPath();
+            guardian.getLookHelper().setLookPositionWithEntity(target, 90.0F, 90.0F);
+            if (!guardian.canEntityBeSeen(target)) {
+                guardian.setAttackTarget(null);
+                return;
+            }
+            World world = guardian.mcc$world();
+            if (++tickCounter == 0) {
+                guardian.setTargetedEntity(target.getEntityId());
+                world.setEntityState(guardian, (byte) 21);
+            } else if (tickCounter >= guardian.getAttackDuration()) {
+                float magic = 1.0F;
+                if (world.getDifficulty() == legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty.HARD) magic += 2.0F;
+                if (isElder) magic += 2.0F;
+                target.attackEntityFrom(DamageSource.causeIndirectMagicDamage(guardian, guardian), magic);
+                target.attackEntityFrom(DamageSource.causeMobDamage(guardian), (float) guardian.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue());
+                guardian.setAttackTarget(null);
+            }
+            super.updateTask();
+        }
     }
 
     protected net.minecraft.world.entity.monster.Guardian mcc$self() {
@@ -210,12 +284,29 @@ public class EntityGuardian extends EntityMob {
     private static final legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<Boolean> MOVING =
             legacyconnector.v1_12_2.net.minecraft.network.datasync.EntityDataManager.createKey(EntityGuardian.class,
                     legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.BOOLEAN);
+    private static final legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<Integer> TARGET_ENTITY =
+            legacyconnector.v1_12_2.net.minecraft.network.datasync.EntityDataManager.createKey(EntityGuardian.class,
+                    legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers.VARINT);
+    private EntityLivingBase targetedEntity;
     private boolean mcc$touchedGround;
 
     @Override
     protected void entityInit() {
         super.entityInit();
         dataManager.register(MOVING, false);
+        dataManager.register(TARGET_ENTITY, 0);
+    }
+
+    private void setTargetedEntity(int entityId) {
+        dataManager.set(TARGET_ENTITY, entityId);
+    }
+
+    @Override
+    public void notifyDataManagerChange(legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter<?> key) {
+        super.notifyDataManagerChange(key);
+        if (!TARGET_ENTITY.equals(key)) return;
+        mcc$local_clientSideAttackTime = 0;
+        targetedEntity = null;
     }
 
     /** Whether the guardian swims somewhere (its spikes are drawn in while it does). */
@@ -229,14 +320,24 @@ public class EntityGuardian extends EntityMob {
     }
 
     /**
-     * A mod's own guardian: the tail and spike animation, the flop sound on land and the bubbles behind it, as in 1.12.2. The move helper tells
-     * whether it is moving. The game's guardian does all this itself, and the
-     * beam's part is left out because a hosted guardian has no beam target here.
+     * A mod's own guardian: the tail and spike animation, the flop sound on land, the bubbles behind it and along its beam, and its hops on land, as in
+     * 1.12.2. The move helper tells whether it is moving. The game's guardian does all this itself.
      */
     @Override
     public void onLivingUpdate() {
         if (mcc$hosted() && mcc$self() == null) {
             if (mcc$living() != null && mcc$living().level().isClientSide()) mcc$animate();
+            if (isInWater()) {
+                setAir(300);
+            } else if (mcc$get$onGround(this)) {
+                mcc$set$motionY(this, mcc$get$motionY(this) + 0.5D);
+                mcc$set$motionX(this, mcc$get$motionX(this) + (rand.nextFloat() * 2.0F - 1.0F) * 0.4F);
+                mcc$set$motionZ(this, mcc$get$motionZ(this) + (rand.nextFloat() * 2.0F - 1.0F) * 0.4F);
+                mcc$set$rotationYaw(this, rand.nextFloat() * 360.0F);
+                mcc$set$onGround(this, false);
+                mcc$set$isAirBorne(this, true);
+            }
+            if (hasTargetedEntity()) mcc$set$rotationYaw(this, mcc$get$rotationYawHead(this));
         }
         super.onLivingUpdate();
     }
@@ -261,25 +362,45 @@ public class EntityGuardian extends EntityMob {
         mcc$local_clientSideSpikesAnimationO = spikes;
         mcc$local_clientSideSpikesAnimation = !water ? rand.nextFloat() : moving ? spikes + (0.0F - spikes) * 0.25F : spikes + (1.0F - spikes) * 0.06F;
 
-        if (!moving || !water) return;
         var look = getLook(0.0F);
         float width = mcc$get$width(this);
         float height = mcc$get$height(this);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; moving && water && i < 2; i++) {
             mcc$world().spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.WATER_BUBBLE,
                     mcc$x() + (rand.nextDouble() - 0.5D) * width - look.x * 1.5D, mcc$y() + rand.nextDouble() * height - look.y * 1.5D,
                     mcc$z() + (rand.nextDouble() - 0.5D) * width - look.z * 1.5D, 0.0D, 0.0D, 0.0D);
+        }
+
+        if (!hasTargetedEntity()) return;
+        if (mcc$local_clientSideAttackTime < getAttackDuration()) ++mcc$local_clientSideAttackTime;
+        var target = getTargetedEntity();
+        if (target == null) return;
+        getLookHelper().setLookPositionWithEntity(target, 90.0F, 90.0F);
+        getLookHelper().onUpdateLook();
+        double charged = getAttackAnimationScale(0.0F);
+        double x = target.mcc$x() - mcc$x(), y = target.mcc$y() + mcc$get$height(target) * 0.5F - (mcc$y() + getEyeHeight()), z = target.mcc$z() - mcc$z();
+        double far = Math.sqrt(x * x + y * y + z * z);
+        for (double at = rand.nextDouble(); at < far; ) {
+            at += 1.8D - charged + rand.nextDouble() * (1.7D - charged);
+            mcc$world().spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.WATER_BUBBLE, mcc$x() + x / far * at, mcc$y() + y / far * at + getEyeHeight(),
+                    mcc$z() + z / far * at, 0.0D, 0.0D, 0.0D);
         }
     }
 
     public boolean hasTargetedEntity() {
         var m = mcc$self();
-        return m != null && !mcc$hosted() && m.hasActiveAttackTarget();
+        return m != null && !mcc$hosted() ? m.hasActiveAttackTarget() : dataManager.get(TARGET_ENTITY) != 0;
     }
 
     public legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase getTargetedEntity() {
         var m = mcc$self();
-        if (m == null || mcc$hosted()) return null;
+        if (m == null || mcc$hosted()) {
+            if (!hasTargetedEntity()) return null;
+            World world = mcc$world();
+            if (!world.isRemote) return getAttackTarget();
+            if (targetedEntity == null && world.getEntityByID(dataManager.get(TARGET_ENTITY)) instanceof EntityLivingBase living) targetedEntity = living;
+            return targetedEntity;
+        }
         return org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(m.getActiveAttackTarget()) instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase l ? l : null;
     }
 
@@ -310,17 +431,17 @@ public class EntityGuardian extends EntityMob {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return legacy(SoundEvents.GUARDIAN_AMBIENT);
+        return isInWater() ? legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_GUARDIAN_AMBIENT : legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_GUARDIAN_AMBIENT_LAND;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return legacy(SoundEvents.GUARDIAN_HURT);
+        return isInWater() ? legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_GUARDIAN_HURT : legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_GUARDIAN_HURT_LAND;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return legacy(SoundEvents.GUARDIAN_DEATH);
+        return isInWater() ? legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_GUARDIAN_DEATH : legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_GUARDIAN_DEATH_LAND;
     }
 
     @Override

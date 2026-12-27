@@ -23,6 +23,23 @@ class SearchTrees1182Test {
         assertEquals(List.of("other:tin_plate"), tree.search("other:tin"));
     }
 
+    /** The tree of names (1.13 to 1.18.2): text alone, or a namespace with what the path or the text has. */
+    @Test
+    void aTreeWithTextsFindsValuesByThem() {
+        ReloadableSearchTree1182<String> tree = new ReloadableSearchTree1182<>(s -> Stream.of("Shiny " + s.substring(s.indexOf(':') + 1), "a Line"),
+                s -> Stream.of(ResourceLocation.parse(s)));
+        tree.add("mod:gear");
+        tree.add("mod:plate");
+        tree.add("other:gear");
+        tree.refresh();
+        assertEquals(List.of("mod:gear", "other:gear"), tree.search("shiny gear"));
+        assertEquals(List.of("mod:gear", "mod:plate"), tree.search("mod:line"));
+        assertEquals(List.of("mod:plate"), tree.search("mod:plate"));
+        SearchTrees1182.clear(tree);
+        tree.refresh();
+        assertEquals(List.of(), tree.search("mod:plate"));
+    }
+
     /** 1.16's fields, as a mod's subclass reads them: the add order is the result order, and {@code ns:path} intersects the two arrays. */
     @Test
     void aSubclassSeesTheSuffixArraysAndTheAddOrder() {

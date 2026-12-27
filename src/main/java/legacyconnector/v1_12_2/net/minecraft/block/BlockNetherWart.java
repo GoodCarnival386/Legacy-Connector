@@ -24,6 +24,22 @@ public class BlockNetherWart extends BlockBush {
         setCreativeTab(null);
     }
 
+    private static final legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB[] NETHER_WART_AABB = {mcc$high(0.3125D), mcc$high(0.5D), mcc$high(0.6875D), mcc$high(0.875D)};
+
+    private static legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB mcc$high(double height) {
+        return new legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, height, 1.0D);
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
+        return mcc$staticBounds(state);
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB mcc$staticBounds(IBlockState state) {
+        return NETHER_WART_AABB[state.getValue(AGE)];
+    }
+
     @Override
     protected boolean canSustainBush(IBlockState state) {
         return Block.mcc$named(state.getBlock(), "soul_sand");
@@ -37,7 +53,11 @@ public class BlockNetherWart extends BlockBush {
     @Override
     public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand) {
         int age = state.getValue(AGE);
-        if (age < 3 && rand.nextInt(10) == 0) worldIn.setBlockState(pos, state.withProperty(AGE, age + 1), 2);
+        if (age < 3 && legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onCropsGrowPre(worldIn, pos, state, rand.nextInt(10) == 0)) {
+            IBlockState grown = state.withProperty(AGE, age + 1);
+            worldIn.setBlockState(pos, grown, 2);
+            legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onCropsGrowPost(worldIn, pos, state, grown);
+        }
         super.updateTick(worldIn, pos, state, rand);
     }
 

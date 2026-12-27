@@ -30,7 +30,7 @@ public abstract class BlockLog extends BlockRotatedPillar {
                 for (int z = -4; z <= 4; z++) {
                     BlockPos p = pos.add(x, y, z);
                     IBlockState s = world.getBlockState(p);
-                    if (s.getBlock() instanceof BlockLeaves && s.getBlock().isLeaves(s, world, p)) s.getBlock().beginLeavesDecay(s, world, p);
+                    if (s.getBlock().isLeaves(s, world, p)) s.getBlock().beginLeavesDecay(s, world, p);
                 }
             }
         }

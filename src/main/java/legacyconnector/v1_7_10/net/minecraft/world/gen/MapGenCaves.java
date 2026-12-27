@@ -3,10 +3,15 @@ package legacyconnector.v1_7_10.net.minecraft.world.gen;
 import java.util.Random;
 import legacyconnector.v1_7_10.net.minecraft.block.Block;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
+import legacyconnector.v1_7_10.net.minecraft.util.MathHelper;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
+import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase;
 
 /** Vanilla cave carver: worm tunnels and big chambers started from the chunks around the one being generated. */
 public class MapGenCaves extends MapGenBase {
+    private long mcc$column;
+    private BiomeGenBase mcc$biome;
+
     @Override
     protected void func_151538_a(World world, int cx, int cz, int chunkX, int chunkZ, Block[] blocks) {
         int count = rand.nextInt(rand.nextInt(rand.nextInt(15) + 1) + 1);
@@ -17,7 +22,7 @@ public class MapGenCaves extends MapGenBase {
             double z = cz * 16 + rand.nextInt(16);
             int tunnels = 1;
             if (rand.nextInt(4) == 0) {
-                func_151541_a(rand.nextLong(), chunkX, chunkZ, blocks, x, y, z, 1.0F + rand.nextFloat() * 6.0F, 0.0F, 0.0F, -1, -1, 0.5D);
+                func_151542_a(rand.nextLong(), chunkX, chunkZ, blocks, x, y, z);
                 tunnels += rand.nextInt(4);
             }
             for (int t = 0; t < tunnels; t++) {
@@ -42,6 +47,7 @@ public class MapGenCaves extends MapGenBase {
         float yawDrift = 0.0F;
         float pitchDrift = 0.0F;
         Random random = new Random(seed);
+        mcc$biome = null;
         if (maxStep <= 0) {
             int limit = range * 16 - 16;
             maxStep = limit - random.nextInt(limit / 4);
@@ -54,12 +60,13 @@ public class MapGenCaves extends MapGenBase {
         int branchAt = random.nextInt(maxStep / 2) + maxStep / 4;
         int height = blocks.length / 256;
         for (boolean steep = random.nextInt(6) == 0; step < maxStep; step++) {
-            double radius = 1.5D + Math.sin(step * (float) Math.PI / maxStep) * width;
+            double radius = 1.5D + MathHelper.sin(step * (float) Math.PI / maxStep) * width;
             double radiusY = radius * scale;
-            float cosPitch = (float) Math.cos(pitch);
-            x += Math.cos(yaw) * cosPitch;
-            y += Math.sin(pitch);
-            z += Math.sin(yaw) * cosPitch;
+            float cosPitch = MathHelper.cos(pitch);
+            float sinPitch = MathHelper.sin(pitch);
+            x += MathHelper.cos(yaw) * cosPitch;
+            y += sinPitch;
+            z += MathHelper.sin(yaw) * cosPitch;
             pitch *= steep ? 0.92F : 0.7F;
             pitch += pitchDrift * 0.1F;
             yaw += yawDrift * 0.1F;
@@ -86,27 +93,20 @@ public class MapGenCaves extends MapGenBase {
             int maxY = Math.min(height - 8, floor(y + radiusY) + 1);
             int minZ = Math.max(0, floor(z - radius) - chunkZ * 16 - 1);
             int maxZ = Math.min(16, floor(z + radius) - chunkZ * 16 + 1);
-            if (underWater(blocks, height, minX, maxX, minY, maxY, minZ, maxZ)) continue;
+            if (underWater(blocks, height, minX, maxX, minY, maxY, minZ, maxZ, chunkX, chunkZ)) continue;
             for (int bx = minX; bx < maxX; bx++) {
                 double rx = (bx + chunkX * 16 + 0.5D - x) / radius;
                 for (int bz = minZ; bz < maxZ; bz++) {
                     double rz = (bz + chunkZ * 16 + 0.5D - z) / radius;
                     if (rx * rx + rz * rz >= 1.0D) continue;
-                    boolean reachedGrass = false;
+                    boolean foundTop = false;
                     for (int by = maxY - 1; by >= minY; by--) {
                         double ry = (by + 0.5D - y) / radiusY;
                         if (ry <= -0.7D || rx * rx + ry * ry + rz * rz >= 1.0D) continue;
-                        int i = (bx * 16 + bz) * height + by;
-                        Block b = blocks[i];
-                        if (b == Blocks.grass) reachedGrass = true;
-                        if (b == Blocks.stone || b == Blocks.dirt || b == Blocks.grass) {
-                            if (by < 10) {
-                                blocks[i] = Blocks.lava;
-                            } else {
-                                blocks[i] = null;
-                                if (reachedGrass && blocks[i - 1] == Blocks.dirt) blocks[i - 1] = Blocks.grass;
-                            }
-                        }
+                        // the block above the one the ellipsoid was tested at: the original counts both down together, the index from one higher
+                        int i = (bx * 16 + bz) * height + by + 1;
+                        if (isTopBlock(blocks, i, bx, by, bz, chunkX, chunkZ)) foundTop = true;
+                        digBlock(blocks, i, bx, by, bz, chunkX, chunkZ, foundTop);
                     }
                 }
             }
@@ -114,18 +114,62 @@ public class MapGenCaves extends MapGenBase {
         }
     }
 
-    private static boolean underWater(Block[] blocks, int height, int minX, int maxX, int minY, int maxY, int minZ, int maxZ) {
+    private boolean underWater(Block[] blocks, int height, int minX, int maxX, int minY, int maxY, int minZ, int maxZ, int chunkX, int chunkZ) {
         for (int bx = minX; bx < maxX; bx++) {
             for (int bz = minZ; bz < maxZ; bz++) {
                 for (int by = maxY + 1; by >= minY - 1; by--) {
                     if (by < 0 || by >= height) continue;
-                    Block b = blocks[(bx * 16 + bz) * height + by];
-                    if (b == Blocks.flowing_water || b == Blocks.water) return true;
+                    if (isOceanBlock(blocks, (bx * 16 + bz) * height + by, bx, by, bz, chunkX, chunkZ)) return true;
                     if (by != minY - 1 && bx != minX && bx != maxX - 1 && bz != minZ && bz != maxZ - 1) by = minY;
                 }
             }
         }
         return false;
+    }
+
+    /** Forge: whether the block stops the cave (water: caves do not cut into oceans and lakes). */
+    protected boolean isOceanBlock(Block[] data, int index, int x, int y, int z, int chunkX, int chunkZ) {
+        return data[index] == Blocks.flowing_water || data[index] == Blocks.water;
+    }
+
+    /** Biomes whose surface the 1.7.10 carvers treat as grass over dirt, whatever it is. */
+    private static boolean isExceptionBiome(BiomeGenBase biome) {
+        return biome == BiomeGenBase.mushroomIsland || biome == BiomeGenBase.beach || biome == BiomeGenBase.desert;
+    }
+
+    /** The biome of a block of the chunk being carved (overridden where the world must not be read: modern terrain workers). */
+    protected BiomeGenBase mcc$biomeAt(int x, int z, int chunkX, int chunkZ) {
+        long column = (long) (x + chunkX * 16) << 32 | (z + chunkZ * 16) & 0xFFFFFFFFL;
+        if (mcc$biome == null || column != mcc$column) { // a tunnel digs down column by column
+            BiomeGenBase biome = worldObj == null ? null : worldObj.getBiomeGenForCoords(x + chunkX * 16, z + chunkZ * 16);
+            mcc$biome = biome == null ? BiomeGenBase.plains : biome;
+            mcc$column = column;
+        }
+        return mcc$biome;
+    }
+
+    /** Forge: whether the block is the biome's surface block (the cave then puts it back on the ground it opens). */
+    private boolean isTopBlock(Block[] data, int index, int x, int y, int z, int chunkX, int chunkZ) {
+        if (data[index] == null) return false;
+        BiomeGenBase biome = mcc$biomeAt(x, z, chunkX, chunkZ);
+        return isExceptionBiome(biome) ? data[index] == Blocks.grass : data[index] == biome.topBlock;
+    }
+
+    /** Forge: carves one block: stone and the biome's own top and filler blocks become air, lava where y is below 10. */
+    protected void digBlock(Block[] data, int index, int x, int y, int z, int chunkX, int chunkZ, boolean foundTop) {
+        Block block = data[index];
+        if (block == null) return;
+        BiomeGenBase biome = mcc$biomeAt(x, z, chunkX, chunkZ);
+        boolean exception = isExceptionBiome(biome);
+        Block top = exception ? Blocks.grass : biome.topBlock;
+        Block filler = exception ? Blocks.dirt : biome.fillerBlock;
+        if (block != Blocks.stone && block != filler && block != top) return;
+        if (y < 10) {
+            data[index] = Blocks.lava;
+        } else {
+            data[index] = null;
+            if (foundTop && data[index - 1] == filler) data[index - 1] = top;
+        }
     }
 
     private static int floor(double d) {

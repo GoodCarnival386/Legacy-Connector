@@ -74,12 +74,13 @@ public class PathFinder {
                 for (int pz = z; pz < z + size.zCoord; pz++) {
                     Block block = world.getBlock(px, py, pz);
                     if (block.getMaterial() == Material.air) continue;
+                    boolean door = legacyconnector.v1_7_10.net.minecraft.block.BlockDoor.mcc$isWoodenDoor(world, block, px, py, pz);
                     if (block == Blocks.trapdoor) {
                         special = true;
                     } else if (block == Blocks.flowing_water || block == Blocks.water) {
                         if (avoidWater) return -1;
                         special = true;
-                    } else if (!scanOpenDoor && block == Blocks.wooden_door) {
+                    } else if (!scanOpenDoor && door) {
                         return 0;
                     }
                     int renderType = block.getRenderType();
@@ -88,7 +89,8 @@ public class PathFinder {
                         int ey = MathHelper.floor_double(Entity.mcc$get$posY(entity));
                         int ez = MathHelper.floor_double(Entity.mcc$get$posZ(entity));
                         if (world.getBlock(ex, ey, ez).getRenderType() != 9 && world.getBlock(ex, ey - 1, ez).getRenderType() != 9) return -3;
-                    } else if (!block.getBlocksMovement(world, px, py, pz) && (!canPassClosedWoodDoor || block != Blocks.wooden_door)) {
+                    } else if (!(door && Blocks.wooden_door instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDoor its ? its.func_150015_f(world, px, py, pz)
+                            : block.getBlocksMovement(world, px, py, pz)) && (!canPassClosedWoodDoor || !door)) {
                         if (renderType == 11 || block == Blocks.fence_gate || renderType == 32) return -3;
                         if (block == Blocks.trapdoor) return -4;
                         if (block.getMaterial() != Material.lava) return 0;
@@ -103,5 +105,10 @@ public class PathFinder {
     /** SRG name of {@link #canEntityStandAt}. */
     public static int func_82565_a(Entity entity, int x, int y, int z, PathPoint size, boolean avoidWater, boolean canPassClosedWoodDoor, boolean scanOpenDoor) {
         return canEntityStandAt(entity, x, y, z, size, avoidWater, canPassClosedWoodDoor, scanOpenDoor);
+    }
+
+    /** What {@link #canEntityStandAt} says for this finder's own rules (its three flags, handed over in the original's order). */
+    public int getVerticalOffset(Entity entity, int x, int y, int z, PathPoint size) {
+        return canEntityStandAt(entity, x, y, z, size, isPathingInWater, isMovementBlockAllowed, isWoddenDoorAllowed);
     }
 }

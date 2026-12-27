@@ -2,11 +2,13 @@ package legacyconnector.v1_12_2.net.minecraft.entity.ai;
 
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.BlockDoor;
+import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
+import legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory;
 
 /**
  * 1.12's door breaker: a legacy-driven task on top of {@link EntityAIDoorInteract} (so a mod's subclass sees {@code entity},
@@ -29,7 +31,10 @@ public class EntityAIBreakDoor extends EntityAIDoorInteract {
     public boolean shouldExecute() {
         if (!super.shouldExecute()) return false;
         World world = world();
-        return world != null && world.getGameRules().getBoolean("mobGriefing") && !BlockDoor.isOpen(world, doorPosition);
+        if (world == null || !ForgeEventFactory.getMobGriefingEvent(world, entity)) return false;
+        IBlockState state = world.getBlockState(doorPosition);
+        return state.getBlock().canEntityDestroy(state, world, doorPosition, entity) && ForgeEventFactory.onEntityDestroyBlock(entity, doorPosition, state)
+                && !BlockDoor.isOpen(world, doorPosition);
     }
 
     @Override
@@ -42,7 +47,7 @@ public class EntityAIBreakDoor extends EntityAIDoorInteract {
     public boolean shouldContinueExecuting() {
         World world = world();
         if (world == null) return false;
-        double d = entity.getDistanceSq(doorPosition.getX() + 0.5D, doorPosition.getY() + 0.5D, doorPosition.getZ() + 0.5D);
+        double d = entity.getDistanceSq(doorPosition);
         return breakingTime <= 240 && !BlockDoor.isOpen(world, doorPosition) && d < 4.0D;
     }
 

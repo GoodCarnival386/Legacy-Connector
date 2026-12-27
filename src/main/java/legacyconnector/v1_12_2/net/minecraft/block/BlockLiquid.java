@@ -78,6 +78,19 @@ public abstract class BlockLiquid extends Block {
         return false;
     }
 
+    /** A look through the liquid: only one that asks for liquids stops, and at a source. */
+    @Override
+    public boolean canCollideCheck(IBlockState state, boolean hitIfLiquid) {
+        return mcc$vanilla != null ? super.canCollideCheck(state, hitIfLiquid) : hitIfLiquid && state.getValue(LEVEL) == 0;
+    }
+
+    /** The flow pushes what stands in it. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d modifyAcceleration(World worldIn, BlockPos pos, legacyconnector.v1_12_2.net.minecraft.entity.Entity entityIn,
+            legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d motion) {
+        return motion.add(getFlow(worldIn, pos, worldIn.getBlockState(pos)));
+    }
+
     @Override
     public boolean isPassable(IBlockAccess worldIn, BlockPos pos) {
         return getMaterialLegacy() != Material.LAVA;

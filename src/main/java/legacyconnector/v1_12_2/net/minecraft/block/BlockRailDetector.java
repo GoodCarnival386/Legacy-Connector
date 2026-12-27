@@ -63,11 +63,28 @@ public class BlockRailDetector extends BlockRailBase {
         boolean now = !findMinecarts(worldIn, pos, EntityMinecart.class).isEmpty();
         if (now != was) {
             worldIn.setBlockState(pos, state.withProperty(POWERED, now), 3);
+            updateConnectedRails(worldIn, pos, state, now);
             worldIn.notifyNeighborsOfStateChange(pos, this, false);
             worldIn.notifyNeighborsOfStateChange(pos.down(), this, false);
+            worldIn.markBlockRangeForRenderUpdate(pos, pos);
         }
         if (now) worldIn.scheduleUpdate(new BlockPos(pos), this, tickRate(worldIn));
         worldIn.updateComparatorOutputLevel(pos, this);
+    }
+
+    /** Tells the rails this one is joined to, also those a block higher or lower. */
+    protected void updateConnectedRails(World worldIn, BlockPos pos, IBlockState state, boolean powered) {
+        for (BlockPos p : new Rail(worldIn, pos, state).getConnectedRails()) {
+            IBlockState rail = worldIn.getBlockState(p);
+            if (rail != null) rail.neighborChanged(worldIn, p, rail.getBlock(), pos);
+        }
+    }
+
+    /** One put under a cart is on at once. */
+    @Override
+    public void onBlockAdded(World worldIn, BlockPos pos, IBlockState state) {
+        super.onBlockAdded(worldIn, pos, state);
+        if (mcc$vanilla == null) updatePoweredState(worldIn, pos, state);
     }
 
     @Override
@@ -86,6 +103,9 @@ public class BlockRailDetector extends BlockRailBase {
         List<EntityMinecart> carts = findMinecarts(worldIn, pos, EntityMinecart.class);
         if (!carts.isEmpty() && carts.get(0).getComparatorLevel() > -1) return carts.get(0).getComparatorLevel();
         for (EntityMinecart cart : carts) {
+            if (cart.mcc$entity instanceof net.minecraft.world.entity.vehicle.MinecartCommandBlock command) return command.getCommandBlock().getSuccessCount();
+        }
+        for (EntityMinecart cart : findMinecarts(worldIn, pos, EntityMinecart.class, legacyconnector.v1_12_2.net.minecraft.util.EntitySelectors.HAS_INVENTORY)) {
             if (cart instanceof legacyconnector.v1_12_2.net.minecraft.inventory.IInventory inventory) {
                 return legacyconnector.v1_12_2.net.minecraft.inventory.Container.calcRedstoneFromInventory(inventory);
             }
@@ -98,7 +118,7 @@ public class BlockRailDetector extends BlockRailBase {
             com.google.common.base.Predicate<Entity>... filter) {
         AxisAlignedBB box = new AxisAlignedBB(pos.getX() + 0.2F, pos.getY(), pos.getZ() + 0.2F, pos.getX() + 1 - 0.2F, pos.getY() + 1 - 0.2F,
                 pos.getZ() + 1 - 0.2F);
-        return worldIn.getEntitiesWithinAABB(clazz, box);
+        return filter.length != 1 ? worldIn.getEntitiesWithinAABB(clazz, box) : worldIn.getEntitiesWithinAABB(clazz, box, filter[0]);
     }
 
     @Override

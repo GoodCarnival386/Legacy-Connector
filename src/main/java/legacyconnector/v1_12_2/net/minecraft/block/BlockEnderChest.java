@@ -17,9 +17,10 @@ import legacyconnector.v1_12_2.net.minecraft.util.Rotation;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
-/** 1.12.2 ender chest: faces the placer (the facing is the metadata); opening it is the modern block's. */
+/** 1.12.2 ender chest: faces the placer (the facing is the metadata) and opens the player's own ender inventory. */
 public class BlockEnderChest extends BlockContainer {
     public static final PropertyDirection FACING = BlockHorizontal.FACING;
+    protected static final legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB ENDER_CHEST_AABB = new legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB(0.0625D, 0.0D, 0.0625D, 0.9375D, 0.875D, 0.9375D);
 
     public BlockEnderChest() {
         super(Material.ROCK, MapColor.STONE);
@@ -108,5 +109,39 @@ public class BlockEnderChest extends BlockContainer {
     @Override
     public legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape getBlockFaceShape(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing face) {
         return mcc$vanilla != null ? super.getBlockFaceShape(world, state, pos, face) : legacyconnector.v1_12_2.net.minecraft.block.state.BlockFaceShape.UNDEFINED;
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getBoundingBox(IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess source, BlockPos pos) {
+        return ENDER_CHEST_AABB;
+    }
+
+    /** Eight obsidian, or itself with silk touch. */
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.item.Item getItemDropped(IBlockState state, java.util.Random rand, int fortune) {
+        return legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(legacyconnector.v1_12_2.net.minecraft.init.Blocks.OBSIDIAN);
+    }
+
+    @Override
+    public int quantityDropped(java.util.Random random) {
+        return 8;
+    }
+
+    @Override
+    protected boolean canSilkHarvest() {
+        return true;
+    }
+
+    @Override
+    public boolean onBlockActivated(World worldIn, BlockPos pos, IBlockState state, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer playerIn, legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand,
+            EnumFacing facing, float hitX, float hitY, float hitZ) {
+        if (mcc$vanilla != null) return super.onBlockActivated(worldIn, pos, state, playerIn, hand, facing, hitX, hitY, hitZ);
+        var inventory = playerIn.getInventoryEnderChest();
+        if (inventory == null || !(worldIn.getTileEntity(pos) instanceof TileEntityEnderChest chest)) return true;
+        if (worldIn.getBlockState(pos.up()).doesSideBlockChestOpening(worldIn, pos.up(), EnumFacing.DOWN) || worldIn.isRemote) return true;
+        inventory.setChestTileEntity(chest);
+        playerIn.displayGUIChest(inventory);
+        playerIn.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.ENDERCHEST_OPENED);
+        return true;
     }
 }

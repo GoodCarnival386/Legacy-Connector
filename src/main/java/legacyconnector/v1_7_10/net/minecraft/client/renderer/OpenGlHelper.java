@@ -123,6 +123,56 @@ public class OpenGlHelper {
         GlCompat.glUseProgram(program);
     }
 
+    // Uniforms of the current program, by the element type of the buffer.
+
+    public static void glUniform1(int location, java.nio.IntBuffer values) {
+        GlCompat.glUniform1vi(location, values);
+    }
+
+    public static void glUniform1(int location, java.nio.FloatBuffer values) {
+        GlCompat.glUniform1vf(location, values);
+    }
+
+    public static void glUniform2(int location, java.nio.IntBuffer values) {
+        GlCompat.glUniform2vi(location, values);
+    }
+
+    public static void glUniform2(int location, java.nio.FloatBuffer values) {
+        GlCompat.glUniform2vf(location, values);
+    }
+
+    public static void glUniform3(int location, java.nio.IntBuffer values) {
+        GlCompat.glUniform3vi(location, values);
+    }
+
+    public static void glUniform3(int location, java.nio.FloatBuffer values) {
+        GlCompat.glUniform3vf(location, values);
+    }
+
+    public static void glUniform4(int location, java.nio.IntBuffer values) {
+        GlCompat.glUniform4vi(location, values);
+    }
+
+    public static void glUniform4(int location, java.nio.FloatBuffer values) {
+        GlCompat.glUniform4vf(location, values);
+    }
+
+    public static void glUniform1i(int location, int value) {
+        GlCompat.glUniform1i(location, value);
+    }
+
+    public static void glUniformMatrix2(int location, boolean transpose, java.nio.FloatBuffer matrices) {
+        GlCompat.glUniformMatrix2(location, transpose, matrices);
+    }
+
+    public static void glUniformMatrix3(int location, boolean transpose, java.nio.FloatBuffer matrices) {
+        GlCompat.glUniformMatrix3(location, transpose, matrices);
+    }
+
+    public static int glGetAttribLocation(int program, CharSequence name) {
+        return GlCompat.glGetAttribLocation(program, name);
+    }
+
     /** Sets a 4x4 matrix uniform of the current program. */
     public static void glUniformMatrix4(int location, boolean transpose, java.nio.FloatBuffer matrices) {
         GlCompat.glUniformMatrix4(location, transpose, matrices);

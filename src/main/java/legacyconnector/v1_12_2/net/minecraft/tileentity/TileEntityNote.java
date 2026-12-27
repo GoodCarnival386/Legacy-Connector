@@ -36,9 +36,11 @@ public class TileEntityNote extends TileEntity implements org.kylebeep.legacycon
         if (state.hasProperty(net.minecraft.world.level.block.NoteBlock.POWERED)) previousRedstoneState = state.getValue(net.minecraft.world.level.block.NoteBlock.POWERED);
     }
 
-    /** One note higher (24 wraps to 0). */
+    /** One note higher (24 wraps to 0), unless a mod's handler of the change says no or names another. */
     public void changePitch() {
+        byte old = note;
         note = (byte) ((note + 1) % 25);
+        if (!legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onNoteChange(this, old)) return;
         markDirty();
     }
 

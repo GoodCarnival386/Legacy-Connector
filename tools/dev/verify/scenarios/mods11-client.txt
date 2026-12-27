@@ -68,3 +68,7 @@ wait 20
 shot mods11-client-macerator
 close
 expect within 120 ^dust 2$ :: lcOn(function(p){var n=0,a=lcTile(2,149,0).inventory;for(var i=1;i<a.length;i++)if(a[i]!=null)n+=lcLS.mcc$get$stackSize(a[i]);return "dust "+n;})
+# IndustrialCraft 2 counts the sound card's sources while mods load, before the game's sound engine starts; below seven it switches its sounds off
+expect ^audio true ([7-9]|[1-9]\d+)$ :: (function(){var R=lcT("org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat"),C=lcT("ic2.platform.AudioManager").class,g=function(n){var f=C.getDeclaredField(n);R.setAccessible(f,true);return R.get(f,null);};return "audio "+g("enabled")+" "+g("maxSourceCount");})()
+logabsent legacy mod\(s\) (failed to load|partly loaded)
+logabsent Could not initialize class org.lwjgl.openal

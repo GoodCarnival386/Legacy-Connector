@@ -67,7 +67,11 @@ public class BlockJukebox extends BlockContainer {
                 worldIn.playEvent(1010, pos, 0);
                 worldIn.playRecord(pos, (legacyconnector.v1_12_2.net.minecraft.util.SoundEvent) null);
                 jukebox.setRecord(ItemStack.EMPTY);
-                spawnAsEntity(worldIn, pos, record.copy());
+                var rand = worldIn.rand;
+                var item = new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem(worldIn, pos.getX() + rand.nextFloat() * 0.7F + 0.15000000596046448D,
+                        pos.getY() + rand.nextFloat() * 0.7F + 0.06000000238418579D + 0.6D, pos.getZ() + rand.nextFloat() * 0.7F + 0.15000000596046448D, record.copy());
+                item.setDefaultPickupDelay();
+                worldIn.spawnEntity(item);
             }
         }
     }
