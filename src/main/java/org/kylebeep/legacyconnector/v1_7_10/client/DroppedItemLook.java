@@ -42,7 +42,7 @@ public final class DroppedItemLook {
             int size = ItemStack.mcc$get$stackSize(stack);
             byte copies = renderer.getMiniBlockCount(stack, (byte) (size > 40 ? 5 : size > 20 ? 4 : size > 5 ? 3 : size > 1 ? 2 : 1));
             GL11.glTranslatef((float) x, (float) y + bob, (float) z);
-            if (custom(entity, stack, bob, turn, random, textures, blocks, copies)) return;
+            if (legacyconnector.v1_7_10.net.minecraftforge.client.ForgeHooksClient.renderEntityItem(entity, stack, bob, turn, random, textures, blocks, copies)) return;
             Block block = stack.getItemSpriteNumber() == 0 && stack.getItem() instanceof ItemBlock ? Block.getBlockFromItem(stack.getItem()) : null;
             if (block != null && RenderBlocks.renderItemIn3d(block.getRenderType())) block(block, stack, turn, copies, random, textures, blocks);
             else icon(renderer, stack, turn, size);

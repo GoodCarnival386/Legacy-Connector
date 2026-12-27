@@ -148,6 +148,25 @@ public final class NotchNames {
         return classes.isEmpty();
     }
 
+    private java.util.Set<String> implemented, extended;
+
+    /** Whether a notch class is an interface (another class implements it) or not (one extends it, or it extends one itself); null when the table does not tell. */
+    public synchronized Boolean isInterface(String notch) {
+        if (implemented == null) {
+            java.util.Set<String> i = new java.util.HashSet<>(), e = new java.util.HashSet<>();
+            for (String[] up : supers.values()) {
+                if (up.length > 0 && up[0] != null) e.add(up[0]);
+                for (int k = 1; k < up.length; k++) i.add(up[k]);
+            }
+            extended = e;
+            implemented = i;
+        }
+        String[] own = supers.get(notch);
+        if (own == null) return null;
+        if (implemented.contains(notch)) return true;
+        return extended.contains(notch) || own.length > 0 && own[0] != null && !own[0].equals("java/lang/Object") ? false : null;
+    }
+
     /** The supertypes of a notch class ({@code [superclass or null, interfaces...]}, notch names), or null when the class is unknown. */
     public String[] supertypes(String notch) {
         return supers.get(notch);

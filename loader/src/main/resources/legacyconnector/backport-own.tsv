@@ -1,0 +1,5 @@
+# Switches of the mods in backport-copies.tsv that add content of the mod's own beside copies of Minecraft 1.21.1 content. While that content is there the switch
+# stays on, and the copies stand for the game's blocks and items (compat/backport in the runtime) instead of being left out.
+# id TAB switches TAB legacy mod ids, one of which must load (empty: none needed) TAB a file of the jar that has the content (an older version may not)
+etfuturum	enableStrippedLogs,enableVanillaFences,enableVanillaWoodRedstone,enableNewWoodRedstone,enableVanillaGates,enableVanillaDoors,enableVanillaTrapdoors,enableNewSigns,enableNewBoats	BiomesOPlenty,witchery	ganymedes01/etfuturum/blocks/BlockStrippedLogCompat.class
+etfuturum	enableBarrel		ganymedes01/etfuturum/items/ItemCoopersMallet.class

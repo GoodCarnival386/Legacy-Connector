@@ -46,6 +46,8 @@ public final class MixinSelfCheck {
 
     /** Per transformed target class (internal name): our mixin classes (internal names) applied to it and the call-site count of each merged handler method. */
     private static final Map<String, TargetRecord> RECORDS = new ConcurrentHashMap<>();
+    /** Every name the check looks up in a record, known after the first report; null before. */
+    private static volatile Set<String> asked;
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
     private static final AtomicBoolean CHECKED_ONCE = new AtomicBoolean();
 
@@ -59,6 +61,18 @@ public final class MixinSelfCheck {
     record TargetRecord(Set<String> mixins, Map<String, Integer> handlerRefs, Set<String> methods, Set<String> owners) {
         TargetRecord(Set<String> mixins, Map<String, Integer> handlerRefs) {
             this(mixins, handlerRefs, null, null);
+        }
+
+        /** The same record with only the names in {@code asked}: thousands per class otherwise, for the rest of the session. */
+        TargetRecord only(Set<String> asked) {
+            return new TargetRecord(mixins, handlerRefs, only(methods, asked), only(owners, asked));
+        }
+
+        private static Set<String> only(Set<String> names, Set<String> asked) {
+            if (names == null) return null;
+            Set<String> left = new HashSet<>();
+            for (String a : asked) if (names.contains(a)) left.add(a);
+            return Set.copyOf(left);
         }
     }
 
@@ -85,7 +99,9 @@ public final class MixinSelfCheck {
     static void record(ClassNode target, Collection<String> ours) {
         try {
             if (ours.isEmpty()) return;
-            RECORDS.put(target.name, new TargetRecord(Set.copyOf(ours), handlerRefs(target), methodNames(target), referencedOwners(target)));
+            TargetRecord rec = new TargetRecord(Set.copyOf(ours), handlerRefs(target), methodNames(target), referencedOwners(target));
+            Set<String> names = asked;
+            RECORDS.put(target.name, names == null ? rec : rec.only(names));
         } catch (Throwable t) {
             LOG.debug("mixin self check: could not record {}", target == null ? null : target.name, t);
         }
@@ -175,10 +191,7 @@ public final class MixinSelfCheck {
             // a full @At target: the selected methods (or, with none named, the class) must call or read exactly that member; a mod that replaced the
             // method's body, or another version's code calling another overload, leaves nothing to hook
             List<String> names = new ArrayList<>();
-            for (String m : inj.methods()) {
-                int paren = m.indexOf('(');
-                names.add(paren < 0 ? m : m.substring(0, paren));
-            }
+            for (String m : inj.methods()) names.add(methodName(m));
             boolean members = false;
             boolean found = false;
             for (String o : inj.atOwners()) {
@@ -189,6 +202,22 @@ public final class MixinSelfCheck {
             return members && !found;
         }
         return false;
+    }
+
+    /** The names {@link #notApplicable} looks up for these mixins. */
+    static Set<String> asked(List<MixinDesc> mixins) {
+        Set<String> names = new HashSet<>();
+        for (MixinDesc mixin : mixins) for (Injector inj : mixin.injectors) {
+            names.addAll(inj.methods);
+            names.addAll(inj.atOwners);
+            for (String m : inj.methods) for (String o : inj.atOwners) names.add(methodName(m) + "#" + o);
+        }
+        return Set.copyOf(names);
+    }
+
+    private static String methodName(String selector) {
+        int paren = selector.indexOf('(');
+        return paren < 0 ? selector : selector.substring(0, paren);
     }
 
     // ---- the declared side (what the mixin classes ask for) ----
@@ -339,7 +368,11 @@ public final class MixinSelfCheck {
     /** Emits the summary (and the new warnings); safe to call several times, never throws. Returns the result, or null when the check could not run. */
     public static Result report(boolean client, String phase) {
         try {
-            Result r = evaluate(readMixins(), RECORDS, client);
+            List<MixinDesc> mixins = readMixins();
+            Result r = evaluate(mixins, RECORDS, client);
+            Set<String> names = asked(mixins);
+            asked = names;
+            RECORDS.replaceAll((target, rec) -> rec.only(names));
             LOG.info("{} ({})", r.summary(), phase);
             for (String w : r.warnings) {
                 if (WARNED.add(w)) LOG.warn("Legacy Connector {}", w);

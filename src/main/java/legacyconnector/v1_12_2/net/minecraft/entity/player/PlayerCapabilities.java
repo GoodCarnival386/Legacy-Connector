@@ -91,7 +91,11 @@ public class PlayerCapabilities {
     }
 
     public static void mcc$set$walkSpeed(PlayerCapabilities c, float v) {
-        a(c).setWalkingSpeed(v);
+        org.kylebeep.legacyconnector.core.LegacyWalkSpeed.set(a(c), c == null ? null : modern(c), v);
+    }
+
+    private static net.minecraft.world.entity.player.Player modern(PlayerCapabilities c) {
+        return c.mcc$player != null && c.mcc$player.mcc$entity instanceof net.minecraft.world.entity.player.Player p ? p : null;
     }
 
     public void writeCapabilitiesToNBT(NBTTagCompound tag) {
@@ -115,6 +119,6 @@ public class PlayerCapabilities {
     }
 
     public void setPlayerWalkSpeed(float speed) {
-        a(this).setWalkingSpeed(speed);
+        mcc$set$walkSpeed(this, speed);
     }
 }

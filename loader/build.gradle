@@ -73,11 +73,19 @@ configurations {
     betaIntermediary
     betaBiny
     // Minecraft 1.2.5 / 1.4.7 names (Ornithe Calamus + Feather, CC0), resolved only by the opt-in :loader:genMappings125
-    // Minecraft 1.4.5, 1.5.1, 1.6.1 and 1.6.2 (joined.srg of the Forge source zips), resolved only by genNeighbourMappings*
+    // the releases next to 1.4.7, 1.5.2 and 1.6.4 (joined.srg of the Forge source zips), resolved only by genNeighbourMappings*
+    forge140
+    forge141
+    forge142
+    forge143
+    forge144
     forge145
+    forge146
+    forge150
     forge151
     forge161
     forge162
+    forge163
     mc125CalamusClient
     mc125FeatherClient
     mc125CalamusServer
@@ -89,6 +97,12 @@ configurations {
     mc132Feather
     // Minecraft 1.1 and 1.0.0 (same sources, resolved only by genMappings11 / genMappings10)
     mc11CalamusClient
+    mc123CalamusClient
+    mc123FeatherClient
+    mc123CalamusServer
+    mc123FeatherServer
+    mc131Calamus
+    mc131Feather
     mc11FeatherClient
     mc11CalamusServer
     mc11FeatherServer
@@ -133,11 +147,19 @@ dependencies {
     // 1.4.7: the MCP 6.x names of Forge 6.6.2.534 (fml/conf of the source zip)
     forge147 "net.minecraftforge:forge:${forge_1_4_7}:src@zip"
     // releases next to 1.4.7 and 1.5.2: only fml/conf/joined.srg is read
+    forge140 "net.minecraftforge:forge:1.4.0-5.0.0.326:src@zip"
+    forge141 "net.minecraftforge:forge:1.4.1-6.0.0.329:src@zip"
+    forge142 "net.minecraftforge:forge:1.4.2-6.0.1.355:src@zip"
+    forge143 "net.minecraftforge:forge:1.4.3-6.2.1.358:src@zip"
+    forge144 "net.minecraftforge:forge:1.4.4-6.3.0.378:src@zip"
     forge145 "net.minecraftforge:forge:1.4.5-6.4.2.448:src@zip"
+    forge146 "net.minecraftforge:forge:1.4.6-6.5.0.489:src@zip"
+    forge150 "net.minecraftforge:forge:1.5-7.7.0.598:src@zip"
     forge151 "net.minecraftforge:forge:1.5.1-7.7.2.682:src@zip"
     // 1.6.1 and 1.6.2, the releases before 1.6.4: joined.srg only, as for 1.4.5 and 1.5.1
     forge161 "net.minecraftforge:forge:1.6.1-8.9.0.775:src@zip"
     forge162 "net.minecraftforge:forge:1.6.2-9.10.1.871:src@zip"
+    forge163 "net.minecraftforge:forge:1.6.3-9.11.0.878:src@zip"
     mcp1710 "de.oceanlabs.mcp:mcp_stable:${mcp_1_7_10}@zip"
     mcp1122 "de.oceanlabs.mcp:mcp_stable:${mcp_1_12_2}@zip"
     mcp1112 "de.oceanlabs.mcp:mcp_stable:${mcp_1_11_2}@zip"
@@ -184,6 +206,13 @@ dependencies {
     mc147Feather 'net.ornithemc:feather:1.4.7+build.31:v2@jar'
     mc132Calamus 'net.ornithemc:calamus-intermediary:1.3.2:v2@jar'
     mc132Feather 'net.ornithemc:feather:1.3.2+build.31:v2@jar'
+    // Minecraft 1.2.3 (the letters of 1.2.1 and 1.2.2 are the same) and 1.3.1 (one merged jar), resolved only by genMappings123 / genMappings131
+    mc123CalamusClient 'net.ornithemc:calamus-intermediary:1.2.3-client:v2@jar'
+    mc123FeatherClient 'net.ornithemc:feather:1.2.3-client+build.26:v2@jar'
+    mc123CalamusServer 'net.ornithemc:calamus-intermediary:1.2.3-server:v2@jar'
+    mc123FeatherServer 'net.ornithemc:feather:1.2.3-server+build.26:v2@jar'
+    mc131Calamus 'net.ornithemc:calamus-intermediary:1.3.1:v2@jar'
+    mc131Feather 'net.ornithemc:feather:1.3.1+build.31:v2@jar'
     mc11CalamusClient 'net.ornithemc:calamus-intermediary:1.1-client:v2@jar'
     mc11FeatherClient 'net.ornithemc:feather:1.1-client+build.26:v2@jar'
     mc11CalamusServer 'net.ornithemc:calamus-intermediary:1.1-server:v2@jar'
@@ -1226,7 +1255,16 @@ tasks.register('genMappings125', JavaExec) {
 // Minecraft 1.1 and 1.0.0 (docs/wiki/Legacy-1.0-1.1-Estimate.md): the same join as genMappings125 with another first input, one table each
 // (legacyconnector/mappings/<version>/notch-to-147.tsv). Same flags as 1.2.5: -Pmappings125 (strict) or bundleJar (lenient) puts them into the jar.
 // 1.0's server side is 1.0.1: the server was re-released as 1.0.1 with another obfuscation right after 1.0.0 (the client stayed 1.0.0), and server builds of 1.0 mods use its names.
+// 1.2.3 (1.2.1 and 1.2.2 have the same letters) and 1.3.1 stand next to 1.2.5 and 1.3.2 (Notch125To147.NEIGHBOURS); 1.3.1 is one merged jar, so two inputs.
 def mcEarly = [
+        '123': [version: '1.2.3', inputs: [
+                mc123CalamusClient: '2be75f33b5523218c88aa592a5fbbbfeb48491f2064424f989deaeea6afdb741',
+                mc123FeatherClient: '0ff67dbb69af9642ca8989607518d2164b68c2b5b68db8596321c60d1cec8494',
+                mc123CalamusServer: 'd6f02f6dd61d53e0f561bb4d66e10dec090199b6a6b57e35bec1fbbca1635da4',
+                mc123FeatherServer: '50c648a65a645b0c5abd05ca840a8f205fbd5376d23a1fcc5a2a0761895f9666']],
+        '131': [version: '1.3.1', inputs: [
+                mc131Calamus: 'bc9838f15560b463f946a5b946c3d0d6b03b128579c23b6f4a4815aa0a6336f3',
+                mc131Feather: '3766aa15698c02a87c7446211e2814d859983d5ab1d92e343d3a254d795cbbc4']],
         '11': [version: '1.1', inputs: [
                 mc11CalamusClient: '7ec45487e881d4a97997e1bef51ac75184136a679c01a046a61999066226379c',
                 mc11FeatherClient: '2c9131b7e7e8574d982d0c583c586bf4c9ab3f919371e86e2aaab2408f7431e7',
@@ -1267,9 +1305,17 @@ mcEarly.each { key, cfg ->
         } as CommandLineArgumentProvider)
     }
 }
-// Minecraft 1.4.5, 1.5.1, 1.6.1 and 1.6.2, releases next to 1.4.7, 1.5.2 and 1.6.4: their obfuscated names to the supported release's, joined by SRG id (NeighbourMappings).
+// Minecraft 1.4 to 1.4.6, 1.5, 1.5.1 and 1.6.1 to 1.6.3, the releases next to 1.4.7, 1.5.2 and 1.6.4: their obfuscated names to the supported release's, joined by SRG id (NeighbourMappings).
 // Same flags as 1.2.5; without the table such a jar is read with the supported release's names, as before.
 def neighbours = [
+        '140': [version: '1.4', base: '1.4.7', sha: 'dca2d5f2bf52e3228bbfc01508beec2854858d27728d5ed5e305769a53fd7d0e'],
+        '141': [version: '1.4.1', base: '1.4.7', sha: 'c8a6aed565563dd1d83b9c7fec786a76b5631d7904a33a0cbba5a215ff9ead3c'],
+        '142': [version: '1.4.2', base: '1.4.7', sha: 'a94107dc7fbbb84ac50cf6abc5c63ed8fb9c37e664f9e59b6585df8e7318dfc7'],
+        '143': [version: '1.4.3', base: '1.4.7', sha: '5497619d7141a61adfc7dad8ad1c1137627b2f02c1bba4db7b46e52eae5f97aa'],
+        '144': [version: '1.4.4', base: '1.4.7', sha: '5b4341d53adbdf51c3c0e9ecbe3ef6c2f9969c070177bb3910c639cd02b02ae6'],
+        '146': [version: '1.4.6', base: '1.4.7', sha: '1a94df0890e0d40317ea37fc95def8495dbf01351c5aa8b749c1d81cd146b11c'],
+        '150': [version: '1.5', base: '1.5.2', sha: '5c00e2f05e0bbde8ba1112bb9b9771f36c9e7b2f97d9cd844f2a4c5fc62aed69'],
+        '163': [version: '1.6.3', base: '1.6.4', sha: '601f4eba90d2e7021f6e979494af6d99b1eda3cbfbe1add1c0a6a6ad084a2715'],
         '145': [version: '1.4.5', base: '1.4.7', sha: '4c2b4c9d882c9bccc209ab0c0d17ade2a27ac7cecbbf8cd1580c9e6b98a079ad'],
         '151': [version: '1.5.1', base: '1.5.2', sha: '1bab1051c21c0ec8bd937b072071beae42a2e7ba2252fd9a526ec8ff003832bc'],
         '161': [version: '1.6.1', base: '1.6.4', sha: 'c77532bc56ef46b2e214b90ba0b2e765f94aca17caef1e685eb580eb04e1da45'],
@@ -1341,10 +1387,11 @@ test {
     maxParallelForks = (project.findProperty('testForks') ?: '2').toString() as int
     dependsOn genBetaMappings, recordSrgMojangProvenance1201, auditIntermediaryBridge1201To1211, auditSrgObfuscatedBridge1201, auditSrgIntermediaryBridge1201To1211, gen1192, 'genSrgIdentityChanges1192', gen1193, 'genSrgIdentityChanges1193', gen1194, 'genSrgIdentityChanges1194', gen1182, 'genSrgIdentityChanges1182', gen1171, 'genSrgIdentityChanges1171', gen1165, 'genSrgIdentityChanges1165', gen1152, 'genSrgIdentityChanges1152', gen1144, 'genSrgIdentityChanges1144', gen1132
     classpath += files(betaMappingsDir, srgMojangDir, srgMojangDir1192, srgMojangDir1193, srgMojangDir1194, srgMojangDir1182, srgMojangDir1171, srgMojangDir1165, srgMojangDir1152, srgMojangDir1144, srgMojangDir1132)
-    // -PtestTables (tools/dev/gate.sh): the 1.0, 1.1, 1.2.5 and 1.3.2 name tables on the test classpath only. -Pmappings125 also packs them into the loader jar.
+    // -PtestTables (tools/dev/gate.sh): the name tables of 1.0 to 1.6.3 on the test classpath only. -Pmappings125 also packs them into the loader jar.
     if (project.hasProperty('testTables')) {
-        dependsOn 'genMappings125', 'genMappings11', 'genMappings10'
-        classpath += files(['125', '11', '10'].collect { layout.buildDirectory.dir("generated/mappings${it}") })
+        dependsOn 'genMappings125'
+        dependsOn mcEarly.keySet().collect { "genMappings${it}" }, neighbours.keySet().collect { "genNeighbourMappings${it}" }
+        classpath += files((['125'] + mcEarly.keySet() + neighbours.keySet()).collect { layout.buildDirectory.dir("generated/mappings${it}") })
     }
     // Mc1201TablesAuditTest reads the runtime's compiled helper classes (../build/classes/java/main): in a build that also compiles them, test after
     mustRunAfter ':compileJava'

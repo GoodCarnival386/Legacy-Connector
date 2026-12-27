@@ -6,7 +6,9 @@ import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 public interface IForgeRegistryModifiable<V extends IForgeRegistryEntry<V>> extends IForgeRegistry<V> {
     boolean isLocked();
 
-    void unfreeze();
+    /** Not in Forge's interface, only in its {@code ForgeRegistry}: a mod's own registry has none. */
+    default void unfreeze() {
+    }
 
     V remove(ResourceLocation key);
 

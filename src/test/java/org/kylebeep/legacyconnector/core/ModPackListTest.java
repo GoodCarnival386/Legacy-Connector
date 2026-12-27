@@ -240,4 +240,12 @@ class ModPackListTest {
             assertFalse(manager.mcc$has(hooked));
         }
     }
+
+    /** The name mixins shadow and mods reflect on. */
+    @Test
+    void theOpenZipHasItsOwnName() throws Exception {
+        for (Class<?> c : List.of(legacyconnector.v1_7_10.net.minecraft.client.resources.FileResourcePack.class, FileResourcePack.class)) {
+            assertEquals(ZipFile.class, c.getDeclaredMethod("getResourcePackZipFile").getReturnType());
+        }
+    }
 }

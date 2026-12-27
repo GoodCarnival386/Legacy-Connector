@@ -12,6 +12,7 @@ import legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.ICapabilit
 import legacyconnector.v1_20_1.net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import legacyconnector.v1_20_1.net.minecraftforge.event.TickEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
+import legacyconnector.v1_20_1.net.minecraftforge.fml.ModLoadingStage;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.fml.ModList;
@@ -57,6 +58,17 @@ public final class Forge1201Runtime {
         return active;
     }
 
+    /** Forge 1.20.1's per-stage work queues ({@code ModLoadingStage}) run with the queue of NeoForge's event of that stage. */
+    private static void runStageQueues(IEventBus modBus) {
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLConstructModEvent e) -> e.enqueueWork(ModLoadingStage.CONSTRUCT::mcc$run));
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(ModLoadingStage.COMMON_SETUP::mcc$run));
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(ModLoadingStage.SIDED_SETUP::mcc$run));
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLDedicatedServerSetupEvent e) -> e.enqueueWork(ModLoadingStage.SIDED_SETUP::mcc$run));
+        modBus.addListener((net.neoforged.fml.event.lifecycle.InterModEnqueueEvent e) -> e.enqueueWork(ModLoadingStage.ENQUEUE_IMC::mcc$run));
+        modBus.addListener((net.neoforged.fml.event.lifecycle.InterModProcessEvent e) -> e.enqueueWork(ModLoadingStage.PROCESS_IMC::mcc$run));
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent e) -> e.enqueueWork(ModLoadingStage.COMPLETE::mcc$run));
+    }
+
     public static void init(IEventBus modBus) {
         active = true;
         Set<String> modIds = modIds();
@@ -66,6 +78,7 @@ public final class Forge1201Runtime {
         // what hosted Fabric mods registered through Architectury before the containers existed goes on their buses now, before the registry events
         if (!FABRIC.isEmpty()) org.kylebeep.legacyconnector.compat.architectury.EarlyArchitectury.bind(modBus);
         SelfTest1201.register();
+        runStageQueues(modBus);
         org.kylebeep.legacyconnector.v1_20_1.migrate.MissingEggs1201.install(modBus);
         // NeoForge's milk fluid exists only when a mod enables it: a legacy mod whose data or code names it (MilkFluid1201)
         org.kylebeep.legacyconnector.v1_20_1.migrate.MilkFluid1201.enableIfNamed();
