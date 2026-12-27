@@ -4,6 +4,7 @@
 failures: all
 mods: 1.12.2 Tropicraft-7.1.9
 mods: 1.12.2 Future-MC-0.2.21
+mods: 1.12.2 Forgelin-Continuous-2.5.0.0
 mods: 1.12.2 ToughAsNails-1.12.2-3.1.0.141-universal
 mods: 1.12.2 grappling_hook_mod-1.12.2-v13
 js load(String(mc.gameDirectory.toPath().resolve("../../tools/dev/verify/scenarios/sweep1122.js").normalize().toAbsolutePath())); "loaded"

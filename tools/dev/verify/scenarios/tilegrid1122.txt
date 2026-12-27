@@ -10,10 +10,12 @@ wait 40
 cmd /gamerule doMobSpawning false
 cmd /gamerule doDaylightCycle false
 cmd /time set 6000
-cmd /gamemode survival @s
+cmd /gamemode creative @s
 cmd /clear @s
 cmd /setblock 0 -59 2 lctestgrid:table
 cmd /tp @s 0.5 -60 0.5 0 15
+wait 10
+cmd /gamemode survival @s
 slot 0
 js lgT=function(s){return Java.type(s);};lgSum=function(add){var f=0,c=0,i=0,n=0;add(function(s){var k=''+s.getItem(),m=s.getCount();if(k.indexOf('flint')>=0&&k.indexOf('steel')<0)f+=m;if(k.indexOf('clay_ball')>=0)c+=m;if(k.indexOf('iron_ingot')>=0)i+=m;if(k.indexOf('iron_nugget')>=0)n+=m;});return 'flint '+f+' clay '+c+' ingot '+i+' nugget '+n;}; 'ready'
 js lgServer=function(){var o='';server.executeBlocking(function(){var p=server.getPlayerList().getPlayers().get(0),g=p.serverLevel().getBlockEntity(new (lgT('net.minecraft.core.BlockPos'))(0,-59,2)).legacy().grid,S=lgT('org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122');o=lgSum(function(a){for(var k=0;k<p.getInventory().getContainerSize();k++)a(p.getInventory().getItem(k));a(p.containerMenu.getCarried());for(var k=0;k<g.size();k++)a(S.toModern(g.get(k)));})+' result '+(p.containerMenu.equals(p.inventoryMenu)?'closed':p.containerMenu.getSlot(0).getItem());});return o;};lgClient=function(){var o='';mc.executeBlocking(function(){var p=mc.player,m=p.containerMenu;o=lgSum(function(a){for(var k=0;k<p.getInventory().getContainerSize();k++)a(p.getInventory().getItem(k));a(m.getCarried());if(!m.equals(p.inventoryMenu))for(var k=1;k<10;k++)a(m.getSlot(k).getItem());})+' result '+(m.equals(p.inventoryMenu)?'closed':m.getSlot(0).getItem());});return o;}; 'ready'
