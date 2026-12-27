@@ -155,12 +155,7 @@ public final class LoadGuard1201 {
                 throw e;
             } catch (Throwable t) {
                 if (contain && dropsHandler(modId, event, t, dropped)) return;
-                // a missing API (soft link, missing class or member) fails every time and is the layer's gap, not a state the game could be left corrupt by:
-                // contained after loading too, so a handler of an unrelated screen or tick cannot crash the client (logged once per mod and event)
-                // a mod already left out for a missing API: what fails later (its static init never finished: "Could not initialize class")
-                // follows from that gap, and its handlers must not take the world load down with them
-                boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass()) || LEFT_OUT.contains(modId)
-                        || org.kylebeep.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t) || sharedStateRace(t));
+                boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass()) || containedInGame(modId, t));
                 failGame(modId, event.getClass().getSimpleName(), t, contained);
                 if (!contained) sneaky(t);
                 skipAsForgeDid(event);
@@ -199,6 +194,16 @@ public final class LoadGuard1201 {
     static boolean sharedStateRace(Throwable t) {
         for (Throwable c = t; c != null; c = c.getCause() == c ? null : c.getCause()) if (c instanceof java.util.ConcurrentModificationException) return true;
         return false;
+    }
+
+    /**
+     * Whether a game-bus failure of this kind is contained after loading too, whatever the event and however the handler was registered (an annotated
+     * method or {@code addListener}). A missing API (soft link, missing class or member) fails every time and is the layer's gap, not a state the game
+     * could be left corrupt by: a handler of an unrelated screen or tick must not end the game (logged once per mod and event). The same for a mod
+     * already left out for a missing API: what fails later ("Could not initialize class") follows from that gap.
+     */
+    private static boolean containedInGame(String modId, Throwable t) {
+        return LEFT_OUT.contains(modId) || org.kylebeep.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t) || sharedStateRace(t);
     }
 
     static boolean containedGameEvent(Class<?> type) {
@@ -346,7 +351,7 @@ public final class LoadGuard1201 {
                     containedOnce(modId, event.getClass().getSimpleName(), t);
                     return;
                 }
-                if (!(event instanceof IModBusEvent) && containedGameEvent(event.getClass())) {
+                if (!(event instanceof IModBusEvent) && (containedGameEvent(event.getClass()) || containLoadFailures && loaded.getAsBoolean() && containedInGame(modId, t))) {
                     failGame(modId, event.getClass().getSimpleName(), t, true);
                     skipAsForgeDid(event);
                     return;
