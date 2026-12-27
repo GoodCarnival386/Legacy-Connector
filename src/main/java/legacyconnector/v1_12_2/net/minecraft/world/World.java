@@ -2965,7 +2965,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public EntityPlayer getNearestAttackablePlayer(Entity entity, double maxXZDistance, double maxYDistance) {
         var m = modernOf(entity);
-        return m == null ? null : getNearestAttackablePlayer(m.getX(), m.getY(), m.getZ(), maxXZDistance, maxYDistance, null, null);
+        return m == null ? null : mcc$nearestAttackablePlayer(m, m.getX(), m.getY(), m.getZ(), maxXZDistance, maxYDistance, null, null);
     }
 
     public EntityPlayer getNearestAttackablePlayer(BlockPos pos, double maxXZDistance, double maxYDistance) {
@@ -2974,6 +2974,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     public EntityPlayer getNearestAttackablePlayer(double x, double y, double z, double maxXZDistance, double maxYDistance,
+            com.google.common.base.Function playerToDouble, com.google.common.base.Predicate predicate) {
+        return mcc$nearestAttackablePlayer(null, x, y, z, maxXZDistance, maxYDistance, playerToDouble, predicate);
+    }
+
+    /** The search with the mob that looks, if it is known: a modern mod may hide its player from some mobs only. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public EntityPlayer mcc$nearestAttackablePlayer(net.minecraft.world.entity.Entity hunter, double x, double y, double z, double maxXZDistance, double maxYDistance,
             com.google.common.base.Function playerToDouble, com.google.common.base.Predicate predicate) {
         EntityPlayer best = null;
         double bestDist = -1.0D;
@@ -2989,7 +2996,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 Object factor = playerToDouble.apply(p);
                 if (factor instanceof Number n) range *= n.doubleValue();
             }
-            range = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.getPlayerVisibilityDistance(p, range, maxYDistance);
+            range = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.mcc$visibilityDistance(hunter, p, range, maxYDistance);
             if ((maxYDistance < 0.0D || Math.abs(m.getY() - y) < maxYDistance * maxYDistance) && (maxXZDistance < 0.0D || d < range * range)
                     && (bestDist == -1.0D || d < bestDist)) {
                 bestDist = d;

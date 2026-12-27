@@ -2739,6 +2739,10 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** The nearest player a creature may hunt: a sneaking one is noticed from 0.8 of the distance, an invisible one by the armour worn. */
     public EntityPlayer getClosestVulnerablePlayer(double x, double y, double z, double distance) {
+        return mcc$closestVulnerable(null, x, y, z, distance);
+    }
+
+    private EntityPlayer mcc$closestVulnerable(Entity hunter, double x, double y, double z, double distance) {
         var at = org.kylebeep.legacyconnector.core.WorldPositions.project(mcc$levelObject(), x, y, z);
         net.minecraft.world.entity.player.Player best = null;
         double nearest = -1.0D;
@@ -2749,7 +2753,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             if (p.isShiftKeyDown()) range = distance * 0.800000011920929D;
             if (p.isInvisible()) range *= 0.7F * Math.max(p.getArmorCoverPercentage(), 0.1F);
             // 1.7.10 asked nobody else; a modern mod that hides its player does so from old mobs too
-            range *= net.neoforged.neoforge.common.CommonHooks.getEntityVisibilityMultiplier(p, null, 1.0D);
+            double seen = net.neoforged.neoforge.common.CommonHooks.getEntityVisibilityMultiplier(p, hunter == null ? null : hunter.mcc$entity, 1.0D);
+            if (seen <= 0.0D) continue; // hidden from a search without a limit as well
+            range *= seen;
             if ((distance < 0.0D || away < range * range) && (nearest == -1.0D || away < nearest)) {
                 nearest = away;
                 best = p;
@@ -2759,7 +2765,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     }
 
     public EntityPlayer getClosestVulnerablePlayerToEntity(Entity entity, double distance) {
-        return getClosestVulnerablePlayer(entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), distance);
+        return mcc$closestVulnerable(entity, entity.mcc$x(), entity.mcc$y(), entity.mcc$z(), distance);
     }
 
     /** The legacy biome at a column (the modern biome at its surface, as its legacy counterpart). */
