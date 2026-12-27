@@ -26,7 +26,8 @@ COMPAT_ONLY = re.compile(r"gl(TexEnv|TexGen|Light|LightModel|Material|ColorMater
                          r"AreTexturesResident|GetLight|GetMaterial|GetTexEnv|GetTexGen|GetClipPlane|GetMap|GetPixelMap|GetPolygonStipple|"
                          r"CallLists|MultiTexCoord|ClientActiveTexture|LoadTransposeMatrix|MultTransposeMatrix|FogCoord|SecondaryColor|WindowPos|FogCoordPointer|SecondaryColorPointer)")
 # The render oracle's recorder hooks (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace, see docs/wiki/Development.md,
-# "Rendering oracle"): a regenerated file keeps them. Hand-written bodies of these files (GL14.glBlendFuncSeparate, GL13.glActiveTexture)
+# "Rendering oracle"): a regenerated file keeps them. Hand-written bodies of these files (GL14.glBlendFuncSeparate, GL13.glActiveTexture and
+# everything below "written by hand": texture units, secondary colour, fog coordinates, window position)
 # are not generated and must be merged back by hand after a regeneration.
 TRACE = "org.kylebeep.legacyconnector.client.renderoracle.RenderTrace"
 TRACED = {"GL11": {"glClearColor", "glClearDepth", "glCullFace", "glFrontFace", "glScissor", "glLineWidth", "glTexEnvi", "glTexEnvf",
