@@ -43,15 +43,15 @@
   {
    "line": [
     "1.7.10",
-    "SereneSeasons-1.7.10-1.2.18"
+    "BloodMagic-1.7.10-1.3.3-17"
    ],
-   "file": "SereneSeasons-1.7.10-1.2.18.jar",
-   "project": "e0bNACJD",
-   "version": "NoGF2P4Y",
-   "size": 1072534,
-   "sha1": "290c63a61afc6fd5e19ee56f0710d69c21084f96",
-   "sha512": "a7daccc0f2d11fbab03758ec57f97278a6be6a3329a286ff946a9eec03108ac750ad18048f29a4aea5215f35a4e029a9a7d5e0de7dae6e215f8166398c3ce06d",
-   "url": "https://cdn.modrinth.com/data/e0bNACJD/versions/NoGF2P4Y/SereneSeasons-1.7.10-1.2.18.jar"
+   "file": "BloodMagic-1.7.10-1.3.3-17.jar",
+   "project": "PbNc6qBY",
+   "version": "zNdLXvCW",
+   "size": 9198412,
+   "sha1": "9b519305b01bc64498f0049d524fe1acf6b3ee76",
+   "sha512": "5d3dd50226f2e08b4e76a672d62f2159bde145af6ded2409c123ba5262354a2999129ece777209a654f35d9c75f7c0a1ab6a1ab9092278bcab6674c4834e9dc4",
+   "url": "https://cdn.modrinth.com/data/PbNc6qBY/versions/zNdLXvCW/BloodMagic-1.7.10-1.3.3-17.jar"
   }
  ],
  "missing": []
