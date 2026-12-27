@@ -3525,6 +3525,11 @@ final class Mixin1201 {
                 continue;
             }
             Set<MethodNode> u = users.getOrDefault(f.name + ":" + f.desc, Set.of());
+            if (ownLogger(node, f, target)) {
+                goneFields.add(f);
+                notes.add("Mixin " + node.name + ": shadow field " + shadowName + " (" + was + ") is a logger of the target's name (" + target + " no longer has it as declared)");
+                continue;
+            }
             if (keepConstructorOnlyShadow(f, u, node.name)) {
                 notes.add("Mixin " + node.name + ": shadow field " + f.name + " (" + target + " no longer has it as declared) was only set by the mixin's field initializers; it is the mixin's own field now, which the game does not read");
                 continue;
@@ -3574,12 +3579,13 @@ final class Mixin1201 {
         node.methods.removeAll(handlers);
         for (MethodNode m : inOrder) {
             if (!stubbed.contains(m)) continue;
-            // a compiler-made method (a javac bridge of a mixin that extends the target's superclass) the target declares itself: the target's own does the
-            // same dispatch, and a merged copy answering a default would replace it (PlayerRenderer's setupRotations bridge: no player body rotation)
-            if ((m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) != 0 && Boolean.TRUE.equals(hasMember(target, m.name + m.desc, true, h, new java.util.HashSet<>()))) {
+            // a method the target declares or inherits itself: a merged copy answering a default would replace the game's working one (a world whose clip
+            // is null for everybody, a tick that does nothing). The same for a compiler-made one (a javac bridge of a mixin that extends the target's
+            // superclass; PlayerRenderer's setupRotations bridge: no player body rotation), whose dispatch the target's own does
+            if (!m.name.startsWith("<") && Boolean.TRUE.equals(hasMember(target, m.name + m.desc, true, h, new java.util.HashSet<>()))) {
                 node.methods.remove(m);
-                notes.add("Mixin " + node.name + ": compiler-made method " + m.name + m.desc + " removed: it used a @Shadow member that " + target
-                        + " no longer has, and " + target + " declares the method itself");
+                notes.add("Mixin " + node.name + ": " + ((m.access & org.objectweb.asm.Opcodes.ACC_SYNTHETIC) != 0 ? "compiler-made " : "") + "method " + m.name + m.desc
+                        + " removed: it used a @Shadow member that " + target + " no longer has, and the game's own method stays");
                 continue;
             }
             stubToDefault(m);
@@ -4312,6 +4318,34 @@ final class Mixin1201 {
             if (!(code.get(i + 1) instanceof org.objectweb.asm.tree.VarInsnNode v) || v.var != slot || v.getOpcode() != args[i].getOpcode(org.objectweb.asm.Opcodes.ILOAD)) return false;
             slot += args[i].getSize();
         }
+        return true;
+    }
+
+    /** The logger types a shadow can have, each with the factory call that makes one by name. */
+    private static final Map<String, String> LOGGER_FACTORIES = Map.of(
+            "Lorg/apache/logging/log4j/Logger;", "org/apache/logging/log4j/LogManager",
+            "Lorg/slf4j/Logger;", "org/slf4j/LoggerFactory",
+            "Ljava/util/logging/Logger;", "java/util/logging/Logger");
+
+    /**
+     * A shadow of the target's logger, which 1.21.1 dropped from the class ({@code Level.LOGGER}) or keeps with another library's type (log4j's became slf4j's):
+     * a logger carries nothing but its name, so each read becomes the factory's logger of the target's name, and the code around it stays as the mod wrote it.
+     * False (nothing changed) when it is another field or the mixin also writes it.
+     */
+    private static boolean ownLogger(ClassNode node, FieldNode f, String target) {
+        String factory = LOGGER_FACTORIES.get(f.desc);
+        if (factory == null) return false;
+        Map<org.objectweb.asm.tree.FieldInsnNode, MethodNode> reads = new java.util.LinkedHashMap<>();
+        for (MethodNode m : node.methods) for (org.objectweb.asm.tree.AbstractInsnNode in : m.instructions) {
+            if (!(in instanceof org.objectweb.asm.tree.FieldInsnNode fi) || !fi.owner.equals(node.name) || !fi.name.equals(f.name) || !fi.desc.equals(f.desc)) continue;
+            if (fi.getOpcode() != org.objectweb.asm.Opcodes.GETSTATIC && fi.getOpcode() != org.objectweb.asm.Opcodes.GETFIELD) return false;
+            reads.put(fi, m);
+        }
+        reads.forEach((fi, m) -> {
+            if (fi.getOpcode() == org.objectweb.asm.Opcodes.GETFIELD) m.instructions.insertBefore(fi, new org.objectweb.asm.tree.InsnNode(org.objectweb.asm.Opcodes.POP));
+            m.instructions.insertBefore(fi, new org.objectweb.asm.tree.LdcInsnNode(target.replace('/', '.')));
+            m.instructions.set(fi, new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, factory, "getLogger", "(Ljava/lang/String;)" + f.desc, false));
+        });
         return true;
     }
 
