@@ -380,7 +380,7 @@ public final class CustomModels1122 {
                     // a state beyond the block's metadata (a connection): its own model, chosen by the actual state (ActualStateModels1122)
                     var location = Models1122.stateLocations().get(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.canonical(variant.state()));
                     if (location != null) {
-                        BakedModel ofLocation = bakes.modern(alternatives, () -> Models1122.ofBlock(Models1122.modern(baked)));
+                        BakedModel ofLocation = bakes.modern(alternatives, () -> Models1122.ofBlock(Models1122.modern(baked), models));
                         models.put(location, ofLocation);
                         STATE_MODELS.add(location);
                         OF_BLOCKSTATE.put(location, ofLocation);
@@ -388,7 +388,7 @@ public final class CustomModels1122 {
                     continue;
                 }
                 var state = org.kylebeep.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.canonical(block.stateForMeta(variant.meta()));
-                BakedModel modern = bakes.modern(alternatives, () -> Models1122.ofBlock(Models1122.modern(baked)));
+                BakedModel modern = bakes.modern(alternatives, () -> Models1122.ofBlock(Models1122.modern(baked), models));
                 var ofState = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(state);
                 models.put(ofState, modern);
                 OF_BLOCKSTATE.put(ofState, modern);
@@ -432,7 +432,7 @@ public final class CustomModels1122 {
                 // a model set up from the blockstate file stands for one alternative without its submodels: a block state baked above has them all
                 // (The Betweenlands' pebble piles in water were only the water). A loader that takes the location itself still wins.
                 boolean ofFile = VARIANT_OF.containsKey(model);
-                BakedModel ofBlock = Models1122.ofBlock(modern);
+                BakedModel ofBlock = Models1122.ofBlock(modern, models);
                 for (var location : e.getValue()) {
                     if (!ofFile || !OF_BLOCKSTATE.containsKey(location)) models.put(location, "inventory".equals(location.getVariant()) ? modern : ofBlock);
                 }
