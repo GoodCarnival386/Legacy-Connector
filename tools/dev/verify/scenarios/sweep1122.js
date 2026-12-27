@@ -13,6 +13,8 @@ var SW = (function () {
     function serverPlayer() { return server.getPlayerList().getPlayers().get(0); }
     function onServer(f) { server.execute(function () { try { f(serverPlayer()); } catch (e) { fail("server " + e); } }); }
     function fail(what) { failures.push((now ? now.id : "?") + " " + what); say("FAILED " + (now ? now.id : "?") + " " + what); }
+    /** Grass under the place itself, for plants. */
+    function floor(x, y, z) { return y > 0 ? Blocks.AIR : x == 0 && z == 2 ? Blocks.GRASS_BLOCK : Blocks.STONE; }
     /** The place as it was before: a stone floor under air, the player in front of the middle, nothing else about. */
     function reset(p) {
         var l = server.overworld();
@@ -20,7 +22,7 @@ var SW = (function () {
         if (p.isPassenger()) p.stopRiding();
         p.closeContainer();
         for (var x = -3; x <= 3; x++) for (var z = -3; z <= 5; z++) for (var y = 0; y < 5; y++) {
-            var b = new BP(x, FLOOR + y, z), want = y == 0 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState();
+            var b = new BP(x, FLOOR + y, z), want = floor(x, y, z).defaultBlockState();
             if (l.getBlockState(b) != want) l.setBlock(b, want, 2 | 16);
         }
         var gone = [];
@@ -63,7 +65,7 @@ var SW = (function () {
             5: function () { mc.gameMode.useItemOn(mc.player, Hand.MAIN_HAND, top(new BP(0, FLOOR, 2))); },
             9: function () { onServer(function (p) {
                 var l = p.serverLevel(), n = 0;
-                for (var x = -3; x <= 3; x++) for (var z = -3; z <= 5; z++) for (var y = 0; y < 5; y++) if (!l.getBlockState(new BP(x, FLOOR + y, z)).is(y == 0 ? Blocks.STONE : Blocks.AIR)) n++;
+                for (var x = -3; x <= 3; x++) for (var z = -3; z <= 5; z++) for (var y = 0; y < 5; y++) if (!l.getBlockState(new BP(x, FLOOR + y, z)).is(floor(x, y, z))) n++;
                 if (n > 0) placed++; else { missing.push(now.id); say("NOT PLACED " + now.id); }
                 hold(p, null);
             }); look(); },
