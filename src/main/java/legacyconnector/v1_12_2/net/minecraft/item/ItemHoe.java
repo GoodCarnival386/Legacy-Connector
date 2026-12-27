@@ -32,11 +32,11 @@ public class ItemHoe extends Item {
                 new net.minecraft.world.phys.Vec3(at.getX() + hitX, at.getY() + hitY, at.getZ() + hitZ), facing.mcc$modern(), at, false));
         // the handlers first, then the face, then the block (IBlockStateExtension.getToolModifiedState in two steps)
         var state = level.getBlockState(at);
-        org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.HOE_ALLOWED.remove();
-        var tilled = net.neoforged.neoforge.event.EventHooks.onToolUse(state, context, net.neoforged.neoforge.common.ItemAbilities.HOE_TILL, false);
-        boolean allowed = org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.HOE_ALLOWED.get() != null;
-        org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.HOE_ALLOWED.remove();
-        if (tilled == null) return allowed ? legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS : legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
+        var answer = org.kylebeep.legacyconnector.v1_12_2.entity.ForgeEvents1122.hoeUse(state, context);
+        if (answer.allowed()) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
+        if (answer.canceled()) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL;
+        var tilled = answer.state();
+        if (tilled == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
         if (tilled == state) {
             if (facing == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.DOWN) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
             tilled = state.getBlock().getToolModifiedState(state, context, net.neoforged.neoforge.common.ItemAbilities.HOE_TILL, false);

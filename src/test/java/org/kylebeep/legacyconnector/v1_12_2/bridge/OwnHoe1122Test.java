@@ -34,10 +34,11 @@ import org.kylebeep.legacyconnector.GameForTests;
 class OwnHoe1122Test {
     private static final net.minecraft.core.BlockPos AT = new net.minecraft.core.BlockPos(3, 70, -5);
     private int asked;
-    private boolean cancel, wasShutDown;
+    private boolean cancel, noReplacement, wasShutDown;
     private final Consumer<BlockToolModificationEvent> handler = event -> {
         asked++;
         if (cancel) event.setCanceled(true);
+        if (noReplacement) event.setFinalState(null);
     };
 
     @BeforeAll
@@ -125,6 +126,14 @@ class OwnHoe1122Test {
         assertEquals(EnumActionResult.SUCCESS, use(hoe, Blocks.DIRT, EnumFacing.NORTH));
         assertEquals(2, hoe.set.size());
         assertEquals(EnumActionResult.PASS, use(hoe, Blocks.STONE, EnumFacing.UP));
+    }
+
+    @Test
+    void aHandlerMayLeaveNoReplacementWithoutCancelingTheInteraction() throws ReflectiveOperationException {
+        noReplacement = true;
+        var hoe = hoe();
+        assertEquals(EnumActionResult.PASS, use(hoe, Blocks.DIRT, EnumFacing.UP));
+        assertEquals(List.of(), hoe.set);
     }
 
     @Test

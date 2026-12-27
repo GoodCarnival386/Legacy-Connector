@@ -17,6 +17,12 @@ import legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerSlee
 import legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
 import legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.UseHoeEvent;
 import legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent.BlockToolModificationEvent;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122;
@@ -32,8 +38,53 @@ public final class ForgeEvents1122 {
     /** Set while a legacy mod's {@code Entity.changeDimension} runs: the travel then posts the legacy EntityTravelToDimensionEvent, as Forge 1.12 did. */
     public static final ThreadLocal<Boolean> LEGACY_TRAVEL = new ThreadLocal<>();
 
-    /** Set when a handler of {@code UseHoeEvent} answered ALLOW: the modern event only knows that nothing is left to do (read by {@code ItemHoe}). */
-    public static final ThreadLocal<Boolean> HOE_ALLOWED = new ThreadLocal<>();
+    private static final ThreadLocal<HoeUse> HOE_USE = new ThreadLocal<>();
+
+    private static final class HoeUse {
+        final BlockToolModificationEvent event;
+        boolean allowed;
+
+        HoeUse(BlockToolModificationEvent event) {
+            this.event = event;
+        }
+    }
+
+    public record HoeResult(boolean canceled, boolean allowed, BlockState state) {}
+
+    /** Keep ALLOW distinct from cancellation and from an explicit null replacement in the modern event. */
+    public static HoeResult hoeUse(BlockState state, UseOnContext context) {
+        return hoeUse(new BlockToolModificationEvent(state, context, ItemAbilities.HOE_TILL, false), NeoForge.EVENT_BUS);
+    }
+
+    static HoeResult hoeUse(BlockToolModificationEvent event, IEventBus bus) {
+        var use = new HoeUse(event);
+        var previous = HOE_USE.get();
+        HOE_USE.set(use);
+        try {
+            bus.post(event);
+            return new HoeResult(event.isCanceled(), use.allowed, event.getFinalState());
+        } finally {
+            if (previous == null) HOE_USE.remove();
+            else HOE_USE.set(previous);
+        }
+    }
+
+    static void onHoeUse(BlockToolModificationEvent e) {
+        if (e.getItemAbility() != ItemAbilities.HOE_TILL || e.isSimulated()) return;
+        EntityPlayer p = player(e.getPlayer());
+        if (p == null || !(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
+        var event = new UseHoeEvent(p, Stacks1122.view(e.getHeldItemStack()), WorldBridge1122.wrap(level), BlockPos.mcc$of(e.getPos()));
+        if (post(event)) {
+            e.setCanceled(true);
+        } else if (event.getResult() == Event.Result.ALLOW) {
+            // The legacy handler already tilled it; cancel only the default action, not the legacy hoe's success result.
+            e.setCanceled(true);
+            var use = HOE_USE.get();
+            if (use != null && use.event == e) use.allowed = true;
+            var context = e.getContext();
+            context.getItemInHand().hurtAndBreak(1, e.getPlayer(), net.minecraft.world.entity.LivingEntity.getSlotForHand(context.getHand()));
+        }
+    }
 
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/Events");
     private static final Map<Class<?>, Long> LAST_WARNING = new ConcurrentHashMap<>();
@@ -126,22 +177,7 @@ public final class ForgeEvents1122 {
                 e.setSuccessful(true);
             }
         });
-        game.addListener((net.neoforged.neoforge.event.level.BlockEvent.BlockToolModificationEvent e) -> {
-            if (e.getItemAbility() != net.neoforged.neoforge.common.ItemAbilities.HOE_TILL || e.isSimulated()) return;
-            EntityPlayer p = player(e.getPlayer());
-            if (p == null || !(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
-            var event = new UseHoeEvent(p, Stacks1122.view(e.getHeldItemStack()), WorldBridge1122.wrap(level), BlockPos.mcc$of(e.getPos()));
-            if (post(event)) {
-                e.setCanceled(true);
-            } else if (event.getResult() == Event.Result.ALLOW) {
-                // the handler tilled the block itself; the modern change is skipped, the hoe is worn as 1.12 did
-                e.setCanceled(true);
-                HOE_ALLOWED.set(true);
-                var context = e.getContext();
-                if (context.getPlayer() != null) context.getItemInHand().hurtAndBreak(1, context.getPlayer(),
-                        net.minecraft.world.entity.LivingEntity.getSlotForHand(context.getHand()));
-            }
-        });
+        game.addListener(ForgeEvents1122::onHoeUse);
         game.addListener(net.neoforged.bus.api.EventPriority.LOWEST, AnimalItems1122::rightClick);
         game.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
             if (!(e.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem)) return;
