@@ -150,10 +150,11 @@ public class MapGenRavine extends MapGenBase {
         return world == null ? legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS : world.getBiome(new BlockPos(x + chunkX * 16, 0, z + chunkZ * 16));
     }
 
+    /** Only in the exception biomes, see {@link MapGenCaves}: the original compares a block with a block state for any other. */
     private boolean isTopBlock(ChunkPrimer data, int x, int y, int z, int chunkX, int chunkZ) {
         Biome biome = biomeAt(x, z, chunkX, chunkZ);
         IBlockState state = data.getBlockState(x, y, z);
-        return isExceptionBiome(biome) ? modern(state).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) : MapGenCaves.sameBlock(state, biome.topBlock);
+        return isExceptionBiome(biome) && modern(state).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
     }
 
     /** Carves one block: stone and the biome's surface blocks become air (lava below y=10); dirt under opened grass turns to grass. */

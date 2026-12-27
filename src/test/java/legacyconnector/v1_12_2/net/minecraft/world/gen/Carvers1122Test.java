@@ -84,6 +84,22 @@ class Carvers1122Test {
         assertSame(Blocks.WOOL.getDefaultState(), primer.getBlockState(1, 39, 1));
     }
 
+    /** The original compares a block with a block state outside the exception biomes: no carver ever finds the ground there. */
+    @Test
+    void groundIsOnlyFoundInTheExceptionBiomes() throws ReflectiveOperationException {
+        for (Object carver : new Object[] {new MapGenCaves(), new MapGenRavine()}) {
+            var asks = carver.getClass().getDeclaredMethod("isTopBlock", ChunkPrimer.class, int.class, int.class, int.class, int.class, int.class);
+            asks.setAccessible(true);
+            var grass = column(Blocks.GRASS.getDefaultState());
+            ((MapGenBase) carver).world = new OneBiome(Biomes.PLAINS);
+            assertEquals(false, asks.invoke(carver, grass, 1, 40, 1, 0, 0));
+            ((MapGenBase) carver).world = new OneBiome(wool());
+            assertEquals(false, asks.invoke(carver, column(Blocks.WOOL.getStateFromMeta(3)), 1, 40, 1, 0, 0));
+            ((MapGenBase) carver).world = new OneBiome(Biomes.DESERT);
+            assertEquals(true, asks.invoke(carver, grass, 1, 40, 1, 0, 0));
+        }
+    }
+
     @Test
     void aRavineLeavesTheSandOfADesert() {
         assertFalse(ravine(Biomes.DESERT, Blocks.SAND.getDefaultState()));

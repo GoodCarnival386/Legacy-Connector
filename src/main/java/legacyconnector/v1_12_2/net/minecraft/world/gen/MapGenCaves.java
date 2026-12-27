@@ -165,10 +165,14 @@ public class MapGenCaves extends MapGenBase {
         return biome == legacyconnector.v1_12_2.net.minecraft.init.Biomes.BEACH || biome == legacyconnector.v1_12_2.net.minecraft.init.Biomes.DESERT;
     }
 
+    /**
+     * Whether the carver opens the ground here. Only in the exception biomes: for any other the original compares the block with {@code biome.topBlock}, which is a
+     * block state since 1.8, so the answer is always no and the filler below an opened cave stays bare. Old land has it so.
+     */
     private boolean isTopBlock(ChunkPrimer data, int x, int y, int z, int chunkX, int chunkZ) {
         var biome = world.getBiome(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(x + chunkX * 16, 0, z + chunkZ * 16));
         IBlockState state = data.getBlockState(x, y, z);
-        return isExceptionBiome(biome) ? modern(state).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) : sameBlock(state, biome.topBlock);
+        return isExceptionBiome(biome) && modern(state).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
     }
 
     /** Carves one block: lava below y=11, else air; dirt under carved grass becomes the biome's top block. */

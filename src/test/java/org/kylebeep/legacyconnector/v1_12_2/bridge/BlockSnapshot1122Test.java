@@ -143,6 +143,31 @@ class BlockSnapshot1122Test {
         }
     }
 
+    /** A world without a live level, as while a chunk generates: the 1.12.2 handlers hear of it all the same. */
+    @Test
+    void aPlacementWithoutAModernFormIsPosted() throws ReflectiveOperationException {
+        var land = new legacyconnector.v1_12_2.net.minecraft.world.World((net.minecraft.world.level.LevelAccessor) null) {
+            @Override
+            public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState getBlockState(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+                return legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE.getDefaultState();
+            }
+        };
+        var state = legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE.getDefaultState();
+        var one = new BlockSnapshot(land, OLD, state);
+        var listener = new Listener();
+        MinecraftForge.EVENT_BUS.register(listener);
+        try {
+            var several = ForgeEventFactory.onMultiBlockPlace(null, List.of(one, new BlockSnapshot(land, OLD.up(), state)), EnumFacing.UP);
+            assertSame(several, listener.heard);
+            assertTrue(several.isCanceled());
+            var single = ForgeEventFactory.onBlockPlace(null, one, EnumFacing.UP);
+            assertSame(single, listener.heard);
+            assertTrue(single.isCanceled());
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+    }
+
     @Test
     void theAnswersOfTheHooks() {
         assertFalse(ForgeEventFactory.canEntityUpdate(null), "nobody asked for it");

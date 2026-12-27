@@ -315,6 +315,11 @@ public class ForgeEventFactory {
         return level == null ? null : net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos(snapshot.getPos()), snapshot.getFlag());
     }
 
+    /** Posts a placement no modern event can stand for (no live level while a chunk generates) to the 1.12.2 handlers alone. */
+    private static void mcc$postAlone(legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.EntityPlaceEvent event) {
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+    }
+
     /** 1.11.2's form without the hand (1.12 added it): the main hand, which 1.11 placed with. */
     public static legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.PlaceEvent onPlayerBlockPlace(EntityPlayer player,
             legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot blockSnapshot, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing direction) {
@@ -329,7 +334,8 @@ public class ForgeEventFactory {
         var placedAgainst = world == null ? null : world.getBlockState(blockSnapshot.getPos().offset(direction.getOpposite()));
         var event = new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.PlaceEvent(blockSnapshot, placedAgainst, player, hand);
         var modern = mcc$modernSnapshot(blockSnapshot);
-        if (modern != null && EventHooks.onBlockPlace(player(player), modern, direction.mcc$modern())) event.setCanceled(true);
+        if (modern == null) mcc$postAlone(event);
+        else if (EventHooks.onBlockPlace(player(player), modern, direction.mcc$modern())) event.setCanceled(true);
         return event;
     }
 
@@ -346,7 +352,8 @@ public class ForgeEventFactory {
             var m = mcc$modernSnapshot(s);
             if (m != null) modern.add(m);
         }
-        if (modern.size() == blockSnapshots.size() && EventHooks.onMultiBlockPlace(player(player), modern, direction.mcc$modern())) event.setCanceled(true);
+        if (modern.size() != blockSnapshots.size()) mcc$postAlone(event);
+        else if (EventHooks.onMultiBlockPlace(player(player), modern, direction.mcc$modern())) event.setCanceled(true);
         return event;
     }
 
@@ -365,7 +372,9 @@ public class ForgeEventFactory {
         var placedAgainst = world == null || direction == null ? null : world.getBlockState(blockSnapshot.getPos().offset(direction.getOpposite()));
         var event = new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.EntityPlaceEvent(blockSnapshot, placedAgainst, entity);
         var modern = mcc$modernSnapshot(blockSnapshot);
-        if (modern != null && EventHooks.onBlockPlace(entity == null ? null : entity.mcc$modern(), modern,
+        if (modern == null) {
+            mcc$postAlone(event);
+        } else if (EventHooks.onBlockPlace(entity == null ? null : entity.mcc$modern(), modern,
                 direction == null ? net.minecraft.core.Direction.UP : direction.mcc$modern())) {
             event.setCanceled(true);
         }
@@ -707,8 +716,9 @@ public class ForgeEventFactory {
             var m = mcc$modernSnapshot(s);
             if (m != null) modern.add(m);
         }
-        if (modern.size() == blockSnapshots.size()
-                && EventHooks.onMultiBlockPlace(entity == null ? null : entity.mcc$modern(), modern, direction.mcc$modern())) {
+        if (modern.size() != blockSnapshots.size()) {
+            mcc$postAlone(event);
+        } else if (EventHooks.onMultiBlockPlace(entity == null ? null : entity.mcc$modern(), modern, direction.mcc$modern())) {
             event.setCanceled(true);
         }
         return event;
