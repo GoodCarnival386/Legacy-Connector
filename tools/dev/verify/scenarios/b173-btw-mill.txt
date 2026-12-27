@@ -20,9 +20,9 @@ cmd /gamemode creative
 cmd /clear @s
 cmd /fill -6 148 -10 4 148 -2 minecraft:stone
 cmd /tp @s 0.5 149 -3.5 180 35
-js lcOn(function(l,p){l.setBlock(lcPos(0,149,-6),lcState("FCBlockMillStone"),3);l.setBlock(lcPos(1,149,-6),lcState("FCBlockHandCrank"),3);var t=lcWorld(l).getBlockTileEntity(0,149,-6);return "MILL "+t;})
+js lcOn(function(l,p){l.setBlock(lcPos(0,149,-6),lcState("FCBlockMillStone"),3);l.setBlock(lcPos(1,149,-6),lcState("FCBlockHandCrank"),3);var t=lcWorld(l).getBlockEntity(0,149,-6);return "MILL "+t;})
 wait 10
-js lcOn(function(l,p){var S=Java.type("legacyconnector.vb1_7_3.net.minecraft.item.ItemStack");var t=lcWorld(l).getBlockTileEntity(0,149,-6);return "WHEAT "+t.addItemStackToInventory(new S(296,3,0));})
+js lcOn(function(l,p){var S=Java.type("legacyconnector.vb1_7_3.net.minecraft.item.ItemStack");var t=lcWorld(l).getBlockEntity(0,149,-6);return "WHEAT "+t.addItemStackToInventory(new S(296,3,0));})
 useat 1 149 -6
 wait 60
 useat 1 149 -6
