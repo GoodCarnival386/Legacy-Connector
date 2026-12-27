@@ -56,6 +56,19 @@ class JavaCompatRedirectsTest implements Opcodes {
     }
 
     @Test
+    void framebufferBlitsGoThroughTheLayer() {
+        ClassNode n = node("t/Blit");
+        MethodNode m = method(n, "f", "()V");
+        String blit = "(IIIIIIIIII)V";
+        m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/opengl/GL30", "glBlitFramebuffer", blit, false);
+        m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/opengl/ARBFramebufferObject", "glBlitFramebuffer", blit, false);
+        m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/opengl/EXTFramebufferBlit", "glBlitFramebufferEXT", blit, false);
+        assertEquals(3, JavaCompatRedirects.apply(n));
+        String to = op(INVOKESTATIC, COMPAT + "GlCompat.glBlitFramebuffer" + blit);
+        assertEquals(List.of(to, to, to), insns(m));
+    }
+
+    @Test
     void redirectsGuavasDroppedCloseQuietly() {
         ClassNode n = node("t/Close");
         MethodNode m = method(n, "x", "(Ljava/io/Closeable;)V");

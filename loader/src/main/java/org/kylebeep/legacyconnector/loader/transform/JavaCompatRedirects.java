@@ -377,6 +377,11 @@ public final class JavaCompatRedirects {
         staticToStatic(gl30, "glDeleteVertexArrays", "(I)V", gl, "glDeleteVertexArraysARB");
         staticToStatic(gl30, "glDeleteVertexArrays", "(Ljava/nio/IntBuffer;)V", gl, "glDeleteVertexArraysARB");
         staticToStatic(gl30, "glIsVertexArray", "(I)Z", gl, "glIsVertexArrayARB");
+        // a blit reads what was drawn: the batched geometry first, as the shim's GL30 does for 1.7.10 (these classes have no shim, GL30 none for 1.12.2)
+        String blit = "(IIIIIIIIII)V";
+        staticToStatic(gl30, "glBlitFramebuffer", blit, gl, "glBlitFramebuffer");
+        staticToStatic("org/lwjgl/opengl/ARBFramebufferObject", "glBlitFramebuffer", blit, gl, "glBlitFramebuffer");
+        staticToStatic("org/lwjgl/opengl/EXTFramebufferBlit", "glBlitFramebufferEXT", blit, gl, "glBlitFramebuffer");
         // Apple's extension of the same functions: LWJGL 3 has no class for it
         String apple = "org/lwjgl/opengl/APPLEVertexArrayObject";
         staticToStatic(apple, "glBindVertexArrayAPPLE", "(I)V", gl, "glBindVertexArrayARB");
