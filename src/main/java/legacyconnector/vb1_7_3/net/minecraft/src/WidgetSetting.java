@@ -8,4 +8,7 @@ public abstract class WidgetSetting extends Widget {
     public void layout(){}
     public static void updateAll(){for(WidgetSetting widget:new ArrayList<>(all))widget.update();}
     public abstract void update();
+    /** Called after the player changed the value. */
+    public abstract void addCallback(Runnable callback);
+    public abstract void removeCallback(Runnable callback);
 }

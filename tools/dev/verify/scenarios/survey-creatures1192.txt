@@ -32,7 +32,10 @@ shot nuclear
 expect ^closed$ :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{mc.player.closeContainer();mc.setScreen(null);return 'closed';}catch(e){return 'ERR '+e;}}})).get()
 wait 10
 # the xenon gas sinks and becomes a gas block over a solid block (the mod's XenonBubbleEntityTickProcedure), so it is gone before its picture
-survey entities known=GONE@enlightened_end:disturbed_xenon_gas
+# these four of The One Who Watches vanish near or in the view of a player (their tick procedures, OnPlayerTickProcedure for looked_at)
+# so do the Midnight Lurkers, their sound markers and the false man (discard in their tick and spawn procedures); the footsteps and static markers wear a texture of
+# one visible pixel, and the builder's renderer answers false to shouldRender
+survey entities known=GONE@enlightened_end:disturbed_xenon_gas,GONE@the_one_who_watches:toww_hallucination,GONE@the_one_who_watches:toww_hanging,GONE@the_one_who_watches:toww_looked_at,GONE@the_one_who_watches:toww_stalking,GONE@midnightlurker:invisible_animal_killer,GONE@midnightlurker:invisible_cave_sounds,GONE@midnightlurker:invisible_lurker_footsteps,GONE@midnightlurker:invisible_shadow,GONE@midnightlurker:midnight_lurker_faker_watcher,GONE@midnightlurker:midnight_lurker_invisible,GONE@midnightlurker:midnight_lurker_seen_angressive,GONE@midnightlurker:midnight_lurker_stalking,GONE@midnightlurker:midnight_lurker_watcher,GONE@midnightlurker:midnight_lurkertpose,GONE@midnightlurker:spookyambienceentity,GONE@midnightlurker:void_gateway,GONE@man:fakemanback,INVISIBLE@midnightlurker:invisible_footsteps,INVISIBLE@midnightlurker:invisible_static,INVISIBLE@endofherobrine:builder
 shot survey-creatures1192-end
 survey blocks
 logabsent (Reported exception thrown|Rendering entity in world|Rendering Block Entity)

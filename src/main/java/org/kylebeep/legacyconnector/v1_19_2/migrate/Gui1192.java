@@ -540,6 +540,22 @@ public final class Gui1192 {
         org.kylebeep.legacyconnector.v1_20_1.migrate.ClientCompat.background(screen, graphics(ps));
     }
 
+    /** 1.19.4's {@code Screen.renderDirtBackground(PoseStack)}. */
+    public static void renderDirtBackground(Screen screen, PoseStack ps) {
+        org.kylebeep.legacyconnector.v1_20_1.migrate.MenuBackgrounds1201.drawDirt(graphics(ps), screen.width, screen.height, 0,
+                org.kylebeep.legacyconnector.v1_20_1.migrate.MenuDirt1192.of(screen));
+    }
+
+    /** 1.19.4's {@code InventoryScreen.renderEntityInInventoryFollowsMouse(PoseStack, ...)}. */
+    public static void renderEntityInInventoryFollowsMouse(PoseStack ps, int x, int y, int scale, float mouseX, float mouseY, LivingEntity entity) {
+        org.kylebeep.legacyconnector.v1_20_1.migrate.MiddleClientCompat.renderEntityInInventoryFollowsMouse(graphics(ps), x, y, scale, mouseX, mouseY, entity);
+    }
+
+    /** 1.19.4's {@code InventoryScreen.renderEntityInInventoryFollowsAngle(PoseStack, ...)}. */
+    public static void renderEntityInInventoryFollowsAngle(PoseStack ps, int x, int y, int scale, float angleX, float angleY, LivingEntity entity) {
+        org.kylebeep.legacyconnector.v1_20_1.migrate.MiddleClientCompat.renderEntityInInventoryFollowsAngle(graphics(ps), x, y, scale, angleX, angleY, entity);
+    }
+
     /** {@code Screen.renderDirtBackground(int vOffset)}. */
     public static void renderDirtBackground(Screen screen, int vOffset) {
         org.kylebeep.legacyconnector.v1_20_1.migrate.MenuBackgrounds1201.drawDirt(graphics(), screen.width, screen.height, vOffset,

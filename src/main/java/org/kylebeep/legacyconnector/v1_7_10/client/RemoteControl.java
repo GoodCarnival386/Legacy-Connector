@@ -315,8 +315,9 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
             case "key" -> {
                 if (mc.screen != null) {
                     int key = Integer.parseInt(a[0]);
-                    mc.screen.keyPressed(key, 0, 0);
-                    if (mc.screen != null) mc.screen.keyReleased(key, 0, 0);   // Escape has closed it
+                    // KeyboardHandler.keyPress: a Pre listener that takes the key ends it there
+                    if (!net.neoforged.neoforge.client.ClientHooks.onScreenKeyPressedPre(mc.screen, key, 0, 0)) mc.screen.keyPressed(key, 0, 0);
+                    if (mc.screen != null && !net.neoforged.neoforge.client.ClientHooks.onScreenKeyReleasedPre(mc.screen, key, 0, 0)) mc.screen.keyReleased(key, 0, 0);   // Escape has closed it
                 }
                 waitTicks = 3;
             }
@@ -346,7 +347,8 @@ public final class RemoteControl implements java.util.function.Consumer<Minecraf
                 }
             }
             case "type" -> {
-                if (mc.screen != null) for (char c : arg.toCharArray()) mc.screen.charTyped(c, 0);
+                if (mc.screen != null) for (char c : arg.toCharArray())
+                    if (!net.neoforged.neoforge.client.ClientHooks.onScreenCharTypedPre(mc.screen, c, 0)) mc.screen.charTyped(c, 0);
                 waitTicks = 3;
             }
             case "inv" -> {

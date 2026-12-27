@@ -1,0 +1,62 @@
+# Differences between the original and the shim that are meant to be (tools/dev/original-check, docs/wiki/Development.md "Original against ours").
+# Tab separated: version (* for all), member, a pattern that every difference of it matches, reason. A line whose difference is gone fails the check.
+1.12.2	net.minecraft.util.math.MathHelper.getRandomUUID()	.	draws a random value of its own
+1.12.2	net.minecraft.world.gen.NoiseGeneratorImproved.<init>()	.	draws a random value of its own
+1.12.2	net.minecraft.world.gen.NoiseGeneratorSimplex.<init>()	.	draws a random value of its own
+1.12.2	net.minecraft.entity.ai.attributes.AttributeModifier.<init>(String,double,int)	getID	draws a random value of its own
+1.12.2	net.minecraft.block.properties.PropertyBool.hashCode()	.	the hash has the identity hash of an enum or class in it: another one in every run of the original too
+1.12.2	net.minecraft.block.properties.PropertyInteger.hashCode()	.	the hash has the identity hash of an enum or class in it: another one in every run of the original too
+1.12.2	net.minecraft.util.text.event.ClickEvent.hashCode()	.	the hash has the identity hash of an enum or class in it: another one in every run of the original too
+1.12.2	net.minecraft.util.text.event.HoverEvent.hashCode()	.	the hash has the identity hash of an enum or class in it: another one in every run of the original too; without a style value the original even fails
+1.12.2	net.minecraft.util.text.Style.hashCode()	original NullPointerException	the original fails for a style that leaves anything unset; ours answers
+1.12.2	net.minecraft.util.text.TextComponentTranslation.hashCode()	original NullPointerException	as Style.hashCode: the original fails for a style that leaves anything unset
+1.12.2	net.minecraft.nbt.NBTTagDouble.hashCode()	-0\.0	the modern tags have no negative zero (net.minecraft.nbt.FloatTag and DoubleTag keep one shared zero); no number changes
+1.12.2	net.minecraft.nbt.NBTTagFloat.hashCode()	-0\.0	the modern tags have no negative zero (net.minecraft.nbt.FloatTag and DoubleTag keep one shared zero); no number changes
+1.12.2	net.minecraft.nbt.NBTTagList.hashCode()	-0\.0	the modern tags have no negative zero (net.minecraft.nbt.FloatTag and DoubleTag keep one shared zero); no number changes
+1.12.2	net.minecraft.nbt.NBTTagDouble.toString()	-0\.0	the modern tags have no negative zero (net.minecraft.nbt.FloatTag and DoubleTag keep one shared zero); no number changes
+1.12.2	net.minecraft.nbt.NBTTagFloat.toString()	-0\.0	the modern tags have no negative zero (net.minecraft.nbt.FloatTag and DoubleTag keep one shared zero); no number changes
+1.12.2	net.minecraft.block.properties.PropertyInteger.create(String,int,int)	original IllegalArgumentException	the original refuses an empty range or a negative minimum; ours does not mind
+1.12.2	net.minecraft.network.PacketBuffer.readItemStack()	NoClassDefFoundError	an item stack needs the registries, which are not there in this check
+1.12.2	net.minecraft.pathfinding.Path.setCurrentPathLength(int)	.	the points lie in a path of the modern game, which is cut to a length that it has; the original takes any number and fails later
+1.12.2	net.minecraft.util.math.BlockPos.getAllInBox(int,int,int,int,int,int)	^\((-?\d+), (-?\d+), (-?\d+)	the original never ends when the first corner is the larger one; ours stops after the last position
+1.12.2	net.minecraft.util.math.BlockPos.getAllInBoxMutable(int,int,int,int,int,int)	^\((-?\d+), (-?\d+), (-?\d+)	the original never ends when the first corner is the larger one; ours stops after the last position
+1.12.2	net.minecraft.util.registry.RegistryNamespaced.register(int,Object,Object)	original (NullPointer|IllegalArgument)Exception	the original refuses null and a second key for one value; ours does not mind
+1.12.2	net.minecraft.util.registry.RegistrySimple.putObject(Object,Object)	original NullPointerException	the original refuses null; ours does not mind
+1.12.2	net.minecraft.util.text.event.ClickEvent$Action.values()	TWITCH_USER_INFO	one more value for the 1.8.9 mods this shim also hosts; it comes last
+1.12.2	net.minecraft.util.text.event.HoverEvent$Action.values()	SHOW_ACHIEVEMENT	one more value for the mods of 1.8.9 to 1.11.2 this shim also hosts
+1.12.2	net.minecraft.world.EnumDifficulty.byId(int)	original IndexOutOfBoundsException	the original fails for a negative number; ours wraps it round
+1.12.2	net.minecraft.util.IntIdentityHashBiMap.put(Object,int)	original IndexOutOfBoundsException	the original fails for a place beyond twice its size; ours grows far enough
+1.12.2	net.minecraft.util.registry.RegistrySimple.getRandomObject(Random)	.	a hash map in the original, the order of registration in ours: the same random number picks another entry
+1.12.2	net.minecraft.util.registry.RegistrySimple.iterator()	.	a hash map in the original, the order of registration in ours
+1.12.2	net.minecraft.scoreboard.Team$CollisionRule.getNames()	.	the order of a hash map in the original; the same names
+1.12.2	net.minecraft.nbt.JsonToNBT.getTagFromJson(String)	\('?"?\{a:'x'\}	ours also reads strings in single quotes, which came with 1.14
+1.7.10	net.minecraft.entity.ai.attributes.AttributeModifier.equals(Object)	original (cannot be made: )?IllegalArgumentException	the original refuses a modifier without a name; ours does not mind
+1.7.10	net.minecraft.entity.ai.attributes.AttributeModifier.getAmount()	original (cannot be made: )?IllegalArgumentException	the original refuses a modifier without a name; ours does not mind
+1.7.10	net.minecraft.entity.ai.attributes.AttributeModifier.getID()	original (cannot be made: )?IllegalArgumentException	the original refuses a modifier without a name; ours does not mind
+1.7.10	net.minecraft.entity.ai.attributes.AttributeModifier.getName()	original (cannot be made: )?IllegalArgumentException	the original refuses a modifier without a name; ours does not mind
+1.7.10	net.minecraft.entity.ai.attributes.AttributeModifier.getOperation()	original (cannot be made: )?IllegalArgumentException	the original refuses a modifier without a name; ours does not mind
+1.7.10	net.minecraft.entity.ai.attributes.AttributeModifier.hashCode()	original (cannot be made: )?IllegalArgumentException	the original refuses a modifier without a name; ours does not mind
+1.7.10	net.minecraft.entity.ai.attributes.AttributeModifier.isSaved()	original (cannot be made: )?IllegalArgumentException	the original refuses a modifier without a name; ours does not mind
+1.7.10	net.minecraft.entity.ai.attributes.AttributeModifier.setSaved(boolean)	original (cannot be made: )?IllegalArgumentException	the original refuses a modifier without a name; ours does not mind
+1.7.10	net.minecraft.entity.ai.attributes.AttributeModifier.toString()	original (cannot be made: )?IllegalArgumentException	the original refuses a modifier without a name; ours does not mind
+1.7.10	net.minecraft.entity.ai.attributes.AttributeModifier.<init>(String,double,int)	getID|original IllegalArgumentException	draws a random value of its own, and the original refuses a modifier without a name; ours does not mind
+1.7.10	net.minecraft.event.ClickEvent.hashCode()	.	the hash has the identity hash of an enum in it: another one in every run of the original too
+1.7.10	net.minecraft.event.HoverEvent.hashCode()	.	the hash has the identity hash of an enum in it: another one in every run of the original too; the original fails for a style that leaves anything unset; ours answers
+1.7.10	net.minecraft.nbt.NBTSizeTracker.INFINITE	NBTSizeTracker	an object of a nested class in the original; it counts nothing in both
+1.7.10	net.minecraft.nbt.NBTTagCompound.getByteArray(String)	original ReportedException	the original stops the game for a tag of another kind; ours answers as for a missing one
+1.7.10	net.minecraft.nbt.NBTTagCompound.getCompoundTag(String)	original ReportedException	the original stops the game for a tag of another kind; ours answers as for a missing one
+1.7.10	net.minecraft.nbt.NBTTagCompound.getIntArray(String)	original ReportedException	the original stops the game for a tag of another kind; ours answers as for a missing one
+1.7.10	net.minecraft.network.PacketBuffer.readStringFromBuffer(int)	original UnsupportedOperationException	the original asks a buffer for its array, which the buffers of the newer Netty do not always give; ours reads the text
+1.7.10	net.minecraft.pathfinding.PathEntity.setCurrentPathLength(int)	.	the points lie in a path of the modern game, which is cut to a length that it has; the original takes any number and fails later
+1.7.10	net.minecraft.util.ChatComponentTranslation.hashCode()	original NullPointerException	the original fails for a style that leaves anything unset; ours answers
+1.7.10	net.minecraft.util.ChatStyle.hashCode()	original NullPointerException	the original fails for a style that leaves anything unset; ours answers
+1.7.10	net.minecraft.util.ChunkCoordinates.hashCode()	.	the original gives most nearby positions one hash, which made large maps slow; equal positions have equal hashes in ours too
+1.7.10	net.minecraft.world.EnumDifficulty.getDifficultyEnum(int)	original IndexOutOfBoundsException	the original fails for a negative number; ours wraps it round
+1.7.10	net.minecraft.world.gen.NoiseGeneratorImproved.<init>()	.	draws a random value of its own
+1.7.10	net.minecraft.nbt.NBTTagDouble.hashCode()	-0\.0	the modern tags have no negative zero (net.minecraft.nbt.FloatTag and DoubleTag keep one shared zero); no number changes
+1.7.10	net.minecraft.nbt.NBTTagDouble.toString()	-0\.0	the modern tags have no negative zero (net.minecraft.nbt.FloatTag and DoubleTag keep one shared zero); no number changes
+1.7.10	net.minecraft.nbt.NBTTagFloat.hashCode()	-0\.0	the modern tags have no negative zero (net.minecraft.nbt.FloatTag and DoubleTag keep one shared zero); no number changes
+1.7.10	net.minecraft.nbt.NBTTagFloat.toString()	-0\.0	the modern tags have no negative zero (net.minecraft.nbt.FloatTag and DoubleTag keep one shared zero); no number changes
+1.7.10	net.minecraft.nbt.NBTTagList.hashCode()	-0\.0	the modern tags have no negative zero (net.minecraft.nbt.FloatTag and DoubleTag keep one shared zero); no number changes
+1.7.10	net.minecraft.util.RegistryNamespaced.addObject(int,String,Object)	original IllegalArgumentException	the original refuses a second name for one value; ours does not mind
+1.7.10	net.minecraft.world.gen.NoiseGeneratorSimplex.<init>()	.	draws a random value of its own

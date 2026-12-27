@@ -50,8 +50,8 @@ public class RenderBiped extends RenderLiving {
         if (field_77070_b != 1.0F) RenderContext.scale(field_77070_b, field_77070_b, field_77070_b);
     }
 
-    /** 1.7.10's armour texture prefixes by {@code ItemArmor.renderIndex}. */
-    public static final String[] bipedArmorFilenamePrefix = {"leather", "chainmail", "iron", "diamond", "gold"};
+    /** 1.7.10's armour texture prefixes by {@code ItemArmor.renderIndex}; FML appends those of mods. */
+    public static String[] bipedArmorFilenamePrefix = {"leather", "chainmail", "iron", "diamond", "gold"};
     private static final java.util.Map<String, ResourceLocation> field_110859_k = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**

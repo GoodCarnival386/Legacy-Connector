@@ -31,7 +31,8 @@ wait 10
 cmd /setblock 5 148 5 swampier_swamps:fertile_farmland
 wait 5
 expect ^WHEAT true$ :: server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{return 'WHEAT '+Java.type('net.minecraft.world.level.block.Blocks').WHEAT.defaultBlockState().canSurvive(server.getPlayerList().getPlayers().get(0).serverLevel(),new (Java.type('net.minecraft.core.BlockPos'))(5,149,5));}catch(e){return 'ERR '+e;}}})).get()
-survey entities
+# these four of The One Who Watches vanish near or in the view of a player (their tick procedures, OnPlayerTickProcedure for looked_at)
+survey entities known=GONE@the_one_who_watches:toww_hallucination,GONE@the_one_who_watches:toww_hanging,GONE@the_one_who_watches:toww_looked_at,GONE@the_one_who_watches:toww_stalking
 shot survey-end1201-end
 survey blocks
 logabsent (Reported exception thrown|Rendering entity in world|Rendering Block Entity)

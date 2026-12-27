@@ -218,6 +218,13 @@ public final class ClientGuiB173 implements GuiDrawB173.Sink {
     @Override public boolean drawing() {return graphics != null;}
     @Override public void texture2d(boolean enabled) {texture2d = enabled;}
     @Override public void depthTest(boolean enabled) {depthOff = !enabled;}
+    /** A background drawn with the depth test off was lifted above the items ({@link #lift}): its depth goes, its picture stays, so the slots show over it. */
+    @Override public void slotsNext() {
+        GuiGraphics g = graphics;
+        if (g == null || overlay) return;
+        g.flush();
+        com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+    }
     private static void lift(GuiGraphics g) {if (depthOff) {g.pose().pushPose();g.pose().translate(0, 0, NO_DEPTH_Z);}}
     private static void drop(GuiGraphics g) {if (depthOff) g.pose().popPose();}
     @Override public void matrixMode(int mode) {matrixMode = mode;}

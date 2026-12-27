@@ -156,8 +156,16 @@ public final class DimensionTime1710 {
         }
     }
 
-    /** Whether ice or snow forms at a place: the provider's {@code canBlockFreeze} / {@code canSnowAt} when it overrides them, else null (the biome decides). */
+    /**
+     * Whether ice or snow forms at a place: the provider's {@code canBlockFreeze} / {@code canSnowAt} when it overrides them, then a rule of the world a mod
+     * replaced, else null (the biome decides).
+     */
     public static Boolean forms(Level level, net.minecraft.core.BlockPos pos, boolean ice) {
+        Boolean own = providerForms(level, pos, ice);
+        return own != null ? own : org.kylebeep.legacyconnector.v1_7_10.bridge.WorldRules1710.forms(level, pos, ice);
+    }
+
+    private static Boolean providerForms(Level level, net.minecraft.core.BlockPos pos, boolean ice) {
         if (!legacyDimension(level)) return null;
         WorldProvider provider = null;
         try {

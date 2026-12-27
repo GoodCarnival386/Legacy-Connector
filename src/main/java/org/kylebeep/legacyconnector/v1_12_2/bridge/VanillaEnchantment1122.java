@@ -123,6 +123,21 @@ public final class VanillaEnchantment1122 extends Enchantment {
         return spec.curse();
     }
 
+    /** Thorns, when a mod's own attack code asks the enchantments; for the game's own hits 1.21.1's thorns answer. */
+    @Override
+    public void onUserHurt(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase user, legacyconnector.v1_12_2.net.minecraft.entity.Entity attacker, int level) {
+        if (path.equals("thorns")) legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentThorns.mcc$answer(user, attacker, level);
+    }
+
+    /** Bane of arthropods slows, when a mod's own attack code asks the enchantments. */
+    @Override
+    public void onEntityDamaged(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase user, legacyconnector.v1_12_2.net.minecraft.entity.Entity target, int level) {
+        if (!path.equals("bane_of_arthropods") || !(target instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase hit)
+                || hit.getCreatureAttribute() != legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureAttribute.ARTHROPOD) return;
+        hit.addPotionEffect(new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(legacyconnector.v1_12_2.net.minecraft.init.MobEffects.SLOWNESS,
+                20 + user.getRNG().nextInt(10 * level), 3));
+    }
+
     /** The protection points of a level ({@code EnchantmentProtection}); the game's own damage does not ask a vanilla enchantment here. */
     @Override
     public int calcModifierDamage(int level, DamageSource source) {

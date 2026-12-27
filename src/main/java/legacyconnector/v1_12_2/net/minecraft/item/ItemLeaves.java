@@ -20,6 +20,8 @@ public class ItemLeaves extends ItemBlock {
 
     @Override
     protected String defaultKey(ItemStack stack) {
+        String games = mcc$gamesKey(stack);
+        if (games != null) return games;
         return super.getUnlocalizedName() + "." + leaves.getWoodType(stack.mcc$rawDamage()).getUnlocalizedName();
     }
 

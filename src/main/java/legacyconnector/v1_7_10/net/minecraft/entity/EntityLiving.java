@@ -840,6 +840,7 @@ public abstract class EntityLiving extends EntityLivingBase {
         return mcc$slot(legacy);
     }
 
+    @Override
     public legacyconnector.v1_7_10.net.minecraft.item.ItemStack func_130225_q(int armorSlot) {
         return getEquipmentInSlot(armorSlot + 1);
     }

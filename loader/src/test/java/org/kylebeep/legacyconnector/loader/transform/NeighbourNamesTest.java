@@ -198,6 +198,54 @@ class NeighbourNamesTest {
         assertEquals(List.of("c"), refs);
     }
 
+    /** A field the mod's class declares hides the game's of the same letters, before and after the renaming. */
+    @Test
+    void theModsOwnFieldKeepsItsNameAndHidesNoOther() throws IOException {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "mod/Hides", null, "ze", null);
+        cw.visitField(Opcodes.ACC_PUBLIC, "u", "D", null, null).visitEnd();
+        cw.visitField(Opcodes.ACC_PUBLIC, "t", "D", null, null).visitEnd();
+        read(cw, "mod/Hides", "u");
+        read(cw, "mod/Hides", "t");
+        cw.visitEnd();
+        ClassWriter other = new ClassWriter(0);
+        other.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "mod/Other", null, "ze", null);
+        other.visitField(Opcodes.ACC_PUBLIC, "t", "D", null, null).visitEnd();
+        read(other, "mod/Other", "u"); // the game's, which is called t in the supported release
+        read(other, "mod/Other", "t");
+        other.visitEnd();
+        Map<String, byte[]> jar = new HashMap<>(Map.of("mod/Hides", cw.toByteArray(), "mod/Other", other.toByteArray()));
+        table().rename(jar, "1.4.7");
+        assertEquals(List.of("u", "t"), fields(jar.get("mod/Hides")));
+        assertEquals(List.of("mod/Hides.u", "mod/Hides.t"), reads(jar.get("mod/Hides")));
+        assertEquals(List.of("lq.t", "mod/Other.t"), reads(jar.get("mod/Other")));
+    }
+
+    private static void read(ClassWriter cw, String owner, String field) {
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC, "read" + field, "()V", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, owner, field, "D");
+        m.visitInsn(Opcodes.POP2);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(2, 1);
+        m.visitEnd();
+    }
+
+    private static List<String> fields(byte[] cls) {
+        ClassNode node = new ClassNode();
+        new ClassReader(cls).accept(node, 0);
+        return node.fields.stream().map(f -> f.name).toList();
+    }
+
+    private static List<String> reads(byte[] cls) {
+        ClassNode node = new ClassNode();
+        new ClassReader(cls).accept(node, 0);
+        List<String> out = new ArrayList<>();
+        for (var m : node.methods) for (var i : m.instructions) if (i instanceof FieldInsnNode f) out.add(f.owner + "." + f.name);
+        return out;
+    }
+
     /** A mod class in the default package that has the letters of a game class is the mod's. */
     @Test
     void theJarsOwnClassKeepsItsName() throws IOException {

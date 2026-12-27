@@ -487,10 +487,15 @@ public final class LegacyConnectorJeiPlugin implements IModPlugin {
 
     private static final java.util.Set<String> INPUT_SEEN = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-    /** What became of a key or click on a fluid a handler drew, said once per handler, key and answer: "clicking the tank does nothing" is told apart by it. */
+    /** What became of a key or click on a recipe a handler drew, said once per handler, key and answer: "clicking the tank does nothing" is told apart by it. */
     private static void logInput(NeiBridge.Recipe recipe, int x, int y, String key, boolean taken) {
         var fluid = NeiBridge.fluidAt(recipe, x, y);
-        if (fluid == null || !INPUT_SEEN.add(recipe.handler().getClass().getName() + key + taken)) return;
+        if (!INPUT_SEEN.add(recipe.handler().getClass().getName() + key + taken + (fluid != null))) return;
+        if (fluid == null) {
+            LOG.info("{} at {},{} of recipe {} of {}: {}; fluids drawn: {}", key, x, y, recipe.index(), recipe.handler().getClass().getName(),
+                    taken ? "taken by the handler" : "no fluid there", NeiBridge.drawnFluids(recipe));
+            return;
+        }
         LOG.info("{} on the {} drawn at {},{} of recipe {} of {}: {}", key, net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid.getFluid()), x, y,
                 recipe.index(), recipe.handler().getClass().getName(), taken ? "looked up by the handler" : "looked up by the layer");
     }

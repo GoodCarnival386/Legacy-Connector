@@ -28,7 +28,7 @@ public final class ServerGuiScreenB173 extends Screen {
         try{var sink=new ClientGuiB173();for(Tag raw:frame.getList("commands",Tag.TAG_COMPOUND)){CompoundTag command=(CompoundTag)raw;int[] v=command.getIntArray("values");switch(command.getString("op")){
             case "blit"->sink.blit(v[0],v[1],v[2],v[3],v[4],v[5]);case "fill"->sink.fill(v[0],v[1],v[2],v[3],v[4]);case "gradient"->sink.fillGradient(v[0],v[1],v[2],v[3],v[4],v[5]);
             case "text"->sink.text(command.getString("text"),v[0],v[1],v[2],v[3]!=0);case "bind"->sink.bind(sink.textureId(command.getString("path")));
-            case "color"->sink.color(command.getFloat("r"),command.getFloat("g"),command.getFloat("b"),command.getFloat("a"));case "depth"->sink.depthTest(v[0]!=0);case "push"->sink.push();case "pop"->sink.pop();case "translate"->sink.translate(command.getFloat("x"),command.getFloat("y"),command.getFloat("z"));case "scale"->sink.scale(command.getFloat("x"),command.getFloat("y"),command.getFloat("z"));
+            case "color"->sink.color(command.getFloat("r"),command.getFloat("g"),command.getFloat("b"),command.getFloat("a"));case "depth"->sink.depthTest(v[0]!=0);case "slots"->sink.slotsNext();case "push"->sink.push();case "pop"->sink.pop();case "translate"->sink.translate(command.getFloat("x"),command.getFloat("y"),command.getFloat("z"));case "scale"->sink.scale(command.getFloat("x"),command.getFloat("y"),command.getFloat("z"));
             case "item"->{var level=net.minecraft.client.Minecraft.getInstance().level;if(level!=null)sink.item(net.minecraft.world.item.ItemStack.parseOptional(level.registryAccess(),command.getCompound("stack")),v[0],v[1],v[2]!=0);}
             default->{}
         }}}finally{ClientGuiB173.end();}

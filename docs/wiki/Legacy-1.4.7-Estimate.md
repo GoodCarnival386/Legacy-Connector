@@ -1,4 +1,4 @@
-# Estimate: legacy 1.4.7 Forge mods on NeoForge 1.21.1
+# Estimate: legacy 1.4.x Forge mods on NeoForge 1.21.1
 
 Written 2026-11-06 after the M0 work (corpus, scanner, tables, loader groundwork). Measured numbers are in [Legacy-1.4.7-Corpus](Legacy-1.4.7-Corpus.md); the model is the
 1.6.4 one ([Legacy-1.6.4-Estimate](Legacy-1.6.4-Estimate.md)), with 1.5.2 as the version in between. Back to [Home](Home.md), plan in [Version-Roadmap](Version-Roadmap.md).

@@ -61,6 +61,8 @@ public final class LegacyMaterial1192 {
     public static final LegacyMaterial1192 CORAL = new Builder(MapColor.PLANT).destroyOnPush().build("CORAL");
     public static final LegacyMaterial1192 VEGETABLE = new Builder(MapColor.PLANT).destroyOnPush().build("VEGETABLE");
     public static final LegacyMaterial1192 EGG = new Builder(MapColor.PLANT).destroyOnPush().build("EGG");
+    /** 1.19.4's material of the decorated pot. */
+    public static final LegacyMaterial1192 DECORATED_POT = new Builder(MapColor.TERRACOTTA_RED).destroyOnPush().build("DECORATED_POT");
     public static final LegacyMaterial1192 CAKE = new Builder(MapColor.NONE).destroyOnPush().build("CAKE");
     public static final LegacyMaterial1192 AMETHYST = new Builder(MapColor.COLOR_PURPLE).build("AMETHYST");
     public static final LegacyMaterial1192 POWDER_SNOW = new Builder(MapColor.SNOW).nonSolid().noCollider().build("POWDER_SNOW");

@@ -182,6 +182,12 @@ public final class ClientB173 implements MenusB173.Client {
     }
 
     @Override
+    public void unlockMouse() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(mc.mouseHandler::releaseMouse);
+    }
+
+    @Override
     public void setScreen(Screen screen) {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {

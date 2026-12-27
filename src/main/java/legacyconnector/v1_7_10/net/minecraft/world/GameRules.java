@@ -242,13 +242,15 @@ public class GameRules {
     }
 
     public boolean hasRule(String name) {
-        return BOOLEANS.containsKey(name) || INTEGERS.containsKey(name) || custom.containsKey(name) || theGameRules.containsKey(name);
+        return level != null && (BOOLEANS.containsKey(name) || INTEGERS.containsKey(name)) || custom.containsKey(name) || theGameRules.containsKey(name);
     }
 
     public String[] getRules() {
         java.util.Set<String> names = new java.util.TreeSet<>(custom.keySet());
-        names.addAll(BOOLEANS.keySet());
-        names.addAll(INTEGERS.keySet());
+        if (level != null) { // the rules of no world are 1.7.10's and what a mod adds
+            names.addAll(BOOLEANS.keySet());
+            names.addAll(INTEGERS.keySet());
+        }
         return names.toArray(String[]::new);
     }
 }

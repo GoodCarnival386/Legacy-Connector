@@ -154,13 +154,14 @@ public class PacketBuffer extends ByteBuf {
         return this;
     }
 
-    /** A compound in the 1.12 form: a single 0 byte for null, else the unnamed tag. */
+    /** A compound in the 1.12 form: a single 0 byte for null, else the tag as its files have it, with an empty name
+     * (so CompressedStreamTools reads what was written here, and the other way round). */
     public PacketBuffer writeCompoundTag(NBTTagCompound tag) {
         if (tag == null) {
             writeByte(0);
         } else {
             try {
-                net.minecraft.nbt.NbtIo.writeAnyTag(tag.mcc$modern(), new ByteBufOutputStream(this));
+                net.minecraft.nbt.NbtIo.write(tag.mcc$modern(), new ByteBufOutputStream(this));
             } catch (IOException e) {
                 throw new io.netty.handler.codec.EncoderException(e);
             }
@@ -173,10 +174,9 @@ public class PacketBuffer extends ByteBuf {
         if (readByte() == 0) return null;
         readerIndex(start);
         try {
-            var tag = net.minecraft.nbt.NbtIo.readAnyTag(new ByteBufInputStream(this), net.minecraft.nbt.NbtAccounter.create(2097152L));
-            return tag instanceof net.minecraft.nbt.CompoundTag c ? new NBTTagCompound(c) : new NBTTagCompound();
-        } catch (RuntimeException e) {
-            throw new IOException(e);
+            return new NBTTagCompound(net.minecraft.nbt.NbtIo.read(new ByteBufInputStream(this), net.minecraft.nbt.NbtAccounter.create(2097152L)));
+        } catch (IOException | RuntimeException e) {
+            throw new io.netty.handler.codec.EncoderException(e);
         }
     }
 

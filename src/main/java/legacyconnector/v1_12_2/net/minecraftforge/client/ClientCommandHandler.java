@@ -12,14 +12,15 @@ public class ClientCommandHandler extends legacyconnector.v1_12_2.net.minecraft.
     /** The last completions {@link #autoComplete} found. */
     public String[] latestAutoComplete = null;
 
-    /** Runs a "/..." line if it names a client command; returns 1 when it ran one, 0 otherwise. */
+    /** Runs a line if it names a client command, with a slash or, where the command allows that, without; returns 0 when it is none, so that it is said. */
     @Override
     public int executeCommand(legacyconnector.v1_12_2.net.minecraft.command.ICommandSender sender, String message) {
         String line = message.trim();
-        if (line.startsWith("/")) line = line.substring(1);
+        boolean slash = line.startsWith("/");
+        if (slash) line = line.substring(1);
         String[] parts = line.split(" ");
         ICommand command = getCommands().get(parts[0]);
-        if (command == null) return 0;
+        if (command == null || !slash && command instanceof IClientCommand own && !own.allowUsageWithoutPrefix(sender, message.trim())) return 0;
         return super.executeCommand(sender, line);
     }
 

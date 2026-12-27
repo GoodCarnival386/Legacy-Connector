@@ -3,7 +3,6 @@ package legacyconnector.v1_7_10.net.minecraft.nbt;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.Tag;
 
 @com.google.gson.annotations.JsonAdapter(org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyGson1710.ListAdapter.class)
@@ -116,7 +115,10 @@ public class NBTTagList extends NBTBase {
     }
 
     public void setTag(int index, NBTBase tag) {
+        // 1.7.10 logged an index outside the list and a tag of another kind, and left the list alone
+        if (index < 0 || index >= mcc$list.size() || mcc$list.getElementType() != tag.getId()) return;
         mcc$list.set(index, tag.mcc$modern());
+        if (tag instanceof NBTTagCompound || tag instanceof NBTTagList) tag.mcc$parent = this;
         mcc$markDirty();
     }
 
@@ -140,15 +142,17 @@ public class NBTTagList extends NBTBase {
     }
 
     public double getDoubleAt(int index) {
-        return index >= 0 && index < mcc$list.size() && mcc$list.get(index) instanceof NumericTag n ? n.getAsDouble() : 0;
+        return index >= 0 && index < mcc$list.size() && mcc$list.get(index) instanceof net.minecraft.nbt.DoubleTag n ? n.getAsDouble() : 0;
     }
 
     public float getFloatAt(int index) {
-        return index >= 0 && index < mcc$list.size() && mcc$list.get(index) instanceof NumericTag n ? n.getAsFloat() : 0;
+        return index >= 0 && index < mcc$list.size() && mcc$list.get(index) instanceof net.minecraft.nbt.FloatTag n ? n.getAsFloat() : 0;
     }
 
     public String getStringTagAt(int index) {
-        return index >= 0 && index < mcc$list.size() ? mcc$list.get(index).getAsString() : "";
+        if (index < 0 || index >= mcc$list.size()) return "";
+        Tag tag = mcc$list.get(index);
+        return tag instanceof net.minecraft.nbt.StringTag ? tag.getAsString() : NBTBase.mcc$text(tag);
     }
 
     public int tagCount() {

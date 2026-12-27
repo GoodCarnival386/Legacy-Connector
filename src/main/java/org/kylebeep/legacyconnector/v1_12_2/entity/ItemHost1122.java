@@ -658,11 +658,34 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
         return super.getPickResult();
     }
 
-    /** 1.12 {@code onKillCommand} (the /kill command). */
+    /** 1.12 {@code onKillCommand} (the /kill command): {@code setDead()} unless the mod does something else there. */
     @Override
     public void kill() {
-        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "onKillCommand")) legacy.onKillCommand();
-        else super.kill();
+        if (!Hosts1122.killCommand(legacy)) super.kill();
+    }
+
+    private boolean inLegacySetDead;
+
+    /** Killed by something of the modern game: the mod's {@code setDead()} runs first, and mostly removes the entity itself. */
+    @Override
+    public void remove(net.minecraft.world.entity.Entity.RemovalReason reason) {
+        if (reason == RemovalReason.KILLED && !inLegacySetDead && !isRemoved() && legacy != null) {
+            inLegacySetDead = true;
+            try {
+                Hosts1122.setDead(legacy);
+            } finally {
+                inLegacySetDead = false;
+            }
+            if (isRemoved()) return;
+        }
+        super.remove(reason);
+    }
+
+    /** The server took the entity away: the game's client sets it removed without {@link #remove}, where the old one called {@code setDead()}. */
+    @Override
+    public void onClientRemoval() {
+        super.onClientRemoval();
+        if (legacy != null) Hosts1122.setDead(legacy);
     }
 
     // ------------------------------------------------------------------ hooks only a mod's own override answers (HostForwards1122)
