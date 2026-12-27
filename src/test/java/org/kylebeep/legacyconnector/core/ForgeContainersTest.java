@@ -20,9 +20,10 @@ class ForgeContainersTest {
     }
 
     @Test
-    void minecraftAndTheCoderPackHaveNoFile() {
-        assertNull(ForgeContainers.source("Minecraft"));
-        assertNull(ForgeContainers.source("mcp"));
+    void minecraftAndTheCoderPackNameAFileThatIsNotThere() {
+        assertNull(ForgeContainers.source("Minecraft"), "1.7.10");
+        assertEquals("minecraft.jar", ForgeContainers.source("mcp").getName());
+        assertEquals("minecraft.jar", ForgeContainers.source("minecraft").getName());
         assertTrue(ForgeContainers.isForge(ForgeContainers.source("Forge")));
         assertTrue(ForgeContainers.isForge(ForgeContainers.source("SomeLibrary")));
         assertFalse(ForgeContainers.isForge(null));
