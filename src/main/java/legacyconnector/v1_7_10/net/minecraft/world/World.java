@@ -2748,6 +2748,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             double range = distance;
             if (p.isShiftKeyDown()) range = distance * 0.800000011920929D;
             if (p.isInvisible()) range *= 0.7F * Math.max(p.getArmorCoverPercentage(), 0.1F);
+            // 1.7.10 asked nobody else; a modern mod that hides its player does so from old mobs too
+            range *= net.neoforged.neoforge.common.CommonHooks.getEntityVisibilityMultiplier(p, null, 1.0D);
             if ((distance < 0.0D || away < range * range) && (nearest == -1.0D || away < nearest)) {
                 nearest = away;
                 best = p;

@@ -50,6 +50,33 @@ class Targeting1710Test {
         assertNotNull(world.getClosestVulnerablePlayer(4.0D, 64.0D, 0.0D, 100.0D));
     }
 
+    @Test
+    void aModernModsHandlerHidesThePlayer() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of()).withWorldData();
+        var player = AServerPlayer.of(level, GameType.SURVIVAL);
+        player.setPos(10.0D, 64.0D, 0.0D);
+        level.here = List.of(player);
+        World world = World.mcc$wrap(level);
+        double[] factor = {0.5D};
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEvent> handler = e -> e.modifyVisibility(factor[0]);
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        var shutdown = bus.getClass().getDeclaredField("shutdown");
+        shutdown.setAccessible(true);
+        boolean wasShutDown = shutdown.getBoolean(bus);
+        bus.start(); // the game starts it once the mods are loaded
+        bus.addListener(net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEvent.class, handler);
+        try {
+            assertNull(world.getClosestVulnerablePlayer(0.0D, 64.0D, 0.0D, 16.0D), "8 blocks");
+            assertNotNull(world.getClosestVulnerablePlayer(0.0D, 64.0D, 0.0D, 21.0D), "10.5 blocks");
+            factor[0] = 0.0D;
+            assertNull(world.getClosestVulnerablePlayer(9.5D, 64.0D, 0.0D, 16.0D));
+        } finally {
+            bus.unregister(handler);
+            shutdown.setBoolean(bus, wasShutDown);
+        }
+        assertNotNull(world.getClosestVulnerablePlayer(0.0D, 64.0D, 0.0D, 16.0D));
+    }
+
     static final class Ways extends PathNavigate {
         PathEntity way;
         int asked;
