@@ -22,3 +22,4 @@ net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal$Sorter	org
 net/minecraft/entity/EntityTracker	org/kylebeep/legacyconnector/v1_13_2/migrate/Tracker1132	hand
 net/minecraft/world/ILockableContainer	net/minecraft/world/Container	hand
 net/minecraft/world/gen/feature/CompositeFlowerFeature	net/minecraft/world/level/levelgen/feature/ConfiguredFeature	hand
+net/minecraft/world/inventory/FurnaceFuelSlot	org/kylebeep/legacyconnector/v1_13_2/migrate/FuelSlot1132	hand

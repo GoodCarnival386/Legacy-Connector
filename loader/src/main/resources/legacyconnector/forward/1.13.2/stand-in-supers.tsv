@@ -28,3 +28,4 @@ org/kylebeep/legacyconnector/v1_13_2/client/ColorMaskTexture1132	net/minecraft/c
 org/kylebeep/legacyconnector/v1_13_2/migrate/WorldGenerator1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/Tracker1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/GuiHandler1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/FuelSlot1132	net/minecraft/world/inventory/FurnaceFuelSlot

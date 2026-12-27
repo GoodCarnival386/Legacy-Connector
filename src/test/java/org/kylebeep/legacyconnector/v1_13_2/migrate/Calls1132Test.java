@@ -88,10 +88,29 @@ class Calls1132Test {
 
     @Test
     void aFuelSlotTakesCoalAndBucketsOnly() {
-        var slot = Calls1132.fuelSlot(new net.minecraft.world.SimpleContainer(1), 0, 0, 0);
+        var slot = new FuelSlot1132(new net.minecraft.world.SimpleContainer(1), 0, 0, 0);
         assertTrue(slot.mayPlace(new ItemStack(Items.BUCKET)));
         assertFalse(slot.mayPlace(new ItemStack(Items.STONE)));
         assertEquals(1, slot.getMaxStackSize(new ItemStack(Items.BUCKET)));
+    }
+
+    /** The super call of a mod's onInitialSpawn knows the place and the reason the game named, and a mod's own call neither. */
+    @Test
+    void aSpawningMobKeepsItsLevelAndReason() throws Exception {
+        BlocksLevel own = BlocksLevel.of(Map.of());
+        var mob = new net.minecraft.world.entity.animal.Cow(net.minecraft.world.entity.EntityType.COW, own);
+        var named = new net.minecraft.world.DifficultyInstance(net.minecraft.world.Difficulty.HARD, 0L, 0L, 0.0F);
+        BlocksLevel region = BlocksLevel.of(Map.of());
+        assertSame(named, Entity1132.spawning(region, named, net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION));
+        assertEquals(net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION, Entity1132.spawnReason(mob, named));
+        var another = new net.minecraft.world.DifficultyInstance(net.minecraft.world.Difficulty.HARD, 0L, 0L, 0.0F);
+        assertEquals(net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED, Entity1132.spawnReason(mob, another));
+        if (region instanceof net.minecraft.world.level.ServerLevelAccessor) assertSame(region, Entity1132.spawnLevel(mob, named));
+    }
+
+    @Test
+    void aRecipeThatDoesNotSayIsACraftingRecipe() {
+        assertSame(net.minecraft.world.item.crafting.RecipeType.CRAFTING, Recipes1132.type(new Object()));
     }
 
     @Test

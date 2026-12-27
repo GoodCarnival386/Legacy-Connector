@@ -284,10 +284,11 @@ public final class Members1132 {
     }
 
     /** What a mod's own subclass was made with. */
-    public static void particleMade(net.minecraft.core.particles.ParticleType<?> type, net.minecraft.resources.ResourceLocation id,
-            org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyParticleDeserializer<?> deserializer) {
-        PARTICLE_IDS.put(type, id);
-        org.kylebeep.legacyconnector.v1_20_1.migrate.ApiCompat.rememberParticleDeserializer(type, deserializer);
+    public static void particleMade(Object made, Object id, Object deserializer) {
+        var type = (net.minecraft.core.particles.ParticleType<?>) made;
+        PARTICLE_IDS.put(type, (net.minecraft.resources.ResourceLocation) id);
+        org.kylebeep.legacyconnector.v1_20_1.migrate.ApiCompat.rememberParticleDeserializer(type,
+                (org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyParticleDeserializer<?>) deserializer);
     }
 
     /** {@code type.getId()}. */

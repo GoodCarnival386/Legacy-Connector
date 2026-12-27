@@ -95,6 +95,11 @@ public final class Entity1132 {
         LegacyEntitySizes.setSize(entity, width, height);
     }
 
+    /** After a fireball's constructor that was told its size. */
+    public static void setSize(Object entity, float width, float height) {
+        setSize((Entity) entity, width, height);
+    }
+
     /** {@code getDistanceSqToCenter(pos)}. */
     public static double distanceToCenterSqr(Entity entity, BlockPos pos) {
         return entity.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
@@ -230,13 +235,35 @@ public final class Entity1132 {
 
     // ------------------------------------------------------------------ spawning
 
-    public static net.minecraft.world.level.LevelAccessor levelOf(Entity entity) {
-        return entity.level();
+    /** What the game told a mob it is being spawned with: 1.13's {@code onInitialSpawn(difficulty, data, tag)} passes only the difficulty on to its super call. */
+    private record Spawning(net.minecraft.world.DifficultyInstance difficulty, java.lang.ref.WeakReference<net.minecraft.world.level.LevelAccessor> level,
+            net.minecraft.world.entity.MobSpawnType reason) {}
+
+    private static final ThreadLocal<Spawning> SPAWNING = new ThreadLocal<>();
+
+    /** Before a mod's {@code onInitialSpawn}: a chunk being generated hands its region over, and the super call has to work in that region, not in the level. */
+    public static net.minecraft.world.DifficultyInstance spawning(net.minecraft.world.level.LevelAccessor level, net.minecraft.world.DifficultyInstance difficulty,
+            net.minecraft.world.entity.MobSpawnType reason) {
+        SPAWNING.set(new Spawning(difficulty, new java.lang.ref.WeakReference<>(level), reason));
+        return difficulty;
+    }
+
+    private static Spawning spawning(net.minecraft.world.DifficultyInstance difficulty) {
+        Spawning now = SPAWNING.get();
+        return now != null && difficulty != null && now.difficulty() == difficulty ? now : null;
+    }
+
+    /** The level a mob is spawned in: the one the game named with this difficulty, else the mob's own. */
+    public static net.minecraft.world.level.ServerLevelAccessor spawnLevel(Entity entity, net.minecraft.world.DifficultyInstance difficulty) {
+        Spawning now = spawning(difficulty);
+        return now != null && now.level().get() instanceof net.minecraft.world.level.ServerLevelAccessor told ? told
+                : (net.minecraft.world.level.ServerLevelAccessor) entity.level();
     }
 
     /** 1.13's {@code onInitialSpawn} was not told why; a mod that calls it puts the mob into the world itself. */
-    public static net.minecraft.world.entity.MobSpawnType spawnReason(Entity entity) {
-        return net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED;
+    public static net.minecraft.world.entity.MobSpawnType spawnReason(Entity entity, net.minecraft.world.DifficultyInstance difficulty) {
+        Spawning now = spawning(difficulty);
+        return now != null ? now.reason() : net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED;
     }
 
     public static EntityType<net.minecraft.world.entity.monster.Phantom> phantomType(Level level) {

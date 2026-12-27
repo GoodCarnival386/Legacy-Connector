@@ -11,7 +11,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.projectile.ThrownPotion;
-import net.minecraft.world.inventory.FurnaceFuelSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -79,16 +78,6 @@ public final class Calls1132 {
 
     // ------------------------------------------------------------------ recipes and trades
 
-    /** {@code new SlotFurnaceFuel(inventory, slot, x, y)}: takes what burns, and buckets; since 1.14 the furnace's own menu is asked what burns. */
-    public static FurnaceFuelSlot fuelSlot(Container inventory, int slot, int x, int y) {
-        return new FurnaceFuelSlot(null, inventory, slot, x, y) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity.isFuel(stack) || isBucket(stack);
-            }
-        };
-    }
-
     /** {@code TileEntityFurnace.isBurning(inventory)}: its first field, the ticks left to burn. */
     public static boolean isBurning(Container furnace) {
         return Menus1132.getField(furnace, 0) > 0;
@@ -146,5 +135,27 @@ public final class Calls1132 {
     /** The pitch a name plate is turned by: the other way round for the view from the front. */
     public static float facingPitch(float pitch, boolean fromTheFront) {
         return fromTheFront ? -pitch : pitch;
+    }
+
+    /** {@code GameRenderer.drawNameplate(font, text, x, y, z, yOffset, yaw, pitch, fromTheFront, sneaking)}. */
+    public static void nameTag(net.minecraft.client.gui.Font font, String text, float x, float y, float z, int yOffset, float yaw, float pitch, boolean fromTheFront,
+            boolean sneaking) {
+        org.kylebeep.legacyconnector.v1_14_4.migrate.Renderers1144.nameTag(font, text, x, y, z, yOffset, yaw, facingPitch(pitch, fromTheFront), sneaking);
+    }
+
+    /** {@code window.getScaleFactor(guiScale)} asked the game itself whether its font is the unicode one, which needs an even scale. */
+    public static boolean unicodeFont() {
+        return net.minecraft.client.Minecraft.getInstance().isEnforceUnicode();
+    }
+
+    /** Forge 25's {@code tileEntity.shouldRenderInPass(pass)}: drawn in the first pass only. */
+    public static boolean firstPass(net.minecraft.world.level.block.entity.BlockEntity entity, int pass) {
+        return pass == 0;
+    }
+
+    /** {@code level.getSaveHandler()} of a level held as {@code IWorld}. */
+    public static org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyLevelStorage1152 levelStorage(net.minecraft.world.level.LevelAccessor accessor) {
+        return org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyLevelStorage1152.of(accessor instanceof net.minecraft.world.level.Level level ? level
+                : org.kylebeep.legacyconnector.v1_15_2.migrate.Misc1152.level(accessor));
     }
 }
