@@ -306,7 +306,7 @@ public class Loader {
             md.version = "";
         }
         var container = new DummyModContainer(md);
-        container.mcc$source = r.sourceFile().toFile();
+        container.mcc$source = r.container == null ? org.kylebeep.legacyconnector.core.ForgeContainers.forge() : r.sourceFile().toFile();
         return container;
     }
 
