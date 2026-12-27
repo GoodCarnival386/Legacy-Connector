@@ -48,10 +48,23 @@ public record ForwardStage(String source, String target, String dir, String help
     public static final ForwardStage A2_1171 = new ForwardStage("1.17.1", "1.18.2", "1.17.1", "org/kylebeep/legacyconnector/v1_17_1/migrate/");
 
     /**
+     * Stage B0 (1.18 and 1.18.1 to 1.18.2): the jars {@code Mc1182Jars} marks as built before 1.18.2 ({@code LegacyJar.release}), then stages B, C
+     * and D. 1.18.2 replaced tag objects by keys and registry holders; its rows are those of stage A2 for members 1.18.1 still had
+     * ({@code tools/gen_forward_1181.py}).
+     */
+    public static final ForwardStage B0_1181 = new ForwardStage("1.18.1", "1.18.2", "1.18.1", "org/kylebeep/legacyconnector/v1_18_1/migrate/");
+
+    /**
      * Stage A1 (1.16.5 to 1.17.1): runs for the jars the inspector marks {@code LegacyVersion.V1_16_5} ({@code Mc1165Jars}), then stages A2, B, C and D.
      * Its tables are keyed by Mojang's 1.16.5 names: {@link Mcp1165Names} renames the jar's MCP classes and SRG ids to those first.
      */
     public static final ForwardStage A1_1165 = new ForwardStage("1.16.5", "1.17.1", "1.16.5", "org/kylebeep/legacyconnector/v1_16_5/migrate/");
+
+    /**
+     * Stage A01 (1.16.1 to 1.16.5): runs for the jars the inspector marks {@code LegacyVersion.V1_16_1} ({@code Mc1161Jars}), then stages A1 to D. Its tables
+     * are stage A0's rows for what 1.16.2 and later changed ({@code tools/gen_forward_1161.py}) and the rows of what 1.16.1 alone had.
+     */
+    public static final ForwardStage A01_1161 = new ForwardStage("1.16.1", "1.16.5", "1.16.1", "org/kylebeep/legacyconnector/v1_16_1/migrate/");
 
     /**
      * Stage A0 (1.15.2 to 1.16.5): runs for the jars the inspector marks {@code LegacyVersion.V1_15_2} ({@code Mc1152Jars}), then stages A1 to D. Its tables are
@@ -95,7 +108,7 @@ public record ForwardStage(String source, String target, String dir, String help
     private static final String FABRIC = "fabric-";
 
     /** All known stages, oldest first. */
-    public static final List<ForwardStage> ALL = List.of(Y0_1132, Z0_1144, A0_1152, F_1165, A1_1165, A2_1171, F_1182, B_1182, F_1192, C_1192, E_1193, E_1194, F_1201, D_1201);
+    public static final List<ForwardStage> ALL = List.of(Y0_1132, Z0_1144, A0_1152, F_1165, A01_1161, A1_1165, A2_1171, B0_1181, F_1182, B_1182, F_1192, C_1192, E_1193, E_1194, F_1201, D_1201);
 
     /** Resource path of a table file of this stage, e.g. {@code legacyconnector/forward/1.20.1/mc-classes.tsv}. */
     public String resource(String file) {

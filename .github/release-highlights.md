@@ -18,6 +18,10 @@
 - **PortalMod's portals (1.16.5) are still there when you come back,** and so are other things of 1.13.2 to 1.16.5 mods that come and go with the land around them.
 - **1.12.2 packs with SuperMartijn642's Core Lib no longer break when mining,** Decocraft props no longer freeze the server, and turned buildings keep their stairs and doors the right way round.
 - **Dimensions of Beta 1.7.3 mods have only their own land:** no more End towers in the Skylands. Land that already exists stays as it is.
+- **Mods made only for 1.16, 1.16.1, 1.14.2 or 1.14.3** load too, and more 1.13.2 and 1.14.4 mods do.
+- **Values old mods read from the game are no longer empty** (1.7.10 and 1.12.2): more than 100 fields that always stood at 0 or nothing, such as where an arrow is stuck, have their real value.
+- **Mods of 1.0 to 1.6.4 know the game's own blocks again after another mod has replaced them:** a tree-felling axe cut only one log, for example.
+- **Mods with their own machines or chests no longer crash the game while these are drawn** (Storage Drawers for 1.18.1, for example), and more mods made only for 1.18 and 1.18.1 load.
 - **Mobs of 1.3.2, 1.1 and 1.0 mods wear their own skins.**
 - **Joining a world with Dragon Mounts (1.19.2) no longer ends in a network error;** other 1.18.2 and 1.19.2 mods that bring their own kind of data benefit too.
 - **Tools of Tinkers' Construct (1.16.5) can be made,** from the part to the finished pickaxe.

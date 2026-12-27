@@ -10,8 +10,8 @@ public class ChatStyle {
     private Boolean underlined;
     private Boolean strikethrough;
     private Boolean obfuscated;
-    private legacyconnector.v1_7_10.net.minecraft.event.ClickEvent clickEvent;
-    private legacyconnector.v1_7_10.net.minecraft.event.HoverEvent hoverEvent;
+    private legacyconnector.v1_7_10.net.minecraft.event.ClickEvent chatClickEvent;
+    private legacyconnector.v1_7_10.net.minecraft.event.HoverEvent chatHoverEvent;
 
     private ChatStyle parentStyle;
 
@@ -34,10 +34,10 @@ public class ChatStyle {
         var click = modern.getClickEvent();
         if (click != null) {
             var action = legacyconnector.v1_7_10.net.minecraft.event.ClickEvent.Action.getValueByCanonicalName(click.getAction().getSerializedName());
-            if (action != null) s.clickEvent = new legacyconnector.v1_7_10.net.minecraft.event.ClickEvent(action, click.getValue());
+            if (action != null) s.chatClickEvent = new legacyconnector.v1_7_10.net.minecraft.event.ClickEvent(action, click.getValue());
         }
         var hover = modern.getHoverEvent();
-        if (hover != null) s.hoverEvent = legacyconnector.v1_7_10.net.minecraft.event.HoverEvent.mcc$of(hover);
+        if (hover != null) s.chatHoverEvent = legacyconnector.v1_7_10.net.minecraft.event.HoverEvent.mcc$of(hover);
         return s;
     }
 
@@ -48,21 +48,21 @@ public class ChatStyle {
     }
 
     public legacyconnector.v1_7_10.net.minecraft.event.ClickEvent getChatClickEvent() {
-        return clickEvent != null ? clickEvent : parentStyle == null ? null : parentStyle.getChatClickEvent();
+        return chatClickEvent != null ? chatClickEvent : parentStyle == null ? null : parentStyle.getChatClickEvent();
     }
 
     public ChatStyle setChatClickEvent(legacyconnector.v1_7_10.net.minecraft.event.ClickEvent event) {
-        clickEvent = event;
+        chatClickEvent = event;
         if (rest != null) rest = rest.withClickEvent(null);
         return this;
     }
 
     public legacyconnector.v1_7_10.net.minecraft.event.HoverEvent getChatHoverEvent() {
-        return hoverEvent != null ? hoverEvent : parentStyle == null ? null : parentStyle.getChatHoverEvent();
+        return chatHoverEvent != null ? chatHoverEvent : parentStyle == null ? null : parentStyle.getChatHoverEvent();
     }
 
     public ChatStyle setChatHoverEvent(legacyconnector.v1_7_10.net.minecraft.event.HoverEvent event) {
-        hoverEvent = event;
+        chatHoverEvent = event;
         if (rest != null) rest = rest.withHoverEvent(null);
         return this;
     }
@@ -148,8 +148,8 @@ public class ChatStyle {
         s.underlined = underlined;
         s.strikethrough = strikethrough;
         s.obfuscated = obfuscated;
-        s.clickEvent = clickEvent;
-        s.hoverEvent = hoverEvent;
+        s.chatClickEvent = chatClickEvent;
+        s.chatHoverEvent = chatHoverEvent;
         s.parentStyle = parentStyle;
         s.rest = rest;
         return s;
@@ -164,8 +164,8 @@ public class ChatStyle {
         s.underlined = getUnderlined();
         s.obfuscated = getObfuscated();
         s.color = getColor();
-        s.clickEvent = getChatClickEvent();
-        s.hoverEvent = getChatHoverEvent();
+        s.chatClickEvent = getChatClickEvent();
+        s.chatHoverEvent = getChatHoverEvent();
         s.rest = mcc$modern();
         return s;
     }
@@ -192,7 +192,7 @@ public class ChatStyle {
     /** Whether nothing is set (the style inherits everything). */
     public boolean isEmpty() {
         return bold == null && italic == null && strikethrough == null && underlined == null && obfuscated == null && color == null
-                && clickEvent == null && hoverEvent == null;
+                && chatClickEvent == null && chatHoverEvent == null;
     }
 
     /** The Gson adapter for styles in the 1.7.10 JSON layout (colours by lower-case name, click and hover events as objects). */
@@ -215,13 +215,13 @@ public class ChatStyle {
                 com.google.gson.JsonObject c = o.getAsJsonObject("clickEvent");
                 var action = c.has("action") ? legacyconnector.v1_7_10.net.minecraft.event.ClickEvent.Action.getValueByCanonicalName(c.get("action").getAsString()) : null;
                 String value = c.has("value") ? c.get("value").getAsString() : null;
-                if (action != null && value != null && action.shouldAllowInChat()) s.clickEvent = new legacyconnector.v1_7_10.net.minecraft.event.ClickEvent(action, value);
+                if (action != null && value != null && action.shouldAllowInChat()) s.chatClickEvent = new legacyconnector.v1_7_10.net.minecraft.event.ClickEvent(action, value);
             }
             if (o.has("hoverEvent") && o.get("hoverEvent").isJsonObject()) {
                 com.google.gson.JsonObject h = o.getAsJsonObject("hoverEvent");
                 var action = h.has("action") ? legacyconnector.v1_7_10.net.minecraft.event.HoverEvent.Action.getValueByCanonicalName(h.get("action").getAsString()) : null;
                 IChatComponent value = h.has("value") ? context.deserialize(h.get("value"), IChatComponent.class) : null;
-                if (action != null && value != null && action.shouldAllowInChat()) s.hoverEvent = new legacyconnector.v1_7_10.net.minecraft.event.HoverEvent(action, value);
+                if (action != null && value != null && action.shouldAllowInChat()) s.chatHoverEvent = new legacyconnector.v1_7_10.net.minecraft.event.HoverEvent(action, value);
             }
             return s;
         }
@@ -236,16 +236,16 @@ public class ChatStyle {
             if (s.strikethrough != null) o.addProperty("strikethrough", s.strikethrough);
             if (s.obfuscated != null) o.addProperty("obfuscated", s.obfuscated);
             if (s.color != null) o.addProperty("color", s.color.getFriendlyName());
-            if (s.clickEvent != null) {
+            if (s.chatClickEvent != null) {
                 com.google.gson.JsonObject c = new com.google.gson.JsonObject();
-                c.addProperty("action", s.clickEvent.getAction().getCanonicalName());
-                c.addProperty("value", s.clickEvent.getValue());
+                c.addProperty("action", s.chatClickEvent.getAction().getCanonicalName());
+                c.addProperty("value", s.chatClickEvent.getValue());
                 o.add("clickEvent", c);
             }
-            if (s.hoverEvent != null) {
+            if (s.chatHoverEvent != null) {
                 com.google.gson.JsonObject h = new com.google.gson.JsonObject();
-                h.addProperty("action", s.hoverEvent.getAction().getCanonicalName());
-                h.add("value", context.serialize(s.hoverEvent.getValue(), IChatComponent.class));
+                h.addProperty("action", s.chatHoverEvent.getAction().getCanonicalName());
+                h.add("value", context.serialize(s.chatHoverEvent.getValue(), IChatComponent.class));
                 o.add("hoverEvent", h);
             }
             return o;
@@ -300,8 +300,8 @@ public class ChatStyle {
         if (underlined != null) s = s.withUnderlined(underlined);
         if (strikethrough != null) s = s.withStrikethrough(strikethrough);
         if (obfuscated != null) s = s.withObfuscated(obfuscated);
-        if (clickEvent != null && clickEvent.mcc$modern() != null) s = s.withClickEvent(clickEvent.mcc$modern());
-        if (hoverEvent != null && hoverEvent.mcc$modern() != null) s = s.withHoverEvent(hoverEvent.mcc$modern());
+        if (chatClickEvent != null && chatClickEvent.mcc$modern() != null) s = s.withClickEvent(chatClickEvent.mcc$modern());
+        if (chatHoverEvent != null && chatHoverEvent.mcc$modern() != null) s = s.withHoverEvent(chatHoverEvent.mcc$modern());
         return s;
     }
 }

@@ -446,7 +446,11 @@ public final class Biomes1152 {
 
     /** 1.15's {@code biome.addStructureStart(configuredStructure)}: the structure may start in the biome (its biomes since 1.18). */
     public static void addStructureStart(Biome biome, ConfiguredFeature<?, ?> feature) {
-        ConfiguredStructureFeature1171<?> structure = structureOf(feature);
+        addStructureStart(biome, structureOf(feature));
+    }
+
+    /** 1.16.1's {@code biome.addStructureStart(configuredStructureFeature)}: the same, with the configured structure itself. */
+    public static void addStructureStart(Biome biome, ConfiguredStructureFeature1171<?> structure) {
         Object id = target(biome, "structure");
         if (id == null || structure == null) return;
         ResourceLocation vanilla = StructureFeatures1165.structureOf(structure);
@@ -593,6 +597,16 @@ public final class Biomes1152 {
     /** 1.15's {@code biome.getCreatureProbability()} (1.16 moved it to the spawn settings). */
     public static float getCreatureProbability(Biome biome) {
         return inWorld(biome).getMobSettings().getCreatureProbability();
+    }
+
+    /** {@code BiomeDictionary.getBiomes(type)} up to 1.15: the biomes themselves, not their keys. */
+    public static java.util.Set<Biome> ofType(org.kylebeep.legacyconnector.v1_18_2.world.BiomeDictionary1182.Type type) {
+        java.util.Set<Biome> out = new java.util.LinkedHashSet<>();
+        for (net.minecraft.resources.ResourceKey<Biome> key : org.kylebeep.legacyconnector.v1_18_2.world.BiomeDictionary1182.getBiomes(type)) {
+            Biome biome = registry().get(key.location());
+            if (biome != null) out.add(biome);
+        }
+        return out;
     }
 
     /** The key of a 1.15 biome object, for calls that take a key since 1.16 ({@code BiomeDictionary}). */

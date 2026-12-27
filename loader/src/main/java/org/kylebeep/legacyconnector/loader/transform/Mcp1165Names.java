@@ -78,10 +78,34 @@ public final class Mcp1165Names {
     public static Mcp1165Names get(String sourceVersion) {
         if (sourceVersion.equals("1.16.5")) return get();
         return BY_VERSION.computeIfAbsent(sourceVersion, v -> {
-            Mcp1165Names n = new Mcp1165Names(read("legacyconnector/mappings/" + v + "/mc-classes.tsv", false), read("legacyconnector/mappings/" + v + "/srg-mojang.tsv", true));
+            Map<String, String> classes = withEarlier(v, read("legacyconnector/mappings/" + v + "/mc-classes.tsv", false)), members = read("legacyconnector/mappings/" + v + "/srg-mojang.tsv", true);
+            // 1.16.1: 1.16.5's names beneath its own, for the id a jar taken for 1.16.1 has from a later 1.16
+            if (v.equals("1.16.1") && !members.isEmpty()) {
+                classes = over(get().classes, classes);
+                members = over(get().members, members);
+            }
+            Mcp1165Names n = new Mcp1165Names(classes, members);
             n.version = v;
             return n;
         });
+    }
+
+    /**
+     * The class table with the names of the releases before {@code version} that belong to it ({@code forward/<version>/names-early.tsv}: MCP name of the earlier
+     * release, MCP name of {@code version}): a 1.14.2 jar says {@code net/minecraft/world/ServerWorld}, which 1.14.4 moved to {@code world/server}.
+     */
+    private static Map<String, String> withEarlier(String version, Map<String, String> classes) {
+        Map<String, String> early = read("legacyconnector/forward/" + version + "/names-early.tsv", false);
+        if (early.isEmpty() || classes.isEmpty()) return classes;
+        Map<String, String> all = new HashMap<>(classes);
+        early.forEach((old, now) -> all.putIfAbsent(old, classes.getOrDefault(now, now)));
+        return Collections.unmodifiableMap(all);
+    }
+
+    private static Map<String, String> over(Map<String, String> base, Map<String, String> own) {
+        Map<String, String> map = new HashMap<>(base);
+        map.putAll(own);
+        return Collections.unmodifiableMap(map);
     }
 
     /** True when the build carries the tables (a jar built without them cannot host 1.16.5 mods). */
