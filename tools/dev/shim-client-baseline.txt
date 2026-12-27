@@ -18,7 +18,6 @@ legacyconnector/v1_12_2/net/minecraft/client/gui/GuiScreenBook	net/minecraft/cli
 legacyconnector/v1_12_2/net/minecraft/client/gui/GuiScreenResourcePacks	net/minecraft/client/gui/screens/Screen
 legacyconnector/v1_12_2/net/minecraft/client/gui/GuiWinGame	net/minecraft/client/gui/screens/Screen
 legacyconnector/v1_12_2/net/minecraft/client/gui/MapItemRenderer	net/minecraft/client/Minecraft
-legacyconnector/v1_12_2/net/minecraft/client/gui/inventory/GuiBeacon	net/minecraft/client/player/LocalPlayer
 legacyconnector/v1_12_2/net/minecraft/client/gui/inventory/GuiBrewingStand	net/minecraft/client/player/LocalPlayer
 legacyconnector/v1_12_2/net/minecraft/client/gui/inventory/GuiChest	net/minecraft/client/player/LocalPlayer
 legacyconnector/v1_12_2/net/minecraft/client/gui/inventory/GuiContainer	net/minecraft/client/player/LocalPlayer

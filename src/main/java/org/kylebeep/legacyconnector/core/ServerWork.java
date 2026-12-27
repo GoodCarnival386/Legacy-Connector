@@ -22,7 +22,28 @@ public final class ServerWork {
         if (d[0] > 0) d[0]--;
     }
 
-    /** Whether this thread is doing server work (world generation) right now. */
+    private static final ThreadLocal<int[]> STEP = ThreadLocal.withInitial(() -> new int[1]);
+
+    /**
+     * Runs one step of the game's own chunk generation. Its structures and features place mobs whose events reach the listeners of old mods, which asked for the
+     * side on the server thread there. Kept apart from {@link #enter}: only {@link #serverSide} answers by it, the waiting for chunks does not.
+     */
+    public static <T> T step(java.util.function.Supplier<T> work) {
+        int[] depth = STEP.get();
+        depth[0]++;
+        try {
+            return work.get();
+        } finally {
+            depth[0]--;
+        }
+    }
+
+    /** Whether old mods asking for the side on this thread are on the server's: a legacy generator or a step of the game's generation runs here. */
+    public static boolean serverSide() {
+        return active() || STEP.get()[0] > 0;
+    }
+
+    /** Whether this thread is doing server work (a legacy generator) right now. */
     public static boolean active() {
         return DEPTH.get()[0] > 0;
     }

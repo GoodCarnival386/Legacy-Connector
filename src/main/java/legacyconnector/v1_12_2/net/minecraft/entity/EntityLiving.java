@@ -40,7 +40,7 @@ public abstract class EntityLiving extends EntityLivingBase {
         /** Whether a creature placed this way may spawn at the position (the mod's rule, or the vanilla one of the constant). */
         public boolean canSpawnAt(legacyconnector.v1_12_2.net.minecraft.world.World world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
             if (spawnPredicate != null) return spawnPredicate.test(world, pos);
-            return org.kylebeep.legacyconnector.v1_12_2.bridge.WorldSynth1122.canCreatureTypeSpawnAtLocation(this, world, pos);
+            return org.kylebeep.legacyconnector.v1_12_2.bridge.RuntimeApis1122.placementAllows(this, world, pos);
         }
 
         public boolean mcc$hasCustomRule() {
@@ -885,6 +885,8 @@ public abstract class EntityLiving extends EntityLivingBase {
         if (m == null || !(m.level() instanceof net.minecraft.server.level.ServerLevel sl) || difficulty == null) return;
         float f = difficulty.getClampedAdditionalDifficulty();
         for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+            // 1.12.2: what the main hand holds and the four armour pieces, not the off hand's
+            if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND && slot.getType() != net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR) continue;
             var stack = m.getItemBySlot(slot);
             if (!stack.isEmpty() && rand.nextFloat() < (slot.getType() == net.minecraft.world.entity.EquipmentSlot.Type.HUMANOID_ARMOR ? 0.5F : 0.25F) * f) {
                 var enchanted = net.minecraft.world.item.enchantment.EnchantmentHelper.enchantItem(m.getRandom(), stack, (int) (5.0F + f * rand.nextInt(18)),

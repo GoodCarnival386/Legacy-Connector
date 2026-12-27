@@ -9,8 +9,14 @@ public final class HostSlotClicks {
     private static final int NONE = Integer.MIN_VALUE;
     private static int window;
     private static int slot = NONE;
+    private static boolean claimed;
 
     private HostSlotClicks() {}
+
+    /** Whether the window sent the host's click itself in the last {@link #during}. */
+    static boolean claimed() {
+        return claimed;
+    }
 
     /** Runs {@code dispatch} (the legacy GUI's mouse handler) while the host owns the click on {@code slotId} of the window. */
     static void during(int windowId, int slotId, Runnable dispatch) {
@@ -18,6 +24,7 @@ public final class HostSlotClicks {
         int previousSlot = slot;
         window = windowId;
         slot = slotId;
+        claimed = false;
         try {
             dispatch.run();
         } finally {
@@ -63,6 +70,8 @@ public final class HostSlotClicks {
 
     /** Whether a window click the legacy code sends now is the host's own: pickup, shift-click or clone of the slot under the mouse. */
     public static boolean ownedByHost(int windowId, int slotId, int mode) {
-        return slot != NONE && windowId == window && slotId == slot && (mode == 0 || mode == 1 || mode == 3);
+        boolean own = slot != NONE && windowId == window && slotId == slot && (mode == 0 || mode == 1 || mode == 3);
+        if (own) claimed = true;
+        return own;
     }
 }

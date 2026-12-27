@@ -64,4 +64,29 @@ class EnchantmentIds1122Test {
         assertSame(e, Enchantments1122.byId(later));
         assertEquals(-1, names.legacy(net.minecraft.resources.ResourceLocation.withDefaultNamespace("mending_of_tomorrow")));
     }
+
+    private static net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment> holder(String id) {
+        return net.minecraft.core.Holder.Reference.createStandAlone(new net.minecraft.core.HolderOwner<>() {},
+                net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, net.minecraft.resources.ResourceLocation.parse(id)));
+    }
+
+    /** 1.12.2 asked getTranslatedName(level) for the tooltip and drew every line but the first in grey. */
+    @Test
+    void anEnchantmentsOwnNameStandsGreyInTheTooltip() {
+        Enchantment own = new Enchantment(Enchantment.Rarity.COMMON, EnumEnchantmentType.WEAPON, new EntityEquipmentSlot[] {EntityEquipmentSlot.MAINHAND}) {
+            @Override
+            public String getTranslatedName(int level) {
+                return "Frost " + level;
+            }
+        };
+        own.setName("as.ownName");
+        own.setRegistryName(new ResourceLocation("enchidstest", "enchantment.as.ownName"));
+        Registries1122.ENCHANTMENTS.register(own);
+        var name = Enchantments1122.ownName(holder(id(own)), 2);
+        assertEquals("Frost 2", name.getString());
+        assertEquals(net.minecraft.network.chat.TextColor.fromLegacyFormat(net.minecraft.ChatFormatting.GRAY), name.getStyle().getColor());
+        assertNull(Enchantments1122.ownName(holder(id(ench("as_plain", "as.plain"))), 1), "a name of the language file stays the game's");
+        assertNull(Enchantments1122.ownName(holder("minecraft:sharpness"), 1));
+        assertNull(Enchantments1122.ownName(holder("othermod:venom"), 1));
+    }
 }

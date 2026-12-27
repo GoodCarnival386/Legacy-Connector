@@ -1854,12 +1854,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             + "{'when':{'south':'up'},'apply':{'model':'redstone_up','y':180}},{'when':{'west':'up'},'apply':{'model':'redstone_up','y':270}}]}";
 
     /** Whether the block's state mapper sends a state to a blockstate file that is there: that one draws the block then. */
-    private static boolean mapsToAFile(Block block) {
-        var mapper = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$stateMapper(block);
-        if (mapper == null) return false;
+    private static boolean mapsToAFile(Block block, Map<IBlockState, legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation> mapped) {
+        if (mapped == null) return false;
         try {
             java.util.Set<String> asked = new java.util.HashSet<>();
-            for (var location : mapper.putStateModelLocations(block).values()) {
+            for (var location : mapped.values()) {
                 if (location == null || !asked.add(location.getNamespace() + ":" + location.getPath())) continue;
                 if (readOriginal(ResourceLocation.fromNamespaceAndPath(UnitIds1122.namespace(location.getNamespace()), Ids.normalizePath(location.getPath()))) != null) return true;
             }
@@ -1880,7 +1879,16 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         // a block that replaces a vanilla block is registered under an id of the layer's own (BlockBridge1122) but its mod's blockstate file is
         // named for the 1.12 registry name ("minecraft:redstone_wire")
         JsonObject file = readOriginal(legacyFileId(block, id));
-        JsonObject original = file != null || mapsToAFile(block) ? file : gameFile(block);
+        Map<IBlockState, legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation> mapped = null;
+        var mapper = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$stateMapper(block);
+        if (mapper != null) {
+            try {
+                mapped = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$ownStateModels(mapper, block);
+            } catch (RuntimeException | LinkageError e) {
+                LOG.debug("The state mapper of {} failed: {}", id, e.toString());
+            }
+        }
+        JsonObject original = file != null || mapsToAFile(block, mapped) ? file : gameFile(block);
         FORGE_MARKER.set(original != null && original.has("forge_marker"));
         boolean multipart = original != null && original.has("multipart") && original.get("multipart").isJsonArray() && !original.has("variants");
         IBlockState def = null;
@@ -1903,15 +1911,6 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         int[] alias = metaAliases(block, byMeta.keySet());
         if (alias != null) META_ALIASES.put(id, alias);
         else META_ALIASES.remove(id);
-        Map<IBlockState, legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation> mapped = null;
-        var mapper = legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$stateMapper(block);
-        if (mapper != null) {
-            try {
-                mapped = mapper.putStateModelLocations(block);
-            } catch (RuntimeException e) {
-                LOG.debug("The state mapper of {} failed: {}", id, e.toString());
-            }
-        }
         Map<Integer, Res> results = new TreeMap<>();
         boolean translucentMeta = false;
         boolean cutoutMeta = false;

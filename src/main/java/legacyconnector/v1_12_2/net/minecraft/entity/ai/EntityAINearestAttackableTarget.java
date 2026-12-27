@@ -31,7 +31,9 @@ public class EntityAINearestAttackableTarget<T extends EntityLivingBase> extends
         this.targetChance = chance;
         this.sorter = new Sorter(creature);
         setMutexBits(1);
-        this.targetEntitySelector = targetSelector;
+        // what the field holds is the whole test, as a mod's own search with it expects
+        this.targetEntitySelector = e -> e != null && (targetSelector == null || targetSelector.apply(e))
+                && legacyconnector.v1_12_2.net.minecraft.util.EntitySelectors.NOT_SPECTATING.apply(e) && isSuitableTarget(e, false);
     }
 
     /** The class the task targets, as the field holds it now (mods change it by reflection). */
@@ -44,12 +46,12 @@ public class EntityAINearestAttackableTarget<T extends EntityLivingBase> extends
         if (targetChance > 0 && taskOwner.getRNG().nextInt(targetChance) != 0) return false;
         var level = taskOwner.mcc$entity == null ? null : taskOwner.mcc$entity.level();
         if (level == null) return false;
-        java.util.function.Predicate<T> test = e -> (targetEntitySelector == null || targetEntitySelector.apply(e)) && isSuitableTarget(e, false);
+        java.util.function.Predicate<T> test = e -> targetEntitySelector == null || targetEntitySelector.apply(e);
         if (targetClass == EntityPlayer.class || targetClass == legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.class) {
             double d = getTargetDistance();
             @SuppressWarnings("unchecked")
-            T p = (T) EntityQueries1122.nearestPlayer(level, taskOwner.mcc$x(), taskOwner.mcc$y() + taskOwner.getEyeHeight(), taskOwner.mcc$z(), d,
-                    e -> targetClass.isInstance(e) && test.test(targetClass.cast(e)));
+            T p = (T) Entity.mcc$get$world(taskOwner).getNearestAttackablePlayer(taskOwner.mcc$x(), taskOwner.mcc$y() + taskOwner.getEyeHeight(), taskOwner.mcc$z(),
+                    d, d, player -> mcc$notice((EntityPlayer) player), e -> targetClass.isInstance(e) && test.test(targetClass.cast(e)));
             targetEntity = p;
             return targetEntity != null;
         }
@@ -58,6 +60,17 @@ public class EntityAINearestAttackableTarget<T extends EntityLivingBase> extends
         list.sort(sorter);
         targetEntity = list.get(0);
         return true;
+    }
+
+    /** The share of the distance a player is noticed from: half of it by a mob whose own head the player wears. */
+    private Double mcc$notice(EntityPlayer player) {
+        var head = player.getItemStackFromSlot(legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.HEAD);
+        if (head.getItem() != legacyconnector.v1_12_2.net.minecraft.init.Items.SKULL) return 1.0D;
+        int kind = head.getItemDamage();
+        boolean own = kind == 0 && taskOwner instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntitySkeleton
+                || kind == 2 && taskOwner instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie
+                || kind == 4 && taskOwner instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityCreeper;
+        return own ? 0.5D : 1.0D;
     }
 
     protected legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB getTargetableArea(double targetDistance) {

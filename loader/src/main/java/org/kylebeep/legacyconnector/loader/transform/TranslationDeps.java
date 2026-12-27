@@ -42,7 +42,8 @@ public final class TranslationDeps {
         String answer(String kind, String question);
     }
 
-    private final ConcurrentHashMap<String, String> answers = new ConcurrentHashMap<>();
+    /** Kind of question to question to answer: a translation asks the same names over and over, so asking again must cost a lookup and nothing else. */
+    private final ConcurrentHashMap<String, ConcurrentHashMap<String, String>> answers = new ConcurrentHashMap<>();
     private final Answers peers;
     private volatile String whole;
 
@@ -73,25 +74,42 @@ public final class TranslationDeps {
             if (outer == null) CURRENT.remove();
             else CURRENT.set(outer);
         }
-        if (outer != null) own.answers.forEach(outer.answers::putIfAbsent);
-        return own.answers.isEmpty() ? Map.of() : Map.copyOf(own.answers);
+        Map<String, String> asked = own.answers();
+        if (outer != null) asked.forEach(outer::keep);
+        return asked.isEmpty() ? Map.of() : Map.copyOf(asked);
     }
 
     /** What this recorder was asked, by {@code kind TAB question}. */
     public Map<String, String> answers() {
-        return new TreeMap<>(answers);
+        Map<String, String> out = new TreeMap<>();
+        answers.forEach((kind, of) -> of.forEach((question, answer) -> out.put(kind + "\t" + question, answer)));
+        return out;
+    }
+
+    private void keep(String key, String answer) {
+        int tab = key.indexOf('\t');
+        of(key.substring(0, tab)).putIfAbsent(key.substring(tab + 1), answer);
+    }
+
+    private ConcurrentHashMap<String, String> of(String kind) {
+        ConcurrentHashMap<String, String> known = answers.get(kind);
+        return known != null ? known : answers.computeIfAbsent(kind, k -> new ConcurrentHashMap<>());
     }
 
     /** A looked-up class of another jar: what reading it depended on, the asking translation depends on too. */
     public static void inherit(ClassInfo info) {
         TranslationDeps d = CURRENT.get();
-        if (d != null && info != null) info.asked.forEach(d.answers::putIfAbsent);
+        if (d != null && info != null) info.asked.forEach(d::keep);
     }
 
     /** A short stand-in for a long answer (96 bits: two different ones do not meet by accident, as they can with {@code hashCode}). */
     public static String digest(String text) {
+        return digest(text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    static String digest(byte[] bytes) {
         try {
-            return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)), 0, 12);
+            return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes), 0, 12);
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
@@ -106,12 +124,50 @@ public final class TranslationDeps {
     public static void record(String kind, String question, Supplier<String> answer) {
         TranslationDeps d = CURRENT.get();
         if (d == null) return;
-        d.answer(kind + "\t" + question, answer);
+        d.answer(kind, question, answer);
     }
 
     /** The answer is built outside the map: building one may ask questions itself, which {@code computeIfAbsent} answers with an exception. */
-    private void answer(String key, Supplier<String> answer) {
-        if (!answers.containsKey(key)) answers.putIfAbsent(key, clean(answer.get()));
+    private void answer(String kind, String question, Supplier<String> answer) {
+        ConcurrentHashMap<String, String> known = of(kind);
+        if (!known.containsKey(question)) known.putIfAbsent(question, clean(answer.get()));
+    }
+
+    /** Records a question the answers of the recorder itself have the answer to. */
+    static void record(String kind, String question) {
+        TranslationDeps d = CURRENT.get();
+        if (d != null) d.answer(kind, question, () -> d.peers == null ? null : d.peers.answer(kind, question));
+    }
+
+    /** {@code names} as a running translation asks them: each {@code contains} is a question of {@code kind}, walking them reads them whole. */
+    static Set<String> asked(String kind, Set<String> names) {
+        TranslationDeps d = CURRENT.get();
+        if (d == null) return names;
+        return new AbstractSet<>() {
+            @Override
+            public boolean contains(Object o) {
+                boolean in = names.contains(o);
+                if (o instanceof String name) d.answer(kind, name, () -> String.valueOf(in));
+                return in;
+            }
+
+            @Override
+            public Iterator<String> iterator() {
+                readWhole(kind + " names iterated");
+                return names.iterator();
+            }
+
+            @Override
+            public int size() {
+                readWhole(kind + " names counted");
+                return names.size();
+            }
+        };
+    }
+
+    /** The peer classes themselves, for what is built once for all jars of the set. */
+    static Map<String, ClassInfo> unrecorded(Map<String, ClassInfo> peers) {
+        return peers instanceof RecordingPeers r ? r.all : peers;
     }
 
     /** The translation read a whole set: its questions cannot be listed. */
@@ -135,16 +191,46 @@ public final class TranslationDeps {
 
     /** Writes the dependency file: the questions and answers, or, for a whole-set translation, the full mod-set digest it is valid for. */
     public void write(Path file, byte[] fullSet) throws IOException {
+        write(file, fullSet, false);
+    }
+
+    /** @param sameSetHolds the full mod-set digest covers every answer: a launch with the same one need not ask ({@link #sameSet}) */
+    public void write(Path file, byte[] fullSet, boolean sameSetHolds) throws IOException {
         List<String> lines = new ArrayList<>();
         lines.add(HEADER);
+        if (sameSetHolds && fullSet != null) lines.add(SET + HexFormat.of().formatHex(fullSet));
         if (whole != null) {
             lines.add("whole\t" + (fullSet == null ? "-" : HexFormat.of().formatHex(fullSet)) + "\t" + clean(whole));
         } else {
-            for (var e : new TreeMap<>(answers).entrySet()) lines.add(e.getKey() + "\t" + e.getValue());
+            for (var e : answers().entrySet()) lines.add(e.getKey() + "\t" + e.getValue());
         }
+        save(file, lines);
+    }
+
+    private static void save(Path file, List<String> lines) throws IOException {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
         Files.write(tmp, lines, StandardCharsets.UTF_8);
         Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+    }
+
+    private static final String SET = "set\t";
+
+    /** Whether the file was written for (or found to hold for, {@link #holdsFor}) the mod set with this digest: then there is nothing to ask. Reads two lines. */
+    public static boolean sameSet(Path file, byte[] fullSet) {
+        if (fullSet == null) return false;
+        try (var in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            return HEADER.equals(in.readLine()) && (SET + HexFormat.of().formatHex(fullSet)).equals(in.readLine());
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Notes that every answer of the file is the same in the mod set with this digest. A whole-set translation is only for its own set. */
+    public static void holdsFor(Path file, byte[] fullSet) throws IOException {
+        List<String> lines = new ArrayList<>(Files.readAllLines(file, StandardCharsets.UTF_8));
+        if (lines.size() < 2 || !lines.get(1).startsWith(SET) || lines.stream().anyMatch(l -> l.startsWith("whole\t"))) return;
+        lines.set(1, SET + HexFormat.of().formatHex(fullSet));
+        save(file, lines);
     }
 
     /**
@@ -166,7 +252,7 @@ public final class TranslationDeps {
         if (lines.isEmpty() || !HEADER.equals(lines.get(0))) return "(no dependency file)";
         for (int i = 1; i < lines.size(); i++) {
             String line = lines.get(i);
-            if (line.isEmpty()) continue;
+            if (line.isEmpty() || i == 1 && line.startsWith(SET)) continue;
             String[] f = line.split("\t", -1);
             if (f.length < 2) return "(unreadable line " + i + ")";
             if (f[0].equals("whole")) {
@@ -205,15 +291,18 @@ public final class TranslationDeps {
         }
 
         private void asked(Object key) {
-            if (key instanceof String name && deps.whole == null) deps.answer("peer\t" + name, () -> deps.peerAnswer(name));
+            if (key instanceof String name) {
+                if (deps.of("peer").containsKey(name)) return; // and what its scan asked with it
+                if (deps.whole == null) deps.answer("peer", name, () -> deps.peerAnswer(name));
+            }
             ClassInfo info = all.get(key);
-            if (info != null) info.asked.forEach(deps.answers::putIfAbsent);
+            if (info != null) info.asked.forEach(deps::keep);
         }
 
         @Override
         public Set<String> adding(String target, String member) {
             String question = PeerMixins.question(target, member);
-            if (deps.whole == null) deps.answer("mixin-adds\t" + question, () -> deps.peers == null ? null : deps.peers.answer("mixin-adds", question));
+            if (deps.whole == null) deps.answer("mixin-adds", question, () -> deps.peers == null ? null : deps.peers.answer("mixin-adds", question));
             return PeerMixins.of(all).adding(target, member);
         }
 

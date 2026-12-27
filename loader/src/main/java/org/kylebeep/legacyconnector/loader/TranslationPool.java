@@ -63,6 +63,7 @@ public final class TranslationPool implements AutoCloseable {
 
     private LegacyJarTransformer.Result run(LegacyJar jar, Path out, Map<String, ClassInfo> peers,
             org.kylebeep.legacyconnector.loader.transform.TranslationDeps deps) throws IOException {
+        LegacyModLocator.forget(out);
         if (deps == null) return transformer.transform(jar, out, peers);
         try {
             return deps.during(() -> transformer.transform(jar, out, deps.peers(peers)));

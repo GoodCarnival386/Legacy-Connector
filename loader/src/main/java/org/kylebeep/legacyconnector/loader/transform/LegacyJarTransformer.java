@@ -202,6 +202,13 @@ public final class LegacyJarTransformer {
 
     /** {@code others}: original class names of the other jars of the set; {@code peers}: their classes (empty while the jars are only scanned). */
     private Contents readPatched(LegacyJar jar, java.util.Set<String> others, Map<String, ClassInfo> peers) throws IOException {
+        Contents c = readBeforeCoremods(jar, others);
+        patch(jar, c, c.classes.keySet(), () -> {});
+        return afterCoremods(jar, c, peers);
+    }
+
+    /** The jar as the legacy coremods get to see it. */
+    private Contents readBeforeCoremods(LegacyJar jar, java.util.Set<String> others) throws IOException {
         Contents c = read(jar);
         // Forge gave obfuscated names their SRG names before any coremod or access transformer saw the class
         c.notes.addAll(ObfuscatedNames.apply(jar, c.classes, others, () -> c.foreignLetters[0] = true));
@@ -218,9 +225,21 @@ public final class LegacyJarTransformer {
                 && org.kylebeep.legacyconnector.loader.transform.compat.LateMixinBootstrap1122.adapt(jar, c.classes, c.other)) {
             c.notes.add("The early mixin calls its bootstrap completion callback on mod construction; NeoForge registers the late config");
         }
-        if (patcher != null) {
+        return c;
+    }
+
+    /** Shows the jar's classes to the legacy coremods, in the order of {@code names}. */
+    private void patch(LegacyJar jar, Contents c, java.util.Collection<String> names, Runnable seen) {
+        if (patcher == null) return;
+        for (String name : names) {
+            seen.run();
             // multi-release copies (META-INF/versions/N/...) never reached LaunchWrapper's coremods, and the translated jar is not multi-release
-            c.classes.replaceAll((name, bytes) -> name.startsWith("META-INF/") ? bytes : patcher.patch(jar, name, bytes));
+            if (!name.startsWith("META-INF/")) c.classes.computeIfPresent(name, (n, bytes) -> patcher.patch(jar, n, bytes));
+        }
+    }
+
+    private Contents afterCoremods(LegacyJar jar, Contents c, Map<String, ClassInfo> peers) throws IOException {
+        if (patcher != null) {
             // what coremods added to Minecraft's classes (interfaces and their accessors) becomes mixins on the shim classes, translated with the jar
             CoremodAdditionMixins.addTo(jar, c.classes, shim);
             // direct reads and writes of the fields coremods added to Minecraft's classes (hook classes, rewritten bodies) go to the same per-object state
@@ -640,18 +659,109 @@ public final class LegacyJarTransformer {
         return new Forge1201Transformer(shim).mixinFacts(jar);
     }
 
+    /** What {@link #readPatched} gave for each jar of the set when it was read for the others: the classes its translation starts from. */
+    private final Map<LegacyJar, String> scanned = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    private static String digest(Contents c) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            for (String name : new java.util.TreeSet<>(c.classes.keySet())) {
+                byte[] bytes = c.classes.get(name);
+                md.update((name + " " + bytes.length + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                md.update(bytes);
+            }
+            md.update((c.notes + "|" + c.foreignLetters[0]).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(md.digest(), 0, 12);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** What this launch says about the jar and its set beside the set's classes ({@link SetAnswersHosted}); null for a kind that is not asked here. */
+    String answer(LegacyJar jar, LegacyVersion version, String kind, String question) {
+        return switch (kind) {
+            // a jar that could not be read has no answer that a later launch could give again
+            case SetAnswersHosted.SELF -> scanned.containsKey(jar) ? scanned.get(jar) + "/" + TranslationDeps.digest(org.kylebeep.legacyconnector.loader.JarFacts.of(jar)) : "unread " + System.nanoTime();
+            case SetAnswersHosted.PRESENT -> String.valueOf(presentMods.getOrDefault(version, java.util.Set.of()).contains(question));
+            case SetAnswersHosted.MOD -> modSet(version).answer(question);
+            case SetAnswersHosted.ELSEWHERE -> String.valueOf(bundledByOtherVersions.getOrDefault(version, java.util.Set.of()).contains(question));
+            case SetAnswersHosted.LIBRARIES -> librariesOf(java.util.Set.of(question.split(",")));
+            case SetAnswersHosted.COREMOD_ADDED -> CoremodAdditionMixins.interfaceAdditions(question);
+            case SetAnswersHosted.MIXINS -> decisionsOf(mixinDecisions == null ? null : mixinDecisions.apply(jar, modSet(version)));
+            default -> crossVersionFit.answer(kind, question);
+        };
+    }
+
+    private String librariesOf(java.util.Set<String> ids) {
+        ModernLibraries of = modernLibraries.restrictedTo(ids);
+        return of.isEmpty() ? "-" : TranslationDeps.digest(of.fingerprint());
+    }
+
+    private static String decisionsOf(MixinQueue.Decisions d) {
+        // no answer and an answer that changes nothing are the same to a translation: the first coremod of a set is what brings the queue
+        if (d == null || d.off().isEmpty() && d.refused().isEmpty() && d.notes().isEmpty()) return "none";
+        java.util.Map<String, java.util.Set<String>> refused = new java.util.TreeMap<>();
+        d.refused().forEach((config, mixins) -> refused.put(config, new java.util.TreeSet<>(mixins)));
+        return TranslationDeps.digest(new java.util.TreeSet<>(d.off()) + "|" + refused + "|" + d.notes());
+    }
+
+    private LegacyModSet modSet(LegacyVersion version) {
+        return LegacyModSet.of(id -> presentMods.getOrDefault(version, java.util.Set.of()).contains(id.toLowerCase(java.util.Locale.ROOT)), installedMods, version.id());
+    }
+
     public List<ClassInfo> scan(LegacyJar jar, java.util.Set<String> ownedClasses) throws IOException {
-        if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).scan(jar);
-        Contents c = readPatched(jar, ownedClasses, Map.of());
+        Scan scan = open(jar, ownedClasses);
+        scan.patch();
+        return scan.finish();
+    }
+
+    /**
+     * {@link #scan} in three steps: opening and finishing may run on any thread, {@link Scan#patch} runs the legacy coremods and is called for one jar
+     * after the other, in the order of {@link CoremodOrder#jars}.
+     */
+    public Scan open(LegacyJar jar, java.util.Set<String> ownedClasses) throws IOException {
+        if (jar.version == LegacyVersion.V1_20_1) return new Scan(jar, ownedClasses, null, List.of());
+        Contents c = readBeforeCoremods(jar, ownedClasses);
+        return new Scan(jar, ownedClasses, c, patcher == null ? List.of() : CoremodOrder.classes(c.classes));
+    }
+
+    public final class Scan {
+        private final LegacyJar jar;
+        private final java.util.Set<String> ownedClasses;
+        private final Contents contents;
+        private final List<String> order;
+
+        private Scan(LegacyJar jar, java.util.Set<String> ownedClasses, Contents contents, List<String> order) {
+            this.jar = jar;
+            this.ownedClasses = ownedClasses;
+            this.contents = contents;
+            this.order = order;
+        }
+
+        public void patch() {
+            patch(() -> {});
+        }
+
+        /** @param seen run before each class (a sign of life for the loading window) */
+        public void patch(Runnable seen) {
+            if (contents != null) LegacyJarTransformer.this.patch(jar, contents, order, seen);
+        }
+
+        public List<ClassInfo> finish() throws IOException {
+            return contents == null ? new Forge1201Transformer(shim).scan(jar) : scanned(jar, ownedClasses, afterCoremods(jar, contents, Map.of()));
+        }
+    }
+
+    private List<ClassInfo> scanned(LegacyJar jar, java.util.Set<String> ownedClasses, Contents c) {
+        // the added fields are asked for apart: only the translation itself follows a class into the other jars to see whether one is meant
+        if (SetAnswersHosted.covers(jar.version)) scanned.put(jar, digest(c) + "/" + TranslationDeps.digest(CoremodAddedFields.mentioned(jar.version, c.classes.values()).toString()));
         LegacyRemapper remapper = remapperFor(jar.version, jar.sourceVersion, null);
         if (c.foreignLetters[0]) remapper.foreignLetters();
         notchLocals(c.classes, remapper);
         relocateBundled(jar, c.classes, remapper);
         // A provider's own classes win over optional versioned compatibility shims. Use the same
         // ownership rule during the peer scan as during translation, or callers see a phantom shim.
-        java.util.Set<String> names = new java.util.HashSet<>(ownedClasses);
-        names.addAll(c.classes.keySet());
-        remapper.localClasses(names);
+        remapper.localClasses(c.classes.keySet(), ownedClasses);
         preventCollisions(c.classes, remapper);
         List<ClassInfo> out = new ArrayList<>();
         for (byte[] data : c.classes.values()) {
@@ -745,10 +855,9 @@ public final class LegacyJarTransformer {
                 + (letters.size() > 8 ? ", ..." : "");
     }
 
-    /** {@code [super, interfaces...]} of the classes of the jar and of the other jars, so a renamed member is found through a mod's own superclass. */
-    private static Map<String, String[]> supers(Map<String, byte[]> classes, Map<String, ClassInfo> peers) {
+    /** {@code [super, interfaces...]} of the classes of the jar, so a renamed member is found through a mod's own superclass. */
+    private static Map<String, String[]> supers(Map<String, byte[]> classes) {
         Map<String, String[]> supers = new java.util.HashMap<>();
-        for (ClassInfo peer : peers.values()) if (peer.originalSupers != null) supers.put(peer.originalName != null ? peer.originalName : peer.name, peer.originalSupers);
         for (byte[] data : classes.values()) {
             try {
                 ClassReader r = new ClassReader(data);
@@ -768,10 +877,10 @@ public final class LegacyJarTransformer {
         if (remapper.version() == LegacyVersion.V1_12_2) {
             java.util.Set<String> bare = new java.util.HashSet<>();
             for (String name : classes.keySet()) if (name.indexOf('/') < 0) bare.add(name);
-            for (String name : peers.keySet()) if (name.indexOf('/') < 0) bare.add(name);
+            bare.addAll(SetView.of(peers).bare());
             remapper.bareLocals(bare);
         }
-        if (remapper.hasSourceMembers()) remapper.notchLocals(supers(classes, peers));
+        if (remapper.hasSourceMembers()) remapper.notchLocals(SetView.of(peers).supers(supers(classes)));
         if (!remapper.version().numericIds()) return;
         dropBundledVanilla(classes, remapper.version());
         Map<String, String[]> locals = new java.util.HashMap<>();
@@ -825,20 +934,17 @@ public final class LegacyJarTransformer {
         LegacyVersion version = jar.version;
         LegacyRemapper remapper = remapperFor(version, jar.sourceVersion, result.demand);
 
-        java.util.Set<String> others = new java.util.HashSet<>();
-        for (ClassInfo peer : peers.values()) others.add(peer.originalName != null ? peer.originalName : peer.name);
-        Contents contents = readPatched(jar, others, peers);
+        SetView set = SetView.of(peers);
+        Contents contents = readPatched(jar, set.names(), peers);
+        TranslationDeps.record(SetAnswersHosted.SELF, "");
         if (contents.foreignLetters[0]) remapper.foreignLetters();
         Map<String, byte[]> classes = contents.classes;
         Map<String, byte[]> other = contents.other;
         Manifest manifest = contents.manifest;
 
-        java.util.Set<String> ownedClasses = new java.util.HashSet<>(classes.keySet());
-        ownedClasses.addAll(peers.keySet());
         // PeerClasses is indexed by the translated name; the remapper receives original jar names.
-        // Keep both forms, including when a peer was relocated for a package collision.
-        for (ClassInfo peer : peers.values()) if (peer.originalName != null) ownedClasses.add(peer.originalName);
-        remapper.localClasses(ownedClasses);
+        // Both forms count, including when a peer was relocated for a package collision.
+        remapper.localClasses(classes.keySet(), set.known());
 
         result.notes.addAll(contents.notes);
         int platformCopies = dropPlatformLibraries(classes, other);
@@ -851,9 +957,7 @@ public final class LegacyJarTransformer {
         if (!beforeLocals.isEmpty()) result.notes.add(leftOutNote(beforeLocals, org.kylebeep.legacyconnector.loader.mapping.NotchNames.get(version.id())::mcpClass));
         result.droppedShimDuplicates = relocateBundled(jar, classes, remapper);
         // another jar's default-package classes (ModLoader mods share a base mod: mod_bspkrsCore) moved into a package of theirs: this jar names them by the old name
-        for (ClassInfo peer : peers.values()) {
-            if (peer.originalName != null && peer.originalName.indexOf('/') < 0 && !classes.containsKey(peer.originalName)) remapper.peerDefaultPackage(peer.originalName, peer.name);
-        }
+        for (String[] peer : set.defaultPackage()) if (!classes.containsKey(peer[0])) remapper.peerDefaultPackage(peer[0], peer[1]);
         preventCollisions(classes, remapper);
         if (result.droppedShimDuplicates > 0) {
             result.notes.add("Dropped " + result.droppedShimDuplicates + " bundled copies of Minecraft/Forge classes (the shim provides them)");
@@ -861,7 +965,10 @@ public final class LegacyJarTransformer {
 
         // Pass 1: relocate + rename, build the jar-local half of the class hierarchy.
         Hierarchy hierarchy = new Hierarchy(shim, libraries, peers, version);
-        if (!modernLibraries.isEmpty()) hierarchy.requiredLibraries(modernLibraries.restrictedTo(requiredIds(jar)));
+        java.util.Set<String> required = new java.util.TreeSet<>(requiredIds(jar));
+        if (!required.isEmpty()) TranslationDeps.record(SetAnswersHosted.LIBRARIES, String.join(",", required), () -> librariesOf(required));
+        if (!modernLibraries.isEmpty()) hierarchy.requiredLibraries(modernLibraries.restrictedTo(required));
+        CrossVersionFit.Result crossFit = crossVersionFit.recorded();
         hierarchy.bundledElsewhere(bundledByOtherVersions.getOrDefault(version, java.util.Set.of()));
         Map<String, ClassNode> nodes = new LinkedHashMap<>();
         Map<String, String> originalNames = new java.util.HashMap<>(); // translated -> name in the jar, for classes the renaming moved
@@ -956,7 +1063,7 @@ public final class LegacyJarTransformer {
         if (downloaders > 0) result.notes.add(downloaders + " runtime dependency downloader entry point(s) turned off (Minecraft 1.21.1 ships the libraries)");
         int optionalStripped = 0;
         for (ClassNode node : nodes.values()) {
-            int n = OptionalStripper.apply(node, version.linkPrefix(), presentMods.getOrDefault(version, java.util.Set.of()), hierarchy, result.links.optionalRemoved, crossVersionFit.owners()::containsKey);
+            int n = OptionalStripper.apply(node, version.linkPrefix(), TranslationDeps.asked(SetAnswersHosted.PRESENT, presentMods.getOrDefault(version, java.util.Set.of())), hierarchy, result.links.optionalRemoved, crossFit.owners()::containsKey);
             if (n > 0) hierarchy.addLocal(ClassInfo.of(node));
             optionalStripped += n;
         }
@@ -1027,7 +1134,7 @@ public final class LegacyJarTransformer {
         // calls into classes only another legacy version's mods hold link through the cross-version bridge (game objects converted)
         int crossCalls = 0, crossBridges = 0, crossSupers = 0, crossSkipped = 0, crossChecks = 0;
         for (ClassNode node : nodes.values()) {
-            CrossVersionCalls.Result r = CrossVersionCalls.apply(node, version, crossVersionFit, hierarchy, shim, this::foreignDesc);
+            CrossVersionCalls.Result r = CrossVersionCalls.apply(node, version, crossFit, hierarchy, shim, this::foreignDesc);
             // bridges, and the static helpers that stand for cross calls in class files older than Java 7, are members of the class from here on
             if (r.bridges() > 0 || r.calls() > 0) hierarchy.addLocal(ClassInfo.of(node));
             crossCalls += r.calls();
@@ -1225,9 +1332,9 @@ public final class LegacyJarTransformer {
         if (LegacyMixinConfigs.handles(version) && jar.hasMods()) {
             jar.mixinConfigResources.clear();
             java.util.Set<String> droppedMixins = new java.util.HashSet<>(), reducedMixins = new java.util.HashSet<>();
-            LegacyModSet mods = LegacyModSet.of(id -> presentMods.getOrDefault(version, java.util.Set.of()).contains(id.toLowerCase(java.util.Locale.ROOT)),
-                    installedMods, version.id());
+            LegacyModSet mods = modSet(version).recorded();
             MixinQueue.Decisions own = mixinDecisions == null || version != LegacyVersion.V1_12_2 ? null : mixinDecisions.apply(jar, mods);
+            if (mixinDecisions != null && version == LegacyVersion.V1_12_2) TranslationDeps.record(SetAnswersHosted.MIXINS, "", () -> decisionsOf(own));
             result.notes.addAll(LegacyMixinConfigs.apply(jar, outResources, nodes, hierarchy, droppedMixins, remapper::map, mods, own, reducedMixins));
             for (String name : reducedMixins) outClasses.put(name + ".class", bytes(nodes.get(name)));
             java.util.Set<String> withoutHandlers = new java.util.HashSet<>(droppedMixins);
@@ -1530,9 +1637,9 @@ public final class LegacyJarTransformer {
     /**
      * Windows refuses the rename while another process holds the target or the new file (an antivirus scanning the fresh
      * jar, a second game instance writing the same cache entry): retry for a few seconds; if another writer already put
-     * the same jar in place, keep theirs (the cache name is a content hash).
+     * the same jar in place, keep theirs. The name does not say for which mod set a jar was translated, so its entries are compared.
      */
-    private static void moveIntoPlace(Path tmp, Path output) throws IOException {
+    static void moveIntoPlace(Path tmp, Path output) throws IOException {
         IOException last = null;
         for (int attempt = 0; attempt < 20; attempt++) {
             try {
@@ -1548,11 +1655,25 @@ public final class LegacyJarTransformer {
                 }
             }
         }
-        if (Files.isRegularFile(output) && Files.size(output) > 0) {
+        if (sameEntries(tmp, output)) {
             Files.deleteIfExists(tmp);
             return;
         }
         throw last;
+    }
+
+    /** Whether two jars hold the same entries with the same contents (their manifests' times differ). */
+    static boolean sameEntries(Path a, Path b) {
+        try (var one = new java.util.zip.ZipFile(a.toFile()); var two = new java.util.zip.ZipFile(b.toFile())) {
+            if (one.size() != two.size()) return false;
+            for (var it = one.entries().asIterator(); it.hasNext();) {
+                ZipEntry x = it.next(), y = two.getEntry(x.getName());
+                if (y == null || x.getCrc() != y.getCrc() || x.getSize() != y.getSize()) return false;
+            }
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     private static void put(JarOutputStream jos, String name, byte[] data) throws IOException {

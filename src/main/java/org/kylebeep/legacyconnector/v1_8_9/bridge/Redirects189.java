@@ -694,12 +694,12 @@ public final class Redirects189 {
 
     /** {@code EntityArrow.canBePickedUp}: 0 no, 1 yes, 2 in creative mode. */
     public static int canBePickedUp(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow arrow) {
-        return arrow.pickupStatus == null ? 0 : arrow.pickupStatus.ordinal();
+        return legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow.mcc$get$pickupStatus(arrow).ordinal();
     }
 
     public static void setCanBePickedUp(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow arrow, int value) {
-        arrow.pickupStatus = legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow.PickupStatus.getByOrdinal(value);
-        if (arrow.mcc$entity instanceof net.minecraft.world.entity.projectile.AbstractArrow a) a.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.byOrdinal(value);
+        legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow.mcc$set$pickupStatus(arrow,
+                legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow.PickupStatus.getByOrdinal(value));
     }
 
     /** {@code EntityMoveHelper.update}: whether there is somewhere to go. */

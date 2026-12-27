@@ -219,11 +219,18 @@ public class EntityVex extends EntityMob {
     }
 
     public legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving getOwner() {
+        var m = mcc$self();
+        if (m != null && !mcc$hosted()) {
+            return m.getOwner() != null && org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(m.getOwner())
+                    instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving of ? of : null;
+        }
         return owner;
     }
 
+    /** The one whose target it takes over; the game's own vex goes by the game's field. */
     public void setOwner(legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving owner) {
         this.owner = owner;
+        if (mcc$self() != null && !mcc$hosted()) mcc$self().setOwner(owner != null && owner.mcc$modern() instanceof net.minecraft.world.entity.Mob of ? of : null);
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos getBoundOrigin() {

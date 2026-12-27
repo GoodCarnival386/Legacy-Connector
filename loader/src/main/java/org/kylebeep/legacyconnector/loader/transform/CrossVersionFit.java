@@ -61,6 +61,59 @@ public final class CrossVersionFit {
             Map<LegacyVersion, CrossFillTable> fills) {
         public static final Result NONE = new Result(Set.of(), Map.of(), List.of(), Set.of(), new Classes(Map.of()), Map.of());
 
+        /** The same, as the running translation asks it: which classes' families and which implemented classes it looked at ({@link TranslationDeps}). */
+        Result recorded() {
+            if (!TranslationDeps.active()) return this;
+            Map<String, LegacyVersion> asked = new java.util.AbstractMap<>() {
+                private LegacyVersion ask(Object key) {
+                    LegacyVersion v = owners.get(key);
+                    if (key instanceof String name) TranslationDeps.record(SetAnswersHosted.CROSS_OWNER, name, () -> v == null ? "-" : v.id());
+                    return v;
+                }
+
+                @Override
+                public LegacyVersion get(Object key) {
+                    return ask(key);
+                }
+
+                @Override
+                public boolean containsKey(Object key) {
+                    return ask(key) != null;
+                }
+
+                @Override
+                public boolean isEmpty() {
+                    TranslationDeps.record(SetAnswersHosted.CROSS_ANY, "", () -> String.valueOf(!owners.isEmpty()));
+                    return owners.isEmpty();
+                }
+
+                @Override
+                public Set<Entry<String, LegacyVersion>> entrySet() {
+                    TranslationDeps.readWhole("classes of other versions iterated");
+                    return owners.entrySet();
+                }
+            };
+            return new Result(fit, asked, notes, TranslationDeps.asked(SetAnswersHosted.CROSS_IMPLEMENTED, implemented), classes, fills);
+        }
+
+        /** The answers to what {@link #recorded} asks; null for another kind. */
+        String answer(String kind, String question) {
+            return switch (kind) {
+                case SetAnswersHosted.CROSS_OWNER -> owners.get(question) == null ? "-" : owners.get(question).id();
+                case SetAnswersHosted.CROSS_ANY -> String.valueOf(!owners.isEmpty());
+                case SetAnswersHosted.CROSS_IMPLEMENTED -> String.valueOf(implemented.contains(question));
+                case SetAnswersHosted.CROSS_CLASS -> classes.stamp(question);
+                default -> null;
+            };
+        }
+
+        /** The filled APIs of every family: they change what classes are named, so they are part of every key. */
+        public String fillsKey() {
+            StringBuilder out = new StringBuilder();
+            for (var e : new java.util.TreeMap<>(fills).entrySet()) out.append('|').append(e.getKey()).append('=').append(e.getValue().fingerprint());
+            return out.toString();
+        }
+
         /**
          * {@code <family>:<lower-case id>} of the other-version mods a family's code links to whose API differs there (the notes' "mods do not
          * see" lines): a mod the family's code never links to is in neither this nor {@link #fit}.
@@ -121,9 +174,31 @@ public final class CrossVersionFit {
             return name == null ? null : jarOf.get(name);
         }
 
+        private final Map<String, String> stamps = new java.util.concurrent.ConcurrentHashMap<>();
+
+        /** The content of the class file {@link #get} reads. */
+        String stamp(String name) {
+            if (!jarOf.containsKey(name)) return "-";
+            return stamps.computeIfAbsent(name, n -> {
+                LegacyJar jar = jarOf.get(n);
+                if (jar == null) return "read"; // a test's own class
+                try (ZipFile zip = new ZipFile(jar.existing().toFile())) {
+                    ZipEntry e = zip.getEntry(n + ".class");
+                    if (e == null) return "none";
+                    try (InputStream in = zip.getInputStream(e)) {
+                        return TranslationDeps.digest(in.readAllBytes());
+                    }
+                } catch (IOException | RuntimeException ex) {
+                    return "unread " + ex;
+                }
+            });
+        }
+
         /** The class as its jar holds it (game types as {@code net/minecraft/...}), or null. */
         public ClassNode get(String name) {
-            if (name == null || !jarOf.containsKey(name)) return null;
+            if (name == null) return null;
+            TranslationDeps.record(SetAnswersHosted.CROSS_CLASS, name, () -> stamp(name));
+            if (!jarOf.containsKey(name)) return null;
             return read.computeIfAbsent(name, n -> {
                 try (ZipFile zip = new ZipFile(jarOf.get(n).existing().toFile())) {
                     ZipEntry e = zip.getEntry(n + ".class");

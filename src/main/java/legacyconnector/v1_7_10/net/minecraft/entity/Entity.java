@@ -2535,12 +2535,22 @@ public abstract class Entity implements ICommandSender {
     public void handleHealthUpdate(byte state) {
     }
 
+    private org.kylebeep.legacyconnector.core.LandBreath mcc$landBreath;
+
     public int getAir() {
-        return mcc$entity != null ? mcc$entity.getAirSupply() : 300;
+        return mcc$readAir();
+    }
+
+    final int mcc$readAir() {
+        return mcc$entity != null ? org.kylebeep.legacyconnector.core.LandBreath.read(mcc$landBreath, mcc$entity) : 300;
     }
 
     public void setAir(int air) {
-        if (mcc$entity != null) mcc$entity.setAirSupply(air);
+        mcc$writeAir(air);
+    }
+
+    final void mcc$writeAir(int air) {
+        if (mcc$entity != null) mcc$landBreath = org.kylebeep.legacyconnector.core.LandBreath.put(mcc$entity, air, () -> isInsideOfMaterial(legacyconnector.v1_7_10.net.minecraft.block.material.Material.water));
     }
 
     public boolean isInsideOfMaterial(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {
@@ -2666,6 +2676,14 @@ public abstract class Entity implements ICommandSender {
         for (double v : values) list.appendTag(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagDouble(v));
         return list;
     }
+
+    /** The numbers as a tag list, for entities that save an angle or another set of floats. */
+    protected legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList newFloatNBTList(float... values) {
+        legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList list = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagList();
+        for (float v : values) list.appendTag(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagFloat(v));
+        return list;
+    }
+
 
     /** The direction (0-3) the entity entered a portal from; portal blocks that set it through a teleporter read it back here. */
     protected int teleportDirection;

@@ -399,9 +399,8 @@ public final class RuntimeApis1122 {
     }
 
     /**
-     * SpawnPlacementType.canSpawnAt (WorldEntitySpawner.canCreatureTypeSpawnBody): the predicate EnumHelper gave an added type, else
-     * the 1.12 water rule for IN_WATER (water here and below, no full block above) and the ground rule for the others, both through
-     * the modern placement checks.
+     * SpawnPlacementType.canSpawnAt: the predicate EnumHelper gave an added type, else the game's own rule
+     * ({@code WorldEntitySpawner.canCreatureTypeSpawnBody}).
      */
     public static boolean placementAllows(Object type, Object world, Object pos) {
         if (!(world instanceof legacyconnector.v1_12_2.net.minecraft.world.World w) || !(pos instanceof legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos bp)) {
@@ -419,11 +418,8 @@ public final class RuntimeApis1122 {
         var modern = bp.mcc$modern();
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.outOfReach(access, modern.getX(), modern.getZ())) return false; // air: neither water nor a floor
         try {
-            if ("IN_WATER".equals(enumName(type))) {
-                return net.minecraft.world.entity.SpawnPlacementTypes.IN_WATER.isSpawnPositionOk(access, modern, net.minecraft.world.entity.EntityType.SQUID)
-                        && access.getFluidState(modern.below()).is(net.minecraft.tags.FluidTags.WATER);
-            }
-            return net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(access, modern, net.minecraft.world.entity.EntityType.ZOMBIE);
+            return legacyconnector.v1_12_2.net.minecraft.world.WorldEntitySpawner.canCreatureTypeSpawnBody(
+                    type instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.SpawnPlacementType t ? t : null, w, bp);
         } catch (RuntimeException e) {
             return false;
         }

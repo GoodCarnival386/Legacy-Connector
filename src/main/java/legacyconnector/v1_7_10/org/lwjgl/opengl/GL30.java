@@ -13,19 +13,31 @@ public class GL30 extends org.lwjgl.opengl.GL30 {
     }
 
     public static void glClearBufferiv(int p0, int p1, java.nio.IntBuffer p2) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glClearBufferiv(p0, p1, p2);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL30.glClearBufferiv(p0, p1, p2);
+        }
     }
 
     public static void glClearBufferuiv(int p0, int p1, java.nio.IntBuffer p2) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glClearBufferuiv(p0, p1, p2);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL30.glClearBufferuiv(p0, p1, p2);
+        }
     }
 
     public static void glClearBufferfv(int p0, int p1, java.nio.FloatBuffer p2) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glClearBufferfv(p0, p1, p2);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL30.glClearBufferfv(p0, p1, p2);
+        }
     }
 
     public static void glClearBufferfi(int p0, int p1, float p2, int p3) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glClearBufferfi(p0, p1, p2, p3);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL30.glClearBufferfi(p0, p1, p2, p3);
+        }
     }
 
     public static void glVertexAttribI1i(int p0, int p1) {
@@ -320,6 +332,7 @@ public class GL30 extends org.lwjgl.opengl.GL30 {
     public static void glBlitFramebuffer(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, int p9) {
         if (RenderSystem.isOnRenderThread()) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
             org.lwjgl.opengl.GL30.glBlitFramebuffer(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9);
         }
     }
@@ -473,15 +486,24 @@ public class GL30 extends org.lwjgl.opengl.GL30 {
     }
 
     public static void glClearBufferiv(int p0, int p1, int[] p2) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glClearBufferiv(p0, p1, p2);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL30.glClearBufferiv(p0, p1, p2);
+        }
     }
 
     public static void glClearBufferuiv(int p0, int p1, int[] p2) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glClearBufferuiv(p0, p1, p2);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL30.glClearBufferuiv(p0, p1, p2);
+        }
     }
 
     public static void glClearBufferfv(int p0, int p1, float[] p2) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL30.glClearBufferfv(p0, p1, p2);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL30.glClearBufferfv(p0, p1, p2);
+        }
     }
 
     public static void glVertexAttribI1iv(int p0, int[] p1) {

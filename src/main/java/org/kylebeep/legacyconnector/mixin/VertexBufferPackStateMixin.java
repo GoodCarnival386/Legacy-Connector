@@ -19,7 +19,7 @@ public abstract class VertexBufferPackStateMixin {
     /** Every draw of the game's buffers, BufferUploader's too: the first one of a legacy handler after the level gets its depth. */
     @Inject(method = "draw", at = @At("HEAD"), require = 0)
     private void legacyconnector$worldLast(CallbackInfo ci) {
-        if (com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+        org.kylebeep.legacyconnector.client.WorldLastDepth.using();
     }
 
     @Inject(method = "_drawWithShader", at = @At("HEAD"), cancellable = true, require = 0)
