@@ -219,6 +219,10 @@ public final class RenderContext {
         boolean depthWrite = true;
         int colorWrite = 0xF; // r, g, b, a bits
         long quadCount;
+        /** While the box of a list is found ({@link #measure}): it, and what takes corners back to the space the list was called in. */
+        float[] box;
+        org.joml.Matrix4f boxSpace;
+        boolean boxLost;
         double[] bounds;
         boolean flatGuiQuad;
         /** Set while a quad the legacy code gave no normal is emitted (LegacyVertices). */
@@ -2490,6 +2494,7 @@ public final class RenderContext {
 
     static void quad(State s, double[] v0, double[] v1, double[] v2, double[] v3, float nx, float ny, float nz) {
         s.quadCount++;
+        if (s.box != null) grow(s, v0, v1, v2, v3);
         // glShadeModel(GL_FLAT): the primitive's provoking vertex colours all of it (taken before a texgen grid cuts the quad up)
         if (s.flat && !s.texGenSub) s.flatColor = color(s, s.provoking == 0 ? v0 : s.provoking == 1 ? v1 : s.provoking == 2 ? v2 : v3);
         // projective texture coordinates divided per fragment by the fixed-function programs, as GL does: the corners keep their own UVs
@@ -2900,6 +2905,7 @@ public final class RenderContext {
         PoseStack p = pose(s);
         if (p == null || s.capture != null) return false;
         s.quadCount++;
+        if (s.box != null) grow(s, a, b);
         if (gui(s) == null) {
             // asked through a method handle: once per draw call (a wireframe display list is thousands of lines), not per line
             boolean shadow;
@@ -3029,6 +3035,7 @@ public final class RenderContext {
         s.carriesMasks = false; // not every type below asks statedState: one that sets no mask must not wait over glDepthMask like the one before it
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)
         s.quadCount++;
+        s.boxLost = true;
         MultiBufferSource ordered = orderedBuffers(s);
         // Boxes follow GL_CULL_FACE like raw geometry. In the world they were always drawn from both sides, so a model of boxes without thickness whose
         // renderer switched culling on around it showed both faces of each box in one plane (Fisk's pizza box, #151). Off is still two-sided.
@@ -3250,6 +3257,53 @@ public final class RenderContext {
         State s = st();
         Frame f = s.frames.peek();
         return f != null && f.gui == null && f.buffers != null && s.capture == null && s.projection == null && s.bakeColor == 0 && s.depthTest;
+    }
+
+    static float[] emptyBox() {
+        return new float[] {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+    }
+
+    static void grow(float[] box, float x, float y, float z) {
+        box[0] = Math.min(box[0], x);
+        box[1] = Math.min(box[1], y);
+        box[2] = Math.min(box[2], z);
+        box[3] = Math.max(box[3], x);
+        box[4] = Math.max(box[4], y);
+        box[5] = Math.max(box[5], z);
+    }
+
+    private static void grow(State s, double[]... corners) {
+        PoseStack p = pose(s);
+        if (p == null) {
+            s.boxLost = true;
+            return;
+        }
+        org.joml.Matrix4f to = new org.joml.Matrix4f(s.boxSpace).mul(p.last().pose());
+        org.joml.Vector3f at = new org.joml.Vector3f();
+        for (double[] c : corners) {
+            to.transformPosition((float) c[0], (float) c[1], (float) c[2], at);
+            grow(s.box, at.x, at.y, at.z);
+        }
+    }
+
+    /** Starts to find the box of what is drawn from here to {@link #measured}, in the space of the pose now; false when there is no pose. */
+    static boolean measure() {
+        PoseStack.Pose pose = callerPose();
+        if (pose == null) return false;
+        State s = st();
+        s.boxSpace = new org.joml.Matrix4f(pose.pose()).invert();
+        s.box = emptyBox();
+        s.boxLost = false;
+        return true;
+    }
+
+    /** The box since {@link #measure}, or null when nothing was seen or something was drawn that it does not hold (model boxes). */
+    static float[] measured() {
+        State s = st();
+        float[] box = s.box;
+        s.box = null;
+        s.boxSpace = null;
+        return s.boxLost || box == null || !(box[0] <= box[3] && box[1] <= box[4] && box[2] <= box[5]) ? null : box;
     }
 
     static boolean writesDepth() {
