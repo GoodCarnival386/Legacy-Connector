@@ -67,7 +67,7 @@ public final class KeptDraw {
         private record Over(float[] box, long frame) {}
 
         /** Boxes of such passes told apart under one pose; further ones widen the last. */
-        private static final int BOXES = 16;
+        private static final int BOXES = 64;
 
         /** By the last bits of the pose; the later of two poses that share them is remembered. */
         private static final Pose[] POSES = new Pose[256];
@@ -97,11 +97,17 @@ public final class KeptDraw {
             measured = false;
         }
 
+        /**
+         * Whether the boxes share more than a face: blocks side by side do not lie over each other, and one glint would go on from each to the next.
+         * A box that is flat along the axis (a glint on a face) does count there.
+         */
         private static boolean overlap(float[] a, float[] b) {
             if (a == null || b == null) return true;
             for (int axis = 0; axis < 3; axis++) {
                 float slack = 1.0E-3F + 1.0E-4F * Math.max(Math.max(Math.abs(a[axis]), Math.abs(a[axis + 3])), Math.max(Math.abs(b[axis]), Math.abs(b[axis + 3])));
-                if (a[axis] > b[axis + 3] + slack || b[axis] > a[axis + 3] + slack) return false;
+                float shared = Math.min(a[axis + 3], b[axis + 3]) - Math.max(a[axis], b[axis]);
+                boolean flat = a[axis + 3] - a[axis] <= slack || b[axis + 3] - b[axis] <= slack;
+                if (shared < (flat ? -slack : slack)) return false;
             }
             return true;
         }
@@ -264,6 +270,12 @@ public final class KeptDraw {
 
     /** Draws {@code data} from its copy for the current state; false when nothing was drawn and the caller has to write it out. */
     public boolean draw(LegacyVertices.Snapshot data) {
+        take(data);
+        return BakedLists.drawKept(store) || BakedLists.drawInSlot(slotStore);
+    }
+
+    /** The data drawn from here on; the passes it belongs to. */
+    Layers take(LegacyVertices.Snapshot data) {
         if (data != draw) {
             if (draw != null) {
                 store.change();
@@ -273,13 +285,14 @@ public final class KeptDraw {
             draw = data;
         }
         if (store.layers.wantsBox() && Layers.watching(frame)) store.layers.box(data.box());
-        return BakedLists.drawKept(store) || BakedLists.drawInSlot(slotStore);
+        return store.layers;
     }
 
     /** The data is no longer needed: it changes, or the buffer is gone. */
     public void release() {
         store.change();
         slotStore.change();
+        store.layers.change();
         draw = null;
     }
 }

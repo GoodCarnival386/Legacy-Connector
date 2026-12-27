@@ -138,10 +138,47 @@ class KeptDrawTest {
     }
 
     @Test
+    void aGlintDoesNotGoOnFromBlockToBlock() {
+        KeptDraw.Layers[] row = new KeptDraw.Layers[30];
+        for (int i = 0; i < row.length; i++) row[i] = mesh(i);
+        KeptDraw.Layers glint = mesh(0);
+        for (int frame = 4500; frame < 4560; frame++) {
+            for (int i = 0; i < row.length; i++) {
+                boolean out = plain(row[i], frame, true, 18);
+                if (i > 0) assertFalse(out, "block " + i);
+            }
+            cannot(glint, frame, false, 18);
+        }
+    }
+
+    @Test
+    void aFlatGlintOnAFaceIsFound() {
+        KeptDraw.Layers block = mesh(0), glint = new KeptDraw.Layers();
+        glint.box(new float[] {1, 0, 0, 1, 1, 1});
+        cannot(glint, 4700, false, 19);
+        assertTrue(plain(block, 4700, true, 19));
+    }
+
+    @Test
+    void aBufferFilledAnewHasTheBoxOfItsNewCorners() {
+        cannot(mesh(0), KeptDraw.frame(), false, 23);
+        KeptDraw kept = new KeptDraw();
+        kept.take(corners(0));
+        kept.release();
+        KeptDraw.Layers moved = kept.take(corners(50));
+        cannot(mesh(50), KeptDraw.frame(), false, 24);
+        assertTrue(plain(moved, KeptDraw.frame(), true, 24));
+    }
+
+    private static LegacyVertices.Snapshot corners(double x) {
+        return new LegacyVertices.Snapshot(7, java.util.List.of(new double[] {x, 0, 0}, new double[] {x + 1, 0, 0}, new double[] {x + 1, 1, 1}, new double[] {x, 1, 1}), 0, 0, 1, true);
+    }
+
+    @Test
     void manySuchPassesAreStillFoundByTheirBox() {
-        KeptDraw.Layers[] glints = new KeptDraw.Layers[40];
+        KeptDraw.Layers[] glints = new KeptDraw.Layers[100];
         for (int i = 0; i < glints.length; i++) cannot(glints[i] = mesh(i * 3), 4000, false, 4);
-        assertTrue(plain(mesh(39 * 3), 4000, true, 4));
+        assertTrue(plain(mesh(99 * 3), 4000, true, 4));
         assertTrue(plain(mesh(0), 4000, true, 4));
         assertFalse(plain(mesh(-9), 4000, true, 4));
     }
