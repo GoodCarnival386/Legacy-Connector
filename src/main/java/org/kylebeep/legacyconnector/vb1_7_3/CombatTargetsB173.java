@@ -112,9 +112,15 @@ public final class CombatTargetsB173 {
     static PlayerEntity nearest(Iterable<?> players,double x,double y,double z,double range,java.util.function.Predicate<PlayerEntity> admission){
         PlayerEntity closest=null;double best=range<0?Double.POSITIVE_INFINITY:range*range;
         for(Object object:players)if(object instanceof PlayerEntity player&&admission.test(player)){
-            double distance=player.getSquaredDistance(x,y,z);if(distance<best){best=distance;closest=player;}
+            double distance=player.getSquaredDistance(x,y,z);if(distance<best&&seen(player,distance,range)){best=distance;closest=player;}
         }
         return closest;
+    }
+    /** Beta asked nobody; a modern mod that hides its player does so from a mob looking for one too. */
+    private static boolean seen(PlayerEntity candidate,double squaredDistance,double range){
+        if(!(candidate.mcc$modern instanceof Player player))return true;
+        double factor=net.neoforged.neoforge.common.CommonHooks.getEntityVisibilityMultiplier(player,null,1.0D);
+        return factor>=1.0D||factor>0.0D&&(range<0||squaredDistance<range*factor*range*factor);
     }
     public static PlayerEntity closest(World world,Entity center,double range,String site){
         var actor=ACTOR.get();return site(world,site,false)?nearest(world.players,center.x,center.y,center.z,range,p->allowed(actor,p)):world.getClosestPlayer(center,range);
