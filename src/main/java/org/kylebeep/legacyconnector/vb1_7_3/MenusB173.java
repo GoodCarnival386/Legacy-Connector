@@ -80,6 +80,9 @@ public final class MenusB173 {
         /** {@code Minecraft.displayGuiScreen}. */
         void setScreen(Screen screen);
 
+        /** {@code Minecraft.setIngameNotInFocus}. */
+        default void unlockMouse() {}
+
         String clipboard();
         void remoteFrame(net.minecraft.nbt.CompoundTag frame);
         default Player localPlayer(){return null;}
@@ -278,6 +281,11 @@ public final class MenusB173 {
         }
         Client c = client;
         if (c != null) c.setScreen(screen);
+    }
+
+    public static void unlockMouse() {
+        Client c = client;
+        if (c != null) c.unlockMouse();
     }
 
     public static void remoteFrame(net.minecraft.nbt.CompoundTag frame){Client c=client;if(c!=null)c.remoteFrame(frame);}
