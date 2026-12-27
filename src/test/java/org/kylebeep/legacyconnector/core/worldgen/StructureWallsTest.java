@@ -154,7 +154,7 @@ class StructureWallsTest {
             w.wrote(at(1, 10, 0), Blocks.STONE.defaultBlockState());
             w.leave((stood, block) -> seen.add("second " + stood.get(at(1, 10, 0).asLong())));
             w.wrote(at(1, 10, 0), Blocks.GRANITE.defaultBlockState());
-            w.ask(at(2, 10, 0), "beside it");
+            ask(w, at(2, 10, 0), "beside it");
             if (room) w.opened(at(0, 10, 0));
             assertEquals(room ? List.of("beside it") : List.of(), walls(w));
             assertEquals(room ? List.of("second " + Blocks.GRANITE.defaultBlockState(), "first " + Blocks.STONE.defaultBlockState() + " null") : List.of(), seen);

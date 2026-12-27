@@ -66,7 +66,6 @@ class VeinOfAnotherPassTest {
 
     @AfterEach
     void noPassLeft() {
-        World.mcc$leaveDeepPass();
         World.mcc$setOreMode(0);
     }
 
@@ -185,7 +184,7 @@ class VeinOfAnotherPassTest {
                 said.add(World.mcc$takeDeepKept());
                 said.add(World.mcc$takeDeepStructure());
             } finally {
-                World.mcc$leaveDeepPass();
+                if (shift != 0) World.mcc$leaveDeepPass(); // the passes under way are counted
                 World.mcc$setOreMode(0);
             }
             if (shift != 0) askedDeep += world.asked;
@@ -250,28 +249,30 @@ class VeinOfAnotherPassTest {
         }
     }
 
+    private static final Generator MIXED = (world, rand, veins) -> {
+        Vein iron = veins.of(Blocks.iron_ore, 9, Blocks.stone), brick = veins.of(Blocks.brick_block, 16, Blocks.stone);
+        for (int i = 0; i < 40; i++) {
+            int x = rand.nextInt(12), y = 6 + rand.nextInt(50), z = rand.nextInt(12);
+            brick.make(world, rand, x, y, z);
+            if (world.getBlock(x + 8, y, z + 8) == Blocks.stone) rand.nextInt(7);
+            iron.make(world, rand, x + rand.nextInt(3), y, z);
+            brick.make(world, rand, x + 1, y + 1, z + 1);
+            if (i % 4 != 0) continue;
+            int w = 1 + rand.nextInt(2);
+            for (int dx = 0; dx <= w; dx++) {
+                for (int dy = 0; dy <= w; dy++) {
+                    for (int dz = 0; dz <= w; dz++) world.setBlock(x + 8 + dx, y + dy, z + 8 + dz, Blocks.air, 0, 2);
+                }
+            }
+            if (world.isAirBlock(x + 8, y, z + 8)) rand.nextInt(3);
+        }
+    };
+
     /** Between its veins it reads the world, draws by what it finds and opens rooms, whose walls no deep pass may keep. */
     @Test
     void aGeneratorThatMixesVeinsWithOtherCode() throws ReflectiveOperationException {
         for (long seed = 21; seed <= 28; seed++) {
-            var result = same(seed, (world, rand, veins) -> {
-                Vein iron = veins.of(Blocks.iron_ore, 9, Blocks.stone), brick = veins.of(Blocks.brick_block, 16, Blocks.stone);
-                for (int i = 0; i < 40; i++) {
-                    int x = rand.nextInt(12), y = 6 + rand.nextInt(50), z = rand.nextInt(12);
-                    brick.make(world, rand, x, y, z);
-                    if (world.getBlock(x + 8, y, z + 8) == Blocks.stone) rand.nextInt(7);
-                    iron.make(world, rand, x + rand.nextInt(3), y, z);
-                    brick.make(world, rand, x + 1, y + 1, z + 1);
-                    if (i % 4 != 0) continue;
-                    int w = 1 + rand.nextInt(2);
-                    for (int dx = 0; dx <= w; dx++) {
-                        for (int dy = 0; dy <= w; dy++) {
-                            for (int dz = 0; dz <= w; dz++) world.setBlock(x + 8 + dx, y + dy, z + 8 + dz, Blocks.air, 0, 2);
-                        }
-                    }
-                    if (world.isAirBlock(x + 8, y, z + 8)) rand.nextInt(3);
-                }
-            });
+            var result = same(seed, MIXED);
             assertTrue(result.asked() > 0, "places left alone: " + result.asked());
         }
     }
