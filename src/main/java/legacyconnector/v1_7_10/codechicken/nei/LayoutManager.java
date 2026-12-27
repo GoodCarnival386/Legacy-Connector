@@ -15,6 +15,12 @@ public class LayoutManager {
     private static Widget inputFocused;
 
     public static ItemPanel itemPanel = new ItemPanel();
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            var panel = itemPanel;
+            if (panel != null) panel.draggedStack = null;
+        });
+    }
     /** NEI 1.0.5 declares it as {@link TextField}, later builds as the class it is. */
     public static SearchField searchField = new SearchField("search");
     public static ItemQuantityField quantity = new ItemQuantityField("quantity");

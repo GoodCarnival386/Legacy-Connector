@@ -76,6 +76,24 @@ public final class ReplacedInput {
         }
     }
 
+    /** Drops pending work at logout without running it or uninstalling the replacement queue. */
+    public static void discard(Queue<FutureTask<?>> queue) {
+        if (queue == null) return;
+        try {
+            synchronized (queue) {
+                for (FutureTask<?> task; (task = queue.poll()) != null; ) {
+                    try {
+                        task.cancel(false);
+                    } catch (RuntimeException | LinkageError e) {
+                        tell(task, e);
+                    }
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            tell(queue, e);
+        }
+    }
+
     private static void tell(Object own, Throwable e) {
         if (TOLD.add(own.getClass())) LOGGER.error("{}, which a legacy mod put in the game's place, failed", own.getClass().getName(), e);
     }

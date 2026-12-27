@@ -195,16 +195,16 @@ public class FMLCommonHandler {
     }
 
     /** The server {@link #expectServerStopped} was called for. */
-    private volatile net.minecraft.server.MinecraftServer mcc$stopping;
+    private volatile java.lang.ref.WeakReference<net.minecraft.server.MinecraftServer> mcc$stopping = new java.lang.ref.WeakReference<>(null);
 
     /** Up to 1.12.1: the running server is about to stop, {@link #handleExit} then waits for it to save. */
     public void expectServerStopped() {
-        mcc$stopping = ServerLifecycleHooks.getCurrentServer();
+        mcc$stopping = new java.lang.ref.WeakReference<>(ServerLifecycleHooks.getCurrentServer());
     }
 
     /** Waits for the server that was said to stop, ten seconds at most; false when there is none to wait for (or this is its own thread). */
     private boolean mcc$awaitServer() {
-        var server = mcc$stopping;
+        var server = mcc$stopping.get();
         if (server == null || server != ServerLifecycleHooks.getCurrentServer() || server.isSameThread()) return false;
         FMLLog.info("Waiting for the server to terminate/save.");
         long end = System.nanoTime() + 10_000_000_000L;

@@ -20,6 +20,11 @@ public class ContainerCreative extends Container {
     private static final int COLUMNS = 8, ROWS = 9;
     /** The stacks in view, shared by all containers as in the original. */
     private static final InventoryBasic SHOWN = new InventoryBasic("tmp", true, COLUMNS * ROWS);
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            for (int i = 0; i < SHOWN.getSizeInventory(); i++) SHOWN.getStackInSlotOnClosing(i);
+        });
+    }
 
     public List itemList = new ArrayList();
 

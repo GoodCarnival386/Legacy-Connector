@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
@@ -56,6 +57,15 @@ class BreakExperience1710Test {
         event.setExpToDrop(20);
         assertTrue(event.mcc$expSet());
         assertEquals(20, event.getExpToDrop());
+    }
+
+    @Test
+    void aBreakWithoutAFollowUpDropsItsPendingExperienceOnStop() throws Exception {
+        var level = BlocksLevel.of(Map.of()).withServer();
+        var at = new net.minecraft.core.BlockPos(3, 70, -5);
+        org.kylebeep.legacyconnector.core.BreakExperience.set(level, at, 20, null);
+        org.kylebeep.legacyconnector.core.WorldStateReset.serverStopped();
+        assertNull(org.kylebeep.legacyconnector.core.BreakExperience.take(level, at));
     }
 
     @Test
