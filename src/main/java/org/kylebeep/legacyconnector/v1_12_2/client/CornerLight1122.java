@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.FaceInfo;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,8 +26,9 @@ import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
 /**
  * Forge drew block models with its own light pipeline by default up to 1.14.4 ({@code forgeLightPipelineEnabled}; from 1.15 on it is off): every corner
  * of a face is lit and shaded by its own place and normal. The game's way, made for faces of a cube, gives a slanted face one shade and the light of the side
- * it leans to, so the round side of a barrel had dark diagonals. The faces that differ are drawn by NeoForge's version of that pipeline, for the blocks
- * of those mods only; a face that lies flat against a side of the cube looks the same either way and stays with the game.
+ * it leans to, and it hands the light of the four corners out by their order in the face, which only a baked box keeps: the triangles of a barrel's side had
+ * dark diagonals. The faces that differ are drawn by NeoForge's version of that pipeline, for the blocks of those mods only; an upright rectangle with its
+ * corners in the game's order looks the same either way and stays with the game.
  */
 public final class CornerLight1122 {
     private static final ThreadLocal<QuadLighter> SMOOTH = ThreadLocal.withInitial(() -> new SmoothQuadLighter(Minecraft.getInstance().getBlockColors()));
@@ -34,6 +36,7 @@ public final class CornerLight1122 {
     private static final int INTS = 8, NORMAL = 7;
     /** 127 is exactly along the axis; a packed normal may have lost a little. */
     private static final int STRAIGHT = 125;
+    private static final float SAME_PLACE = 1.0E-4F;
 
     private static final Set<String> IN_PLACE = inPlace(Flags.FORGE1201_SOURCES.get(""));
     private static final Map<Block, Boolean> KNOWN = new ConcurrentHashMap<>();
@@ -61,14 +64,14 @@ public final class CornerLight1122 {
             VertexConsumer out, int overlay) {
         if (quads.isEmpty() || !applies(state)) return quads;
         int first = 0;
-        while (first < quads.size() && !slanted(quads.get(first))) first++;
+        while (first < quads.size() && !differs(quads.get(first), smooth)) first++;
         if (first == quads.size()) return quads;
         List<BakedQuad> rest = new ArrayList<>(quads.subList(0, first));
         QuadLighter even = null, flat = null;
         try {
             for (int i = first; i < quads.size(); i++) {
                 BakedQuad quad = quads.get(i);
-                if (!slanted(quad)) {
+                if (!differs(quad, smooth)) {
                     rest.add(quad);
                 } else if (smooth && quad.hasAmbientOcclusion()) {
                     if (even == null) (even = SMOOTH.get()).setup(level, pos, state);
@@ -83,6 +86,28 @@ public final class CornerLight1122 {
             if (flat != null) flat.reset();
         }
         return rest;
+    }
+
+    private static boolean differs(BakedQuad quad, boolean smooth) {
+        return slanted(quad) || smooth && quad.hasAmbientOcclusion() && !cornersInOrder(quad);
+    }
+
+    /** Whether the corners are those of a rectangle in the order the game bakes them in ({@link FaceInfo}); a triangle or a face of a mod's own model is not. */
+    static boolean cornersInOrder(BakedQuad quad) {
+        int[] v = quad.getVertices();
+        if (v.length < INTS * 4) return true;
+        FaceInfo order = FaceInfo.fromFacing(quad.getDirection());
+        for (int axis = 0; axis < 3; axis++) {
+            float a = at(v, 0, axis), b = at(v, 1, axis), c = at(v, 2, axis), d = at(v, 3, axis);
+            float min = Math.min(Math.min(a, b), Math.min(c, d)), max = Math.max(Math.max(a, b), Math.max(c, d));
+            for (int i = 0; i < 4; i++) {
+                FaceInfo.VertexInfo corner = order.getVertexInfo(i);
+                int side = axis == 0 ? corner.xFace : axis == 1 ? corner.yFace : corner.zFace;
+                boolean high = Direction.from3DDataValue(side).getAxisDirection() == Direction.AxisDirection.POSITIVE;
+                if (Math.abs(at(v, i, axis) - (high ? max : min)) > SAME_PLACE) return false;
+            }
+        }
+        return true;
     }
 
     /** Whether a corner's normal (the face's own where the model gives none) points anywhere but straight out of the side the face is said to be on. */

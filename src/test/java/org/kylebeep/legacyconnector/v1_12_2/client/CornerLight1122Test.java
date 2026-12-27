@@ -56,7 +56,25 @@ class CornerLight1122Test {
     }
 
     @Test
+    void theGameLightsCornersByTheirOrder() {
+        for (Direction side : Direction.values()) {
+            float[][] box = new float[4][];
+            var order = net.minecraft.client.renderer.FaceInfo.fromFacing(side);
+            for (int i = 0; i < 4; i++) {
+                var c = order.getVertexInfo(i);
+                box[i] = new float[] {c.xFace == Direction.EAST.ordinal() ? 0.75F : 0.25F, c.yFace == Direction.UP.ordinal() ? 1 : 0, c.zFace == Direction.SOUTH.ordinal() ? 1 : 0.5F};
+            }
+            assertTrue(CornerLight1122.cornersInOrder(face(side, box)), side + ": as the game bakes it");
+            assertFalse(CornerLight1122.cornersInOrder(face(side, new float[][] {box[1], box[2], box[3], box[0]})), side + ": begins at another corner");
+            assertFalse(CornerLight1122.cornersInOrder(face(side, new float[][] {box[0], box[1], box[2], box[2]})), side + ": a triangle");
+            assertFalse(CornerLight1122.cornersInOrder(face(side, new float[][] {box[0], box[2], box[3], box[3]})), side + ": the other triangle");
+        }
+        assertTrue(CornerLight1122.cornersInOrder(face(Direction.UP, UP)));
+    }
+
+    @Test
     void aFaceWithoutAreaIsLeftAlone() {
+        assertTrue(CornerLight1122.cornersInOrder(face(Direction.UP, new float[4][3])));
         assertFalse(CornerLight1122.slanted(face(Direction.UP, new float[4][3])));
     }
 
