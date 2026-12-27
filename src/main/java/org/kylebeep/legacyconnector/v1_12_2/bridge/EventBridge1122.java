@@ -311,7 +311,7 @@ public final class EventBridge1122 {
                 : r == legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL ? net.minecraft.world.InteractionResult.FAIL : net.minecraft.world.InteractionResult.PASS;
     }
 
-    private static void registerLiving(IEventBus bus) {
+    static void registerLiving(IEventBus bus) {
         // at the head of hurt, for every attempt on both sides, as attackEntityFrom started
         org.kylebeep.legacyconnector.core.AttackChecks.add((victim, damage, amount) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingAttackEvent.class)) return false;
@@ -441,6 +441,16 @@ public final class EventBridge1122 {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.Clone.class)) return;
             EntityPlayer player = player(e.getEntity()), original = player(e.getOriginal());
             if (player != null && original != null) post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.Clone(player, original, e.isWasDeath()));
+        });
+        // Forge 1.12's ForgeHooks.canHarvestBlock asked nobody about a block any hand harvests
+        bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.HarvestCheck e) -> {
+            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.HarvestCheck.class)) return;
+            EntityPlayer player = player(e.getEntity());
+            var state = StatesBridge1122.toLegacy(e.getTargetBlock());
+            if (player == null || state == null || state.getMaterial().isToolNotRequired()) return;
+            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.HarvestCheck(player, state, e.canHarvest());
+            post(event);
+            e.setCanHarvest(event.canHarvest());
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.BreakSpeed.class)) return;
