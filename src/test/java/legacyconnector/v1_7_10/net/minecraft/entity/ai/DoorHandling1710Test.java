@@ -72,4 +72,18 @@ class DoorHandling1710Test {
         world.setBlockMetadataWithNotify(0, 64, 0, 4, 3);
         assertFalse(task.continueExecuting(), "somebody opened it");
     }
+
+    /** Below hard the door still stands when the twelve seconds are over. */
+    @Test
+    void theDoorHoldsBelowHard() {
+        var task = at(new EntityAIBreakDoor(mob));
+        task.startExecuting();
+        for (int i = 0; i < 240; i++) {
+            assertTrue(task.continueExecuting(), "tick " + i);
+            task.updateTask();
+        }
+        assertSame(Blocks.wooden_door, world.getBlock(0, 65, 0));
+        task.updateTask();
+        assertFalse(task.continueExecuting(), "done with it");
+    }
 }

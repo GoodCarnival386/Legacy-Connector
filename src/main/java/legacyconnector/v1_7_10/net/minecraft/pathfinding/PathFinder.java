@@ -74,12 +74,13 @@ public class PathFinder {
                 for (int pz = z; pz < z + size.zCoord; pz++) {
                     Block block = world.getBlock(px, py, pz);
                     if (block.getMaterial() == Material.air) continue;
+                    boolean door = legacyconnector.v1_7_10.net.minecraft.block.BlockDoor.mcc$isWoodenDoor(world, block, px, py, pz);
                     if (block == Blocks.trapdoor) {
                         special = true;
                     } else if (block == Blocks.flowing_water || block == Blocks.water) {
                         if (avoidWater) return -1;
                         special = true;
-                    } else if (!scanOpenDoor && block == Blocks.wooden_door) {
+                    } else if (!scanOpenDoor && door) {
                         return 0;
                     }
                     int renderType = block.getRenderType();
@@ -88,7 +89,8 @@ public class PathFinder {
                         int ey = MathHelper.floor_double(Entity.mcc$get$posY(entity));
                         int ez = MathHelper.floor_double(Entity.mcc$get$posZ(entity));
                         if (world.getBlock(ex, ey, ez).getRenderType() != 9 && world.getBlock(ex, ey - 1, ez).getRenderType() != 9) return -3;
-                    } else if (!block.getBlocksMovement(world, px, py, pz) && (!canPassClosedWoodDoor || block != Blocks.wooden_door)) {
+                    } else if (!(door && Blocks.wooden_door instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockDoor its ? its.func_150015_f(world, px, py, pz)
+                            : block.getBlocksMovement(world, px, py, pz)) && (!canPassClosedWoodDoor || !door)) {
                         if (renderType == 11 || block == Blocks.fence_gate || renderType == 32) return -3;
                         if (block == Blocks.trapdoor) return -4;
                         if (block.getMaterial() != Material.lava) return 0;

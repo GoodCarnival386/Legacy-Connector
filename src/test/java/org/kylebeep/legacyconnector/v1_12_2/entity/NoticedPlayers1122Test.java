@@ -1,6 +1,6 @@
 package org.kylebeep.legacyconnector.v1_12_2.entity;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -41,5 +41,23 @@ class NoticedPlayers1122Test {
         player.setInvisible(true);
         assertNull(world.getNearestAttackablePlayer(0.0D, 64.0D, 0.0D, 100.0D, 100.0D, null, null), "without armour 7 of 100 blocks");
         assertNotNull(world.getNearestAttackablePlayer(4.0D, 64.0D, 0.0D, 100.0D, 100.0D, null, null));
+    }
+
+    /** What a mod's handler of the visibility event answers is a factor of the distance, never more than the search's own. */
+    @Test
+    void theVisibilityEventIsAFactor() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of()).withWorldData().withServer();
+        var player = AServerPlayer.of(level, GameType.SURVIVAL);
+        var view = (legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(player);
+        double[] factor = {0.5D};
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEvent> handler = e -> e.modifyVisibility(factor[0]);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(handler);
+        try {
+            assertEquals(4.0D, legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.getPlayerVisibilityDistance(view, 8.0D, 16.0D));
+            factor[0] = 3.0D;
+            assertEquals(16.0D, legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.getPlayerVisibilityDistance(view, 8.0D, 16.0D));
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(handler);
+        }
     }
 }

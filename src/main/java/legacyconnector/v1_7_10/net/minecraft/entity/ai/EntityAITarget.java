@@ -50,7 +50,8 @@ public abstract class EntityAITarget extends EntityAIBase {
             if (taskOwner.getEntitySenses().canSee(target)) unseenTicks = 0;
             else if (++unseenTicks > 60) return false;
         }
-        return !(target instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP p && p.mcc$player().isCreative());
+        // (1.7.10 had no spectators: nobody hunts one)
+        return !(target instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP p && (p.mcc$player().isCreative() || p.mcc$player().isSpectator()));
     }
 
     protected double getTargetDistance() {
