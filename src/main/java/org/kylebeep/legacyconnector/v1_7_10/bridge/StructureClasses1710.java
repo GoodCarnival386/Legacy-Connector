@@ -82,7 +82,7 @@ public final class StructureClasses1710 implements LegacyStructureClasses.Family
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
         if (kind == Kind.GENERATOR) {
             WorldGenerator generator = (WorldGenerator) construct(type, rand, x, y, z, true);
-            return generator != null && stoppable(generator, () -> generator.generate(world, rand, x, y, z));
+            return generator != null && stoppable(generator, () -> world.mcc$untilStopped(() -> generator.generate(world, rand, x, y, z)));
         }
         StructureComponent first = (StructureComponent) construct(type, rand, x, y, z, false);
         if (first == null || first.getBoundingBox() == null) return false;
@@ -103,12 +103,12 @@ public final class StructureClasses1710 implements LegacyStructureClasses.Family
             if (own != null) {
                 // the component builds in its own method, which its mod's generator calls; the vanilla one is a stub there
                 try {
-                    built |= stoppable(c, () -> Boolean.TRUE.equals(org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, c, world, rand)));
+                    built |= stoppable(c, () -> world.mcc$untilStopped(() -> Boolean.TRUE.equals(org.kylebeep.legacyconnector.util.OwnMethods.invoke(own, c, world, rand))));
                 } catch (RuntimeException | LinkageError e) {
                     org.slf4j.LoggerFactory.getLogger("LegacyConnector/Structures").warn("Legacy structure piece {} failed to build", c.getClass().getName(), e);
                 }
             } else {
-                built |= stoppable(c, () -> c.addComponentParts(world, rand, area));
+                built |= stoppable(c, () -> world.mcc$untilStopped(() -> c.addComponentParts(world, rand, area)));
             }
         }
         return built;

@@ -13,7 +13,9 @@ public class StatCollector {
 
     private static String mcc$translate(String key) {
         Language lang = Language.getInstance();
-        if (key == null || lang.has(key)) return lang.getOrDefault(key);
+        if (key == null) return lang.getOrDefault(key);
+        String known = lang.getOrDefault(key, null); // one lookup: a key of a mod's own files goes through all of LegacyLang
+        if (known != null) return known;
         // Code-registered translations (LanguageRegistry, StringTranslate) and the jars' own en_US lang files, which FML loaded
         // before constructing the mods: on a server, and on a client before its languages load, no resource pack serves them.
         String registered = org.kylebeep.legacyconnector.core.pack.GeneratedTranslations.get("en_US", key);

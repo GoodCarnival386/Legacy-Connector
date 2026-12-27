@@ -103,6 +103,11 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static final boolean SHARE_MODELS = org.kylebeep.legacyconnector.core.LegacyConfig.perfShareBlockModels();
     private static final Map<String, String> GENERATED_MODELS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** A model's key in {@link #GENERATED_MODELS}: a digest of its text, since the texts of a large pack's models took 30 MB for as long as the game ran. */
+    private static String modelKey(String namespace, String json) {
+        return namespace + "|" + com.google.common.hash.Hashing.sha256().hashString(json, StandardCharsets.UTF_8);
+    }
+
     /** A block variant whose model a mod's own ModelLoader loads ({@code ns:path} is the model below models/, with the block/ folder). */
     /** {@code state} is null for the variant of a metadata state, else the legacy state beyond the metadata whose variant it is (a connection state). */
     /** {@code alternative} is its place in a list of weighted alternatives (one is picked by position), 0 when the variant is no list. */
@@ -376,6 +381,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         JSON_FILES.clear();
         JSON_EXTERNAL_FILES.clear();
         STATE_MODELS_BUILDING.clear();
+        LIKE_META_BUILDING.clear();
         STATE_MODELS_USED.set(0);
         STATE_WORK_USED.set(0);
         org.kylebeep.legacyconnector.core.pack.BlockAssetClaims.clear();
@@ -451,6 +457,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         itemFallbackModels(out);
         LOG.info("[LegacyConnector/Perf] 1.12.2 assets: item models {} ms, blockstates {} ms", itemsMs, (System.nanoTime() - t0) / 1_000_000 - itemsMs);
         stateModels = Map.copyOf(STATE_MODELS_BUILDING);
+        likeMeta = java.util.Set.copyOf(LIKE_META_BUILDING);
         if (!stateModels.isEmpty()) LOG.info("1.12.2 state models: {} block state(s) beyond their metadata got a model of their own", stateModels.size());
         if (clientPack) TwinOreAssets1122.contribute(out);
         LOG.info("1.12.2 render types: {} cutout, {} translucent, {} solid", stats.cutout, stats.translucent, stats.solid);
@@ -1447,6 +1454,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             if (!ownTextures && !mNs.equals("minecraft") && !modelPresent(parent, out)) return null;
             JsonObject whole = turnedItemModel(acc, alt, ResourceLocation.fromNamespaceAndPath(ns, path), variant, out);
             if (whole != null) return whole;
+            if (!mNs.equals("minecraft") && !modelPresent(parent, out) && loaderAccepts(mNs, folderPath)) return standInItemModel(alt);
         }
         JsonObject model = new JsonObject();
         model.addProperty("parent", parent);
@@ -1458,6 +1466,23 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             model.add("textures", textures);
         }
         applyItemTransform(model, alt, out);
+        return model;
+    }
+
+    /**
+     * The file of an item variant whose model a mod's own loader makes, with textures the variant gives it: a flat sprite of the first texture. The loader's
+     * model is put in its place after the baking (CustomModels1122.bakeInto); naming the model, which has no file, had the game report it missing.
+     */
+    static JsonObject standInItemModel(JsonObject variant) {
+        JsonObject model = new JsonObject();
+        model.addProperty("parent", "minecraft:item/generated");
+        for (var t : variant.getAsJsonObject("textures").entrySet()) {
+            if (!t.getValue().isJsonPrimitive()) continue;
+            JsonObject textures = new JsonObject();
+            textures.addProperty("layer0", lowerRef(t.getValue().getAsString()));
+            model.add("textures", textures);
+            break;
+        }
         return model;
     }
 
@@ -1504,20 +1529,26 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     }
 
     /**
+     * The file below {@code models/} of the OBJ model a blockstate variant names. Forge 1.12.2 put {@code block/} in front of a variant's model, so
+     * that file wins over one of the same name elsewhere (Advanced Rocketry has an older motor under models/item/models); the other places are
+     * kept for mods whose file is only there. Null when there is none.
+     */
+    static String objFile(String namespace, String path, java.util.function.Predicate<String> exists) {
+        for (String prefix : new String[] {"block/", "", "item/"}) {
+            if (exists.test("assets/" + namespace + "/models/" + prefix + path)) return prefix + path;
+        }
+        return null;
+    }
+
+    /**
      * An item whose blockstate variant names an OBJ model (AbyssalCraft's staff, dread katana, cudgel: {@code "model": "mod:staff.obj"} with the file in
-     * models/item): Forge looked the file up under models/, models/item/ and models/block/. The Forge hand/gui transforms of the variant become display.
+     * models/item). The Forge hand/gui transforms of the variant become display.
      */
     private static JsonObject objItemModel(String ns, String m, JsonObject alt, String itemPath, Map<String, Supplier<byte[]>> out) {
         int colon = m.indexOf(':');
         String mNs = colon < 0 ? ns : Ids.namespace(m.substring(0, colon));
         String mPath = Ids.normalizePath(colon < 0 ? m : m.substring(colon + 1));
-        String found = null;
-        for (String prefix : new String[] {"", "item/", "block/"}) {
-            if (resourceExists("assets/" + mNs + "/models/" + prefix + mPath)) {
-                found = prefix + mPath;
-                break;
-            }
-        }
+        String found = objFile(mNs, mPath, Assets1122::resourceExists);
         if (found == null) return null;
         JsonObject textures = alt.has("textures") && alt.get("textures").isJsonObject() ? alt.getAsJsonObject("textures") : null;
         String objModel = ObjAssets1122.model(mNs, found, textures, ObjAssets1122.custom(alt), "item_" + itemPath, out);
@@ -1920,8 +1951,8 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             LOG.debug("No models for the states the metadata of {} does not hold: {}", id, e.toString());
         }
         // a block nobody sees the model of has none in its jar (a portal its tile entity draws), or a file that names none ({"forge_marker": 1}
-        // of a machine): nothing is missing
-        if (!namesModel(original) && mapper == null && drawnWithoutModel(block, def)) reasons.clear();
+        // of a machine): nothing is missing; nor for one whose state mapper answers that no state has a model
+        if (!namesModel(original) && (mapper == null || mapped != null && mapped.isEmpty()) && drawnWithoutModel(block, def)) reasons.clear();
         boolean anyParts = false;
         for (Res r : results.values()) anyParts |= !r.parts.isEmpty();
         JsonObject result = new JsonObject();
@@ -2050,6 +2081,16 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     private static final java.util.concurrent.atomic.AtomicInteger STATE_WORK_USED = new java.util.concurrent.atomic.AtomicInteger();
     private static final Map<String, ResourceLocation> STATE_MODELS_BUILDING = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile Map<String, ResourceLocation> stateModels = Map.of();
+    private static final java.util.Set<String> LIKE_META_BUILDING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static volatile java.util.Set<String> likeMeta = java.util.Set.of();
+
+    /**
+     * Whether a legacy model location only states beyond their block's metadata use has the very variant of their metadata's state, so that it got
+     * no model of its own here. In 1.12 it was a model of its own all the same: what a mod put in the metadata state's place did not change it.
+     */
+    public static boolean looksLikeItsMeta(String legacyLocation) {
+        return likeMeta.contains(legacyLocation);
+    }
 
     /**
      * The model generated for a legacy model location that only states beyond their block's metadata use (EnderIO's
@@ -2133,7 +2174,10 @@ public final class Assets1122 implements GeneratedPack.Contributor {
                 List<JsonElement> metaAll = new ArrayList<>();
                 if (metaRes.model != null) metaAll.add(metaRes.model);
                 metaAll.addAll(metaRes.parts);
-                if (GSON.toJson(metaAll).equals(GSON.toJson(all))) continue;
+                if (GSON.toJson(metaAll).equals(GSON.toJson(all))) {
+                    LIKE_META_BUILDING.add(name);
+                    continue;
+                }
             }
             // states with the same variant share one model file
             String content = GSON.toJson(all);
@@ -3932,7 +3976,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         JsonObject file = transformedModel(model, base, ownsGeometry(model, out));
         String json = GSON.toJson(file);
         String path = "block/lc1122/turned/" + blockId.getPath() + "_" + Ids.normalizePath(key);
-        String same = SHARE_MODELS ? GENERATED_MODELS.putIfAbsent(blockId.getNamespace() + "|" + json, path) : null;
+        String same = SHARE_MODELS ? GENERATED_MODELS.putIfAbsent(modelKey(blockId.getNamespace(), json), path) : null;
         if (same != null) {
             path = same;
         } else {
@@ -4130,7 +4174,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             generated.add("textures", textures);
             String path = "block/lc1122/" + blockId.getPath() + "_" + Ids.normalizePath(key);
             String json = GSON.toJson(generated);
-            String same = SHARE_MODELS ? GENERATED_MODELS.putIfAbsent(blockId.getNamespace() + "|" + json, path) : null;
+            String same = SHARE_MODELS ? GENERATED_MODELS.putIfAbsent(modelKey(blockId.getNamespace(), json), path) : null;
             if (same != null) {
                 path = same;
             } else {

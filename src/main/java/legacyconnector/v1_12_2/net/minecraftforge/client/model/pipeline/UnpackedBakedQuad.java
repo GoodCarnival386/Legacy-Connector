@@ -10,6 +10,8 @@ public class UnpackedBakedQuad extends BakedQuad {
     protected final float[][][] unpackedData;
     protected final VertexFormat format;
     protected boolean packed = false;
+    /** Whether rows of {@link #unpackedData} are also those of other quads (built here): nobody else gets to see them. */
+    private boolean mcc$shared;
 
     public UnpackedBakedQuad(float[][][] unpackedData, int tint, EnumFacing orientation, TextureAtlasSprite texture, boolean applyDiffuseLighting, VertexFormat format) {
         super(new int[format.getSize()], tint, orientation, texture, applyDiffuseLighting, format);
@@ -37,7 +39,8 @@ public class UnpackedBakedQuad extends BakedQuad {
         consumer.setQuadOrientation(getFace());
         for (int v = 0; v < 4; v++) {
             for (int e = 0; e < consumer.getVertexFormat().getElementCount(); e++) {
-                if (eMap[e] != format.getElementCount()) consumer.put(e, unpackedData[v][eMap[e]]);
+                // a copy where rows are shared: a consumer may write into what it gets
+                if (eMap[e] != format.getElementCount()) consumer.put(e, mcc$shared ? unpackedData[v][eMap[e]].clone() : unpackedData[v][eMap[e]]);
                 else consumer.put(e);
             }
         }
@@ -142,7 +145,25 @@ public class UnpackedBakedQuad extends BakedQuad {
                     }
                 }
             }
-            return new UnpackedBakedQuad(unpackedData, tint, orientation, texture, applyDiffuseLighting, format);
+            // one array per different row (colours, normals and light are the same for most vertices): a mod's models hold a hundred thousand quads
+            float[][][] rows = new float[4][unpackedData[0].length][];
+            for (int v = 0; v < 4; v++) for (int e = 0; e < rows[v].length; e++) rows[v][e] = mcc$row(unpackedData[v][e]);
+            UnpackedBakedQuad quad = new UnpackedBakedQuad(rows, tint, orientation, texture, applyDiffuseLighting, format);
+            quad.mcc$shared = true;
+            return quad;
+        }
+
+        /** The rows built last, by their content; one that lost its place is made again. */
+        private static final java.util.concurrent.atomic.AtomicReferenceArray<float[]> mcc$ROWS = new java.util.concurrent.atomic.AtomicReferenceArray<>(1 << 14);
+
+        private static float[] mcc$row(float[] row) {
+            int hash = java.util.Arrays.hashCode(row);
+            int at = (hash ^ hash >>> 14 ^ hash >>> 21) & mcc$ROWS.length() - 1;
+            float[] known = mcc$ROWS.get(at);
+            if (java.util.Arrays.equals(known, row)) return known;
+            float[] own = row.clone();
+            mcc$ROWS.set(at, own);
+            return own;
         }
     }
 }

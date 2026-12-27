@@ -208,6 +208,32 @@ def publish_shots(name, folder, dest):
     return count
 
 
+def original_specs(names):
+    return [s for s in (load(n).original for n in names) if s]
+
+
+def no_server(error):
+    """The result of a job that tested nothing because the original game's files could not be downloaded."""
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, "result.json"), "w", encoding="utf-8") as f:
+        json.dump({"status": "NO-SERVER", "reason": str(error), "scenarios": []}, f, indent=1)
+    with open(os.path.join(OUT, "report.md"), "w", encoding="utf-8") as f:
+        f.write("## original server could not be downloaded\n\nNothing was tested, this says nothing about the commit. %s\n" % error)
+    print("::error title=Original server could not be downloaded::%s" % str(error).replace("\n", " "), flush=True)
+    return 1
+
+
+def install_originals(names):
+    """The original servers alone, before any mod is near their folders: what the Actions cache keeps."""
+    for spec in original_specs(names):
+        plan = original_world.plan_of(spec)
+        try:
+            original_world.install(plan["mc"], plan["forge"])
+        except original_world.Unavailable as e:
+            return no_server(e)
+    return 0
+
+
 def make_originals(names):
     """The worlds of the original game these scenarios open, made before anything else is built: a server that does not start fails in minutes."""
     for name in names:
@@ -217,6 +243,8 @@ def make_originals(names):
         jars = suite_jars.download(manifest(name), os.path.join(ROOT, "test-mods-ci", "original-" + name))
         try:
             original_world.build(spec, os.path.join(ORIGINALS, spec), [path for line, path in jars if line != "."])
+        except original_world.Unavailable as e:
+            return no_server(e)
         except (Exception, SystemExit) as e:
             os.makedirs(OUT, exist_ok=True)
             with open(os.path.join(OUT, "log.txt"), "a", encoding="utf-8") as f:
@@ -229,6 +257,14 @@ def make_originals(names):
 def main(argv):
     if argv[1:2] == ["--original"]:
         return make_originals(argv[2:])
+    if argv[1:2] == ["--install-originals"]:
+        return install_originals(argv[2:])
+    if argv[1:2] == ["--original-key"]:
+        specs = original_specs(argv[2:])
+        key, prefix = original_world.cache_key(specs) if specs else ("", "")
+        # the other lines of the download's retries go to stderr: stdout is the step's output
+        print("key=%s\nprefix=%s" % (key, prefix))
+        return 0
     if argv[1:] == ["--matrix"]:
         try:
             names, left = chosen(os.environ.get("SCENARIOS", ""))
@@ -286,8 +322,8 @@ def heap_paths(name, sc, folder, dest):
 
 
 def name_tables(doc):
-    """A development build has no name tables of 1.0 to 1.3.2 and leaves the mods of those versions out; verify.sh asks for them the same way."""
-    return {"VERIFY_EXTRA": "-Pmappings125"} if {e["line"][0] for e in doc["jars"]} & {"1.0", "1.1", "1.2.5", "1.3.2"} else {}
+    """A development build has no name tables of 1.0 to 1.3.2 and of the releases next to 1.4.7, 1.5.2 and 1.6.4, and leaves the mods of those versions out; verify.sh asks for them the same way."""
+    return {"VERIFY_EXTRA": "-Pmappings125"} if {e["line"][0] for e in doc["jars"]} & ({"1.0", "1.1", "1.2.5", "1.3.2"} | set(suite_jars.picker.NEIGHBOURS)) else {}
 
 
 def run(names, scs):

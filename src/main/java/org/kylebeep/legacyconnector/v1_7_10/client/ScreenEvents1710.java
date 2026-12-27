@@ -23,6 +23,7 @@ public final class ScreenEvents1710 {
         NeoForge.EVENT_BUS.addListener((ScreenEvent.Opening e) -> {
             if (e.getCurrentScreen() == null) legacyconnector.v1_7_10.org.lwjgl.input.Mouse.mcc$resetMotion();
             ClientGui.leaveAssigned(e.getNewScreen());
+            if (e.getNewScreen() instanceof net.minecraft.client.gui.screens.TitleScreen) PendingTextures.makeWaiting();
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> ClientGui.tickManual());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> {

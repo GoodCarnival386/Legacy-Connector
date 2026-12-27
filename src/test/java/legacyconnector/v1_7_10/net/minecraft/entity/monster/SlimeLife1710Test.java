@@ -252,4 +252,40 @@ class SlimeLife1710Test {
                         ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState() : java.lang.reflect.Proxy.getInvocationHandler(open).invoke(open, m, a));
         assertFalse(cow.getCanSpawnHere(), "no room");
     }
+
+    /** A mod's own spawner in its populate event makes a mob of the full level: while this thread generates a chunk, the region answers for it. */
+    @Test void aMobMadeWhileAChunkIsGeneratedReadsTheRegion() throws Exception {
+        var full = org.kylebeep.legacyconnector.BlocksLevel.of(java.util.Map.of()).withWorldData().withServer();
+        var stone = net.minecraft.world.level.block.Blocks.STONE;
+        for (var mob : new legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving[] {new Pigman(), new Cube(air)}) {
+            for (boolean room : new boolean[] {true, false}) {
+                place(mob, null);
+                Allocated.set(mob.mcc$entity, net.minecraft.world.entity.Entity.class, "level", full);
+                assertNull(mob.mcc$region(), "no chunk is generated here");
+                var region = region(full, room ? net.minecraft.world.level.block.Blocks.AIR : stone);
+                var before = World.mcc$enterRegion(region);
+                try {
+                    assertSame(region, mob.mcc$region());
+                    assertEquals(room, mob.getCanSpawnHere(), mob.getClass().getName());
+                } finally {
+                    World.mcc$leaveRegion(before);
+                }
+                assertNull(mob.mcc$region(), "over");
+            }
+        }
+    }
+
+    private static net.minecraft.world.level.WorldGenLevel region(net.minecraft.server.level.ServerLevel full, net.minecraft.world.level.block.Block inside) {
+        return (net.minecraft.world.level.WorldGenLevel) java.lang.reflect.Proxy.newProxyInstance(SlimeLife1710Test.class.getClassLoader(),
+                new Class<?>[] {net.minecraft.world.level.WorldGenLevel.class}, (p, m, a) -> switch (m.getName()) {
+                    case "getLevel" -> full;
+                    case "getDifficulty" -> net.minecraft.world.Difficulty.EASY;
+                    case "hasChunk" -> true;
+                    case "getBlockState" -> inside.defaultBlockState();
+                    case "hashCode" -> System.identityHashCode(p);
+                    case "equals" -> p == a[0];
+                    case "toString" -> "region of " + inside;
+                    default -> throw new AssertionError("asked for " + m.getName());
+                });
+    }
 }

@@ -283,6 +283,7 @@ public final class LoadGuard1201 {
         return false;
     }
 
+    private static final String KEYS_EVENT = "net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent";
     private static final String BAKE_EVENT = "net.neoforged.neoforge.client.event.ModelEvent$ModifyBakingResult";
 
     static <T extends Event> Consumer<T> legacyListener(String modId, Consumer<T> listener, boolean containLoadFailures) {
@@ -317,6 +318,9 @@ public final class LoadGuard1201 {
                     if (org.kylebeep.legacyconnector.v1_20_1.migrate.LootNullEntries1201.nullCount(loot.getTable()) > before) {
                         org.kylebeep.legacyconnector.v1_20_1.migrate.LootNullEntries1201.noteAdder(loot.getName(), modId);
                     }
+                } else if (event.getClass().getName().equals(KEYS_EVENT)) {
+                    // its keys give way to a native mod's of the same name in options.txt
+                    org.kylebeep.legacyconnector.core.input.OptionKeyNames.registering(() -> listener.accept(event));
                 } else if (event.getClass().getName().equals(BAKE_EVENT)) {
                     // the bake's own sprites while a legacy handler runs (atlases are installed after the bake; see BakeTextures)
                     org.kylebeep.legacyconnector.v1_20_1.migrate.BakeTextures.during(event, () -> listener.accept(event));

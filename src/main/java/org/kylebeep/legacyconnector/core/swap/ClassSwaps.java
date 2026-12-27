@@ -24,6 +24,8 @@ public final class ClassSwaps {
 
     private static final Map<String, Swap> BY_VANILLA = new HashMap<>();
     private static final List<Swap> ALL = new ArrayList<>();
+    /** The versions ({@link #host}) with a swap the run time can replay. */
+    private static final java.util.Set<String> LISTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /**
      * Minecraft classes (SRG) a coremod changed in place, by version ({@code mc|class}), with the methods the swap slots reach on their shim class
      * ({@code name/arity}, shim names; loader {@code CoremodInPlaceSwaps}): the coremod mixin on the shim class runs the transformer's code there.
@@ -80,8 +82,14 @@ public final class ClassSwaps {
             if (p.length < 5) continue;
             Swap swap = new Swap(mc, p[0], p[1], p[2], p[3], p[4]);
             ALL.add(swap);
-            if (swap.kind().equals("new") && (host.equals("1.7.10") || host.equals("1.12.2"))) BY_VANILLA.putIfAbsent(host + "|" + swap.vanilla(), swap);
-            if (swap.kind().equals("inplace")) IN_PLACE.computeIfAbsent(host + "|" + swap.vanilla(), k -> new java.util.HashSet<>()).add(swap.site());
+            if (swap.kind().equals("new") && (host.equals("1.7.10") || host.equals("1.12.2"))) {
+                BY_VANILLA.putIfAbsent(host + "|" + swap.vanilla(), swap);
+                LISTED.add(host);
+            }
+            if (swap.kind().equals("inplace")) {
+                IN_PLACE.computeIfAbsent(host + "|" + swap.vanilla(), k -> new java.util.HashSet<>()).add(swap.site());
+                LISTED.add(host);
+            }
         }
     }
 
@@ -109,6 +117,11 @@ public final class ClassSwaps {
         for (String key : IN_PLACE.keySet()) if (key.startsWith(mc + "|")) out.add(key.substring(mc.length() + 1));
         java.util.Collections.sort(out);
         return out;
+    }
+
+    /** Whether the version has any swap the run time can replay. */
+    public static boolean listed(String mc) {
+        return LISTED.contains(mc);
     }
 
     /** Whether any version has an in-place swap. */

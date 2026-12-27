@@ -1362,6 +1362,25 @@ public abstract class Entity implements ICommandSender {
     public net.minecraft.world.level.LevelAccessor mcc$worldOverride;
 
     /**
+     * The generation region to read blocks, light and biomes through: {@link #mcc$worldOverride}, or the one this thread generates in the entity's level (a
+     * mod's own spawner in its populate event makes mobs and asks them whether they may stand there); null: the entity's own level.
+     */
+    public final net.minecraft.world.level.LevelAccessor mcc$region() {
+        if (mcc$worldOverride != null) return mcc$worldOverride;
+        var m = mcc$entity;
+        if (m == null || !World.mcc$inRegion()) return null;
+        World world = World.mcc$wrap(m.level());
+        var access = world == null ? null : world.mcc$access();
+        return access instanceof net.minecraft.world.level.Level ? null : access;
+    }
+
+    /** {@link #mcc$region}, or the entity's own level. */
+    protected final net.minecraft.world.level.LevelAccessor mcc$around() {
+        var region = mcc$region();
+        return region != null ? region : mcc$entity.level();
+    }
+
+    /**
      * A world object a mod assigned to {@code worldObj} that is not the entity's own world: a proxy world (MineFactory's grinder moves the mob
      * into its own WorldServer subclass so the drops and experience of its death arrive at the machine). Reads answer it, entity drops
      * go through it ({@link #entityDropItem}) and the modern death drops and experience of the entity are handed to it
@@ -2532,12 +2551,48 @@ public abstract class Entity implements ICommandSender {
     }
 
     public void copyDataFrom(Entity other, boolean full) {
-        NBTTagCompound tag = new NBTTagCompound();
-        other.writeToNBT(tag);
-        tag.removeTag("Dimension");
-        readFromNBT(tag);
+        if (!mcc$dataCopied) {
+            NBTTagCompound tag = new NBTTagCompound();
+            other.writeToNBT(tag);
+            tag.removeTag("Dimension");
+            readFromNBT(tag);
+        }
         mcc$set$timeUntilPortal(this, mcc$get$timeUntilPortal(other));
         mcc$copyPortal(other);
+    }
+
+    private boolean mcc$dataCopied;
+
+    /**
+     * The game has copied the stored data into this copy in another dimension: a mod's own {@code copyDataFrom}, which takes over what is not
+     * stored, is still asked, and the copy it asks of this class does not read the data a second time.
+     */
+    public final void mcc$travelledFrom(Entity old) {
+        if (!mcc$ownCopy(getClass())) {
+            mcc$copyPortal(old);
+            return;
+        }
+        mcc$dataCopied = true;
+        try {
+            copyDataFrom(old, true);
+        } finally {
+            mcc$dataCopied = false;
+        }
+    }
+
+    /** Whether a mod's class between {@code type} and the shim's own declares {@code copyDataFrom}. */
+    static boolean mcc$ownCopy(Class<?> type) {
+        for (Class<?> c = type; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
+            try {
+                c.getDeclaredMethod("copyDataFrom", Entity.class, boolean.class);
+                return true;
+            } catch (NoSuchMethodException e) {
+                // the class above
+            } catch (LinkageError e) {
+                return false;
+            }
+        }
+        return false;
     }
 
     /** Which way it went into a portal: the teleporter at the other end reads that from the copy that arrives. */

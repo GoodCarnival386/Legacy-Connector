@@ -7,11 +7,15 @@ public abstract class Enchantment extends IForgeRegistryEntry.Impl<Enchantment> 
     public static final legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, Enchantment> REGISTRY = org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.view(org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ENCHANTMENTS, null);
     public EnumEnchantmentType type;
 
+    private static volatile boolean mcc$vanillaThere;
+
     /** The vanilla constants register themselves when their holder class loads. */
     private static void mcc$vanilla() {
+        if (mcc$vanillaThere) return;
         try {
-            Class.forName("legacyconnector.v1_12_2.net.minecraft.init.Enchantments", true, Enchantment.class.getClassLoader());
-        } catch (ClassNotFoundException | LinkageError e) {
+            // null while that class is still being made and asks back here: not before it is done may others go on without it
+            mcc$vanillaThere = legacyconnector.v1_12_2.net.minecraft.init.Enchantments.VANISHING_CURSE != null;
+        } catch (LinkageError e) {
             // only mod enchantments then
         }
     }
@@ -132,25 +136,14 @@ public abstract class Enchantment extends IForgeRegistryEntry.Impl<Enchantment> 
 
     public java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> getEntityEquipment(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase entity) {
         java.util.List<legacyconnector.v1_12_2.net.minecraft.item.ItemStack> out = new java.util.ArrayList<>();
-        if (entity == null || !(entity.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l)) return out;
+        if (entity == null) return out;
         for (EntityEquipmentSlot slot : applicableEquipmentTypes) {
-            var s = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.view(l.getItemBySlot(mcc$slot(slot)));
-            if (!s.isEmpty()) out.add(s);
+            var s = entity.getItemStackFromSlot(slot); // the entity's own answer: a mod's mob may keep its gear itself
+            if (s != null && !s.isEmpty()) out.add(s);
         }
         // coremod hook site (no-op unless listed)
         org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSitesGame1122.legacyEnchantedEquipment(this, entity, out);
         return out;
-    }
-
-    private static net.minecraft.world.entity.EquipmentSlot mcc$slot(EntityEquipmentSlot slot) {
-        return switch (slot) {
-            case MAINHAND -> net.minecraft.world.entity.EquipmentSlot.MAINHAND;
-            case OFFHAND -> net.minecraft.world.entity.EquipmentSlot.OFFHAND;
-            case FEET -> net.minecraft.world.entity.EquipmentSlot.FEET;
-            case LEGS -> net.minecraft.world.entity.EquipmentSlot.LEGS;
-            case CHEST -> net.minecraft.world.entity.EquipmentSlot.CHEST;
-            case HEAD -> net.minecraft.world.entity.EquipmentSlot.HEAD;
-        };
     }
 
     public int calcModifierDamage(int level, legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
