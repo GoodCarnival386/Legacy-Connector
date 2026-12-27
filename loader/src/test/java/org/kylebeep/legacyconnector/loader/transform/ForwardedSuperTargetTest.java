@@ -40,6 +40,10 @@ class ForwardedSuperTargetTest {
                 if (found == null || !found.chainComplete() || found.chain().contains(b.newDesc())) continue;
                 boolean again = t.bridges.stream().anyMatch(o -> o != b && o.oldName().equals(b.newName()) && o.oldDesc().equals(b.newDesc())
                         && (o.owner().equals(b.owner()) || h.isSubclassOf(o.owner(), b.owner()) || h.isSubclassOf(b.owner(), o.owner())));
+                // super calls that go to a helper of their own never come back to the bridge
+                var ownSuper = t.calls.get(b.owner() + "." + b.oldName() + b.oldDesc() + "@special");
+                var virtual = t.calls.get(b.owner() + "." + b.oldName() + b.oldDesc());
+                if (ownSuper != null && virtual != null && !(ownSuper.helper() + "." + ownSuper.helperName()).equals(virtual.helper() + "." + virtual.helperName())) continue;
                 if (again || !b.newDesc().endsWith(")V")) bad.add(b.owner() + "." + b.oldName() + b.oldDesc() + " -> " + b.newName() + b.newDesc() + " (from " + source + ")");
             }
         }

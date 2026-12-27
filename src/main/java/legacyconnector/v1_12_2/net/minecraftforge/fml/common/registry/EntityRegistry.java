@@ -202,7 +202,7 @@ public class EntityRegistry {
     }
 
     public static ResourceLocation getEntityString(Entity entity) {
-        EntityEntry e = getEntry(entity.getClass());
+        EntityEntry e = mcc$getEntryForInstance(entity); // a view of a vanilla or modern entity has a class of the layer's
         return e == null ? null : e.getRegistryName();
     }
 

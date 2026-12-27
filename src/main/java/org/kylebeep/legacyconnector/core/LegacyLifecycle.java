@@ -316,6 +316,11 @@ public final class LegacyLifecycle {
         // the ore dictionary is complete by now
         LoadSteps.step("1.7.10", "the deepslate ore items", org.kylebeep.legacyconnector.v1_7_10.bridge.TwinOreItems1710::register);
         org.kylebeep.legacyconnector.api.internal.AddonHost.enter(org.kylebeep.legacyconnector.api.LegacyPhase.REGISTERED);
+        try {
+            PlainNames.addAliases(); // two versions of one mod: the names only the older one has
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("The plain names of a mod's older version are not known", e);
+        }
         loading = false;
         LOG.info("Legacy mods loaded in {} ms ({} failed)", System.currentTimeMillis() - start, FAILED.size() - CLIENT_ONLY.size());
     }

@@ -893,6 +893,7 @@ public abstract class Entity implements ICommandSender {
     public static void mcc$set$motionX(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
+            if (!Double.isFinite(v)) return; // a mod divided 0 by 0: the game would move the entity to nowhere
             m.setDeltaMovement(v, m.getDeltaMovement().y, m.getDeltaMovement().z); mcc$velocityChanged(m);
         } else {
             e.mcc$local_motionX = v;
@@ -907,6 +908,7 @@ public abstract class Entity implements ICommandSender {
     public static void mcc$set$motionY(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
+            if (!Double.isFinite(v)) return; // a mod divided 0 by 0: the game would move the entity to nowhere
             m.setDeltaMovement(m.getDeltaMovement().x, v, m.getDeltaMovement().z); mcc$velocityChanged(m);
         } else {
             e.mcc$local_motionY = v;
@@ -921,6 +923,7 @@ public abstract class Entity implements ICommandSender {
     public static void mcc$set$motionZ(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
+            if (!Double.isFinite(v)) return; // a mod divided 0 by 0: the game would move the entity to nowhere
             m.setDeltaMovement(m.getDeltaMovement().x, m.getDeltaMovement().y, v); mcc$velocityChanged(m);
         } else {
             e.mcc$local_motionZ = v;
@@ -1730,7 +1733,7 @@ public abstract class Entity implements ICommandSender {
 
     public void addVelocity(double x, double y, double z) {
         if (mcc$entity != null) {
-            mcc$entity.push(x, y, z);
+            if (Double.isFinite(x + y + z)) mcc$entity.push(x, y, z);
         } else {
             setVelocity(mcc$get$motionX(this) + x, mcc$get$motionY(this) + y, mcc$get$motionZ(this) + z);
         }
@@ -1995,6 +1998,11 @@ public abstract class Entity implements ICommandSender {
     public boolean pushOutOfBlocks(double x, double y, double z) {
         var host = mcc$host();
         if (host == null || mcc$entity == null) return false;
+        // 1.7.10 left an entity alone whose box meets no block and whose point is in no full cube; the modern moveTowardsClosestSpace always kicks it
+        // (a projectile calling this every tick shook and crawled)
+        var level = mcc$entity.level();
+        var pos = net.minecraft.core.BlockPos.containing(x, y, z);
+        if (level.noCollision(mcc$entity, mcc$entity.getBoundingBox().deflate(1.0E-7D)) && !level.getBlockState(pos).isCollisionShapeFullBlock(level, pos)) return false;
         double px = mcc$entity.getX(), py = mcc$entity.getY(), pz = mcc$entity.getZ();
         host.mcc$superPushOut(x, y, z);
         return mcc$entity.getX() != px || mcc$entity.getY() != py || mcc$entity.getZ() != pz;

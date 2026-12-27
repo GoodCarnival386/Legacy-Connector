@@ -42,7 +42,7 @@ A legacy entity type is named after the mod whose lifecycle registers it. A regi
 thread or a late callback) takes the mod the entity class comes from (`LegacyHosts.ownerOf`: same module, or same class loader), so the type
 is `<that mod>:<name>` and not `legacyconnector:<name>`. An entity of a class no mod registered is hosted by a shared fallback type
 (`legacyconnector:legacy_entity`, `legacy_mob`, `legacy_monster`); Jade's mod line names the legacy mod of its class
-(`LegacyConnectorJadePlugin`, a tooltip callback over `CORE_MOD_NAME`), its name is the legacy name or class, and it is never a crosshair target
+(`LegacyConnectorJadeClient`, a tooltip callback over `CORE_MOD_NAME`), its name is the legacy name or class, and it is never a crosshair target
 unless its own class declares `canBeCollidedWith`.
 
 An entity's display name is the mod's translation of its legacy key (`entity.<name>.name`). Without one, the registered name or class is made

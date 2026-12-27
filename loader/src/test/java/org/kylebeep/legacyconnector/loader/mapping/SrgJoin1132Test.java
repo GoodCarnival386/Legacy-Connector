@@ -40,6 +40,22 @@ class SrgJoin1132Test {
         assertEquals(Map.of("g/GuiList", "g/widget/AbstractList", "g/GuiList$Entry", "g/widget/AbstractList$Entry"), pairs);
     }
 
+    /** 1.14 moved the class to another package, and the row that named the old one paired nothing without a word. */
+    @Test
+    void aHandRowThatNamesNoClassIsReported() {
+        var a = tsrg("a l/functions/LootFunction");
+        var b = tsrg("x l/LootFunction", "y l/functions/ILootFunction");
+        assertEquals(List.of("l/functions/LootFunction -> l/functions/LootFunction"), SrgJoin1132.deadRows(a, b, Map.of("l/functions/LootFunction", "l/functions/LootFunction")));
+        assertEquals(List.of(), SrgJoin1132.deadRows(a, b, Map.of("l/functions/LootFunction", "l/LootFunction")));
+    }
+
+    /** Two rows for one class: the last one won, and nobody saw which. */
+    @Test
+    void aKeyThatStandsTwiceIsReported() {
+        assertEquals(List.of("l/A"), SrgJoin1132.doubleRows(List.of("# l/A\tx", "l/A\tl/B", "l/A$C\tl/B$C", "", "l/A\tl/D")));
+        assertEquals(List.of(), SrgJoin1132.doubleRows(List.of("l/A\tl/B", "l/C\tl/B")));
+    }
+
     @Test
     void aMemberWithoutCounterpartGetsNoRow() {
         var a = tsrg("a p/A", "\tb field_1_a", "\tc ()V func_2_b", "\td ()V func_3_c", "\te ()V func_4_d");

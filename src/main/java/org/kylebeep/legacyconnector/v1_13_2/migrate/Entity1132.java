@@ -95,6 +95,11 @@ public final class Entity1132 {
         LegacyEntitySizes.setSize(entity, width, height);
     }
 
+    /** After a fireball's constructor that was told its size. */
+    public static void setSize(Object entity, float width, float height) {
+        setSize((Entity) entity, width, height);
+    }
+
     /** {@code getDistanceSqToCenter(pos)}. */
     public static double distanceToCenterSqr(Entity entity, BlockPos pos) {
         return entity.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
@@ -226,5 +231,96 @@ public final class Entity1132 {
             stack.hurtAndBreak(amount, level, entity, item -> level.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
                     net.minecraft.sounds.SoundEvents.ITEM_BREAK, entity.getSoundSource(), 0.8F, 0.8F + level.random.nextFloat() * 0.4F));
         }
+    }
+
+    // ------------------------------------------------------------------ spawning
+
+    /** What the game told a mob it is being spawned with: 1.13's {@code onInitialSpawn(difficulty, data, tag)} passes only the difficulty on to its super call. */
+    private record Spawning(net.minecraft.world.DifficultyInstance difficulty, java.lang.ref.WeakReference<net.minecraft.world.level.LevelAccessor> level,
+            net.minecraft.world.entity.MobSpawnType reason) {}
+
+    private static final ThreadLocal<Spawning> SPAWNING = new ThreadLocal<>();
+
+    /** Before a mod's {@code onInitialSpawn}: a chunk being generated hands its region over, and the super call has to work in that region, not in the level. */
+    public static net.minecraft.world.DifficultyInstance spawning(net.minecraft.world.level.LevelAccessor level, net.minecraft.world.DifficultyInstance difficulty,
+            net.minecraft.world.entity.MobSpawnType reason) {
+        SPAWNING.set(new Spawning(difficulty, new java.lang.ref.WeakReference<>(level), reason));
+        return difficulty;
+    }
+
+    private static Spawning spawning(net.minecraft.world.DifficultyInstance difficulty) {
+        Spawning now = SPAWNING.get();
+        return now != null && difficulty != null && now.difficulty() == difficulty ? now : null;
+    }
+
+    /** The level a mob is spawned in: the one the game named with this difficulty, else the mob's own. */
+    public static net.minecraft.world.level.ServerLevelAccessor spawnLevel(Entity entity, net.minecraft.world.DifficultyInstance difficulty) {
+        Spawning now = spawning(difficulty);
+        return now != null && now.level().get() instanceof net.minecraft.world.level.ServerLevelAccessor told ? told
+                : (net.minecraft.world.level.ServerLevelAccessor) entity.level();
+    }
+
+    /** 1.13's {@code onInitialSpawn} was not told why; a mod that calls it puts the mob into the world itself. */
+    public static net.minecraft.world.entity.MobSpawnType spawnReason(Entity entity, net.minecraft.world.DifficultyInstance difficulty) {
+        Spawning now = spawning(difficulty);
+        return now != null ? now.reason() : net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED;
+    }
+
+    /** {@code setDropItemsWhenDead(drop)}: 1.13.2's body is empty. */
+    public static void dropItemsWhenDead(Entity entity, boolean drop) {}
+
+    // ------------------------------------------------------------------ the bobber of a fishing rod
+
+    /** {@code setLureSpeed(level)}: each level is 20 * 5 ticks less to wait. */
+    public static void setLureSpeed(net.minecraft.world.entity.projectile.FishingHook hook, int level) {
+        hook.lureSpeed = org.kylebeep.legacyconnector.v1_20_1.migrate.MiddleCompat.lureTicks(level);
+    }
+
+    public static void setLuck(net.minecraft.world.entity.projectile.FishingHook hook, int level) {
+        hook.luck = level;
+    }
+
+    // ------------------------------------------------------------------ methods that took plain numbers
+
+    public static Vec3 vec(double x, double y, double z) {
+        return new Vec3(x, y, z);
+    }
+
+    public static Vec3 vec(float x, float y, float z) {
+        return new Vec3(x, y, z);
+    }
+
+    public static double x(Vec3 v) {
+        return v.x;
+    }
+
+    public static double y(Vec3 v) {
+        return v.y;
+    }
+
+    public static double z(Vec3 v) {
+        return v.z;
+    }
+
+    public static float fx(Vec3 v) {
+        return (float) v.x;
+    }
+
+    public static float fy(Vec3 v) {
+        return (float) v.y;
+    }
+
+    public static float fz(Vec3 v) {
+        return (float) v.z;
+    }
+
+    /** The (squared) distance {@code canDespawn()} was asked at: just beyond the 128 blocks where a mob goes at once. */
+    public static double farAway(Entity mob) {
+        return 128.0 * 128.0 + 1.0;
+    }
+
+    /** {@code arrow.onHitEntity(hit)} took the hit of any kind. */
+    public static net.minecraft.world.phys.EntityHitResult entityHit(net.minecraft.world.phys.HitResult hit) {
+        return hit instanceof net.minecraft.world.phys.EntityHitResult entity ? entity : new net.minecraft.world.phys.EntityHitResult(World1132.hitEntity(hit), hit.getLocation());
     }
 }

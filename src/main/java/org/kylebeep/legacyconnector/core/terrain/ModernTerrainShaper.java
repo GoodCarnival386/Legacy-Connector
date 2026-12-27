@@ -183,7 +183,7 @@ public final class ModernTerrainShaper {
     }
 
     /** The legacy depth noise of a column ({@code noise6} of the old generator, in its units / 8000), deterministic per position. */
-    private double depthNoise(int blockX, int blockZ) {
+    public static double depthNoise(PerlinNoise depth, int blockX, int blockZ) {
         double x = blockX * 50.0, z = blockZ * 50.0; // 200 per 4-block cell
         double sum = 0, f = 1.0;
         for (int i = 0; i < 16; i++) {
@@ -197,8 +197,22 @@ public final class ModernTerrainShaper {
     /** One column of corner densities, in legacy units (positive is solid), at block {@code (x, z)} with the blended heights. */
     private void column(int blockX, int blockZ, double root, double variation, double[] out) {
         variation = variation * 0.9 + 0.1;
+        double centre = centre(root, depthNoise(depth, blockX, blockZ)) + offsetCells;
+        for (int j = 0; j <= CELLS_Y; j++) {
+            double shape = (j - centre) * 12.0 * 128.0 / 256.0 / variation;
+            if (shape < 0.0) shape *= 4.0;
+            double value = base(blockX, j * 8, blockZ) * 128.0 - shape;
+            if (j > CELLS_Y - 3) {
+                double t = (j - (CELLS_Y - 3)) / 3.0;
+                value = value * (1.0 - t) + -10.0 * t;
+            }
+            out[j] = value;
+        }
+    }
+
+    /** The old generator's surface in cells of 8 blocks, for a blended root height and its depth noise. */
+    public static double centre(double root, double d) {
         root = (root * 4.0 - 1.0) / 8.0;
-        double d = depthNoise(blockX, blockZ);
         if (d < 0.0) d = -d * 0.3;
         d = d * 3.0 - 2.0;
         if (d < 0.0) {
@@ -211,17 +225,7 @@ public final class ModernTerrainShaper {
             d /= 8.0;
         }
         double r = (root + d * 0.2) * 8.5 / 8.0;
-        double centre = 8.5 + r * 4.0 + offsetCells;
-        for (int j = 0; j <= CELLS_Y; j++) {
-            double shape = (j - centre) * 12.0 * 128.0 / 256.0 / variation;
-            if (shape < 0.0) shape *= 4.0;
-            double value = base(blockX, j * 8, blockZ) * 128.0 - shape;
-            if (j > CELLS_Y - 3) {
-                double t = (j - (CELLS_Y - 3)) / 3.0;
-                value = value * (1.0 - t) + -10.0 * t;
-            }
-            out[j] = value;
-        }
+        return 8.5 + r * 4.0;
     }
 
     /**

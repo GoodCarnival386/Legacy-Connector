@@ -16,12 +16,14 @@ import org.kylebeep.legacyconnector.core.worldgen.SimMods;
 
 /**
  * 1.7.10's side of {@link BiomeAmounts}. Lines: {@code <WARM|COOL|ICY|DESERT>[+...] <weight> <biome class> [MOUNTAIN]} for an entry of Forge's lists,
- * {@code special <place>[+...] <number> <biome class> [MOUNTAIN]} for a biome a coremod's hook gives the layer's special places (it keeps rivers out).
+ * {@code special <place>[+...] <number> <biome class> [MOUNTAIN]} for a biome a coremod's hook gives the layer's special places (it keeps rivers out),
+ * {@code shore <biome class> <biome class>} for the second one between the first and the sea.
  */
 @SuppressWarnings("unchecked")
 public final class BiomeAmounts1710 implements BiomeAmounts.Side {
     private final Map<Integer, String> names = new HashMap<>();
     private final java.util.Set<Integer> dry = new java.util.HashSet<>();
+    private final Map<Integer, Integer> shores = new HashMap<>();
     /** Place and number to the biome's id. */
     private static final Map<Integer, Integer> SPECIAL = new HashMap<>();
 
@@ -33,7 +35,7 @@ public final class BiomeAmounts1710 implements BiomeAmounts.Side {
         int id = 180;
         for (String line : lines) {
             var w = line.trim().split(" +");
-            boolean special = w[0].equals("special");
+            boolean special = w[0].equals("special"), shore = w[0].equals("shore");
             var b = (BiomeGenBase) mods.make(Class.forName(w[special ? 3 : 2], true, mods.loader), id++);
             var owner = BiomeGenBase.class.getField("mcc$owner");
             owner.setAccessible(true);
@@ -43,6 +45,12 @@ public final class BiomeAmounts1710 implements BiomeAmounts.Side {
             names.put(b.biomeID, b.getClass().getSimpleName());
             if (line.endsWith(" MOUNTAIN")) BiomeDictionary.registerBiomeType(b, BiomeDictionary.Type.MOUNTAIN);
             System.out.println("AMOUNT " + line + ": height " + b.rootHeight + ", variation " + b.heightVariation);
+            if (shore) {
+                for (var e : names.entrySet()) if (w[1].endsWith("." + e.getValue())) shores.put(e.getKey(), b.biomeID);
+                dry.add(b.biomeID);
+                legacyconnector.v1_7_10.net.minecraft.world.gen.layer.GenLayerShore.mcc$shoreHook = (biome, planned) -> shores.getOrDefault(biome, planned);
+                continue;
+            }
             for (String place : w[special ? 1 : 0].split("\\+")) {
                 if (special) SPECIAL.put(Integer.parseInt(place) << 8 | Integer.parseInt(w[2]), b.biomeID);
                 else BiomeManager.addBiome(BiomeManager.BiomeType.valueOf(place), new BiomeManager.BiomeEntry(b, Integer.parseInt(w[1])));
@@ -128,6 +136,13 @@ public final class BiomeAmounts1710 implements BiomeAmounts.Side {
     @Override
     public boolean keepsRiversOut(int id) {
         return dry.contains(id);
+    }
+
+    @Override
+    public Map<Integer, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>> shores() {
+        var out = new java.util.TreeMap<Integer, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>>();
+        for (var d : source().biomes()) if (shores.containsKey(d.id())) out.put(shores.get(d.id()), d.shore());
+        return out;
     }
 
     @Override

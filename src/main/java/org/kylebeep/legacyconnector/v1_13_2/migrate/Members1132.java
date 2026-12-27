@@ -231,4 +231,53 @@ public final class Members1132 {
     private static Iterable<net.minecraft.core.BlockPos> copies(Iterable<net.minecraft.core.BlockPos> moving) {
         return () -> com.google.common.collect.Iterators.transform(moving.iterator(), net.minecraft.core.BlockPos::immutable);
     }
+
+    /** {@code block.onBlockActivated(state, ...)} called on a block: asked through the state. */
+    public static boolean activateBlock(Object block, BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
+            net.minecraft.core.Direction side, float x, float y, float z) {
+        return activate(state, level, pos, player, hand, side, x, y, z);
+    }
+
+    // ------------------------------------------------------------------ distances and places
+
+    /** {@code entity.getDistanceSqToCenter(pos)}. */
+    public static double distanceToCenter(net.minecraft.world.entity.Entity entity, net.minecraft.core.BlockPos pos) {
+        return entity.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+    }
+
+    /** {@code world.isAreaLoaded(center, radius)}. */
+    public static boolean isAreaLoaded(net.minecraft.world.level.LevelReader level, net.minecraft.core.BlockPos center, int radius) {
+        return level.hasChunksAt(center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius));
+    }
+
+    /** {@code registry.register(id, value)}. */
+    public static void register(net.minecraft.core.Registry<Object> registry, net.minecraft.resources.ResourceLocation id, Object value) {
+        org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(registry, id, value);
+    }
+
+    private static final java.util.Map<net.minecraft.core.particles.ParticleType<?>, net.minecraft.resources.ResourceLocation> PARTICLE_IDS =
+            java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    /** {@code new ParticleType(id, alwaysShow, deserializer)}. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.core.particles.ParticleType<?> particle(net.minecraft.resources.ResourceLocation id, boolean always,
+            org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyParticleDeserializer deserializer) {
+        net.minecraft.core.particles.ParticleType<?> type = org.kylebeep.legacyconnector.v1_15_2.migrate.LegacyParticle1152.of(always, deserializer);
+        PARTICLE_IDS.put(type, id);
+        return type;
+    }
+
+    /** What a mod's own subclass was made with. */
+    public static void particleMade(Object made, Object id, Object deserializer) {
+        var type = (net.minecraft.core.particles.ParticleType<?>) made;
+        PARTICLE_IDS.put(type, (net.minecraft.resources.ResourceLocation) id);
+        org.kylebeep.legacyconnector.v1_20_1.migrate.ApiCompat.rememberParticleDeserializer(type,
+                (org.kylebeep.legacyconnector.v1_20_1.migrate.LegacyParticleDeserializer<?>) deserializer);
+    }
+
+    /** {@code type.getId()}. */
+    public static net.minecraft.resources.ResourceLocation particleId(net.minecraft.core.particles.ParticleType<?> type) {
+        net.minecraft.resources.ResourceLocation id = PARTICLE_IDS.get(type);
+        return id != null ? id : net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.getKey(type);
+    }
 }
