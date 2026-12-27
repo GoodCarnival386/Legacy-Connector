@@ -362,6 +362,12 @@ public final class ItemCallbacks1122 {
         }
     }
 
+    /** The stack's {@code BlockEntityTag} into the tile entity just placed; whether it changed anything. */
+    static boolean placedData(Level level, Player player, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack stack) {
+        return legacyconnector.v1_12_2.net.minecraft.item.ItemBlock.setTileEntityNBT(world(level), player(player),
+                legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.mcc$of(pos), Stacks1122.fromModern(stack));
+    }
+
     static World world(Level level) {
         return WorldBridge1122.wrap(level);
     }
