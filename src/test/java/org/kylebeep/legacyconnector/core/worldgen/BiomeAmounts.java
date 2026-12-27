@@ -31,16 +31,23 @@ public final class BiomeAmounts {
 
         /** A name for a mod's biome, null for one of the game's own. */
         String name(int id);
+
+        /** The mods' biomes that lie between another one and the sea. */
+        default Map<Integer, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome>> shores() {
+            return Map.of();
+        }
     }
 
     private static final Set<String> SLOPES = Set.of("snowy_slopes", "meadow", "grove", "cherry_grove");
-    private static final Set<String> STAY = Set.of("mushroom_fields", "jagged_peaks", "frozen_peaks", "stony_peaks", "lush_caves", "dripstone_caves", "deep_dark");
+    private static final Set<String> STAY = Set.of("mushroom_fields", "lush_caves", "dripstone_caves", "deep_dark");
 
     /** {@code OldBiomeMap.kindOf} by names: no tags are bound without a server. */
     static OldBiomeMap.Kind kind(String biome) {
         if (biome.contains("river")) return OldBiomeMap.Kind.RIVER;
         if (biome.contains("beach") || biome.equals("stony_shore")) return OldBiomeMap.Kind.SHORE;
         if (biome.contains("ocean") || STAY.contains(biome)) return OldBiomeMap.Kind.STAYS;
+        if (biome.endsWith("_peaks")) return OldBiomeMap.Kind.PEAK;
+        if (biome.equals("swamp") || biome.equals("mangrove_swamp")) return OldBiomeMap.Kind.SWAMP;
         return SLOPES.contains(biome) ? OldBiomeMap.Kind.SLOPE : OldBiomeMap.Kind.LAND;
     }
 
@@ -69,17 +76,38 @@ public final class BiomeAmounts {
         }
         Map<net.minecraft.resources.ResourceKey<?>, Byte> keys = new java.util.HashMap<>();
         for (var d : source.biomes()) keys.put(d.biome(), numbers.get(d.id()));
+        side.shores().forEach((id, key) -> {
+            numbers.put(id, (byte) (names.size() + 2));
+            keys.put(key, numbers.get(id));
+            names.add(side.name(id));
+        });
         // 0 the sea, 1 land of the game's own, 2 and up the mods' biomes; laid: what the map says before the modern terrain is asked
         net.minecraft.world.level.biome.BiomeSource game = sim.source;
         byte[] old = new byte[n * n], ours = new byte[n * n], laid = new byte[n * n];
         var next = new AtomicInteger();
         var fate = new java.util.concurrent.atomic.AtomicLongArray((names.size() + 2) * 8);
         int band = Math.max(8, 128 / quarts);
+        long asked = System.nanoTime();
+        Climate.Sampler points = sim.random.sampler();
+        double[] climates = new double[5];
+        boolean ownGround = !Boolean.getBoolean("ground.off");
+        var shares = OldBiomeShares.measure(List.of(source), (x, z) -> {
+            String own = game.getNoiseBiome(x, 64, z, points).unwrapKey().orElseThrow().location().getPath();
+            return new OldBiomeShares.Ground(kind(own), points.sample(x, 16, z), !own.contains("ocean") && !own.equals("mushroom_fields"));
+        }, (x, z) -> {
+            int climate = OldBiomeMap.climate(points.sample(x, 16, z).temperature());
+            climates[climate]++;
+            return climate;
+        }, ownGround);
+        double sum = java.util.Arrays.stream(climates).sum();
+        System.out.printf(java.util.Locale.ROOT, "AMOUNT measured in %.0f ms, land: hot %.3f, warm %.3f, cool %.3f, icy %.3f%n", (System.nanoTime() - asked) / 1e6, climates[1] / sum, climates[2] / sum, climates[3] / sum, climates[4] / sum);
+        for (var d : source.biomes()) System.out.printf(java.util.Locale.ROOT, "AMOUNT needs %s: %.3f further maps, %.3f of its swamps%n", side.name(d.id()), shares.maps(d.biome()), shares.swamps(d.biome()));
         Runnable work = () -> {
             var withRivers = side.original(seed, true);
             var without = side.original(seed, false);
             int cell = source.cell();
             Climate.Sampler sampler = sim.random.sampler();
+            var overlay = new OldBiomeMap.Overlay(List.of(source), seed, 1, sampler, shares, ownGround);
             var map = new OldBiomeMap.Laid(source, seed, (x, z) -> OldBiomeMap.climate(sampler.sample(x * cell + cell / 2, 16, z * cell + cell / 2).temperature()));
             for (int b; (b = next.getAndIncrement()) * band < n; ) {
                 for (int bx = 0; bx < n; bx += band) {
@@ -96,13 +124,16 @@ public final class BiomeAmounts {
                         laid[i] = own.contains("ocean") ? 0 : at == null ? 1 : numbers.get(at.id());
                         // an old biome is asked for at the height of the ground; without its height the climate at the sea's level is the same in all but depth
                         var climate = sampler.sample(qx, 16, qz);
-                        var key = OldBiomeMap.choose(List.of(map), kind, climate, qx, qz);
+                        var key = OldBiomeMap.choose(List.of(map), kind, climate, qx, qz, ownGround);
+                        var first = key;
+                        if (key == null) key = overlay.at(kind, true, qx, qz, () -> climate);
                         if (laid[i] > 1) {
                             boolean far = Math.abs(OldBiomeMap.climate(climate.temperature()) - map.climate(qx, qz)) > 1;
-                            int why = key != null ? 0 : kind == OldBiomeMap.Kind.RIVER ? 1 : kind == OldBiomeMap.Kind.SHORE ? 2 : kind == OldBiomeMap.Kind.STAYS ? 3
+                            int why = first != null ? 0 : kind == OldBiomeMap.Kind.RIVER ? 1 : kind == OldBiomeMap.Kind.SHORE ? 2 : kind == OldBiomeMap.Kind.STAYS || kind == OldBiomeMap.Kind.PEAK ? 3
                                     : far ? 4 : kind == OldBiomeMap.Kind.SLOPE ? 5 : 6;
                             fate.incrementAndGet(laid[i] * 8 + why);
                         }
+                        if (kind == OldBiomeMap.Kind.SWAMP) fate.incrementAndGet(at != null ? 0 : key != null ? 1 : 2);
                         ours[i] = own.contains("ocean") ? 0 : key == null ? 1 : keys.getOrDefault(key, (byte) 1);
                     }
                 }
@@ -123,6 +154,8 @@ public final class BiomeAmounts {
         report("the original", old, n, step, names);
         report("laid over the modern land, the land not asked", laid, n, step, names);
         report("ours", ours, n, step, names);
+        System.out.printf(java.util.Locale.ROOT, "AMOUNT the game's swamps, %% of the world: a mod's biome by the map %.3f, a mod's swamp by its share %.3f, left %.3f%n",
+                100.0 * fate.get(0) / old.length, 100.0 * fate.get(1) / old.length, 100.0 * fate.get(2) / old.length);
         for (int b = 2; b < names.size() + 2; b++) {
             long all = 0;
             int near = -1;
@@ -132,7 +165,7 @@ public final class BiomeAmounts {
             var line = new StringBuilder("AMOUNT fate " + names.get(b - 2) + ":");
             String[] what = {"placed", "river", "shore", "peak or cave", "other climate", "slope", "not flat enough"};
             for (int w = 0; w < 7; w++) line.append(String.format(java.util.Locale.ROOT, " %s %.1f %%,", what[w], 100.0 * fate.get(b * 8 + w) / Math.max(1, all)));
-            System.out.println(line);
+            if (all > 0) System.out.println(line);
         }
         System.exit(0);
     }

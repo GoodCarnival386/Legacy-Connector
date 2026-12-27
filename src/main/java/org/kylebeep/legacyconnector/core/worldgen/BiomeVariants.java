@@ -370,7 +370,7 @@ public final class BiomeVariants {
     }
 
     /** The biome {@code source} has at a climate, with the legacy biomes in it. */
-    private static Holder<Biome> chosen(MultiNoiseBiomeSource source, Climate.TargetPoint climate, int x, int y, int z) {
+    static Holder<Biome> chosen(MultiNoiseBiomeSource source, Climate.TargetPoint climate, int x, int y, int z) {
         if (NativeMods.isLoaded("terrablender")) return org.kylebeep.legacyconnector.compat.terrablender.RegionLookup.at(source, climate, x, y, z);
         return OwnBiomePlacement.replace(source, source.getNoiseBiome(climate), climate, x, z);
     }
