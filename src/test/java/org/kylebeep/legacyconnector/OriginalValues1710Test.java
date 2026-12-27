@@ -91,4 +91,19 @@ class OriginalValues1710Test {
         registry.iterator().forEachRemaining(all::add);
         assertEquals(List.of("first", "second"), all);
     }
+
+    @Test
+    void newWatchedEntriesAreNoChange() {
+        var watcher = new legacyconnector.v1_7_10.net.minecraft.entity.DataWatcher(null);
+        watcher.addObject(20, 3);
+        assertEquals(null, watcher.getChanged());
+        watcher.updateObject(20, 4);
+        assertEquals(1, watcher.getChanged().size());
+        assertEquals(null, watcher.getChanged());
+    }
+
+    @Test
+    void emptyTextIsNoComponent() {
+        for (String nothing : new String[] {"", " ", "[]"}) assertEquals(null, legacyconnector.v1_7_10.net.minecraft.util.IChatComponent.Serializer.jsonToComponent(nothing));
+    }
 }

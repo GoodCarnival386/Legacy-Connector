@@ -99,7 +99,7 @@ public class BlockRedstoneWire extends legacyconnector.v1_7_10.net.minecraft.blo
 
     @Override
     public int colorMultiplier(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
-        return mcc$vanilla != null ? super.colorMultiplier(world, x, y, z) : 8388608;
+        return 8388608;
     }
 
     /** On a solid top, or on glowstone. */

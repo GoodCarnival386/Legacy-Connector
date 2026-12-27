@@ -45,6 +45,11 @@ public final class Gaps1132 {
         return 0;
     }
 
+    /** A jar locator's {@code new ModFile(path, locator)}. FML finds jars itself and runs no locator of a mod's. */
+    public static net.neoforged.fml.loading.moddiscovery.ModFile locatorModFile(java.nio.file.Path path, ModLocator1132 locator) {
+        throw new UnsupportedOperationException("a 1.13 jar locator: FML finds jars itself");
+    }
+
     // ---- members ------------------------------------------------------------------------------------------------------------------------------
 
     /** Forge's {@code EntityType.Builder.customSpawning(factory, velocityUpdates)}: the client builds the entity through the factory. */

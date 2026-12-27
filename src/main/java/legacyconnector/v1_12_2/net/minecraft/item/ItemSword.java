@@ -79,4 +79,9 @@ public class ItemSword extends Item {
         if (!mat.isEmpty() && legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.itemMatches(mat, repair, false)) return true;
         return super.getIsRepairable(toRepair, repair);
     }
+
+    @Override
+    public boolean isFull3D() {
+        return true;
+    }
 }

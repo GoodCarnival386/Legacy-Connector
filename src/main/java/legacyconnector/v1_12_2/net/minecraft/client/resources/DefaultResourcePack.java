@@ -21,7 +21,7 @@ public class DefaultResourcePack implements IResourcePack {
     }
 
     private static net.minecraft.resources.ResourceLocation modern(ResourceLocation location) {
-        return org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern(location.getNamespace(), location.getPath());
+        return org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace()), location.getPath());
     }
 
     @Override

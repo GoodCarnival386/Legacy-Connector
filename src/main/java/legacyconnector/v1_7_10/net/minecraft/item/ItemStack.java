@@ -770,7 +770,7 @@ public final class ItemStack {
         NBTTagList list = tag.getTagList("ench", 10);
         NBTTagCompound entry = new NBTTagCompound();
         entry.setShort("id", (short) enchantment.effectId);
-        entry.setShort("lvl", (short) level);
+        entry.setShort("lvl", (short) (byte) level);
         list.appendTag(entry);
         tag.setTag("ench", list);
         setTagCompound(tag);

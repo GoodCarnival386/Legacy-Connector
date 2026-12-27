@@ -20,7 +20,28 @@ public final class VanillaObjects1710 {
     /** A block's row; arrays are indexed by metadata. */
     public record BlockRow(float hardness, float resistance, int light, int opacity, float slipperiness, String sound, String material, String tab,
             boolean neighborBrightness, boolean randomTicks, int[] mapColor, int[] damageDropped, String[] itemDropped, int quantityDropped,
-            boolean opaqueCube, boolean normalBlock, int renderType, int renderPass) {}
+            boolean opaqueCube, boolean normalBlock, int renderType, int renderPass, Map<String, String> more) {
+        /** The index of a metadata value: what no block holds counts as the original's bit masks did. */
+        public static int at(int meta) {
+            return meta & 15;
+        }
+
+        /** A yes/no answer the block gives without a world. */
+        public boolean flag(String key, boolean usual) {
+            String v = more.get(key);
+            return v == null ? usual : v.equals("1");
+        }
+
+        /** Six numbers (from x, y, z, to x, y, z), or null. */
+        public float[] box(String key) {
+            String v = more.get(key);
+            if (v == null || v.equals("-")) return null;
+            String[] p = v.split(",");
+            float[] out = new float[6];
+            for (int i = 0; i < 6; i++) out[i] = Float.parseFloat(p[i]);
+            return out;
+        }
+    }
 
     /** An item's row; {@code rarity} is indexed by metadata. */
     public record ItemRow(String tab, boolean full3D, int enchantability, String[] rarity) {}
@@ -40,7 +61,7 @@ public final class VanillaObjects1710 {
                         BLOCKS.put(p[1], new BlockRow(Float.parseFloat(p[2]), Float.parseFloat(p[3]), Integer.parseInt(p[4]), Integer.parseInt(p[5]),
                                 Float.parseFloat(p[6]), p[7], p[8], p[9], p[10].equals("1"), p[11].equals("1"), ints(p[12]), ints(p[13]),
                                 p[14].split(",", -1), Integer.parseInt(p[15]), p[16].equals("1"), p[17].equals("1"), Integer.parseInt(p[18]),
-                                Integer.parseInt(p[19])));
+                                Integer.parseInt(p[19]), p.length > 20 ? pairs(p[20]) : Map.of()));
                     } else if (p[0].equals("item") && p.length >= 6) {
                         ITEMS.put(p[1], new ItemRow(p[2], p[3].equals("1"), Integer.parseInt(p[4]), p[5].split(",", -1)));
                     }
@@ -65,6 +86,12 @@ public final class VanillaObjects1710 {
         String[] p = s.split(",", -1);
         int[] out = new int[p.length];
         for (int i = 0; i < p.length; i++) out[i] = Integer.parseInt(p[i]);
+        return out;
+    }
+
+    private static Map<String, String> pairs(String s) {
+        Map<String, String> out = new HashMap<>();
+        for (String p : s.split(";")) if (p.indexOf('=') > 0) out.put(p.substring(0, p.indexOf('=')), p.substring(p.indexOf('=') + 1));
         return out;
     }
 

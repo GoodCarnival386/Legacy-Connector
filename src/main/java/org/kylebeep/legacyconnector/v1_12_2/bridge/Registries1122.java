@@ -390,6 +390,12 @@ public final class Registries1122 {
         return ItemBridge1122.itemOf(block);
     }
 
+    /** The game's item of this name for an answer the layer gives by itself ({@link Reg#mcc$unasked}). */
+    public static Item gamesItem(String path) {
+        Item item = ITEMS.mcc$unasked(new ResourceLocation("minecraft", path));
+        return item == null ? legacyconnector.v1_12_2.net.minecraft.init.Items.AIR : item;
+    }
+
     public static final class Reg<V extends IForgeRegistryEntry<V>> extends legacyconnector.v1_12_2.net.minecraftforge.registries.ForgeRegistry<V> {
         private Class<V> type;
         private final Map<ResourceLocation, V> byName = new LinkedHashMap<>();
@@ -501,6 +507,21 @@ public final class Registries1122 {
             shared.add(name);
         }
 
+        /**
+         * Entries an answer of the layer let in that builds from before the tables did not have (what repairs a wooden tool): no mod asked for them, so they
+         * have no number in the worlds of those builds ({@link #mcc$earlier}) until one does, and then the place they would have come to.
+         */
+        private final Set<ResourceLocation> unasked = new java.util.HashSet<>();
+
+        /** {@link #find} for such an answer. */
+        synchronized V mcc$unasked(ResourceLocation name) {
+            V known = byName.get(name);
+            if (known != null) return known;
+            V value = find(name);
+            if (byName.containsKey(name)) unasked.add(name);
+            return value;
+        }
+
         /** Types a registry whose entry class is synthesized: the class is looked up by its legacy name once. */
         @SuppressWarnings("unchecked")
         public void mcc$type(String legacyClass) {
@@ -591,7 +612,7 @@ public final class Registries1122 {
             ensureVanilla();
             Map<String, Integer> out = new LinkedHashMap<>();
             int n = 0;
-            for (ResourceLocation name : byName.keySet()) if (!shared.contains(name)) out.put(name.toString(), n++);
+            for (ResourceLocation name : byName.keySet()) if (!shared.contains(name) && !unasked.contains(name)) out.put(name.toString(), n++);
             return earlier = java.util.Collections.unmodifiableMap(out);
         }
 
@@ -1111,6 +1132,11 @@ public final class Registries1122 {
             ensureVanilla();
             Vanilla1122.ensureLoaded();
             V v = byName.get(key);
+            if (v != null && !unasked.isEmpty() && unasked.remove(key)) {
+                byName.remove(key);
+                byName.put(key, v);
+                valuesSnapshot = null;
+            }
             if (v != null && hidden != null && hidden.test(v)) v = null;
             if (v == null) v = answers.get(key);
             if (v == null && key != null && "minecraft".equals(key.getNamespace()) && type == legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.class) {
@@ -1123,7 +1149,7 @@ public final class Registries1122 {
                 v = (V) made;
             }
             if (v == null && key != null && type == Block.class && !"minecraft".equals(key.getNamespace())) {
-                var id = net.minecraft.resources.ResourceLocation.tryBuild(key.getNamespace(), key.getPath());
+                var id = net.minecraft.resources.ResourceLocation.tryBuild(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(key.getNamespace()), key.getPath());
                 var host = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
                 if (id != null && host.containsKey(id)) {
                     var modern = org.kylebeep.legacyconnector.core.host.HostRegistries.get(host, id);
@@ -1175,10 +1201,36 @@ public final class Registries1122 {
             return key;
         }
 
+        /**
+         * The game's potions and enchantments by their numbers, as 1.12.2 lists them, and behind them the mods' as they came. Blocks and items stay in the
+         * order they joined: an item of a block joins when it is first asked for, so a mod that walks the blocks while it loads decides that order, and
+         * with it the numbers of worlds of earlier builds ({@link #mcc$earlier}).
+         */
+        private java.util.List<Map.Entry<ResourceLocation, V>> inGameOrder() {
+            return inOrderOf(vanillaIds);
+        }
+
+        /** Blocks or items by 1.12.2's numbers: for a list that is only shown (a creative tab). */
+        public synchronized java.util.List<V> mcc$shownOrder() {
+            ensureVanilla();
+            java.util.List<V> out = new ArrayList<>(byName.size());
+            for (var e : inOrderOf(game)) out.add(e.getValue());
+            return out;
+        }
+
+        private java.util.List<Map.Entry<ResourceLocation, V>> inOrderOf(Map<String, Integer> numbers) {
+            java.util.List<Map.Entry<ResourceLocation, V>> out = new ArrayList<>(byName.entrySet());
+            if (numbers.isEmpty()) return out;
+            out.sort(java.util.Comparator.comparingInt(e -> "minecraft".equals(e.getKey().getNamespace()) ? numbers.getOrDefault(e.getKey().getPath(), Integer.MAX_VALUE) : Integer.MAX_VALUE));
+            return out;
+        }
+
         @Override
         public synchronized Set<ResourceLocation> getKeys() {
             ensureVanilla();
-            return Collections.unmodifiableSet(new java.util.LinkedHashSet<>(byName.keySet()));
+            java.util.Set<ResourceLocation> out = new java.util.LinkedHashSet<>();
+            for (var e : inGameOrder()) out.add(e.getKey());
+            return Collections.unmodifiableSet(out);
         }
 
         @Override
@@ -1187,7 +1239,11 @@ public final class Registries1122 {
             // one immutable snapshot per change of the registry: mods scan it per call (EntityList.getKey per entity per tick), and a copy per call
             // was a fifth of the server thread of a 1.12.2 pack
             var s = valuesSnapshot;
-            if (s == null) valuesSnapshot = s = Collections.unmodifiableList(new ArrayList<>(byName.values()));
+            if (s == null) {
+                java.util.List<V> values = new ArrayList<>(byName.size());
+                for (var e : inGameOrder()) values.add(e.getValue());
+                valuesSnapshot = s = Collections.unmodifiableList(values);
+            }
             return s;
         }
 
