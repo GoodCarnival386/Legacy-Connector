@@ -30,7 +30,30 @@ public final class VanillaSmeltingRemovals {
     /** Other versions' furnace lists: the ids of the modern items they no longer smelt as the game does. */
     private static final List<Supplier<Set<String>>> OTHERS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /** Other versions' furnace lists: the vanilla inputs a mod gave another result there (in the list above too). */
+    private static final List<Supplier<List<Changed>>> OTHERS_CHANGED = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     private VanillaSmeltingRemovals() {}
+
+    public static void addChanged(Supplier<List<Changed>> changed) {
+        OTHERS_CHANGED.add(changed);
+    }
+
+    private static List<Changed> changed() {
+        List<Changed> all = new ArrayList<>();
+        for (FurnaceRecipes.ChangedVanilla c : FurnaceRecipes.smelting().mcc$changedVanilla()) all.add(new Changed(c.inputs(), c.result(), c.count(), c.experience()));
+        for (var other : OTHERS_CHANGED) all.addAll(other.get());
+        return all;
+    }
+
+    /** 1.12.2's list. */
+    public static List<Changed> changed1122() {
+        List<Changed> all = new ArrayList<>();
+        for (var c : legacyconnector.v1_12_2.net.minecraft.item.crafting.FurnaceRecipes.instance().mcc$changedVanilla()) {
+            all.add(new Changed(c.inputs(), net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(c.result().getItem()).toString(), c.result().getCount(), c.experience()));
+        }
+        return all;
+    }
 
     public static void add(Supplier<Set<String>> removed) {
         OTHERS.add(removed);
@@ -44,10 +67,10 @@ public final class VanillaSmeltingRemovals {
 
     public static void generate(Map<String, Supplier<byte[]>> out) {
         Set<String> removed;
-        List<FurnaceRecipes.ChangedVanilla> changed;
+        List<Changed> changed;
         try {
             removed = removed();
-            changed = FurnaceRecipes.smelting().mcc$changedVanilla();
+            changed = changed();
         } catch (RuntimeException | LinkageError e) {
             LOG.debug("Removed vanilla smelting inputs could not be read: {}", e.toString());
             return;
@@ -55,9 +78,7 @@ public final class VanillaSmeltingRemovals {
         generated = removed + "|" + changed;
         if (removed.isEmpty()) return;
         Map<String, JsonObject> files = overrides(ModernSmelting.cooking(), removed);
-        List<Changed> results = new ArrayList<>();
-        for (FurnaceRecipes.ChangedVanilla c : changed) results.add(new Changed(c.inputs(), c.result(), c.count(), c.experience()));
-        files.putAll(changedResults(ModernSmelting.cooking(), results));
+        files.putAll(changedResults(ModernSmelting.cooking(), changed));
         for (var e : files.entrySet()) {
             byte[] bytes = GSON.toJson(e.getValue()).getBytes(StandardCharsets.UTF_8);
             out.put(e.getKey(), () -> bytes);
@@ -70,7 +91,7 @@ public final class VanillaSmeltingRemovals {
         String last = generated;
         if (last == null) return false;
         try {
-            return !(removed() + "|" + FurnaceRecipes.smelting().mcc$changedVanilla()).equals(last);
+            return !(removed() + "|" + changed()).equals(last);
         } catch (RuntimeException | LinkageError e) {
             return false; // looked at again on the next check
         }
@@ -102,7 +123,7 @@ public final class VanillaSmeltingRemovals {
     }
 
     /** Vanilla inputs a mod gave another result: modern input ids, the result's modern id and count, the experience. */
-    record Changed(Set<String> inputs, String result, int count, float experience) {}
+    public record Changed(Set<String> inputs, String result, int count, float experience) {}
 
     /**
      * For each cooking recipe that took a changed input, a copy of the same type (furnace, blast furnace, smoker, campfire) taking those
