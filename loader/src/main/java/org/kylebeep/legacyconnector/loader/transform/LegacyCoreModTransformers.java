@@ -600,7 +600,7 @@ public final class LegacyCoreModTransformers {
             } catch (Throwable e) {
                 LOG.warn("Legacy Connector: transformers registered by mod classes could not be collected: {}", rootChain(e));
             }
-            replayTransformerLookups(out, lcl);
+            replayTransformerLookups(out, legacy, lcl);
             if (api == LegacyVersion.V1_12_2 && !out.isEmpty()) sendConstruction(containers, legacy, lcl);
             replayConstructionCalls(legacy, lcl);
             LegacyLogParts.sweep(); // plugins attach 1.7.10-era log filters; they would stop the launch
@@ -769,12 +769,17 @@ public final class LegacyCoreModTransformers {
     }
 
     /** What the mods register with these transformers while they are constructed ({@link CoremodConstructionCalls}): FML loaded the classes to patch after that. */
-    private static void replayConstructionCalls(List<LegacyJar> jars, URLClassLoader lcl) throws InterruptedException {
+    private static Set<String> listedIds(List<LegacyJar> jars) {
         Set<String> modIds = new java.util.HashSet<>();
         for (LegacyJar jar : jars) {
             jar.listedMods().forEach(m -> modIds.add(m.legacyId));
             modIds.addAll(jar.containerModIds);
         }
+        return modIds;
+    }
+
+    private static void replayConstructionCalls(List<LegacyJar> jars, URLClassLoader lcl) throws InterruptedException {
+        Set<String> modIds = listedIds(jars);
         for (LegacyJar jar : jars) {
             if (jar.mods.isEmpty()) continue;
             try {
@@ -889,9 +894,10 @@ public final class LegacyCoreModTransformers {
     /**
      * A transformer that asks a static map of its own jar what to do with a class (Immibis Core's trait injection: interface to implementation) finds it
      * filled by a static initialiser FML had run, by loading the mod, before the classes it covers were loaded. Here they are translated before the mod
-     * loads, so the constant class pairs of those initialisers are put in first.
+     * loads, so the constant class pairs of those initialisers are put in first, then those the mod chooses at construction ({@link ChosenPuts}).
      */
-    private static void replayTransformerLookups(List<Transformer> transformers, ClassLoader loader) {
+    private static void replayTransformerLookups(List<Transformer> transformers, List<LegacyJar> jars, ClassLoader loader) {
+        Set<String> modIds = listedIds(jars);
         Map<Path, Set<String>> read = new java.util.LinkedHashMap<>();
         for (Transformer t : transformers) {
             try (var zip = new java.util.zip.ZipFile(t.owner().toFile())) {
@@ -907,7 +913,9 @@ public final class LegacyCoreModTransformers {
             }
         }
         read.forEach((jar, fields) -> {
-            for (String[] put : staticPuts(jar, fields)) {
+            List<String[]> puts = new ArrayList<>(staticPuts(jar, fields));
+            puts.addAll(ChosenPuts.of(jar, fields, modIds));
+            for (String[] put : puts) {
                 try {
                     @SuppressWarnings("unchecked")
                     Map<Object, Object> map = (Map<Object, Object>) Class.forName(put[0], true, loader).getField(put[1]).get(null);

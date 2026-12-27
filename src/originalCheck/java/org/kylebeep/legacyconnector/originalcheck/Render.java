@@ -23,13 +23,15 @@ import java.util.TreeMap;
 final class Render {
     private static final int LIST_LIMIT = 48, DEPTH = 3;
     private final Side original, ours;
+    private final Registered registered;
     /** What the original shows of its objects and ours lacks ("class.member"). */
     final Set<String> missing = new java.util.TreeSet<>();
     private final Map<String, List<String>> views = new HashMap<>();
     /** Set when something was compared by its kind only, because the original shows nothing of it. */
     boolean opaque;
 
-    Render(Side original, Side ours) {
+    Render(Side original, Side ours, Registered registered) {
+        this.registered = registered;
         this.original = original;
         this.ours = ours;
     }
@@ -62,6 +64,8 @@ final class Render {
         if (nbt != null) return nbt;
         String enumName = enumName(v, name);
         if (enumName != null) return enumName;
+        String one = side.isGameObject(v) ? registered(side, v) : null;
+        if (one != null) return one;
         if (Side.isGame(name)) {
             if (depth >= DEPTH) return Expr.simple(name);
             String seen = view(side, v, name, depth);
@@ -92,6 +96,35 @@ final class Render {
         }
         opaque = true;
         return "some " + Expr.simple(name);
+    }
+
+    /** Blocks, items and the like by their name, states and stacks by what they are made of. */
+    private String registered(Side side, Object v) {
+        String n = registered.name(side, v);
+        if (n != null) return n;
+        try {
+            if (side.type("net.minecraft.item.ItemStack").isInstance(v)) {
+                Class<?> c = side.type("net.minecraft.item.ItemStack");
+                boolean old = !has(v, "getCount");
+                Object item = c.getMethod("getItem").invoke(v), tag = c.getMethod("getTagCompound").invoke(v);
+                Object count = old ? field(v, "stackSize") : c.getMethod("getCount").invoke(v);
+                return "Stack(" + (item == null ? "nothing" : registered.name(side, item)) + " x" + count + " @" + c.getMethod("getItemDamage").invoke(v) + (tag == null ? "" : " " + text(side, tag, 1)) + ")";
+            }
+            if (side.has("net.minecraft.block.state.IBlockState") && side.type("net.minecraft.block.state.IBlockState").isInstance(v)) {
+                Class<?> c = side.type("net.minecraft.block.state.IBlockState");
+                Map<String, String> values = new TreeMap<>();
+                for (var e : ((Map<?, ?>) c.getMethod("getProperties").invoke(v)).entrySet()) {
+                    Method name = e.getKey().getClass().getMethod("getName");
+                    name.setAccessible(true);
+                    values.put(name.invoke(e.getKey()).toString(), String.valueOf(e.getValue()));
+                }
+                values.remove("meta"); // the layer's own, which carries the number; no block of the game has one of that name
+                return "State(" + registered.name(side, c.getMethod("getBlock").invoke(v)) + " " + values + ")";
+            }
+        } catch (ReflectiveOperationException e) {
+            return "one that cannot be read (" + (e.getCause() != null ? e.getCause() : e) + ")";
+        }
+        return null;
     }
 
     /** Constants by name; the shim keeps some of the old enums as classes with a name() of their own. */
@@ -210,7 +243,7 @@ final class Render {
             for (Field f : c.getFields()) if (!Modifier.isStatic(f.getModifiers()) && shown(f.getType())) out.add(f.getName());
             for (Method m : c.getMethods()) {
                 if (Modifier.isStatic(m.getModifiers()) || m.getParameterCount() != 0 || m.isBridge() || !Side.isGame(m.getDeclaringClass().getName())) continue;
-                if (m.getName().matches("(get|is|has)[A-Z].*") && !m.getName().matches("getNext.*|getRandom.*") && shown(m.getReturnType()) && !out.contains(m.getName() + "()")) out.add(m.getName() + "()");
+                if (m.getName().matches("(get|is|has)[A-Z].*") && !m.getName().matches("getNext.*|getRandom.*|getDamageLocation|getBlockMetadata") && shown(m.getReturnType()) && !out.contains(m.getName() + "()")) out.add(m.getName() + "()");
             }
             Collections.sort(out);
             String owner = original.nameOf(c);

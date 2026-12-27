@@ -236,14 +236,16 @@ public class OreDictionary {
         ore = org.kylebeep.legacyconnector.v1_10_2.bridge.ZeroSizeStacks1102.ingredient(ore);
         if (ore == null || ore.isEmpty()) return;
         int id = getOreID(name);
+        ItemStack stored;
         synchronized (OreDictionary.class) {
             List<ItemStack> registered = OreList1122.registered(idToStack.get(id));
             for (ItemStack have : registered) if (ItemStack.areItemsEqual(have, ore)) return;
-            registered.add(ore.copy());
+            stored = ore.copy();
+            registered.add(stored);
             if (idToStack.get(id) instanceof OreList1122 list) list.registering(ore);
         }
         org.kylebeep.legacyconnector.core.crossversion.CrossOreDict.changed("1.12.2");
-        MinecraftForge.EVENT_BUS.post(new OreRegisterEvent(name, ore));
+        MinecraftForge.EVENT_BUS.post(new OreRegisterEvent(name, stored)); // as Forge: a listener sees the stack in the list
     }
 
     public static synchronized Map<String, List<ItemStack>> mcc$registrations() {

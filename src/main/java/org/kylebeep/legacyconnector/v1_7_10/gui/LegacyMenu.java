@@ -44,7 +44,9 @@ public class LegacyMenu extends AbstractContainerMenu {
             legacy.windowId = windowId;
             legacy.mcc$menu = this;
         }
-        for (Object o : legacy.inventorySlots) addSlot(new LegacySlot((legacyconnector.v1_7_10.net.minecraft.inventory.Slot) o));
+        for (int i = 0; i < legacy.inventorySlots.size(); i++) {
+            addSlot(new LegacySlot(legacy, i, (legacyconnector.v1_7_10.net.minecraft.inventory.Slot) legacy.inventorySlots.get(i)));
+        }
     }
 
     /** Over the player's own inventory the clicks are that menu's, and so is the stack on the cursor. */

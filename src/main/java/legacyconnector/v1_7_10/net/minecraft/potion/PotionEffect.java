@@ -40,7 +40,7 @@ public class PotionEffect {
     }
 
     public PotionEffect(PotionEffect other) {
-        this(other.potionID, other.duration, other.amplifier, other.isAmbient);
+        this(other.potionID, other.duration, other.amplifier); // a copy is never ambient in 1.7.10
         if (other.curativeItems != null) this.curativeItems = new java.util.ArrayList<>(other.curativeItems);
     }
 

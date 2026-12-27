@@ -234,8 +234,10 @@ public class Item {
         switch (name) {
             case "coal": return meta == 1 ? "item.charcoal" : "item.coal";
             case "dye": return "item.dyePowder." + MCC_DYE_NAMES[Math.floorMod(meta, 16)];
-            case "fish": return "item.fish." + MCC_FISH_NAMES[Math.floorMod(meta, 4)] + ".raw";
-            case "cooked_fished": return "item.fish." + MCC_FISH_NAMES[Math.floorMod(meta, 4)] + ".cooked";
+            case "fish", "cooked_fished": {
+                int kind = meta >= 0 && meta < 4 ? meta : 0; // only the first two can be cooked
+                return "item.fish." + MCC_FISH_NAMES[kind] + (name.equals("fish") || kind > 1 ? ".raw" : ".cooked");
+            }
             default: return null;
         }
     }
@@ -574,10 +576,14 @@ public class Item {
     }
 
     public EnumRarity getRarity(ItemStack stack) {
-        // (a stack with a tag, an enchanted or stored-enchantment one, answers from the modern stack as before)
-        if (mcc$row != null && mcc$vanillaShell() && stack != null && !stack.hasTagCompound()) {
+        if (mcc$row != null && mcc$vanillaShell() && stack != null) {
             int meta = stack.getItemDamage();
             String r = mcc$row.rarity()[meta >= 0 && meta < mcc$row.rarity().length ? meta : 0];
+            // only an item without a rarity of its own shows an enchantment; the book shows what is written in it
+            if (r.equals("common")) {
+                if (mcc$vanilla.legacyName().endsWith("enchanted_book")) return stack.hasTagCompound() && stack.getTagCompound().getTagList("StoredEnchantments", 10).tagCount() > 0 ? EnumRarity.uncommon : EnumRarity.common;
+                return stack.isItemEnchanted() ? EnumRarity.rare : EnumRarity.common;
+            }
             for (EnumRarity e : EnumRarity.values()) if (e.name().equals(r)) return e;
         }
         if (mcc$vanillaShell() && stack != null) {

@@ -1,5 +1,5 @@
-# The same in the Nether: a chunk loader a player placed there on an original 1.12.2 Forge server (spec forge1122nethertickets), with the ticket and what the mod
-# saved in the Nether's own folder (DIM-1), loads its chunk after the conversion.
+# The same in the Nether: a chunk loader a player placed there on an original 1.12.2 Forge server (spec forge1122nethertickets), with the ticket of the Nether's own
+# folder (DIM-1), loads its chunk after the conversion.
 #   SEARCH_EXTRA=<test jars> JAVA8_HOME=<Java 8> MINECRAFT_EULA=true tools/dev/verify-client.sh original-tickets-nether-forge1122
 mods: 1.12.2 CodeChickenLib-1.12.2-3.2.3.358-universal
 mods: 1.12.2 ChickenChunks-1.12.2-2.4.2.74-universal

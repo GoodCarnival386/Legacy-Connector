@@ -6,17 +6,19 @@ import java.lang.reflect.Field;
 public interface FieldAccessor {
     Field field();
     boolean writable();
+    /** A field mirrored from the game is filled before a read, as {@link ReflectionCompat#get} does. */
+    private void beforeRead(Object target) { if (target instanceof ReflectionCompat.FieldSync sync) sync.mcc$beforeFieldRead(field()); }
     private void primitiveField() { if (!field().getType().isPrimitive()) throw new IllegalArgumentException("Not a primitive field"); }
 
-    default Object get(Object target) throws IllegalAccessException { return field().get(target); }
-    default boolean getBoolean(Object target) throws IllegalAccessException { return field().getBoolean(target); }
-    default byte getByte(Object target) throws IllegalAccessException { return field().getByte(target); }
-    default char getChar(Object target) throws IllegalAccessException { return field().getChar(target); }
-    default short getShort(Object target) throws IllegalAccessException { return field().getShort(target); }
-    default int getInt(Object target) throws IllegalAccessException { return field().getInt(target); }
-    default long getLong(Object target) throws IllegalAccessException { return field().getLong(target); }
-    default float getFloat(Object target) throws IllegalAccessException { return field().getFloat(target); }
-    default double getDouble(Object target) throws IllegalAccessException { return field().getDouble(target); }
+    default Object get(Object target) throws IllegalAccessException { return ReflectionCompat.get(field(), target); }
+    default boolean getBoolean(Object target) throws IllegalAccessException { beforeRead(target); return field().getBoolean(target); }
+    default byte getByte(Object target) throws IllegalAccessException { beforeRead(target); return field().getByte(target); }
+    default char getChar(Object target) throws IllegalAccessException { beforeRead(target); return field().getChar(target); }
+    default short getShort(Object target) throws IllegalAccessException { beforeRead(target); return field().getShort(target); }
+    default int getInt(Object target) throws IllegalAccessException { beforeRead(target); return field().getInt(target); }
+    default long getLong(Object target) throws IllegalAccessException { beforeRead(target); return field().getLong(target); }
+    default float getFloat(Object target) throws IllegalAccessException { beforeRead(target); return field().getFloat(target); }
+    default double getDouble(Object target) throws IllegalAccessException { beforeRead(target); return field().getDouble(target); }
 
     default void set(Object target, Object value) throws IllegalAccessException {
         Field f = field();

@@ -117,6 +117,11 @@ public final class CrossFillTable {
         return members.getOrDefault(owner, Set.of()).contains(name);
     }
 
+    /** Whether rows fill members of {@code owner} (which the installed version may lack altogether). */
+    public boolean fillsMembersOf(String owner) {
+        return members.containsKey(owner) || statics.keySet().stream().anyMatch(f -> f.startsWith(owner + "."));
+    }
+
     /** The item or block an old class's static field held, or null. */
     public StaticField staticField(String owner, String name) {
         return statics.isEmpty() ? null : statics.get(owner + "." + name);

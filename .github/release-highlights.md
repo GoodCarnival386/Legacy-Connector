@@ -3,6 +3,7 @@
 
 - **Please read if you converted a world of the original 1.7.10 or 1.12.2 with nightly 793 or 794:** what mods had saved for the whole world, such as networks, teams, quests or ore veins, was lost, because the mods started with empty data. This version reads it. To get it back, unpack the zip file that was made before the conversion and open that copy with this version. What you built since is not in it, so keep the converted world too. In 1.7.10 worlds, creatures also keep their weapons in their hands and their armor on now.
 - **Worlds of the original 1.7.10 and 1.12.2 Forge can be opened with their mods:** land, the mods' blocks and creatures, chests, machines, inventories and what mods saved on players (and, from 1.7.10, Baubles) come over, after a backup. Worlds made with an ID extender (NotEnoughIDs, EndlessIDs, JustEnoughIDs, RoughlyEnoughIDs) open too. The mods' dimensions and biomes come over too (copy their configs so they keep their numbers).
+- **1.7.10 and 1.12.2 biomes stand on the ground of their own version:** AbyssalCraft's swamp lies about half under water and its mountains are high again. This is so in worlds created from now on; an existing world keeps its land and its biome map unless `worldgen.oldBiomeGround = all` is set.
 - **Mods for the versions in between:** mods made only for Minecraft 1.20, 1.19.3 or 1.19.4 load now, and jars are found in the folder of any release from 1.0 to 1.20.1, such as `mods/1.12.1/`. The page "Versions in between" in the wiki shows how well each release works.
 - **KubeJS scripts of 1.14 to 1.20.1 packs run in KubeJS for 1.21.1** without being edited.
 - **Land no longer goes missing when you walk away or restart** with 1.7.10 and 1.12.2 mods that still work on it while the game puts it away.
@@ -17,7 +18,7 @@
 - **PortalMod's portals (1.16.5) are still there when you come back,** and so are other things of 1.13.2 to 1.16.5 mods that come and go with the land around them.
 - **1.12.2 packs with SuperMartijn642's Core Lib no longer break when mining,** Decocraft props no longer freeze the server, and turned buildings keep their stairs and doors the right way round.
 - **Dimensions of Beta 1.7.3 mods have only their own land:** no more End towers in the Skylands. Land that already exists stays as it is.
-- **Mods made only for 1.16, 1.16.1, 1.14.2 or 1.14.3** load too, and more 1.13.2 and 1.14.4 mods do.
+- **Mods made only for 1.18, 1.18.1, 1.16, 1.16.1, 1.14.2 or 1.14.3** load too, and more 1.13.2 and 1.14.4 mods do.
 - **Values old mods read from the game are no longer empty** (1.7.10 and 1.12.2): more than 100 fields that always stood at 0 or nothing, such as where an arrow is stuck, have their real value.
 - **Mods of 1.0 to 1.6.4 know the game's own blocks again after another mod has replaced them:** a tree-felling axe cut only one log, for example.
 - **Mods with their own machines or chests no longer crash the game while these are drawn** (Storage Drawers for 1.18.1, for example), and more mods made only for 1.18 and 1.18.1 load.
@@ -26,6 +27,7 @@
 - **Tools of Tinkers' Construct (1.16.5) can be made,** from the part to the finished pickaxe.
 - **Chests, beds and signs of 1.20.1 mods have their textures again,** and lights of Aperture Props (1.16.5) sit in the wall as they should, with and without Sodium.
 - **Falling blocks of 1.12.2 mods that build something where they land build it once,** not twice.
+- **A 1.12.2 mod and its 1.20.1 version can run together** (Blood Magic for example): both keep all their blocks, items and saved data, and a world made with only the older one keeps its things when the newer one is added.
 - **Worlds with Recurrent Complex (1.7.10) no longer stop while they are created,** and when a mod's world generation does get stuck, the log says where.
 - **Hero packs of Fisk's Superheroes (1.7.10) keep their textures** when a world starts.
 - **Creatures and lit TNT that carry a mod's block no longer throw you out of the world** (1.13.2 to 1.19.2, XPlosives for example), and a world that could not be opened because of one can be opened again.
@@ -137,3 +139,4 @@
 - **Structures of MCreator mods (1.12.2) stand where the original puts them,** without a second one on the ground below, and buildings whose file names a block the mod dropped are complete (Exploration Expansion).
 - **Buttons work again on Create New World** with 1.12.2 mods that watch for opened screens, such as iChunUtil: labels no longer lie on top of each other, and Game Mode can be changed back from Hardcore.
 - **Chunk loaders in worlds of the original 1.7.10 and 1.12.2 keep running** after the world is opened with their mods.
+- **Icons of 1.12.2 items with 3D models** such as Blood Magic's altar sit in the middle of their slot again.

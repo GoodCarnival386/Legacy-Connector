@@ -8,6 +8,18 @@ dir=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/original.XXXXXX") || exit 3
 trap 'rm -rf "$dir"' EXIT
 summary() { echo "$1"; [ -z "$GITHUB_STEP_SUMMARY" ] || echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
 sha() { if command -v sha1sum > /dev/null; then sha1sum "$1"; else shasum "$1"; fi | cut -d' ' -f1; }
+# A short outage must not turn the check red: four tries in all, with a longer pause before each further one.
+fetch() {
+  local pause
+  for pause in ${ORIGINAL_CHECK_PAUSES:-0 20 60 120}; do
+    [ "$pause" = 0 ] || { echo "original check: fetching again in $pause s ($why)"; sleep "$pause"; }
+    rm -f "$2"
+    if ! curl -fsSL --connect-timeout 20 --max-time 120 -o "$2" "${ORIGINAL_CHECK_URL:-https://piston-data.mojang.com/v1/objects}/$1/client.jar"; then why="no answer"; continue; fi
+    [ "$(sha "$2")" != "$1" ] || return 0
+    why="another SHA-1"
+  done
+  return 1
+}
 result=0
 for v in "${versions[@]}"; do
   case "$v" in
@@ -15,12 +27,7 @@ for v in "${versions[@]}"; do
     1.7.10) want=e80d9b3bf5085002218d4be59e668bac718abbc6;;
     *) summary "original check $v: NOT RUN (no such version)"; result=3; continue;;
   esac
-  if ! curl -fsSL --retry 3 --max-time 120 -o "$dir/$v.jar" "https://piston-data.mojang.com/v1/objects/$want/client.jar"; then
-    summary "original check $v: NOT RUN (the official jar could not be fetched)"; result=3; continue
-  fi
-  if [ "$(sha "$dir/$v.jar")" != "$want" ]; then
-    summary "original check $v: NOT RUN (the fetched jar has another SHA-1)"; result=3; continue
-  fi
+  if ! fetch "$want" "$dir/$v.jar"; then summary "original check $v: NOT RUN (the official jar could not be fetched: $why)"; result=3; continue; fi
   jar="$dir/$v.jar"; command -v cygpath > /dev/null && jar=$(cygpath -m "$jar")
   ./gradlew originalCheck -q --no-build-cache -PoriginalVersion="$v" -PoriginalJar="$jar" > "$dir/out.txt" 2> "$dir/err.txt"
   grep -vE "^\[[0-9:]+\] |StatusConsoleListener" "$dir/out.txt" # without what the old classes log

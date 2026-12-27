@@ -131,6 +131,8 @@ public class ItemTool extends Item {
     @Override
     public float getStrVsBlock(ItemStack stack, Block block) {
         if (mcc$vanillaShell() && block != null) {
+            Set<Block> own = this instanceof ItemPickaxe ? ItemPickaxe.effectiveBlocks : this instanceof ItemAxe ? ItemAxe.field_150917_c : this instanceof ItemSpade ? ItemSpade.field_150916_c : Set.of();
+            if (own.contains(block)) return efficiencyOnProperMaterial;
             // a vanilla pickaxe, axe or shovel: the modern tool's speed (1.7.10's pickaxe and axe also counted their materials: iron, rock, wood)
             try {
                 return org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.toModern(this, 1, 0).getDestroySpeed(org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.toModern(block, 0));

@@ -77,9 +77,10 @@ public final class Assets1710 implements GeneratedPack.Contributor {
                 LOG.warn("Model generation failed for {}: {}", b, e.toString(), e);
             }
         }
+        java.util.Set<Item> tabIcons = tabIconsWithoutVariant();
         for (Item i : ItemBridge.modItems()) {
             try {
-                itemModels(i, out);
+                itemModels(i, tabIcons.contains(i), out);
             } catch (RuntimeException | LinkageError e) {
                 LOG.warn("Model generation failed for {}: {}", i, e.toString(), e);
             }
@@ -1102,9 +1103,32 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         return name;
     }
 
-    private static void itemModels(Item item, Map<String, Supplier<byte[]>> out) {
+    /**
+     * Items a creative tab shows as its icon with a damage value that has no variant of its own (TConstruct's part tab: damage 255). Such a stack is
+     * the item's first variant carrying the damage, so that variant's static model showed another icon.
+     */
+    private static java.util.Set<Item> tabIconsWithoutVariant() {
+        java.util.Set<Item> found = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (var tab : legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs.creativeTabArray) {
+            if (tab == null || tab.mcc$vanillaTab() != null) continue;
+            try {
+                var stack = tab.getIconItemStack();
+                if (stack != null && stack.getItem() != null && stack.getItemDamage() != 32767 && !stack.getItem().mcc$variants.containsKey(stack.getItemDamage())) {
+                    found.add(stack.getItem());
+                }
+            } catch (RuntimeException | LinkageError ignored) {
+                // the tab falls back to its first item (CreativeTabBridge.icon)
+            }
+        }
+        return found;
+    }
+
+    private static void itemModels(Item item, boolean tabIconWithoutVariant, Map<String, Supplier<byte[]>> out) {
+        boolean first = true;
         for (var e : item.mcc$variants.entrySet()) {
             int meta = e.getKey();
+            boolean live = first && tabIconWithoutVariant;
+            first = false;
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(e.getValue());
             JsonObject model = new JsonObject();
             IIcon icon = null;
@@ -1129,7 +1153,7 @@ public final class Assets1710 implements GeneratedPack.Contributor {
             // and for pistons, whose faces turn with the damage's facing bits (a mod piston's item was one flat side texture, #669): every
             // vanilla type renderItemIn3d lists is drawn as the block
             boolean cubeItem = item instanceof ItemBlock cb && staticBlockShape(cb.mcc$block().getRenderType());
-            if (legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.mcc$hasRenderer(item) || (stackIcons(item) && !cubeItem)) {
+            if (legacyconnector.v1_7_10.net.minecraftforge.client.MinecraftForgeClient.mcc$hasRenderer(item) || ((live || stackIcons(item)) && !cubeItem)) {
                 // Forge IItemRenderer, or icons that depend on the stack's NBT (TConstruct tools, Forestry saplings, BuildCraft
                 // gates: their damage-based icons are empty): LegacyItemRenderer draws it (item/generated transforms).
                 model.addProperty("parent", "minecraft:builtin/entity");
