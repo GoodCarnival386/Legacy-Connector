@@ -1285,7 +1285,8 @@ exhaustion, one with it 1.7.10's 0.025. 1.12.2's (`VanillaSwap1122`) run the sam
 **Swaps of the numeric-id versions (1.2.5 to 1.6.4).** These mods replaced a block through `Block.blocksList`: they cleared the id
 (`blocksList[id] = null`) and constructed their own block on it (Timber's logs, ChiselRetro's carvable stone; an offline scan of the 1.2.5 to 1.6.4
 corpora found only this form in mods), more rarely they stored a block object there. The id table (`Ids`) sees the first at the replacement's id
-claim and the second when it compares `blocksList` with itself (`Ids.reconcileBlocks`, after postInit), and reports both to `BlockSwaps164`. The
+claim and the second when it compares `blocksList` with itself (`Ids.reconcileBlocks`, after postInit), and reports both to `BlockSwaps164`. A replaced block or item
+  still answers the number it had (`Block.wood.blockID` was a field), so a mod can compare the world with it. The
 replacement takes the replaced block's place when its mod registers it (`BlockBridge.register` then registers no block of its own) or, if it is
 never registered, after postInit: a vanilla block lends it its name, id and world reads (`adoptVanilla`), another mod's block its hosts
 (`adoptModBlock`, as above). A block constructed on an id that is taken without being cleared is no replacement (1.6.4 threw; here it moves to a
