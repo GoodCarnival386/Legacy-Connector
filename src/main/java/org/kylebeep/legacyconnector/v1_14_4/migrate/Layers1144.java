@@ -35,26 +35,29 @@ public final class Layers1144 {
     /**
      * The classes whose {@code getRenderLayer()} was not solid, by today's names: read in the bytecode of 1.14.4 (47 classes), where 1.13.2's answered the same.
      * Glass and the abstract glass block are one class today, and the torches and fires have a common one.
+     * In a class of its own, made at the first question: a mod may reach this class while mixins are still prepared, and no block class may be loaded then.
      */
-    private static final Map<Class<?>, BlockLayer1144> VANILLA = new HashMap<>();
+    private static final class Vanilla {
+        static final Map<Class<?>, BlockLayer1144> LAYERS = new HashMap<>();
 
-    static {
-        for (Class<?> c : List.<Class<?>>of(BambooSaplingBlock.class, BambooStalkBlock.class, BaseCoralPlantTypeBlock.class, BaseRailBlock.class, BeaconBlock.class,
-                BedBlock.class, BrewingStandBlock.class, BushBlock.class, CactusBlock.class, CampfireBlock.class, ChorusFlowerBlock.class,
-                ChorusPlantBlock.class, CocoaBlock.class, ConduitBlock.class, DiodeBlock.class, DoorBlock.class, EndRodBlock.class,
-                BaseFireBlock.class, FlowerPotBlock.class, TransparentBlock.class, KelpBlock.class, KelpPlantBlock.class, LadderBlock.class,
-                LanternBlock.class, RedStoneWireBlock.class, ScaffoldingBlock.class, SpawnerBlock.class, StonecutterBlock.class,
-                SugarCaneBlock.class, BaseTorchBlock.class, TrapDoorBlock.class, TurtleEggBlock.class, VineBlock.class, WebBlock.class)) VANILLA.put(c, BlockLayer1144.CUTOUT);
-        for (Class<?> c : List.<Class<?>>of(GrassBlock.class, HopperBlock.class, IronBarsBlock.class, TripWireHookBlock.class, LeavesBlock.class)) VANILLA.put(c, BlockLayer1144.CUTOUT_MIPPED);
-        for (Class<?> c : List.<Class<?>>of(BubbleColumnBlock.class, IceBlock.class, NetherPortalBlock.class, SlimeBlock.class, StainedGlassBlock.class,
-                StainedGlassPaneBlock.class, TripWireBlock.class)) VANILLA.put(c, BlockLayer1144.TRANSLUCENT);
+        static {
+            for (Class<?> c : List.<Class<?>>of(BambooSaplingBlock.class, BambooStalkBlock.class, BaseCoralPlantTypeBlock.class, BaseRailBlock.class, BeaconBlock.class,
+                    BedBlock.class, BrewingStandBlock.class, BushBlock.class, CactusBlock.class, CampfireBlock.class, ChorusFlowerBlock.class,
+                    ChorusPlantBlock.class, CocoaBlock.class, ConduitBlock.class, DiodeBlock.class, DoorBlock.class, EndRodBlock.class,
+                    BaseFireBlock.class, FlowerPotBlock.class, TransparentBlock.class, KelpBlock.class, KelpPlantBlock.class, LadderBlock.class,
+                    LanternBlock.class, RedStoneWireBlock.class, ScaffoldingBlock.class, SpawnerBlock.class, StonecutterBlock.class,
+                    SugarCaneBlock.class, BaseTorchBlock.class, TrapDoorBlock.class, TurtleEggBlock.class, VineBlock.class, WebBlock.class)) LAYERS.put(c, BlockLayer1144.CUTOUT);
+            for (Class<?> c : List.<Class<?>>of(GrassBlock.class, HopperBlock.class, IronBarsBlock.class, TripWireHookBlock.class, LeavesBlock.class)) LAYERS.put(c, BlockLayer1144.CUTOUT_MIPPED);
+            for (Class<?> c : List.<Class<?>>of(BubbleColumnBlock.class, IceBlock.class, NetherPortalBlock.class, SlimeBlock.class, StainedGlassBlock.class,
+                    StainedGlassPaneBlock.class, TripWireBlock.class)) LAYERS.put(c, BlockLayer1144.TRANSLUCENT);
+        }
     }
 
     /** What the vanilla classes a block extends answered in 1.13.2 and 1.14.4: the nearest one's word, solid without any. A stair block asked the block it is made of. */
     static BlockLayer1144 vanillaLayer(Block block) {
         for (Class<?> c = block.getClass(); c != null && c != Block.class; c = c.getSuperclass()) {
             if (c == StairBlock.class) return blockLayer(((StairBlock) block).baseState.getBlock());
-            BlockLayer1144 layer = VANILLA.get(c);
+            BlockLayer1144 layer = Vanilla.LAYERS.get(c);
             if (layer != null) return layer;
         }
         return BlockLayer1144.SOLID;
