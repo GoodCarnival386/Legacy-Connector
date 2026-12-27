@@ -64,6 +64,6 @@ net/minecraft/world/level/levelgen/feature/BastionSharedPools	net/minecraft/data
 net/minecraft/world/level/levelgen/feature/BastionTreasureRoomPools	net/minecraft/data/worldgen/BastionTreasureRoomPools	gen
 # --- hand: classes only 1.16.1 had
 net/minecraft/tags/SerializationTags	org/kylebeep/legacyconnector/v1_16_1/migrate/SerializationTags1161	hand
-net/minecraft/client/StringDecomposer$ICharacterConsumer	net/minecraft/util/FormattedCharSink	hand
-net/minecraft/util/StringDecomposer$ICharacterConsumer	net/minecraft/util/FormattedCharSink	hand
+net/minecraft/client/StringDecomposer$Output	net/minecraft/util/FormattedCharSink	hand
+net/minecraft/util/StringDecomposer$Output	net/minecraft/util/FormattedCharSink	hand
 net/minecraft/tags/TagManager	org/kylebeep/legacyconnector/v1_17_1/migrate/TagContainer1171	hand

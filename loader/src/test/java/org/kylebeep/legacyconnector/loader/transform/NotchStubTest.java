@@ -17,6 +17,26 @@ class NotchStubTest {
         assertEquals("java/lang/Object", new ClassReader(bytes).getSuperName());
     }
 
+    /** A mod's interface over an obfuscated one (Immibis Core's IInventoryTrait over IInventory) links only when that is served as an interface. */
+    @Test
+    void aNameTheJarsImplementIsServedAsAnInterface(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        var trait = new org.objectweb.asm.ClassWriter(0);
+        trait.visit(org.objectweb.asm.Opcodes.V1_6, org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_INTERFACE | org.objectweb.asm.Opcodes.ACC_ABSTRACT,
+                "example/Trait", null, "java/lang/Object", new String[] {"atp", "example/Other"});
+        trait.visitEnd();
+        var jar = dir.resolve("mod.jar");
+        try (var out = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(jar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("example/Trait.class"));
+            out.write(trait.toByteArray());
+        }
+        assertEquals(java.util.Set.of("atp"), LegacyCoreModTransformers.implementedNames(java.util.List.of(jar)));
+        class Loader extends ClassLoader {
+            Class<?> add(byte[] bytes) { return defineClass(null, bytes, 0, bytes.length); }
+        }
+        var loader = new Loader();
+        assertEquals(true, loader.add(LegacyCoreModTransformers.notchStub("atp", true)).isInterface());
+    }
+
     @Test
     void namesWithAPackageOrWithoutATableEntryAreNotStubbed() {
         assertNull(LegacyCoreModTransformers.notchStub("net/minecraft/block/Block"));

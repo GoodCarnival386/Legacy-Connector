@@ -22,3 +22,6 @@ net/minecraftforge/fml/common/progress/StartupProgressManager	org/kylebeep/legac
 net/minecraftforge/fml/common/progress/ProgressBar	org/kylebeep/legacyconnector/v1_13_2/migrate/StartupProgress1132$Bar	hand
 # a condition was a function of its JSON; the world generator type nothing called any more
 net/minecraftforge/fml/common/IWorldGenerator	org/kylebeep/legacyconnector/v1_13_2/migrate/WorldGenerator1132	hand
+# a mod's own FML jar locator: nothing asks it, its classes only have to load
+net/minecraftforge/fml/loading/moddiscovery/IModLocator	org/kylebeep/legacyconnector/v1_13_2/migrate/ModLocator1132	hand
+net/minecraftforge/fml/loading/moddiscovery/AbstractJarFileLocator	org/kylebeep/legacyconnector/v1_13_2/migrate/JarFileLocator1132	hand

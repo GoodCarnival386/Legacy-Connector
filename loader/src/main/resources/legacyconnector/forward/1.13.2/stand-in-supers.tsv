@@ -21,8 +21,11 @@ org/kylebeep/legacyconnector/v1_13_2/migrate/Villages1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/ConditionSerializer1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/StartupProgress1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/migrate/StartupProgress1132$Bar	java/lang/Object
-org/kylebeep/legacyconnector/v1_13_2/migrate/TargetSorter1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/client/SettingOption1132	org/kylebeep/legacyconnector/v1_16_5/client/Option1165
 org/kylebeep/legacyconnector/v1_13_2/client/Label1132	java/lang/Object
 org/kylebeep/legacyconnector/v1_13_2/client/ColorMaskTexture1132	net/minecraft/client/renderer/texture/AbstractTexture
 org/kylebeep/legacyconnector/v1_13_2/migrate/WorldGenerator1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/ModLocator1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/JarFileLocator1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/LockableContainer1132	java/lang/Object
+org/kylebeep/legacyconnector/v1_13_2/migrate/Sorter1132	java/lang/Object

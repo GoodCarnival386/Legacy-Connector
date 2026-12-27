@@ -339,11 +339,16 @@ def folder_version(path, root=None):
 
 
 def file_version(path):
-    """The Minecraft version a jar's file name names: its first whole dotted number that is one (see MC_VERSIONS), or None."""
-    for m in _DOTTED.finditer(os.path.basename(path)[:-4]):
-        if m.group(0) in _FILE_VERSIONS:
-            return m.group(0)
-    return None
+    """The Minecraft version a jar's file name names: its first whole dotted number that is one (see MC_VERSIONS), or None. A name may hold the
+    mod's own version first (advancednetherite-1.10.2-1.18.1): when the range the jar declares rules that one out and holds another number of the
+    name, the other is Minecraft's (also a release MC_VERSIONS does not list, such as 1.18.1)."""
+    numbers = _DOTTED.findall(os.path.basename(path)[:-4])
+    first = next((v for v in numbers if v in _FILE_VERSIONS), None)
+    if first and len(numbers) > 1:
+        spec = declared_range(path)
+        if spec and not _in_maven_range(spec, first):
+            return next((v for v in numbers if re.fullmatch(r"1\.\d\d?(\.\d\d?)?", v) and _in_maven_range(spec, v)), first)
+    return first
 
 
 def jar_version(path, root=None):

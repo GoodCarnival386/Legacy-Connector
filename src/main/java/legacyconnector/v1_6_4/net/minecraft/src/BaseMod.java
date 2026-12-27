@@ -45,7 +45,8 @@ public abstract class BaseMod {
 
     public abstract String getVersion();
 
-    public abstract void load();
+    /** Not abstract: a mod built for an early ModLoader of 1.0 has none, its constructor did everything. */
+    public void load() {}
 
     public void modsLoaded() {}
 

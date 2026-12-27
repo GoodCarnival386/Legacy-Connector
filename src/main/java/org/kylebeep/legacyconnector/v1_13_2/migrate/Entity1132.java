@@ -266,19 +266,10 @@ public final class Entity1132 {
         return now != null ? now.reason() : net.minecraft.world.entity.MobSpawnType.MOB_SUMMONED;
     }
 
-    public static EntityType<net.minecraft.world.entity.monster.Phantom> phantomType(Level level) {
-        return EntityType.PHANTOM;
-    }
-
     /** {@code setDropItemsWhenDead(drop)}: 1.13.2's body is empty. */
     public static void dropItemsWhenDead(Entity entity, boolean drop) {}
 
     // ------------------------------------------------------------------ the bobber of a fishing rod
-
-    /** {@code new EntityFishHook(world, angler)} had no enchantment levels yet: they were set afterwards. */
-    public static int noLevel(Level level) {
-        return 0;
-    }
 
     /** {@code setLureSpeed(level)}: each level is 20 * 5 ticks less to wait. */
     public static void setLureSpeed(net.minecraft.world.entity.projectile.FishingHook hook, int level) {
