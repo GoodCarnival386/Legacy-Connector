@@ -5,6 +5,8 @@ usage: translation_compare.py <cache> <fresh cache> <report> [<file of names tha
 Every file has to be the same in both, byte for byte, but for what says when or in which order it was made:
  - "translatedAt" in a jar's provenance.json, and the times of the zip entries;
  - the hash in the names of the generated API jar and of the jars split packages go into (made from file times and the runtime classes read);
+ - the order of the hooks a coremod puts at one place of a Minecraft class in coremod-hooks-*.txt (one of them
+   inserts two independent hooks now in one order, now in the other): the same hooks have to be there;
  - the "set" line of a .deps.txt, and runtime-reads.txt, which may name more classes than a fresh start read.
 With the fourth argument absent every difference counts. A name in that file is one two fresh translations of the same set differ in as well (a coremod
 that lists methods in the order the JVM gives them); it is counted apart, never silently.
@@ -41,6 +43,7 @@ def parts(f, name):
         return out
     data = open(f, "rb").read()
     if name.endswith(".deps.txt"): data = b"\n".join(l for l in data.split(b"\n") if not l.startswith(b"set\t"))
+    if name.startswith("coremod-hooks-"): data = b"\n".join(sorted(re.sub(rb"@\d+(?=\t)", b"", l) for l in data.split(b"\n")))
     return {"": data}
 
 
