@@ -84,15 +84,25 @@ public class BlockChest extends BlockContainer {
         return getDefaultState().withProperty(FACING, placer.getHorizontalFacing());
     }
 
-    /** Faces the placer and turns a neighbouring chest of the same kind the same way. */
+    /** Faces the placer, with the chest beside it when the two then face the same way; one placed the long way round keeps the way it has. */
     @Override
     public void onBlockPlacedBy(World worldIn, BlockPos pos, IBlockState state, EntityLivingBase placer, ItemStack stack) {
         if (org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaSwap1122.superToVanilla(this, "onBlockPlacedBy")) return; // a mod's block running in a vanilla one: the game placed it its way
-        state = state.withProperty(FACING, placer.getHorizontalFacing().getOpposite());
-        for (BlockPos p : new BlockPos[] {pos.north(), pos.south(), pos.west(), pos.east()}) {
-            if (worldIn.getBlockState(p).getBlock() == this) worldIn.setBlockState(p, state, 3);
+        EnumFacing facing = placer.getHorizontalFacing().getOpposite();
+        state = state.withProperty(FACING, facing);
+        boolean north = worldIn.getBlockState(pos.north()).getBlock() == this;
+        boolean south = worldIn.getBlockState(pos.south()).getBlock() == this;
+        boolean west = worldIn.getBlockState(pos.west()).getBlock() == this;
+        boolean east = worldIn.getBlockState(pos.east()).getBlock() == this;
+        if (!north && !south && !west && !east) {
+            worldIn.setBlockState(pos, state, 3);
+        } else if (facing.getAxis() == EnumFacing.Axis.X && (north || south)) {
+            worldIn.setBlockState(north ? pos.north() : pos.south(), state, 3);
+            worldIn.setBlockState(pos, state, 3);
+        } else if (facing.getAxis() == EnumFacing.Axis.Z && (west || east)) {
+            worldIn.setBlockState(west ? pos.west() : pos.east(), state, 3);
+            worldIn.setBlockState(pos, state, 3);
         }
-        worldIn.setBlockState(pos, state, 3);
         if (stack.hasDisplayName()) {
             TileEntity te = worldIn.getTileEntity(pos);
             if (te instanceof TileEntityChest chest) chest.setCustomName(stack.getDisplayName());
@@ -208,7 +218,11 @@ public class BlockChest extends BlockContainer {
             float hitY, float hitZ) {
         if (worldIn.isRemote) return true;
         ILockableContainer container = getLockableContainer(worldIn, pos);
-        if (container != null) playerIn.displayGUIChest(container);
+        if (container != null) {
+            playerIn.displayGUIChest(container);
+            if (chestType == Type.BASIC) playerIn.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.CHEST_OPENED);
+            else if (chestType == Type.TRAP) playerIn.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.TRAPPED_CHEST_TRIGGERED);
+        }
         return true;
     }
 
@@ -259,7 +273,15 @@ public class BlockChest extends BlockContainer {
 
     /** A solid block above, or a sitting cat on top, keeps the chest shut. */
     protected boolean isBlocked(World worldIn, BlockPos pos) {
-        return worldIn.getBlockState(pos.up()).doesSideBlockChestOpening(worldIn, pos.up(), EnumFacing.DOWN);
+        return worldIn.getBlockState(pos.up()).doesSideBlockChestOpening(worldIn, pos.up(), EnumFacing.DOWN) || mcc$catOnTop(worldIn, pos);
+    }
+
+    private static boolean mcc$catOnTop(World worldIn, BlockPos pos) {
+        for (Object o : worldIn.getEntitiesWithinAABB(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityOcelot.class,
+                new AxisAlignedBB(pos.getX(), pos.getY() + 1, pos.getZ(), pos.getX() + 1, pos.getY() + 2, pos.getZ() + 1))) {
+            if (((legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityOcelot) o).isSitting()) return true;
+        }
+        return false;
     }
 
     @Override

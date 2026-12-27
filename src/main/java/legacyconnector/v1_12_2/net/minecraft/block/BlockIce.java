@@ -28,11 +28,13 @@ public class BlockIce extends BlockBreakable {
 
     @Override
     public void harvestBlock(World worldIn, EntityPlayer player, BlockPos pos, IBlockState state, TileEntity te, ItemStack stack) {
-        if (legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
+        if (canSilkHarvest(worldIn, pos, state, player) && legacyconnector.v1_12_2.net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
                 legacyconnector.v1_12_2.net.minecraft.init.Enchantments.SILK_TOUCH, stack) > 0) {
             super.harvestBlock(worldIn, player, pos, state, te, stack);
             return;
         }
+        player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getBlockStats(this));
+        player.addExhaustion(0.005F);
         if (World.mcc$get$provider(worldIn) != null && World.mcc$get$provider(worldIn).doesWaterVaporize()) {
             worldIn.setBlockToAir(pos);
             return;

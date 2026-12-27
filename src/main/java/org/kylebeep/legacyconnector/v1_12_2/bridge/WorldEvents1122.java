@@ -44,6 +44,13 @@ public final class WorldEvents1122 {
         }
     }
 
+    private static java.util.List<legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot> snapshots(
+            net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent parts) {
+        var snapshots = new ArrayList<legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot>();
+        for (var snapshot : parts.getReplacedBlockSnapshots()) snapshots.add(legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot.mcc$of(snapshot));
+        return snapshots;
+    }
+
     private static boolean listensToImpacts() {
         return listens(legacyconnector.v1_12_2.net.minecraftforge.event.entity.ProjectileImpactEvent.class)
                 || listens(legacyconnector.v1_12_2.net.minecraftforge.event.entity.ProjectileImpactEvent.Arrow.class)
@@ -178,9 +185,11 @@ public final class WorldEvents1122 {
             if (!(e.getLevel() instanceof Level l)) return;
             if (!(e.getEntity() instanceof net.minecraft.world.entity.player.Player)) {
                 // placed by a mob, a dispenser-like machine or nothing: only the entity form of the event
-                if (!listens(BlockEvent.EntityPlaceEvent.class)) return;
+                var several = e instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent parts ? parts : null;
+                if (!listens(BlockEvent.EntityPlaceEvent.class) && !(several != null && listens(BlockEvent.EntityMultiPlaceEvent.class))) return;
                 var entity = e.getEntity() == null ? null : EntityBridge1122.wrap(e.getEntity());
-                var legacy = new BlockEvent.EntityPlaceEvent(world(l), pos(e.getPos()), state(e.getPlacedBlock()),
+                var legacy = several != null ? new BlockEvent.EntityMultiPlaceEvent(snapshots(several), state(e.getPlacedAgainst()), entity)
+                        : new BlockEvent.EntityPlaceEvent(world(l), pos(e.getPos()), state(e.getPlacedBlock()),
                         legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot.mcc$of(e.getBlockSnapshot()), state(e.getPlacedAgainst()), entity);
                 if (post(legacy)) e.setCanceled(true);
                 return;
@@ -193,11 +202,7 @@ public final class WorldEvents1122 {
             BlockEvent.PlaceEvent legacy;
             if (e instanceof net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent parts) {
                 // beds, doors, tall plants: Forge 1.12.2 posted one event with every replaced block
-                var snapshots = new ArrayList<legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot>();
-                for (var snapshot : parts.getReplacedBlockSnapshots()) {
-                    snapshots.add(legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot.mcc$of(snapshot));
-                }
-                legacy = new BlockEvent.MultiPlaceEvent(snapshots, state(e.getPlacedAgainst()), player(e.getEntity()), hand);
+                legacy = new BlockEvent.MultiPlaceEvent(snapshots(parts), state(e.getPlacedAgainst()), player(e.getEntity()), hand);
             } else {
                 legacy = new BlockEvent.PlaceEvent(world(l), pos(e.getPos()), state(e.getPlacedBlock()),
                         legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot.mcc$of(e.getBlockSnapshot()), state(e.getPlacedAgainst()),

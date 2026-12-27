@@ -360,4 +360,16 @@ public abstract class BlockFluidBase extends Block implements IFluidBlock {
     public Fluid getFluid() {
         return FluidRegistry.getFluid(fluidName);
     }
+
+    /** The quanta at a position when they are below the threshold, else -1. */
+    public final int getQuantaValueBelow(IBlockAccess world, int x, int y, int z, int belowThis) {
+        int quantaRemaining = getQuantaValue(world, x, y, z);
+        return quantaRemaining >= belowThis ? -1 : quantaRemaining;
+    }
+
+    /** The quanta at a position when they are above the threshold, else -1. */
+    public final int getQuantaValueAbove(IBlockAccess world, int x, int y, int z, int aboveThis) {
+        int quantaRemaining = getQuantaValue(world, x, y, z);
+        return quantaRemaining <= aboveThis ? -1 : quantaRemaining;
+    }
 }

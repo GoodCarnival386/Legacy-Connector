@@ -72,7 +72,7 @@ public class BlockFluidClassic extends BlockFluidBase {
         int expQuanta;
         if (quantaRemaining < quantaPerBlock) {
             int adjacentSourceBlocks = 0;
-            if (canCreateSources) {
+            if (legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.canCreateFluidSource(world, pos, state, canCreateSources)) {
                 for (EnumFacing side : SIDES) if (isSourceBlock(world, pos.offset(side))) adjacentSourceBlocks++;
             }
             if (adjacentSourceBlocks >= 2 && (world.getBlockState(pos.up(densityDir)).getMaterial().isSolid() || isSourceBlock(world, pos.up(densityDir)))) {
