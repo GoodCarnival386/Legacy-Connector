@@ -354,9 +354,14 @@ public final class CoremodSitesMore1122 {
         return a != null && Boolean.TRUE.equals(a[0]);
     }
 
-    /** EntityPlayer.onUpdate, before the open container's validity check: false keeps the container open. Value: the player. */
+    /**
+     * EntityPlayer / EntityPlayerMP.onUpdate, before the open container's validity check: false keeps the container open. Value: the player. A hook can sit
+     * first thing, after the super call (the player) or after the container sent its changes (the server player).
+     */
     public static final Site CONTAINER_KEPT = CoremodSites.site("open container kept", new Class<?>[] {PLAYER},
-            MC + "entity/player/EntityPlayer.func_70071_h_()V#after:aload 0").returns(boolean.class);
+            MC + "entity/player/EntityPlayer.func_70071_h_()V#after:aload 0",
+            MC + "entity/player/EntityPlayer.func_70071_h_()V#after:invokespecial net/minecraft/entity/EntityLivingBase.func_70071_h_()V",
+            MC + "entity/player/EntityPlayerMP.func_70071_h_()V#after:invokevirtual net/minecraft/inventory/Container.func_75142_b()V").returns(boolean.class);
 
     public static boolean containerChecked(net.minecraft.world.entity.player.Player player) {
         if (!CONTAINER_KEPT.listed() || !CONTAINER_KEPT.active()) return true;
@@ -557,11 +562,38 @@ public final class CoremodSitesMore1122 {
     public static final Site FURNACE_SHIFT_CLICK = CoremodSites.site("furnace shift click", new Class<?>[] {FURNACE_CONTAINER, PLAYER, int.class},
             MC + "inventory/ContainerFurnace.func_82846_b(Lnet/minecraft/entity/player/EntityPlayer;I)Lnet/minecraft/item/ItemStack;#replace:get(I)Ljava/lang/Object;").returns(ITEM_STACK);
 
+    // ---- the start of an entity's own tick, before it moves (a hook changes its motion there, for example the gravity of a mod's planet)
+
+    private static Site tickStart(String label, String type) {
+        return CoremodSites.site(label, new Class<?>[] {ENTITY}, MC + "entity/" + type + ".func_70071_h_()V#after:aload 0").returns(void.class);
+    }
+
+    /** Entity.onUpdate, first thing: in 1.12.2 every entity whose tick calls up reaches it. Value: the entity. */
+    public static final Site TICK_START = tickStart("entity tick (start)", "Entity");
+    /** The ticks that do not call Entity.onUpdate, each with its own first instruction. */
+    public static final Site TICK_START_FALLING_BLOCK = tickStart("falling block tick (start)", "item/EntityFallingBlock");
+    public static final Site TICK_START_TNT = tickStart("primed TNT tick (start)", "item/EntityTNTPrimed");
+    public static final Site TICK_START_MINECART = tickStart("minecart tick (start)", "item/EntityMinecart");
+
+    /** The place of an entity of the modern game: the ticks of 1.12.2 that did not call Entity.onUpdate have only their own. */
+    static Site tickStartOf(Entity entity) {
+        if (entity instanceof net.minecraft.world.entity.item.FallingBlockEntity) return TICK_START_FALLING_BLOCK;
+        if (entity instanceof net.minecraft.world.entity.item.PrimedTnt) return TICK_START_TNT;
+        if (entity instanceof net.minecraft.world.entity.vehicle.AbstractMinecart) return TICK_START_MINECART;
+        return TICK_START;
+    }
+
     /** Wiring of the places that are an event of the modern game (called from {@link CoremodSites1122#register}). */
     static void register(net.neoforged.bus.api.IEventBus gameBus) {
         if (ENTITY_UPDATE_START.listed()) gameBus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Pre e) -> {
             if (updateCancelled(ENTITY_UPDATE_START, e.getEntity())) e.setCanceled(true);
         });
+        if (TICK_START.listed() || TICK_START_FALLING_BLOCK.listed() || TICK_START_TNT.listed() || TICK_START_MINECART.listed()) {
+            gameBus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Pre e) -> {
+                Site site = tickStartOf(e.getEntity());
+                if (site.listed() && site.active()) entityFires(site, e.getEntity());
+            });
+        }
         if (ENTITY_UPDATE_END.listed()) gameBus.addListener((net.neoforged.neoforge.event.tick.EntityTickEvent.Post e) -> entityFires(ENTITY_UPDATE_END, e.getEntity()));
         if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             Client.touch();
@@ -581,6 +613,7 @@ public final class CoremodSitesMore1122 {
         CoremodSitesR8C1122.touch();
         CoremodSitesR9E1122.touch();
         CoremodSitesR9D1122.touch();
+        CoremodSitesResults1122.register(gameBus);
     }
 
     /** The client places (their class is initialised on the client only). */

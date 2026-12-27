@@ -43,6 +43,20 @@ class PutBackHooks1165MixinTest {
     }
 
     @Test
+    void anEntityLeavesThroughTheOldPlaces(@TempDir Path level, @TempDir Path callbacks) throws Exception {
+        ClassNode n = applied(level, "ServerLevelEntityRemovedLegacy1165Mixin", "net.minecraft.server.level.ServerLevel");
+        assertEquals(List.of("onEntityRemoved"), method(n, "lc$unloadEntity"));
+        assertEquals("net/minecraft/server/level/ServerLevel", ((MethodInsnNode) java.util.Arrays.stream(find(n, "lc$unloadEntity").instructions.toArray())
+                .filter(i -> i instanceof MethodInsnNode).findFirst().orElseThrow()).owner);
+        assertTrue((find(n, "onEntityRemoved").access & Opcodes.ACC_PUBLIC) != 0);
+        // the wrapped method itself: Mixin does not know MixinExtras in this run, so only that the class still has the place
+        ClassNode c = new ClassNode();
+        new ClassReader("net.minecraft.server.level.ServerLevel$EntityCallbacks").accept(c, 0);
+        assertTrue(c.methods.stream().anyMatch(m -> m.name.equals("onTrackingEnd") && m.desc.equals("(Lnet/minecraft/world/entity/Entity;)V")));
+        assertTrue(c.fields.stream().anyMatch(f -> f.name.equals("this$0")));
+    }
+
+    @Test
     void bothSectionCallbacksAskFirst(@TempDir Path persistent, @TempDir Path transient_) throws Exception {
         for (ClassNode n : List.of(applied(persistent, "EntitySectionCallbackLegacy1165Mixin", "net.minecraft.world.level.entity.PersistentEntitySectionManager$Callback"),
                 applied(transient_, "EntitySectionCallbackLegacy1165Mixin", "net.minecraft.world.level.entity.TransientEntitySectionManager$Callback"))) {

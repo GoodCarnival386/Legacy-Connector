@@ -102,13 +102,14 @@ final class Jei1122Screens {
         if (screens.isEmpty()) return;
         List<Map.Entry<Class<?>, legacyconnector.v1_12_2.mezz.jei.api.gui.IGuiScreenHandler<?>>> handlers = List.copyOf(screens);
         registration.addGuiScreenHandler(LegacyScreen1122.class,
-                screen -> properties(handlers, screen.legacy(), LegacyScreen1122.class).orElse(null));
+                screen -> !LegacyInventoryJeiPlugin.placed(screen) ? null : properties(handlers, screen.legacy(), LegacyScreen1122.class).orElse(null));
         boolean containers = false;
         for (var e : handlers) containers |= legacyconnector.v1_12_2.net.minecraft.client.gui.inventory.GuiContainer.class.isAssignableFrom(e.getKey());
         if (containers) {
             // a legacy handler for a container screen replaces JEI's own placement beside it; other containers keep that placement
             registration.addGuiScreenHandler(LegacyContainerScreen1122.class,
-                    screen -> properties(handlers, screen.legacy(), LegacyContainerScreen1122.class).orElseGet(() -> containerDefaults(screen)));
+                    screen -> !LegacyInventoryJeiPlugin.placed(screen) ? null
+                            : properties(handlers, screen.legacy(), LegacyContainerScreen1122.class).orElseGet(() -> containerDefaults(screen)));
         }
     }
 

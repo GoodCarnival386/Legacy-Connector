@@ -15,6 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemDisplayContext;
+import org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesClient;
 import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 
 /**
@@ -158,6 +159,7 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
             }
             Object[] data;
             boolean flatInventory = false;
+            if (drawnByCoremod(type, view, stack, context, pose)) return;
             boolean inHand = false; // the pose is 1.7.10's hand: Forge's renderEquippedItem goes on from there
             switch (type) {
                 case INVENTORY -> {
@@ -226,6 +228,36 @@ public class LegacyItemRenderer extends BlockEntityWithoutLevelRenderer {
         }
         } finally {
             RenderContext.releaseItemLock(itemLock);
+        }
+    }
+
+    /**
+     * The coremod places at the start of Forge's renderInventoryItem and renderEntityItem: a handler there draws the item itself, from the matrix those methods
+     * were called with (a slot's pixels, y down; the dropped item's own place and size). True when one did. The held item has its place in renderEquippedItem.
+     */
+    private boolean drawnByCoremod(ItemRenderType type, ItemStack view, net.minecraft.world.item.ItemStack stack, ItemDisplayContext context, PoseStack pose) {
+        boolean slot = type == ItemRenderType.INVENTORY && CoremodSitesClient.SLOT_ITEM.active();
+        boolean dropped = type == ItemRenderType.ENTITY && context == ItemDisplayContext.GROUND && CoremodSitesClient.DROPPED_ITEM.active();
+        if (!slot && !dropped) return false;
+        var textures = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getTextureManager();
+        Object light = slot ? RenderContext.beginSlotItem(true) : null;
+        pose.pushPose();
+        try {
+            ItemDrawHooks.before(view);
+            if (slot) {
+                pose.translate(0, 1, 0);
+                pose.scale(1 / 16F, -1 / 16F, 1 / 16F);
+                return CoremodSitesClient.SLOT_ITEM.result(renderBlocks, textures, view, true, 0F, 0F, 0F) != null;
+            }
+            // the game has raised the item by a quarter of the model's size (ItemEntityRenderer) and applied the model's ground transform; the old code did its own
+            pose.translate(0.5, 0.5, 0.5);
+            var ground = Minecraft.getInstance().getItemRenderer().getModel(stack, null, null, 0).getTransforms().getTransform(ItemDisplayContext.GROUND);
+            if (ground.scale.x() != 0 && ground.scale.y() != 0 && ground.scale.z() != 0) pose.scale(1 / ground.scale.x(), 1 / ground.scale.y(), 1 / ground.scale.z());
+            pose.translate(-ground.translation.x(), -ground.translation.y() - 0.25F * ground.scale.y(), -ground.translation.z());
+            return CoremodSitesClient.droppedItem(entityItem(view), view, 0F, 0F, new java.util.Random(187L), textures, renderBlocks, 1) != null;
+        } finally {
+            pose.popPose();
+            if (slot) RenderContext.endSlotItem(light);
         }
     }
 

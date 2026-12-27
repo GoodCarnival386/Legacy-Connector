@@ -19,23 +19,6 @@ public final class StoredEnchantments1122 {
     private static final String ENCH = "ench";
     private StoredEnchantments1122() {}
 
-    private static ResourceLocation modernId(Enchantment enchantment) {
-        if (enchantment == null || enchantment.getRegistryName() == null) return null;
-        var name = enchantment.getRegistryName();
-        if ("minecraft".equals(name.getNamespace()) && "sweeping".equals(name.getPath()))
-            return ResourceLocation.withDefaultNamespace("sweeping_edge");
-        return Enchantments1122.modernId(name);
-    }
-
-    private static Enchantment legacy(ResourceLocation id) {
-        if (id == null) return null;
-        // Namespaces may be normalized during migration, so resolve by the same mapping used on the forward path.
-        Enchantment.getEnchantmentByID(0);
-        id = Enchantments1122.current(id);
-        for (Enchantment e : Enchantment.REGISTRY) if (id.equals(modernId(e))) return e;
-        return null;
-    }
-
     /** Converts an explicit legacy list, retaining native enchantments with no legacy representation. */
     public static boolean toModern(CompoundTag tag, net.minecraft.world.item.ItemStack stack) {
         return toModern(tag, stack, KEY, DataComponents.STORED_ENCHANTMENTS);
@@ -64,12 +47,12 @@ public final class StoredEnchantments1122 {
     static final EnchantmentLists.Names NAMES = new EnchantmentLists.Names() {
         @Override
         public ResourceLocation modern(int id) {
-            return modernId(Enchantment.getEnchantmentByID(id));
+            return Enchantments1122.idOf(Enchantment.getEnchantmentByID(id));
         }
 
         @Override
         public int legacy(ResourceLocation id) {
-            Enchantment e = StoredEnchantments1122.legacy(id);
+            Enchantment e = Enchantments1122.byId(id);
             return e == null ? -1 : Enchantment.getEnchantmentID(e);
         }
     };

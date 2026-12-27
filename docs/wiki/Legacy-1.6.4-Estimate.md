@@ -176,6 +176,6 @@ Self test artefacts, not defects: ComputerCraft's GUI opening looks the world up
 
 New regression suites with baselines: `old164a`-`old164d`, `old152a`-`old152c`, `old147a`, `old147b` (in addition to `openblocks164`, `redpower147`).
 
-## Jars built for Minecraft 1.6.1 and 1.6.2
+## Jars built for Minecraft 1.6.1 to 1.6.3
 
-A 1.6.1 or 1.6.2 jar with obfuscated names is renamed to 1.6.4's letters before translation, the same way as 1.4.5 jars are (see the 1.4.7 page: table joined by SRG id at build time, taken only when it resolves references the 1.6.4 names do not and loses none).
+A jar with obfuscated names is renamed to 1.6.4's letters before translation, the same way as 1.4.5 jars are; `mods/1.6.1/` to `mods/1.6.3/` are read too: see [Jars built for Minecraft 1.4 to 1.4.6](Legacy-1.4.7-Estimate.md#jars-built-for-minecraft-14-to-146). Many mods of 1.6 name the game by SRG ids, which are the same in all four releases.

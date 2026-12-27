@@ -171,7 +171,7 @@ class ParseTest(unittest.TestCase):
 
     def test_shipped_scenarios_parse(self):
         d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenarios")
-        for f in os.listdir(d):
+        for f in (x for x in os.listdir(d) if x.endswith(".txt")):
             with open(os.path.join(d, f), encoding="utf-8") as fh:
                 client.parse_scenario(f, fh.read())
 

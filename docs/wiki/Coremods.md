@@ -221,6 +221,10 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
 5. **Check.** The hook mixins inject with `require = 0` (a pack without the mods must not fail), so a mixin whose target no longer matches is silent.
    `CoremodMixinCheck1710` and `CoremodMixinCheck1122` look for each merged handler in the target class and report the ones that are missing (client smoke
    test and the server probes below).
+   - 1.12.2 start of an entity's tick (`TICK_START`, on `EntityTickEvent.Pre`; falling blocks, primed TNT and minecarts, whose 1.12.2 ticks did not call
+     `Entity.onUpdate`, have places of their own) and the check in front of the open container's validity check (`CONTAINER_KEPT`: false leaves it out,
+     also on the clicks 1.12.2 did not check). Client scenario `coremod1122-hooks` (a test coremod of our own). A transformer that patched a class under
+     its obfuscated names is no longer asked again with that name and SRG members, where it logged that its injection failed.
 
 ## Reading the log
 
@@ -351,6 +355,31 @@ obfuscated vanilla classes (`uk`, `c`) get them as bare classes (`notchStub`, th
 NEI's transformers use is the real CodeChickenLib one: it runs when the CodeChickenLib jar is in the pack (NEI always needs it); without that jar these
 transformers fail at creation.
 
+What such code finds of LaunchWrapper's world while the classes are shown (loader test `CoremodShownOnceTest`): each class once in the form its transformer
+patches (a transformer that changed it under the obfuscated name is not asked again with the deobfuscated one; Fisk's Superheroes logged "Patching Class ...
+FAILED!" for 46 classes it had just patched), the obfuscated class files as resources of the launch class loader (BiomeTweaker reads superclasses), SRG names
+from `FMLDeobfuscatingRemapper` (`mapMethodName` and the others; identity again afterwards, a mod's own classes have SRG names), the old client jar among the
+URLs of the loader behind the launch class loader (Random Things' own class writer), and a code source: the class file's URL, for the plugin class the jar's.
+ASM 5's habits are kept where ASM 9 refuses: `Type.getType` of an internal name (`CompatType`), methods added to a `ClassWriter` before a class is read into it
+(`CompatClassWriter`).
+
+The class a plugin names in `getAccessTransformerClass` is a transformer like the others, run behind the deobfuscation as FML did. Mostly it hands a rules file
+to FML's `AccessTransformer` (skipped: the shim is public), but Astral Sorcery, LittleTiles, Steve's Addons, Applied Energistics 2 and others put
+patches there. Astral Sorcery's change what a method answers; their places are in `CoremodSitesResults1122`: enchantment levels (`GetEnchantmentLevelEvent`),
+sun brightness, drag in water, both ends of the elytra update, a potion effect that started or changed. No place yet: the enchantment tags
+of the tooltip (the levels count, the tooltip shows the stack's own) and the attribute values (`ModifiableAttributeInstance.computeValue`).
+
+## Which coremods find nothing
+
+`CoremodMissReport` (loader, package `tools`) shows Forge's patched classes to each coremod jar alone and notes what did not come of it; `tools/dev/coremod-hooks/rank_misses.py`
+ranks the result by class and by mods into `docs/data/coremod-misses.tsv`. No game, no Gradle task: `java -Dlegacyconnector.runtimeClasses=<runtime jar>
+-cp <loader and its libraries> org.kylebeep.legacyconnector.loader.tools.CoremodMissReport <client jar> <forge universal jar> <work folder> <out.tsv> <mod.jar or @list>...`
+(the Forge jar with its `-binpatches.jar` beside it, both as a game leaves them in `.legacyconnector/vanilla`; `-DbudgetSeconds` for a run in rounds: it appends).
+Kinds: `load` a plugin or transformer that could not be made (mostly another jar it needs: each jar is alone here), `throw` an exception in `transform`, `miss` a
+Minecraft class the coremod names and does not change, `part` a method it names in a class it does change, `log` its own "failed" lines. A `miss` or `part`
+is a lead, not a defect: names used only as types or calls are listed too. Shoulder Surfing 1.12.2 logs "Could not find method to apply" for every method,
+patched or not; TerraFirmaCraft asks for obfuscated names of an older Minecraft; CoFH Core's are engine optimisations.
+
 ## Reading the scan when a transformer rewrites every class
 
 A transformer that routes every class through ASM (Galacticraft's reference rewrite) changes bytes everywhere; the scan therefore compares structure (members,
@@ -362,6 +391,11 @@ coremod found nothing.
 
 A 1.7.10 or 1.12.2 mixin on a Minecraft class cannot be applied to 1.21.1's class, which is another one, and many cannot be applied to the shim class either (of
 the mixins a coremod lists in code only the accessors and the added interfaces are). Such a mixin's `@Inject` handlers at the start, the end or the return of a method and its `@Redirect`s of a call are hooks like a transformer's.
+A handler that answers for the method (`CallbackInfoReturnable`) is carried at the start (its result ends the method, null and false included) and at the end (it
+gets the result, the one it sets is returned), also on Forge's own classes. After `RenderBlocks.renderBlockByRenderType` has set the bounds a handler may draw the
+block itself and gets the render type; at the start of `ForgeHooksClient.renderInventoryItem`, `renderEntityItem` and `renderEquippedItem` it may draw the item
+(asked for items an `IItemRenderer` draws; item frames, the left hand and the head keep their usual path). A handler that captures any other local variable is
+reported and not run; one carried for a method the layer has no place in does nothing.
 `VanillaMixinHooks` (loader) copies them into static methods of the jar and lists them under the same keys; a place that exists calls them.
 
 - **The patched object.** A handler that uses `this`, a shadowed or an inherited member gets the object as its first parameter (a replaced call: as its last), and
@@ -393,6 +427,9 @@ the mixins a coremod lists in code only the accessors and the added interfaces a
 
 Rules: the place implements a Minecraft behaviour for any hook listed there, never a mod's behaviour; a hook that needs a mod's own classes is called, not
 copied. Plugins are constructed at the first mod construct, before any vanilla `Items` exist, as FML did before Bootstrap.
+
+OpenMods Lib 0.6 to 0.7 also wraps `ItemInWorldManager.tryHarvestBlock` in a context frame (`push`, `pop`). It has no place: the library's outermost frame takes
+over, and only a block broken without asking for its drops (silk touch) can leave a drop list behind for the next one.
 
 ## Limits
 

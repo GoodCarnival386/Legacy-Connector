@@ -152,7 +152,7 @@ public class EntityBat extends EntityAmbientCreature {
     public boolean getCanSpawnHere() {
         if (mcc$entity == null) return super.getCanSpawnHere();
         // while a chunk is generated its region is read, not the level
-        net.minecraft.world.level.LevelReader level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
+        net.minecraft.world.level.LevelReader level = mcc$around();
         int y = MathHelper.floor_double(mcc$get$boundingBox(this).minY);
         if (y >= 63) return false;
         int light = level.getMaxLocalRawBrightness(new net.minecraft.core.BlockPos(MathHelper.floor_double(mcc$get$posX(this)), y, MathHelper.floor_double(mcc$get$posZ(this))));

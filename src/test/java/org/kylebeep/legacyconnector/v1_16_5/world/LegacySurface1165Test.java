@@ -35,8 +35,8 @@ import org.kylebeep.legacyconnector.v1_19_2.migrate.Worldgen1192;
 
 /** 1.16 biomes' own surface in 1.21.1's overworld: the builder reaches the biome's id, and lays a column whose caves are already there. */
 class LegacySurface1165Test {
-    private static final BlockState STONE = Blocks.STONE.defaultBlockState();
-    private static final BlockState WATER = Blocks.WATER.defaultBlockState();
+    private static BlockState STONE;
+    private static BlockState WATER;
 
     @BeforeAll
     static void bootstrap() throws Exception {
@@ -46,6 +46,9 @@ class LegacySurface1165Test {
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+        // not in the constants: a run of this class alone has no registries before this
+        STONE = Blocks.STONE.defaultBlockState();
+        WATER = Blocks.WATER.defaultBlockState();
     }
 
     /** Forge 36's {@code event.getRegistry().register(biome)}: the event's registry is the stand-in, written without BuiltinRegistries.register. */
@@ -108,6 +111,25 @@ class LegacySurface1165Test {
             Block want = y >= 20 && y <= 26 ? Blocks.AIR : y >= -40 && y <= -35 ? Blocks.LAVA : Blocks.STONE;
             assertEquals(want, at(chunk, y), "y " + y);
         }
+    }
+
+    /** 1.16 put bedrock down after the surface: a roof under a top layer of the biome is bedrock all the same. */
+    @Test
+    void bedrockGoesOverWhatTheBuilderLaid() {
+        ProtoChunk chunk = chunk();
+        lay(chunk);
+        assertEquals(Blocks.GRASS_BLOCK, at(chunk, 80));
+        int[] layers = new int[5];
+        for (int run = 0; run < 200; run++) {
+            for (int y = 76; y <= 80; y++) chunk.setBlockState(new BlockPos(3, y, 5), STONE, false);
+            new LegacySurfaceRule1165.Bedrock(java.util.Optional.of(-64), java.util.Optional.of(80)).place(chunk, 3, 5, new Random(run));
+            assertEquals(Blocks.BEDROCK, at(chunk, 80));
+            assertEquals(Blocks.BEDROCK, at(chunk, -64));
+            for (int i = 0; i < 5; i++) if (at(chunk, 80 - i) == Blocks.BEDROCK) layers[i]++;
+        }
+        assertEquals(200, layers[0]);
+        for (int i = 1; i < 5; i++) assertEquals(200 * (5 - i) / 5, layers[i], 30, "layer " + i);
+        assertEquals(Blocks.STONE, at(chunk, 75));
     }
 
     /** A cave open to the surface zone stays the builder's to see: only what lies under the given height is taken out. */

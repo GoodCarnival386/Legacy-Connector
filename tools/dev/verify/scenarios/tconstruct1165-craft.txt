@@ -4,7 +4,7 @@ failures: all
 mods: 1.16.5 TConstruct-1.16.5-3.3
 mods: 1.16.5 Mantle-1.16.5
 world: minecraft:flat
-cmd /gamemode survival @s
+cmd /gamemode creative @s
 cmd /fill -12 148 -12 12 148 12 minecraft:smooth_stone
 cmd /fill -12 149 -12 12 158 12 minecraft:air
 cmd /tp @s 0.5 149 0.5 0 25
@@ -15,6 +15,14 @@ cmd /give @s tconstruct:pattern 5
 cmd /give @s minecraft:cobblestone 8
 cmd /give @s minecraft:oak_planks 4
 wait 40
+# in survival only now: a player still falling when the floor comes dies of the fall, and the client of a dead player hears of no more blocks
+cmd /gamemode survival @s
+wait 10
+expect ^player alive true$ :: 'player alive '+mc.player.isAlive()
+expect ^tconstruct:part_builder/PartBuilderTileEntity tconstruct:tinker_station/TinkerStationTileEntity$ :: (function(){try{return server.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var L=server.overworld(),BP=Java.type('net.minecraft.core.BlockPos'),R=Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK,P=[[0, 3], [2, 3]],r='';for(var i=0;i<P.length;i++){var b=new BP(P[i][0],149,P[i][1]),t=L.getBlockEntity(b);r+=(i?' ':'')+R.getKey(L.getBlockState(b).getBlock())+'/'+(t==null?'none':t.getClass().getSimpleName());}return r;}catch(e){return 'err '+e;}}})).get();}catch(e){return 'err '+e;}})()
+expect ^tconstruct:part_builder/PartBuilderTileEntity tconstruct:tinker_station/TinkerStationTileEntity$ :: (function(){var L=mc.level,BP=Java.type('net.minecraft.core.BlockPos'),R=Java.type('net.minecraft.core.registries.BuiltInRegistries').BLOCK,P=[[0, 3], [2, 3]],r='';for(var i=0;i<P.length;i++){var b=new BP(P[i][0],149,P[i][1]),t=L.getBlockEntity(b);r+=(i?' ':'')+R.getKey(L.getBlockState(b).getBlock())+'/'+(t==null?'none':t.getClass().getSimpleName());}return r;})()
+expect within 60 ^tile PartBuilder\w*$ :: (function(){var t=mc.level.getBlockEntity(new (Java.type('net.minecraft.core.BlockPos'))(0,149,3));return 'tile '+(t==null?'none':t.getClass().getSimpleName());})()
+expect within 60 ^tile TinkerStation\w*$ :: (function(){var t=mc.level.getBlockEntity(new (Java.type('net.minecraft.core.BlockPos'))(2,149,3));return 'tile '+(t==null?'none':t.getClass().getSimpleName());})()
 expect ^used (SUCCESS|CONSUME) :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){try{var pos=new (Java.type('net.minecraft.core.BlockPos'))(0,149,3);var hit=new (Java.type('net.minecraft.world.phys.BlockHitResult'))(Java.type('net.minecraft.world.phys.Vec3').atCenterOf(pos),Java.type('net.minecraft.core.Direction').NORTH,pos,false);return 'used '+mc.gameMode.useItemOn(mc.player,Java.type('net.minecraft.world.InteractionHand').MAIN_HAND,hit);}catch(e){return 'ERR '+e;}}})).get()
 expect within 10 ^PartBuilderScreen$ :: mc.screen==null?'none':mc.screen.getClass().getSimpleName()
 wait 10

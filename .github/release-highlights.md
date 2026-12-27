@@ -2,6 +2,14 @@
 <!-- in a section "Biggest changes", above the full commit list. Add a bullet when something big lands; empty the list (keep these comments) after a stable release. -->
 
 - **Worlds of the original 1.7.10 and 1.12.2 Forge can be opened with their mods:** land, the mods' blocks and creatures, chests, machines, inventories and what mods saved on players (and, from 1.7.10, Baubles) come over, after a backup. Worlds made with an ID extender (NotEnoughIDs, EndlessIDs, JustEnoughIDs, RoughlyEnoughIDs) open too. The mods' dimensions and biomes come over too (copy their configs so they keep their numbers).
+- **Mods for the versions in between:** mods made only for Minecraft 1.20 load now, and jars are found in the folder of any release from 1.0 to 1.20.1, such as `mods/1.12.1/`. The page "Versions in between" in the wiki shows how well each release works.
+- **KubeJS scripts of 1.14 to 1.20.1 packs run in KubeJS for 1.21.1** without being edited.
+- **Land no longer goes missing when you walk away or restart** with 1.7.10 and 1.12.2 mods that still work on it while the game puts it away.
+- **Mobs of old mods can be carried and put down again with Carry On,** and old mods' mob lists recognise today's mobs and those of modern mods.
+- **Yttr (Fabric 1.20.1) runs.**
+- **Tools of Tinkers' Construct (1.16.5) can be made,** from the part to the finished pickaxe.
+- **Chests, beds and signs of 1.20.1 mods have their textures again,** and lights of Aperture Props (1.16.5) sit in the wall as they should (without Sodium).
+- **Falling blocks of 1.12.2 mods that build something where they land build it once,** not twice.
 - **Worlds with Recurrent Complex (1.7.10) no longer stop while they are created,** and when a mod's world generation does get stuck, the log says where.
 - **Hero packs of Fisk's Superheroes (1.7.10) keep their textures** when a world starts.
 - **Creatures and lit TNT that carry a mod's block no longer throw you out of the world** (1.13.2 to 1.19.2, XPlosives for example), and a world that could not be opened because of one can be opened again.
@@ -18,6 +26,7 @@
 - **Worlds with old mods are safer:** when a mod cannot read its saved data, a copy is kept before anything replaces it, and a mod that fails while saving keeps what it saved last and no longer stops the rest (1.7.10, 1.12.2 and the versions that run on them; data on players, creatures and machines up to 1.20.1, also when the mod cannot read it).
 - **Machines of 1.12.2 mods keep what is in them:** a change the mod never announced to the game was lost when you left the world (1.8.9 to 1.12.2 and Beta 1.7.3).
 - **Take a mod out for a while without losing your progress in it:** what it stored on your player is kept, also through a death, and comes back with the mod (1.6.4 to 1.20.1).
+- **Dimensions of 1.16.5 and 1.17.1 mods have their original land:** hills, islands and caverns are where and how the old game made them, instead of a broken-up lookalike (Ancient Realms for example). Only newly generated land changes, so an existing world shows a step where the new land begins.
 - **Many 1.14.4 to 1.16.5 mods made with MCreator work much better:** worlds no longer hang while they are created, and the mods' ores, dimensions and villager jobs are there. Dimensions that were nothing but ocean have their own biomes.
 - **Resource packs:** 1.7.10 textures of another resolution and special 1.12.2 models follow a pack change at once, without a restart.
 - **Empty machine slots of 1.13.2 to 1.20.1 mods take a whole stack again** instead of one item at a time.
@@ -109,3 +118,4 @@
 - **The biome layout of 1.7.10 to 1.12.2 is that of the original game** for mods that build on it. In existing worlds with mods that add their own overworld biomes, or with dimensions that use the old layout, newly explored land can have a visible seam next to land made earlier. Land that already exists does not change, and worlds without such mods are not affected.
 - **One broken mod for 1.12.2 or older no longer stops the others:** the part that fails is left out, and the log names the mod where it can.
 - **One page instead of dozens for the same upgrade (1.7.10 and older mods):** recipes that differ only by the upgraded item, such as ChromatiCraft's double jump for every pair of boots, share one page in EMI and JEI. Every recipe can still be crafted, and looking up one item shows its own recipe.
+- **Structures of MCreator mods (1.12.2) stand where the original puts them,** without a second one on the ground below, and buildings whose file names a block the mod dropped are complete (Exploration Expansion).
