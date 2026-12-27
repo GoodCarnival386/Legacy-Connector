@@ -1123,7 +1123,7 @@ public final class Registries1122 {
                 v = (V) made;
             }
             if (v == null && key != null && type == Block.class && !"minecraft".equals(key.getNamespace())) {
-                var id = net.minecraft.resources.ResourceLocation.tryBuild(key.getNamespace(), key.getPath());
+                var id = net.minecraft.resources.ResourceLocation.tryBuild(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(key.getNamespace()), key.getPath());
                 var host = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
                 if (id != null && host.containsKey(id)) {
                     var modern = org.kylebeep.legacyconnector.core.host.HostRegistries.get(host, id);
