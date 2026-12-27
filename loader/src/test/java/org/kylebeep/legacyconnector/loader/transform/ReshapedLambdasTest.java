@@ -43,7 +43,7 @@ class ReshapedLambdasTest {
         site.maxStack = 1;
         node.methods.add(site);
         var h = new Mc1201Hierarchy().add(node);
-        Mc1201Migration.apply(node, h, Mc1201Tables.loadChain(ForwardStage.chainFrom(version)));
+        Mc1201Migration.apply(node, h, Mc1201Tables.loadChain(ForwardStage.chainFrom(version.id())));
         return lambda;
     }
 
