@@ -63,10 +63,10 @@ public class BlockDoor extends Block {
         return getFullMetadata(world, x, y, z);
     }
 
-    /** Opens or closes the door (the lower half's open bit). */
+    /** Opens or closes the door (the lower half's open bit; either half may be named: a mob names the upper one). */
     public void func_150014_a(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, boolean open) {
         int meta = world.getBlockMetadata(x, y, z);
-        if (((meta & 4) != 0) == open) return;
+        if (func_150015_f(world, x, y, z) == open) return;
         int lowerY = (meta & 8) != 0 ? y - 1 : y;
         int lower = world.getBlockMetadata(x, lowerY, z);
         world.setBlockMetadataWithNotify(x, lowerY, z, open ? lower | 4 : lower & ~4, 2);
