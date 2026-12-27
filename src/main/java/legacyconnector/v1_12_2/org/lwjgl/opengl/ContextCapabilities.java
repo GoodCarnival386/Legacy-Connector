@@ -7,6 +7,7 @@ package legacyconnector.v1_12_2.org.lwjgl.opengl;
  * fixed-function fallbacks.
  */
 public class ContextCapabilities extends legacyconnector.v1_7_10.org.lwjgl.opengl.OtherCapabilities {
+    public final boolean GL_ARB_texture_rectangle = false, GL_EXT_texture_rectangle = false;
     public final boolean OpenGL11 = true, OpenGL12 = true, OpenGL13 = true, OpenGL14 = true, OpenGL15 = true, OpenGL20 = org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.enabled(),
             OpenGL21 = org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.enabled(), OpenGL30 = true, OpenGL31 = true, OpenGL32 = true, OpenGL33 = true, OpenGL40 = true, OpenGL41 = true,
             OpenGL42 = true, OpenGL43 = true, OpenGL44 = false, OpenGL45 = false;
