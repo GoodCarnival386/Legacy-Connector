@@ -9,6 +9,7 @@ failures: all
 wait 40
 cmd /gamemode creative @s
 cmd /gamerule doMobSpawning false
+cmd /difficulty normal
 cmd /time set 18000
 cmd /team add LCBLU
 cmd /team modify LCBLU color blue
