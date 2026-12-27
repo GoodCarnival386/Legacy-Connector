@@ -1,6 +1,7 @@
 package legacyconnector.v1_12_2.net.minecraft.client.model;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityZombie;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 
 /** 1.12.2's zombie model: the biped with arms held forward (raised further while attacking). */
@@ -20,7 +21,7 @@ public class ModelZombie extends ModelBiped {
     @Override
     public void setRotationAngles(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scaleFactor, Entity entityIn) {
         super.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scaleFactor, entityIn);
-        boolean raised = entityIn != null && entityIn.mcc$entity instanceof net.minecraft.world.entity.Mob mob && mob.isAggressive();
+        boolean raised = entityIn instanceof EntityZombie zombie ? zombie.isArmsRaised() : entityIn != null && entityIn.mcc$entity instanceof net.minecraft.world.entity.Mob mob && mob.isAggressive();
         float f = MathHelper.sin(swingProgress * (float) Math.PI);
         float f1 = MathHelper.sin((1.0F - (1.0F - swingProgress) * (1.0F - swingProgress)) * (float) Math.PI);
         bipedRightArm.rotateAngleZ = 0.0F;
