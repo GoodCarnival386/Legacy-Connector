@@ -1041,6 +1041,8 @@ public abstract class Entity implements ICommandSender {
         var m = e.mcc$entity;
         if (m != null) {
             if (v) m.discard();
+            // an entity the mod kept after its removal and spawns again; a player's return is the game's own matter
+            else if (m.isRemoved() && !(m instanceof net.minecraft.world.entity.player.Player)) m.revive();
         } else {
             e.mcc$local_isDead = v;
         }

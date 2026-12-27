@@ -178,10 +178,14 @@ public final class Entities1165 {
 
     /**
      * A write of {@code Entity.removed = true} (Forge 36 deprecated the field for {@code remove(keepData)}, whose override often writes it): the entity is
-     * removed as 1.21.1 does, without the 1.16 overrides, as the bare write never ran them; clearing it is not possible any more.
+     * removed as 1.21.1 does, without the 1.16 overrides, as the bare write never ran them. Writing {@code false} makes a removed entity whole again, so the
+     * same object can join a level: a mod that keeps its entities itself takes them out when their chunk unloads and adds them when it loads, and moving a
+     * player to another level did it too. 1.21.1 refuses an entity that still has its removal reason ({@code ServerLevel.addEntity}).
      */
     public static void setRemoved(Entity entity, boolean removed) {
-        if (removed && !entity.isRemoved()) removeAsGame(entity, reasonOf(entity, Entity.RemovalReason.DISCARDED));
+        if (removed == entity.isRemoved()) return;
+        if (removed) removeAsGame(entity, reasonOf(entity, Entity.RemovalReason.DISCARDED));
+        else entity.revive();
     }
 
     /** A removal that kept the entity's data (Forge 36 {@code remove(true)}, its capabilities left valid) was an unload, not a kill. */
