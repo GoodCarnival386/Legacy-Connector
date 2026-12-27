@@ -47,6 +47,11 @@ public final class Block {
         return Ids.blocksList();
     }
 
+    /** The same for a mod of a known version (the loader's {@code NumberTables}). */
+    public static legacyconnector.v1_7_10.net.minecraft.block.Block[] mcc$table$blocksList(String version) {
+        return Ids.blocksList(version);
+    }
+
     /** 1.4.7 and 1.5.2 {@code getBlockBrightness(world, x, y, z)}: the light brightness (0.05 to 1.0) at the block. */
     public static float getBlockBrightness(legacyconnector.v1_7_10.net.minecraft.block.Block self, legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world,
             int x, int y, int z) {

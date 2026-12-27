@@ -1,7 +1,0 @@
-# Builds made for 1.3.1, in the folder of that release (docs/wiki/Legacy-1.3.2.md); 1.3.1 had few server mods, four of the six are client mods
-1.3.1 ElementalCreepers_v2.4_server_MC1.3.1.zip
-1.3.1 Timber_1.3.1.zip
-1.3.1 InvTweaks-1.42-1.3.1.zip
-1.3.1 TooManyItems2012_08_01_1.3.1.zip
-1.3.1 [1.3.1]ReiMinimap_v3.2_05.zip
-1.3.1 MineLittlePony1_3_1_2_for_ModLoader.zip

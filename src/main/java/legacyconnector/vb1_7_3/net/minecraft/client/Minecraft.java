@@ -209,6 +209,9 @@ public class Minecraft {
     /** Beta's {@code setIngameFocus()}: closes any screen and gives the mouse back to the game. */
     public void lockMouse(){setScreen(null);}
 
+    /** The one instance mods keep ({@code ModLoader.getMinecraftInstance()} in a constructor), whichever a hook is scoped to. */
+    public static Minecraft mcc$shared() { return INSTANCE; }
+
     public static Minecraft mcc$instance() {
         Minecraft scoped=SCOPED.get();return scoped==null?INSTANCE:scoped;
     }

@@ -37,6 +37,8 @@ The numbers are read from the world itself, so it does not matter that a server 
 Maps and the game's own saved data are upgraded by the game; this has not been checked here. Land that nobody has visited is made by today's game
 with the world's seed and the mods' generators, so its edges need not fit the old land. Below the old bedrock (y 0) today's game adds the
 new deep underground, ores of the mods included.
+The mods' generators leave finished chunks beside new land alone. Minecraft's own ore veins (also dirt, gravel, granite) can reach a few blocks from a
+new chunk into the old one beside it and replace stone there: the game does that in every world that is continued, with or without mods.
 
 **ID extenders:** the chunks of NotEnoughIDs and EndlessIDs (1.7.10) and of JustEnoughIDs and RoughlyEnoughIDs (1.12.2) are read, and such a
 world opens like any other (NotEnoughIDs, EndlessIDs and RoughlyEnoughIDs are tested with worlds of the original server running them; JustEnoughIDs

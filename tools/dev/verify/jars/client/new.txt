@@ -130,5 +130,8 @@ computercraft1710-computer
 sereneseasons1710-winter
 weaponmod1710-spear
 falling-below-zero-1710
+old-land-border-on
+old-land-border-off
+old-land-border-switched
 lucraft635-accelerator
 lucraft635-blade-jei

@@ -35,7 +35,7 @@ class NumberTablesTest implements Opcodes {
         Map<String, ClassInfo> shim = new HashMap<>();
         for (ClassInfo c : List.of(cls("java/lang/Object", null, "<init>()V"), cls(BLOCK, "java/lang/Object", "<init>()V"),
                 cls(FACADE, "java/lang/Object", "mcc$get$lightOpacity()[I", "mcc$table$lightOpacity(Ljava/lang/String;)[I", "mcc$get$canBlockGrass()[Z",
-                        "mcc$table$canBlockGrass(Ljava/lang/String;)[Z", "mcc$get$blockFlammability()[I", STORE, OWN_STORE))) shim.put(c.name, c);
+                        "mcc$table$canBlockGrass(Ljava/lang/String;)[Z", "mcc$get$blockFlammability()[I", "mcc$get$blocksList()[L" + BLOCK + ";", "mcc$table$blocksList(Ljava/lang/String;)[L" + BLOCK + ";", STORE, OWN_STORE))) shim.put(c.name, c);
         Hierarchy h = new Hierarchy(new ShimIndex(shim), null, Map.of(), version);
         ClassNode n = new ClassNode();
         n.version = V1_8;
@@ -78,6 +78,20 @@ class NumberTablesTest implements Opcodes {
             });
             assertEquals(List.of(v.id(), "mcc$table$lightOpacity(Ljava/lang/String;)[I", STORE, v.id(), "mcc$table$canBlockGrass(Ljava/lang/String;)[Z", STORE), steps(m));
         }
+    }
+
+    /** The list of the blocks is asked with the version as well; an int array beside it is the mod's own and keeps its store. */
+    @Test
+    void theBlockListNamesTheVersionAndLeavesStoresAlone() {
+        MethodNode m = link(LegacyVersion.V1_4_7, "java/lang/Object", "f", "([II)V", c -> {
+            c.visitFieldInsn(GETSTATIC, BLOCK, "blocksList", "[L" + BLOCK + ";");
+            c.visitInsn(POP);
+            c.visitVarInsn(ALOAD, 0);
+            c.visitVarInsn(ILOAD, 1);
+            c.visitInsn(ICONST_0);
+            c.visitInsn(IASTORE);
+        });
+        assertEquals(List.of("1.4.7", "mcc$table$blocksList(Ljava/lang/String;)[L" + BLOCK + ";", "store"), steps(m));
     }
 
     @Test
