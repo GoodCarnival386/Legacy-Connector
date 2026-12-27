@@ -1074,6 +1074,12 @@ public final class RenderContext {
         return true;
     }
 
+    /** What is drawn until {@link #endTint} takes these overlay coordinates ({@link HitTint#coords}). */
+    static boolean beginOverlay(int coords) {
+        st().tintOverlay = coords;
+        return true;
+    }
+
     public static void endTint() {
         st().tintOverlay = -1;
         color(1.0F, 1.0F, 1.0F, 1.0F);
