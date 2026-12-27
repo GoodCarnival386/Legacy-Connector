@@ -143,7 +143,7 @@ public final class LegacyBiomes1122 {
         if (template.has("carvers")) json.add("carvers", template.get("carvers"));
     }
 
-    private static JsonObject biomeJson(Biome b) {
+    static JsonObject biomeJson(Biome b) {
         JsonObject json = new JsonObject();
         float temperature = safe(b::getDefaultTemperature, 0.5F);
         json.addProperty("temperature", temperature);
@@ -160,9 +160,9 @@ public final class LegacyBiomes1122 {
 
         JsonObject effects = new JsonObject();
         effects.addProperty("fog_color", 12638463);
-        int water = safeInt(b::getWaterColorMultiplier, 0xFFFFFF) & 0xFFFFFF;
+        int water = safeInt(b::getWaterColorMultiplier, 0xFFFFFF);
         // 1.12 water textures are blue and multiplied by this (white = unchanged); 1.21 textures are grey and tinted by it
-        effects.addProperty("water_color", water == 0xFFFFFF ? 4159204 : water);
+        effects.addProperty("water_color", org.kylebeep.legacyconnector.core.worldgen.LegacyClimate.modernWater(water));
         effects.addProperty("water_fog_color", 329011);
         effects.addProperty("sky_color", safeInt(() -> b.getSkyColorByTemp(temperature), 0x78A7FF) & 0xFFFFFF);
         colours(effects, b);

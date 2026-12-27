@@ -45,7 +45,32 @@ final class OldBiomeMap1122 implements OldBiomeMap.Source {
         List<OldBiomeMap.Drawn> out = new ArrayList<>();
         for (Biome b : placed) {
             if (b == null || !BiomeBridge1122.isModBiome(b)) continue;
-            out.add(new OldBiomeMap.Drawn(Biome.getIdForBiome(b), ResourceKey.create(Registries.BIOME, BiomeBridge1122.modernId(b)), relief(b), null));
+            float height = Float.NaN, variation = Float.NaN;
+            try {
+                height = b.getBaseHeight();
+                variation = b.getHeightVariation();
+            } catch (RuntimeException | LinkageError e) {
+                height = Float.NaN; // it lies on the land as it is
+            }
+            out.add(new OldBiomeMap.Drawn(Biome.getIdForBiome(b), ResourceKey.create(Registries.BIOME, BiomeBridge1122.modernId(b)), relief(b), null, null, height, variation));
+        }
+        return out;
+    }
+
+    @Override
+    public List<OldBiomeMap.ClimateList> lists() {
+        List<OldBiomeMap.ClimateList> out = new ArrayList<>();
+        for (BiomeManager.BiomeType type : BiomeManager.BiomeType.values()) {
+            if (type.ordinal() >= OldBiomeMap.ICY) continue; // a mod's own type has no climate of the layers
+            int game = 0, swamp = 0;
+            var mods = new java.util.HashMap<Integer, Integer>();
+            for (BiomeManager.BiomeEntry e : BiomeManager.getBiomes(type)) {
+                if (e.biome == null || e.itemWeight <= 0) continue;
+                if (e.biome == Biomes.SWAMPLAND) swamp += e.itemWeight;
+                if (!BiomeBridge1122.isModBiome(e.biome)) game += e.itemWeight;
+                else mods.merge(Biome.getIdForBiome(e.biome), e.itemWeight, Integer::sum);
+            }
+            out.add(new OldBiomeMap.ClimateList(type.ordinal() + 1, game, swamp, mods));
         }
         return out;
     }

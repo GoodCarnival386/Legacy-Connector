@@ -1,7 +1,10 @@
 package org.kylebeep.legacyconnector.core.worldgen;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import net.minecraft.core.registries.Registries;
@@ -37,6 +40,11 @@ class OldBiomeMapTest {
         }
 
         @Override
+        public List<OldBiomeMap.ClimateList> lists() {
+            return List.of(new OldBiomeMap.ClimateList(OldBiomeMap.WARM, 60, 10, java.util.Map.of(5, 6, 1, 10)));
+        }
+
+        @Override
         public OldBiomeMap.Layers open(long seed, OldBiomeMap.Cells cells) {
             return (x, z, w, d) -> {
                 int[] out = new int[w * d + 5]; // pooled arrays are longer than asked for
@@ -57,7 +65,56 @@ class OldBiomeMapTest {
     private static final Climate.TargetPoint FLAT = climate(0, 0.2F, 0.3F), SLOPING = climate(0, 0.2F, -0.5F);
 
     private static ResourceKey<Biome> choose(Kind kind, Climate.TargetPoint climate, int x) {
-        return OldBiomeMap.choose(List.of(new OldBiomeMap.Laid(SOURCE, 1, (cx, cz) -> OldBiomeMap.WARM)), kind, climate, x, 5);
+        return OldBiomeMap.choose(List.of(new OldBiomeMap.Laid(SOURCE, 1, (cx, cz) -> OldBiomeMap.WARM)), kind, climate, x, 5, false);
+    }
+
+    @Test
+    void aHighBiomeWithItsOwnGroundTakesTheSummit() {
+        var cliffs = new Drawn(3, PEAKS, Relief.HIGH, null, null, 1, 0.5F);
+        var plain = new Drawn(1, HILLS, Relief.ROLLING, null, null, 0.1F, 0.2F);
+        assertFalse(OldBiomeMap.stands(cliffs, Kind.PEAK, SLOPING, false), "the game's land stays, a summit does too");
+        assertTrue(OldBiomeMap.stands(cliffs, Kind.PEAK, SLOPING, true));
+        assertFalse(OldBiomeMap.stands(plain, Kind.PEAK, SLOPING, true));
+        assertFalse(OldBiomeMap.stands(plain, Kind.SLOPE, SLOPING, true));
+        assertTrue(OldBiomeMap.stands(new Drawn(2, CITY, Relief.FLAT, null, null, 0.1F, 0.05F), Kind.LAND, SLOPING, true), "it makes its own flat land");
+        assertFalse(OldBiomeMap.stands(new Drawn(2, CITY, Relief.FLAT, null), Kind.LAND, SLOPING, true), "no numbers, no ground");
+    }
+
+    /** Two worlds of one server: one with the old biomes' ground, one whose land is a data pack's own. Each goes by its own rule, whichever was made last. */
+    @Test
+    void eachWorldHasItsOwnRule() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.entities();
+        var sampler = new Climate.Sampler(zero(), zero(), zero(), zero(), zero(), zero(), List.of());
+        var cliffs = new OldBiomeMap.Source() {
+            @Override
+            public String version() {
+                return "cliffs";
+            }
+
+            @Override
+            public int cell() {
+                return 256;
+            }
+
+            @Override
+            public List<Drawn> biomes() {
+                return List.of(new Drawn(3, PEAKS, Relief.HIGH, null, null, 1, 0.5F));
+            }
+
+            @Override
+            public OldBiomeMap.Layers open(long seed, OldBiomeMap.Cells cells) {
+                return (x, z, w, d) -> {
+                    int[] out = new int[w * d];
+                    java.util.Arrays.fill(out, 3);
+                    return out;
+                };
+            }
+        };
+        var with = new OldBiomeMap.Overlay(List.of(cliffs), 1, 1, sampler, OldBiomeShares.NONE, true);
+        var without = new OldBiomeMap.Overlay(List.of(cliffs), 1, 1, sampler, OldBiomeShares.NONE, false);
+        assertEquals(PEAKS, with.at(Kind.PEAK, true, 5, 5, () -> SLOPING));
+        assertNull(without.at(Kind.PEAK, true, 5, 5, () -> SLOPING));
+        assertEquals(PEAKS, without.at(Kind.SLOPE, true, 5, 5, () -> SLOPING));
     }
 
     @Test
@@ -75,6 +132,34 @@ class OldBiomeMapTest {
     }
 
     @Test
+    void onlyABiomeWithAnotherShoreHasOneBesideTheSea() {
+        var drawn = List.of(new Drawn(1, HILLS, Relief.ROLLING, null, null), new Drawn(2, CITY, Relief.FLAT, null, CITY), new Drawn(3, PEAKS, Relief.HIGH, null, STREAM));
+        var source = new OldBiomeMap.Source() {
+            @Override
+            public String version() {
+                return "shores";
+            }
+
+            @Override
+            public int cell() {
+                return 256;
+            }
+
+            @Override
+            public List<Drawn> biomes() {
+                return drawn;
+            }
+
+            @Override
+            public OldBiomeMap.Layers open(long seed, OldBiomeMap.Cells cells) {
+                throw new AssertionError();
+            }
+        };
+        assertEquals(java.util.Map.of(PEAKS, STREAM), OldBiomeMap.shores(List.of(source), k -> true));
+        assertEquals(java.util.Map.of(), OldBiomeMap.shores(List.of(source), k -> false), "a shore the world does not have");
+    }
+
+    @Test
     void aRiverStaysUnlessTheModHasOneOfItsOwn() {
         assertEquals(STREAM, choose(Kind.RIVER, FLAT, 1));
         assertNull(choose(Kind.RIVER, FLAT, 2));
@@ -84,15 +169,98 @@ class OldBiomeMapTest {
     void theGroundFitsTheBiome() {
         assertEquals(CITY, choose(Kind.LAND, FLAT, 2));
         assertNull(choose(Kind.LAND, SLOPING, 2), "a flat biome is not cut into a hill (#339)");
-        assertEquals(MARSH, choose(Kind.LAND, climate(0, 0, 0.3F), 5));
-        assertNull(choose(Kind.LAND, climate(0, 0, 0.3F), 2), "a city needs dry land, a swamp may be near the coast");
-        assertNull(choose(Kind.LAND, climate(0, -0.15F, 0.3F), 5), "the beach");
-        assertNull(choose(Kind.LAND, SLOPING, 5));
-        assertEquals(MARSH, choose(Kind.LAND, climate(0, 0.2F, -0.1F), 5), "low land that rises a little");
+        assertNull(choose(Kind.LAND, climate(0, 0, 0.3F), 2), "a city needs dry land");
         assertNull(choose(Kind.LAND, climate(0, 0.2F, -0.1F), 2), "not flat enough for a city");
-        assertNull(choose(Kind.LAND, climate(0, 0.5F, -0.1F), 5), "far inland that band has hills");
+        for (var land : List.of(FLAT, SLOPING, climate(0, 0, 0.3F), climate(0, -0.15F, 0.3F), climate(0, 0.5F, -0.1F))) {
+            assertEquals(MARSH, choose(Kind.LAND, land, 5), "the old layers put a swamp anywhere");
+        }
+        assertNull(choose(Kind.SLOPE, SLOPING, 5));
         assertEquals(PEAKS, choose(Kind.SLOPE, SLOPING, 3));
         assertNull(choose(Kind.SLOPE, SLOPING, 1));
+    }
+
+    private static OldBiomeShares shares(OldBiomeShares.Ground... ground) {
+        return OldBiomeShares.of(List.of(SOURCE), List.of(ground), false);
+    }
+
+    private static OldBiomeShares.Ground ground(Kind kind, Climate.TargetPoint climate) {
+        return new OldBiomeShares.Ground(kind, climate, true);
+    }
+
+    @Test
+    void aBiomeThatHasItsShareTakesNoMore() {
+        assertEquals(0, shares(ground(Kind.LAND, FLAT)).most());
+    }
+
+    /** Half the land is slope: the hills stand on half of their share and are taken from further maps, the peaks have all of theirs. */
+    @Test
+    void whatTheGroundTakesIsMadeUpFor() {
+        var shares = shares(ground(Kind.LAND, FLAT), ground(Kind.SLOPE, SLOPING));
+        assertEquals(0, shares.maps(PEAKS));
+        assertEquals(0, shares.maps(HILLS), "warm land is a third of the old world and all of this one: half of it is enough");
+        var mixed = shares(ground(Kind.LAND, FLAT), ground(Kind.SLOPE, SLOPING), ground(Kind.SLOPE, SLOPING), ground(Kind.LAND, climate(-0.4F, 0.2F, 0.3F)), ground(Kind.SLOPE, climate(-0.4F, 0.2F, -0.5F)),
+                ground(Kind.SLOPE, climate(-0.4F, 0.2F, -0.5F)), ground(Kind.SLOPE, climate(0.9F, 0.2F, -0.5F)), ground(Kind.SLOPE, climate(0.9F, 0.2F, -0.5F)));
+        // 3 of 8 warm, 2 of 8 of the land to stand on
+        assertEquals((OldBiomeShares.OLD[OldBiomeMap.WARM] / 0.375 - 0.25) / (0.25 * (1 - 0.375 * 16 / 76)), mixed.maps(HILLS), 1e-6);
+    }
+
+    /** Only the game's own land is given away beyond the first map, and a place of the first map stays what it is. */
+    @Test
+    void furtherMapsTakeTheGamesLand() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.entities();
+        var sampler = new Climate.Sampler(zero(), zero(), zero(), zero(), zero(), zero(), List.of());
+        var few = shares(ground(Kind.LAND, FLAT), ground(Kind.SLOPE, SLOPING), ground(Kind.SLOPE, SLOPING), ground(Kind.LAND, climate(-0.4F, 0.2F, 0.3F)), ground(Kind.SLOPE, climate(-0.4F, 0.2F, -0.5F)),
+                ground(Kind.SLOPE, climate(-0.4F, 0.2F, -0.5F)), ground(Kind.SLOPE, climate(0.9F, 0.2F, -0.5F)), ground(Kind.SLOPE, climate(0.9F, 0.2F, -0.5F)));
+        var second = new OldBiomeMap.Source() {
+            @Override
+            public String version() {
+                return "second";
+            }
+
+            @Override
+            public int cell() {
+                return 256;
+            }
+
+            @Override
+            public List<Drawn> biomes() {
+                return SOURCE.biomes();
+            }
+
+            @Override
+            public OldBiomeMap.Layers open(long seed, OldBiomeMap.Cells cells) {
+                return (x, z, w, d) -> {
+                    int[] out = new int[w * d];
+                    java.util.Arrays.fill(out, seed == 1 ? 9 : 1); // the first map has the game's own everywhere
+                    return out;
+                };
+            }
+        };
+        var maps = new OldBiomeMap.Overlay(List.of(second), 1, 1, sampler, few, false);
+        int hills = 0, places = 0;
+        for (int x = 0; x < 200000; x += 2048) for (int z = 0; z < 200000; z += 2048) {
+            var got = maps.at(Kind.LAND, true, x, z, () -> FLAT);
+            if (got == HILLS) hills++;
+            places++;
+            assertNull(maps.at(Kind.LAND, false, x, z, () -> FLAT), "another mod's land stays");
+        }
+        assertEquals(1, hills / (double) places, 0.001, "needs more than one further map");
+        assertNull(new OldBiomeMap.Overlay(List.of(second), 1, 1, sampler, OldBiomeShares.NONE, false).at(Kind.LAND, true, 5, 5, () -> FLAT));
+    }
+
+    private static net.minecraft.world.level.levelgen.DensityFunction zero() {
+        return net.minecraft.world.level.levelgen.DensityFunctions.zero();
+    }
+
+    @Test
+    void aMapKeepsNoMoreTilesThanItMay() {
+        var map = new OldBiomeMap.Laid(SOURCE, 1, (x, z) -> OldBiomeMap.WARM, 4);
+        var before = map.at(3, 5);
+        for (int i = 0; i < 40; i++) {
+            map.at(i * OldBiomeMap.Laid.TILE, 0);
+            assertTrue(map.tiles() <= 4);
+        }
+        assertEquals(before, map.at(3, 5));
     }
 
     @Test

@@ -68,8 +68,20 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
     TerraBlender's regions and other world mods.
   - Oceans, shores, peaks and caves stay as the modern terrain has them, and so do rivers, unless a coremod gives a river through that biome, or the
     shore between it and the sea, a biome of its own (rainbow streams, the shore of the luminous cliffs). Where a coremod lets no
-    river through a biome (the luminous cliffs), the biome lies over the modern river too. A biome without relief needs flat ground (#339), a swamp too, but also near the coast and on low land that rises a little; steep slopes only get mountainous biomes, and a biome does not stand
+    river through a biome (the luminous cliffs), the biome lies over the modern river too. A biome without relief needs flat ground (#339), a swamp lies wherever the old map puts it, also on higher ground (no layer of 1.7.10 or 1.12.2 asks for a biome's height); steep slopes only get mountainous biomes, and a biome does not stand
     where the place's own temperature is two steps from the cell's.
+  - **They bring their ground along** (`core/worldgen/OldGround`, `worldgen.oldBiomeGround`). The old game made a biome's land of its `rootHeight` and
+    `heightVariation`; the game's density still has that shape, so the two numbers become its `offset` and `factor` where the biome lies, with the old mean over the
+    neighbours, and in that mean the game's own land, rivers and seas count with the height and relief they have. So the two lands meet as two biomes did in the old game, over two quarts (8 blocks) to each side; further out the game's land stays as it is. A single biome lookup (`/locate`, a structure's biome check) goes by the ground of its own place's biome alone (`OldGround.forLookups`): within those 8 blocks it can name a cave biome a little higher or lower than the chunk has it. A biome with its own ground needs no land that is like it. A high one also takes the summits in its area.
+  - A biome with a shore of its own has it wherever it meets an ocean, 16 blocks wide as one cell of the old shore layer, also on the many modern coasts
+    without a beach (`NearSea`).
+  - **What the modern land takes away is made up for** (`OldBiomeShares`). Modern rivers, shores, slopes and unfit ground cost a mod's biome a tenth to a half of
+    its old share. When the server starts, the layer measures in the world itself how much of the land suits each biome, and compares it with the share the old
+    climate lists gave it. The missing part comes out of the game's own biomes: a swamp first takes modern swamps, up to its weight beside the game's swamp on the
+    old list; the rest comes from further old maps, drawn by the same layers with other seeds, so the areas keep their old shapes. Other mods' modern biomes give
+    nothing away, and a biome that has its share takes no more.
+    A rare biome cannot be measured this closely: ChromatiCraft's Glowing Cliffs lie in so few places that their share differs from seed to seed by a sixth, and on a
+    small sample by much more. Counted over four seeds of 262144 x 262144 blocks each they have 0.294 % of the land, and 0.296 % in 1.7.10.
   - `legacyBiomeFrequency` below 1 leaves the map out in that share of areas; above 1 a second map with another seed fills in where the first has none.
   The rest of this list is about the other versions' biomes (1.16.5 and near it) and about biomes that took the place of an ocean (BuildCraft's oil ocean).
 - **With TerraBlender installed (the default way).** TerraBlender (LGPL-3.0) is optional and not bundled. The legacy biomes form TerraBlender overworld
@@ -92,6 +104,11 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   Legacy Connector places the biomes, `mixin/compat/C2meOpenClBiomesMixin` does the same, so the module takes its own ordinary way for biomes and
   keeps computing the terrain on the device. Before that, `/locate biome` and seed viewers (which ask the source) named a legacy biome where the land
   had a vanilla one. Land generated then keeps its biome. Test: scenario `biomes-opencl`.
+  The ground of old biomes (`worldgen.oldBiomeGround`) is a density function the module cannot translate, over which it stops the game by default. For such
+  a world `OpenClFallback` lets it go on without the device (its log still names a failed code generation). With the switch off the terrain is made on the device again.
+- **With Distant Horizons** its fast far land goes by a density of its own, made from the generator's settings and checked at eight places only, where the
+  ground of old biomes was missing: the far land had other hills than the land one then came to. `mixin/compat/DistantHorizonsOldGroundMixin` puts the same
+  ground into it (`OldBiomeMap.withGround`). Test: scenario `dh1710-old-ground`. Far land saved before keeps its shape until Distant Horizons makes it anew.
 - The two draw different maps: adding or removing TerraBlender in an existing world moves biome borders in chunks that are generated afterwards. Mods
   made for 1.18.2 to 1.20.1 that use TerraBlender themselves still need it installed.
 - Earlier ways that did not work: cutting the points' humidity interval into one slice per biome showed as thin bands of many biomes side by side
