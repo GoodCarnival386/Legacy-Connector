@@ -387,6 +387,7 @@ public final class UnitWorlds {
         State now = state;
         if (now == null || chunk == null) return chunk;
         int era = Math.max(0, chunk.getInt(STAMP));
+        if (era == now.era()) return chunk; // saved with the names of today
         Rule rule = era < now.rules.size() ? now.rules.get(era) : null;
         if (rule != null) {
             try {
