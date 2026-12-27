@@ -372,7 +372,9 @@ public class GL11 extends GL11Guard {
 
     public static void glTexEnv(int target, int pname, java.nio.IntBuffer params) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexEnv", target, pname, params);
-        GlNotes.unemulated("glTexEnv");
+        if (params == null || !params.hasRemaining()) return;
+        if (pname == GL_TEXTURE_ENV_COLOR) org.kylebeep.legacyconnector.v1_7_10.client.ConstantMix.set(target, pname, FloatBuffer.wrap(floats(params, true)));
+        else org.kylebeep.legacyconnector.v1_7_10.client.ConstantMix.set(target, pname, params.get(params.position()));
     }
 
     // Lighting state: no fixed-function lighting exists, but a mod's own shader program reads it (gl_LightSource, gl_FrontMaterial).
@@ -442,7 +444,7 @@ public class GL11 extends GL11Guard {
             org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.color(pname, params);
             return;
         }
-        GlNotes.unemulated("glFog");
+        if (params != null && params.hasRemaining()) glFogf(pname, params.get(params.position()));
     }
 
     /** Fog start, end, density and mode: applied to the frame's fog when set by a legacy fog event handler (see LegacyFog). */
@@ -1442,4 +1444,185 @@ public class GL11 extends GL11Guard {
             glEnd();
         }
     };
+
+    // ------------------------------------------------------------------ the rest of LWJGL 2's GL11: other argument types and queries of what is emulated above
+
+    public static void glTexCoord1f(float s) {
+        if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexCoord1f", s);
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(s, 0, 1);
+    }
+
+    public static void glTexCoord3f(float s, float t, float r) {
+        if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexCoord3f", s, t, r);
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(s, t, 1);
+    }
+
+    public static void glTexCoord4f(float s, float t, float r, float q) {
+        if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexCoord4f", s, t, r, q);
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(s, t, q);
+    }
+
+    public static void glTexCoord1d(double s) {
+        if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexCoord1d", s);
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(s, 0, 1);
+    }
+
+    public static void glTexCoord3d(double s, double t, double r) {
+        if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexCoord3d", s, t, r);
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(s, t, 1);
+    }
+
+    public static void glTexCoord4d(double s, double t, double r, double q) {
+        if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexCoord4d", s, t, r, q);
+        org.kylebeep.legacyconnector.v1_7_10.client.TexCoords.set(s, t, q);
+    }
+
+    public static void glVertex4i(int x, int y, int z, int w) {
+        glVertex4d(x, y, z, w);
+    }
+
+    public static void glRectd(double x1, double y1, double x2, double y2) {
+        glBegin(GL_POLYGON);
+        glVertex2d(x1, y1);
+        glVertex2d(x2, y1);
+        glVertex2d(x2, y2);
+        glVertex2d(x1, y2);
+        glEnd();
+    }
+
+    public static void glRectf(float x1, float y1, float x2, float y2) {
+        glRectd(x1, y1, x2, y2);
+    }
+
+    public static void glRecti(int x1, int y1, int x2, int y2) {
+        glRectd(x1, y1, x2, y2);
+    }
+
+    public static void glArrayElement(int index) {
+        org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.element(index, ARRAYS);
+    }
+
+    public static void glDrawElements(int mode, int count, int type, java.nio.ByteBuffer indices) {
+        int width = type == GL_UNSIGNED_INT ? 4 : type == GL_UNSIGNED_SHORT ? 2 : 1;
+        java.nio.ByteBuffer part = indices.duplicate().order(indices.order());
+        part.limit(Math.min(part.limit(), part.position() + count * width));
+        glDrawElements(mode, type, part);
+    }
+
+    public static java.nio.ByteBuffer glGetPointer(int pname, long size) {
+        int array = pname == 0x808E ? 0x8074 : pname == 0x808F ? 0x8075 : pname == 0x8090 ? 0x8076 : pname == 0x8092 ? 0x8078 : 0;
+        return org.kylebeep.legacyconnector.v1_7_10.client.ClientArrays.memory(array);
+    }
+
+    public static void glTexGend(int coord, int pname, double param) {
+        glTexGeni(coord, pname, (int) param);
+    }
+
+    public static void glTexGen(int coord, int pname, java.nio.IntBuffer params) {
+        int p = params.position();
+        if (pname == GL_TEXTURE_GEN_MODE) glTexGeni(coord, pname, params.get(p));
+        else if (params.remaining() >= 4) glTexGen(coord, pname, FloatBuffer.wrap(new float[] {params.get(p), params.get(p + 1), params.get(p + 2), params.get(p + 3)}));
+    }
+
+    public static void glTexGen(int coord, int pname, java.nio.DoubleBuffer params) {
+        int p = params.position();
+        if (pname == GL_TEXTURE_GEN_MODE) glTexGeni(coord, pname, (int) params.get(p));
+        else if (params.remaining() >= 4) glTexGen(coord, pname, FloatBuffer.wrap(new float[] {(float) params.get(p), (float) params.get(p + 1), (float) params.get(p + 2), (float) params.get(p + 3)}));
+    }
+
+    /** Colours come as the whole range of an int, the other values as they are. */
+    public static void glFog(int pname, java.nio.IntBuffer params) {
+        glFog(pname, FloatBuffer.wrap(floats(params, pname == org.kylebeep.legacyconnector.v1_7_10.client.LegacyFog.GL_FOG_COLOR)));
+    }
+
+    private static float first(float[] value) {
+        return value.length == 0 ? 0 : value[0];
+    }
+
+    private static void put(float[] value, FloatBuffer out) {
+        for (int i = 0; i < value.length && i < out.remaining(); i++) out.put(out.position() + i, value[i]);
+    }
+
+    private static void put(float[] value, java.nio.DoubleBuffer out) {
+        for (int i = 0; i < value.length && i < out.remaining(); i++) out.put(out.position() + i, value[i]);
+    }
+
+    /** A colour asked for in ints is the whole range of an int, any other value is rounded. */
+    private static void put(float[] value, boolean colour, java.nio.IntBuffer out) {
+        for (int i = 0; i < value.length && i < out.remaining(); i++) out.put(out.position() + i, colour ? (int) (value[i] * 2147483647.0) : Math.round(value[i]));
+    }
+
+    public static void glGetLight(int light, int pname, java.nio.IntBuffer params) {
+        put(org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().light(light, pname), colorName(pname), params);
+    }
+
+    public static void glGetMaterial(int face, int pname, FloatBuffer params) {
+        put(org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().material(pname), params);
+    }
+
+    public static void glGetMaterial(int face, int pname, java.nio.IntBuffer params) {
+        put(org.kylebeep.legacyconnector.core.glsl.LegacyFixedState.current().material(pname), colorName(pname), params);
+    }
+
+    public static int glGetTexGeni(int coord, int pname) {
+        return Math.round(first(RenderContext.mcc$getTexGen(coord, pname)));
+    }
+
+    public static float glGetTexGenf(int coord, int pname) {
+        return first(RenderContext.mcc$getTexGen(coord, pname));
+    }
+
+    public static double glGetTexGend(int coord, int pname) {
+        return first(RenderContext.mcc$getTexGen(coord, pname));
+    }
+
+    public static void glGetTexGen(int coord, int pname, java.nio.IntBuffer params) {
+        put(RenderContext.mcc$getTexGen(coord, pname), false, params);
+    }
+
+    public static void glGetTexGen(int coord, int pname, FloatBuffer params) {
+        put(RenderContext.mcc$getTexGen(coord, pname), params);
+    }
+
+    public static void glGetTexGen(int coord, int pname, java.nio.DoubleBuffer params) {
+        put(RenderContext.mcc$getTexGen(coord, pname), params);
+    }
+
+    public static int glGetTexEnvi(int target, int pname) {
+        return Math.round(first(org.kylebeep.legacyconnector.v1_7_10.client.TexEnv.get(target, pname)));
+    }
+
+    public static float glGetTexEnvf(int target, int pname) {
+        return first(org.kylebeep.legacyconnector.v1_7_10.client.TexEnv.get(target, pname));
+    }
+
+    public static void glGetTexEnv(int target, int pname, java.nio.IntBuffer params) {
+        put(org.kylebeep.legacyconnector.v1_7_10.client.TexEnv.get(target, pname), pname == GL_TEXTURE_ENV_COLOR, params);
+    }
+
+    public static void glGetTexEnv(int target, int pname, FloatBuffer params) {
+        put(org.kylebeep.legacyconnector.v1_7_10.client.TexEnv.get(target, pname), params);
+    }
+
+    public static void glGetClipPlane(int plane, java.nio.DoubleBuffer equation) {
+        put(RenderContext.mcc$getClipPlane(plane - 0x3000), equation);
+    }
+
+    // queries the driver still answers, under their LWJGL 2 names
+
+    public static void glGetTexParameter(int target, int pname, FloatBuffer params) {
+        glGetTexParameterfv(target, pname, params);
+    }
+
+    public static void glGetTexParameter(int target, int pname, java.nio.IntBuffer params) {
+        glGetTexParameteriv(target, pname, params);
+    }
+
+    public static void glGetTexLevelParameter(int target, int level, int pname, FloatBuffer params) {
+        params.put(params.position(), glGetTexLevelParameteri(target, level, pname));
+    }
+
+    public static void glReadPixels(int x, int y, int width, int height, int format, int type, java.nio.DoubleBuffer pixels) {
+        glReadPixels(x, y, width, height, format, type, org.lwjgl.system.MemoryUtil.memByteBuffer(pixels));
+    }
 }

@@ -931,6 +931,11 @@ public final class RenderContext {
         if ((s.clipMask & (1 << index)) != 0) clipChanged(s);
     }
 
+    /** {@code glGetClipPlane}: the plane in eye space, as GL answers. */
+    public static float[] mcc$getClipPlane(int index) {
+        return index < 0 || index >= 6 ? new float[0] : st().clipPlanes[index].clone();
+    }
+
     /** glEnable / glDisable of GL_CLIP_PLANE0..5. */
     public static void mcc$clipEnable(int index, boolean on) {
         State s = st();
@@ -2477,6 +2482,17 @@ public final class RenderContext {
     }
 
     static void quad(State s, double[] v0, double[] v1, double[] v2, double[] v3, float nx, float ny, float nz) {
+        if (s.texture2d && s.texGenMask == 0 && ownQ(v0, v1, v2, v3)) {
+            int n = Q_GRID;
+            for (int i = 0; i < n; i++) {
+                double a = i / (double) n, b = (i + 1) / (double) n;
+                for (int j = 0; j < n; j++) {
+                    double c = j / (double) n, d = (j + 1) / (double) n;
+                    quad(s, divided(v0, v1, v2, v3, a, c), divided(v0, v1, v2, v3, b, c), divided(v0, v1, v2, v3, b, d), divided(v0, v1, v2, v3, a, d), nx, ny, nz);
+                }
+            }
+            return;
+        }
         s.quadCount++;
         if (s.box != null) grow(s, v0, v1, v2, v3);
         // glShadeModel(GL_FLAT): the primitive's provoking vertex colours all of it (taken before a texgen grid cuts the quad up)
@@ -3797,6 +3813,19 @@ public final class RenderContext {
         st().texGenMode[coord] = param;
     }
 
+    /** {@code glGetTexGen}: the mode or a plane (an eye plane as GL keeps it, in eye space); empty for anything else. */
+    public static float[] mcc$getTexGen(int coord, int pname) {
+        coord -= 0x2000;
+        if (coord < 0 || coord > 3) return new float[0];
+        State s = st();
+        return switch (pname) {
+            case 0x2500 -> new float[] {s.texGenMode[coord]};
+            case 0x2501 -> s.texGenObjPlane[coord].clone();
+            case 0x2502 -> s.texGenEyePlane[coord].clone();
+            default -> new float[0];
+        };
+    }
+
     /** {@code glTexGen(GL_S..GL_Q, GL_OBJECT_PLANE | GL_EYE_PLANE, plane)}; an eye plane is taken through the inverse of the current modelview matrix, as GL does. */
     public static void mcc$texGenPlane(int coord, int pname, float x, float y, float z, float w) {
         coord -= 0x2000;
@@ -3818,6 +3847,40 @@ public final class RenderContext {
      * renderers.
      */
     private static final int TEXGEN_GRID = 8;
+
+    private static final int Q_GRID = 16;
+
+    /** Whether the corners gave a q of their own each ({@code glTexCoord4}): what lies between them is divided by theirs, not by one q. */
+    private static boolean ownQ(double[] v0, double[] v1, double[] v2, double[] v3) {
+        int at = LegacyVertices.Q;
+        if (v0.length <= at || v1.length <= at || v2.length <= at || v3.length <= at) return false;
+        double q = v0[at];
+        return (v1[at] != q || v2[at] != q || v3[at] != q) && q > 0 && v1[at] > 0 && v2[at] > 0 && v3[at] > 0;
+    }
+
+    /** A point of a quad with a q per corner: position and colour between the corners', the texture coordinates divided by the q there. */
+    static double[] divided(double[] v0, double[] v1, double[] v2, double[] v3, double u, double w) {
+        double[][] v = {v0, v1, v2, v3};
+        double[] share = {(1 - u) * (1 - w), u * (1 - w), u * w, (1 - u) * w}, r = v0.clone();
+        java.util.Arrays.fill(r, 0, 6, 0);
+        int at = LegacyVertices.Q;
+        double q = 0;
+        double[] channels = new double[4];
+        for (int i = 0; i < 4; i++) {
+            for (int k = 0; k < 3; k++) r[k] += share[i] * v[i][k];
+            r[3] += share[i] * v[i][at] * v[i][3];
+            r[4] += share[i] * v[i][at] * v[i][4];
+            q += share[i] * v[i][at];
+            for (int c = 0; c < 4; c++) channels[c] += share[i] * ((long) v[i][5] >> c * 8 & 255);
+        }
+        r[3] /= q;
+        r[4] /= q;
+        long argb = 0;
+        for (int c = 0; c < 4; c++) argb |= Math.round(channels[c]) << c * 8;
+        r[5] = argb;
+        r[at] = 1;
+        return r;
+    }
 
     /** Bilinear point of a corner quad: position and texture coordinates interpolated (indices 0 to 4), colour and light taken from the first corner. */
     private static double[] lerp4(double[] v0, double[] v1, double[] v2, double[] v3, double u, double w) {

@@ -329,4 +329,33 @@ public class GL14 extends org.lwjgl.opengl.GL14 {
         // not in the core profile
     }
 
+    // hand-written from here on (LWJGL 2 forms LWJGL 3 does not have): keep when regenerating
+
+    public static void glPointParameter(int pname, java.nio.IntBuffer params) {
+        glPointParameteriv(pname, params);
+    }
+
+    public static void glPointParameter(int pname, java.nio.FloatBuffer params) {
+        glPointParameterfv(pname, params);
+    }
+
+    public static void glFogCoordPointer(int stride, java.nio.DoubleBuffer data) {
+        // not in the core profile
+    }
+
+    public static void glFogCoordPointer(int stride, java.nio.FloatBuffer data) {
+        // not in the core profile
+    }
+
+    public static void glSecondaryColorPointer(int size, int stride, java.nio.DoubleBuffer data) {
+        // not in the core profile
+    }
+
+    public static void glSecondaryColorPointer(int size, int stride, java.nio.FloatBuffer data) {
+        // not in the core profile
+    }
+
+    public static void glSecondaryColorPointer(int size, boolean unsigned, int stride, java.nio.ByteBuffer data) {
+        // not in the core profile
+    }
 }

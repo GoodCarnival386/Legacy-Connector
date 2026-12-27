@@ -1,0 +1,75 @@
+# Calls of lwjgl2-gl-calls.tsv that do nothing, and why. A call that does something must leave this list; a new line needs a reason that holds for the original too
+EXTCompiledVertexArray	glLockArraysEXT	only a promise not to change the arrays
+EXTCompiledVertexArray	glUnlockArraysEXT	only a promise not to change the arrays
+GL11	glAccum	the game's window never had an accumulation buffer (LWJGL 2's PixelFormat asks for none)
+GL11	glAreTexturesResident	to do: answers false, drivers answered true
+GL11	glBitmap	to do: drawing pixels at a raster position
+GL11	glClearAccum	the game's window never had an accumulation buffer (LWJGL 2's PixelFormat asks for none)
+GL11	glCopyPixels	to do: drawing pixels at a raster position
+GL11	glDrawPixels	to do: drawing pixels at a raster position
+GL11	glEdgeFlag	to do: edge flags of polygons drawn as lines
+GL11	glEdgeFlagPointer	to do: edge flags of polygons drawn as lines
+GL11	glEvalCoord1d	to do: evaluators
+GL11	glEvalCoord1f	to do: evaluators
+GL11	glEvalCoord2d	to do: evaluators
+GL11	glEvalCoord2f	to do: evaluators
+GL11	glEvalMesh1	to do: evaluators
+GL11	glEvalMesh2	to do: evaluators
+GL11	glEvalPoint1	to do: evaluators
+GL11	glEvalPoint2	to do: evaluators
+GL11	glFeedbackBuffer	to do: selection and feedback
+GL11	glGetMap	to do: evaluators
+GL11	glGetPixelMap	to do: pixel transfer
+GL11	glGetPixelMapfv	to do: pixel transfer
+GL11	glGetPixelMapu	to do: pixel transfer
+GL11	glGetPixelMapuiv	to do: pixel transfer
+GL11	glGetPixelMapusv	to do: pixel transfer
+GL11	glGetPolygonStipple	to do: polygon stipple
+GL11	glInitNames	to do: selection and feedback
+GL11	glLoadName	to do: selection and feedback
+GL11	glMap1d	to do: evaluators
+GL11	glMap1f	to do: evaluators
+GL11	glMap2d	to do: evaluators
+GL11	glMap2f	to do: evaluators
+GL11	glMapGrid1d	to do: evaluators
+GL11	glMapGrid1f	to do: evaluators
+GL11	glMapGrid2d	to do: evaluators
+GL11	glMapGrid2f	to do: evaluators
+GL11	glPassThrough	to do: selection and feedback
+GL11	glPixelMap	to do: pixel transfer
+GL11	glPixelMapfv	to do: pixel transfer
+GL11	glPixelMapu	to do: pixel transfer
+GL11	glPixelMapuiv	to do: pixel transfer
+GL11	glPixelMapusv	to do: pixel transfer
+GL11	glPixelTransferf	to do: pixel transfer
+GL11	glPixelTransferi	to do: pixel transfer
+GL11	glPixelZoom	to do: drawing pixels at a raster position
+GL11	glPolygonStipple	to do: polygon stipple
+GL11	glPopName	to do: selection and feedback
+GL11	glPrioritizeTextures	a hint about video memory the drivers ignored
+GL11	glPushName	to do: selection and feedback
+GL11	glRasterPos2d	to do: drawing pixels at a raster position
+GL11	glRasterPos2f	to do: drawing pixels at a raster position
+GL11	glRasterPos2i	to do: drawing pixels at a raster position
+GL11	glRasterPos3d	to do: drawing pixels at a raster position
+GL11	glRasterPos3f	to do: drawing pixels at a raster position
+GL11	glRasterPos3i	to do: drawing pixels at a raster position
+GL11	glRasterPos4d	to do: drawing pixels at a raster position
+GL11	glRasterPos4f	to do: drawing pixels at a raster position
+GL11	glRasterPos4i	to do: drawing pixels at a raster position
+GL11	glRenderMode	to do: selection and feedback
+GL11	glSelectBuffer	to do: selection and feedback
+GL14	glFogCoordPointer	to do: fog coordinates
+GL14	glFogCoordd	to do: fog coordinates
+GL14	glFogCoordf	to do: fog coordinates
+GL14	glSecondaryColor3b	to do: the secondary colour
+GL14	glSecondaryColor3d	to do: the secondary colour
+GL14	glSecondaryColor3f	to do: the secondary colour
+GL14	glSecondaryColor3ub	to do: the secondary colour
+GL14	glSecondaryColorPointer	to do: the secondary colour
+GL14	glWindowPos2d	to do: drawing pixels at a raster position
+GL14	glWindowPos2f	to do: drawing pixels at a raster position
+GL14	glWindowPos2i	to do: drawing pixels at a raster position
+GL14	glWindowPos3d	to do: drawing pixels at a raster position
+GL14	glWindowPos3f	to do: drawing pixels at a raster position
+GL14	glWindowPos3i	to do: drawing pixels at a raster position

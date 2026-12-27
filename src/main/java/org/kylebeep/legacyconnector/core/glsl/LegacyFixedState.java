@@ -114,6 +114,18 @@ public final class LegacyFixedState {
         };
     }
 
+    /** {@code glGetMaterial}: empty for a name a material does not have. */
+    public synchronized float[] material(int pname) {
+        return switch (pname) {
+            case GL_AMBIENT -> mAmbient.clone();
+            case GL_DIFFUSE -> mDiffuse.clone();
+            case GL_SPECULAR -> mSpecular.clone();
+            case GL_EMISSION -> emission.clone();
+            case GL_SHININESS -> new float[] {shininess};
+            default -> new float[0];
+        };
+    }
+
     /** {@code glMaterial(face, pname, params)}: the back face has no built-in of its own in the translation, so every face sets the front. */
     public synchronized void material(int pname, float[] p) {
         if (p == null || p.length == 0) return;
