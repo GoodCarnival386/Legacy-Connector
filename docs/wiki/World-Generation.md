@@ -273,6 +273,9 @@ and only during the shifted pass of a generator that is not spread (`deepLayer.s
 The probe `tools/dev/ore-probe.sh` (with `tools/dev/server-scripts/ore-connectivity.js`, `tools/dev/render_ore_slice.py`) counts ores and
 measures vein connectivity over 11x11 chunks of one seed, for before/after comparisons.
 
+**One biome per column.** Up to 1.12.2 a column had one biome, and mods ask for it at any height, mostly y 0. The layers of 1.7.10 and 1.12.2 answer with the biome
+at the surface (`core/worldgen/ColumnBiome`), not with a cave biome below, which old mods would read as plains.
+
 **Deepslate ore variants.** A legacy ore written into deepslate or tuff during generation becomes a deepslate variant, `<modid>:<ore>_deepslate`, the same
 legacy block (and metadata) with deepslate textures. A dimension or flat world without deepslate gets none, also below y=0: its ores keep their stone form. Variants (1.12.2 `TwinOres1122`, 1.7.10 and older `TwinOreItems1710`: ore-named or
 ore-dictionary rock blocks) have one item per ore metadata, listed after the ore in creative tabs, in the ore's recipes and `c:ores` tags; legacy

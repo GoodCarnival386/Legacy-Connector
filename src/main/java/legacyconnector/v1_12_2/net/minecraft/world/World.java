@@ -1924,7 +1924,10 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         var p = modern(pos);
         if (acc() instanceof ServerLevel live && live.getServer().isSameThread() && org.kylebeep.legacyconnector.v1_12_2.dimension.LegacyBiomeSource1122.of(live) == null) {
             var chunk = live.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4);
-            if (chunk != null) return org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(mcc$biomeIn(live, chunk, p));
+            if (chunk != null) {
+                int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, p.getX() & 15, p.getZ() & 15) + 1; // a column has one biome (ColumnBiome)
+                return org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(mcc$biomeIn(live, chunk, p.atY(top)));
+            }
         }
         boolean loaded = acc() instanceof net.minecraft.server.level.WorldGenRegion r ? r.getCenter().x == p.getX() >> 4 && r.getCenter().z == p.getZ() >> 4
                 : acc() instanceof ServerLevel sl ? sl.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) != null : acc().hasChunk(p.getX() >> 4, p.getZ() >> 4);
@@ -1935,7 +1938,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         Biome exact = mcc$exactBiome(p);
         if (exact != null) return exact;
         try {
-            if (acc() instanceof net.minecraft.server.level.WorldGenRegion) {
+            boolean region = acc() instanceof net.minecraft.server.level.WorldGenRegion;
+            if (region || acc().hasChunk(p.getX() >> 4, p.getZ() >> 4)) {
+                p = p.atY(acc().getHeight(region ? Heightmap.Types.WORLD_SURFACE_WG : Heightmap.Types.WORLD_SURFACE, p.getX(), p.getZ()));
+            }
+            if (region) {
                 return org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(acc().getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2));
             }
             return org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122.legacy(acc().getBiome(p));
@@ -1978,7 +1985,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     private static final ThreadLocal<BiomeCells> GENERATOR_BIOMES = new org.kylebeep.legacyconnector.core.WorldLocal<>(BiomeCells::new);
 
-    /** The biome the dimension's generator places at a position (any coordinate, no chunk needed), or null. */
+    /** The biome the dimension's generator places in a column (any coordinate, no chunk needed; {@code y} counts under a ceiling only), or null. */
     public Biome mcc$generatorBiome(int x, int y, int z) {
         try {
             if (mcc$full() instanceof ServerLevel sl) {
@@ -1987,6 +1994,7 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
                 if (exact != null) return exact;
                 // the generator's multi-noise sampler is costly and legacy generators ask per block or per vein point (CustomOreGen was a third
                 // of its generation time here): the answer is per 4x4x4 cell, kept per thread and level
+                y = org.kylebeep.legacyconnector.core.worldgen.ColumnBiome.height(sl, y);
                 var cells = GENERATOR_BIOMES.get();
                 if (((java.lang.ref.WeakReference<?>) cells.level).get() != sl) {
                     cells.level = new java.lang.ref.WeakReference<>(sl);

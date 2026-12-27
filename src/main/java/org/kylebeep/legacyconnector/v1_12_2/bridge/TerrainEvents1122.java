@@ -250,6 +250,8 @@ public final class TerrainEvents1122 {
     /**
      * The roof of the roofed forest ({@code BiomeForest.addMushrooms}), before its decorator: for each of the chunk's sixteen squares a tree was asked for, one
      * time in twenty a big mushroom and the tree only when that was denied. A mod that plants its own trees when asked got sixteen more tries here than elsewhere.
+     * The old roof grew between the questions, so few of the later ones found free ground. Here they go out when the modern roof stands: asked before it, every one
+     * finds ground, and Forestry got three times the trees of the original.
      */
     private static void roof(World world, Random rand, ChunkPos chunk) {
         BlockPos corner = chunk.getBlock(0, 0, 0);

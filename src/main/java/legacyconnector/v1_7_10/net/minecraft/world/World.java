@@ -2924,7 +2924,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             // only the generator's biome source and sampler are read, no chunk
             if (mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel sl) {
                 // remembered per cell, as 1.7.10's BiomeCache answered repeated reads (see GeneratorBiomeCache)
-                return org.kylebeep.legacyconnector.core.worldgen.GeneratorBiomeCache.biome(sl, x >> 2, y >> 2, z >> 2);
+                return org.kylebeep.legacyconnector.core.worldgen.GeneratorBiomeCache.biome(sl, x >> 2, org.kylebeep.legacyconnector.core.worldgen.ColumnBiome.height(sl, y) >> 2, z >> 2);
             }
         } catch (RuntimeException e) {
             // fall through
