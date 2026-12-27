@@ -13,6 +13,8 @@ import legacyconnector.v1_7_10.net.minecraft.util.ChatAllowedCharacters;
 import legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_7_10.net.minecraft.util.EnumChatFormatting;
 import legacyconnector.v1_7_10.org.lwjgl.input.Keyboard;
+import net.minecraft.network.protocol.game.ServerboundEditBookPacket;
+import org.kylebeep.legacyconnector.core.network.OldBookEdits;
 import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 /**
@@ -116,7 +118,7 @@ public class GuiScreenBook extends GuiScreen {
 
     /**
      * The edited pages go into the stack and to the server. 1.7.10 sent the whole stack on the channel MC|BEdit or MC|BSign, and its server took it for the
-     * book and quill in the main hand only; the modern server has a packet of its own for that.
+     * book and quill in the main hand only; the modern packet can target either hand.
      */
     private void sendBookToServer(boolean publish) {
         if (!bookIsUnsigned || !bookIsModified || bookPages == null) return;
@@ -124,14 +126,15 @@ public class GuiScreenBook extends GuiScreen {
         List<String> pages = new ArrayList<>();
         for (int i = 0; i < bookPages.tagCount(); i++) pages.add(bookPages.getStringTagAt(i));
         String title = bookTitle.trim();
-        boolean quill = bookObj.getItem() == Items.writable_book;
+        // Resolve the slot before signing replaces the stack behind the legacy wrapper.
+        var edit = ModernBook.editPacket(bookObj, pages, publish ? title : null);
         bookObj.setTagInfo("pages", bookPages);
         if (publish) {
             bookObj.setTagInfo("author", new NBTTagString(editingPlayer.getCommandSenderName()));
             bookObj.setTagInfo("title", new NBTTagString(title));
             bookObj.setItem(Items.written_book);
         }
-        if (quill) ModernBook.send(pages, publish ? title : null);
+        if (edit != null) ModernBook.send(edit);
     }
 
     @Override
@@ -266,9 +269,9 @@ public class GuiScreenBook extends GuiScreen {
             if (unsigned) {
                 var player = net.minecraft.client.Minecraft.getInstance().player;
                 var book = ItemStack.mcc$toModern(stack);
-                if (player == null || !player.getMainHandItem().is(net.minecraft.world.item.Items.WRITABLE_BOOK)
-                        || !book.is(net.minecraft.world.item.Items.WRITABLE_BOOK)) return null;
-                return new net.minecraft.client.gui.screens.inventory.BookEditScreen(player, book, net.minecraft.world.InteractionHand.MAIN_HAND);
+                if (player == null) return null;
+                var hand = OldBookEdits.handOf(player.getInventory(), book);
+                return hand == null ? null : new net.minecraft.client.gui.screens.inventory.BookEditScreen(player, book, hand);
             }
             List<net.minecraft.network.chat.Component> pages = new ArrayList<>();
             if (written != null) {
@@ -278,10 +281,14 @@ public class GuiScreenBook extends GuiScreen {
             return new net.minecraft.client.gui.screens.inventory.BookViewScreen(new net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess(pages));
         }
 
-        static void send(List<String> pages, String title) {
-            var game = net.minecraft.client.Minecraft.getInstance();
-            if (game.player == null || game.getConnection() == null) return;
-            game.getConnection().send(org.kylebeep.legacyconnector.core.network.OldBookEdits.packet(game.player.getInventory().selected, pages, title));
+        static ServerboundEditBookPacket editPacket(ItemStack stack, List<String> pages, String title) {
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            return player == null ? null : OldBookEdits.heldPacket(player.getInventory(), ItemStack.mcc$toModern(stack), pages, title);
+        }
+
+        static void send(ServerboundEditBookPacket edit) {
+            var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
+            if (connection != null) connection.send(edit);
         }
     }
 

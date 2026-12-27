@@ -4,6 +4,10 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.protocol.game.ServerboundEditBookPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.WritableBookContent;
 import net.minecraft.world.item.component.WrittenBookContent;
 
@@ -16,6 +20,20 @@ public final class OldBookEdits {
     static final int SIGNED_PAGE_LENGTH = (WrittenBookContent.PAGE_LENGTH - 2) / 6;
 
     private OldBookEdits() {}
+
+    /** Find the exact book being edited, not merely another writable book with the same contents. */
+    public static InteractionHand handOf(Inventory inventory, ItemStack book) {
+        if (!book.is(Items.WRITABLE_BOOK)) return null;
+        if (inventory.getItem(inventory.selected) == book) return InteractionHand.MAIN_HAND;
+        return inventory.getItem(Inventory.SLOT_OFFHAND) == book ? InteractionHand.OFF_HAND : null;
+    }
+
+    /** No packet is sent if the edited book is no longer in either hand. */
+    public static ServerboundEditBookPacket heldPacket(Inventory inventory, ItemStack book, List<String> pages, String title) {
+        var hand = handOf(inventory, book);
+        if (hand == null) return null;
+        return packet(hand == InteractionHand.OFF_HAND ? Inventory.SLOT_OFFHAND : inventory.selected, pages, title);
+    }
 
     /** The modern form of an edit; {@code title} is null when the book is not signed. */
     public static ServerboundEditBookPacket packet(int slot, List<String> pages, String title) {
