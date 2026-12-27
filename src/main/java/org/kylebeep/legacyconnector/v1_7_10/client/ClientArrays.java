@@ -11,8 +11,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * The fixed-function vertex arrays and buffer objects of LWJGL 2 ({@code glVertexPointer}, {@code glDrawArrays} on
  * a bound VBO), which 1.21's core profile no longer has. Buffer objects are kept in memory under ids of their own,
- * and draw calls feed the immediate-mode emulation (so mods' VBO model loaders keep rendering). Only the legacy
- * calls ever see these ids; nothing here touches the GPU.
+ * and draw calls feed the immediate-mode emulation (so mods' VBO model loaders keep rendering), or come from a copy
+ * on the GPU when the same draw is repeated ({@link KeptArrays}). Only the legacy calls ever see these ids.
  */
 public final class ClientArrays {
     public static final int GL_ARRAY_BUFFER = 0x8892, GL_ELEMENT_ARRAY_BUFFER = 0x8893;
@@ -28,6 +28,7 @@ public final class ClientArrays {
     private static final Pointer VERTEX = new Pointer(), NORMAL = new Pointer(), TEXCOORD = new Pointer(), COLOR = new Pointer();
     /** The coordinates of the lightmap's unit: each vertex's own light. */
     private static final Pointer LIGHT = new Pointer();
+    private static final Pointer[] ALL = {VERTEX, NORMAL, TEXCOORD, COLOR, LIGHT};
     /** glClientActiveTexture: the unit {@link #TEXTURE_COORD_ARRAY} calls mean (0 the texture, 1 the lightmap). */
     private static int clientUnit;
 
@@ -139,6 +140,7 @@ public final class ClientArrays {
         Integer real = REAL.remove(id);
         if (real != null && com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL15.glDeleteBuffers(real);
         BUFFERS.remove(id);
+        KeptArrays.changed(id);
         if (boundArray == id) boundArray = 0;
         if (boundElements == id) boundElements = 0;
     }
@@ -158,6 +160,7 @@ public final class ClientArrays {
         int buffer = isEmulated(bound(target)) ? bound(target) : id;
         if (!isEmulated(buffer)) return false;
         BUFFERS.put(buffer, copy(data));
+        KeptArrays.changed(buffer);
         return true;
     }
 
@@ -170,13 +173,16 @@ public final class ClientArrays {
         int buffer = bound(target);
         if (!isEmulated(buffer)) return false;
         BUFFERS.put(buffer, ByteBuffer.allocate((int) size).order(ByteOrder.nativeOrder()));
+        KeptArrays.changed(buffer);
         return true;
     }
 
-    /** The contents of the emulated buffer bound to {@code target}, or null when a real (or no) buffer is bound. */
+    /** The contents of the emulated buffer bound to {@code target}, or null when a real (or no) buffer is bound. The caller may write to them. */
     public static ByteBuffer boundData(int target) {
         int buffer = bound(target);
-        return isEmulated(buffer) ? BUFFERS.get(buffer) : null;
+        if (!isEmulated(buffer)) return null;
+        KeptArrays.changed(buffer); // mapped, changed in part, or unmapped after the mod wrote to it
+        return BUFFERS.get(buffer);
     }
 
     /** Whether {@code id} names a live emulated buffer. */
@@ -302,10 +308,24 @@ public final class ClientArrays {
         }
         if (!VERTEX.enabled) return true;
         if (source(VERTEX) == null) return false;
-        out.begin(mode);
-        for (int i = first; i < first + count; i++) emit(i, out);
-        out.end();
+        Runnable writeOut = () -> {
+            out.begin(mode);
+            for (int i = first; i < first + count; i++) emit(i, out);
+            out.end();
+        };
+        if (!KeptArrays.draw(call(mode, first, count, 0, 0, 0), writeOut)) writeOut.run();
         return true;
+    }
+
+    /** What a draw reads now, or null when it is not kept: too small, no filled shape, or a part of it is no buffer object. */
+    static KeptArrays.Call call(int mode, int first, int count, int elements, int type, long offset) {
+        if (!KeptArrays.worth(mode, count)) return null;
+        for (Pointer p : ALL) if (p.enabled && p.client != null) return null;
+        return new KeptArrays.Call(mode, first, count, elements, type, offset, array(VERTEX), array(NORMAL), array(TEXCOORD), array(COLOR), array(LIGHT));
+    }
+
+    private static KeptArrays.Array array(Pointer p) {
+        return p.enabled && BUFFERS.containsKey(p.buffer) ? new KeptArrays.Array(p.buffer, p.size, p.type, p.stride, p.offset) : null;
     }
 
     /** {@code glDrawElements} with client-side indices: {@code type} is GL_UNSIGNED_INT, _SHORT or _BYTE. */
@@ -338,7 +358,8 @@ public final class ClientArrays {
         int start = (int) offset;
         if (start < 0 || start > view.limit()) return;
         view.position(start).limit(Math.min(view.limit(), start + count * width));
-        drawElements(mode, view, type, out);
+        Runnable writeOut = () -> drawElements(mode, view, type, out);
+        if (!VERTEX.enabled || !KeptArrays.draw(call(mode, 0, count, boundElements, type, offset), writeOut)) writeOut.run();
     }
 
     private static void emit(int i, Emitter out) {
