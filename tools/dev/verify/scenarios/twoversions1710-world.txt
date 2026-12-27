@@ -14,7 +14,7 @@ cmd /difficulty easy
 cmd /gamerule doMobSpawning false
 cmd /gamerule randomTickSpeed 0
 cmd /clear @s
-cmd /tp @s 15 -42 44 180 50
+cmd /tp @s 15 -40 58 180 50
 wait 60
 expect ^made [1-9]\d+ blocks [1-9]\d\d+ items, filled CastingTableLogic LavaTankLogic PatternChestLogic$ :: load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-tinkers-world.js").normalize().toAbsolutePath())).make(server)
 cmd /summon tconstruct:edibleslime -6 -60 4 {PersistenceRequired:1b,NoAI:1b}
@@ -41,7 +41,7 @@ wait 40
 restart
 wait 60
 expect ^same [1-9]\d\d+ wrong 0 \[\]$ :: load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-tinkers-world.js").normalize().toAbsolutePath())).check(server,true)
-expect ^Block\{tconstruct:\S+ tconstruct:\S+ x1 tconstruct:\S+ x1$ :: load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-tinkers-world.js").normalize().toAbsolutePath())).newer(server)
+expect ^Block\{tconstruct:brownstone\}\S* tconstruct:\S+ x1 tconstruct:\S+ x1$ :: load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-tinkers-world.js").normalize().toAbsolutePath())).newer(server)
 shot start3-both
 # fourth start: the 1.12.2 version is gone again
 restart -TConstruct-1.12.2-2.13.0.183.jar -Mantle-1.12-1.3.3.55.jar

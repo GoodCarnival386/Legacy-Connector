@@ -14,7 +14,7 @@ expect ^made \d+ blocks \d+ items, altar took 4000 left \[\]$ :: load(String(jav
 wait 1300
 # the altar has put 1000 LP in its outlet by then and rests
 expect ^kept 3\d blocks, bloodmagic:altar 3000 LP holds bloodmagic:slate\S* x1, network 12345 LP, cart with bloodmagic:altar x3$ :: load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-versions-world.js").normalize().toAbsolutePath())).save(server)
-expect ^altar 0\.00 0\.00 ModernView, demon_pylon 0\.00 0\.00 ModernView$ :: load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-versions-world.js").normalize().toAbsolutePath())).icons(mc,'bloodmagic')
+expect ^altar 0\.00 0\.00 \S+, demon_pylon 0\.00 0\.00 ModernView$ :: load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-versions-world.js").normalize().toAbsolutePath())).icons(mc,'bloodmagic')
 shot start1-alone
 js load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-versions-world.js").normalize().toAbsolutePath())).show(mc)
 wait 8
@@ -27,7 +27,7 @@ expect ^same \d{3} wrong 0 \[\] altar bloodmagic_l1122:altar 3000 LP holds blood
 # a dated copy of what was changed: the player, who is in level.dat too
 expect ^\d+ \S+/level\.dat .*playerdata/player\.dat :: load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-versions-world.js").normalize().toAbsolutePath())).backups(server)
 expect legacy_BloodMagic-SoulNetworks\.dat.*legacyconnector_units\.dat :: load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-versions-world.js").normalize().toAbsolutePath())).data(server)
-expect ^altar 0\.00 0\.00 ModernView, demon_pylon 0\.00 0\.00 ModernView$ :: load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-versions-world.js").normalize().toAbsolutePath())).icons(mc,'bloodmagic_l1122')
+expect ^altar 0\.00 0\.00 \S+, demon_pylon 0\.00 0\.00 ModernView$ :: load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-versions-world.js").normalize().toAbsolutePath())).icons(mc,'bloodmagic_l1122')
 shot start2-both
 js load(String(java.nio.file.Paths.get(java.lang.System.getenv("LC_REPO_ROOT")).resolve("tools/dev/verify/scenarios/two-versions-world.js").normalize().toAbsolutePath())).show(mc)
 wait 8

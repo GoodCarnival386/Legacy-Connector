@@ -20,7 +20,7 @@
     function whole(server, s) { return stack(s) + (s.isEmpty() ? '' : ' ' + plain(s.save(server.registryAccess()).get('components'))); }
     function old(s) { return s == null ? IS.EMPTY : S7.mcc$toModern(s); }
     function spot(i) { return new BP((i % 16) * 2, -60, Math.floor(i / 16) * 2); }
-    function chest(i) { return new BP((i % 16) * 2, -60, 32 + Math.floor(i / 16) * 2); }
+    function chest(i) { return new BP((i % 16) * 2, -60, 44 + Math.floor(i / 16) * 2); }
     function player(server) { return server.getPlayerList().getPlayers().get(0); }
     function player7(server) { return J('org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge').wrap(player(server)); }
     function tile(server, at) { return player7(server).getEntityWorld().getTileEntity(at.getX(), at.getY(), at.getZ()); }
@@ -76,10 +76,13 @@
         /** The first start: every block and item of the mod and its Mantle, a built pickaxe, a tank of molten iron, things in the mod's own tiles and its knapsack. */
         make: function (server) {
             return on(server, function () {
-                var l = server.overworld(), blocks = both(R.BLOCK), items = both(R.ITEM), filled = [];
+                var l = server.overworld(), blocks = both(R.BLOCK), items = both(R.ITEM), filled = [], fluid = J('legacyconnector.v1_7_10.net.minecraftforge.fluids.BlockFluidBase').class;
                 blocks.forEach(function (n, i) {
                     var st = R.BLOCK.get(RL.parse(n)).defaultBlockState();
-                    if (st.getFluidState().isEmpty()) l.setBlock(spot(i), st, 18); // a fluid flows over its neighbours
+                    if (!st.getFluidState().isEmpty()) return;
+                    l.setBlock(spot(i), st, 18);
+                    // a fluid flows over its neighbours; Forge's 1.7.10 fluid blocks are blocks to the game
+                    if (fluid.isInstance(player7(server).getEntityWorld().getBlock(spot(i).getX(), -60, spot(i).getZ()))) l.setBlock(spot(i), Blocks.AIR.defaultBlockState(), 18);
                 });
                 for (var i = 0; i * 27 < items.length; i++) {
                     l.setBlock(chest(i), Blocks.CHEST.defaultBlockState(), 3);
@@ -132,7 +135,7 @@
         addNewer: function (server) {
             return on(server, function () {
                 var l = server.overworld(), shared = function (reg) { return names(reg, 'tconstruct').filter(function (n) { return reg.containsKey(RL.parse(n.replace(':', '_l1710:'))); }); };
-                var blocks = shared(R.BLOCK), items = shared(R.ITEM), item = R.ITEM.get(RL.parse(items[0]));
+                var blocks = shared(R.BLOCK).filter(function (n) { return !/slime/.test(n); }), items = shared(R.ITEM), item = R.ITEM.get(RL.parse(items[0]));
                 l.setBlock(new BP(-4, -60, 12), R.BLOCK.get(RL.parse(blocks.length ? blocks[0] : names(R.BLOCK, 'tconstruct')[0])).defaultBlockState(), 18);
                 hold(l, new BP(-6, -60, 12), new IS(item, 1));
                 player(server).getInventory().offhand.set(0, new IS(item, 1));
