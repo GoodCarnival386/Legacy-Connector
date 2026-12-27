@@ -1,5 +1,5 @@
 # Blood Magic 1.12.2 beside its 1.20.1 version: the older copy's content is named bloodmagic_l1122:..., with its own models, names and recipes, and the newer one's is untouched.
-mods: 1.12.2 Baubles-1.12
+# Baubles itself is not on Modrinth: the layer brings its API (and bridges it to Curios)
 mods: 1.12.2 BloodMagic-1.12.2
 mods: 1.12.2 Guide-API-1.12
 mods: 1.20.1 BloodMagic-1.18-1.20.1
