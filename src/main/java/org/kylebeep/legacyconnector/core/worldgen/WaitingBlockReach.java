@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.Block;
  */
 public final class WaitingBlockReach {
     /** What every block gets: a hopper reads the signal of its neighbours' neighbours. */
-    static final int LEAST = 2;
+    public static final int LEAST = 2;
     /** A block looks this far at most: from here on more chunks would have to be there than a player's surroundings always have. */
     static final int MOST = 32;
     private static final int STEP = 16;
