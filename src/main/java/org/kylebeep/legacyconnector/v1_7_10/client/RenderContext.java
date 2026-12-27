@@ -219,6 +219,10 @@ public final class RenderContext {
         boolean depthWrite = true;
         int colorWrite = 0xF; // r, g, b, a bits
         long quadCount;
+        /** While the box of a list is found ({@link #measure}): it, and what takes corners back to the space the list was called in. */
+        float[] box;
+        org.joml.Matrix4f boxSpace;
+        boolean boxLost;
         double[] bounds;
         boolean flatGuiQuad;
         /** Set while a quad the legacy code gave no normal is emitted (LegacyVertices). */
@@ -2474,6 +2478,7 @@ public final class RenderContext {
 
     static void quad(State s, double[] v0, double[] v1, double[] v2, double[] v3, float nx, float ny, float nz) {
         s.quadCount++;
+        if (s.box != null) grow(s, v0, v1, v2, v3);
         // glShadeModel(GL_FLAT): the primitive's provoking vertex colours all of it (taken before a texgen grid cuts the quad up)
         if (s.flat && !s.texGenSub) s.flatColor = color(s, s.provoking == 0 ? v0 : s.provoking == 1 ? v1 : s.provoking == 2 ? v2 : v3);
         // projective texture coordinates divided per fragment by the fixed-function programs, as GL does: the corners keep their own UVs
@@ -2884,6 +2889,7 @@ public final class RenderContext {
         PoseStack p = pose(s);
         if (p == null || s.capture != null) return false;
         s.quadCount++;
+        if (s.box != null) grow(s, a, b);
         if (gui(s) == null) {
             // asked through a method handle: once per draw call (a wireframe display list is thousands of lines), not per line
             boolean shadow;
@@ -3013,6 +3019,7 @@ public final class RenderContext {
         s.carriesMasks = false; // not every type below asks statedState: one that sets no mask must not wait over glDepthMask like the one before it
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)
         s.quadCount++;
+        s.boxLost = true;
         MultiBufferSource ordered = orderedBuffers(s);
         // Boxes follow GL_CULL_FACE like raw geometry. In the world they were always drawn from both sides, so a model of boxes without thickness whose
         // renderer switched culling on around it showed both faces of each box in one plane (Fisk's pizza box, #151). Off is still two-sided.
@@ -3116,7 +3123,7 @@ public final class RenderContext {
 
     /** Everything a display list's output depends on that it does not set itself: the emulated state at the call and the frame's light. */
     record BakeState(ResourceLocation texture, String sheet, boolean texture2d, boolean blend, boolean depthTest, boolean additive,
-            boolean additiveAlpha, boolean lighting, boolean lightmap, boolean legacyDepthTest, boolean depthWrite, boolean lineMode,
+            boolean additiveAlpha, boolean lighting, boolean lightmap, boolean legacyDepthTest, boolean depthWrite, boolean lineMode, float lineWidth,
             boolean armorLayering, boolean exactDepthState, boolean compatPack, int forcedLight, int blendSrc, int blendDst, int depthFunc,
             int colorWrite, int light, int overlay, int kind, float r, float g, float b, float a, boolean alphaTest, int alphaFunc, float alphaRef,
             boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog,
@@ -3181,7 +3188,7 @@ public final class RenderContext {
             return null;
         }
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
-                s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
+                s.legacyDepthTest, s.depthWrite, s.lineMode, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
                 s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
     }
@@ -3226,6 +3233,71 @@ public final class RenderContext {
         if (m.m03() != 0.0F || m.m13() != 0.0F || m.m23() != 0.0F || m.m33() != 1.0F) return null;
         return new SlotState(bakeStateNow(s, f), s.slotLight, oldLights(s), s.noOwnNormal, new org.joml.Matrix3f(m), new org.joml.Matrix3f(p.normal()),
                 s.flatSlot == null ? null : new org.joml.Matrix3f(s.flatSlot.normal()));
+    }
+
+    /** Whether a draw now lies in the world and is held against the depth there, as a further pass over an earlier draw is; nothing is kept in a shadow map. */
+    static boolean depthTestedPass() {
+        if (!RenderSystem.isOnRenderThread() || IrisState.compatShadowPass()) return false;
+        State s = st();
+        Frame f = s.frames.peek();
+        return f != null && f.gui == null && f.buffers != null && s.capture == null && s.projection == null && s.bakeColor == 0 && s.depthTest;
+    }
+
+    static float[] emptyBox() {
+        return new float[] {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+    }
+
+    static void grow(float[] box, float x, float y, float z) {
+        box[0] = Math.min(box[0], x);
+        box[1] = Math.min(box[1], y);
+        box[2] = Math.min(box[2], z);
+        box[3] = Math.max(box[3], x);
+        box[4] = Math.max(box[4], y);
+        box[5] = Math.max(box[5], z);
+    }
+
+    private static void grow(State s, double[]... corners) {
+        PoseStack p = pose(s);
+        if (p == null) {
+            s.boxLost = true;
+            return;
+        }
+        org.joml.Matrix4f to = new org.joml.Matrix4f(s.boxSpace).mul(p.last().pose());
+        org.joml.Vector3f at = new org.joml.Vector3f();
+        for (double[] c : corners) {
+            to.transformPosition((float) c[0], (float) c[1], (float) c[2], at);
+            grow(s.box, at.x, at.y, at.z);
+        }
+    }
+
+    /** Starts to find the box of what is drawn from here to {@link #measured}, in the space of the pose now; false when there is no pose. */
+    static boolean measure() {
+        PoseStack.Pose pose = callerPose();
+        if (pose == null) return false;
+        State s = st();
+        s.boxSpace = new org.joml.Matrix4f(pose.pose()).invert();
+        s.box = emptyBox();
+        s.boxLost = false;
+        return true;
+    }
+
+    /** The box since {@link #measure}, or null when nothing was seen or something was drawn that it does not hold (model boxes). */
+    static float[] measured() {
+        State s = st();
+        float[] box = s.box;
+        s.box = null;
+        s.boxSpace = null;
+        return s.boxLost || box == null || !(box[0] <= box[3] && box[1] <= box[4] && box[2] <= box[5]) ? null : box;
+    }
+
+    static boolean writesDepth() {
+        return st().depthWrite;
+    }
+
+    /** The caller's pose as a number: the same for two draws that put the same corners in the same places. */
+    static int poseKey() {
+        PoseStack.Pose pose = callerPose();
+        return pose == null ? 0 : pose.pose().hashCode();
     }
 
     /** Whether a legacy clip plane is on. */
@@ -3283,7 +3355,7 @@ public final class RenderContext {
     /** The same state with the colour left out of the comparison. */
     static BakeState withoutColor(BakeState k) {
         return new BakeState(k.texture(), k.sheet(), k.texture2d(), k.blend(), k.depthTest(), k.additive(), k.additiveAlpha(), k.lighting(), k.lightmap(),
-                k.legacyDepthTest(), k.depthWrite(), k.lineMode(), k.armorLayering(), k.exactDepthState(), k.compatPack(), k.forcedLight(), k.blendSrc(),
+                k.legacyDepthTest(), k.depthWrite(), k.lineMode(), k.lineWidth(), k.armorLayering(), k.exactDepthState(), k.compatPack(), k.forcedLight(), k.blendSrc(),
                 k.blendDst(), k.depthFunc(), k.colorWrite(), k.light(), k.overlay(), k.kind(), 0, 0, 0, 0, k.alphaTest(), k.alphaFunc(), k.alphaRef(),
                 k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog(), k.skyFog(), k.projected());
     }
@@ -3375,7 +3447,7 @@ public final class RenderContext {
 
     private static BakeState bakeStateNow(State s, Frame f) {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
-                s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
+                s.legacyDepthTest, s.depthWrite, s.lineMode, s.lineWidth, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
                 s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f), projected(s));
     }
