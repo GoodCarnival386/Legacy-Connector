@@ -131,3 +131,5 @@ falling-below-zero-1710
 legends1710-thrusters
 contentpack1710
 guisheet1710
+lucraft635-accelerator
+lucraft635-blade-jei

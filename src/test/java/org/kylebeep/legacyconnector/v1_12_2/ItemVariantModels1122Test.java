@@ -111,6 +111,39 @@ class ItemVariantModels1122Test {
         }
     }
 
+    /**
+     * An item of several parts takes the variant's textures when its own file is a Forge one, whatever file was translated last: after a resource reload
+     * that is the last block of the load before, and items lost their textures when it was a vanilla file.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void thePartsTexturesDependOnTheItemsOwnFile() throws Exception {
+        var field = Assets1122.class.getDeclaredField("FORGE_MARKER");
+        field.setAccessible(true);
+        var marker = (ThreadLocal<Boolean>) field.get(null);
+        try {
+            for (boolean last : new boolean[] {true, false}) {
+                marker.set(last);
+                var out = new java.util.HashMap<String, java.util.function.Supplier<byte[]>>();
+                String texture = "variantmod:blocks/part_" + last;
+                var file = com.google.gson.JsonParser.parseString("""
+                        {"forge_marker": 1, "defaults": {"model": "minecraft:cube_all", "textures": {"all": "%s"}}, "variants": {
+                          "inventory": [{"submodel": {"side": {"model": "minecraft:cube_all", "y": 90}}}]}}""".formatted(texture)).getAsJsonObject();
+                var model = Assets1122.namedVariantModel(new ModelResourceLocation("variantmod:parts_" + last, "inventory"), out, file);
+                assertEquals(2, model.getAsJsonObject("children").size());
+                for (var part : model.getAsJsonObject("children").entrySet()) {
+                    String name = part.getValue().getAsJsonObject().get("model").getAsString();
+                    var written = out.get("assets/variantmod/models/" + name.substring(name.indexOf(':') + 1) + ".json");
+                    assertTrue(written != null, name + " is the plain model, without the variant's textures");
+                    assertTrue(new String(written.get(), java.nio.charset.StandardCharsets.UTF_8).contains(texture));
+                }
+                assertEquals(last, marker.get(), "the file being translated around it keeps its own");
+            }
+        } finally {
+            marker.remove();
+        }
+    }
+
     @Test
     void aBlockstateVariantIsItsOwnModel() {
         var solar = new ModelResourceLocation("variantmod:upgrade", "upgrade=solar");

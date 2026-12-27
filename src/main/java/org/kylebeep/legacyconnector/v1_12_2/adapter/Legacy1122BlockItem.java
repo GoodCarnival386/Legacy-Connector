@@ -131,7 +131,14 @@ public class Legacy1122BlockItem extends net.minecraft.world.item.BlockItem impl
     /** The block itself is asked, as {@code World.mayPlace} did for every ItemBlock: a sapling refuses stone, a lamp a wall. */
     @Override
     protected boolean canPlace(net.minecraft.world.item.context.BlockPlaceContext context, net.minecraft.world.level.block.state.BlockState state) {
-        return super.canPlace(context, state) && blockAgrees(context.getLevel(), context.getClickedPos(), context.getClickedFace());
+        if (!super.canPlace(context, state)) return false;
+        // a 1.10 block's own canReplace is handed the stack being placed (its bridge method asks for it)
+        org.kylebeep.legacyconnector.v1_11_2.bridge.Redirects1112.placing(org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(context.getItemInHand()));
+        try {
+            return blockAgrees(context.getLevel(), context.getClickedPos(), context.getClickedFace());
+        } finally {
+            org.kylebeep.legacyconnector.v1_11_2.bridge.Redirects1112.placing(null);
+        }
     }
 
     boolean blockAgrees(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.core.Direction side) {

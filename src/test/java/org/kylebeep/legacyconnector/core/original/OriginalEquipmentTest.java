@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.core.original;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import com.mojang.serialization.Dynamic;
 import net.minecraft.nbt.CompoundTag;
@@ -46,5 +47,28 @@ class OriginalEquipmentTest {
         CompoundTag zombie = upgraded("[{id:276,Count:1b},{},{},{},{}]");
         assertEquals("minecraft:diamond_sword", id(zombie, "HandItems", 0));
         assertEquals("", id(zombie, "ArmorItems", 0));
+    }
+
+    @Test
+    void onceForEachCreature() throws Exception {
+        CompoundTag zombie = upgraded("[{id:276,Count:1b},{id:313,Count:1b},{},{},{}]");
+        assertFalse(zombie.contains("Equipment"), "the old list is what says the two are still swapped");
+        CompoundTag once = zombie.copy();
+        OriginalPlayers.equipment(zombie);
+        assertEquals(once, zombie);
+        // as the game saves it, and reads it again
+        CompoundTag saved = TagParser.parseTag(once.toString());
+        OriginalPlayers.equipment(saved);
+        assertEquals(once, saved);
+    }
+
+    @Test
+    void aCreatureSavedByAnEarlierBuildStaysAsItWasSaved() throws Exception {
+        // swapped and saved by the game since: nothing says that these lists are wrong, so they are not touched
+        CompoundTag swapped = TagParser.parseTag("{id:\"minecraft:zombie\",ArmorItems:[{id:\"minecraft:diamond_sword\",count:1},{},{},{}],"
+                + "HandItems:[{id:\"minecraft:diamond_boots\",count:1},{}]}");
+        CompoundTag before = swapped.copy();
+        OriginalPlayers.equipment(swapped);
+        assertEquals(before, swapped);
     }
 }

@@ -44,8 +44,7 @@ public class RenderSlime extends RenderLiving {
     /** Scales by the size and squishes (wide and flat while landing, tall while jumping). */
     protected void preRenderCallback(EntitySlime slime, float partialTicks) {
         float size = slime.getSlimeSize();
-        float squish = slime.mcc$entity instanceof net.minecraft.world.entity.monster.Slime modern
-                ? net.minecraft.util.Mth.lerp(partialTicks, modern.oSquish, modern.squish) : 0.0F;
+        float squish = legacyconnector.v1_7_10.net.minecraft.client.model.ModelMagmaCube.squish(slime, partialTicks);
         float f = squish / (size * 0.5F + 1.0F);
         float inv = 1.0F / (f + 1.0F);
         GL11.glScalef(inv * size, 1.0F / inv * size, inv * size);
