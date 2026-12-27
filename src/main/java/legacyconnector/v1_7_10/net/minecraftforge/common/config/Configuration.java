@@ -476,6 +476,11 @@ public class Configuration {
         return new LinkedHashSet<>(categories.keySet());
     }
 
+    /** The categories by qualified name, live: a public field of the older Forges. */
+    public final Map<String, ConfigCategory> mcc$categories() {
+        return categories;
+    }
+
     public ConfigCategory getCategory(String category) {
         category = normalize(category);
         ConfigCategory ret = categories.get(category);
