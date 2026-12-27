@@ -229,9 +229,10 @@ public class NetworkManager {
         connection.handleDisconnection();
     }
 
-    /** The reason the connection ended, a generic one when the modern connection recorded none. */
+    /** The reason the connection ended; null while it is open or when none was given. */
     public legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent getExitMessage() {
-        return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation("multiplayer.disconnect.generic");
+        var ended = connection.getDisconnectionDetails();
+        return ended == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.Texts1122.legacy(ended.reason());
     }
 
     // ---- gap batch (kept together at the end)

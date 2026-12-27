@@ -85,11 +85,8 @@ public final class VanillaMobViews {
         if (modern instanceof net.minecraft.world.entity.animal.IronGolem) return new legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityIronGolem(modern);
         if (modern instanceof net.minecraft.world.entity.animal.SnowGolem) return new legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySnowman(modern);
         if (modern instanceof net.minecraft.world.entity.animal.Squid) return new legacyconnector.v1_7_10.net.minecraft.entity.passive.EntitySquid(modern);
-        if (modern instanceof Animal) return new AnimalView(modern);
-        if (modern instanceof Monster) return new MobView(modern);
-        // any other Mob (a flying or water mob, a modded one): mods cast the living entity of spawn and AI events to EntityLiving
-        if (modern instanceof net.minecraft.world.entity.Mob) return new GenericMobView(modern);
-        return null;
+        if (modern instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) return new legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon(modern);
+        return baseView(modern);
     }
 
     /**
@@ -124,11 +121,32 @@ public final class VanillaMobViews {
         if (modern instanceof net.minecraft.world.entity.animal.IronGolem) return legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityIronGolem.class;
         if (modern instanceof net.minecraft.world.entity.animal.SnowGolem) return legacyconnector.v1_7_10.net.minecraft.entity.monster.EntitySnowman.class;
         if (modern instanceof net.minecraft.world.entity.animal.Squid) return legacyconnector.v1_7_10.net.minecraft.entity.passive.EntitySquid.class;
+        if (modern instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) return legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon.class;
+        return null;
+    }
+
+    /**
+     * The closest base class for a mob 1.7.10 had no class of. The game's enemies are IMob whatever they extend (a phantom flies, a hoglin is an animal):
+     * mods find what to fight by that interface, not by EntityMob alone.
+     */
+    private static Entity baseView(LivingEntity modern) {
+        boolean enemy = modern instanceof net.minecraft.world.entity.monster.Enemy;
+        if (modern instanceof net.minecraft.world.entity.TamableAnimal) return new TameableView(modern);
+        if (modern instanceof Animal) return enemy ? new HostileAnimalView(modern) : new AnimalView(modern);
+        if (modern instanceof net.minecraft.world.entity.AgeableMob) return new AgeableView(modern);
+        if (modern instanceof Monster || enemy && modern instanceof net.minecraft.world.entity.PathfinderMob) return new MobView(modern);
+        if (modern instanceof net.minecraft.world.entity.animal.WaterAnimal) return new WaterMobView(modern);
+        if (modern instanceof net.minecraft.world.entity.animal.AbstractGolem) return new GolemView(modern);
+        if (modern instanceof net.minecraft.world.entity.PathfinderMob) return new CreatureView(modern);
+        if (modern instanceof net.minecraft.world.entity.ambient.AmbientCreature) return new AmbientView(modern);
+        if (modern instanceof net.minecraft.world.entity.FlyingMob) return enemy ? new HostileFlyingView(modern) : new FlyingView(modern);
+        // any other Mob: mods cast the living entity of spawn and AI events to EntityLiving
+        if (modern instanceof net.minecraft.world.entity.Mob) return enemy ? new HostileMobView(modern) : new GenericMobView(modern);
         return null;
     }
 
     /** Any other animal (modern ones 1.7.10 did not have, modern mods' animals). */
-    static final class AnimalView extends EntityAnimal {
+    static class AnimalView extends EntityAnimal {
         AnimalView(LivingEntity modern) {
             super(modern);
         }
@@ -139,8 +157,88 @@ public final class VanillaMobViews {
         }
     }
 
-    /** Any other mob that is neither an animal nor a monster. */
-    static final class GenericMobView extends legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving {
+    /** An animal that is an enemy too (the hoglin). */
+    static final class HostileAnimalView extends AnimalView implements legacyconnector.v1_7_10.net.minecraft.entity.monster.IMob {
+        HostileAnimalView(LivingEntity modern) {
+            super(modern);
+        }
+    }
+
+    /** Any other animal that can be tamed (the parrot). */
+    static final class TameableView extends legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityTameable {
+        TameableView(LivingEntity modern) {
+            super(modern);
+        }
+
+        @Override
+        public EntityAgeable createChild(EntityAgeable mate) {
+            return null;
+        }
+    }
+
+    /** Any other mob that grows up (the wandering trader, modern mods' villagers). */
+    static final class AgeableView extends EntityAgeable {
+        AgeableView(LivingEntity modern) {
+            super(modern);
+        }
+
+        @Override
+        public EntityAgeable createChild(EntityAgeable mate) {
+            return null;
+        }
+    }
+
+    /** Any other water mob (fish, dolphins). */
+    static final class WaterMobView extends legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityWaterMob {
+        WaterMobView(LivingEntity modern) {
+            super(modern);
+        }
+    }
+
+    /** Any other golem. */
+    static final class GolemView extends legacyconnector.v1_7_10.net.minecraft.entity.monster.EntityGolem {
+        GolemView(LivingEntity modern) {
+            super(modern);
+        }
+    }
+
+    /** Any other mob that finds paths (the allay). */
+    static final class CreatureView extends legacyconnector.v1_7_10.net.minecraft.entity.EntityCreature {
+        CreatureView(LivingEntity modern) {
+            super(modern);
+        }
+    }
+
+    /** Any other ambient mob. */
+    static final class AmbientView extends legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityAmbientCreature {
+        AmbientView(LivingEntity modern) {
+            super(modern);
+        }
+    }
+
+    /** Any other flying mob. */
+    static class FlyingView extends legacyconnector.v1_7_10.net.minecraft.entity.EntityFlying {
+        FlyingView(LivingEntity modern) {
+            super(modern);
+        }
+    }
+
+    /** A flying enemy (the phantom). */
+    static final class HostileFlyingView extends FlyingView implements legacyconnector.v1_7_10.net.minecraft.entity.monster.IMob {
+        HostileFlyingView(LivingEntity modern) {
+            super(modern);
+        }
+    }
+
+    /** An enemy of no other kind (modern mods' slimes and bosses). */
+    static final class HostileMobView extends GenericMobView implements legacyconnector.v1_7_10.net.minecraft.entity.monster.IMob {
+        HostileMobView(LivingEntity modern) {
+            super(modern);
+        }
+    }
+
+    /** Any other mob. */
+    static class GenericMobView extends legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving {
         GenericMobView(LivingEntity modern) {
             super(modern);
         }

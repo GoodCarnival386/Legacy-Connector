@@ -697,7 +697,8 @@ class Mc1201TablesAuditTest {
     void noForwardStageRepeatsARowOfALaterStage() {
         List<ForwardStage> stages = ForwardStage.ALL;
         List<Mc1201Tables> loaded = new ArrayList<>();
-        for (ForwardStage s : stages) loaded.add(Mc1201Tables.load(s));
+        // a stage that shares another's tables (1.19.3, 1.19.4: stage C's) is judged by the rows of its own folder
+        for (ForwardStage s : stages) loaded.add(Mc1201Tables.load(new ForwardStage(s.source(), s.target(), s.dir(), s.helperPackage(), null)));
         List<String> copies = new ArrayList<>();
         for (int i = 0; i < stages.size(); i++) {
             Mc1201Tables here = loaded.get(i);

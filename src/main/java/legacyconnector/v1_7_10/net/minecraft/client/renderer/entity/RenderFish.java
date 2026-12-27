@@ -31,7 +31,8 @@ public class RenderFish extends Render {
         t.addVertexWithUV(-0.5F, 0.5F, 0.0D, u1, v1);
         t.draw();
         GL11.glPopMatrix();
-        var angler = hook.angler == null ? null : hook.angler.mcc$entity;
+        var cast = legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFishHook.mcc$get$angler(hook);
+        var angler = cast == null ? null : cast.mcc$entity;
         if (!(angler instanceof net.minecraft.world.entity.LivingEntity living) || hook.mcc$entity == null) return;
         var mc = net.minecraft.client.Minecraft.getInstance();
         float swing = living.getAttackAnim(partialTicks);

@@ -22,7 +22,7 @@ public class EntityPotion extends EntityThrowable {
 
     public EntityPotion(World world, EntityLivingBase thrower, ItemStack stack) {
         super(world, thrower);
-        this.potionDamage = stack;
+        mcc$thrown(stack);
     }
 
     public EntityPotion(World world, double x, double y, double z, int damage) {
@@ -31,7 +31,23 @@ public class EntityPotion extends EntityThrowable {
 
     public EntityPotion(World world, double x, double y, double z, ItemStack stack) {
         super(world, x, y, z);
-        this.potionDamage = stack;
+        mcc$thrown(stack);
+    }
+
+    private net.minecraft.world.entity.projectile.ThrownPotion mcc$games() {
+        return mcc$standsForGames() && mcc$entity instanceof net.minecraft.world.entity.projectile.ThrownPotion t ? t : null;
+    }
+
+    /** The bottle thrown: the game's own potion holds it itself. */
+    private ItemStack mcc$thrown() {
+        var t = mcc$games();
+        return t != null ? ItemStack.mcc$wrap(t.getItem()) : potionDamage;
+    }
+
+    private void mcc$thrown(ItemStack stack) {
+        potionDamage = stack;
+        var t = mcc$games();
+        if (t != null) t.setItem(stack == null ? net.minecraft.world.item.ItemStack.EMPTY : ItemStack.mcc$toModern(stack).copy());
     }
 
     @Override
@@ -50,33 +66,39 @@ public class EntityPotion extends EntityThrowable {
     }
 
     public int getPotionDamage() {
-        return potionDamage == null ? 0 : potionDamage.getItemDamage();
+        ItemStack thrown = mcc$thrown();
+        return thrown == null ? 0 : thrown.getItemDamage();
     }
 
     public void setPotionDamage(int damage) {
-        if (potionDamage == null) potionDamage = new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.potionitem, 1, 0);
-        potionDamage.setItemDamage(damage);
+        ItemStack thrown = mcc$thrown();
+        if (thrown == null) thrown = new ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.potionitem, 1, 0);
+        thrown.setItemDamage(damage);
+        mcc$thrown(thrown);
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
-        if (tag.hasKey("Potion", 10)) potionDamage = ItemStack.loadItemStackFromNBT(tag.getCompoundTag("Potion"));
+        if (mcc$keepsOwn(tag)) return;
+        if (tag.hasKey("Potion", 10)) mcc$thrown(ItemStack.loadItemStackFromNBT(tag.getCompoundTag("Potion")));
         else setPotionDamage(tag.getInteger("potionValue"));
-        if (potionDamage == null) setDead();
+        if (mcc$thrown() == null) setDead();
     }
 
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
-        if (potionDamage != null) tag.setTag("Potion", potionDamage.writeToNBT(new NBTTagCompound()));
+        if (mcc$keepsOwn(tag)) return;
+        ItemStack thrown = mcc$thrown();
+        if (thrown != null) tag.setTag("Potion", thrown.writeToNBT(new NBTTagCompound()));
     }
 
     @Override
     protected void onImpact(MovingObjectPosition hit) {
         World world = mcc$world();
         if (world.isRemote) return;
-        java.util.List<PotionEffect> effects = legacyconnector.v1_7_10.net.minecraft.init.Items.potionitem.getEffects(potionDamage);
+        java.util.List<PotionEffect> effects = legacyconnector.v1_7_10.net.minecraft.init.Items.potionitem.getEffects(mcc$thrown());
         if (effects != null && !effects.isEmpty()) {
             java.util.List<?> near = world.getEntitiesWithinAABB(EntityLivingBase.class, mcc$get$boundingBox(this).expand(4.0D, 2.0D, 4.0D));
             for (Object o : near) {

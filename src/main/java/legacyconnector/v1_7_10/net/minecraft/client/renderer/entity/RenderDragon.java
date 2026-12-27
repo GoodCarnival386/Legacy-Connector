@@ -66,11 +66,7 @@ public class RenderDragon extends RenderLiving {
     }
 
     public void doRender(legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon dragon, double x, double y, double z, float yaw, float partialTicks) {
-        if (dragon.mcc$entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon modern) { // the game's own: its bar is the game's
-            dragon.prevAnimTime = modern.oFlapTime;
-            dragon.animTime = modern.flapTime;
-            dragon.deathTicks = modern.dragonDeathTime;
-        } else {
+        if (!(dragon.mcc$entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)) { // the game's own: its bar is the game's
             legacyconnector.v1_7_10.net.minecraft.entity.boss.BossStatus.setBossStatus(dragon, false);
         }
         super.doRender((legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving) dragon, x, y, z, yaw, partialTicks);
@@ -147,10 +143,10 @@ public class RenderDragon extends RenderLiving {
 
     /** A dying dragon is eaten away along the alpha of its second texture. (The red of a hurt one is mixed in as the model is drawn.) */
     protected void renderModel(legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon dragon, float swing, float swingAmount, float age, float headYaw, float pitch, float scale) {
-        if (dragon.deathTicks > 0) {
+        if (legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon.mcc$get$deathTicks(dragon) > 0) {
             GL11.glDepthFunc(GL11.GL_LEQUAL);
             GL11.glEnable(GL11.GL_ALPHA_TEST);
-            GL11.glAlphaFunc(GL11.GL_GREATER, dragon.deathTicks / 200.0F);
+            GL11.glAlphaFunc(GL11.GL_GREATER, legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon.mcc$get$deathTicks(dragon) / 200.0F);
             bindTexture(EXPLODING);
             mainModel.render(dragon, swing, swingAmount, age, headYaw, pitch, scale);
             GL11.glAlphaFunc(GL11.GL_GREATER, 0.1F);
@@ -191,10 +187,10 @@ public class RenderDragon extends RenderLiving {
     /** The beams of light out of a dying dragon, more and longer by the tick. */
     protected void renderEquippedItems(legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon dragon, float partialTicks) {
         super.renderEquippedItems(dragon, partialTicks);
-        if (dragon.deathTicks <= 0) return;
+        if (legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon.mcc$get$deathTicks(dragon) <= 0) return;
         Tessellator tessellator = Tessellator.mcc$get$instance();
         RenderHelper.disableStandardItemLighting();
-        float dying = (dragon.deathTicks + partialTicks) / 200.0F;
+        float dying = (legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon.mcc$get$deathTicks(dragon) + partialTicks) / 200.0F;
         float last = dying > 0.8F ? (dying - 0.8F) / 0.2F : 0.0F;
         java.util.Random random = new java.util.Random(432L);
         GL11.glDisable(GL11.GL_TEXTURE_2D);

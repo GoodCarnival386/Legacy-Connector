@@ -44,4 +44,26 @@ class EntityConditions1201Test {
         assertTrue(written.contains("minecraft:random_chance"), written);
         assertEquals("[]", CritCompat.toJson(read(new JsonObject().toString())).toString());
     }
+
+    /** A mod's trigger class gets the same reading through the trigger's own codec, not only when it asks for the predicate itself. */
+    @Test
+    void aModsTriggerGetsTheEntityPredicate() {
+        ContextAwarePredicate[] seen = new ContextAwarePredicate[1];
+        var trigger = new LegacySimpleCriterionTrigger<LegacyCriterionInstance>() {
+            @Override
+            public net.minecraft.resources.ResourceLocation getId() {
+                return net.minecraft.resources.ResourceLocation.parse("test:trigger");
+            }
+
+            @Override
+            protected LegacyCriterionInstance createInstance(JsonObject json, ContextAwarePredicate player, LegacyDeserializationContext context) {
+                seen[0] = player;
+                return null;
+            }
+        };
+        trigger.createInstance(JsonParser.parseString("{\"player\": {\"flags\": {\"is_sneaking\": true}}}").getAsJsonObject(),
+                new LegacyDeserializationContext(trigger.getId()));
+        String written = CritCompat.toJson(seen[0]).toString();
+        assertTrue(written.contains("is_sneaking"), written);
+    }
 }

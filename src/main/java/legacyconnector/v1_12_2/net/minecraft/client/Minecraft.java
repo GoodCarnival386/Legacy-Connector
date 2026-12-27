@@ -877,7 +877,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     public final legacyconnector.v1_12_2.net.minecraft.util.Timer timer = legacyconnector.v1_12_2.net.minecraft.util.Timer.mcc$client();
     /** The last 240 frame times (fed every frame by the layer). */
     public final legacyconnector.v1_12_2.net.minecraft.util.FrameTimer frameTimer = new legacyconnector.v1_12_2.net.minecraft.util.FrameTimer();
-    /** Grabs and releases the cursor; mods may replace it (the game reads the mouse itself). */
+    /** Grabs and releases the cursor; a mod's own one is asked for the player's turning every frame. */
     public legacyconnector.v1_12_2.net.minecraft.util.MouseHelper mouseHelper = CLIENT ? new legacyconnector.v1_12_2.net.minecraft.util.MouseHelper() : null;
 
     /** Runs one client tick now (video renderers step the game frame by frame). */
@@ -1031,7 +1031,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
      * Tasks waiting for the client thread. Mods add to it directly (synchronizing on it); what they add runs on the client thread
      * through the modern executor, so the queue itself always looks empty.
      */
-    public final java.util.Queue<java.util.concurrent.FutureTask<?>> scheduledTasks = new java.util.AbstractQueue<>() {
+    public java.util.Queue<java.util.concurrent.FutureTask<?>> scheduledTasks = new java.util.AbstractQueue<>() {
         @Override
         public boolean offer(java.util.concurrent.FutureTask<?> task) {
             if (task == null) return false;
@@ -1059,6 +1059,12 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
             return 0;
         }
     };
+    private final java.util.Queue<java.util.concurrent.FutureTask<?>> mcc$ownTasks = scheduledTasks;
+
+    /** The queue a mod put in the place of the game's, else null (the game emptied it every frame). */
+    public java.util.Queue<java.util.concurrent.FutureTask<?>> mcc$replacedTasks() {
+        return scheduledTasks == mcc$ownTasks ? null : scheduledTasks;
+    }
 
     private static java.lang.reflect.Method mcc$startAttack, mcc$continueAttack;
     private static java.lang.reflect.Field mcc$rightClickDelay;
