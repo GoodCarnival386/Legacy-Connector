@@ -291,7 +291,7 @@ public final class FaintCutout {
     private static void moveFromNowOn() {
         if (!MOVED.compareAndSet(false, true)) return;
         Minecraft mc = Minecraft.getInstance();
-        mc.execute(() -> {
+        mc.tell(() -> { // never at once: the render thread meshes chunks too, and has the turn of the legacy renderers then (see RendererReload)
             if (mc.level != null) mc.levelRenderer.allChanged();
         });
     }

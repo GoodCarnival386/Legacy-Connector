@@ -40,6 +40,7 @@ import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BucketItem;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122FluidBlock;
@@ -114,10 +115,10 @@ public final class FluidBridge1122 {
                 try {
                     String namespace = "legacyconnector";
                     var block = legacy.getBlock();
-                    if (block != null && block.getRegistryName() != null) namespace = Ids.modernModId(block.getRegistryName().getNamespace());
+                    if (block != null && block.getRegistryName() != null) namespace = UnitIds1122.modernModId(block.getRegistryName().getNamespace());
                     else {
                         String unique = FluidRegistry.getDefaultFluidName(legacy), owner = unique.substring(0, Math.max(0, unique.indexOf(':')));
-                        if (!owner.isEmpty() && !owner.equals("minecraft")) namespace = Ids.modernModId(owner);
+                        if (!owner.isEmpty() && !owner.equals("minecraft")) namespace = UnitIds1122.modernModId(owner);
                     }
                     String path = Ids.normalizePath(name).replace('/', '_');
                     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, path);

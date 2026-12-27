@@ -84,7 +84,7 @@ public class BlockSnow extends Block {
 
     @Override
     public int quantityDropped(Random random) {
-        return 1;
+        return mcc$vanilla != null ? super.quantityDropped(random) : 1;
     }
 
     /** Melts in strong block light. */

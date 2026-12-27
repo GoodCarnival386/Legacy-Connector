@@ -77,4 +77,17 @@ class OreHostTest {
         org.junit.jupiter.api.Assertions.assertTrue(OreHost.inOtherRock(List.of("tile.oreBasalt")));
         org.junit.jupiter.api.Assertions.assertFalse(OreHost.inOtherRock(List.of("oreUranium", "Uranium Ore", "tile.oreMarbleous", "tile.translated")));
     }
+
+    /** Lignite, shale and chalk are rocks an ore can sit in and are mined themselves: only a name with another mineral says a rock. */
+    @Test
+    void aRockThatIsMinedItselfIsNotItsOwnGround() {
+        for (String rock : List.of("igneous_ore_minecraft_coal_ore_dacite", "sedimentary_ore_minecraft_iron_ore_lignite", "sedimentary_ore_minecraft_gold_ore_shale",
+                "sedimentary_ore_minecraft_lapis_ore_chalk", "tile.somemod.oreiron.chalk")) {
+            org.junit.jupiter.api.Assertions.assertTrue(OreHost.inOtherRock(List.of(rock)), rock);
+        }
+        for (List<String> mined : List.of(List.of("lignite_ore"), List.of("oreLignite", "tile.somemod.ore.lignite.name"), List.of("oreLignite", "brown_coal_lignite_ore"),
+                List.of("oreOilShale", "tile.somemod:oil_shale_ore"), List.of("tile.somemod.shale_oil"), List.of("tile.wizardChalk"), List.of("oreChalcopyrite"))) {
+            org.junit.jupiter.api.Assertions.assertFalse(OreHost.inOtherRock(mined), mined.toString());
+        }
+    }
 }

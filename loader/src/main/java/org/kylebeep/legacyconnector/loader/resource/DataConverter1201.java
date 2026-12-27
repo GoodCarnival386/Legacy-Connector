@@ -1101,12 +1101,12 @@ public final class DataConverter1201 {
 
     // ---- the file-level state ---------------------------------------------------------------------------------------------------
 
-    static final class Ctx {
+    public static final class Ctx {
         final Set<String> categories = new LinkedHashSet<>();
         /** The item of the loot entry being walked (its functions say whose NBT they set), or null when it is not one item. */
         String entryItem;
 
-        void hit(String category) {
+        public void hit(String category) {
             categories.add(category);
         }
 
@@ -1746,6 +1746,10 @@ public final class DataConverter1201 {
             CreateRecipes1201.convert(o, type, c);
             return;
         }
+        if (org.kylebeep.legacyconnector.loader.resource.compat.LibraryRecipes1201.handles(type)) {
+            org.kylebeep.legacyconnector.loader.resource.compat.LibraryRecipes1201.convert(o, type, c);
+            return;
+        }
         // a mod's wrapper of the shaped recipe (Mekanism's mek_data, Mystical Agriculture's own types) reads the vanilla shape: same conversion as vanilla's
         // (the same for a mod's wrapper of the shapeless recipe: ingredients and a result, which 1.21.1's inherited codec reads as {id,count,components})
         // a mod's single-item recipe ({ingredient, result: "name", count}: the vanilla SingleItemRecipe.Serializer a mod's woodcutter or sawmill extends)
@@ -1827,7 +1831,7 @@ public final class DataConverter1201 {
     }
 
     /** {@code "minecraft:stone"} or {@code {item, count, nbt}} to {@code {id, count, components}}. */
-    static JsonObject stack(JsonElement e, Ctx c, String category) {
+    public static JsonObject stack(JsonElement e, Ctx c, String category) {
         JsonObject out = new JsonObject();
         if (e.isJsonPrimitive()) {
             out.addProperty("id", e.getAsString());
@@ -2031,7 +2035,7 @@ public final class DataConverter1201 {
         return out;
     }
 
-    static JsonElement ingredient(JsonElement e, Ctx c) {
+    public static JsonElement ingredient(JsonElement e, Ctx c) {
         if (e.isJsonArray()) {
             JsonArray a = new JsonArray();
             for (JsonElement x : e.getAsJsonArray()) a.add(ingredient(x, c));

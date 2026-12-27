@@ -229,10 +229,10 @@ class SideBySideTest {
         assertEquals("tconstruct", m.modernId(), "the loader keeps the mod's own id");
         assertNull(newer.mods.get(0).namespaceOverride, "the newer copy keeps the namespace");
         assertTrue(r.notes().get(old).contains("registered as tconstruct_l1710:"));
-        // a 1.12.2 copy (isolated next to a 1.20.1 one) names its asset files after its ids: it keeps the namespace
+        // a 1.12.2 copy next to a 1.20.1 one as well (its asset files move with it: UnitNamespaces1122); the 1.20.1 copy keeps the namespace
         assertTrue(SideBySidePlanner.ownNamespace(LegacyVersion.V1_6_4));
         assertTrue(SideBySidePlanner.ownNamespace(LegacyVersion.V1_2_5));
-        assertTrue(!SideBySidePlanner.ownNamespace(LegacyVersion.V1_12_2));
+        assertTrue(SideBySidePlanner.ownNamespace(LegacyVersion.V1_12_2));
         assertTrue(!SideBySidePlanner.ownNamespace(LegacyVersion.V1_20_1));
         NativeLibraries1201.setIsolated(Set.of());
     }

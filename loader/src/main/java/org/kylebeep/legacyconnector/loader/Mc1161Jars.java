@@ -6,6 +6,7 @@ import java.util.Enumeration;
 import java.util.Properties;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import org.kylebeep.legacyconnector.loader.transform.Mcp1165Names;
 
 /**
  * Minecraft 1.16.1 (Forge 32; 1.16 jars are taken too) jars: recognised among the {@code mods.toml} jars the inspector takes for the in-place Forge chain,
@@ -70,6 +71,10 @@ public final class Mc1161Jars {
         String old = uses(zip, UNTIL_1161);
         // those classes are 1.15's as well: a wide-range jar of Forge 31 or older is Mc1152Jars' to judge, which is asked first
         if (old != null && forgeMajor < 32 && !wide) return "classes use " + old.replace('/', '.') + " (a class Minecraft 1.16.2 removed)";
+        if (!wide && forgeMajor < 32) {
+            String gone = uses1161Name(zip);
+            if (gone != null) return "classes use " + gone.replace('/', '.') + " (an MCP class Minecraft 1.16.2 and later do not have)";
+        }
         if (wide && forgeMajor < 0 && inFolder(path)) return "the file is in mods/" + path.getParent().getFileName() + "/";
         return null;
     }
@@ -93,6 +98,23 @@ public final class Mc1161Jars {
             if (LegacyJarInspector.rangeContains(mc, v)) return true;
         }
         return false;
+    }
+
+    /**
+     * The first class of the game a class of the jar references that 1.16.1's MCP names have and 1.16.5's do not, or null (also when the build has no
+     * name tables): a jar whose range is open to the front, built for 1.16.1 with a Forge of 1.15 or without a Forge bound.
+     */
+    static String uses1161Name(ZipFile zip) throws IOException {
+        Mcp1165Names old = Mcp1165Names.get("1.16.1"), now = Mcp1165Names.get();
+        if (!old.available() || !now.available()) return null;
+        for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            String refs = ClassRefs.of(zip, en.nextElement());
+            if (refs == null) continue;
+            for (String line : refs.split("\n")) {
+                if (line.startsWith("net/minecraft/") && old.namesClass(line) && !now.namesClass(line)) return line;
+            }
+        }
+        return null;
     }
 
     /** The first of {@code markers} a class of the jar references, or null. */

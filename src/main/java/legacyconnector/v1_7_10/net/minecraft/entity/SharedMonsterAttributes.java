@@ -22,7 +22,7 @@ public class SharedMonsterAttributes {
     public static final IAttribute maxHealth = new RangedAttribute("generic.maxHealth", 20.0, 0.0, Double.MAX_VALUE).setDescription("Max Health").setShouldWatch(true);
     public static final IAttribute followRange = new RangedAttribute("generic.followRange", 32.0, 0.0, 2048.0).setDescription("Follow Range");
     public static final IAttribute knockbackResistance = new RangedAttribute("generic.knockbackResistance", 0.0, 0.0, 1.0).setDescription("Knockback Resistance");
-    public static final IAttribute movementSpeed = new RangedAttribute("generic.movementSpeed", 0.7, 0.0, Double.MAX_VALUE).setDescription("Movement Speed").setShouldWatch(true);
+    public static final IAttribute movementSpeed = new RangedAttribute("generic.movementSpeed", 0.699999988079071, 0.0, Double.MAX_VALUE).setDescription("Movement Speed").setShouldWatch(true);
     public static final IAttribute attackDamage = new RangedAttribute("generic.attackDamage", 2.0, 0.0, Double.MAX_VALUE);
 
     public static NBTTagList writeBaseAttributeMapToNBT(BaseAttributeMap map) {

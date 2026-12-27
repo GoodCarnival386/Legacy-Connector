@@ -193,7 +193,7 @@ public class ItemArmor extends legacyconnector.v1_7_10.net.minecraft.item.Item {
     /** Leather is drawn in two layers: the dyed icon and vanilla's undyed trimmings (all versions: the overlay is vanilla's for a mod's armour too). */
     @Override
     public boolean requiresMultipleRenderPasses() {
-        return mcc$vanilla == null ? material == ArmorMaterial.CLOTH : super.requiresMultipleRenderPasses();
+        return material == ArmorMaterial.CLOTH;
     }
 
     @Override
@@ -225,6 +225,7 @@ public class ItemArmor extends legacyconnector.v1_7_10.net.minecraft.item.Item {
     }
 
     public void func_82813_b(ItemStack stack, int color) {
+        if (material != ArmorMaterial.CLOTH) throw new UnsupportedOperationException("Can't dye non-leather!");
         if (mcc$vanilla != null) {
             // vanilla leather armour keeps its dye in the modern component (what the client tints it by)
             ItemStack.mcc$toModern(stack).set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(color, true));

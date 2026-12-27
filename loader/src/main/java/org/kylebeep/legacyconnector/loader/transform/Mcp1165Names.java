@@ -108,6 +108,11 @@ public final class Mcp1165Names {
         return Collections.unmodifiableMap(map);
     }
 
+    /** True when {@code mcp} is a class name of these MCP names that Mojang names differently. */
+    public boolean namesClass(String mcp) {
+        return classes.containsKey(mcp);
+    }
+
     /** True when the build carries the tables (a jar built without them cannot host 1.16.5 mods). */
     public boolean available() {
         return !classes.isEmpty() && !members.isEmpty();

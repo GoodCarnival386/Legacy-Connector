@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
 import org.kylebeep.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
 
 /** Turns 1.12.2 blocks registered through {@code RegistryEvent.Register<Block>} into modern blocks. */
@@ -32,11 +33,13 @@ public final class BlockBridge1122 {
     }
 
     private static final Map<Block, net.minecraft.world.level.block.Block> MODERN = new IdentityHashMap<>();
+    /** The keys of {@link #MODERN} as they were registered (the map's own order is another one at every start, and more blocks are made by going through them). */
+    private static final java.util.List<Block> ORDER = new java.util.ArrayList<>();
 
     private BlockBridge1122() {}
 
     static ResourceLocation modernId(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
-        return ResourceLocation.fromNamespaceAndPath(Ids.modernModId(name.getNamespace()), Ids.normalizePath(name.getPath()).replace('/', '_'));
+        return ResourceLocation.fromNamespaceAndPath(UnitIds1122.modernModId(name.getNamespace()), Ids.normalizePath(name.getPath()).replace('/', '_'));
     }
 
     static net.minecraft.world.phys.Vec3 ownOffset(Block block, net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter getter,
@@ -192,7 +195,7 @@ public final class BlockBridge1122 {
         if (modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122EntityHost eb) TileEntityBridge1122.addBlock(eb);
         block.mcc$modern = modern;
         synchronized (MODERN) {
-            MODERN.put(block, modern);
+            if (MODERN.put(block, modern) == null) ORDER.add(block);
         }
         ItemBridge1122.blockRegistered(block);
     }
@@ -221,7 +224,13 @@ public final class BlockBridge1122 {
         var hosts = org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122BlockCore.rebindAll(original, replacement);
         synchronized (MODERN) {
             MODERN.remove(original);
-            MODERN.put(replacement, modern);
+            boolean known = MODERN.put(replacement, modern) != null;
+            // it takes the original's place; a mod's equals must not decide which block is meant
+            for (int i = ORDER.size() - 1; i >= 0; i--) {
+                if (ORDER.get(i) != original) continue;
+                if (known) ORDER.remove(i);
+                else ORDER.set(i, replacement);
+            }
         }
         replacement.mcc$modern = modern;
         ItemBridge1122.adoptBlock(original, replacement);
@@ -290,17 +299,17 @@ public final class BlockBridge1122 {
         }
     }
 
-    /** The legacy blocks registered so far (mods', not vanilla's). */
+    /** The legacy blocks registered so far (mods', not vanilla's), in the order they were registered. */
     public static java.util.List<Block> modBlocks() {
         synchronized (MODERN) {
-            return new java.util.ArrayList<>(MODERN.keySet());
+            return new java.util.ArrayList<>(ORDER);
         }
     }
 
     /** A block whose modern block another version registered (a hybrid block's view, {@link HybridBlock1122}). */
     static void bindModern(Block block, net.minecraft.world.level.block.Block modern) {
         synchronized (MODERN) {
-            MODERN.put(block, modern);
+            if (MODERN.put(block, modern) == null) ORDER.add(block);
         }
     }
 

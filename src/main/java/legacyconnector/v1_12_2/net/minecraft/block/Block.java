@@ -669,6 +669,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     /** Whether the block draws its own breaking cracks (beds, chests in a TESR). */
     public boolean hasCustomBreakingProgress(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        if (mcc$vanilla != null) {
+            var v = mcc$vanilla.bool(mcc$vmeta(state), "breaking");
+            if (v != null) return v;
+        }
         return false;
     }
 
@@ -899,7 +903,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     // ------------------------------------------------------------------ drops
 
     public legacyconnector.v1_12_2.net.minecraft.item.Item getItemDropped(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, java.util.Random rand, int fortune) {
-        if (mcc$vanilla != null && fortune == 0) {
+        if (mcc$vanilla != null) {
             String d = mcc$vanilla.get(mcc$vmeta(state), "drop");
             if (d != null) {
                 if (d.equals("=")) return legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(this);
@@ -1212,9 +1216,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return true;
     }
 
+    @Override
+    public String toString() {
+        return "Block{" + REGISTRY.getNameForObject(this) + "}";
+    }
+
     public boolean canCollideCheck(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, boolean hitIfLiquid) {
-        if (mcc$vanilla != null && !hitIfLiquid) {
-            var v = mcc$vanilla.bool(mcc$vmeta(state), "collide");
+        if (mcc$vanilla != null) {
+            var v = mcc$vanilla.bool(mcc$vmeta(state), hitIfLiquid ? "collideLiquid" : "collide");
             if (v != null) return v;
         }
         return isCollidable();
@@ -1665,6 +1674,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         if (mcc$vanilla != null) {
             var t = mcc$vanillaBox(state, "cbb");
             if (t != null) return t.orElse(NULL_AABB);
+            // these have no other box to run into here than the one that shows (the fence's height is in addCollisionBoxToList)
+            if (this instanceof BlockDoor || this instanceof BlockFence || this instanceof BlockPane) return getBoundingBox(state, world, pos);
             var v = org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaGeometry1122.bounds(this, state, world, pos, true);
             if (v != null) return v.orElse(NULL_AABB);
         }
@@ -2395,10 +2406,5 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
             legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d viewpoint) {
         return state;
-    }
-
-    @Override
-    public String toString() {
-        return "Block{" + getRegistryName() + "}";
     }
 }

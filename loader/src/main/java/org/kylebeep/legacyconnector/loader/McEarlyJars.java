@@ -354,6 +354,6 @@ public final class McEarlyJars {
 
     /** The side ('c' or 's') whose names the jar fits better in the given release. */
     static char sideOf(Era era, ZipFile zip) {
-        return measure(era, zip)[1] == 1 ? 's' : 'c';
+        return measure(era, zip, 1)[1] == 1 ? 's' : 'c'; // the release is known: a handful of names (an add-on module of a big mod) tells the side
     }
 }

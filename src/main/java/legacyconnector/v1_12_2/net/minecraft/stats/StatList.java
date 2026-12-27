@@ -12,6 +12,10 @@ import legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentTranslation;
  * used/broken/crafted/mined/picked up/dropped statistics of the modern item or block.
  */
 public class StatList {
+    /** Those 1.12.2 counts without asking for an achievement first. */
+    private static final java.util.Set<String> INDEPENDENT = java.util.Set.of("leaveGame", "playOneMinute", "timeSinceDeath", "sneakTime", "walkOneCm", "crouchOneCm", "sprintOneCm",
+            "swimOneCm", "fallOneCm", "climbOneCm", "flyOneCm", "diveOneCm", "minecartOneCm", "boatOneCm", "pigOneCm", "horseOneCm", "aviateOneCm", "jump", "drop");
+
     protected static final Map<String, StatBase> ID_TO_STAT_MAP = new java.util.concurrent.ConcurrentHashMap<>();
     public static final List<StatBase> ALL_STATS = new java.util.concurrent.CopyOnWriteArrayList<>();
     public static final List<StatBasic> BASIC_STATS = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -20,7 +24,7 @@ public class StatList {
 
     public static final StatBase ANIMALS_BRED = custom(new StatBasic("stat.animalsBred", new TextComponentTranslation("stat.animalsBred")), net.minecraft.stats.Stats.ANIMALS_BRED);
     public static final StatBase FURNACE_INTERACTION = custom(new StatBasic("stat.furnaceInteraction", new TextComponentTranslation("stat.furnaceInteraction")), net.minecraft.stats.Stats.INTERACT_WITH_FURNACE);
-    public static final StatBase CRAFTING_TABLE_INTERACTION = custom(new StatBasic("stat.craftingTableInteraction", new TextComponentTranslation("stat.craftingTableInteraction")), net.minecraft.stats.Stats.INTERACT_WITH_CRAFTING_TABLE);
+    public static final StatBase CRAFTING_TABLE_INTERACTION = custom(new StatBasic("stat.craftingTableInteraction", new TextComponentTranslation("stat.workbenchInteraction")), net.minecraft.stats.Stats.INTERACT_WITH_CRAFTING_TABLE);
     public static final StatBase CHEST_OPENED = custom(new StatBasic("stat.chestOpened", new TextComponentTranslation("stat.chestOpened")), net.minecraft.stats.Stats.OPEN_CHEST);
     public static final StatBase SLEEP_IN_BED = custom(new StatBasic("stat.sleepInBed", new TextComponentTranslation("stat.sleepInBed")), net.minecraft.stats.Stats.SLEEP_IN_BED);
     public static final StatBase DEATHS = custom(new StatBasic("stat.deaths", new TextComponentTranslation("stat.deaths")), net.minecraft.stats.Stats.DEATHS);
@@ -107,6 +111,7 @@ public class StatList {
     private StatList() {}
 
     private static StatBase custom(StatBasic stat, net.minecraft.resources.ResourceLocation modern) {
+        if (INDEPENDENT.contains(stat.statId.substring(5))) stat.initIndependentStat();
         stat.mcc$bind(() -> net.minecraft.stats.Stats.CUSTOM.get(modern));
         ID_TO_STAT_MAP.put(stat.statId, stat);
         ALL_STATS.add(stat);
@@ -132,7 +137,7 @@ public class StatList {
             var name = Item.REGISTRY.getNameForObject(item);
             String id = prefix + (name == null ? "unknown" : name.getNamespace() + "." + name.getPath());
             StatCrafting stat = new StatCrafting(prefix, name == null ? "unknown" : name.getNamespace() + "." + name.getPath(),
-                    new TextComponentTranslation(prefix.substring(0, prefix.length() - 1) + "Item", String.valueOf(name)),
+                    new TextComponentTranslation(prefix.substring(0, prefix.length() - 1), new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(item).getTextComponent()),
                     item);
             stat.mcc$bind(() -> {
                 var m = modernItem(item);
@@ -151,7 +156,9 @@ public class StatList {
         return itemStat("use", "stat.useItem.", itemIn, net.minecraft.stats.Stats.ITEM_USED);
     }
 
+    /** Null for an item that does not wear out. */
     public static StatBase getObjectBreakStats(Item itemIn) {
+        if (itemIn == null || !itemIn.isDamageable()) return null;
         return itemStat("break", "stat.breakItem.", itemIn, net.minecraft.stats.Stats.ITEM_BROKEN);
     }
 
@@ -165,13 +172,13 @@ public class StatList {
 
     /** The "mined" statistic of a block (null for blocks without one, as in 1.12). */
     public static StatBase getBlockStats(Block blockIn) {
-        if (blockIn == null) return null;
+        if (blockIn == null || !blockIn.getEnableStats()) return null;
         return PER_OBJECT.computeIfAbsent(java.util.List.of("mine", blockIn), k -> {
             var name = Block.REGISTRY.getNameForObject(blockIn);
             String suffix = name == null ? "unknown" : name.getNamespace() + "." + name.getPath();
             Item item = Item.getItemFromBlock(blockIn);
             StatCrafting stat = new StatCrafting("stat.mineBlock.", suffix, new TextComponentTranslation("stat.mineBlock",
-                    String.valueOf(name)), item);
+                    new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(blockIn).getTextComponent()), item);
             stat.mcc$bind(() -> blockIn.mcc$modern instanceof net.minecraft.world.level.block.Block mb ? net.minecraft.stats.Stats.BLOCK_MINED.get(mb) : null);
             ID_TO_STAT_MAP.putIfAbsent(stat.statId, stat);
             return stat;

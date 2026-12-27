@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
 import org.kylebeep.legacyconnector.core.pack.SmeltingContent;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.LegacyRecipes1122;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -79,7 +80,7 @@ public final class RecipeBridge1122 {
     }
 
     private static net.minecraft.resources.ResourceLocation tableId(Table table, legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
-        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Ids.modernModId(name.getNamespace()),
+        return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(UnitIds1122.modernModId(name.getNamespace()),
                 Ids.normalizePath(name.getPath()).replace('/', '_') + "_" + table.suffix() + "_code");
     }
 
@@ -99,7 +100,7 @@ public final class RecipeBridge1122 {
                         String how = "an ingredient has its own rule; the native table goes by the items it lists";
                         LOG.warn("Legacy recipe {}: {}", name, how);
                         org.kylebeep.legacyconnector.core.problems.LegacyProblems.record(org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind.WORKAROUND,
-                                Ids.modernModId(name.getNamespace()), name.toString(), how);
+                                UnitIds1122.modernModId(name.getNamespace()), name.toString(), how);
                         break;
                     }
                     byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
@@ -157,7 +158,7 @@ public final class RecipeBridge1122 {
                 JsonObject json = crafting(r);
                 var name = r.getRegistryName();
                 if (json == null) continue;
-                String ns = Ids.modernModId(name.getNamespace());
+                String ns = UnitIds1122.modernModId(name.getNamespace());
                 String path = Ids.normalizePath(name.getPath()).replace('/', '_') + "_code";
                 byte[] bytes = GSON.toJson(json).getBytes(StandardCharsets.UTF_8);
                 out.put("data/" + ns + "/recipe/" + path + ".json", () -> bytes);
@@ -303,7 +304,7 @@ public final class RecipeBridge1122 {
 
     private static void dropped(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name, String why) {
         org.kylebeep.legacyconnector.core.problems.LegacyProblems.record(org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind.DROPPED_RECIPE,
-                name == null ? "(unnamed)" : Ids.modernModId(name.getNamespace()), String.valueOf(name), why);
+                name == null ? "(unnamed)" : UnitIds1122.modernModId(name.getNamespace()), String.valueOf(name), why);
     }
 
     private static JsonObject shaped(ShapedRecipes s) {

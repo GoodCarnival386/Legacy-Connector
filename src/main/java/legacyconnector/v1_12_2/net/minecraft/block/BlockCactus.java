@@ -59,7 +59,12 @@ public class BlockCactus extends Block implements IPlantable {
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-        return CACTUS_AABB;
+        return FULL_BLOCK_AABB; // only the outline is narrower
+    }
+
+    @Override
+    public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World worldIn, BlockPos pos) {
+        return CACTUS_AABB.offset(pos);
     }
 
     @Override

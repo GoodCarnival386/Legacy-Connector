@@ -266,7 +266,7 @@ public class Block {
      * Whether a block of the game stands for this one: its view, or a mod's block under a vanilla id (the world runs the game's block there, never the mod's
      * hooks, so a call into the world does not come back).
      */
-    private boolean mcc$ofTheGame() {
+    final boolean mcc$ofTheGame() {
         return mcc$modern != null && !(mcc$modern instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block);
     }
 

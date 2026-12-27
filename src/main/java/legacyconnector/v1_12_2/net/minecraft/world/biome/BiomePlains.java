@@ -64,10 +64,15 @@ public class BiomePlains extends Biome {
         return rand.nextInt(3) == 0 ? BIG_TREE_FEATURE : TREE_FEATURE;
     }
 
+    /** Whether a chunk with this corner is one of the tulip patches, which have no tall grass. */
+    public static boolean mcc$tulips(BlockPos corner) {
+        return GRASS_COLOR_NOISE.getValue((corner.getX() + 8) / 200.0D, (corner.getZ() + 8) / 200.0D) < -0.8D;
+    }
+
     /** Many flowers where the tulips grow, elsewhere much grass and tall grass; sunflowers in their own plains. */
     @Override
     public void decorate(World worldIn, Random rand, BlockPos pos) {
-        boolean tulips = GRASS_COLOR_NOISE.getValue((pos.getX() + 8) / 200.0D, (pos.getZ() + 8) / 200.0D) < -0.8D;
+        boolean tulips = mcc$tulips(pos);
         this.decorator.flowersPerChunk = tulips ? 15 : 4;
         this.decorator.grassPerChunk = tulips ? 5 : 10;
         if (!tulips) {

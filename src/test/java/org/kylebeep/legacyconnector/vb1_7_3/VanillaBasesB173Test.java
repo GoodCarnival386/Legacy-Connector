@@ -54,6 +54,34 @@ class VanillaBasesB173Test {
         try { Block.BLOCKS[slot] = null; return body.get(); } finally { Block.BLOCKS[slot] = old; }
     }
 
+    public static final class ModRail extends legacyconnector.vb1_7_3.net.minecraft.block.RailBlock {
+        ModRail(int id) { super(id, 128, false); }
+    }
+
+    /** A mod's block on the rail class lies flat, turns towards the game's rails beside it and rises towards one above, as in Beta. */
+    @Test void aModsRailHasTheShapesOfARail() {
+        ModRail rail = withFreeSlot(200, () -> new ModRail(200));
+        assertEquals(9, rail.getRenderType());
+        assertEquals(0.125, rail.maxY, 1e-6);
+        assertFalse(rail.isFullCube());
+        assertEquals(128, rail.getTexture(1, 0));
+        assertEquals(112, rail.getTexture(1, 6));
+        assertTrue(ModRail.isRail(66) && ModRail.isRail(27) && ModRail.isRail(28) && !ModRail.isRail(200));
+        Scene scene = new Scene();
+        scene.put(0, 64, 0, 200);
+        scene.put(1, 64, 0, 66);
+        scene.put(0, 64, 1, 66);
+        rail.onPlaced(scene, 0, 64, 0);
+        assertEquals(6, scene.getBlockMeta(0, 64, 0));
+        Scene slope = new Scene();
+        slope.put(0, 64, 0, 200);
+        slope.put(1, 65, 0, 66);
+        rail.onPlaced(slope, 0, 64, 0);
+        assertEquals(2, slope.getBlockMeta(0, 64, 0));
+        rail.updateBoundingBox(slope, 0, 64, 0);
+        assertEquals(0.625, rail.maxY, 1e-6);
+    }
+
     /** The layer has only a generated body of some game classes; a mod's block over one (a rail) still has the class's material, as other mods read it. */
     @Test void aBlockOverAGameClassHasThatClassesMaterial() {
         assertSame(Material.PISTON_BREAKABLE, VanillaB173.materialOfType("net.minecraft.block.RailBlock"));

@@ -60,7 +60,10 @@ public class EntityLightningBolt extends EntityWeatherEffect {
             return;
         }
         var near = legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB.getBoundingBox(x - 3.0D, y - 3.0D, z - 3.0D, x + 3.0D, y + 9.0D, z + 3.0D);
-        for (Object struck : world.getEntitiesWithinAABBExcludingEntity(this, near)) ((legacyconnector.v1_7_10.net.minecraft.entity.Entity) struck).onStruckByLightning(this);
+        for (Object o : world.getEntitiesWithinAABBExcludingEntity(this, near)) {
+            var struck = (legacyconnector.v1_7_10.net.minecraft.entity.Entity) o;
+            if (!legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.onEntityStruckByLightning(struck, this)) struck.onStruckByLightning(this);
+        }
     }
 
     /** View of a modern lightning bolt (the bolt handed to {@code onStruckByLightning}). */

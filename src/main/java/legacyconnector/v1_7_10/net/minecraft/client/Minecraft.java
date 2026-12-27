@@ -636,8 +636,12 @@ public class Minecraft {
         if (world != null) return;
         var mc = mc();
         org.apache.logging.log4j.LogManager.getLogger("LegacyConnector/Client").warn("A legacy mod left the world (loadWorld(null)), called from", new Throwable());
-        if (mc.level != null) mc.level.disconnect();
-        mc.disconnect((net.minecraft.client.gui.screens.Screen) (Object) new net.minecraft.client.gui.screens.TitleScreen()); // as in getIntegratedServer
+        var left = mc.level;
+        org.kylebeep.legacyconnector.client.RendererReload.outsideDraw(() -> {
+            if (mc.level != left) return; // left meanwhile
+            if (left != null) left.disconnect();
+            mc.disconnect((net.minecraft.client.gui.screens.Screen) (Object) new net.minecraft.client.gui.screens.TitleScreen()); // as in getIntegratedServer
+        });
     }
 
     public void loadWorld(WorldClient world, String loadingMessage) {

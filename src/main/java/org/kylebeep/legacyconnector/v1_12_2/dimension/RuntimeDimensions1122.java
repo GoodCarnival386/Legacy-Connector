@@ -73,7 +73,9 @@ public final class RuntimeDimensions1122 {
         try {
             var ctor = Declared.constructor(providerClass);
             ctor.setAccessible(true);
-            sky = ((legacyconnector.v1_12_2.net.minecraft.world.WorldProvider) ctor.newInstance()).hasSkyLight();
+            // as the types made while the game loads: a provider that clears its sky light in init(), which cannot run without a world, has none
+            sky = ((legacyconnector.v1_12_2.net.minecraft.world.WorldProvider) ctor.newInstance()).hasSkyLight()
+                    && !Dimensions1122.initClearsSkyLight(providerClass);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             // a provider that needs its world: an overworld-like sky
         }

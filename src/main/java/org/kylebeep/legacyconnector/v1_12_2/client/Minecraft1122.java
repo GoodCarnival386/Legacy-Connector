@@ -197,8 +197,12 @@ public final class Minecraft1122 {
     /** Leaving the world ({@code loadWorld(null)}): back to the title screen. A client world cannot be swapped in. */
     public static void leaveWorld() {
         var mc = mc();
-        if (mc.level != null) mc.level.disconnect();
-        mc.disconnect(new net.minecraft.client.gui.screens.TitleScreen());
+        var left = mc.level;
+        org.kylebeep.legacyconnector.client.RendererReload.outsideDraw(() -> {
+            if (mc.level != left) return; // left meanwhile
+            if (left != null) left.disconnect();
+            mc.disconnect(new net.minecraft.client.gui.screens.TitleScreen());
+        });
     }
 
     public static boolean fullscreen() {
