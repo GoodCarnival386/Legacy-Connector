@@ -10,6 +10,7 @@ import java.util.Map;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.IconFlipped;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.OpenGlHelper;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.culling.Frustrum;
+import legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityLookHelper;
 import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayerMP;
 import legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityArrow;
@@ -81,6 +82,7 @@ class FieldTwins1710Test {
         var explosion = new Explosion(null, null, 0, 0, 0, 4.0F);
         assertSame(explosion.func_77277_b(), read(explosion, Explosion.class, "field_77288_k"));
         assertEquals(16, read(explosion, Explosion.class, "field_77289_h"));
+        assertEquals(11, ((int[]) read(null, legacyconnector.v1_7_10.net.minecraft.item.ItemArmor.class, "maxDamageArray"))[0]);
         assertNull(read(new IconFlipped(null, true, false), IconFlipped.class, "baseIcon"));
         assertEquals(0x8D40, OpenGlHelper.field_153198_e);
         assertEquals(0x8D41, OpenGlHelper.field_153199_f);
@@ -161,5 +163,23 @@ class FieldTwins1710Test {
         // the test's player has the health the game gives a new one
         float expected = modern.getHealth() <= 0.0F ? 0.0F : (float) (Math.atan(0.1D) * 15.0D * 0.8D);
         assertEquals(expected, EntityLivingBase.mcc$get$cameraPitch(player), 1e-5);
+    }
+
+    @Test
+    void whatAMobLooksAt() throws ReflectiveOperationException {
+        var cow = EntityType.COW.create(BlocksLevel.of(Map.of()).withWorldData());
+        var view = (EntityLiving) org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(cow);
+        var look = new EntityLookHelper(view);
+        assertFalse(EntityLookHelper.mcc$get$isLooking(look));
+        look.setLookPosition(3.0D, 70.0D, -4.0D, 10.0F, 40.0F);
+        assertTrue(EntityLookHelper.mcc$get$isLooking(look));
+        assertEquals(3.0D, EntityLookHelper.mcc$get$posX(look));
+        assertEquals(-4.0D, EntityLookHelper.mcc$get$posZ(look));
+        assertEquals(10.0F, EntityLookHelper.mcc$get$deltaLookYaw(look));
+        assertEquals(40.0F, EntityLookHelper.mcc$get$deltaLookPitch(look));
+        EntityLookHelper.mcc$set$posX(look, 8.0D);
+        assertEquals(8.0D, cow.getLookControl().getWantedX());
+        EntityLookHelper.mcc$set$isLooking(look, false);
+        assertFalse(cow.getLookControl().isLookingAtTarget());
     }
 }
