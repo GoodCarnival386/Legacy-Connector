@@ -20,6 +20,11 @@ public final class Item {
         return Ids.itemsList();
     }
 
+    /** The same for a mod of a known version (the loader's {@code NumberTables}). */
+    public static legacyconnector.v1_7_10.net.minecraft.item.Item[] mcc$table$itemsList(String version) {
+        return Ids.itemsList(version);
+    }
+
     /** 1.4.7: {@code Item.iconIndex} started at 0, so an item that never set one draws tile 0 of its sheet (the shim keeps -1 for items that register icons). */
     public static void mcc$claimItemTexture(legacyconnector.v1_7_10.net.minecraft.item.Item self) {
         if (self.iconIndex >= 0) return;

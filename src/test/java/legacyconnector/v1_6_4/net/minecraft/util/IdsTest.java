@@ -101,6 +101,28 @@ class IdsTest {
         assertFalse(log.isEmpty(), "the conflict is reported");
     }
 
+    /** With mods of two old versions the list a mod reads is that of the version it names, without a phase running and without a look at the stack. */
+    @Test
+    void theListsOfAKnownVersionAreItsOwn() {
+        TestBlock newer = new TestBlock(), older = new TestBlock();
+        Item newerItem = new Item(), olderItem = new Item();
+        Ids.claimBlock(newer, 500);
+        Ids.claimItem(newerItem, 7000 - 256);
+        String before = Ids.enter("1.4.7", null);
+        try {
+            Ids.claimBlock(older, 500);
+            Ids.claimItem(olderItem, 7000 - 256);
+        } finally {
+            Ids.leave(before);
+        }
+        for (int i = 0; i < 2; i++) { // one after the other: the space in use changes each time
+            assertSame(older, Ids.blocksList("1.4.7")[500]);
+            assertSame(newer, Ids.blocksList("1.6.4")[500]);
+            assertSame(olderItem, Ids.itemsList("1.4.7")[7000]);
+            assertSame(newerItem, Ids.itemsList("1.6.4")[7000]);
+        }
+    }
+
     /** 1.4.7 ended at 145 and 403: a mod for it may have the numbers 1.5 and 1.6 gave to the comparator and the horse armour. */
     @Test
     void whatTheGameGotLaterMakesRoomForAnOldMod() {

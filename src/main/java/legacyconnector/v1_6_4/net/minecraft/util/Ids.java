@@ -197,8 +197,13 @@ public final class Ids {
 
     private Ids() {}
 
-    private static synchronized IdRegistry reg() {
-        String version = versionOfCaller();
+    private static IdRegistry reg() {
+        return reg(null);
+    }
+
+    /** {@code own}: the version of the mod that asks, null when only the stack knows. */
+    private static synchronized IdRegistry reg(String own) {
+        String version = spaceFor(own);
         if (current != null && version.equals(currentVersion)) return registry;
         Space space = space(version);
         current = space;
@@ -537,8 +542,13 @@ public final class Ids {
     // ------------------------------------------------------------------ blocks
 
     /** {@code Block.blocksList}, the live mirror. */
-    public static synchronized Block[] blocksList() {
-        reg();
+    public static Block[] blocksList() {
+        return blocksList(null);
+    }
+
+    /** For a mod of a known version: with mods of several old versions the plain form looks through the stack at every read, and mods read the list per id. */
+    public static synchronized Block[] blocksList(String version) {
+        reg(version);
         return blocks;
     }
 
@@ -714,8 +724,13 @@ public final class Ids {
     // ------------------------------------------------------------------ items
 
     /** {@code Item.itemsList}, the live mirror (ItemBlocks of blocks registered since the last call are filled in). */
-    public static synchronized Item[] itemsList() {
-        reg();
+    public static Item[] itemsList() {
+        return itemsList(null);
+    }
+
+    /** As {@link #blocksList(String)}. */
+    public static synchronized Item[] itemsList(String version) {
+        reg(version);
         resolvePendingItemBlocks();
         return items;
     }
