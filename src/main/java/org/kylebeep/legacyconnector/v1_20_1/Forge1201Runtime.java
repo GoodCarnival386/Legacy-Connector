@@ -405,7 +405,7 @@ public final class Forge1201Runtime {
     /** Whether {@code modId} is a mod of 1.16.5 or an older version of the in-place pipeline (1.15.2 to 1.13.2), whose jars pass the 1.16.5 stage too. */
     public static boolean upTo1165(String modId) {
         return switch (sourceVersion(modId)) {
-            case "1.16.5", "1.15.2", "1.14.4", "1.13.2" -> true;
+            case "1.16.5", "1.16.1", "1.15.2", "1.14.4", "1.13.2" -> true;
             default -> false;
         };
     }

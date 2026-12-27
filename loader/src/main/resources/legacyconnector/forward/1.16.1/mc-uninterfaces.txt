@@ -1,0 +1,4 @@
+# 1.16.1 -> 1.16.5 (forward stage A01). Written by tools/gen_forward_1161.py from forward/1.15.2/ (the rows for what 1.16.2 and later changed);
+# rows below the line "# --- hand" are kept.
+net/minecraft/world/entity/ai/attributes/Attribute
+net/minecraft/world/entity/ai/attributes/AttributeInstance
