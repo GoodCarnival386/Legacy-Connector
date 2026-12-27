@@ -20,6 +20,13 @@ public final class Compat1201 {
     }
 
     /** Forge's {@code IEventBus.post} returned true when a listener cancelled the event; NeoForge's returns the event. */
+    /** A ray cast for no entity: the game's constructor reads the entity at once, so a null one (a ray from a block or a machine) takes the empty context. */
+    public static net.minecraft.world.level.ClipContext clipContext(net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to,
+            net.minecraft.world.level.ClipContext.Block block, net.minecraft.world.level.ClipContext.Fluid fluid, net.minecraft.world.entity.Entity entity) {
+        return new net.minecraft.world.level.ClipContext(from, to, block, fluid, entity == null
+                ? net.minecraft.world.phys.shapes.CollisionContext.empty() : net.minecraft.world.phys.shapes.CollisionContext.of(entity));
+    }
+
     private static final java.util.Map<String, String> ENUM_RENAMES = java.util.Map.of(
             "net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation.ADDITION", "ADD_VALUE",
             "net.minecraft.world.entity.ai.attributes.AttributeModifier$Operation.MULTIPLY_BASE", "ADD_MULTIPLIED_BASE",
