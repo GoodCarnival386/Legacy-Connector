@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.renderer.FaceInfo;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.BlockPos;
@@ -16,7 +17,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.lighting.FlatQuadLighter;
 import net.neoforged.neoforge.client.model.lighting.QuadLighter;
 import net.neoforged.neoforge.client.model.lighting.SmoothQuadLighter;
 import org.kylebeep.legacyconnector.core.flags.Flags;
@@ -30,8 +30,8 @@ import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
  * of the cube with its corners in the game's order looks the same either way, and lists of such faces stay with the game.
  */
 public final class CornerLight1122 {
-    private static final ThreadLocal<QuadLighter> SMOOTH = ThreadLocal.withInitial(() -> new SmoothQuadLighter(Minecraft.getInstance().getBlockColors()));
-    private static final ThreadLocal<QuadLighter> FLAT = ThreadLocal.withInitial(() -> new FlatQuadLighter(Minecraft.getInstance().getBlockColors()));
+    private static final ThreadLocal<QuadLighter> SMOOTH = ThreadLocal.withInitial(() -> new SmoothQuadLighter(colors()));
+    private static final ThreadLocal<QuadLighter> FLAT = ThreadLocal.withInitial(() -> new FlatLight1122(colors()));
     private static final int INTS = 8, NORMAL = 7;
     /** 127 is exactly along the axis; a packed normal may have lost a little. */
     private static final int STRAIGHT = 125;
@@ -41,6 +41,11 @@ public final class CornerLight1122 {
     private static final Map<Block, Boolean> KNOWN = new ConcurrentHashMap<>();
 
     private CornerLight1122() {}
+
+    private static BlockColors colors() {
+        Minecraft game = Minecraft.getInstance();
+        return game != null ? game.getBlockColors() : new BlockColors(); // no game: a unit test
+    }
 
     /** The ids of the mods made for 1.13.2 and 1.14.4 in the loader's list ({@code id=version,...}). */
     static Set<String> inPlace(String sources) {
