@@ -113,6 +113,20 @@ public class TileEntityBeacon extends TileEntityLockable implements legacyconnec
         if (id == 0) levels = value;
         else if (id == 1) primaryEffect = isBeaconEffect(value);
         else if (id == 2) secondaryEffect = isBeaconEffect(value);
+        if (mcc$beacon == null || id < 0 || id > 2) return;
+        if (id == 0) {
+            mcc$beacon.levels = value;
+            return;
+        }
+        // a mod's own beacon window over the game's beacon: the effect is the beacon's, not the view's
+        Potion effect = id == 1 ? primaryEffect : secondaryEffect;
+        try {
+            var f = net.minecraft.world.level.block.entity.BeaconBlockEntity.class.getDeclaredField(id == 1 ? "primaryPower" : "secondaryPower");
+            f.setAccessible(true);
+            f.set(mcc$beacon, effect == null ? null : effect.mcc$modern());
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // the beacon keeps its effect
+        }
     }
 
     /** The effect of an id, or null when a beacon does not give it. */

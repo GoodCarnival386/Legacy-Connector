@@ -34,9 +34,12 @@ class WorldTypeEditorsTest {
     }
 
     @Test
-    void theSettingsOfWhicheverVersionWroteThem() {
-        assertEquals("a", WorldTypeEditors.first(java.util.Arrays.asList(null, "", "a", "b")));
-        assertEquals("", WorldTypeEditors.first(List.of("", "")));
+    void theSettingsOfTheChosenTypesVersionCount() {
+        assertEquals("new", WorldTypeEditors.chosen("new", List.of("old"), "old"), "changed after the world was made anew");
+        assertEquals("", WorldTypeEditors.chosen("", List.of("old"), "old"), "emptied: what all started with does not come back");
+        assertEquals("b", WorldTypeEditors.chosen("", java.util.Arrays.asList(null, "", "b"), null), "a mod of another version wrote it");
+        assertEquals("old", WorldTypeEditors.chosen(null, List.of("old", "old"), "old"), "a type of the game");
+        assertEquals("", WorldTypeEditors.chosen(null, List.of("", ""), null));
     }
 
     @Test

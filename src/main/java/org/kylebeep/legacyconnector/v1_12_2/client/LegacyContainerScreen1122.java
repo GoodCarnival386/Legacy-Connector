@@ -277,6 +277,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
                 legacy.mcc$mouseClicked((int) x, (int) y, button);
             });
             boolean hostClicks = failed || legacy.mcc$clicks.pressed(false);
+            if (!onButton[0] && !hostClicks) org.kylebeep.legacyconnector.core.client.WindowClicks.pressOthers(this, x, y, button);
             if (onButton[0] || !hostClicks) return true;
         }
         return super.mouseClicked(x, y, button);
@@ -289,7 +290,7 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
             legacy.mcc$clicks.begin();
             guard(() -> legacy.mcc$mouseReleased((int) x, (int) y, button));
             if (!legacy.mcc$clicks.released() && !failed) {
-                setDragging(false);
+                org.kylebeep.legacyconnector.core.client.WindowClicks.releaseOthers(this, x, y, button);
                 return true;
             }
         }

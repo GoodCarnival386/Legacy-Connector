@@ -291,7 +291,11 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
                         () -> legacy.mcc$mouseClicked((int) x, (int) y, button));
             });
             boolean hostClicks = failed || legacy.mcc$clicks.pressed(HostSlotClicks.claimed());
-            if (legacy.mcc$takeAreaClick() || onButton[0] || !hostClicks) return true;
+            if (legacy.mcc$takeAreaClick() || onButton[0]) return true;
+            if (!hostClicks) {
+                org.kylebeep.legacyconnector.core.client.WindowClicks.pressOthers(this, x, y, button);
+                return true;
+            }
         }
         return super.mouseClicked(x, y, button);
     }
@@ -330,7 +334,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
             failed = !ScreenGuard.run(this, () -> HostSlotClicks.during(menu.containerId,
                     legacy.mcc$clicks.kept() ? HostSlotClicks.none() : clickedSlot(x, y, button), () -> legacy.mcc$mouseReleased((int) x, (int) y, button)));
             if (!legacy.mcc$clicks.released() && !failed) {
-                setDragging(false);
+                org.kylebeep.legacyconnector.core.client.WindowClicks.releaseOthers(this, x, y, button);
                 return true;
             }
         }

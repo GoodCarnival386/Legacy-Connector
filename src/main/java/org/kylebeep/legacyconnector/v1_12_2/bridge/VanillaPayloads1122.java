@@ -37,6 +37,10 @@ public final class VanillaPayloads1122 {
                 if (player != null) org.kylebeep.legacyconnector.core.network.OldBookEdits.accept(player, bookEdit(channel, buffer, player.getInventory().selected));
                 return true;
             }
+            if (channel.equals("MC|Beacon")) {
+                var player = server.player.mcc$serverPlayer(); // as the game asks for its own beacon packet
+                if (player != null && player.containerMenu instanceof net.minecraft.world.inventory.BeaconMenu menu && !menu.stillValid(player)) return true;
+            }
             return server(channel, buffer, EntityPlayer.mcc$get$openContainer(server.player));
         } catch (java.io.IOException | RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/FmlChannels").debug("A message on {} could not be read: {}", channel, e.toString());

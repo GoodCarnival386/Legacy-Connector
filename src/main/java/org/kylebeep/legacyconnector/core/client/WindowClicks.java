@@ -1,5 +1,7 @@
 package org.kylebeep.legacyconnector.core.client;
 
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+
 /**
  * Whether an old window handed a mouse button on to the game's own container window. Up to 1.12.2 that class did the slot clicks, so a window that
  * kept a press for itself (a tab beside the window, a panel over the slots) clicked no slot and threw no carried stack. The hosting screen does
@@ -23,6 +25,23 @@ public final class WindowClicks {
     public boolean pressed(boolean hostOwned) {
         kept = !reached && !hostOwned;
         return !kept;
+    }
+
+    /** A press the window kept still goes to the widgets other mods put on the hosting screen, as the game's container screen asks them first. */
+    public static void pressOthers(ContainerEventHandler screen, double x, double y, int button) {
+        for (var widget : screen.children()) {
+            if (!widget.mouseClicked(x, y, button)) continue;
+            screen.setFocused(widget);
+            if (button == 0) screen.setDragging(true);
+            return;
+        }
+    }
+
+    /** The release after such a press. */
+    public static void releaseOthers(ContainerEventHandler screen, double x, double y, int button) {
+        boolean pressed = button == 0 && screen.isDragging();
+        screen.setDragging(false);
+        if (pressed && screen.getFocused() != null) screen.getFocused().mouseReleased(x, y, button);
     }
 
     /** Whether the window kept the last press: what it sends until the release is its own. */

@@ -69,6 +69,20 @@ class VanillaPayloads1122Test {
         assertTrue(VanillaPayloads1122.server("MC|Beacon", effects(1, 10), new Trader()), "another window open: read and ignored");
     }
 
+    /** A mod's beacon window over the game's beacon: the effects are the beacon's. */
+    @Test
+    void theChosenEffectsReachTheGamesBeacon() {
+        var beacon = new net.minecraft.world.level.block.entity.BeaconBlockEntity(net.minecraft.core.BlockPos.ZERO,
+                net.minecraft.world.level.block.Blocks.BEACON.defaultBlockState());
+        var tile = new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBeacon(beacon);
+        tile.setInventorySlotContents(0, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.EMERALD));
+        var player = new legacyconnector.v1_12_2.net.minecraft.inventory.InventoryBasic("player", false, 36);
+        assertTrue(VanillaPayloads1122.server("MC|Beacon", effects(1, 10), new legacyconnector.v1_12_2.net.minecraft.inventory.ContainerBeacon(player, tile)));
+        var again = new legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBeacon(beacon);
+        assertEquals(1, again.getField(1), "speed");
+        assertEquals(10, again.getField(2), "regeneration");
+    }
+
     /** A book screen sends the whole stack; signed, too, it is still a book and quill in 1.12.2. */
     @Test
     void anEditedBookIsRead() throws Exception {
@@ -80,6 +94,10 @@ class VanillaPayloads1122Test {
         assertEquals("title", VanillaPayloads1122.bookEdit("MC|BSign", sent(book), 0).title().orElseThrow());
         assertEquals(null, VanillaPayloads1122.bookEdit("MC|BSign", sent(book("t".repeat(33), "one")), 0), "a title over 32 characters");
         assertEquals(null, VanillaPayloads1122.bookEdit("MC|BEdit", sent(legacyconnector.v1_12_2.net.minecraft.item.ItemStack.EMPTY), 0));
+        String odd = "\u0001".repeat(9000);
+        String page = VanillaPayloads1122.bookEdit("MC|BSign", sent(book("title", odd)), 0).pages().get(0);
+        assertTrue(net.minecraft.world.item.component.WrittenBookContent.CONTENT_CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE,
+                net.minecraft.network.chat.Component.literal(page)).isSuccess(), "a signed page can be saved whatever is in it");
         assertEquals(1024, VanillaPayloads1122.bookEdit("MC|BEdit", sent(book("title", "x".repeat(2000))), 0).pages().get(0).length(), "a longer page could not be saved");
     }
 

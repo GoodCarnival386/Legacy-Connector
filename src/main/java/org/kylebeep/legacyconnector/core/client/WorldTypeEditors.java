@@ -9,9 +9,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.PresetEditor;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -51,20 +54,23 @@ public final class WorldTypeEditors {
      */
     public record Type(String name, PresetEditor editor, Runnable pressed) {}
 
-    private static final List<Supplier<Map<ResourceLocation, Type>>> TYPES = new CopyOnWriteArrayList<>();
-    private static final List<Function<CreateWorldScreen, Settings>> SETTINGS = new CopyOnWriteArrayList<>();
+    /** One version's world types, and its stand-in of a creation screen (null when it kept no settings text). */
+    private record Version(Supplier<Map<ResourceLocation, Type>> types, Function<CreateWorldScreen, Settings> settings) {}
+
+    private static final List<Version> VERSIONS = new CopyOnWriteArrayList<>();
     private static RegisterPresetEditorsEvent editors;
     private static CreateWorldScreen shown;
     private static final Map<String, Object> VIEWS = new HashMap<>();
     private static ResourceLocation selected;
     private static Screen justOpened;
     private static String recreated;
+    /** The settings of the world made anew that every version's stand-in started with; null when there were none or another type was chosen since. */
+    private static String started;
     private static boolean listening;
 
     /** One version's world types; {@code settings} answers the stand-in of a creation screen, or is null when the version kept no settings text. */
     public static synchronized void add(Supplier<Map<ResourceLocation, Type>> types, Function<CreateWorldScreen, Settings> settings) {
-        TYPES.add(types);
-        if (settings != null) SETTINGS.add(settings);
+        VERSIONS.add(new Version(types, settings));
         if (listening) return;
         listening = true;
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, WorldTypeEditors::onOpening);
@@ -106,35 +112,53 @@ public final class WorldTypeEditors {
             event.setCanceled(true); // open already
             return;
         }
+        if (screen instanceof TitleScreen || screen instanceof SelectWorldScreen || screen instanceof ReceivingLevelScreen) forget();
         if (!(screen instanceof CreateWorldScreen create)) return;
         if (editors != null) register(types(), editors);
         if (watched == create) return;
         watched = create;
         WorldCreationUiState state = create.getUiState();
         selected = idOf(state);
-        if (recreated != null) for (var settings : SETTINGS) settings.apply(create).mcc$options(recreated);
+        if (recreated != null) setAll(create, recreated);
+        started = recreated;
         recreated = null;
         state.addListener(s -> {
             // another type starts without settings
             ResourceLocation now = idOf(s);
             if (watched != create || java.util.Objects.equals(now, selected)) return;
             selected = now;
-            for (var settings : SETTINGS) settings.apply(create).mcc$options("");
+            started = null;
+            setAll(create, "");
         });
+    }
+
+    private static void setAll(CreateWorldScreen screen, String options) {
+        for (Version version : VERSIONS) if (version.settings() != null) version.settings().apply(screen).mcc$options(options);
+    }
+
+    /** The creation screen is left for good. */
+    private static synchronized void forget() {
+        shown = null;
+        watched = null;
+        started = null;
+        VIEWS.clear();
     }
 
     private static CreateWorldScreen watched;
 
     private static Map<ResourceLocation, Type> types() {
         Map<ResourceLocation, Type> all = new HashMap<>();
-        for (var source : TYPES) {
-            try {
-                all.putAll(source.get());
-            } catch (RuntimeException | LinkageError e) {
-                LOG.warn("World types could not be asked for their settings screens", e);
-            }
-        }
+        for (Version version : VERSIONS) all.putAll(typesOf(version));
         return all;
+    }
+
+    private static Map<ResourceLocation, Type> typesOf(Version version) {
+        try {
+            return version.types().get();
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("World types could not be asked for their settings screens", e);
+            return Map.of();
+        }
     }
 
     static void register(Map<ResourceLocation, Type> types, RegisterPresetEditorsEvent into) {
@@ -150,9 +174,17 @@ public final class WorldTypeEditors {
 
     /** The world of this screen is about to be made: its type hears of it, and its settings go with the save. */
     public static void creating(CreateWorldScreen screen) {
-        if (TYPES.isEmpty()) return;
+        if (VERSIONS.isEmpty()) return;
         WorldCreationUiState state = screen.getUiState();
-        Type type = types().get(idOf(state));
+        ResourceLocation id = idOf(state);
+        Type type = null;
+        Version owner = null;
+        for (Version version : VERSIONS) {
+            Type known = typesOf(version).get(id);
+            if (known == null) continue;
+            type = known;
+            owner = version;
+        }
         if (type != null && type.pressed() != null) {
             try {
                 type.pressed().run();
@@ -160,23 +192,35 @@ public final class WorldTypeEditors {
                 LOG.warn("World type {} failed as its world was made", type.name(), e);
             }
         }
-        String options = firstOf(screen);
+        String own = null;
+        List<String> others = new ArrayList<>();
+        for (Version version : VERSIONS) {
+            if (version.settings() == null) continue;
+            String options = version.settings().apply(screen).mcc$options();
+            if (version == owner) own = options == null ? "" : options;
+            else others.add(options);
+        }
+        String options = chosen(own, others, started);
         if (!options.isEmpty()) GeneratorOptions1122.forNextWorld(state.getTargetFolder(), type == null ? null : type.name(), options);
     }
 
-    private static String firstOf(CreateWorldScreen screen) {
-        List<String> given = new ArrayList<>();
-        for (var settings : SETTINGS) given.add(settings.apply(screen).mcc$options());
-        return first(given);
-    }
-
-    static String first(List<String> given) {
-        for (String options : given) if (options != null && !options.isEmpty()) return options;
+    /**
+     * The settings the new world gets.
+     *
+     * @param own what the stand-in of the chosen type's version holds; null when the type is of no version that has one
+     * @param others what the other versions' hold: a mod of another version may have written there
+     * @param started what all of them started with: that alone says nothing against {@code own}
+     */
+    static String chosen(String own, List<String> others, String started) {
+        if (own != null && !own.isEmpty()) return own;
+        for (String options : others) {
+            if (options != null && !options.isEmpty() && (own == null || !options.equals(started))) return options;
+        }
         return "";
     }
 
     /** A world is about to be made anew from this save (null: that is over): the creation screen starts with its settings. */
     public static void recreating(Path save) {
-        recreated = save == null || SETTINGS.isEmpty() ? null : GeneratorOptions1122.saved(save);
+        recreated = save == null || VERSIONS.isEmpty() ? null : GeneratorOptions1122.saved(save);
     }
 }

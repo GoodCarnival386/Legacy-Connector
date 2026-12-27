@@ -66,8 +66,8 @@ public final class VanillaPayloads1710 {
                 if (data == null || data.length < 8) return;
                 var buf = java.nio.ByteBuffer.wrap(data);
                 int primary = buf.getInt(), secondary = buf.getInt();
-                if (sp.containerMenu instanceof net.minecraft.world.inventory.BeaconMenu beacon && beacon.stillValid(sp)) {
-                    beacon.updateEffects(effect(primary), effect(secondary));
+                if (sp.containerMenu instanceof net.minecraft.world.inventory.BeaconMenu beacon) {
+                    if (beacon.stillValid(sp)) beacon.updateEffects(effect(primary), effect(secondary));
                 } else if (EntityPlayer.mcc$get$openContainer(player) instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerBeacon own
                         && own.getSlot(0).getHasStack()) { // a mod's own beacon
                     own.getSlot(0).decrStackSize(1);
