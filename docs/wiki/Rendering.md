@@ -664,8 +664,12 @@ pack puts them back from the pictures of the running game, so a resource pack's 
 - `core/client/LegacySplitSheets`: the other removed sheets (recipe button, checkbox, boss bars, server, world and resource pack lists, slider,
   accessibility, villager trades, advancements, statistics, spectator, social interactions, chat tags, ...), each as a list of parts (texture, area, place), and
   the files that only moved (`options_background`, `entity/steve`, `entity/alex`, `enchanted_item_glint`).
-- Not served: `stream_indicator.png` (no successor), and the arrows and flames 1.20.2 cut out of container sheets that still exist (`furnace.png`, ...)
-  for 1.13 to 1.20.1 mods.
+- `core/client/LegacyWindowSheets`: what 1.20.2 cut out of the window sheets that still exist (`textures/gui/container/furnace.png`: the flame and the arrow,
+  the anvil's name field, the beacon's buttons, the enchanting rows, ...). A 1.13.2 to 1.20.1 mod's window blits it from the game's own file, so the parts are put
+  back when the file is loaded, only while such a mod is there and only where the sheet is empty: the game's windows look as before, a pack that still
+  has a part keeps it, and a finer pack keeps its resolution. Mods of 1.12.2 and older draw from sheets under names of their own (`LegacyGuiTextures`).
+  Not covered: the two slots of the smithing table up to 1.19.2, whose window itself changed.
+- Not served: `stream_indicator.png` (no successor).
 
 **The sheet bound at HUD events.** Up to 1.19.2 `icons.png` was bound when Forge posted the events of the hearts, armour, food, bubbles and bars, and
 mods that draw their own hearts blit from it without binding it. `core/client/LegacyHudIcons` binds it before these events (1.12.2, 1.16.5 to

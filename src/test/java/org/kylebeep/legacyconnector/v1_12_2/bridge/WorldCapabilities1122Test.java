@@ -186,6 +186,48 @@ class WorldCapabilities1122Test {
         assertEquals(9, load(level("b")).getCapability(COUNTER, null).value);
     }
 
+    /** The client works out the sky's darkness in the constructor of its world, where Forge had gathered nothing yet. */
+    @Test
+    void whatIsAskedWhileTheWorldIsMadeFindsNoData() throws Exception {
+        var handler = attach("counter", () -> new Saved(COUNTER));
+        var world = WorldBridge1122.wrap(level("a"));
+        World.mcc$set$provider(world, new WorldProviderSurface());
+        assertNull(world.mcc$beforeCapabilities(() -> world.getCapability(COUNTER, null)));
+        assertThrows(IllegalStateException.class, () -> world.mcc$beforeCapabilities(() -> {
+            throw new IllegalStateException("a provider that fails");
+        }));
+        assertEquals(0, handler.asked, "nothing is gathered for it");
+        world.mcc$initCapabilities();
+        assertEquals(1, handler.asked);
+        assertNotNull(world.getCapability(COUNTER, null));
+        assertNotNull(world.mcc$beforeCapabilities(() -> world.getCapability(COUNTER, null)), "a world that has loaded keeps its data");
+    }
+
+    @Test
+    void theConstructorScopeDoesNotBlockAnotherThreadsCapabilityLookup() throws Exception {
+        var handler = attach("counter", () -> new Saved(COUNTER));
+        var world = WorldBridge1122.wrap(level("a"));
+        World.mcc$set$provider(world, new WorldProviderSurface());
+        try (var worker = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            var gathered = world.mcc$beforeCapabilities(() -> {
+                var lookup = worker.submit(() -> world.getCapability(COUNTER, null));
+                try {
+                    var result = lookup.get(5, java.util.concurrent.TimeUnit.SECONDS);
+                    assertNull(world.mcc$beforeCapabilities(() -> world.getCapability(COUNTER, null)), "the constructor still sees no data");
+                    return result;
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(e);
+                } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+                    throw new AssertionError("a provider must not hold up a worker's world capability lookup", e);
+                }
+            });
+            assertNotNull(gathered);
+            assertSame(gathered, world.getCapability(COUNTER, null));
+            assertEquals(1, handler.asked);
+        }
+    }
+
     @Test
     void aWorldWithoutAFileStartsClean() throws Exception {
         assertFalse(load(level("empty")).hasCapability(COUNTER, null));

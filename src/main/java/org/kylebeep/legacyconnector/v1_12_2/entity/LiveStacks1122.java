@@ -556,8 +556,21 @@ public final class LiveStacks1122 {
         endTick(SERVER);
     }
 
+    private static void release(Side side) {
+        side.lock.lock();
+        try {
+            side.handed.clear();
+            side.owners.clear();
+            side.tick = 0;
+        } finally {
+            side.lock.unlock();
+        }
+    }
+
     /** Flushes each side at the end of each of its level ticks. */
     public static void register(net.neoforged.bus.api.IEventBus game) {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> release(SERVER));
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> release(CLIENT));
         game.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
             endTick(e.getLevel().isClientSide() ? CLIENT : SERVER);
             Stacks1122.flushViews();

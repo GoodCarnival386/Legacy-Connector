@@ -7,6 +7,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry;
+import org.kylebeep.legacyconnector.core.WorldStateReset;
 
 /**
  * The game's own crafting recipes as the last entry of a walk over the recipe registry. 1.12 held vanilla's recipes there, and
@@ -20,6 +21,20 @@ public final class ModernRecipes1122 extends IForgeRegistryEntry.Impl<IRecipe> i
     private final boolean first;
     private World world;
     private ItemStack result = ItemStack.EMPTY;
+
+    static {
+        WorldStateReset.onWorldLeft(ModernRecipes1122::clearLastMatches);
+    }
+
+    private static synchronized void clearLastMatches() {
+        if (instance != null) instance.clearLastMatch();
+        if (listed != null) listed.clearLastMatch();
+    }
+
+    private void clearLastMatch() {
+        world = null;
+        result = ItemStack.EMPTY;
+    }
 
     private ModernRecipes1122(boolean first) {
         this.first = first;

@@ -1,0 +1,103 @@
+package org.kylebeep.legacyconnector.core.client;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
+
+/** The flame, arrows and buttons a 1.13.2 to 1.20.1 mod draws from the game's window sheets are back at their old places. */
+class LegacyWindowSheetsTest {
+    private static final int WINDOW = 0xFFC6C6C6;
+
+    /** A sheet as the game has it now: the window alone, the rest empty. */
+    private static NativeImage sheet(int scale) {
+        NativeImage out = new NativeImage(256 * scale, 256 * scale, true);
+        out.fillRect(0, 0, 176 * scale, 166 * scale, WINDOW);
+        return out;
+    }
+
+    /** A picture that says at each pixel where it is in the sprite. */
+    private static NativeImage marked(int width, int height) {
+        NativeImage out = new NativeImage(width, height, false);
+        for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) out.setPixelRGBA(x, y, 0xFF000000 | y << 8 | x);
+        return out;
+    }
+
+    private static List<LegacyWindowSheets.Part> parts(String sheet) {
+        return LegacyWindowSheets.of(ResourceLocation.withDefaultNamespace("textures/gui/container/" + sheet + ".png"));
+    }
+
+    @Test
+    void theFlameAndTheArrowAreWhereAFurnaceWindowDrawsThem() {
+        try (NativeImage sheet = sheet(1)) {
+            LegacyWindowSheets.restore(parts("furnace"), sheet, name -> name.endsWith("lit_progress") ? marked(14, 14) : marked(24, 16));
+            // AbstractFurnaceScreen: blit(x + 56, y + 36 + 12 - k, 176, 12 - k, 14, k + 1) and blit(x + 79, y + 34, 176, 14, l + 1, 16)
+            assertEquals(0xFF000000, sheet.getPixelRGBA(176, 0));
+            assertEquals(0xFF000D0D, sheet.getPixelRGBA(189, 13));
+            assertEquals(0xFF000000, sheet.getPixelRGBA(176, 14));
+            assertEquals(0xFF000F17, sheet.getPixelRGBA(199, 29));
+            assertEquals(0, sheet.getPixelRGBA(200, 14));
+            assertEquals(WINDOW, sheet.getPixelRGBA(175, 14), "the window itself");
+        }
+    }
+
+    @Test
+    void aFinerPackKeepsItsResolutionAndAnAnimationShowsItsFirstPicture() {
+        try (NativeImage sheet = sheet(2)) {
+            // the flame twice as fine, the arrow as in the game but with three pictures below each other
+            LegacyWindowSheets.restore(parts("furnace"), sheet, name -> name.endsWith("lit_progress") ? marked(28, 28) : marked(24, 48));
+            assertEquals(0xFF001B1B, sheet.getPixelRGBA(379, 27));
+            assertEquals(0xFF000F17, sheet.getPixelRGBA(399, 59));
+            assertEquals(0xFF000F17, sheet.getPixelRGBA(398, 58));
+        }
+    }
+
+    @Test
+    void aSheetThatStillHasAPartKeepsIt() {
+        try (NativeImage sheet = sheet(1)) {
+            sheet.setPixelRGBA(180, 5, 0xFF112233);
+            LegacyWindowSheets.restore(parts("furnace"), sheet, name -> name.endsWith("lit_progress") ? marked(14, 14) : marked(24, 16));
+            assertEquals(0xFF112233, sheet.getPixelRGBA(180, 5));
+            assertEquals(0, sheet.getPixelRGBA(176, 0), "nothing of the new flame around the pack's own");
+            assertEquals(0xFF000F17, sheet.getPixelRGBA(199, 29));
+        }
+    }
+
+    @Test
+    void aMissingSpriteOrAnOddSheetChangesNothing() {
+        try (NativeImage sheet = sheet(1); NativeImage odd = new NativeImage(100, 100, true)) {
+            LegacyWindowSheets.restore(parts("anvil"), sheet, name -> null);
+            assertEquals(0, sheet.getPixelRGBA(0, 166));
+            LegacyWindowSheets.restore(parts("anvil"), odd, name -> marked(110, 16));
+            assertEquals(0, odd.getPixelRGBA(0, 0));
+        }
+    }
+
+    @Test
+    void onlyTheGamesOwnWindowSheetsAreMeant() {
+        assertNotNull(parts("anvil"));
+        assertNull(parts("dispenser"), "nothing was cut out of it");
+        assertNull(LegacyWindowSheets.of(ResourceLocation.fromNamespaceAndPath("somemod", "textures/gui/container/furnace.png")));
+        assertNull(LegacyWindowSheets.of(ResourceLocation.withDefaultNamespace("textures/gui/furnace.png")));
+    }
+
+    @Test
+    void partsStayOnTheirSheetAndApartFromEachOther() {
+        LegacyWindowSheets.sheets().forEach((name, parts) -> {
+            assertFalse(parts.isEmpty(), name);
+            for (LegacyWindowSheets.Part a : parts) {
+                assertTrue(a.x() >= 0 && a.y() >= 0 && a.x() + a.w() <= 256 && a.y() + a.h() <= 256, name + " " + a);
+                for (LegacyWindowSheets.Part b : parts) {
+                    boolean apart = a == b || a.x() + a.w() <= b.x() || b.x() + b.w() <= a.x() || a.y() + a.h() <= b.y() || b.y() + b.h() <= a.y();
+                    assertTrue(apart, name + " " + a + " " + b);
+                }
+            }
+        });
+    }
+}

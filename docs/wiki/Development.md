@@ -1403,9 +1403,12 @@ levels and anything caching a result computed from them are world-dependent. Do 
 
 - `core/WorldStateReset`: `onServerStopped(Runnable)`, `onClientLogout(Runnable)`, `onWorldLeft(Runnable)` (both); register from the owner's static
   initializer; actions run on the thread that fires the event, one failing action does not stop the others.
-- A per-thread value that holds world state is a `core/WorldLocal`, whose values are dropped for every thread when the server stops (`dropAll()` at
-  logout too, see `MigrateContext`; `new WorldLocal<>(initial, true)` also clears the client thread's own value at logout). A generation counter beside a plain `ThreadLocal` is not enough: it ignores the old value, but an idle worker
-  thread still holds it and with it the whole left world.
+- A per-thread value that holds world state is a `core/WorldLocal`, whose values are dropped for every thread when the server stops.
+  `new WorldLocal<>(initial, true)` also empties every thread's slot on client logout. This option is for values that may retain client
+  world state; server-only slots can wait for server stop. A generation counter beside a plain `ThreadLocal` is not enough: it ignores
+  the old value, but an idle worker still holds it. For a computation or nested scope that can cross reset, capture `generation()`
+  before reading world state and use `setIfCurrent` to publish or restore the value. Plain `set()` cannot distinguish an old task;
+  a task queued before reset must carry the generation from the point where it obtained its world state, not capture a fresh one when it resumes.
 - A generator or biome source that holds its level is a `core/worldgen/LevelBoundGenerator`: it lets the level go when that is unloaded or the server
   has stopped (not when the levels of a stopping server unload: their chunks may still be finished then).
 - Loading-time `MapGenStructure` registrations (1.7.10 and 1.12.2) also outlive a server. At server stop the bridges clear the shim's world, saved
@@ -1416,7 +1419,7 @@ levels and anything caching a result computed from them are world-dependent. Do 
 - Reset on stop/logout, not on server start: the data pack reload of an integrated server runs before `ServerAboutToStartEvent`, so state remembered
   there belongs to the new world and a start-time clear would erase it.
 
-**Scanner.** `python tools/dev/static_state_audit.py [--summary]` reads the sources (no build needed, 6 s) and writes
+**Scanner.** `python tools/dev/static_state_audit.py [--summary] [--check]` reads the sources (no build needed) and writes
 `tools/dev/agent-tasks/static-state-audit.tsv` (class, field, type, category, lifecycle, cleared-where) for every static whose type or name suggests
 per-world state (level, server, registry/holder, block entity, entity, player, storage, scoreboard, recipe, scheduler, item stack, dimension map,
 cache). `lifecycle` is `weak` (weak keys/values), `cleared` (some code clears or reassigns it: check it is a lifecycle point), `consumed` (a collection
@@ -1426,8 +1429,11 @@ reaches the thread it runs on; make it a `WorldLocal`, or review it as `thread`)
 `reviewed-<verdict>` from `tools/dev/agent-tasks/static-state-reviewed.tsv` (hand verdicts: ok, keyed, fixed, left, thread, with the reason). After adding a
 static of these kinds, rerun it: a new `none`, `consumed` or `thread-keeps` row is a decision to take (make it world-independent, key it, or add a reset) and a line in the reviewed file.
 The type of a field includes what the records and nested classes of the same file it names hold (`Map<UUID, Pending>` with `record Pending(World world, ...)`).
-Limits: it sees `static` fields only (not the instance fields of singletons held in a static), matches clears by name, and cannot tell a clear at
-the right moment from one in a method nobody calls on a stop.
+Rows marked `singleton-owned` are instance candidates reached by following declared source types from static instance roots and through direct
+field construction. Check the actual root before classifying them: the same class can have a process-wide stand-in and session-owned instances.
+`--check` also exits nonzero for these rows without a field-specific decision, and for unresolved static rows. Class wildcards do not cover instance
+fields. Limits: the scan is not a Java parser or a reachability proof (for example, it does not follow arbitrary factory methods, registrations or
+mod-owned object graphs). It matches clears by name and cannot tell a real lifecycle clear from one in an unrelated method.
 
 Audit of 2026-11-24 (267 candidates): 145 world-independent, 23 keyed per level/server with an unload or stop hook, 42 weak, 37 cleared in the owner (reviewed
 by hand), 10 fixed, 8 left. Fixed: the remembered registry access of `MigrateContext` (a fallback and the render thread's local both outlived the
