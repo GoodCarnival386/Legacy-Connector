@@ -371,7 +371,7 @@ public final class Mc125Jars {
 
     /** The side ('c' or 's') whose 1.2.5 names the jar fits better. */
     static char sideOf(ZipFile zip) {
-        return measure(zip)[1] == 1 ? 's' : 'c';
+        return measureFew(zip)[1] == 1 ? 's' : 'c'; // the release is known: a handful of names tells the side
     }
 
     /**

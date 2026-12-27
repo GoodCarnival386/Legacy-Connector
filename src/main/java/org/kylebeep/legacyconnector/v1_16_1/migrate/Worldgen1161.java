@@ -54,6 +54,11 @@ public final class Worldgen1161 {
         return level instanceof net.minecraft.server.level.WorldGenRegion region ? server.structureManager().forWorldGenRegion(region) : server.structureManager();
     }
 
+    /** The same for the bridge onto a mod's 1.16.1 override ({@code forward/1.16.1/mc-bridges.tsv}). */
+    public static net.minecraft.world.level.StructureManager structures(net.minecraft.world.level.levelgen.feature.FeaturePlaceContext<?> context) {
+        return structures(context.level());
+    }
+
     /** 1.16.1's {@code BaseFireBlock.canBePlacedAt(level, pos)}: 1.16.2 added the face the fire is placed from. */
     public static boolean canPlaceFire(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
         return level instanceof net.minecraft.world.level.Level l && net.minecraft.world.level.block.BaseFireBlock.canBePlacedAt(l, pos, net.minecraft.core.Direction.UP);

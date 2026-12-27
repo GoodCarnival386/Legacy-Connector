@@ -13,3 +13,5 @@ net/minecraft/entity/passive/HorseArmorType	org/kylebeep/legacyconnector/v1_13_2
 net/minecraft/client/Options$Options	org/kylebeep/legacyconnector/v1_13_2/client/SettingOption1132	hand
 net/minecraft/client/gui/GuiLabel	org/kylebeep/legacyconnector/v1_13_2/client/Label1132	hand
 net/minecraft/client/renderer/texture/LayeredColorMaskTexture	org/kylebeep/legacyconnector/v1_13_2/client/ColorMaskTexture1132	hand
+net/minecraft/world/ILockableContainer	org/kylebeep/legacyconnector/v1_13_2/migrate/LockableContainer1132	hand
+net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal$Sorter	org/kylebeep/legacyconnector/v1_13_2/migrate/Sorter1132	hand

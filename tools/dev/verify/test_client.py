@@ -541,6 +541,11 @@ class JarTest(unittest.TestCase):
             held = toml_jar(os.path.join(d, "pool", "1.18.2", "Wide-1.0.jar"), "[1.18,)")
             self.assertIsNone(self.find("Wide", [d], "1.20.1")[0])
             self.assertEqual(self.find("Wide", [d], "1.18.2"), (held, ""))
+        with tempfile.TemporaryDirectory() as d:
+            own = toml_jar(os.path.join(d, "advancednetherite-1.10.2-1.18.1.jar"), "[1.18,1.19)")
+            self.assertEqual(client.jar_version(own), "1.18.1")  # 1.10.2 is the mod's own version
+            self.assertEqual(self.find("advancednetherite", [d], "1.18.2")[0], own)
+            self.assertIsNone(self.find("advancednetherite", [d], "1.10.2")[0])
         self.assertTrue(client._in_maven_range("[1.19, 1.20.1]", "1.20.1"))
         self.assertFalse(client._in_maven_range("[1.20,1.20.1)", "1.20.1"))
         self.assertTrue(client._in_maven_range("[1.20.1]", "1.20.1"))
