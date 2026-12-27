@@ -372,6 +372,19 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         return super.keyPressed(key, scanCode, modifiers);
     }
 
+    /**
+     * 1.7.10's {@code handleKeyboardInput} ran for releases too: a GUI that polls the modifier keys there (buttons that change while Shift is
+     * held) otherwise stays in its pressed form until it is reopened. {@code LegacyScreen} and {@code LegacyHostedScreen} forward releases the same way.
+     */
+    @Override
+    public boolean keyReleased(int key, int scanCode, int modifiers) {
+        if (customKeys && !failed) {
+            int legacyKey = LegacyKeys.toLegacy(key);
+            if (legacyKey != 0) failed = !ScreenGuard.run(this, () -> legacy.mcc$keyReleased(legacyKey));
+        }
+        return super.keyReleased(key, scanCode, modifiers);
+    }
+
     @Override
     public boolean charTyped(char c, int modifiers) {
         if (customKeys && !failed) {
