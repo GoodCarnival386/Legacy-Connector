@@ -110,6 +110,24 @@ class RegistryOverride1122Test {
         }
     }
 
+    /** More blocks are made by going through this list (deepslate ores, subtype blocks): their order must be the same at every start. */
+    @Test
+    void modBlocksAnswerInTheOrderOfRegistrationAndAnOverrideTakesThePlace() {
+        java.util.List<Block> made = new java.util.ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            Block b = new Node().setRegistryName(new ResourceLocation("ordertest", "node" + i));
+            Registries1122.BLOCKS.register(b);
+            made.add(b);
+        }
+        ExtendedNode second = new ExtendedNode();
+        second.setRegistryName(new ResourceLocation("ordertest", "node7"));
+        Registries1122.BLOCKS.register(second);
+        made.set(7, second);
+        var listed = BlockBridge1122.modBlocks().stream().filter(b -> made.stream().anyMatch(m -> m == b)).toList();
+        assertEquals(40, listed.size());
+        for (int i = 0; i < 40; i++) assertSame(made.get(i), listed.get(i), "node" + i);
+    }
+
     private static int modernBlocks() {
         return BuiltInRegistries.BLOCK.size();
     }

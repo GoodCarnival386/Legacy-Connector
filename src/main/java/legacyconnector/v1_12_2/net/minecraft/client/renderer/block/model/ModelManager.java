@@ -28,6 +28,14 @@ public class ModelManager {
         return registry;
     }
 
+    /**
+     * The registry {@link #mcc$get$modelRegistry} hands out while ModelBakeEvent runs: the event's own, as in 1.12.2 (what a mod puts through either counts
+     * for the steps after the event). Null when they are done.
+     */
+    public static void mcc$baking(org.kylebeep.legacyconnector.v1_12_2.client.BakedRegistry1122 registry) {
+        INSTANCE.mcc$registry = registry;
+    }
+
     /** The game keeps its own models; one is replaced by putting it into the registry. */
     public static void mcc$set$modelRegistry(ModelManager m,
             legacyconnector.v1_12_2.net.minecraft.util.registry.IRegistry<ModelResourceLocation, IBakedModel> value) {

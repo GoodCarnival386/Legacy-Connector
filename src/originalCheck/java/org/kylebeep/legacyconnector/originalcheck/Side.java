@@ -32,6 +32,15 @@ class Side {
         return c;
     }
 
+    boolean has(String name) {
+        try {
+            type(name);
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
+
     Class<?>[] types(String... names) throws ClassNotFoundException {
         Class<?>[] out = new Class<?>[names.length];
         for (int i = 0; i < out.length; i++) out[i] = type(names[i]);
@@ -43,6 +52,12 @@ class Side {
         if (c.isArray()) return nameOf(c.getComponentType()) + "[]";
         String n = c.getName();
         return !prefix.isEmpty() && n.startsWith(prefix) ? n.substring(prefix.length()) : n;
+    }
+
+    /** Whether this is an object of the game, also as a class of the layer's own below a game class. */
+    boolean isGameObject(Object o) {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) if (isGame(nameOf(c))) return true;
+        return false;
     }
 
     static boolean isGame(String name) {

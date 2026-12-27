@@ -160,8 +160,10 @@ public final class CommandBridge1122 {
                             var sub = builder.createOffset(builder.getStart() + remaining.lastIndexOf(' ') + 1);
                             try {
                                 ICommandSender sender = sender(ctx.getSource());
-                                List<String> completions = command.getTabCompletions(MinecraftServer.mcc$instance(), sender, args, sender.getPosition());
-                                if (completions != null) for (String s : completions) sub.suggest(s);
+                                var server = MinecraftServer.mcc$instance();
+                                List<String> completions = command.getTabCompletions(server, sender, args, sender.getPosition());
+                                org.kylebeep.legacyconnector.core.LegacyCompletions.fitting(completions, args,
+                                        () -> command.getTabCompletions(server, sender, new String[] {""}, sender.getPosition()), sender.getName()).forEach(sub::suggest);
                                 if (completions == null || completions.isEmpty()) {
                                     // the command offers none: the words its own code compares the typed ones with
                                     String last = args[args.length - 1];

@@ -22,6 +22,7 @@ net/minecraft/world/level/storage/WritableLevelData	setSpawn	(Lnet/minecraft/cor
 # --- entities and items: the concrete 1.20.1 method of the game class
 net/minecraft/world/entity/animal/Animal	isFood	(Lnet/minecraft/world/item/ItemStack;)Z	AbstractGaps1201.isFood	-
 net/minecraft/world/item/ProjectileWeaponItem	shootProjectile	(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/projectile/Projectile;IFFFLnet/minecraft/world/entity/LivingEntity;)V	AbstractGaps1201.shootProjectile	-
+net/minecraft/world/entity/projectile/ThrowableProjectile	defineSynchedData	(Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V	AbstractGaps1201.defineSynchedData	-
 net/minecraft/world/entity/decoration/HangingEntity	defineSynchedData	(Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V	AbstractGaps1201.defineSynchedData	-
 net/minecraft/world/entity/decoration/HangingEntity	calculateBoundingBox	(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Lnet/minecraft/world/phys/AABB;	AbstractGaps1201.calculateBoundingBox	-
 net/minecraft/world/ticks/ContainerSingleItem	getTheItem	()Lnet/minecraft/world/item/ItemStack;	AbstractGaps1201.getTheItem	getItem(I)Lnet/minecraft/world/item/ItemStack;

@@ -563,6 +563,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public static void mcc$set$motionX(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
+            if (!Double.isFinite(v)) return; // a mod divided 0 by 0: the game would move the entity to nowhere
             var d = m.getDeltaMovement();
             m.setDeltaMovement(v, d.y, d.z);
         } else {
@@ -578,6 +579,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public static void mcc$set$motionY(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
+            if (!Double.isFinite(v)) return; // a mod divided 0 by 0: the game would move the entity to nowhere
             var d = m.getDeltaMovement();
             m.setDeltaMovement(d.x, v, d.z);
         } else {
@@ -593,6 +595,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public static void mcc$set$motionZ(Entity e, double v) {
         var m = e.mcc$entity;
         if (m != null) {
+            if (!Double.isFinite(v)) return; // a mod divided 0 by 0: the game would move the entity to nowhere
             var d = m.getDeltaMovement();
             m.setDeltaMovement(d.x, d.y, v);
         } else {
@@ -1975,7 +1978,7 @@ public abstract class Entity implements legacyconnector.v1_12_2.net.minecraft.co
     public void addVelocity(double x, double y, double z) {
         var m = mcc$entity;
         if (m != null) {
-            m.push(x, y, z);
+            if (Double.isFinite(x + y + z)) m.push(x, y, z);
         } else {
             mcc$local_motionX += x;
             mcc$local_motionY += y;

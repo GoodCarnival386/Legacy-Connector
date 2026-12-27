@@ -24,6 +24,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.compat.srparasites.SrpStationary1122;
 
@@ -407,20 +408,33 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         }
     }
 
+    /** The container of the game's hit that the mod's damageEntity is handling now. */
+    private net.neoforged.neoforge.common.damagesource.DamageContainer gameHit;
+
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {
         EntityLivingBase l = living();
         if (l == null || !Hosts1122.overrides(legacy.getClass(), "damageEntity", legacyconnector.v1_12_2.net.minecraft.util.DamageSource.class, float.class)) {
             super.actuallyHurt(source, amount);
         } else {
-            l.mcc$damageEntity(legacySource(source), amount);
+            var before = gameHit;
+            gameHit = damageContainers.isEmpty() ? null : damageContainers.peek();
+            try {
+                l.mcc$damageEntity(legacySource(source), amount);
+            } finally {
+                gameHit = before;
+            }
         }
     }
 
     @Override
     public void mcc$superActuallyHurt(DamageSource source, float amount) {
-        // legacy code calls damageEntity directly: NeoForge's actuallyHurt reads the damage container that only hurt() pushes
-        if (!damageContainers.isEmpty()) {
+        // NeoForge's actuallyHurt takes the amount from the damage container, not from its argument. Inside the game's own hit the mod's
+        // damageEntity passes on what it made of the amount; any other call (the mod's own damage, also while a canceled attack left a
+        // container behind) gets a container of its own.
+        if (gameHit != null && !damageContainers.isEmpty() && damageContainers.peek() == gameHit) {
+            gameHit = null;
+            if (amount != damageContainers.peek().getNewDamage()) damageContainers.peek().setNewDamage(amount);
             super.actuallyHurt(source, amount);
             return;
         }
@@ -502,7 +516,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             var table = l.mcc$lootTable();
             if (table != null) {
                 return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(org.kylebeep.legacyconnector.core.Ids.modernModId(table.getNamespace()),
+                        "minecraft".equals(table.getNamespace()) ? legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(table)
+                        : net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(UnitIds1122.modernModId(table.getNamespace()),
                                 table.getPath()));
             }
         }
@@ -1475,7 +1490,8 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
             if (reason == net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) return true;
             return l.getCanSpawnHere();
         } catch (RuntimeException | LinkageError e) {
-            return false;
+            // a rule that throws refuses every spawn of the class: say so once instead of leaving a mob that never appears
+            return org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("getCanSpawnHere", l, e, false);
         } finally {
             if (region) l.mcc$worldOverride = null;
         }

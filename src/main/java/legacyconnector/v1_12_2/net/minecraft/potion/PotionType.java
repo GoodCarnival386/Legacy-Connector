@@ -35,7 +35,8 @@ public class PotionType extends IForgeRegistryEntry.Impl<PotionType> {
     /** The legacy object of a vanilla potion type ("water", "long_swiftness"), the same one PotionTypes and the registry give. */
     public static PotionType mcc$vanilla(String name) {
         return VANILLA.computeIfAbsent(name, n -> {
-            PotionType t = new PotionType((String) null);
+            // the longer and stronger kinds are called as the plain one
+            PotionType t = new PotionType(n.startsWith("long_") ? n.substring(5) : n.startsWith("strong_") ? n.substring(7) : null);
             t.effects = null;
             t.setRegistryName("minecraft", n);
             return t;

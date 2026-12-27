@@ -67,6 +67,7 @@ public final class ClientEvents1710 {
                 legacyconnector.v1_7_10.net.minecraft.entity.boss.BossStatus.statusBarTime = time;
             }
         });
+        SectionEvents1710.register(bus);
         bus.addListener(ClientEvents1710::onFog);
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.compat.nei.NeiBridge.nameTooltip(e.getItemStack(), e.getToolTip()));
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.hideNoCooldownLine(e));

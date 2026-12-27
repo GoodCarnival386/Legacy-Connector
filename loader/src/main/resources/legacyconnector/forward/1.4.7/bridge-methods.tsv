@@ -31,3 +31,5 @@ net/minecraft/entity/Entity	getBlockExplosionResistance	(Lnet/minecraft/world/Ex
 net/minecraft/block/Block	getBlockDropped	(Lnet/minecraft/world/World;IIII)Ljava/util/ArrayList;	getDrops	(Lnet/minecraft/world/World;IIIII)Ljava/util/ArrayList;
 # Forge 1.0 to 1.2.5 asked a block whether a side is solid by the side's number (1.4.7's ForgeDirection form is in forward/1.5.2/bridge-methods.tsv)
 net/minecraft/block/Block	isBlockSolidOnSide	(Lnet/minecraft/world/World;IIII)Z	isSideSolid	(Lnet/minecraft/world/IBlockAccess;IIILnet/minecraftforge/common/util/ForgeDirection;)Z
+# Forge 4 (Minecraft 1.3) called a dimension's sky renderer its sky provider
+net/minecraft/world/WorldProvider	getSkyProvider	()Lnet/minecraftforge/client/SkyProvider;	getSkyRenderer	()Lnet/minecraftforge/client/IRenderHandler;

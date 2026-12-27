@@ -50,18 +50,22 @@ class RetexturedVariantDisplay1122Test {
     }
 
     private static void likeForgesPreset(JsonObject variant) {
+        likeForgesPreset("forge:default-block", variant);
+    }
+
+    private static void likeForgesPreset(String name, JsonObject variant) {
         JsonObject display = OrphanVariants1122.display(PARENT, variant);
         assertNotNull(display);
         IBakedModel model = baked(display);
         for (TransformType type : TransformType.values()) {
-            Optional<TRSRTransformation> want = ForgeBlockStateV1.Transforms.DEFAULT_BLOCK.apply(Optional.of(type));
+            Optional<TRSRTransformation> want = ForgeBlockStateV1.Transforms.get(name).orElseThrow().apply(Optional.of(type));
             var pair = model.handlePerspective(type);
             assertSame(model, pair.getLeft());
             if (want.isEmpty()) {
                 assertNull(pair.getRight(), type + " has no view");
                 continue;
             }
-            Matrix4f m = TRSRTransformation.blockCornerToCenter(TRSRTransformation.blockCenterToCorner(want.get())).getMatrix();
+            Matrix4f m = TRSRTransformation.blockCornerToCenter(want.get()).getMatrix();
             assertNotNull(pair.getRight(), "a view for " + type);
             for (int row = 0; row < 4; row++) {
                 for (int col = 0; col < 4; col++) assertEquals(m.getElement(row, col), pair.getRight().getElement(row, col), 1.0E-4F, type + " " + row + "," + col);
@@ -73,6 +77,14 @@ class RetexturedVariantDisplay1122Test {
     void theDefaultsTransformReachesEveryView() {
         likeForgesPreset(variant("{\"forge_marker\": 1, \"defaults\": {\"transform\": \"forge:default-block\"},"
                 + " \"variants\": {\"normal\": {\"model\": \"testmod:forge\"}}}", "normal"));
+    }
+
+    @Test
+    void theItemAndToolPresetsToo() {
+        for (String name : List.of("forge:default-item", "forge:default-tool")) {
+            likeForgesPreset(name, variant("{\"forge_marker\": 1, \"defaults\": {\"transform\": \"" + name + "\"},"
+                    + " \"variants\": {\"normal\": {\"model\": \"testmod:forge\"}}}", "normal"));
+        }
     }
 
     @Test

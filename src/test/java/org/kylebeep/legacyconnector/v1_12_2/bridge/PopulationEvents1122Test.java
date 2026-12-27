@@ -79,8 +79,42 @@ class PopulationEvents1122Test {
     @Test
     void theOverworldPostsEveryKindInForgesOrder() {
         var plains = withoutLakes(seen(world -> TerrainEvents1122.overworld(world, new Random(1), 2, 3, null, legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS, true, kind -> false)));
-        assertEquals(List.of("populate Pre", "populate DUNGEON", "decorate Pre", "ore Pre", "ore Post", "decorate SAND", "decorate CLAY", "decorate SAND_PASS2", "decorate TREE", "decorate BIG_SHROOM", "decorate FLOWERS", "decorate GRASS", "decorate DEAD_BUSH", "decorate LILYPAD", "decorate SHROOM", "decorate REED", "decorate PUMPKIN", "decorate CACTUS", "decorate LAKE_WATER", "decorate LAKE_LAVA", "decorate Post",
+        assertEquals(List.of("populate Pre", "populate DUNGEON", "decorate GRASS", "decorate Pre", "ore Pre", "ore Post", "decorate SAND", "decorate CLAY", "decorate SAND_PASS2", "decorate TREE", "decorate BIG_SHROOM", "decorate FLOWERS", "decorate GRASS", "decorate DEAD_BUSH", "decorate LILYPAD", "decorate SHROOM", "decorate REED", "decorate PUMPKIN", "decorate CACTUS", "decorate LAKE_WATER", "decorate LAKE_LAVA", "decorate Post",
                 "populate ANIMALS", "populate ICE", "populate Post"), plains);
+    }
+
+    /** Forge's {@code BiomeForest.addMushrooms}: one question for each of sixteen squares, before the decorator's own. */
+    @Test
+    void aRoofedForestAsksForATreeInEachOfItsSixteenSquares() {
+        int mushrooms = 0;
+        for (var biome : List.of(legacyconnector.v1_12_2.net.minecraft.init.Biomes.ROOFED_FOREST, legacyconnector.v1_12_2.net.minecraft.init.Biomes.MUTATED_ROOFED_FOREST)) {
+            for (int i = 0; i < 20; i++) {
+                int seed = i;
+                var seen = seen(world -> TerrainEvents1122.overworld(world, new Random(seed), 2, 3, null, biome, true, kind -> false));
+                var roof = seen.subList(0, seen.indexOf("decorate Pre") - 1).stream().filter(s -> s.startsWith("decorate")).toList();
+                assertEquals(16, roof.size());
+                assertEquals(16, roof.stream().filter(s -> s.equals("decorate TREE") || s.equals("decorate BIG_SHROOM")).count());
+                mushrooms += (int) roof.stream().filter("decorate BIG_SHROOM"::equals).count();
+            }
+        }
+        assertEquals(true, mushrooms > 10 && mushrooms < 60, "one in twenty of 640: " + mushrooms);
+    }
+
+    /** The Forge classes of these biomes asked for their tall plants (a jungle for its melon and vines) with an event of its own. */
+    @Test
+    void theKindsABiomesClassAskedForItselfGoOutTwice() {
+        var expected = new java.util.LinkedHashMap<legacyconnector.v1_12_2.net.minecraft.world.biome.Biome, List<String>>();
+        expected.put(legacyconnector.v1_12_2.net.minecraft.init.Biomes.DESERT, List.of());
+        expected.put(legacyconnector.v1_12_2.net.minecraft.init.Biomes.EXTREME_HILLS, List.of());
+        expected.put(legacyconnector.v1_12_2.net.minecraft.init.Biomes.FOREST, List.of("decorate FLOWERS"));
+        expected.put(legacyconnector.v1_12_2.net.minecraft.init.Biomes.TAIGA, List.of("decorate FLOWERS"));
+        expected.put(legacyconnector.v1_12_2.net.minecraft.init.Biomes.SAVANNA, List.of("decorate GRASS"));
+        expected.put(legacyconnector.v1_12_2.net.minecraft.init.Biomes.MUTATED_PLAINS, List.of("decorate GRASS", "decorate FLOWERS"));
+        expected.put(legacyconnector.v1_12_2.net.minecraft.init.Biomes.JUNGLE, List.of("decorate GRASS", "decorate PUMPKIN"));
+        expected.forEach((biome, twice) -> {
+            var seen = seen(world -> TerrainEvents1122.overworld(world, new Random(1), 2, 3, null, biome, true, kind -> false));
+            for (String kind : List.of("decorate FLOWERS", "decorate GRASS", "decorate PUMPKIN")) assertEquals(twice.contains(kind) ? 2 : 1, seen.stream().filter(kind::equals).count(), biome + " " + kind);
+        });
     }
 
     @Test
@@ -98,6 +132,16 @@ class PopulationEvents1122Test {
     void aLegacyBiomesChunkGetsNoDecorationEventsHere() {
         assertEquals(List.of("populate Pre", "populate DUNGEON", "populate ANIMALS", "populate ICE", "populate Post"),
                 withoutLakes(seen(world -> TerrainEvents1122.overworld(world, new Random(1), 2, 3, null, legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS, false, kind -> false))));
+    }
+
+    /** {@code BiomeHills.decorate}: its emeralds and silverfish stood between an ore Pre and Post of their own, after its decorator. */
+    @Test
+    void hillsAskForOresASecondTime() {
+        for (var biome : List.of(legacyconnector.v1_12_2.net.minecraft.init.Biomes.EXTREME_HILLS, legacyconnector.v1_12_2.net.minecraft.init.Biomes.MUTATED_EXTREME_HILLS)) {
+            var seen = seen(world -> TerrainEvents1122.overworld(world, new Random(1), 2, 3, null, biome, true, kind -> false));
+            assertEquals(List.of("ore Pre", "ore Post", "decorate Post", "ore Pre", "ore Post"),
+                    seen.stream().filter(s -> s.startsWith("ore ") || s.equals("decorate Post")).toList());
+        }
     }
 
     @Test

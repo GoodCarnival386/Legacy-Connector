@@ -225,6 +225,11 @@ public final class RenderContext {
         boolean noOwnNormal;
         /** Set while RenderBlocks draws a standard block's faces (see {@link Capture#smooth}). */
         boolean armorLayering;
+        /** The buffers of the glint pass over a piece of legacy armor ({@link #drawArmorGlint}), else null. */
+        MultiBufferSource armorGlint;
+        /** Set while a model is drawn whose layers are known to lie on each other ({@link #setLayersMatch}). */
+        boolean layersMatch;
+        final PartLayers.Watch layers = new PartLayers.Watch();
         final ArrayDeque<Attribs> attribs = new ArrayDeque<>();
         int matrixMode = GL_MODELVIEW;
         /** The emulated texture matrix applied to legacy texture coordinates; null is the identity. */
@@ -547,6 +552,7 @@ public final class RenderContext {
         if (s.held.held()) drawHeld(s);
         Frame f = s.frames.pop();
         f.order.end();
+        if (s.frames.isEmpty()) s.layers.end();
         GuiMatrices guiMatrices = f.isolated ? s.guiMatrices.pop() : null;
         try {
             try {
@@ -1074,6 +1080,12 @@ public final class RenderContext {
         return true;
     }
 
+    /** What is drawn until {@link #endTint} takes these overlay coordinates ({@link HitTint#coords}). */
+    static boolean beginOverlay(int coords) {
+        st().tintOverlay = coords;
+        return true;
+    }
+
     public static void endTint() {
         st().tintOverlay = -1;
         color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -1157,6 +1169,9 @@ public final class RenderContext {
         st.texture = rl;
         st.sheet = null;
         if(st.capture!=null)return;
+        // a mod may draw while it initialises, before the game has a texture manager: nothing to bind it in yet
+        var game = Minecraft.getInstance(); // none in unit tests, which watch the binding
+        if (game != null && game.getTextureManager() == null) return;
         RenderSystem.setShaderTexture(0, rl);
     }
 
@@ -1841,6 +1856,23 @@ public final class RenderContext {
     }
 
     /**
+     * A mod's own font starts drawing a text of the game (an item's tooltip or count). The old game had switched GL lighting off for those; the letters are
+     * geometry here, and lit they took the brightness of a face of the last block drawn (tooltips at 55 %, #293). {@link #endFont} ends it
+     * with what this returns.
+     */
+    public static boolean beginFont(PoseStack pose, MultiBufferSource buffers, int light) {
+        beginWorld(pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        boolean before = isLightingEnabled();
+        setLighting(false);
+        return before;
+    }
+
+    public static void endFont(boolean lighting) {
+        setLighting(lighting);
+        end();
+    }
+
+    /**
      * What {@code glIsEnabled} answers for GL_LIGHTING, GL_FOG and GL_ALPHA_TEST: renderers ask, switch it off for an effect and switch it back
      * on only if it was on. Screens began with lighting and fog off in the old game.
      */
@@ -2179,12 +2211,12 @@ public final class RenderContext {
     }
 
     /** {@link #modelBuffer} for boxes without thickness and blended ones: only the faces turned to the viewer are drawn. Ends the use of a buffer taken before. */
-    public static VertexConsumer flatModelBuffer() {
+    public static VertexConsumer flatModelBuffer(PartLayers part, PoseStack.Pose pose) {
         State s = st();
         boolean cull = s.cull;
         s.cull = true;
         try {
-            return modelBuffer();
+            return modelBuffer(part, pose);
         } finally {
             s.cull = cull;
         }
@@ -2911,9 +2943,15 @@ public final class RenderContext {
 
     /** Entity-style buffer for the bound texture, used by legacy models. */
     public static VertexConsumer modelBuffer() {
+        return modelBuffer(null, null);
+    }
+
+    /** {@link #modelBuffer()} for the boxes of a part drawn at {@code pose}: they take the way of the layers that lie on them ({@link PartLayers}). */
+    public static VertexConsumer modelBuffer(PartLayers part, PoseStack.Pose pose) {
         State s = st();
-        if (s.startCulled && !s.cull && s.blend && gui(s) == null) return flatModelBuffer(); // see startCulled
-        VertexConsumer buffer = modelBuffer(s);
+        if (s.armorGlint != null) return CornerByCorner.of(s.armorGlint.getBuffer(RenderType.armorEntityGlint()));
+        if (s.startCulled && !s.cull && s.blend && gui(s) == null) return flatModelBuffer(part, pose); // see startCulled
+        VertexConsumer drawn = modelBuffer(s), buffer = drawn;
         if (buffer == DISCARD) return buffer;
         // GL_LIGHTING off in the world: the boxes take the unlit normal raw geometry takes there (vertex emission above), not their face
         // normals, which the entity shader shaded (a blade core drawn white with lighting off showed a grey side)
@@ -2928,7 +2966,11 @@ public final class RenderContext {
         if (s.squareSkin != null && s.squareSkin.equals(s.texture)) buffer = new TextureMatrixConsumer(buffer, UPPER_HALF);
         // a legacy texture matrix (a model's 0-1 UVs mapped onto an atlas sprite by translate and scale in GL_TEXTURE mode) moves the UVs of the boxes
         if (s.bakeProj != null) s.bakeProjLost = true; // a model's boxes take the matrix per corner
-        return s.textureMatrix != null && s.texture2d ? new TextureMatrixConsumer(buffer, s.textureMatrix) : buffer;
+        if (s.textureMatrix != null && s.texture2d) buffer = new TextureMatrixConsumer(buffer, s.textureMatrix);
+        if (part == null || !s.layers.ownWay(drawn)) return buffer;
+        if (s.layersMatch) return CornerByCorner.of(buffer);
+        if (!part.cornerByCorner()) s.layers.drawn(part, pose.pose(), buffer == drawn);
+        return part.cornerByCorner() ? CornerByCorner.of(buffer) : buffer;
     }
 
     /** The V of a 64x32 sheet on a 64x64 one whose upper half has the same layout. */
@@ -2984,6 +3026,7 @@ public final class RenderContext {
     }
 
     private static VertexConsumer modelBuffer(State s) {
+        s.carriesMasks = false; // not every type below asks statedState: one that sets no mask must not wait over glDepthMask like the one before it
         // model boxes count as drawn geometry too (an inventory block handler drawing a TESR model: Thaumcraft's crystals)
         s.quadCount++;
         MultiBufferSource ordered = orderedBuffers(s);
@@ -3060,6 +3103,31 @@ public final class RenderContext {
         st().armorLayering = on;
     }
 
+    /**
+     * For a model that is drawn in several layers at the same place, known before the first is drawn: a dyed piece of armor with its overlay, the
+     * enchantment glint. All of them are computed alike, or they flicker through each other ({@link CornerByCorner}).
+     */
+    public static void setLayersMatch(boolean on) {
+        st().layersMatch = on;
+    }
+
+    /**
+     * Runs {@code model} once more as the enchantment glint over the legacy armor just drawn: its boxes go to the game's own armor glint, whatever texture
+     * and blending the model sets. That type draws at equal depth with the armor type's offset, so what a model draws without boxes, which has no such
+     * offset, is left out instead of being drawn a second time.
+     */
+    static void drawArmorGlint(PoseStack pose, MultiBufferSource buffers, int light, int overlay, Runnable model) {
+        beginWorld(pose, type -> DISCARD, light, overlay);
+        State s = st();
+        s.armorGlint = buffers;
+        try {
+            model.run();
+        } finally {
+            s.armorGlint = null;
+            end();
+        }
+    }
+
     // ------------------------------------------------------------------ baked display lists (see BakedLists)
 
     /** Everything a display list's output depends on that it does not set itself: the emulated state at the call and the frame's light. */
@@ -3120,7 +3188,7 @@ public final class RenderContext {
         if (!RenderSystem.isOnRenderThread()) return null;
         State s = st();
         Frame f = s.frames.peek();
-        int no = f == null ? 1 : f.gui != null ? 2 : f.buffers == null ? 3 : s.capture != null ? 4 : s.projection != null ? 5
+        int no = f == null ? 1 : f.gui != null ? 2 : f.buffers == null || s.armorGlint != null ? 3 : s.capture != null ? 4 : s.projection != null ? 5
                 : s.textureMatrix != null && !projected(s) ? 6 : s.texGenMask != 0 && !projected(s) || s.lineStipple || s.logic ? 7 : s.bounds != null ? 8 : s.matrixMode != GL_MODELVIEW ? 9
                 : s.activeUnit != 0 ? 10 : s.immediate.isDrawing() ? 11 : !s.itemBrightness.isEmpty() || s.slotLight != null ? 12 : s.frames.size() > 4 ? 13
                 : IrisState.compatShadowPass() ? 14 : 0;

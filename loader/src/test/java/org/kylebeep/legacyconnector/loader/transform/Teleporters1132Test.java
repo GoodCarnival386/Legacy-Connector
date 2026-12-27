@@ -84,6 +84,21 @@ class Teleporters1132Test {
         assertEquals(List.of(HELPER), owners(m));
     }
 
+    /** Methods 1.14 gave another shape: the mod's own is asked under the new one. */
+    @Test
+    void theOldShapesAreAsked() {
+        String mob = MC + "world/entity/Mob", vec = "L" + MC + "world/phys/Vec3;", mover = "L" + MC + "world/entity/MoverType;";
+        for (String[] c : new String[][] {{mob, "func_70692_ba", "()Z", "removeWhenFarAway(D)Z"}, {ENTITY, "func_70091_d", "(" + mover + "DDD)V", "move(" + mover + vec + ")V"},
+                {MC + "world/entity/LivingEntity", "func_191986_a", "(FFF)V", "travel(" + vec + ")V"},
+                {MC + "world/entity/projectile/AbstractArrow", "func_203046_b", "(L" + MC + "world/phys/HitResult;)V", "onHitEntity(L" + MC + "world/phys/EntityHitResult;)V"}}) {
+            MethodNode m = new MethodNode(Opcodes.ACC_PUBLIC, c[1], c[2], null, null);
+            if (c[2].endsWith("Z")) m.instructions.add(new InsnNode(Opcodes.ICONST_0));
+            m.instructions.add(new InsnNode(c[2].endsWith("Z") ? Opcodes.IRETURN : Opcodes.RETURN));
+            ClassNode node = migrate("1.13.2", c[0], List.of(), m);
+            assertTrue(node.methods.stream().anyMatch(n -> (n.name + n.desc).equals(c[3])), c[3] + " in " + node.methods.stream().map(n -> n.name + n.desc).toList());
+        }
+    }
+
     /** What a 1.13 effect says of itself, called on the mod's own class: setBeneficial, isBadEffect, an attribute modifier with a numbered operation. */
     @Test
     void whatAnEffectSaysOfItself() {

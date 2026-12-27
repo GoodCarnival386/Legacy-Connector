@@ -27,7 +27,7 @@ gets the decoration events from its own decorator, a mod dimension from its own 
 a denied `Populate` `DUNGEON`, `LAVA` or `ICE` and a denied `Decorate` kind (trees, big mushrooms, flowers, grass, dead bushes, lily pads,
 mushrooms, reeds, pumpkins, cacti, springs, sand, clay and gravel disks, mossy rocks, ice spikes, desert wells, fossils) stop the game's features of that
 kind, in 1.7.10 and the versions on it and in 1.8.9 to 1.12.2 (`core/worldgen/DeniedKinds`, which tells trees and huge mushrooms by what a feature builds, whatever the biome, and the other kinds by the name of the `minecraft:` placed feature; switch
-`worldgen.deniedKinds`). Each event goes out once per chunk: when the first feature of its kind is about to be placed, which is before `Populate.Pre`,
+`worldgen.deniedKinds`). 1.12.2 also asked from the classes of some biomes: sixteen times for a tree in a roofed forest (one time in twenty for a big mushroom), once more for flowers in forests and taigas, for grass in plains and savannas, for grass and pumpkins in jungles. Otherwise each event goes out once per chunk: when the first feature of its kind is about to be placed, which is before `Populate.Pre`,
 or else with the other population events. A chunk of a legacy biome is not asked for decoration kinds (its own decorator does). A handler that
 throws has not denied. `ANIMALS` and water lakes (`LAKE`, which the game no longer has) and the Nether's and End's kinds that are denied change nothing.
 Failures of legacy code on these paths are logged through `core/worldgen/GenerationFailures`: mod, place and stack once per failing thing, then at
@@ -68,8 +68,20 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
     TerraBlender's regions and other world mods.
   - Oceans, shores, peaks and caves stay as the modern terrain has them, and so do rivers, unless a coremod gives a river through that biome, or the
     shore between it and the sea, a biome of its own (rainbow streams, the shore of the luminous cliffs). Where a coremod lets no
-    river through a biome (the luminous cliffs), the biome lies over the modern river too. A biome without relief needs flat ground (#339), a swamp too, but also near the coast and on low land that rises a little; steep slopes only get mountainous biomes, and a biome does not stand
+    river through a biome (the luminous cliffs), the biome lies over the modern river too. A biome without relief needs flat ground (#339), a swamp lies wherever the old map puts it, also on higher ground (no layer of 1.7.10 or 1.12.2 asks for a biome's height); steep slopes only get mountainous biomes, and a biome does not stand
     where the place's own temperature is two steps from the cell's.
+  - **They bring their ground along** (`core/worldgen/OldGround`, `worldgen.oldBiomeGround`), in worlds created with it; this point and the next two do not hold in [a world from before](#the-old-ground-in-an-existing-world). The old game made a biome's land of its `rootHeight` and
+    `heightVariation`; the game's density still has that shape, so the two numbers become its `offset` and `factor` where the biome lies, with the old mean over the
+    neighbours, and in that mean the game's own land, rivers and seas count with the height and relief they have. So the two lands meet as two biomes did in the old game, over two quarts (8 blocks) to each side; further out the game's land stays as it is. A single biome lookup (`/locate`, a structure's biome check) goes by the ground of its own place's biome alone (`OldGround.forLookups`): within those 8 blocks it can name a cave biome a little higher or lower than the chunk has it. A biome with its own ground needs no land that is like it. A high one also takes the summits in its area.
+  - A biome with a shore of its own has it wherever it meets an ocean, 16 blocks wide as one cell of the old shore layer, also on the many modern coasts
+    without a beach (`NearSea`).
+  - **What the modern land takes away is made up for** (`OldBiomeShares`). Modern rivers, shores, slopes and unfit ground cost a mod's biome a tenth to a half of
+    its old share. When the server starts, the layer measures in the world itself how much of the land suits each biome, and compares it with the share the old
+    climate lists gave it. The missing part comes out of the game's own biomes: a swamp first takes modern swamps, up to its weight beside the game's swamp on the
+    old list; the rest comes from further old maps, drawn by the same layers with other seeds, so the areas keep their old shapes. Other mods' modern biomes give
+    nothing away, and a biome that has its share takes no more.
+    A rare biome cannot be measured this closely: ChromatiCraft's Glowing Cliffs lie in so few places that their share differs from seed to seed by a sixth, and on a
+    small sample by much more. Counted over four seeds of 262144 x 262144 blocks each they have 0.294 % of the land, and 0.296 % in 1.7.10.
   - `legacyBiomeFrequency` below 1 leaves the map out in that share of areas; above 1 a second map with another seed fills in where the first has none.
   The rest of this list is about the other versions' biomes (1.16.5 and near it) and about biomes that took the place of an ocean (BuildCraft's oil ocean).
 - **With TerraBlender installed (the default way).** TerraBlender (LGPL-3.0) is optional and not bundled. The legacy biomes form TerraBlender overworld
@@ -92,6 +104,11 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
   Legacy Connector places the biomes, `mixin/compat/C2meOpenClBiomesMixin` does the same, so the module takes its own ordinary way for biomes and
   keeps computing the terrain on the device. Before that, `/locate biome` and seed viewers (which ask the source) named a legacy biome where the land
   had a vanilla one. Land generated then keeps its biome. Test: scenario `biomes-opencl`.
+  The ground of old biomes (`worldgen.oldBiomeGround`) is a density function the module cannot translate, over which it stops the game by default. For such
+  a world `OpenClFallback` lets it go on without the device (its log still names a failed code generation). With the switch off the terrain is made on the device again.
+- **With Distant Horizons** its fast far land goes by a density of its own, made from the generator's settings and checked at eight places only, where the
+  ground of old biomes was missing: the far land had other hills than the land one then came to. `mixin/compat/DistantHorizonsOldGroundMixin` puts the same
+  ground into it (`OldBiomeMap.withGround`). Test: scenario `dh1710-old-ground`. Far land saved before keeps its shape until Distant Horizons makes it anew.
 - The two draw different maps: adding or removing TerraBlender in an existing world moves biome borders in chunks that are generated afterwards. Mods
   made for 1.18.2 to 1.20.1 that use TerraBlender themselves still need it installed.
 - Earlier ways that did not work: cutting the points' humidity interval into one slice per biome showed as thin bands of many biomes side by side
@@ -127,6 +144,32 @@ New chunks of worlds made with older versions use the new placement, so biome bo
 
 **Limit:** a 1.12.2 mod's biome registered without the mod's id (`new ResourceLocation("mybiome")`, which is `minecraft:mybiome`) counts as one of the game's and does
 not generate. Entities, potions and enchantments named that way do exist ([Entities](Entities.md#names-without-the-mods-id)).
+
+### The old ground in an existing world
+
+`worldgen.oldBiomeGround` in `config/legacyconnector.properties` says in which worlds 1.7.10 and 1.12.2 biomes stand on their old ground:
+
+| Value | Worlds |
+| --- | --- |
+| `new` (default) | Those created with the setting on `new` or `all` |
+| `all` (`true` is read the same) | Every world, existing ones too |
+| `false` | None |
+
+A world gets its mark when it is created, before its first chunk, and keeps it whatever the setting is later (`begunWithIt` in `data/legacyconnector_explored_land.dat`
+in the world folder). A world without the mark is one from before: worlds of older releases of this mod, converted original worlds, and worlds created on `false`. On `new`
+such a world keeps its ground **and** its biome map (`OldBiomeMap.Overlay.before`): summits stay the game's, a swamp needs low land, no shores by the sea and nothing made
+up for, so new chunks go on with the explored land as before. A world without a biome on the old map is the game's with every value.
+
+**To turn it on for an existing world**, make a backup, set `worldgen.oldBiomeGround = all` and restart. This counts for every world opened with that setting. Then:
+
+- Explored chunks stay as they are; only new ones change.
+- Beside explored land the ground goes over from the game's land to the biome's own within 7 chunks. A step can still remain at the edge where the two differ much
+  (up to 29 blocks were measured).
+- The biome map changes with it, so a biome can end or begin in a straight line at the edge of the explored land.
+- The world keeps the list of the chunks from before, in the same file. Chunks deleted with a tool are made anew, with the old ground.
+
+Set back to `new`, such a world goes on without the old ground, as it has no mark; to `false`, a marked one does too. Beside chunks that were made with the old ground there is
+no transition then: steps stay at their edge.
 
 ### Vanilla biomes a legacy mod changes
 
@@ -273,7 +316,10 @@ and only during the shifted pass of a generator that is not spread (`deepLayer.s
 The probe `tools/dev/ore-probe.sh` (with `tools/dev/server-scripts/ore-connectivity.js`, `tools/dev/render_ore_slice.py`) counts ores and
 measures vein connectivity over 11x11 chunks of one seed, for before/after comparisons.
 
-**Deepslate ore variants.** A legacy ore written into deepslate during generation becomes a deepslate variant, `<modid>:<ore>_deepslate`, the same
+**One biome per column.** Up to 1.12.2 a column had one biome, and mods ask for it at any height, mostly y 0. The layers of 1.7.10 and 1.12.2 answer with the biome
+at the surface (`core/worldgen/ColumnBiome`), not with a cave biome below, which old mods would read as plains. A dimension with a ceiling answers at the height asked for.
+
+**Deepslate ore variants.** A legacy ore written into deepslate or tuff during generation becomes a deepslate variant, `<modid>:<ore>_deepslate`, the same
 legacy block (and metadata) with deepslate textures. A dimension or flat world without deepslate gets none, also below y=0: its ores keep their stone form. Variants (1.12.2 `TwinOres1122`, 1.7.10 and older `TwinOreItems1710`: ore-named or
 ore-dictionary rock blocks) have one item per ore metadata, listed after the ore in creative tabs, in the ore's recipes and `c:ores` tags; legacy
 code sees the ore's own item, but the two do not stack. The game's own deepslate ores are read the same way, as the stone ore. Only newly generated

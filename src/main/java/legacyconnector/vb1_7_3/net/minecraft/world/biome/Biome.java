@@ -20,7 +20,8 @@ public class Biome {
     public java.util.List<EntitySpawnGroup> spawnablePassive=new java.util.ArrayList<>();
     public java.util.List<EntitySpawnGroup> spawnableWaterCreatures=new java.util.ArrayList<>();
     public String name;
-    public int grassColor,foliageColor;
+    /** The colour on a map of the biomes, and one nothing reads: no leaf or grass took these. */
+    public int grassColor,foliageColor=5169201;
     public byte topBlockId=2,soilBlockId=3;
     private boolean snow;
     private final String modern;
@@ -31,6 +32,13 @@ public class Biome {
         this.name=name;this.modern=modern;game=true;
         for(var group:legacyconnector.vb1_7_3.net.minecraft.entity.SpawnGroup.values())getSpawnableEntities(group).addAll(mcc$gameSpawns(group));
         if(name.equals("Desert")||name.equals("Ice Desert"))topBlockId=soilBlockId=12;
+        int[] colors=switch(name){
+            case "Rainforest"->new int[]{588342,2094168};case "Swampland"->new int[]{522674,9154376};case "Seasonal Forest"->new int[]{10215459};
+            case "Forest"->new int[]{353825,5159473};case "Savanna"->new int[]{14278691};case "Shrubland"->new int[]{10595616};case "Taiga"->new int[]{3060051,8107825};
+            case "Desert"->new int[]{16421912};case "Plains"->new int[]{16767248};case "Ice Desert"->new int[]{16772499,12899129};case "Tundra"->new int[]{5762041,12899129};
+            case "Hell"->new int[]{16711680};default->new int[]{8421631};
+        };
+        grassColor=colors[0];if(colors.length>1)foliageColor=colors[1];
         snow=name.equals("Taiga")||name.equals("Ice Desert")||name.equals("Tundra");
         hasRain=!name.equals("Desert")&&!name.equals("Ice Desert")&&!name.equals("Hell")&&!name.equals("Sky");
     }
@@ -78,18 +86,20 @@ public class Biome {
     /** Beta's {@code enableRain} flag (obf {@code w}): a mod clears it, through reflection, for a biome where it never rains. */
     public boolean hasRain=true;
     public boolean canRain(){return hasRain&&!snow;}
-    public int getSkyColor(float temperature){float t=Math.max(-1,Math.min(1,temperature/3));return java.awt.Color.HSBtoRGB(.62222224F-t*.05F,.5F+t*.1F,1F);}
-    public static Biome locateBiome(float temperature,float downfall){return getBiome(temperature,downfall);}
-    public static Biome getBiome(double temperature,double downfall){
+    public int getSkyColor(float temperature){if(game&&name.equals("Sky"))return 12632319;float t=Math.max(-1,Math.min(1,temperature/3));return java.awt.Color.HSBtoRGB(.62222224F-t*.05F,.5F+t*.1F,1F);}
+    public static Biome locateBiome(float temperature,float downfall){
         downfall*=temperature;
-        if(temperature<.1)return TUNDRA;
-        if(downfall<.2){if(temperature<.5)return TUNDRA;if(temperature<.95)return SAVANNA;return DESERT;}
-        if(downfall>.5&&temperature<.7)return SWAMPLAND;
-        if(temperature<.5)return TAIGA;
-        if(temperature<.97)return downfall<.35?SHRUBLAND:FOREST;
-        if(downfall<.45)return PLAINS;
-        return downfall<.9?SEASONAL_FOREST:RAINFOREST;
+        if(temperature<.1F)return TUNDRA;
+        if(downfall<.2F){if(temperature<.5F)return TUNDRA;if(temperature<.95F)return SAVANNA;return DESERT;}
+        if(downfall>.5F&&temperature<.7F)return SWAMPLAND;
+        if(temperature<.5F)return TAIGA;
+        if(temperature<.97F)return downfall<.35F?SHRUBLAND:FOREST;
+        if(downfall<.45F)return PLAINS;
+        return downfall<.9F?SEASONAL_FOREST:RAINFOREST;
     }
+    /** In steps of a 63rd, as Beta's table had them; what lies outside 0 to 1, which was an error, counts as the nearest. */
+    public static Biome getBiome(double temperature,double downfall){return locateBiome(step(temperature),step(downfall));}
+    private static float step(double v){return Math.max(0,Math.min(63,(int)(v*63.0)))/63.0F;}
     public final boolean mcc$ofGame(){return game;}
     public final String mcc$modernBiome(){return modern==null?null:"minecraft:"+modern;}
     public static java.util.List<Biome> mcc$standardBiomes(){return java.util.List.of(RAINFOREST,SWAMPLAND,SEASONAL_FOREST,FOREST,SAVANNA,SHRUBLAND,TAIGA,DESERT,PLAINS,ICE_DESERT,TUNDRA);}

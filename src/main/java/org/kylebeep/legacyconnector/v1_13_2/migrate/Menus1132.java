@@ -83,7 +83,10 @@ public final class Menus1132 {
 
             @Override
             public AbstractContainerMenu createMenu(int id, Inventory inventory, Player opener) {
-                return opening(id, () -> object.func_174876_a(inventory, opener));
+                AbstractContainerMenu menu = opening(id, () -> object.func_174876_a(inventory, opener));
+                // a container that extends one of the game's (a portable anvil): the client shows the mod's screen for it, not the game's
+                if (menu != null && type != null) menu.menuType = type;
+                return menu;
             }
         }, buf -> {
             buf.writeUtf(guiId);
@@ -134,5 +137,67 @@ public final class Menus1132 {
 
     public static int getFieldCount(Container inventory) {
         return inventory instanceof FieldCounter fields ? fields.func_174890_g() : 0;
+    }
+
+    public static int cost(net.minecraft.world.inventory.AnvilMenu menu) {
+        return menu.getCost();
+    }
+
+    // ------------------------------------------------------------------ the game's own containers, made or extended by a mod
+
+    /** The place a 1.13 container of the game stood at. */
+    public static net.minecraft.world.inventory.ContainerLevelAccess access(net.minecraft.world.level.Level level, BlockPos pos) {
+        return net.minecraft.world.inventory.ContainerLevelAccess.create(level, pos);
+    }
+
+    /** The player's inventory where 1.13's chest took any. */
+    public static Inventory playerInventory(Container inventory) {
+        return (Inventory) inventory;
+    }
+
+    public static MenuType<?> chestType(Container chest) {
+        MenuType<?>[] types = {MenuType.GENERIC_9x1, MenuType.GENERIC_9x2, MenuType.GENERIC_9x3, MenuType.GENERIC_9x4, MenuType.GENERIC_9x5, MenuType.GENERIC_9x6};
+        return types[Math.max(0, Math.min(types.length, chestRows(chest)) - 1)];
+    }
+
+    public static int chestRows(Container chest) {
+        return chest.getContainerSize() / 9;
+    }
+
+    /** A furnace's four numbers, which its container read from the inventory's fields: the same four in the same order as 1.14's container data. */
+    public static net.minecraft.world.inventory.ContainerData fields(Container inventory) {
+        return new net.minecraft.world.inventory.ContainerData() {
+            @Override
+            public int get(int index) {
+                return getField(inventory, index);
+            }
+
+            @Override
+            public void set(int index, int value) {
+                setField(inventory, index, value);
+            }
+
+            @Override
+            public int getCount() {
+                return 4;
+            }
+        };
+    }
+
+    /** {@code player.displayGui(object)}: the client knew the game's own names only ({@code "minecraft:anvil"}), a mod's GUI went through Forge. */
+    public static void displayGui(Player player, InteractionObject1132 object) {
+        if (!(player instanceof ServerPlayer server)) return;
+        if (!object.func_174875_k().startsWith("minecraft:")) {
+            openGui(server, object);
+            return;
+        }
+        Component name = object.getDisplayName();
+        server.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, opener) -> opening(id, () -> object.func_174876_a(inventory, opener)),
+                name == null ? Component.empty() : name));
+    }
+
+    /** {@code ContainerRepair.maximumCost}, a public number in 1.13.2; the game keeps it in a slot the client is told of. */
+    public static void setCost(net.minecraft.world.inventory.AnvilMenu menu, int cost) {
+        menu.setMaximumCost(cost);
     }
 }

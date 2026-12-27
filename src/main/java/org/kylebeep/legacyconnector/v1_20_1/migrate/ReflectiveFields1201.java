@@ -26,6 +26,7 @@ public final class ReflectiveFields1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object getPrivateValue(Class cls, Object instance, String name) {
         instance = receiver(instance);
+        cls = declaring(cls, instance, name);
         Object view = view(cls, instance, name);
         if (view != null) return view;
         // a Forge field NeoForge has no counterpart for (Item.toolClasses, ItemStack.capNBT): its stand-in's value, as findField then get gives. Asked
@@ -54,6 +55,19 @@ public final class ReflectiveFields1201 {
                 return org.kylebeep.legacyconnector.v1_16_5.migrate.ReflectedFields1165.get(standIn, instance);
             throw e;
         }
+    }
+
+    /**
+     * The class to look a field up on: {@code cls}, unless the game has since moved the field down to the class the object really is (a player's
+     * respawn position is {@code ServerPlayer}'s now), then that one.
+     */
+    static Class<?> declaring(Class<?> cls, Object instance, String name) {
+        if (cls == null || name == null || instance == null || !cls.isInstance(instance) || hasField(cls, name)) return cls;
+        for (Class<?> c = instance.getClass(); c != null && c != cls; c = c.getSuperclass()) {
+            if (!c.getName().startsWith("net.minecraft.")) continue;
+            for (java.lang.reflect.Field f : Declared.fields(c)) if (f.getName().equals(name)) return c;
+        }
+        return cls;
     }
 
     /** The access row of a field 1.21.1 kept by name but not by type ({@link FieldAccessRows1201#retyped}), or null. */

@@ -32,6 +32,35 @@ class Forge33DifferencesTest {
         assertEquals(1, ArmorProperties.withCarry(b, 20.0));
     }
 
+    /** The server builds of 1.2.3 and 1.2.4 implement getGuiContainer (RedPower Core), 1.2.5 one call for both sides. */
+    @Test
+    void aGuiHandlerIsAskedThroughTheMethodOfItsForge() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        var container = new legacyconnector.v1_7_10.net.minecraft.inventory.Container() {
+            @Override
+            public boolean canInteractWith(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+                return true;
+            }
+        };
+        IGuiHandler server = new IGuiHandler() {
+            @Override
+            public legacyconnector.v1_7_10.net.minecraft.inventory.Container getGuiContainer(int id, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player,
+                    legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+                return container;
+            }
+        };
+        IGuiHandler both = new IGuiHandler() {
+            @Override
+            public Object getGuiElement(int id, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player,
+                    legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+                return "gui " + id;
+            }
+        };
+        assertSame(container, MinecraftForge.serverGui(server, 1, null, null, 0, 0, 0));
+        assertEquals("gui 2", MinecraftForge.serverGui(both, 2, null, null, 0, 0, 0));
+        assertEquals("gui 3", MinecraftForge.clientGui(both, 3, null, null, 0, 0, 0));
+    }
+
     @Test
     void minecartCollisionHandlerOfForge33IsTheTypeTheMinecartCodeInstalls() {
         assertTrue(legacyconnector.v1_7_10.net.minecraftforge.common.IMinecartCollisionHandler.class.isAssignableFrom(IMinecartCollisionHandler.class));

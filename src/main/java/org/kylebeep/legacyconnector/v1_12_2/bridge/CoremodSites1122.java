@@ -743,7 +743,7 @@ public final class CoremodSites1122 {
         Object changed = SHOULDER_TEXTURE.modify(0, new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation(texture.toString()),
                 new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(tag.copy()));
         if (!(changed instanceof legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation rl)) return texture;
-        net.minecraft.resources.ResourceLocation modern = net.minecraft.resources.ResourceLocation.tryParse(rl.toString());
+        net.minecraft.resources.ResourceLocation modern = net.minecraft.resources.ResourceLocation.tryParse(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.ownName(rl.toString()));
         return modern == null ? texture : modern;
     }
 

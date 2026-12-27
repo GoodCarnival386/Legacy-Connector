@@ -105,8 +105,15 @@ public class ItemArmor extends Item {
         /** The repair item of Minecraft 1.9 to 1.10 mods, which set this field instead of calling {@code setRepairItem}. */
         public Item customCraftingMaterial;
 
+        /** The game's own tiers name their material here, a mod's tier what it was given (or null). */
         public Item getRepairItem() {
-            return getRepairItemStack().getItem();
+            return switch (name()) {
+                case "LEATHER" -> legacyconnector.v1_12_2.net.minecraft.init.Items.LEATHER;
+                case "CHAIN", "IRON" -> legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_INGOT;
+                case "GOLD" -> legacyconnector.v1_12_2.net.minecraft.init.Items.GOLD_INGOT;
+                case "DIAMOND" -> legacyconnector.v1_12_2.net.minecraft.init.Items.DIAMOND;
+                default -> customCraftingMaterial;
+            };
         }
 
         public ArmorMaterial setRepairItem(ItemStack stack) {
@@ -115,8 +122,9 @@ public class ItemArmor extends Item {
         }
 
         public ItemStack getRepairItemStack() {
-            if (repairMaterial.isEmpty() && customCraftingMaterial != null) return new ItemStack(customCraftingMaterial);
-            return repairMaterial;
+            if (!repairMaterial.isEmpty()) return repairMaterial;
+            Item own = getRepairItem();
+            return own == null ? ItemStack.EMPTY : new ItemStack(own, 1, customCraftingMaterial == null ? 32767 : 0);
         }
 
         public String getName() {
@@ -188,7 +196,7 @@ public class ItemArmor extends Item {
     @Override
     public boolean getIsRepairable(ItemStack toRepair, ItemStack repair) {
         ItemStack mat = material.getRepairItemStack();
-        if (!mat.isEmpty() && legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.itemMatches(mat, repair, false)) return true;
+        if (mcc$repairs(mat, repair)) return true;
         return super.getIsRepairable(toRepair, repair);
     }
 

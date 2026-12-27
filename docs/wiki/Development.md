@@ -749,6 +749,7 @@ steps: smartmoving1710                the steps of another scenario run here, wi
 connect                               joins it (connect host:port joins another server); the step waits until the player is in the server's world
 cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, button 0|1|2 [n] (a real mouse click, input events included), forcekey/forcebutton n on|off, ...)
 open <folder>                             opens that world of saves/ (one the scenario wrote), answering yes to the layer's question; waits until the player is in it
+restart [+<jar fragment>|-<jar fragment> ...]   saves and quits, puts jars of the mods: lines in the mods folder (+) or takes them out (-), starts the game again and opens the same world, the player where it was; `later: <jar fragment>` in the header leaves a jar out of the first start (twoversions1122-world: a second version of a mod comes and goes). The logs of the earlier starts are start<n>-latest.log beside the pictures
 reload                                    saves, closes and opens the singleplayer world again (what quit and rejoin does to chunks, entities and block entities); the step waits until the player is back
 expect LegacyScreen :: mc.screen == null ? "none" : mc.screen.getClass().getName()
 shot tc4-book                         screenshot
@@ -848,12 +849,13 @@ Not covered: music and sound playback (client only; a global hook that cancels o
 
 ## Original against ours (pure members, values only)
 
-Many functions of the old game need no world and no registry: `MathHelper`, `BlockPos`, `Vec3`, NBT, texts, noise, `ResourceLocation`. The check
+Many functions of the old game need no world: `MathHelper`, `BlockPos`, `Vec3`, NBT, texts, noise, and, once the original's own `Bootstrap` has filled the
+registries, the values of blocks, items, stacks, enchantments, effects, tabs, biomes and recipes. The check
 "original against ours" calls each of them in the official client jar and in the shim with the same generated inputs (fixed seed, edge cases first) and
 lists every answer that differs: member, input, the original's answer, ours. Nothing of the jar's code is written or printed.
 
 ```
-bash tools/dev/original-check/run.sh                # fetches both official jars from Mojang, compares 1.12.2 and 1.7.10, deletes the jars
+bash tools/dev/original-check/run.sh                # fetches the official jars from Mojang, compares 1.12.2, 1.7.10 and Beta 1.7.3, deletes the jars
 bash tools/dev/original-check/run.sh 1.7.10
 ./gradlew originalCheck -PoriginalVersion=1.12.2 -PoriginalJar=/path/to/client.jar -PoriginalFilter=MathHelper    # a jar of your own, one class
 ```
@@ -874,11 +876,25 @@ object in the answer shows something that cannot be read on both sides. "Only by
 member is as good as untested.
 
 **A difference** is a defect of the shim: fix it there from the values (never by copying the game's code) and put the value into a unit test
-(`OriginalValues1710Test`, `OriginalValues1122Test`). If it is meant to be, add a line to `tools/dev/original-check/known.tsv` (tab separated: version, member,
-a pattern that every difference of the member has to match, the reason). Keep the pattern narrow: it is what still finds a new difference in that member.
+(`OriginalValues1710Test`, `OriginalValues1122Test`, `OriginalValuesB173Test`). If it is meant to be, add a line to `tools/dev/original-check/known.tsv` (tab separated: version, member,
+a pattern that every difference of the member has to match, the reason, and if the pattern is `.` the number of calls that differ: more than that fails). Keep the pattern narrow: it is what still finds a new difference in that member.
+
+**The jar is the game without Forge.** Where Forge changed the answer, mods got Forge's: such a difference is a line in `known.tsv` with that reason, never a "fix".
+
+**Beta 1.7.3** is compared under the names the loader gives its mods (`BetaMappings`): vectors, boxes, `MathHelper`, noise, NBT, materials and biomes. Its blocks and
+items are not started, so nothing that needs them is in the list.
+
+**What cannot run alone** and is not in the lists: worlds, chunks, entities, containers, tile entities in a world, loot tables with a manager, rendering. A call that
+gets `null` for its world counts only if the original answers all the same; a member without one such call is `NEEDS_WORLD`. Icons, language keys and biome colours
+are there, but the original has no textures, today's language file and no colour map in this check.
+
+**Which class next:** `python3 tools/dev/original-check/rank.py <version> <mappings folder> <report of the check> <folder with mod jars>` ranks the members by the number of mods that call them. **The value tables:** `BlockTable` (1.12.2,
+`vanilla-1122.tsv`) and `BlockTable1710` (`v1_7_10/vanilla-objects.tsv`) in `src/originalCheck` write the table columns anew from the official jar: numbers and flags only.
+
+**Mojang cannot be reached:** `run.sh` asks four times, with pauses of 20, 60 and 120 seconds, before it says `NOT RUN`.
 
 **More classes:** add the name to `tools/dev/original-check/classes-<version>.txt`. If its members end as `NO_INPUT`, teach `Inputs` (in `src/originalCheck`) to make
-the type. Only pure members belong here; for whole blocks and items in a world see the vanilla oracle below.
+the type. For whole blocks and items in a world see the vanilla oracle below.
 
 **A shim filled with original bodies:** `-PoriginalOurs=<folder or jar>` puts those classes in front of the built shim. A body that runs inside the shim is then
 compared with the same body in its own world.

@@ -1332,6 +1332,7 @@ public final class Forge1201Transformer {
                 else other.put(name, data);
             }
         }
+        result.notes.addAll(ShadedMixinExtras1201.apply(classes, other, path -> HostLibraries.classFile(path) != null));
         Mcp1165Names mcp = mcpNames();
         MixinAddedMembers1201.RawNames rawMixins = MixinAddedMembers1201.RawNames.of(classes);
         // a mod method named like a game method that the class calls by SRG id: the two must stay apart once the id takes the Mojang name
@@ -1681,6 +1682,8 @@ public final class Forge1201Transformer {
                 }
                 // 1.13.2: instanceof IAnimal, a marker 1.14 dropped
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += Animal1132Pass.apply(node);
+                // 1.13.2 to 1.15.2: a mod's own phantom, patrol, cat or siege spawner put into the overworld's generator
+                if (ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152)) viaCalls += Spawners1152Pass.apply(node);
                 // 1.13.2: LeftClickBlock was posted when a click started, not while it is held
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += LeftClick1132Pass.apply(node);
                 // 1.18.2: java.util.Random where 1.19 takes RandomSource (calls, fields, overrides)
@@ -2162,6 +2165,7 @@ public final class Forge1201Transformer {
         nestedStandIns(other, mixinStats);
         peerStandIns(nodes, jarClasses, setPeers, mixinStats);
         Mixin1201.redirectStandIns(nodes, mixinStats);
+        DroppedAccessors1201.redirectRemoved(nodes, mixinStats.removedAccessors, mixinStats.repair.notes);
         DroppedAccessors1201.redirect(nodes, mixinStats.droppedAccessors, mixinStats.repair.notes);
         // a mixin of a stand-in that casts it to the mod's accessor of the stood-in class's old superclass: the accessor also targets the stand-in
         StandInAccessors1201.apply(nodes, mixinStats.repair.notes);
@@ -2208,6 +2212,7 @@ public final class Forge1201Transformer {
             if (org.kylebeep.legacyconnector.loader.transform.compat.FlywheelSodiumPredicate1201.apply(node, result.notes) > 0) migrated.merge(node, 1, Integer::sum);
             if (org.kylebeep.legacyconnector.loader.transform.compat.CraftTweakerNativeMethods1201.apply(node) > 0) crafttweakerNativeMethods++;
             org.kylebeep.legacyconnector.loader.transform.compat.BalmConfigAnnotation1201.apply(node);
+            if (org.kylebeep.legacyconnector.loader.transform.compat.EvilCraftJeiRegistrar1201.apply(node) > 0) migrated.merge(node, 1, Integer::sum);
             if (AlienEvoMolang1201.dropLegacyRollSinceClass(node.name)) {
                 result.notes.add("Replaced AlienEvo's obsolete McLib roll_since function class with the GeckoLib 4.9 MathFunction.Factory bridge");
                 continue;
@@ -3285,6 +3290,10 @@ public final class Forge1201Transformer {
             // a library nested in a 1.19.2 or 1.18.2 jar that names no version of its own was built with the mod around it
             if (nested.sourceVersion == null && olderSource() && !nested.versionEvidence.startsWith("mods.toml depends on minecraft")) {
                 for (LegacyVersion v : LegacyVersion.values()) if (v.forward() == LegacyVersion.V1_20_1 && v.id().equals(source)) nested.sourceVersion = v;
+                if (source.equals(ForwardStage.B0_1181.source())) { // a stage with no version of its own
+                    nested.sourceVersion = LegacyVersion.V1_18_2;
+                    nested.release = source;
+                }
             }
             if (!nestedCopies.contains(path) && providedNatively(nested)) {
                 // the native 1.21.1 build of the same mod is installed (a library a native mod nests, such as Create 6's Ponder): FML's JarJar would pick one

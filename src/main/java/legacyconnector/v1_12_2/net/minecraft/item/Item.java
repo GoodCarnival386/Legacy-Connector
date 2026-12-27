@@ -247,10 +247,9 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         }
     }
 
+    /** Every item has some in 1.12.2 (the game gives each "lefthanded" and "cooldown"). */
     public boolean hasCustomProperties() {
-        synchronized (properties) {
-            return !properties.isEmpty();
-        }
+        return true;
     }
 
     /** The registered model properties (client model bridging reads them). */
@@ -410,12 +409,30 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         }
 
         public ItemStack getRepairItemStack() {
+            if (!repairMaterial.isEmpty()) return repairMaterial;
+            Item own = getRepairItem();
+            if (own != null) repairMaterial = new ItemStack(own, 1, 32767);
             return repairMaterial;
         }
 
+        /** The game's own tiers name their material here, a mod's tier has none (null). */
         public Item getRepairItem() {
-            return repairMaterial.getItem();
+            return switch (name()) {
+                case "WOOD" -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.gamesItem("planks");
+                case "STONE" -> org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.gamesItem("cobblestone");
+                case "IRON" -> legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_INGOT;
+                case "DIAMOND" -> legacyconnector.v1_12_2.net.minecraft.init.Items.DIAMOND;
+                case "GOLD" -> legacyconnector.v1_12_2.net.minecraft.init.Items.GOLD_INGOT;
+                default -> null;
+            };
         }
+    }
+
+    /** {@code OreDictionary.itemMatches} without the ore dictionary, whose first use lets the game's items join the registry. */
+    static boolean mcc$repairs(ItemStack material, ItemStack with) {
+        if (material.isEmpty() || with.isEmpty() || material.getItem() != with.getItem()) return false;
+        int wanted = material.getMetadata(), given = with.getMetadata();
+        return wanted == 32767 || given == 32767 || wanted == given;
     }
 
     public static Item getItemFromBlock(legacyconnector.v1_12_2.net.minecraft.block.Block block) {

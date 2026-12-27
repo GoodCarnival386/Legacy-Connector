@@ -3,7 +3,7 @@
 A SOURCE version on the in-place Forge pipeline, the stage in front of [1.14.4](Legacy-1.14.4.md): 1.13.2 -> 1.14.4 -> 1.15.2 -> ... -> 1.21.1.
 Measurements, value and what is left: [Legacy-1.13.2-Estimate](Legacy-1.13.2-Estimate.md). Back to [Home](Home.md).
 
-**Early alpha, not a verified mod set.** The survey below was offline (unit tests and link reports). Later client observations covered a machine with a game block entity and a block outline in first and third person; see [the worker's run notes](../agent-notes/worker-nfork-2026-12-22.md). These observations do not establish dedicated-server compatibility or a representative gameplay pass.
+**Early alpha, not a verified mod set.** The survey below was offline (unit tests and link reports). Later client observations covered a machine with a game block entity and a block outline in first and third person; see [the worker's run notes](../agent-notes/worker-nfork-2026-12-22.md). Scripted scenes on 2026-12-25 and 26 (server suite `mc1132` and a client) covered EmbellishCraft, Xerca Music, Waddles, Scarecrows and Corail Tombstone: blocks, a mob and its own task, a music sheet, effect icons, a grave after a death, particles. Nobody has played with a set of such mods for a longer time.
 
 ## Recognition
 
@@ -34,6 +34,9 @@ The most used gaps of the 110 corpus mods:
 - `ItemFood` as a stand-in class (`Food1132`), recipe serializers that know their name (`Recipes1132`).
 - Client: numbered buttons, sliders and text fields, list entries, mouse wheel, `zLevel`, textured rectangles (`Gui1132`), model angles (`Model1132`), `LayerRenderer`, an interface until 1.14 (`Layer1132`),
   sprites registered in the stitch event.
+- Recipe conditions as Forge 25 registered them (`Conditions1132`), loading bars (`StartupProgress1132`) and `GuiIngameForge`'s heights.
+- The game's own containers with 1.13's constructors, for mods that open or extend them (furnace, chest, anvil, crafting table, enchanting table; `Menus1132`).
+- Conditional loot functions and their serializers (`Loot1132`), the fields of the target goals (`Goals1132`, `TargetSorter1132`), particle types that know their id. Unit tests only, no game yet.
 
 Measured offline over the 110 real jars (`gap1132`, 2026-12-22; no game was run for this survey):
 
@@ -44,8 +47,16 @@ Measured offline over the 110 real jars (`gap1132`, 2026-12-22; no game was run 
 | Skipped as engine or library mods | 9 | 9 |
 | Distinct missing symbols | 3,323 | 2,737 |
 
+Measured again on 2026-12-26 with the same report over another set of jars (103 with 1.13.2 code, so not to be compared line by line): all references of 60 link,
+623 distinct symbols are missing in the other 43, more than half of them in Futurepack, Biomes O' Plenty and a whitelist tool.
+
 Members several mods call that 1.14 dropped (entity data, distances, explosions, block state questions, recipe queries, menu constructors, `IEntityOwnable`, model
 animation hooks) are in `Members1132`/`ClientMembers1132`; not run in a game.
+
+**Loot made in code (2026-12-26).** A mod's `new LootEntryItem(...)`, `new LootPool(...)`, `pool.addEntry`, `pool.getEntry(name)`, an entry's `weight`,
+`new SetCount(...)`, `new EnchantWithLevels(...)`, `context.getKiller()` and `withDamageSource` are answered by `LootCode1132`. An entry of the game
+has no name any more, so `getEntry` finds it as Forge named it: after its item or table, numbered (`name#0`) when the name comes again. A loot condition or function class of a mod's own with 1.13's serializer is not covered.
+Not run in a game.
 
 ## Link rate (2026-12-27, GitHub run 52041007998)
 
@@ -75,5 +86,5 @@ No Forge was ever released for 1.13, 1.13.1, 1.14 or 1.14.1: jars listed for 1.1
 
 ## Testing
 
-`tools/compat/probe.py <dir> --mc 1.13.2`; `./gradlew gap1132` (as `gap1144`); suite `tools/dev/verify.sh mc1132` (not run yet); jars: `tools/compat/fetch_probe_mods.py 1.13.2 test-mods-1132`
+`tools/compat/probe.py <dir> --mc 1.13.2`; `./gradlew gap1132` (as `gap1144`); suite `tools/dev/verify.sh mc1132` (first run 2026-12-25); jars: `tools/compat/fetch_probe_mods.py 1.13.2 test-mods-1132`
 (gitignored; more than half are multi-loader wrappers without 1.13.2 code). `Mc1132CorpusNeighboursTest` with `LC_NEIGHBOUR_CORPORA=<dir;dir>` checks that jars of other versions keep theirs.

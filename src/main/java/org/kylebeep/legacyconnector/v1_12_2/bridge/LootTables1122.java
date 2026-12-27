@@ -79,7 +79,7 @@ public final class LootTables1122 {
 
     /** A fresh legacy table of the 1.12 JSON a mod's jar holds under {@code mod:path}, or null. */
     public static legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTable parse(String id) {
-        String json = LEGACY.get(id);
+        String json = LEGACY.get(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.ownName(id));
         if (json == null) return null;
         try {
             return legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableManager.GSON_INSTANCE.fromJson(json,

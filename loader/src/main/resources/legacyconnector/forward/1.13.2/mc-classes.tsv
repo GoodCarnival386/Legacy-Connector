@@ -9,7 +9,13 @@ net/minecraft/client/gui/GuiYesNoCallback	org/kylebeep/legacyconnector/v1_13_2/m
 net/minecraft/world/IWorldEventListener	org/kylebeep/legacyconnector/v1_13_2/migrate/WorldListener1132	hand
 net/minecraft/world/gen/IChunkGenerator	net/minecraft/world/level/chunk/ChunkGenerator	hand
 net/minecraft/entity/passive/HorseArmorType	org/kylebeep/legacyconnector/v1_13_2/migrate/HorseArmorType1132	hand
+net/minecraft/village/Village	org/kylebeep/legacyconnector/v1_13_2/migrate/Village1132	hand
+net/minecraft/village/VillageCollection	org/kylebeep/legacyconnector/v1_13_2/migrate/Villages1132	hand
+net/minecraft/world/storage/IThreadedFileIO	org/kylebeep/legacyconnector/v1_13_2/migrate/FileTask1132	hand
+net/minecraft/world/storage/ThreadedFileIOBase	org/kylebeep/legacyconnector/v1_13_2/migrate/FileQueue1132	hand
 # the settings by constant, a label, a texture of dyed masks
 net/minecraft/client/Options$Options	org/kylebeep/legacyconnector/v1_13_2/client/SettingOption1132	hand
 net/minecraft/client/gui/GuiLabel	org/kylebeep/legacyconnector/v1_13_2/client/Label1132	hand
 net/minecraft/client/renderer/texture/LayeredColorMaskTexture	org/kylebeep/legacyconnector/v1_13_2/client/ColorMaskTexture1132	hand
+net/minecraft/world/ILockableContainer	org/kylebeep/legacyconnector/v1_13_2/migrate/LockableContainer1132	hand
+net/minecraft/world/entity/ai/goal/target/NearestAttackableTargetGoal$Sorter	org/kylebeep/legacyconnector/v1_13_2/migrate/Sorter1132	hand

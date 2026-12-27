@@ -21,7 +21,7 @@ final class OptionsViewClientB173 implements legacyconnector.vb1_7_3.net.minecra
             case "sensitivity" -> o.sensitivity().get().floatValue();
             case "invertY" -> o.invertYMouse().get();
             case "bob" -> o.bobView().get();
-            case "ao" -> o.ambientOcclusion().get();
+            case "ao" -> org.kylebeep.legacyconnector.v1_12_2.client.DeferredOption.smoothLighting();
             case "debug" -> org.kylebeep.legacyconnector.core.client.DebugScreen.shown();
             case "viewDistance" -> {
                 int chunks = o.renderDistance().get();
@@ -48,7 +48,7 @@ final class OptionsViewClientB173 implements legacyconnector.vb1_7_3.net.minecra
             case "sensitivity" -> o.sensitivity().set(((Number) value).doubleValue());
             case "invertY" -> o.invertYMouse().set((Boolean) value);
             case "bob" -> o.bobView().set((Boolean) value);
-            case "ao" -> o.ambientOcclusion().set((Boolean) value);
+            case "ao" -> org.kylebeep.legacyconnector.v1_12_2.client.DeferredOption.smoothLighting((Boolean) value); // not within a draw: it rebuilds every chunk
             case "debug" -> org.kylebeep.legacyconnector.core.client.DebugScreen.show((Boolean) value);
             case "viewDistance" -> o.renderDistance().set(CHUNKS[((Number) value).intValue() & 3]);
             case "fps" -> o.framerateLimit().set(new int[]{260, 120, 40}[Math.floorMod(((Number) value).intValue(), 3)]);

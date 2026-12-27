@@ -8,19 +8,36 @@ import org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge;
 
 /** Modern slot delegating every decision to a legacy slot (custom validation, stack limits, pickup hooks). */
 public final class LegacySlot extends Slot {
-    private final legacyconnector.v1_7_10.net.minecraft.inventory.Slot legacy;
+    private final legacyconnector.v1_7_10.net.minecraft.inventory.Slot captured;
+    private final legacyconnector.v1_7_10.net.minecraft.inventory.Container container;
+    private final int place;
 
     public LegacySlot(legacyconnector.v1_7_10.net.minecraft.inventory.Slot legacy) {
-        super(LegacyInventoryContainer.of(legacy.inventory), legacy.getSlotIndex(), legacy.xDisplayPosition, legacy.yDisplayPosition);
-        this.legacy = legacy;
+        this(null, -1, legacy);
     }
 
+    /** The slot at {@code place} of the container's {@code inventorySlots}. */
+    public LegacySlot(legacyconnector.v1_7_10.net.minecraft.inventory.Container container, int place,
+            legacyconnector.v1_7_10.net.minecraft.inventory.Slot legacy) {
+        super(LegacyInventoryContainer.of(legacy.inventory), legacy.getSlotIndex(), legacy.xDisplayPosition, legacy.yDisplayPosition);
+        this.captured = legacy;
+        this.container = container;
+        this.place = place;
+    }
+
+    /**
+     * The container's slot at this place now, as 1.7.10 addressed slots (clicks and syncing went through {@code inventorySlots.get(n)}): a container
+     * that lays its slots out anew while it is open (scrolling, a search field) puts new slot objects there, and the one captured when the menu was
+     * made would go on showing the old contents.
+     */
     public legacyconnector.v1_7_10.net.minecraft.inventory.Slot legacy() {
-        return legacy;
+        if (container != null && place < container.inventorySlots.size()
+                && container.inventorySlots.get(place) instanceof legacyconnector.v1_7_10.net.minecraft.inventory.Slot now) return now;
+        return captured;
     }
 
     boolean isAm2SpellBook() {
-        return legacy.getClass().getName().equals("am2.containers.slots.SlotInscriptionTable")
+        return legacy().getClass().getName().equals("am2.containers.slots.SlotInscriptionTable")
                 && getItem().is(net.minecraft.world.item.Items.WRITTEN_BOOK);
     }
 
@@ -70,7 +87,7 @@ public final class LegacySlot extends Slot {
     @Override
     public net.minecraft.world.item.ItemStack getItem() {
         try {
-            ItemStack stack = legacy.getStack();
+            ItemStack stack = legacy().getStack();
             net.minecraft.world.item.ItemStack modern = ItemStack.mcc$toModern(stack);
             if (modern.isEmpty() && stack != null && SYNCING.get() != null) return sizeZeroForSync(stack, modern);
             if (modern.isEmpty() && stack != null && SHOWING.get() != null && stack.mcc$showsOnly()) return stack.mcc$displayStack();
@@ -87,7 +104,7 @@ public final class LegacySlot extends Slot {
     private void logOnce(Throwable e) {
         if (!logged) {
             logged = true;
-            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("Legacy slot {} of {} cannot be read: {}", legacy.slotNumber, legacy.getClass().getName(), e.toString());
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("Legacy slot {} of {} cannot be read: {}", legacy().slotNumber, legacy().getClass().getName(), e.toString());
         }
     }
 
@@ -122,7 +139,7 @@ public final class LegacySlot extends Slot {
     @Override
     public void set(net.minecraft.world.item.ItemStack stack) {
         ItemStack sizeZero = sizeZeroFromSync(stack);
-        legacy.putStack(sizeZero != null ? sizeZero : ItemStack.mcc$wrap(stack));
+        legacy().putStack(sizeZero != null ? sizeZero : ItemStack.mcc$wrap(stack));
     }
 
     @Override
@@ -132,39 +149,39 @@ public final class LegacySlot extends Slot {
 
     @Override
     public net.minecraft.world.item.ItemStack remove(int amount) {
-        return ItemStack.mcc$toModern(legacy.decrStackSize(amount));
+        return ItemStack.mcc$toModern(legacy().decrStackSize(amount));
     }
 
     @Override
     public boolean mayPlace(net.minecraft.world.item.ItemStack stack) {
-        return legacy.isItemValid(ItemStack.mcc$wrap(stack));
+        return legacy().isItemValid(ItemStack.mcc$wrap(stack));
     }
 
     @Override
     public int getMaxStackSize() {
-        return legacy.getSlotStackLimit();
+        return legacy().getSlotStackLimit();
     }
 
     @Override
     public boolean mayPickup(Player player) {
-        Boolean hooked = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.SLOT_TAKE.listed() ? org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.slotTake(legacy, player) : null;
+        Boolean hooked = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.SLOT_TAKE.listed() ? org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.slotTake(legacy(), player) : null;
         if (hooked != null) return hooked;
-        return legacy.canTakeStack(player(player));
+        return legacy().canTakeStack(player(player));
     }
 
     @Override
     public void onTake(Player player, net.minecraft.world.item.ItemStack stack) {
-        legacy.onPickupFromSlot(player(player), ItemStack.mcc$wrap(stack));
+        legacy().onPickupFromSlot(player(player), ItemStack.mcc$wrap(stack));
     }
 
     @Override
     public void setChanged() {
-        legacy.onSlotChanged();
+        legacy().onSlotChanged();
     }
 
     @Override
     public boolean isActive() {
-        return legacy.canBeHovered();
+        return legacy().canBeHovered();
     }
 
     /**
@@ -175,9 +192,9 @@ public final class LegacySlot extends Slot {
     @Override
     public com.mojang.datafixers.util.Pair<net.minecraft.resources.ResourceLocation, net.minecraft.resources.ResourceLocation> getNoItemIcon() {
         try {
-            legacyconnector.v1_7_10.net.minecraft.util.IIcon icon = legacy.getBackgroundIconIndex();
+            legacyconnector.v1_7_10.net.minecraft.util.IIcon icon = legacy().getBackgroundIconIndex();
             if (icon == null) return null;
-            var texture = legacy.getBackgroundIconTexture();
+            var texture = legacy().getBackgroundIconTexture();
             if (texture != null && !texture.getResourcePath().startsWith("textures/atlas/")) return null;
             String name = icon.mcc$modernName();
             if (name == null || name.isEmpty()) return null;

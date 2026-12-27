@@ -56,7 +56,7 @@ public class LootTableList {
     public static final ResourceLocation ENTITIES_ENDERMITE = new ResourceLocation("minecraft", "entities/endermite");
     public static final ResourceLocation ENTITIES_ZOMBIE_HORSE = new ResourceLocation("minecraft", "entities/zombie_horse");
     public static final ResourceLocation ENTITIES_SKELETON_HORSE = new ResourceLocation("minecraft", "entities/skeleton_horse");
-    public static final ResourceLocation ENTITIES_MUSHROOM_COW = new ResourceLocation("minecraft", "entities/mooshroom");
+    public static final ResourceLocation ENTITIES_MUSHROOM_COW = new ResourceLocation("minecraft", "entities/mushroom_cow");
     public static final ResourceLocation ENTITIES_SHEEP_ORANGE = new ResourceLocation("minecraft", "entities/sheep/orange");
     public static final ResourceLocation ENTITIES_SHEEP_MAGENTA = new ResourceLocation("minecraft", "entities/sheep/magenta");
     public static final ResourceLocation ENTITIES_SHEEP_LIGHT_BLUE = new ResourceLocation("minecraft", "entities/sheep/light_blue");
@@ -107,9 +107,23 @@ public class LootTableList {
         return id;
     }
 
-    /** Reuse the registered instance so 1.12 handlers comparing registered names by identity work. */
+    /** The game's tables that have another name today. */
+    private static final java.util.Map<String, String> RENAMED = java.util.Map.of("chests/village_blacksmith", "chests/village/village_weaponsmith",
+            "entities/zombie_pigman", "entities/zombified_piglin", "entities/snowman", "entities/snow_golem", "entities/mushroom_cow", "entities/mooshroom",
+            "entities/evocation_illager", "entities/evoker", "entities/vindication_illager", "entities/vindicator", "entities/sheep/silver", "entities/sheep/light_gray");
+
+    /** 1.12.2's name for the game's table of today, as the registered instance, so handlers comparing registered names by identity work. */
     public static ResourceLocation mcc$registeredName(ResourceLocation id) {
+        if ("minecraft".equals(id.getNamespace())) {
+            for (var e : RENAMED.entrySet()) if (e.getValue().equals(id.getPath())) id = new ResourceLocation("minecraft", e.getKey());
+        }
         return Registry.IDS.getOrDefault(id, id);
+    }
+
+    /** Where the table a mod names is today. */
+    public static net.minecraft.resources.ResourceLocation mcc$game(ResourceLocation id) {
+        String now = "minecraft".equals(id.getNamespace()) ? RENAMED.get(id.getPath()) : null;
+        return now == null ? id.mcc$modern() : net.minecraft.resources.ResourceLocation.withDefaultNamespace(now);
     }
 
     public static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation EMPTY = new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", "empty");

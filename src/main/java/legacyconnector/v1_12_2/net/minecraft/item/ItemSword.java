@@ -76,7 +76,12 @@ public class ItemSword extends Item {
     @Override
     public boolean getIsRepairable(ItemStack toRepair, ItemStack repair) {
         ItemStack mat = material.getRepairItemStack();
-        if (!mat.isEmpty() && legacyconnector.v1_12_2.net.minecraftforge.oredict.OreDictionary.itemMatches(mat, repair, false)) return true;
+        if (mcc$repairs(mat, repair)) return true;
         return super.getIsRepairable(toRepair, repair);
+    }
+
+    @Override
+    public boolean isFull3D() {
+        return true;
     }
 }

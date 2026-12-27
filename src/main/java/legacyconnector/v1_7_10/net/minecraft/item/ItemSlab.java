@@ -23,7 +23,7 @@ public class ItemSlab extends ItemBlock {
     /** The damage is the slab kind the item places. */
     @Override
     public int getMetadata(int damage) {
-        return field_150949_c == null ? super.getMetadata(damage) : damage;
+        return field_150949_c == null && mcc$vanilla == null ? super.getMetadata(damage) : damage;
     }
 
     /** As 1.7.10: the slab's side icon of the kind. */

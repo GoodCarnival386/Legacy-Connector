@@ -11,17 +11,20 @@ import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 
 /**
- * The call rows of forward stage Y0 that name {@code Members1132}, {@code ClientMembers1132} or {@code Saved1132} name a public static method of the descriptor the loader
+ * The call rows of forward stage Y0 that name one of the helper classes below name a public static method of the descriptor the loader
  * calls: the row's own, or the call's with the receiver first (without it for a static call).
  */
 class Rows1132Test {
+    private static final java.util.Set<String> HELPERS = java.util.Set.of("Members1132", "ClientMembers1132", "Saved1132", "Entity1132", "Travel1132", "Villages1132",
+            "Loot1132", "Food1132", "BlockQueries1132", "Blocks1132", "SpawnRules1132", "Conditions1132", "Features1132", "Draw1144", "RecipeCompat");
+
     @Test
     void everyMemberHelperExists() throws Exception {
         int checked = 0;
         for (String l : Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.13.2/mc-calls.tsv"))) {
             if (l.isBlank() || l.startsWith("#")) continue;
             String[] f = l.split("\t", -1);
-            if (!f[3].endsWith("/Members1132") && !f[3].endsWith("/ClientMembers1132") && !f[3].endsWith("/Saved1132")) continue;
+            if (!HELPERS.contains(f[3].substring(f[3].lastIndexOf('/') + 1))) continue;
             String desc = f[2].replace("@special", "");
             String[] wanted = f.length > 5 && !f[5].equals("-") ? new String[] {f[5]}
                     : new String[] {desc, "(L" + f[0] + ";" + desc.substring(1)};
