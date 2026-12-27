@@ -108,7 +108,10 @@ public final class SynthDemand {
         members.forEach((owner, set) -> {
             for (Member m : set) sb.append(m.kind.code).append(' ').append(owner).append(' ').append(m.name).append(' ').append(m.desc).append('\n');
         });
-        Files.writeString(file, sb, StandardCharsets.UTF_8);
+        // whole or not at all: the file beside a translated jar says that the jar can be used
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        Files.writeString(tmp, sb, StandardCharsets.UTF_8);
+        Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
     }
 
     public static SynthDemand read(Path file) throws IOException {

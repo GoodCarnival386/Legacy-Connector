@@ -586,6 +586,7 @@ public final class ReflectionCompat {
 
     public static Field getDeclaredField(Class<?> owner, String name) throws NoSuchFieldException {
         if (owner == Field.class && name.equals("modifiers")) return MODIFIERS_PLACEHOLDER;
+        if (owner == Thread.class && name.equals("target")) return THREAD_TARGET;
         try {
             return owner.getDeclaredField(name);
         } catch (NoSuchFieldException e) {
@@ -1088,6 +1089,7 @@ public final class ReflectionCompat {
             String own = callerSourceVersion();   // javac inlined the mod's own version in its direct reads: a reflective read says the same
             if (own != null) return own;
         }
+        if (field != null && field.equals(THREAD_TARGET)) return threadTarget((Thread) target);
         if (org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.isSlot(field)) return org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.reflectGet(field, target);
         java.lang.reflect.Method getter = virtualAccessor(field, false);
         if (getter != null) return invokeVirtual(getter, field, target);
@@ -1154,6 +1156,29 @@ public final class ReflectionCompat {
             Class.forName(c.getName(), true, c.getClassLoader());
         } catch (ClassNotFoundException | LinkageError ignored) {
             // the reflective access reports the class's own failure
+        }
+    }
+
+    /** Stands for {@code Thread.target}, which Java 19 moved into {@code Thread.holder.task} (ComputerCraft add-ons tell a Lua thread by it). */
+    private Runnable target;
+    private static final Field THREAD_TARGET;
+
+    static {
+        try {
+            THREAD_TARGET = ReflectionCompat.class.getDeclaredField("target");
+        } catch (NoSuchFieldException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /** What the thread runs: null for one that overrides {@code run()} or has ended. */
+    private static Runnable threadTarget(Thread thread) {
+        java.util.Objects.requireNonNull(thread);
+        try {
+            Object holder = unsafeGet(Thread.class.getDeclaredField("holder"), thread);
+            return holder == null ? null : (Runnable) unsafeGet(holder.getClass().getDeclaredField("task"), holder);
+        } catch (NoSuchFieldException e) {
+            return null;
         }
     }
 

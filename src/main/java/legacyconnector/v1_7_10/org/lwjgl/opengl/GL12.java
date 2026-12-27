@@ -59,28 +59,44 @@ public class GL12 extends org.lwjgl.opengl.GL12 {
     public static void glCopyTexSubImage3D(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8) {
         if (RenderSystem.isOnRenderThread()) {
             org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$beforeTargetChange();
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
             org.lwjgl.opengl.GL12.glCopyTexSubImage3D(p0, p1, p2, p3, p4, p5, p6, p7, p8);
         }
     }
 
     public static void glDrawRangeElements(int p0, int p1, int p2, int p3, int p4, long p5) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL12.glDrawRangeElements(p0, p1, p2, p3, p4, p5);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL12.glDrawRangeElements(p0, p1, p2, p3, p4, p5);
+        }
     }
 
     public static void glDrawRangeElements(int p0, int p1, int p2, int p3, java.nio.ByteBuffer p4) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL12.glDrawRangeElements(p0, p1, p2, p3, p4);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL12.glDrawRangeElements(p0, p1, p2, p3, p4);
+        }
     }
 
     public static void glDrawRangeElements(int p0, int p1, int p2, java.nio.ByteBuffer p3) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL12.glDrawRangeElements(p0, p1, p2, p3);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL12.glDrawRangeElements(p0, p1, p2, p3);
+        }
     }
 
     public static void glDrawRangeElements(int p0, int p1, int p2, java.nio.ShortBuffer p3) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL12.glDrawRangeElements(p0, p1, p2, p3);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL12.glDrawRangeElements(p0, p1, p2, p3);
+        }
     }
 
     public static void glDrawRangeElements(int p0, int p1, int p2, java.nio.IntBuffer p3) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL12.glDrawRangeElements(p0, p1, p2, p3);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL12.glDrawRangeElements(p0, p1, p2, p3);
+        }
     }
 
     public static void glTexImage3D(int p0, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, short[] p9) {

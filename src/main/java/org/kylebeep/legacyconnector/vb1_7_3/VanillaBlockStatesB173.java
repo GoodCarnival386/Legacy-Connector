@@ -37,6 +37,7 @@ public final class VanillaBlockStatesB173 {
                 switch(meta&3){case 1->Direction.SOUTH;case 2->Direction.WEST;case 3->Direction.EAST;default->Direction.NORTH;})
                 .setValue(net.minecraft.world.level.block.TrapDoorBlock.HALF,Half.BOTTOM).setValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN,(meta&4)!=0);
         // rails: the shapes are in Beta's order; the powered and the detector rail are always straight and keep their state in bit 8
+        if(id==55&&base.is(Blocks.REDSTONE_WIRE))return base.setValue(net.minecraft.world.level.block.RedStoneWireBlock.POWER,meta&15);
         if(id==66&&base.is(Blocks.RAIL))return base.setValue(net.minecraft.world.level.block.RailBlock.SHAPE,RAIL_SHAPES[Math.min(meta&15,9)]);
         if(id==27&&base.is(Blocks.POWERED_RAIL))return base.setValue(net.minecraft.world.level.block.PoweredRailBlock.SHAPE,RAIL_SHAPES[Math.min(meta&7,5)])
                 .setValue(net.minecraft.world.level.block.PoweredRailBlock.POWERED,(meta&8)!=0);
@@ -110,6 +111,7 @@ public final class VanillaBlockStatesB173 {
         if(state.is(Blocks.CARVED_PUMPKIN)||state.is(Blocks.JACK_O_LANTERN))return state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).get2DDataValue();
         if(state.is(Blocks.REPEATER))return state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).get2DDataValue()|state.getValue(net.minecraft.world.level.block.RepeaterBlock.DELAY)-1<<2;
         if(state.is(Blocks.OAK_TRAPDOOR))return (state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).get3DDataValue()-2)|(state.getValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN)?4:0);
+        if(state.is(Blocks.REDSTONE_WIRE))return state.getValue(net.minecraft.world.level.block.RedStoneWireBlock.POWER);
         if(state.is(Blocks.RAIL))return railMeta(state.getValue(net.minecraft.world.level.block.RailBlock.SHAPE));
         if(state.is(Blocks.POWERED_RAIL))return railMeta(state.getValue(net.minecraft.world.level.block.PoweredRailBlock.SHAPE))
                 |(state.getValue(net.minecraft.world.level.block.PoweredRailBlock.POWERED)?8:0);

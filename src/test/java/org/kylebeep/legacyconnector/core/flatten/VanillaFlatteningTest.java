@@ -148,6 +148,28 @@ class VanillaFlatteningTest {
         assertEquals(expected, VanillaFlattening.nearestLegacyKey(waterlogged));
     }
 
+    /** 1.12.2's getMetaFromState: the lower half holds the side and whether it is open, the upper one the hinge and the power. All 64 states of each door. */
+    @Test
+    void aDoorsHalfKeepsWhatThatHalfHeld() {
+        var doors = java.util.Map.of(64, Blocks.OAK_DOOR, 71, Blocks.IRON_DOOR, 193, Blocks.SPRUCE_DOOR, 194, Blocks.BIRCH_DOOR, 195, Blocks.JUNGLE_DOOR,
+                196, Blocks.ACACIA_DOOR, 197, Blocks.DARK_OAK_DOOR);
+        doors.forEach((id, door) -> {
+            for (var state : door.getStateDefinition().getPossibleStates()) {
+                boolean upper = state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
+                int side = switch (state.getValue(BlockStateProperties.HORIZONTAL_FACING)) {
+                    case EAST -> 0;
+                    case SOUTH -> 1;
+                    case WEST -> 2;
+                    default -> 3;
+                };
+                boolean right = state.getValue(BlockStateProperties.DOOR_HINGE) == net.minecraft.world.level.block.state.properties.DoorHingeSide.RIGHT;
+                int meta = upper ? 8 | (right ? 1 : 0) | (state.getValue(BlockStateProperties.POWERED) ? 2 : 0) : side | (state.getValue(BlockStateProperties.OPEN) ? 4 : 0);
+                assertEquals(id << 4 | meta, VanillaFlattening.nearestLegacyKey(state), state.toString());
+                assertEquals(id << 4 | meta, VanillaFlattening.legacyKey(state), state.toString());
+            }
+        });
+    }
+
     @Test
     void nearestStateReturnsNoMatchForBlocksAddedAfterFlattening() {
         assertEquals(-1, VanillaFlattening.nearestLegacyKey(Blocks.COPPER_BLOCK.defaultBlockState()));

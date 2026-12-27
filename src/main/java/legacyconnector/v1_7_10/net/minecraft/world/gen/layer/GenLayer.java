@@ -36,6 +36,7 @@ public abstract class GenLayer {
      * @param mcc$rivers the river map laid over the biomes, null for the original one
      */
     public static GenLayer[] mcc$stack(long seed, WorldType worldType, GenLayer mcc$climates, GenLayer mcc$rivers) {
+        if (worldType == null) worldType = WorldType.DEFAULT; // Minecraft 1.1 only compared it: a mod of the time passes none
         GenLayer layer = new GenLayerIsland(1L);
         layer = new GenLayerFuzzyZoom(2000L, layer);
         layer = new GenLayerAddIsland(1L, layer);

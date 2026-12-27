@@ -2983,11 +2983,13 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             if (predicate != null && !predicate.apply(p)) continue;
             double d = m.distanceToSqr(x, m.getY(), z);
             double range = maxXZDistance;
-            if (m.isShiftKeyDown()) range *= 0.8D;
+            if (m.isShiftKeyDown()) range = maxXZDistance * 0.800000011920929D;
+            if (m.isInvisible()) range *= 0.7F * Math.max(m.getArmorCoverPercentage(), 0.1F);
             if (playerToDouble != null) {
                 Object factor = playerToDouble.apply(p);
                 if (factor instanceof Number n) range *= n.doubleValue();
             }
+            range = legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.getPlayerVisibilityDistance(p, range, maxYDistance);
             if ((maxYDistance < 0.0D || Math.abs(m.getY() - y) < maxYDistance * maxYDistance) && (maxXZDistance < 0.0D || d < range * range)
                     && (bestDist == -1.0D || d < bestDist)) {
                 bestDist = d;

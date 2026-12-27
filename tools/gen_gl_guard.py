@@ -50,6 +50,9 @@ UNGUARDED = {("GL30", "glBindFramebuffer")}
 # it (The Betweenlands' depth copy for its god rays, glCopyTexImage2D of GL_DEPTH_COMPONENT right after its sky clip plane).
 READS = re.compile(r"gl(ReadPixels|ReadnPixels|GetTexImage|GetnTexImage|GetCompressedTexImage|GetnCompressedTexImage|CopyTex(Sub)?Image[123]D|"
                    r"BlitFramebuffer|CopyBufferSubData|GetBufferSubData|CopyImageSubData)$")
+# What draws, clears or reads back a framebuffer: a RenderWorldLastEvent handler that does it gets the depth it was drawn against in 1.7.10 to 1.14.4
+DEPTH = re.compile(r"gl(ReadPixels|ReadnPixels|CopyTex(Sub)?Image[123]D|BlitFramebuffer|Draw(Range)?(Arrays|Elements)\w*|MultiDraw\w+|ClearBuffer\w+|Clear)$")
+USING = "org.kylebeep.legacyconnector.client.WorldLastDepth.using();"
 DEFAULT = {"void": None, "int": "0", "long": "0L", "float": "0F", "double": "0D", "boolean": "false", "short": "(short) 0", "byte": "(byte) 0"}
 lines = []
 seen = set()
@@ -77,7 +80,11 @@ for line in out.splitlines():
     elif ret == "void" and (cls, name) in CUSTOM:
         body = "        if (RenderSystem.isOnRenderThread()) {\n            " + CUSTOM[(cls, name)] + "\n        }"
     elif ret == "void" and READS.match(name):
-        body = f"        if (RenderSystem.isOnRenderThread()) {{\n            {FLUSH}.mcc$beforeTargetChange();\n            org.lwjgl.opengl.{cls}.{name}({call});\n        }}"
+        body = f"        if (RenderSystem.isOnRenderThread()) {{\n            {FLUSH}.mcc$beforeTargetChange();\n"
+        body += f"            {USING}\n" if DEPTH.match(name) else ""
+        body += f"            org.lwjgl.opengl.{cls}.{name}({call});\n        }}"
+    elif ret == "void" and DEPTH.match(name):
+        body = f"        if (RenderSystem.isOnRenderThread()) {{\n            {USING}\n            org.lwjgl.opengl.{cls}.{name}({call});\n        }}"
     elif ret == "void":
         body = f"        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.{cls}.{name}({call});"
     else:

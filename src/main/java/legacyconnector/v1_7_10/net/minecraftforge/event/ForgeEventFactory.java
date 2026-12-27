@@ -208,4 +208,17 @@ public class ForgeEventFactory {
         MinecraftForge.EVENT_BUS.post(event);
         return event.getResult() == legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event.Result.ALLOW ? event.maxPackSize : entity.getMaxSpawnedInChunk();
     }
+
+    public static void firePlayerLoadingEvent(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, java.io.File playerDirectory, String uuidString) {
+        MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerEvent.LoadFromFile(player, playerDirectory, uuidString));
+    }
+
+    public static void firePlayerSavingEvent(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, java.io.File playerDirectory, String uuidString) {
+        MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_7_10.net.minecraftforge.event.entity.player.PlayerEvent.SaveToFile(player, playerDirectory, uuidString));
+    }
+
+    /** True when a handler chose the spawn point itself (canceled the event). */
+    public static boolean onCreateWorldSpawn(legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.world.WorldSettings settings) {
+        return MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_7_10.net.minecraftforge.event.world.WorldEvent.CreateSpawnPosition(world, settings));
+    }
 }

@@ -167,6 +167,14 @@ public class WorldType {
         return 20;
     }
 
+    /** The create-world screen's "customize" button of a customizable type. (The game's own superflat type has the modern screen.) */
+    public void onCustomizeButton(legacyconnector.v1_7_10.net.minecraft.client.Minecraft mc, legacyconnector.v1_7_10.net.minecraft.client.gui.GuiCreateWorld guiCreateWorld) {
+    }
+
+    /** Forge: a world of the type is about to be made from the create-world screen. */
+    public void onGUICreateWorldPress() {
+    }
+
     public boolean isCustomizable() {
         return this == FLAT;
     }

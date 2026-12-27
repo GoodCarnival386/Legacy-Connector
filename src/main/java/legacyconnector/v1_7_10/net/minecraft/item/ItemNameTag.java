@@ -18,6 +18,7 @@ public class ItemNameTag extends Item {
             legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity) {
         if (!stack.hasDisplayName() || !(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving living)) return false;
         living.setCustomNameTag(stack.getDisplayName());
+        living.enablePersistence();
         stack.mcc$setCount(stack.mcc$count() - 1);
         return true;
     }

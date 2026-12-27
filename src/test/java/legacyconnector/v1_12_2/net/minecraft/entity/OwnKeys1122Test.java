@@ -74,6 +74,7 @@ class OwnKeys1122Test {
         List<String> out = new ArrayList<>();
         own(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityVex::new, "BoundX:1,BoundY:-2,BoundZ:3,LifeTicks:40", out);
         own(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityVindicator::new, "Johnny:1b", out);
+        own(legacyconnector.v1_12_2.net.minecraft.entity.item.EntityMinecartCommandBlock::new, "Command:\"say hi\",SuccessCount:0,TrackOutput:0b", out); // its tag's own count is lost: the command is set anew after reading
         own(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntityShulker::new, "AttachFace:2b,Peek:30b,Color:5b,APX:1,APY:64,APZ:3", out);
         own(legacyconnector.v1_12_2.net.minecraft.entity.monster.EntitySnowman::new, "Pumpkin:0b", out);
         own(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityBat::new, "BatFlags:1b", out);
@@ -156,7 +157,8 @@ class OwnKeys1122Test {
         assertSame(legacyconnector.v1_12_2.net.minecraft.init.Blocks.SAND, block.getBlock().getBlock());
         var arrow = new legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityTippedArrow((World) null);
         ((Entity) arrow).readEntityFromNBT(new NBTTagCompound(TagParser.parseTag("{player:1b,inTile:1b}")));
-        assertSame(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow.PickupStatus.ALLOWED, arrow.pickupStatus);
+        assertSame(legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow.PickupStatus.ALLOWED,
+                legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow.mcc$get$pickupStatus(arrow));
         var horse = new legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityHorse((World) null);
         horse.readEntityFromNBT(new NBTTagCompound(TagParser.parseTag("{Saddle:1b}")));
         var saddled = new NBTTagCompound();

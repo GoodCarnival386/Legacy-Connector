@@ -57,11 +57,17 @@ public class GL14 extends org.lwjgl.opengl.GL14 {
     }
 
     public static void glMultiDrawArrays(int p0, java.nio.IntBuffer p1, java.nio.IntBuffer p2) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL14.glMultiDrawArrays(p0, p1, p2);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL14.glMultiDrawArrays(p0, p1, p2);
+        }
     }
 
     public static void glMultiDrawElements(int p0, java.nio.IntBuffer p1, int p2, org.lwjgl.PointerBuffer p3) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL14.glMultiDrawElements(p0, p1, p2, p3);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL14.glMultiDrawElements(p0, p1, p2, p3);
+        }
     }
 
     public static void glPointParameterf(int p0, float p1) {
@@ -246,11 +252,17 @@ public class GL14 extends org.lwjgl.opengl.GL14 {
     }
 
     public static void glMultiDrawArrays(int p0, int[] p1, int[] p2) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL14.glMultiDrawArrays(p0, p1, p2);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL14.glMultiDrawArrays(p0, p1, p2);
+        }
     }
 
     public static void glMultiDrawElements(int p0, int[] p1, int p2, org.lwjgl.PointerBuffer p3) {
-        if (RenderSystem.isOnRenderThread()) org.lwjgl.opengl.GL14.glMultiDrawElements(p0, p1, p2, p3);
+        if (RenderSystem.isOnRenderThread()) {
+            org.kylebeep.legacyconnector.client.WorldLastDepth.using();
+            org.lwjgl.opengl.GL14.glMultiDrawElements(p0, p1, p2, p3);
+        }
     }
 
     public static void glPointParameterfv(int p0, float[] p1) {

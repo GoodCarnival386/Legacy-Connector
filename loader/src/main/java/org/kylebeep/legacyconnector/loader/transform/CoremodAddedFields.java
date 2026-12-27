@@ -307,6 +307,25 @@ public final class CoremodAddedFields {
         return total;
     }
 
+    /** The added fields of this start whose name one of the classes mentions, with their owners: what {@link #rewrite} can come to act on in them. */
+    static List<String> mentioned(LegacyVersion version, java.util.Collection<byte[]> classes) {
+        Map<String, Map<String, Added>> fields = forVersion(version.id());
+        if (fields == null || fields.isEmpty()) return List.of();
+        Map<String, List<String>> byName = new java.util.TreeMap<>();
+        for (var e : fields.entrySet()) for (Added a : e.getValue().values()) byName.computeIfAbsent(a.name(), k -> new ArrayList<>()).add(e.getKey() + "." + a.name() + ":" + a.desc());
+        List<String> out = new ArrayList<>();
+        byName.forEach((name, of) -> {
+            byte[] needle = name.getBytes(StandardCharsets.UTF_8);
+            for (byte[] c : classes) {
+                if (indexOf(c, needle) < 0) continue;
+                of.sort(null);
+                out.addAll(of);
+                break;
+            }
+        });
+        return out;
+    }
+
     /** Whether the shim class (or a shim superclass) declares the field or models it as a virtual field ({@code mcc$get$<name>}). */
     private static boolean shimDeclares(ShimIndex shim, String shimClass, String field) {
         if (shim == null) return false;
@@ -345,7 +364,6 @@ public final class CoremodAddedFields {
         private final Map<String, ClassInfo> peers;
         private final Map<String, ClassInfo> own = new HashMap<>();
         /** The other jars' classes by the names they have in their jars; built when a chain first leaves this jar. */
-        private Map<String, ClassInfo> peersByOriginal;
 
         Supers(LegacyVersion version, Map<String, byte[]> classes, Map<String, ClassInfo> peers) {
             this.version = version;
@@ -376,11 +394,7 @@ public final class CoremodAddedFields {
         }
 
         private ClassInfo peer(String c) {
-            if (peersByOriginal == null) {
-                peersByOriginal = new HashMap<>();
-                for (ClassInfo p : peers.values()) peersByOriginal.put(p.originalName != null ? p.originalName : p.name, p);
-            }
-            return peersByOriginal.get(c);
+            return SetView.of(peers).byOriginal(c);
         }
     }
 

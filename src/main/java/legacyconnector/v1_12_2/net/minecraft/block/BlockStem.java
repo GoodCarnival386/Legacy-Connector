@@ -45,10 +45,13 @@ public class BlockStem extends BlockBush implements IGrowable {
     @Override
     public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand) {
         super.updateTick(worldIn, pos, state, rand);
-        if (!worldIn.isAreaLoaded(pos, 1) || worldIn.getLightFromNeighbors(pos.up()) < 9 || rand.nextInt(5) != 0) return;
+        if (!worldIn.isAreaLoaded(pos, 1) || worldIn.getLightFromNeighbors(pos.up()) < 9) return;
+        float chance = BlockCrops.getGrowthChance(this, worldIn, pos);
+        if (!legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onCropsGrowPre(worldIn, pos, state, rand.nextInt((int) (25.0F / chance) + 1) == 0)) return;
         int age = state.getValue(AGE);
         if (age < 7) {
             worldIn.setBlockState(pos, state.withProperty(AGE, age + 1), 2);
+            legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onCropsGrowPost(worldIn, pos, state, worldIn.getBlockState(pos));
             return;
         }
         for (EnumFacing f : EnumFacing.Plane.HORIZONTAL) if (worldIn.getBlockState(pos.offset(f)).getBlock() == crop) return;
@@ -58,6 +61,8 @@ public class BlockStem extends BlockBush implements IGrowable {
         if (worldIn.isAirBlock(target) && (below.canSustainPlant(soil, worldIn, target.down(), EnumFacing.UP, this) || Block.mcc$named(below, "dirt", "grass"))) {
             worldIn.setBlockState(target, crop.getDefaultState());
         }
+        // told of the place that was tried, with a fruit there or not
+        legacyconnector.v1_12_2.net.minecraftforge.common.ForgeHooks.onCropsGrowPost(worldIn, target, state, worldIn.getBlockState(target));
     }
 
     public void growStem(World worldIn, BlockPos pos, IBlockState state) {

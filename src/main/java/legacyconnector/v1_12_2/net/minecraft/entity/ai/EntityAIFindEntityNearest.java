@@ -26,8 +26,8 @@ public class EntityAIFindEntityNearest extends EntityAIBase {
 
     private boolean suitable(EntityLivingBase e) {
         double range = getFollowRange();
-        if (e.isSneaking()) range *= 0.8D;
-        if (e.isInvisible()) range *= 0.7D;
+        if (e.isSneaking()) range *= 0.800000011920929D;
+        if (e.isInvisible()) return false;
         return e.getDistance(mob) <= range && EntityAITarget.isSuitableTarget(mob, e, false, true);
     }
 

@@ -312,10 +312,16 @@ public class ForgeEventFactory {
 
     private static net.neoforged.neoforge.common.util.BlockSnapshot mcc$modernSnapshot(legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot snapshot) {
         if (snapshot == null) return null;
-        if (snapshot.mcc$modern != null) return snapshot.mcc$modern;
         var world = snapshot.getWorld();
-        var level = world == null ? null : world.mcc$level();
-        return level == null ? null : net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos(snapshot.getPos()), snapshot.getFlag());
+        // EventHooks reads neighbouring blocks through the snapshot's level. Never give it the live level from a generation region.
+        if (world == null || !(world.mcc$access() instanceof net.minecraft.world.level.Level level)) return null;
+        if (snapshot.mcc$modern != null) return snapshot.mcc$modern;
+        return net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, pos(snapshot.getPos()), snapshot.getFlag());
+    }
+
+    /** Posts a placement no modern event can stand for (no live level while a chunk generates) to the 1.12.2 handlers alone. */
+    private static void mcc$postAlone(legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.EntityPlaceEvent event) {
+        legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
     }
 
     /** 1.11.2's form without the hand (1.12 added it): the main hand, which 1.11 placed with. */
@@ -332,7 +338,8 @@ public class ForgeEventFactory {
         var placedAgainst = world == null ? null : world.getBlockState(blockSnapshot.getPos().offset(direction.getOpposite()));
         var event = new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.PlaceEvent(blockSnapshot, placedAgainst, player, hand);
         var modern = mcc$modernSnapshot(blockSnapshot);
-        if (modern != null && EventHooks.onBlockPlace(player(player), modern, direction.mcc$modern())) event.setCanceled(true);
+        if (modern == null) mcc$postAlone(event);
+        else if (EventHooks.onBlockPlace(player(player), modern, direction.mcc$modern())) event.setCanceled(true);
         return event;
     }
 
@@ -349,7 +356,8 @@ public class ForgeEventFactory {
             var m = mcc$modernSnapshot(s);
             if (m != null) modern.add(m);
         }
-        if (modern.size() == blockSnapshots.size() && EventHooks.onMultiBlockPlace(player(player), modern, direction.mcc$modern())) event.setCanceled(true);
+        if (modern.size() != blockSnapshots.size()) mcc$postAlone(event);
+        else if (EventHooks.onMultiBlockPlace(player(player), modern, direction.mcc$modern())) event.setCanceled(true);
         return event;
     }
 
@@ -368,7 +376,9 @@ public class ForgeEventFactory {
         var placedAgainst = world == null || direction == null ? null : world.getBlockState(blockSnapshot.getPos().offset(direction.getOpposite()));
         var event = new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.EntityPlaceEvent(blockSnapshot, placedAgainst, entity);
         var modern = mcc$modernSnapshot(blockSnapshot);
-        if (modern != null && EventHooks.onBlockPlace(entity == null ? null : entity.mcc$modern(), modern,
+        if (modern == null) {
+            mcc$postAlone(event);
+        } else if (EventHooks.onBlockPlace(entity == null ? null : entity.mcc$modern(), modern,
                 direction == null ? net.minecraft.core.Direction.UP : direction.mcc$modern())) {
             event.setCanceled(true);
         }
@@ -693,5 +703,136 @@ public class ForgeEventFactory {
         var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.NameFormat(player, username);
         legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
         return event.getDisplayname();
+    }
+
+    // The hooks below post the 1.12.2 event alone, as Forge's did: a mod calls them from its own copy of the game's code (its own player,
+    // its own healing or drops), where the game itself has nothing to say.
+
+    /** The placement event of several blocks an entity placed at once; canceled when a mod canceled it (the modern event is fired). */
+    public static legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.EntityMultiPlaceEvent onMultiBlockPlace(Entity entity, List<legacyconnector.v1_12_2.net.minecraftforge.common.util.BlockSnapshot> blockSnapshots,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumFacing direction) {
+        var first = blockSnapshots.get(0);
+        var world = first.getWorld();
+        var placedAgainst = world == null ? null : world.getBlockState(first.getPos().offset(direction.getOpposite()));
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.EntityMultiPlaceEvent(blockSnapshots, placedAgainst, entity);
+        var modern = new java.util.ArrayList<net.neoforged.neoforge.common.util.BlockSnapshot>();
+        for (var s : blockSnapshots) {
+            var m = mcc$modernSnapshot(s);
+            if (m != null) modern.add(m);
+        }
+        if (modern.size() != blockSnapshots.size()) {
+            mcc$postAlone(event);
+        } else if (EventHooks.onMultiBlockPlace(entity == null ? null : entity.mcc$modern(), modern, direction.mcc$modern())) {
+            event.setCanceled(true);
+        }
+        return event;
+    }
+
+    public static void onStartEntityTracking(Entity entity, EntityPlayer player) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.StartTracking(player, entity));
+    }
+
+    public static void onStopEntityTracking(Entity entity, EntityPlayer player) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.StopTracking(player, entity));
+    }
+
+    public static void firePlayerLoadingEvent(EntityPlayer player, java.io.File playerDirectory, String uuidString) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.LoadFromFile(player, playerDirectory, uuidString));
+    }
+
+    public static void firePlayerSavingEvent(EntityPlayer player, java.io.File playerDirectory, String uuidString) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.SaveToFile(player, playerDirectory, uuidString));
+    }
+
+    public static boolean canEntityUpdate(Entity entity) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityEvent.CanUpdate(entity);
+        mcc$bus().post(event);
+        return event.getCanUpdate();
+    }
+
+    /** A dead player's drops: thrown into the world unless a handler canceled the event. */
+    public static void onPlayerDrops(EntityPlayer player, legacyconnector.v1_12_2.net.minecraft.util.DamageSource cause,
+            List<legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem> capturedDrops, boolean recentlyHit) {
+        if (mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerDropsEvent(player, cause, capturedDrops, recentlyHit))) return;
+        for (var item : capturedDrops) player.dropItemAndGetStack(item);
+    }
+
+    /** False when a handler forbids mounting or dismounting; the rider is then put back where it is. */
+    public static boolean canMountEntity(Entity entityMounting, Entity entityBeingMounted, boolean isMounting) {
+        if (!mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.EntityMountEvent(entityMounting, entityBeingMounted, Entity.mcc$get$world(entityMounting), isMounting))) return true;
+        entityMounting.setPositionAndRotation(Entity.mcc$get$posX(entityMounting), Entity.mcc$get$posY(entityMounting), Entity.mcc$get$posZ(entityMounting),
+                Entity.mcc$get$prevRotationYaw(entityMounting), Entity.mcc$get$prevRotationPitch(entityMounting));
+        return false;
+    }
+
+    public static void onPlayerWakeup(EntityPlayer player, boolean wakeImmediately, boolean updateWorldFlag, boolean setSpawn) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerWakeUpEvent(player, wakeImmediately, updateWorldFlag, setSpawn));
+    }
+
+    public static void onPlayerFall(EntityPlayer player, float distance, float multiplier) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerFlyableFallEvent(player, distance, multiplier));
+    }
+
+    public static boolean onPlayerSpawnSet(EntityPlayer player, BlockPos pos, boolean forced) {
+        return mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerSetSpawnEvent(player, pos, forced));
+    }
+
+    public static void onPlayerClone(EntityPlayer player, EntityPlayer oldPlayer, boolean wasDeath) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.PlayerEvent.Clone(player, oldPlayer, wasDeath));
+    }
+
+    public static boolean onCreateWorldSpawn(World world, legacyconnector.v1_12_2.net.minecraft.world.WorldSettings settings) {
+        return mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.world.WorldEvent.CreateSpawnPosition(world, settings));
+    }
+
+    /** The amount to heal (handlers may change it), 0 when one canceled the heal. */
+    public static float onLivingHeal(EntityLivingBase entity, float amount) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.living.LivingHealEvent(entity, amount);
+        return mcc$bus().post(event) ? 0.0F : event.getAmount();
+    }
+
+    public static void onPlayerBrewedPotion(EntityPlayer player, ItemStack stack) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.brewing.PlayerBrewedPotionEvent(player, stack));
+    }
+
+    public static boolean renderFireOverlay(EntityPlayer player, float renderPartialTicks) {
+        return renderBlockOverlay(player, renderPartialTicks, legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderBlockOverlayEvent.OverlayType.FIRE,
+                legacyconnector.v1_12_2.net.minecraft.init.Blocks.FIRE.getDefaultState(), new BlockPos(player));
+    }
+
+    public static boolean renderWaterOverlay(EntityPlayer player, float renderPartialTicks) {
+        return renderBlockOverlay(player, renderPartialTicks, legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderBlockOverlayEvent.OverlayType.WATER,
+                legacyconnector.v1_12_2.net.minecraft.init.Blocks.WATER.getDefaultState(), new BlockPos(player));
+    }
+
+    /** True when a handler canceled the overlay. */
+    public static boolean renderBlockOverlay(EntityPlayer player, float renderPartialTicks, legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderBlockOverlayEvent.OverlayType type,
+            IBlockState block, BlockPos pos) {
+        return mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.client.event.RenderBlockOverlayEvent(player, renderPartialTicks, type, block, pos));
+    }
+
+    /** Whether the player may go on sleeping where it lies: the event's answer, else whether its bed is still a bed. */
+    public static boolean fireSleepingLocationCheck(EntityPlayer player, BlockPos sleepingLocation) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.SleepingLocationCheckEvent(player, sleepingLocation);
+        mcc$bus().post(event);
+        var result = event.getResult();
+        if (result != legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT) return result == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW;
+        World world = Entity.mcc$get$world(player);
+        BlockPos bed = EntityPlayer.mcc$get$bedLocation(player);
+        IBlockState state = world.getBlockState(bed);
+        return state.getBlock().isBed(state, world, bed, player);
+    }
+
+    /** Whether the time allows sleeping: the event's answer, else whether it is no day. */
+    public static boolean fireSleepingTimeCheck(EntityPlayer player, BlockPos sleepingLocation) {
+        var event = new legacyconnector.v1_12_2.net.minecraftforge.event.entity.player.SleepingTimeCheckEvent(player, sleepingLocation);
+        mcc$bus().post(event);
+        var result = event.getResult();
+        if (result == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DEFAULT) return !Entity.mcc$get$world(player).isDaytime();
+        return result == legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW;
+    }
+
+    public static void onGameRuleChange(legacyconnector.v1_12_2.net.minecraft.world.GameRules rules, String ruleName, legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer server) {
+        mcc$bus().post(new legacyconnector.v1_12_2.net.minecraftforge.event.GameRuleChangeEvent(rules, ruleName, server));
     }
 }

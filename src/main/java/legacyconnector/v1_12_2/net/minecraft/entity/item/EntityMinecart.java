@@ -940,4 +940,17 @@ public abstract class EntityMinecart extends Entity implements legacyconnector.v
         var box = getEntityBoundingBox();
         return hasDisplayTile() ? box.grow(Math.abs(getDisplayTileOffset()) / 16.0D) : box;
     }
+
+    /** The cart of a kind, at a place. */
+    public static EntityMinecart create(World world, double x, double y, double z, Type type) {
+        return switch (type) {
+            case CHEST -> new EntityMinecartChest(world, x, y, z);
+            case FURNACE -> new EntityMinecartFurnace(world, x, y, z);
+            case TNT -> new EntityMinecartTNT(world, x, y, z);
+            case SPAWNER -> new EntityMinecartMobSpawner(world, x, y, z);
+            case HOPPER -> new EntityMinecartHopper(world, x, y, z);
+            case COMMAND_BLOCK -> new EntityMinecartCommandBlock(world, x, y, z);
+            default -> new EntityMinecartEmpty(world, x, y, z);
+        };
+    }
 }

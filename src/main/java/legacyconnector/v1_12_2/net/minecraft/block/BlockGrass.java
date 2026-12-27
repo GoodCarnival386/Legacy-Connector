@@ -44,7 +44,7 @@ public class BlockGrass extends Block implements IGrowable {
                 IBlockState above = worldIn.getBlockState(p.up());
                 IBlockState target = worldIn.getBlockState(p);
                 if (isPlainDirt(worldIn, p, target) && worldIn.getLightFromNeighbors(p.up()) >= 4 && above.getLightOpacity(worldIn, p.up()) <= 2) {
-                    worldIn.setBlockState(p, getDefaultState());
+                    worldIn.setBlockState(p, legacyconnector.v1_12_2.net.minecraft.init.Blocks.GRASS.getDefaultState());
                 }
             }
         }

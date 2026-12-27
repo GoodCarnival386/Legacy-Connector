@@ -33,12 +33,34 @@ public final class LegacyModSet {
         return out;
     }
 
+    private boolean recorded;
+
+    /** The same, its answers noted as questions of the translation that runs ({@link TranslationDeps}). */
+    LegacyModSet recorded() {
+        LegacyModSet out = new LegacyModSet(present);
+        out.known.putAll(known);
+        out.recorded = true;
+        return out;
+    }
+
+    /** Everything this set can say about a mod. */
+    String answer(String id) {
+        Known k = known.get(id);
+        return present(id) + (k == null ? "" : "/" + k.name + "/" + k.version);
+    }
+
     private static String key(String id) {
         return id.toLowerCase(Locale.ROOT);
     }
 
     public boolean present(String id) {
+        if (recorded && id != null) TranslationDeps.record(SetAnswersHosted.MOD, key(id), () -> new LegacyModSet(present).with(known).answer(key(id)));
         return id != null && !id.isEmpty() && (known.containsKey(key(id)) && isGame(key(id)) || present.test(id));
+    }
+
+    private LegacyModSet with(Map<String, Known> mods) {
+        known.putAll(mods);
+        return this;
     }
 
     private static boolean isGame(String id) {
