@@ -163,6 +163,7 @@ final class BakedLists {
             return drawInSlot(slots);
         }
         if (e.layers == null && KeptDraw.Layers.watching(KeptDraw.frame())) e.layers = new KeptDraw.Layers();
+        if (e.layers != null && e.layers.wantsBox() && e.baked instanceof Baked known) e.layers.box(known.bounds);
         if (e.layers != null && now.depthTest() && e.layers.pass(KeptDraw.frame(), false, now.depthWrite(), RenderContext::poseKey)) return false;
         int calls = ++e.calls;
         Baked b = (Baked) e.baked;
@@ -226,6 +227,7 @@ final class BakedLists {
         if (now.depthTest() && store.layers.pass(KeptDraw.frame(), false, now.depthWrite(), RenderContext::poseKey)) return false;
         DisplayLists.Entry e = store.get(now);
         if (e == null || !(e.baked instanceof Baked b)) return false;
+        if (store.layers.wantsBox()) store.layers.box(b.bounds);
         RenderContext.flushPending();
         if (!draw(b)) return false;
         if (b.setsColor != null) RenderContext.setColorAfterBake(b.setsColor);
