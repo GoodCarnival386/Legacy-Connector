@@ -6,6 +6,8 @@ public final class VanillaFields1122 {
 
     public static final ModernField1122 AGEABLE_FORCED_AGE = new ModernField1122(net.minecraft.world.entity.AgeableMob.class, "forcedAge");
     public static final ModernField1122 ITEM_FRAME_DROP_CHANCE = new ModernField1122(net.minecraft.world.entity.decoration.ItemFrame.class, "dropChance");
+    public static final ModernField1122 ENTITY_FIRST_TICK = new ModernField1122(net.minecraft.world.entity.Entity.class, "firstTick");
+    public static final ModernField1122 LIVING_USE_LEFT = new ModernField1122(net.minecraft.world.entity.LivingEntity.class, "useItemRemaining");
     public static final ModernField1122 LIVING_LAND_MOVEMENT = new ModernField1122(net.minecraft.world.entity.LivingEntity.class, "speed");
     public static final ModernField1122 LIVING_ABSORPTION = new ModernField1122(net.minecraft.world.entity.LivingEntity.class, "absorptionAmount");
     public static final ModernField1122 LIVING_LAST_ATTACK_TIME = new ModernField1122(net.minecraft.world.entity.LivingEntity.class, "lastHurtMobTimestamp");

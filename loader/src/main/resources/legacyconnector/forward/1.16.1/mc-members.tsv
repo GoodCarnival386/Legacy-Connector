@@ -1,0 +1,40 @@
+# 1.16.1 -> 1.16.5 (forward stage A01). Written by tools/gen_forward_1161.py from forward/1.15.2/ (the rows for what 1.16.2 and later changed);
+# rows below the line "# --- hand" are kept.
+com/mojang/realmsclient/client/RealmsClient	download	(JI)Lcom/mojang/realmsclient/dto/WorldDownload;	requestDownloadInfo	gen
+com/mojang/realmsclient/client/RealmsClient	upload	(JLjava/lang/String;)Lcom/mojang/realmsclient/dto/UploadInfo;	requestUploadInfo	gen
+net/minecraft/client/ClientRecipeBook	collections	:Ljava/util/List;	allCollections	gen
+net/minecraft/client/gui/screens/recipebook/AbstractFurnaceRecipeBookComponent	updateFiltering	()Z	toggleFiltering	gen
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent	updateFiltering	()Z	toggleFiltering	gen
+net/minecraft/client/player/LocalPlayer	blocked	(Lnet/minecraft/core/BlockPos;)Z	suffocatesAt	gen
+net/minecraft/client/player/LocalPlayer	checkInBlock	(DDD)V	moveTowardsClosestSpace	gen
+net/minecraft/network/protocol/game/ServerGamePacketListener	handleRecipeBookUpdatePacket	(Lnet/minecraft/network/protocol/game/ServerboundRecipeBookUpdatePacket;)V	handleRecipeBookSeenRecipePacket	gen
+net/minecraft/server/level/DistanceManager$ChunkTicketTracker	runDistnaceUpdates	(I)I	runDistanceUpdates	gen
+net/minecraft/server/level/ServerPlayer	processDimensionDelay	()V	processPortalCooldown	gen
+net/minecraft/server/network/ServerGamePacketListenerImpl	handleRecipeBookUpdatePacket	(Lnet/minecraft/network/protocol/game/ServerboundRecipeBookUpdatePacket;)V	handleRecipeBookSeenRecipePacket	gen
+net/minecraft/world/entity/Entity	checkInBlock	(DDD)V	moveTowardsClosestSpace	gen
+net/minecraft/world/entity/Entity	processDimensionDelay	()V	processPortalCooldown	gen
+net/minecraft/world/entity/ai/memory/MemoryModuleType	OPENED_DOORS	:Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;	DOORS_TO_CLOSE	gen
+net/minecraft/world/level/levelgen/synth/PerlinNoise	highestFreqInputFactor	:D	lowestFreqInputFactor	gen
+net/minecraft/world/level/levelgen/synth/PerlinNoise	highestFreqValueFactor	:D	lowestFreqValueFactor	gen
+net/minecraft/world/level/pathfinder/Node	cloneMove	(III)Lnet/minecraft/world/level/pathfinder/Node;	cloneAndMove	gen
+net/minecraft/world/level/pathfinder/Path	currentPos	(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/Vec3;	getNextEntityPos	gen
+net/minecraft/world/level/pathfinder/Path	get	(I)Lnet/minecraft/world/level/pathfinder/Node;	getNode	gen
+net/minecraft/world/level/pathfinder/Path	getIndex	()I	getNextNodeIndex	gen
+net/minecraft/world/level/pathfinder/Path	getPos	(Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/phys/Vec3;	getEntityPosAtNode	gen
+net/minecraft/world/level/pathfinder/Path	getSize	()I	getNodeCount	gen
+net/minecraft/world/level/pathfinder/Path	index	:I	nextNodeIndex	gen
+net/minecraft/world/level/pathfinder/Path	last	()Lnet/minecraft/world/level/pathfinder/Node;	getEndNode	gen
+net/minecraft/world/level/pathfinder/Path	next	()V	advance	gen
+net/minecraft/world/level/pathfinder/Path	set	(ILnet/minecraft/world/level/pathfinder/Node;)V	replaceNode	gen
+net/minecraft/world/level/pathfinder/Path	setIndex	(I)V	setNextNodeIndex	gen
+net/minecraft/world/level/pathfinder/Path	truncate	(I)V	truncateNodes	gen
+org/kylebeep/legacyconnector/v1_16_5/migrate/ConfiguredSurfaceBuilder1165	getSurfaceBuilderConfiguration	()Lorg/kylebeep/legacyconnector/v1_16_5/migrate/SurfaceBuilderConfiguration1165;	config	gen
+net/minecraft/client/resources/language/ClientLanguage	requiresReordering	()Z	isDefaultRightToLeft	gen
+net/minecraft/locale/Language$1	requiresReordering	()Z	isDefaultRightToLeft	gen
+net/minecraft/locale/Language	requiresReordering	()Z	isDefaultRightToLeft	gen
+net/minecraft/world/entity/vehicle/DismountHelper	isFloorValid	(D)Z	isBlockFloorValid	gen
+org/kylebeep/legacyconnector/v1_18_2/world/structure/JigsawConfiguration1182	getSize	()I	maxDepth	gen
+net/minecraft/world/level/pathfinder/Path	currentNode	()Lnet/minecraft/world/level/pathfinder/Node;	getNextNode	gen
+# --- hand: methods only 1.16.1 had
+net/minecraft/client/StringDecomposer$ICharacterConsumer	onChar(ILnet/minecraft/network/chat/Style;I)Z	accept	hand
+net/minecraft/util/StringDecomposer$ICharacterConsumer	onChar(ILnet/minecraft/network/chat/Style;I)Z	accept	hand
