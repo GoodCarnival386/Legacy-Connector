@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import org.kylebeep.legacyconnector.core.Ids;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 
 /**
  * Names of 1.12.2 atlas sprites and textures in the modern game. A mod's sprite keeps its name ("mod:blocks/ore": the loader adds the
@@ -30,7 +31,7 @@ public final class Sprites1122 {
 
     private static ResourceLocation computeName(String legacy) {
         int colon = legacy.indexOf(':');
-        String ns = colon < 0 ? "minecraft" : Ids.namespace(legacy.substring(0, colon));
+        String ns = colon < 0 ? "minecraft" : UnitIds1122.namespace(legacy.substring(0, colon));
         String path = colon < 0 ? legacy : legacy.substring(colon + 1);
         if (path.endsWith(".png")) path = path.substring(0, path.length() - 4);
         if (path.startsWith("textures/")) path = path.substring("textures/".length());

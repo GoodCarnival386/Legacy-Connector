@@ -219,7 +219,7 @@ public class StructureMineshaftPieces {
             if (world.mcc$access() instanceof net.minecraft.world.level.ServerLevelAccessor server) {
                 var cart = new net.minecraft.world.entity.vehicle.MinecartChest(server.getLevel(), pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
                 cart.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(loot.getNamespace(), loot.getPath())), rand.nextLong());
+                        legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(loot)), rand.nextLong());
                 server.addFreshEntity(cart);
                 return true;
             }

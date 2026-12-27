@@ -70,7 +70,7 @@ public abstract class TileEntityLockableLoot extends TileEntityLockable implemen
     public void setLootTable(ResourceLocation tableIn, long seed) {
         // a view of a game container: the game rolls the table when the chest is opened (the view's own copy was never read)
         if (mcc$host instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity r) {
-            r.setLootTable(tableIn == null ? null : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, tableIn.mcc$modern()), seed);
+            r.setLootTable(tableIn == null ? null : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(tableIn)), seed);
             this.lootTable = null;
             return;
         }

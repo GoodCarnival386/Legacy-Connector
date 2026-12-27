@@ -233,7 +233,7 @@ public class CraftingHelper {
         boolean found = false;
         try {
             ClassLoader loader = Thread.currentThread().getContextClassLoader();
-            java.util.Enumeration<java.net.URL> urls = loader.getResources(base);
+            java.util.Enumeration<java.net.URL> urls = loader.getResources(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.ownPath(base));
             while (urls.hasMoreElements()) {
                 java.net.URL url = urls.nextElement();
                 java.nio.file.Path root;

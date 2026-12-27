@@ -46,6 +46,12 @@ public class BlockStateContainer {
         this.validStates = ImmutableList.copyOf(states);
     }
 
+    @Override
+    public String toString() {
+        return com.google.common.base.MoreObjects.toStringHelper(this).add("block", Block.REGISTRY.getNameForObject(block))
+                .add("properties", com.google.common.collect.Iterables.transform(properties, IProperty::getName)).toString();
+    }
+
     /**
      * The states of one container as a mixed-radix number: property {@code p} (in the container's sorted order) is a digit of radix
      * {@code |allowed values of p|}, the first property the most significant, which is the order {@link #combine} creates them in. The

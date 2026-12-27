@@ -64,7 +64,7 @@ public final class PatchouliBooks1122 {
             String ns = c < 0 ? "minecraft" : id.substring(0, c);
             String path = c < 0 ? id : id.substring(c + 1);
             if (ns.equals("minecraft")) return "minecraft:" + Ids.normalizePath(path);
-            return Ids.modernModId(ns) + ":" + Ids.normalizePath(path).replace('/', '_') + "_code";
+            return org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.modernModId(ns) + ":" + Ids.normalizePath(path).replace('/', '_') + "_code";
         }
 
         @Override

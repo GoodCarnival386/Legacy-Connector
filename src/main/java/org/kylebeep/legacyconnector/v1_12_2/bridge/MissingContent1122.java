@@ -266,7 +266,7 @@ public final class MissingContent1122 implements MissingContent.Lane {
         if (kind == Kind.ENTITY || kind == Kind.EFFECT) {
             var name = ((IForgeRegistryEntry<?>) target).getRegistryName();
             if (name == null) return null;
-            return kind == Kind.EFFECT ? name.mcc$modern() : net.minecraft.resources.ResourceLocation.tryParse(Registries1122.modernEntityId(name.toString()));
+            return kind == Kind.EFFECT ? name.mcc$modern() : net.minecraft.resources.ResourceLocation.tryParse(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.ownName(Registries1122.modernEntityId(name.toString())));
         }
         if (kind == Kind.BLOCK) {
             var modern = BlockBridge1122.modern((Block) target);

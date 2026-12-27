@@ -57,7 +57,7 @@ public class GuiContainerCreative extends InventoryEffectRenderer {
         selectedTabIndex = tab.getTabIndex();
         ContainerCreative container = (ContainerCreative) inventorySlots;
         container.itemList.clear();
-        for (Item item : Item.REGISTRY) {
+        for (Item item : org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122.ITEMS.mcc$shownOrder()) {
             try {
                 item.getSubItems(tab, container.itemList);
             } catch (RuntimeException | LinkageError e) {

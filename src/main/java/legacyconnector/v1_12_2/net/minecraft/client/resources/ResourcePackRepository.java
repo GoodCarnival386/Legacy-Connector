@@ -272,7 +272,7 @@ public class ResourcePackRepository {
                 int slash = n.indexOf('/', "assets/".length());
                 if (slash < 0) return null;
                 return resources().getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES,
-                        org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern(n.substring("assets/".length(), slash), n.substring(slash + 1)));
+                        org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(n.substring("assets/".length(), slash)), n.substring(slash + 1)));
             }
             return resources().getRootResource(n.split("/"));
         }
@@ -293,7 +293,7 @@ public class ResourcePackRepository {
 
         private net.minecraft.server.packs.resources.IoSupplier<InputStream> supplier(ResourceLocation location) {
             return resources().getResource(net.minecraft.server.packs.PackType.CLIENT_RESOURCES,
-                    org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern(location.getNamespace(), location.getPath()));
+                    org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace()), location.getPath()));
         }
 
         InputStream open(ResourceLocation location) throws IOException {

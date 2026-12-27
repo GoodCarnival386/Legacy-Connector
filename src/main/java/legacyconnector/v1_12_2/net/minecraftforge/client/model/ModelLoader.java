@@ -160,7 +160,7 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
                     continue;
                 }
                 String path = v.getPath().toLowerCase(java.util.Locale.ROOT);
-                String ns = v.getNamespace().toLowerCase(java.util.Locale.ROOT);
+                String ns = org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(v.getNamespace().toLowerCase(java.util.Locale.ROOT));
                 try {
                     out.put(v.toString(), net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(ns, path.startsWith("item/") || path.startsWith("block/") ? path : "item/" + path));
                 } catch (RuntimeException e) {

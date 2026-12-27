@@ -16,7 +16,7 @@ public class ItemFood extends Item {
      */
     public ItemFood(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         super(info);
-        net.minecraft.world.item.Item modern = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(info.legacyName()));
+        net.minecraft.world.item.Item modern = org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.toModern(this, 1, 0).getItem();
         net.minecraft.world.food.FoodProperties food = modern == null ? null : modern.components().get(net.minecraft.core.component.DataComponents.FOOD);
         this.itemUseDuration = 32;
         this.healAmount = food == null ? 0 : food.nutrition();

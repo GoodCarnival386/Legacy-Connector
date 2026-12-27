@@ -154,13 +154,14 @@ public final class MissingMappings1201 {
     /** {@code CommonHooks.readAdditionalLevelSaveData}: the world's {@code level.dat} root, read before any chunk loads. */
     public static void onLevelRead(CompoundTag root) {
         HANDLED.clear();
-        read(root);
+        CompoundTag fml = org.kylebeep.legacyconnector.core.UnitWorlds.newerNames(root);
+        read(fml);
         try {
-            question(root.getCompound(FML), id -> net.neoforged.fml.ModList.get().isLoaded(id)
+            question(fml, id -> net.neoforged.fml.ModList.get().isLoaded(id)
                     && !org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.before1165(org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(id)));
             Set<String> failed = new HashSet<>(org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.failed().keySet());
             for (String id : org.kylebeep.legacyconnector.core.flags.Flags.FORGE1201_LEFT_OUT.get("").split(",")) if (!id.isBlank()) failed.add(id);
-            questionFailed(root.getCompound(FML), contentNamespaces(failed, legacyconnector.v1_20_1.ForgeApi1201::originalNamespace,
+            questionFailed(fml, contentNamespaces(failed, legacyconnector.v1_20_1.ForgeApi1201::originalNamespace,
                     id -> net.neoforged.fml.ModList.get().isLoaded(id)));
         } catch (Throwable t) {
             LOG.error("Reading the missing names of the world failed", t);
@@ -238,11 +239,11 @@ public final class MissingMappings1201 {
         });
     }
 
-    private static void read(CompoundTag root) {
+    private static void read(CompoundTag fml) {
         if (!org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.active()) return;
         try {
             clear();
-            apply(root.getCompound(FML).getCompound(REGISTRIES), event -> {
+            apply(fml.getCompound(REGISTRIES), event -> {
                 net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
                 // Forge 1.16.5-1.18.2 mods: the same names as RegistryEvent.MissingMappings on their own buses, before the remaps are read
                 org.kylebeep.legacyconnector.v1_18_2.migrate.MissingMappings1182.post(event, org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.modIds());
