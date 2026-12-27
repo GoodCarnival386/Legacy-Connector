@@ -487,6 +487,11 @@ public final class ItemCallbacks {
         }
     }
 
+    /** 1.6 and later: in creative mode a sword breaks no blocks (PlayerControllerMP.onPlayerDestroyBlock, ForgeHooks.onBlockBreakEvent). 1.5.2 had no such rule. */
+    static boolean sparesBlocks(Item legacy, boolean creative) {
+        return creative && legacy instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemSword && !legacyconnector.v1_6_4.net.minecraft.util.Ids.madeBefore16(legacy);
+    }
+
     static float destroySpeed(Item legacy, net.minecraft.world.item.ItemStack stack, BlockState state) {
         ItemStack view = ItemStack.mcc$wrap(stack);
         if (view == null) return 1.0F;

@@ -123,6 +123,14 @@ public final class Ids {
         return "1.5.2".equals(version) || "1.4.7".equals(version);
     }
 
+    /** Whether a mod for 1.5.2 or older made this block or item, also when it is an object of the layer's own class ({@code new ItemSword(id, material)}). */
+    public static boolean madeBefore16(Object content) {
+        if (LOADER_VERSION.isEmpty()) return false;
+        var mod = constructedBy(content);
+        if (mod == null) mod = constructedIn(content);
+        return mod == null ? before16(content.getClass()) : java.util.Set.of("1.5.2", "1.4.7", "1.3.2", "1.2.5").contains(mod.version);
+    }
+
     /** The version of the mod a class belongs to, null for any other class (JDK frames have no class loader: the map takes no null key). */
     private static String versionOfClass(Class<?> cls) {
         Object key = spaceKey(cls);
