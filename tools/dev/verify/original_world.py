@@ -569,10 +569,11 @@ def fresh(folder, jars, level_type, seed):
                 "view-distance=4\nenable-command-block=true\nnetwork-compression-threshold=-1\n" % (level_type, seed, PORT))
 
 
-def write_config(spec, folder):
-    """The spec's settings of the mods (`config`: file name to its lines), in the original server's game folder and in the client's."""
-    with open(os.path.join(SPECS, spec + ".json"), encoding="utf-8") as f:
-        files = json.load(f).get("config", {})
+def write_config(spec, folder, original=False):
+    """The spec's settings of the mods (`config`: file name to its lines), in the original server's game folder and in the client's; with
+    `original`, the settings only the original server gets (`server_config`) as well."""
+    plan = plan_of(spec)
+    files = dict(plan.get("config", {}), **(plan.get("server_config", {}) if original else {}))
     for name, lines in files.items():
         path = os.path.join(folder, "config", name)
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -590,7 +591,7 @@ def build(spec, destination, jars):
         return original_biomes.build(plan, destination)
     folder, jar = install(plan["mc"], plan["forge"])
     fresh(folder, jars, plan["level-type"], plan["seed"])
-    write_config(spec, folder)
+    write_config(spec, folder, original=True)
     world = os.path.join(folder, "world")
     java = java_for(plan["mc"])
     server = start(folder, jar, None, java)

@@ -8,6 +8,23 @@
   4,
   8
  ],
+ "server_config": {
+  "sereneseasons/seasons.cfg": [
+   "\"time settings\" {",
+   "    I:\"Starting Sub Season\"=11",
+   "}",
+   "\"weather settings\" {",
+   "    B:\"Generate Snow and Ice\"=false",
+   "    B:\"Change Weather Frequency\"=false",
+   "}"
+  ]
+ },
+ "player": {
+  "name": "Alex",
+  "commands": [
+   "give Alex minecraft:filled_map 1 50"
+  ]
+ },
  "commands": [
   "gamerule doDaylightCycle false",
   "gamerule doMobSpawning false",
