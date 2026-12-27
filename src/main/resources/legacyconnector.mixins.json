@@ -1002,7 +1002,7 @@
     "AnvilScreenCostHookMixin",
     "InBedChatScreenHookMixin",
     "AbstractClientPlayerFovHookMixin",
-    "LightTextureNightVisionHookMixin",
+    "LightTextureNightVisionHookMixin", "LightTextureWrittenGammaMixin",
     "LivingEntityRendererNameHookMixin",
     "MultiPlayerGameModeMixin", "ClickPacketOrderMixin",
     "OptionsScreenLegacySettingsMixin",

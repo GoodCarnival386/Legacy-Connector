@@ -37,6 +37,7 @@ public final class ModernScreens1122 {
             if (screen instanceof net.minecraft.client.gui.screens.worldselection.SelectWorldScreen ws) return new WorldSelectionView(ws);
             if (screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen) return new CreateWorldView(screen);
             if (screen instanceof net.minecraft.client.gui.screens.options.SoundOptionsScreen) return new SoundOptionsView(screen);
+            if (screen instanceof net.minecraft.client.gui.screens.InBedChatScreen) return new SleepView(screen);
             if (screen instanceof net.minecraft.client.gui.screens.ChatScreen) return new ChatView(screen);
             if (screen instanceof CreativeModeInventoryScreen cs) return new CreativeView(cs);
             if (screen instanceof InventoryScreen is) return new InventoryView(is);
@@ -58,6 +59,7 @@ public final class ModernScreens1122 {
                 var container = ModernContainer1122.of(acs.getMenu());
                 if (container instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerChest chest && player() != null) return new ChestView(acs, chest);
                 if (container instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerFurnace furnace && player() != null) return new FurnaceView(acs, furnace);
+                if (container instanceof legacyconnector.v1_12_2.net.minecraft.inventory.ContainerRepair repair && player() != null) return new RepairView(acs, repair);
                 return new ContainerView(acs);
             }
         } catch (RuntimeException | LinkageError e) {
@@ -243,6 +245,28 @@ public final class ModernScreens1122 {
             this.modern = modern;
             init(this, modern);
             // mods that decorate the chat read its input field: an empty one stands in
+            inputField = new legacyconnector.v1_12_2.net.minecraft.client.gui.GuiTextField(0, fontRenderer, 4, modern.height - 12, modern.width - 4, 12);
+        }
+
+        @Override
+        public Screen mcc$modern() {
+            return modern;
+        }
+
+        @Override
+        public void mcc$sync() {
+            Screen s = modern;
+            if (s != null) setGuiSize(s.width, s.height);
+        }
+    }
+
+    /** The chat of a sleeping player as GuiSleepMP; its Leave Bed button is the modern screen's. */
+    public static final class SleepView extends legacyconnector.v1_12_2.net.minecraft.client.gui.GuiSleepMP implements ScreenEvents1122.Modern {
+        private final Screen modern;
+
+        SleepView(Screen modern) {
+            this.modern = modern;
+            init(this, modern);
             inputField = new legacyconnector.v1_12_2.net.minecraft.client.gui.GuiTextField(0, fontRenderer, 4, modern.height - 12, modern.width - 4, 12);
         }
 
@@ -698,6 +722,34 @@ public final class ModernScreens1122 {
             init(this, modern);
             mcc$attach(link);
             if (modern instanceof net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener r) mcc$setRecipeBook(GuiRecipeBook.mcc$of(r.getRecipeBookComponent()));
+            link.sync(this);
+        }
+
+        @Override
+        public Screen mcc$modern() {
+            return link.get();
+        }
+
+        @Override
+        public void mcc$sync() {
+            link.sync(this);
+        }
+
+        @Override
+        public boolean doesGuiPauseGame() {
+            return false;
+        }
+    }
+
+    /** An anvil, the game's or another mod's that extends it, as GuiRepair. */
+    public static final class RepairView extends legacyconnector.v1_12_2.net.minecraft.client.gui.GuiRepair implements ScreenEvents1122.Modern {
+        private final Link link;
+
+        RepairView(AbstractContainerScreen<?> modern, legacyconnector.v1_12_2.net.minecraft.inventory.ContainerRepair container) {
+            super(container, legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer.mcc$get$inventory(player()));
+            this.link = new Link(modern);
+            init(this, modern);
+            mcc$attach(link);
             link.sync(this);
         }
 

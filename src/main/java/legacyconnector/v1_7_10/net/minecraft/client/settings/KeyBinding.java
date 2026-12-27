@@ -124,6 +124,10 @@ public class KeyBinding implements Comparable<KeyBinding> {
         return new ArrayList<>(ALL);
     }
 
+    public static synchronized int mcc$registeredCount() {
+        return ALL.size();
+    }
+
     public static synchronized void mcc$register(KeyBinding key) {
         // a game binding registered again was written to options.txt twice, which the early loading window cannot read (#393)
         if (key.mcc$fromGame || ALL.contains(key)) return;
@@ -258,9 +262,14 @@ public class KeyBinding implements Comparable<KeyBinding> {
         for (Object o : keybindArray) hash.addKey(((KeyBinding) o).getKeyCode(), o);
     }
 
+    /** The order of the controls screen: by the category as the player reads it, then by the name. */
     @Override
     public int compareTo(KeyBinding other) {
-        int c = category.compareTo(other.category);
-        return c != 0 ? c : description.compareTo(other.description);
+        int c = mcc$words(category).compareTo(mcc$words(other.category));
+        return c != 0 ? c : mcc$words(description).compareTo(mcc$words(other.description));
+    }
+
+    private static String mcc$words(String key) {
+        return legacyconnector.v1_7_10.net.minecraft.client.resources.I18n.format(key);
     }
 }
