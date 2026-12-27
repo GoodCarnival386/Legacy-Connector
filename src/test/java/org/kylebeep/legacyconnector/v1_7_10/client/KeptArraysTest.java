@@ -86,6 +86,18 @@ class KeptArraysTest {
     }
 
     @Test
+    void otherCurrentTextureCoordinatesEndTheCopies() {
+        KeptArrays.Kept kept = KeptArrays.kept(call(), 1);
+        kept.at(0.25, 0.5);
+        assertTrue(kept.changed);
+        kept.changed = false;
+        kept.at(0.25, 0.5);
+        assertFalse(kept.changed);
+        kept.at(0.25, 0.75);
+        assertTrue(kept.changed);
+    }
+
+    @Test
     void otherIndicesEndTheCopiesOfADrawWithIndices() {
         KeptArrays.Call indexed = ClientArrays.call(TRIANGLES, 0, 300, indices, UINT, 0);
         KeptArrays.Kept kept = KeptArrays.kept(indexed, 1);

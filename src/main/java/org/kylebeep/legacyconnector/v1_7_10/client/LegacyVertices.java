@@ -107,6 +107,15 @@ public final class LegacyVertices {
         this.v = v;
     }
 
+    /** The current texture coordinates, which every vertex takes that brings none; they outlive a draw. */
+    double currentU() {
+        return u;
+    }
+
+    double currentV() {
+        return v;
+    }
+
     public void color(float r, float g, float b, float a) {
         if (colorDisabled) return;
         argb = clamp(a) << 24 | clamp(r) << 16 | clamp(g) << 8 | clamp(b);

@@ -12,7 +12,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * each frame. The copies and their limits are those of {@link KeptDraw}, one set for each different call.
  *
  * <p>Only arrays that lie in buffer objects: memory passed with a pointer call may be another at every draw. A buffer that is filled again, mapped or
- * changed in part ends the copies made from it.
+ * changed in part ends the copies made from it. What a call takes from the current state is told apart as well: colour and light belong to the state a copy
+ * is made for, other current texture coordinates end the copies, and under a current normal that lights the draw it is written out.
  */
 public final class KeptArrays {
     /** Not final, so that a client scenario can compare the pictures and the times. */
@@ -39,10 +40,18 @@ public final class KeptArrays {
         /** Contents changed since the last draw; set by whichever thread fills the buffer. */
         volatile boolean changed;
         long lastFrame;
+        private double u, v;
         private Runnable draw;
 
         Kept() {
             store = new KeptDraw.Store<>(BakedLists.keeping(new Runnable[] {() -> draw.run()}, true));
+        }
+
+        /** The texture coordinates all corners take when the call brings none: others are other contents. */
+        void at(double u, double v) {
+            if (u != this.u || v != this.v) changed = true;
+            this.u = u;
+            this.v = v;
         }
     }
 
@@ -61,9 +70,10 @@ public final class KeptArrays {
 
     /** Draws the call from its copy for the current state; false when nothing was drawn. {@code writeOut} draws it corner by corner, for making a copy. */
     static boolean draw(Call call, Runnable writeOut) {
-        if (call == null || !RenderSystem.isOnRenderThread() || DisplayLists.recording()) return false;
+        if (call == null || !RenderSystem.isOnRenderThread() || DisplayLists.recording() || call.normal == null && RenderContext.litByCurrentNormal()) return false;
         Kept kept = kept(call, KeptDraw.frame());
         if (kept == null) return false;
+        if (call.texture == null && RenderContext.unitTexture2d()) kept.at(RenderContext.immediate().currentU(), RenderContext.immediate().currentV());
         if (kept.changed) {
             kept.changed = false;
             kept.store.change();
