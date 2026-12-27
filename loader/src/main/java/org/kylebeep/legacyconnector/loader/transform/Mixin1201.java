@@ -1186,6 +1186,11 @@ final class Mixin1201 {
                 st.repair.notes.add("Mixin " + node.name + ": moved from the layer's stand-in " + targets.get(0) + " onto " + real + ", the 1.21.1 class it extends");
                 targets = targets(mixin);
             }
+            String working = targets.size() == 1 ? StandInTargets1201.workingClass(node, targets.get(0), x -> !isMissing(x, h)) : null;
+            if (working != null && retargetMixin(mixin, working)) {
+                st.repair.notes.add("Mixin " + node.name + ": moved from the layer's stand-in " + targets.get(0) + " onto " + working + ", which does its work in 1.21.1");
+                targets = targets(mixin);
+            }
         }
         // a mixin class into a class of its version that is an interface by now (1.15's TagCollection)
         List<String> interfaces = (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 ? List.of() : targets.stream().filter(x -> interfaceNow(x, h, st)).toList();
