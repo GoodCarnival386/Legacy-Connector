@@ -342,7 +342,7 @@ public final class RecipeCompat {
         }
     }
 
-    private static net.minecraft.resources.ResourceLocation idForSerializer() {
+    static net.minecraft.resources.ResourceLocation idForSerializer() {
         net.minecraft.resources.ResourceLocation id = PARSING_ID.get();
         return id != null ? id : UNKNOWN_ID;
     }

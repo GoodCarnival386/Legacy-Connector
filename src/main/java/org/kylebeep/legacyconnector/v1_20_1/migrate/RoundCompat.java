@@ -1024,9 +1024,32 @@ public final class RoundCompat {
     /** {@code new SimpleCraftingRecipeSerializer(factory)}: the 1.21.1 factory takes the category only. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer newCraftingSerializer(LegacyCraftingFactory factory) {
-        return new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer(
-                (net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer.Factory) category ->
-                        factory.create(UNKNOWN_RECIPE, (net.minecraft.world.item.crafting.CraftingBookCategory) category));
+        return new CraftingSerializer(factory);
+    }
+
+    /** The game's serializer over a factory that gets the recipe's id, as 1.20.1's did: from the file being read, and sent ahead of the recipe. */
+    private static final class CraftingSerializer extends net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<net.minecraft.world.item.crafting.CraftingRecipe> {
+        private final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.world.item.crafting.CraftingRecipe> withId;
+
+        @SuppressWarnings("unchecked")
+        CraftingSerializer(LegacyCraftingFactory factory) {
+            super(category -> (net.minecraft.world.item.crafting.CraftingRecipe) factory.create(RecipeCompat.idForSerializer(), category));
+            var plain = super.streamCodec();
+            withId = net.minecraft.network.codec.StreamCodec.of((buffer, recipe) -> {
+                buffer.writeResourceLocation(RecipeCompat.networkId(recipe));
+                plain.encode(buffer, recipe);
+            }, buffer -> {
+                ResourceLocation id = buffer.readResourceLocation();
+                var recipe = RecipeCompat.parsingRecipe(id, () -> plain.decode(buffer));
+                if (!RecipeCompat.isPlaceholder(id)) RecipeCompat.rememberId(recipe, id);
+                return recipe;
+            });
+        }
+
+        @Override
+        public net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.world.item.crafting.CraftingRecipe> streamCodec() {
+            return withId;
+        }
     }
 
     /** {@code LootItemConditions.orConditions(predicates)}: true when any predicate is. */
