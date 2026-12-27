@@ -71,3 +71,8 @@ net/minecraftforge/fml/common/gameevent/PlayerEvent$PlayerLoggedInEvent	net/mine
 net/minecraftforge/fml/common/gameevent/PlayerEvent$PlayerLoggedOutEvent	net/minecraftforge/event/entity/player/PlayerEvent$PlayerLoggedOutEvent	hand
 net/minecraftforge/fml/common/gameevent/PlayerEvent$PlayerRespawnEvent	net/minecraftforge/event/entity/player/PlayerEvent$PlayerRespawnEvent	hand
 net/minecraftforge/fml/common/gameevent/PlayerEvent$PlayerChangedDimensionEvent	net/minecraftforge/event/entity/player/PlayerEvent$PlayerChangedDimensionEvent	hand
+# Forge 25 to 27: fluids of their own, beside the game's (Fluid1143)
+net/minecraftforge/fluids/Fluid	org/kylebeep/legacyconnector/v1_14_4/migrate/Fluid1143	hand
+net/minecraftforge/fluids/FluidRegistry	org/kylebeep/legacyconnector/v1_14_4/migrate/Fluids1143$Registry	hand
+net/minecraftforge/fluids/FluidTank	org/kylebeep/legacyconnector/v1_14_4/migrate/FluidTank1143	hand
+net/minecraftforge/fluids/capability/IFluidTankProperties	org/kylebeep/legacyconnector/v1_14_4/migrate/TankProperties1143	hand
