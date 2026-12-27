@@ -384,6 +384,28 @@ public final class VanillaB173 {
         return Material.STONE;
     }
 
+    /**
+     * The material of the game's block class that {@code type} extends, for a class the layer has only a generated body of: Beta's rail, ladder or
+     * dispenser constructor took no material and named its own, the generated one has none to pass on. Null when no such class is among the bases.
+     */
+    public static Material materialOfBase(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Block.class; c = c.getSuperclass()) {
+            String name = c.getName();
+            if (!name.startsWith(SYNTH) && !name.startsWith(SHIM)) continue;
+            Material material = materialOfType(name.substring((name.startsWith(SYNTH) ? SYNTH : SHIM).length()));
+            if (material != null) return material;
+        }
+        return null;
+    }
+
+    /** The material of the game's blocks of a legacy class ({@code net.minecraft.block.RailBlock}), or null when no block has that class. */
+    static Material materialOfType(String type) {
+        init();
+        Row first = null;
+        for (Row row : BLOCK_FIELDS.values()) if (row.type().equals(type) && (first == null || row.id() < first.id())) first = row;
+        return first == null ? null : materialOf(modernBlock(first.id()));
+    }
+
     public static boolean isVanillaId(int id) {
         return MODERN_BY_ID.containsKey(id);
     }

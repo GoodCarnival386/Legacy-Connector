@@ -99,6 +99,7 @@ public class Block {
         if (BLOCKS[id] != null) {
             throw new IllegalArgumentException("Slot " + id + " is already occupied by " + BLOCKS[id] + " when adding " + this);
         }
+        if (material == null) material = org.kylebeep.legacyconnector.vb1_7_3.VanillaB173.materialOfBase(getClass());
         this.material = material;
         BLOCKS[id] = this;
         this.id = id;
