@@ -780,6 +780,14 @@ public final class JavaCompatRedirects {
                     insns.set(type, replacement);
                     insn = replacement;
                     count++;
+                } else if (insn instanceof TypeInsnNode type && type.getOpcode() == Opcodes.INSTANCEOF
+                        && type.desc.startsWith("legacyconnector") && type.desc.endsWith("/net/minecraft/server/ThreadMinecraftServer")) {
+                    // Thread.currentThread() instanceof ThreadMinecraftServer: how 1.3 to 1.6.4 code asks for the server's side
+                    MethodInsnNode replacement = new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylebeep/legacyconnector/v1_6_4/bridge/ServerThreads", "isServerThread",
+                            "(Ljava/lang/Object;)Z", false);
+                    insns.set(type, replacement);
+                    insn = replacement;
+                    count++;
                 } else if (insn instanceof TypeInsnNode type && type.getOpcode() == Opcodes.CHECKCAST
                         && type.desc.equals("java/net/URLClassLoader")) {
                     // Java 9+: the app/system class loader is no longer a URLClassLoader.

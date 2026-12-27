@@ -88,6 +88,17 @@ class JavaCompatRedirectsTest implements Opcodes {
     }
 
     @Test
+    void theServerThreadsClassIsAQuestionForTheSide() {
+        ClassNode n = node("t/Side");
+        MethodNode m = method(n, "f", "()Z");
+        m.visitMethodInsn(INVOKESTATIC, "java/lang/Thread", "currentThread", "()Ljava/lang/Thread;", false);
+        m.visitTypeInsn(INSTANCEOF, "legacyconnector_synth/v1_4_7/net/minecraft/server/ThreadMinecraftServer");
+        m.visitInsn(IRETURN);
+        assertEquals(1, JavaCompatRedirects.apply(n));
+        assertTrue(insns(m).contains(op(INVOKESTATIC, "org/kylebeep/legacyconnector/v1_6_4/bridge/ServerThreads.isServerThread(Ljava/lang/Object;)Z")), insns(m).toString());
+    }
+
+    @Test
     void redirectsUuidParsingForLegacyCode() {
         ClassNode n = node("t/Uuid");
         MethodNode m = method(n, "f", "(Ljava/lang/String;)Ljava/util/UUID;");
