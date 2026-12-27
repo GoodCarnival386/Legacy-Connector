@@ -1,4 +1,4 @@
-# Estimate: legacy 1.6.4 Forge mods on NeoForge 1.21.1
+# Estimate: legacy 1.6.x Forge mods on NeoForge 1.21.1
 
 Research note, written 2026-11-06 from the repository state and general knowledge of Forge 9.11 / MC 1.6.4. A 43-jar corpus
 (`test-mods-164/`, gitignored) has since been scanned; **measured numbers are in [Legacy-1.6.4-Corpus](Legacy-1.6.4-Corpus.md)** and the "Measured" section at the end of this page
