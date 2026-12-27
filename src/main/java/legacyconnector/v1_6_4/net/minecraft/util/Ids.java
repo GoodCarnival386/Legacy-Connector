@@ -332,6 +332,7 @@ public final class Ids {
         s.blocks = old.blocks.clone();
         s.items = old.items.clone();
         s.pendingItemBlocks.addAll(old.pendingItemBlocks);
+        s.displaced.putAll(old.displaced);
         s.start = started(version);
         s.earlier = old.earlier;
         for (Object o : old.chosen) drop(s, o);
@@ -433,6 +434,7 @@ public final class Ids {
     private static synchronized int choose(Block block, int wanted) {
         IdRegistry r = reg();
         int id = r.blockId(block);
+        if (id < 0) id = displacedId(block); // a world saved by an earlier build has a number of its own for it
         if (id >= 0) return id;
         claimEarlier(IdRegistry.Kind.BLOCK, block, -1, null);
         id = claimBlockInternal(block, r.isFreeId(IdRegistry.Kind.BLOCK, wanted) ? wanted : -1);
@@ -443,6 +445,7 @@ public final class Ids {
     private static synchronized int choose(Item item, int wanted) {
         IdRegistry r = reg();
         int id = r.itemId(item);
+        if (id < 0) id = displacedId(item);
         if (id >= 0) return id;
         claimEarlier(IdRegistry.Kind.ITEM, item, -1, null);
         // a world of an earlier build may give a block's number to another of its items; without one an item is never sent there (NumbersIdEra.first)

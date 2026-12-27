@@ -92,6 +92,9 @@ class NumericIdBlockSwapTest {
         assertEquals(904, Ids.blockId(original)); // Block.wood.blockID after a mod's new logs
         assertSame(replacement, Ids.block(904));
         assertEquals(904, Ids.itemId(new ItemBlock(original)));
+        Ids.useWorld("1.6.4", null, null, Map.of()); // a world opens or closes: the tables are made anew
+        assertEquals(904, Ids.blockId(original));
+        assertSame(replacement, Ids.block(904));
 
         Ids.blocksList()[904] = null; // a second mod
         Replacement second = new Replacement();
