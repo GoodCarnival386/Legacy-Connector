@@ -19,15 +19,16 @@ public final class WorldLocal<T> extends ThreadLocal<T> {
         return box;
     });
     private final Supplier<? extends T> initial;
+    private volatile long generation;
 
     public WorldLocal() {
         this(null);
     }
 
-    /** {@code atLogout}: the client's thread drops its value too when the player leaves a world, which may be another server's. */
+    /** {@code atLogout}: also drop all slots on logout, including slots on client workers that outlive a remote connection. */
     public WorldLocal(Supplier<? extends T> initial, boolean atLogout) {
         this(initial);
-        if (atLogout) WorldStateReset.onClientLogout(this::remove);
+        if (atLogout) WorldStateReset.onClientLogout(this::dropAll);
     }
 
     public WorldLocal(Supplier<? extends T> initial) {
@@ -39,7 +40,16 @@ public final class WorldLocal<T> extends ThreadLocal<T> {
     public T get() {
         AtomicReference<T> box = local.get();
         T value = box.get();
-        if (value == null && initial != null) box.set(value = initial.get());
+        if (value == null && initial != null) {
+            long started = generation;
+            T made = initial.get();
+            synchronized (boxes) {
+                // Do not republish a value made by a supplier that was already running at shutdown.
+                if (started != generation) return made; // usable by the already-running call, never by its successor
+                box.compareAndSet(null, made);
+                value = box.get();
+            }
+        }
         return value;
     }
 
@@ -48,14 +58,27 @@ public final class WorldLocal<T> extends ThreadLocal<T> {
         local.get().set(value);
     }
 
+    /** Capture before reading world state, starting a computation, or saving a value for a nested scope to restore. */
+    public long generation() {
+        return generation;
+    }
+
+    /** Publish only if this work still belongs to the current generation. Does not cancel the caller's computation. */
+    public void setIfCurrent(long started, T value) {
+        synchronized (boxes) {
+            if (started == generation) local.get().set(value);
+        }
+    }
+
     @Override
     public void remove() {
         local.get().set(null);
     }
 
-    /** Empties every thread's value; the stopped server's workers have finished its chunks. */
+    /** Empties every thread's value and invalidates outstanding generation tokens. */
     public void dropAll() {
         synchronized (boxes) {
+            generation++;
             boxes.values().forEach(box -> box.set(null));
         }
     }

@@ -179,6 +179,35 @@ public final class ClientArrays {
         return isEmulated(buffer) ? BUFFERS.get(buffer) : null;
     }
 
+    /** {@code glBufferSubData}: changes part of the emulated buffer bound to {@code target}; false when there is none. What reaches past its end is left out. */
+    public static boolean write(int target, long offset, Buffer data) {
+        ByteBuffer dest = boundData(target);
+        if (dest == null) return false;
+        ByteBuffer src = data instanceof ByteBuffer b ? b.duplicate() : copy(data);
+        long n = Math.min(src.remaining(), dest.capacity() - offset);
+        if (offset < 0 || n <= 0) return true;
+        src.limit(src.position() + (int) n);
+        dest.duplicate().clear().position((int) offset).put(src);
+        return true;
+    }
+
+    /** {@code glGetBufferSubData}: fills {@code out} from the emulated buffer bound to {@code target}, without moving it; false when there is none. */
+    public static boolean read(int target, long offset, Buffer out) {
+        ByteBuffer data = boundData(target);
+        if (data == null) return false;
+        if (offset < 0 || offset >= data.capacity()) return true;
+        ByteBuffer from = data.duplicate().clear().position((int) offset).slice().order(ByteOrder.nativeOrder());
+        switch (out) {
+            case ByteBuffer b -> b.duplicate().put(from.limit(Math.min(from.capacity(), b.remaining())));
+            case java.nio.ShortBuffer s -> s.duplicate().put(from.asShortBuffer().limit(Math.min(from.capacity() / 2, s.remaining())));
+            case IntBuffer i -> i.duplicate().put(from.asIntBuffer().limit(Math.min(from.capacity() / 4, i.remaining())));
+            case FloatBuffer f -> f.duplicate().put(from.asFloatBuffer().limit(Math.min(from.capacity() / 4, f.remaining())));
+            case java.nio.DoubleBuffer d -> d.duplicate().put(from.asDoubleBuffer().limit(Math.min(from.capacity() / 8, d.remaining())));
+            default -> { }
+        }
+        return true;
+    }
+
     /** Whether {@code id} names a live emulated buffer. */
     public static boolean exists(int id) {
         return BUFFERS.containsKey(id);

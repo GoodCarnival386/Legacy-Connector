@@ -15,8 +15,9 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
             ? new legacyconnector.v1_12_2.net.minecraft.server.dedicated.DedicatedServer()
             : new legacyconnector.v1_12_2.net.minecraft.server.integrated.IntegratedServer();
     public final ICommandManager commandManager = new ServerCommandManager();
-    private legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList playerList =
+    private final legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList mcc$defaultPlayerList =
             new legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList(this);
+    private volatile legacyconnector.v1_12_2.net.minecraft.server.management.PlayerList playerList = mcc$defaultPlayerList;
     private final legacyconnector.v1_12_2.net.minecraft.server.management.PlayerProfileCache profileCache =
             new legacyconnector.v1_12_2.net.minecraft.server.management.PlayerProfileCache();
     /** The section profiler mods report to (it records nothing until enabled). */
@@ -266,6 +267,7 @@ public class MinecraftServer implements legacyconnector.v1_12_2.net.minecraft.co
 
     private synchronized void mcc$forget() {
         mcc$network = null;
+        playerList = mcc$defaultPlayerList;
         if (mcc$ticking == null) return; // what waits for the first server stays
         mcc$tickables = null;
         mcc$ticking = null;
