@@ -26,7 +26,7 @@ This page says what happens with mods made for the other releases of a line, suc
 | **1.12.x** | 1.12 | 1.12.2 | 58 of 59 | 52 of 53 | works like 1.12.2 (server test passed) |
 | | 1.12.1 | 1.12.2 | 34 of 35 | 52 of 53 | works like 1.12.2 |
 | **1.20** | 1.20 | 1.20.1 | 47 of 48 | 27 of 29 | works like 1.20.1 (server test passed) |
-| **1.19** | 1.19 | 1.19.2 | 40 of 47 | 27 of 28 | a bit behind 1.19.2 (server test passed) |
+| **1.19.x** | 1.19 | 1.19.2 | 40 of 47 | 27 of 28 | a bit behind 1.19.2 (server test passed) |
 | | 1.19.1 | 1.19.2 | 53 of 56 | 27 of 28 | nearly like 1.19.2 (server test passed) |
 | | 1.19.3 | the 1.19.2 pipeline, after a stage of its own | 34 of 37 | 27 of 28 | nearly like 1.19.2 (server test passed) |
 | | 1.19.4 | the 1.19.2 pipeline, after a stage of its own | 55 of 58 | 27 of 28 | nearly like 1.19.2 (server test passed) |
