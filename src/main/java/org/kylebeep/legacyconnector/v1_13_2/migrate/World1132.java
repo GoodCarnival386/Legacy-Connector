@@ -246,6 +246,24 @@ public final class World1132 {
         return Math.sqrt(pos.distToLowCornerSqr(x, y, z));
     }
 
+    /** 1.13 {@code pos.getDistance(other)}. */
+    public static double distance(net.minecraft.core.Vec3i pos, net.minecraft.core.Vec3i other) {
+        return distance(pos, other.getX(), other.getY(), other.getZ());
+    }
+
+    /** 1.13 {@code world.isAreaLoaded(x, y, z, toX, toY, toZ, allowEmpty)}. */
+    @SuppressWarnings("deprecation")
+    public static boolean areaLoaded(Level level, int x, int y, int z, int toX, int toY, int toZ, boolean allowEmpty) {
+        return level.hasChunksAt(x, y, z, toX, toY, toZ);
+    }
+
+    /** 1.13 {@code table.generateLootForPools(random, context)}: the context has its own random. */
+    public static List<ItemStack> loot(net.minecraft.world.level.storage.loot.LootTable table, java.util.Random random, LootContext context) {
+        List<ItemStack> out = new ArrayList<>();
+        table.getRandomItems(context, out::add);
+        return out;
+    }
+
     /** 1.13 {@code world.checkLight(pos)}: the light there is worked out again; false when the 17 blocks around are not all loaded. */
     @SuppressWarnings("deprecation")
     public static boolean checkLight(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {

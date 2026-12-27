@@ -398,3 +398,14 @@ net/minecraft/client/gui/screens/worldselection/WorldSelectionList$WorldListEntr
 # a model part made with the entity model alone
 net/minecraft/client/model/geom/ModelPart	<init>	(Lnet/minecraft/client/model/EntityModel;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Parts1165	create	(Lnet/minecraft/client/model/Model;)Lnet/minecraft/client/model/geom/ModelPart;
 net/minecraft/client/model/geom/ModelPart	<init>	(Lnet/minecraft/client/model/EntityModel;)V@special	=args	org/kylebeep/legacyconnector/v1_16_5/migrate/Parts1165.pendingCubes@,org/kylebeep/legacyconnector/v1_16_5/migrate/Parts1165.pendingChildren@;org/kylebeep/legacyconnector/v1_16_5/migrate/Parts1165.adoptSubclass@0	(Ljava/util/List;Ljava/util/Map;)V
+# sleeping (Sleep1132)
+net/minecraft/world/entity/player/Player	func_180469_a	(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/entity/player/Player$BedSleepingProblem;	org/kylebeep/legacyconnector/v1_13_2/migrate/Sleep1132	trySleep	-
+net/minecraft/server/level/ServerLevel	func_73056_e	()Z	org/kylebeep/legacyconnector/v1_13_2/migrate/Sleep1132	allAsleep	-
+legacyconnector/v1_20_1/net/minecraftforge/event/entity/player/SleepingTimeCheckEvent	getSleepingLocation	()Lnet/minecraft/core/BlockPos;	org/kylebeep/legacyconnector/v1_13_2/migrate/Sleep1132	location	-
+# drops asked for by a mod, distances, loaded areas, loot, conditions
+net/minecraft/world/level/block/Block	func_199769_a	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/ItemLike;	org/kylebeep/legacyconnector/v1_13_2/migrate/Blocks1132	dropItem	(Ljava/lang/Object;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/ItemLike;
+net/minecraft/world/level/block/state/BlockState	func_196949_c	(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Blocks1132	dropAsItem	-
+net/minecraft/core/Vec3i	func_196233_m	(Lnet/minecraft/core/Vec3i;)D	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	distance	-
+net/minecraft/world/level/Level	func_175663_a	(IIIIIIZ)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	areaLoaded	-
+net/minecraft/world/level/storage/loot/LootTable	func_186462_a	(Ljava/util/Random;Lnet/minecraft/world/level/storage/loot/LootContext;)Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/World1132	loot	-
+legacyconnector/v1_20_1/net/minecraftforge/common/crafting/CraftingHelper	register	(Lnet/minecraft/resources/ResourceLocation;Lorg/kylebeep/legacyconnector/v1_13_2/migrate/ConditionSerializer1132;)Lorg/kylebeep/legacyconnector/v1_13_2/migrate/ConditionSerializer1132;	org/kylebeep/legacyconnector/v1_13_2/migrate/Conditions1132	register	-

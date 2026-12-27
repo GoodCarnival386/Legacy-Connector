@@ -13,3 +13,6 @@ net/minecraftforge/fml/network/FMLPlayMessages$OpenContainer	org/kylebeep/legacy
 net/minecraftforge/client/event/RenderWorldLastEvent	org/kylebeep/legacyconnector/v1_13_2/client/RenderWorldLast1132	hand
 # its overrides are the wrapped model's own; Forge 28 wrapped what they choose too
 net/minecraftforge/client/model/PerspectiveMapWrapper	org/kylebeep/legacyconnector/v1_13_2/client/PerspectiveMapWrapper1132	hand
+# a condition was a function of its JSON; the world generator type nothing called any more
+net/minecraftforge/common/crafting/IConditionSerializer	org/kylebeep/legacyconnector/v1_13_2/migrate/ConditionSerializer1132	hand
+net/minecraftforge/fml/common/IWorldGenerator	org/kylebeep/legacyconnector/v1_13_2/migrate/WorldGenerator1132	hand
