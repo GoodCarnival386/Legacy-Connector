@@ -74,7 +74,7 @@ public final class LegacyBiomeClimate {
                     unplaced.add(b.mcc$modernId().toString());
                     continue;
                 }
-                out.add(new BiomePlacement.Entry(ResourceKey.create(Registries.BIOME, b.mcc$modernId()), analog, weight, b.heightVariation <= 0.1F && b.rootHeight >= 0 && b.rootHeight <= 0.35F));
+                out.add(new BiomePlacement.Entry(ResourceKey.create(Registries.BIOME, b.mcc$modernId()), analog, weight, b.heightVariation <= 0.1F && b.rootHeight >= -0.3F && b.rootHeight <= 0.35F));
             } catch (RuntimeException | LinkageError e) {
                 unplaced.add(b.mcc$modernId() + " (" + e + ")");
             }

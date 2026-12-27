@@ -76,7 +76,7 @@ public final class LegacyBiomeClimate1122 {
                     unplaced.add(String.valueOf(BiomeBridge1122.modernId(b)));
                     continue;
                 }
-                out.add(new BiomePlacement.Entry(ResourceKey.create(Registries.BIOME, BiomeBridge1122.modernId(b)), analog, weight, isFlat(b) && b.getBaseHeight() >= 0));
+                out.add(new BiomePlacement.Entry(ResourceKey.create(Registries.BIOME, BiomeBridge1122.modernId(b)), analog, weight, isFlat(b)));
             } catch (RuntimeException | LinkageError e) {
                 unplaced.add(BiomeBridge1122.modernId(b) + " (" + e + ")");
             }
