@@ -2407,9 +2407,4 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
             legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d viewpoint) {
         return state;
     }
-
-    @Override
-    public String toString() {
-        return "Block{" + getRegistryName() + "}";
-    }
 }
