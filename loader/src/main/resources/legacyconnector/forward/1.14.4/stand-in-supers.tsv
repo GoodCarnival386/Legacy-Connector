@@ -52,3 +52,4 @@ org/kylebeep/legacyconnector/v1_14_4/migrate/Fluids1143$Registry	java/lang/Objec
 org/kylebeep/legacyconnector/v1_14_4/migrate/FluidTank1143	net/neoforged/neoforge/fluids/capability/templates/FluidTank
 org/kylebeep/legacyconnector/v1_14_4/migrate/TankProperties1143	java/lang/Object
 org/kylebeep/legacyconnector/v1_14_4/client/Realms1143	java/lang/Object
+org/kylebeep/legacyconnector/v1_14_4/client/model/ObjModel1144	net/minecraft/client/renderer/block/model/BlockModel

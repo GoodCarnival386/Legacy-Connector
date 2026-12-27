@@ -43,6 +43,8 @@ net/minecraftforge/client/model/ModelLoaderRegistry2	org/kylebeep/legacyconnecto
 net/minecraftforge/client/model/PerspectiveMapWrapper	org/kylebeep/legacyconnector/v1_14_4/client/model/PerspectiveMapWrapper1144	hand
 net/minecraftforge/client/model/BakedItemModel	org/kylebeep/legacyconnector/v1_14_4/client/model/BakedItemModel1144	hand
 net/minecraftforge/client/model/ItemLayerModel	org/kylebeep/legacyconnector/v1_14_4/client/model/ItemLayerModel1144	hand
+# a model of its own there, a geometry in a model from Forge 31 on
+net/minecraftforge/client/model/obj/OBJModel	org/kylebeep/legacyconnector/v1_14_4/client/model/ObjModel1144	hand
 net/minecraftforge/client/model/pipeline/UnpackedBakedQuad	org/kylebeep/legacyconnector/v1_14_4/client/model/UnpackedBakedQuad1144	hand
 net/minecraftforge/client/model/pipeline/UnpackedBakedQuad$Builder	org/kylebeep/legacyconnector/v1_14_4/client/model/UnpackedBakedQuad1144$Builder	hand
 net/minecraftforge/client/model/animation/TileEntityRendererFast	org/kylebeep/legacyconnector/v1_14_4/client/FastRenderer1144	hand
