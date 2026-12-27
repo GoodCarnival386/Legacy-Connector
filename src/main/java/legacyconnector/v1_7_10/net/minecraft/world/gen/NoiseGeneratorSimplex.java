@@ -10,18 +10,18 @@ public class NoiseGeneratorSimplex {
     private static final double F2 = 0.5D * (field_151614_a - 1.0D);
     private static final double G2 = (3.0D - field_151614_a) / 6.0D;
     private final int[] perm = new int[512];
-    public double xo;
-    public double yo;
-    public double zo;
+    public double field_151612_b;
+    public double field_151613_c;
+    public double field_151610_d;
 
     public NoiseGeneratorSimplex() {
         this(new Random());
     }
 
     public NoiseGeneratorSimplex(Random random) {
-        xo = random.nextDouble() * 256.0D;
-        yo = random.nextDouble() * 256.0D;
-        zo = random.nextDouble() * 256.0D;
+        field_151612_b = random.nextDouble() * 256.0D;
+        field_151613_c = random.nextDouble() * 256.0D;
+        field_151610_d = random.nextDouble() * 256.0D;
         for (int i = 0; i < 256; perm[i] = i++) {
             // identity
         }
@@ -76,8 +76,8 @@ public class NoiseGeneratorSimplex {
     public void func_151606_a(double[] out, double x, double z, int sizeX, int sizeZ, double scaleX, double scaleZ, double strength) {
         int index = 0;
         for (int j = 0; j < sizeZ; j++) {
-            double zin = (z + j) * scaleZ + yo;
-            for (int i = 0; i < sizeX; i++) out[index++] += func_151605_a((x + i) * scaleX + xo, zin) * strength;
+            double zin = (z + j) * scaleZ + field_151613_c;
+            for (int i = 0; i < sizeX; i++) out[index++] += func_151605_a((x + i) * scaleX + field_151612_b, zin) * strength;
         }
     }
 }
