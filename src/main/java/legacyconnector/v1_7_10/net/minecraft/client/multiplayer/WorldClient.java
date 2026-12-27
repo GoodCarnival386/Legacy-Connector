@@ -105,4 +105,12 @@ public class WorldClient extends World {
         for (var e : level.entitiesForRendering()) if (e.getVehicle() != null && e.getVehicle().isRemoved()) riders.add(e);
         for (var e : riders) e.stopRiding();
     }
+
+    /** Phantom: the connection to the server. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient sendQueue;
+
+    public static legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient mcc$get$sendQueue(WorldClient e) {
+        return legacyconnector.v1_7_10.net.minecraft.client.network.NetHandlerPlayClient.INSTANCE;
+    }
 }

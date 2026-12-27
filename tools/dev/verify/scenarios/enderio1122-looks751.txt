@@ -188,4 +188,5 @@ expect ^DRAWN .* ALL$ :: L751.drawn()
 close
 cmd /gamemode creative @s
 logabsent NoSuchMethodError|AbstractMethodError
-logabsent Unable to load model: '?enderio:
+# the mod has no item model file for these three blocks; only ModernFix's dynamic resources look for one
+logabsent Unable to load model: '?enderio:(?!item/block_(conduit_bundle|painted_double_slab|painted_stone_double_slab)')

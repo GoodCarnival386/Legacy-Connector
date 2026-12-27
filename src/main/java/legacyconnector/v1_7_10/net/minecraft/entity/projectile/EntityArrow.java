@@ -20,10 +20,12 @@ import legacyconnector.v1_7_10.net.minecraft.world.World;
 
 /** 1.7.10 EntityArrow: flies on an arc, sticks into blocks, damages what it hits and can be picked up again. */
 public class EntityArrow extends Entity implements IProjectile {
-    private int xTile = -1;
-    private int yTile = -1;
-    private int zTile = -1;
-    private Block inTile;    private int inData;
+    /** The block it sticks in (x, y, z, block): MCP never named these four, so 1.7.10 jars read them by their ids. */
+    private int field_145791_d = -1;
+    private int field_145792_e = -1;
+    private int field_145789_f = -1;
+    private Block field_145790_g;
+    private int inData;
     private boolean inGround;
     /** 0: cannot be picked up, 1: can be picked up, 2: only in creative mode. */
     public int canBePickedUp;
@@ -161,11 +163,11 @@ public class EntityArrow extends Entity implements IProjectile {
                 ticksInAir = 0;
             }
         } else {
-            xTile = hit.blockX;
-            yTile = hit.blockY;
-            zTile = hit.blockZ;
-            inTile = mcc$get$worldObj(this).getBlock(xTile, yTile, zTile);
-            inData = mcc$get$worldObj(this).getBlockMetadata(xTile, yTile, zTile);
+            field_145791_d = hit.blockX;
+            field_145792_e = hit.blockY;
+            field_145789_f = hit.blockZ;
+            field_145790_g = mcc$get$worldObj(this).getBlock(field_145791_d, field_145792_e, field_145789_f);
+            inData = mcc$get$worldObj(this).getBlockMetadata(field_145791_d, field_145792_e, field_145789_f);
             mcc$set$motionX(this, (float) (hit.hitVec.xCoord - mcc$get$posX(this)));
             mcc$set$motionY(this, (float) (hit.hitVec.yCoord - mcc$get$posY(this)));
             mcc$set$motionZ(this, (float) (hit.hitVec.zCoord - mcc$get$posZ(this)));
@@ -177,7 +179,7 @@ public class EntityArrow extends Entity implements IProjectile {
             inGround = true;
             arrowShake = 7;
             setIsCritical(false);
-            if (inTile.getMaterial() != Material.air) inTile.onEntityCollidedWithBlock(mcc$get$worldObj(this), xTile, yTile, zTile, this);
+            if (field_145790_g.getMaterial() != Material.air) field_145790_g.onEntityCollidedWithBlock(mcc$get$worldObj(this), field_145791_d, field_145792_e, field_145789_f, this);
         }
     }
 
@@ -262,16 +264,16 @@ public class EntityArrow extends Entity implements IProjectile {
             mcc$set$rotationPitch(this, chain6);
             mcc$set$prevRotationPitch(this, chain6);
         }
-        Block block = mcc$get$worldObj(this).getBlock(xTile, yTile, zTile);
+        Block block = mcc$get$worldObj(this).getBlock(field_145791_d, field_145792_e, field_145789_f);
         if (block.getMaterial() != Material.air) {
-            block.setBlockBoundsBasedOnState(mcc$get$worldObj(this), xTile, yTile, zTile);
-            AxisAlignedBB box = block.getCollisionBoundingBoxFromPool(mcc$get$worldObj(this), xTile, yTile, zTile);
+            block.setBlockBoundsBasedOnState(mcc$get$worldObj(this), field_145791_d, field_145792_e, field_145789_f);
+            AxisAlignedBB box = block.getCollisionBoundingBoxFromPool(mcc$get$worldObj(this), field_145791_d, field_145792_e, field_145789_f);
             if (box != null && box.isVecInside(Vec3.createVectorHelper(mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this)))) inGround = true;
         }
         if (arrowShake > 0) --arrowShake;
         if (inGround) {
-            int meta = mcc$get$worldObj(this).getBlockMetadata(xTile, yTile, zTile);
-            if (block == inTile && meta == inData) {
+            int meta = mcc$get$worldObj(this).getBlockMetadata(field_145791_d, field_145792_e, field_145789_f);
+            if (block == field_145790_g && meta == inData) {
                 ++ticksInGround;
                 if (ticksInGround == 1200) setDead();
             } else {
@@ -346,11 +348,11 @@ public class EntityArrow extends Entity implements IProjectile {
 
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
-        tag.setShort("xTile", (short) xTile);
-        tag.setShort("yTile", (short) yTile);
-        tag.setShort("zTile", (short) zTile);
+        tag.setShort("xTile", (short) field_145791_d);
+        tag.setShort("yTile", (short) field_145792_e);
+        tag.setShort("zTile", (short) field_145789_f);
         tag.setShort("life", (short) ticksInGround);
-        tag.setByte("inTile", (byte) Block.getIdFromBlock(inTile));
+        tag.setByte("inTile", (byte) Block.getIdFromBlock(field_145790_g));
         tag.setByte("inData", (byte) inData);
         tag.setByte("shake", (byte) arrowShake);
         tag.setByte("inGround", (byte) (inGround ? 1 : 0));
@@ -360,11 +362,11 @@ public class EntityArrow extends Entity implements IProjectile {
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
-        xTile = tag.getShort("xTile");
-        yTile = tag.getShort("yTile");
-        zTile = tag.getShort("zTile");
+        field_145791_d = tag.getShort("xTile");
+        field_145792_e = tag.getShort("yTile");
+        field_145789_f = tag.getShort("zTile");
         ticksInGround = tag.getShort("life");
-        inTile = Block.getBlockById(tag.getByte("inTile") & 255);
+        field_145790_g = Block.getBlockById(tag.getByte("inTile") & 255);
         inData = tag.getByte("inData") & 255;
         arrowShake = tag.getByte("shake") & 255;
         inGround = tag.getByte("inGround") == 1;
@@ -464,10 +466,10 @@ public class EntityArrow extends Entity implements IProjectile {
 
     /** The block the arrow sticks in, for the 1.6.4 id field. */
     public Block mcc$inTile() {
-        return inTile;
+        return field_145790_g;
     }
 
     public void mcc$inTile(Block block) {
-        this.inTile = block;
+        this.field_145790_g = block;
     }
 }

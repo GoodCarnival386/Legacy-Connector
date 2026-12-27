@@ -22,6 +22,11 @@ public class LegacyTagCollection1152<T> implements TagCollection1171<T> {
     private volatile Map<ResourceLocation, Tag1171<T>> tags = Map.of();
 
     /** 1.15's (id to value, data folder, whether the values keep their order, the type's name for log lines). */
+    /** 1.16.1's constructor: no ordered flag. */
+    public LegacyTagCollection1152(Function<ResourceLocation, Optional<T>> idToValue, String directory, String name) {
+        this(idToValue, directory, false, name);
+    }
+
     public LegacyTagCollection1152(Function<ResourceLocation, Optional<T>> idToValue, String directory, boolean ordered, String name) {
         this.loader = new TagLoader<T>(id -> idToValue.apply(id), directory);
     }

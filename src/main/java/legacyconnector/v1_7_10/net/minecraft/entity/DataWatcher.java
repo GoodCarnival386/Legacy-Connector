@@ -19,13 +19,13 @@ import org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHost;
  * The vanilla slots (0 flags, 1 air, 6 health, an item entity's 10: its stack) read and write the modern entity's real state.
  */
 public class DataWatcher {
-    private final Entity owner;
+    public Entity field_151511_a;
     private final Map<Integer, WatchableObject> watched = new TreeMap<>();
     private boolean isBlank = true;
     private boolean objectChanged;
 
     public DataWatcher(Entity owner) {
-        this.owner = owner;
+        this.field_151511_a = owner;
     }
 
     /** The data type number of each value class (Forge-era mods read it to add their own). */
@@ -58,9 +58,9 @@ public class DataWatcher {
         if (watched.containsKey(id) && id != 7 && !soft.remove(id)) {
             // The real game threw here. In this layer a slot the shim registers for the version it emulates may be one the mod's version never had
             // (a 1.6.4 EntityZombie subclass adding 12 to 14 itself; Railcraft's carts adding 20), and a mod must not fail to construct over it: its value replaces the shim's.
-            if (DUPLICATES.add(owner == null ? "?" : owner.getClass().getName() + "#" + id)) {
+            if (DUPLICATES.add(field_151511_a == null ? "?" : field_151511_a.getClass().getName() + "#" + id)) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/DataWatcher").warn("{} registers data watcher id {} twice; the later value replaces the earlier one",
-                        owner == null ? "?" : owner.getClass().getName(), id);
+                        field_151511_a == null ? "?" : field_151511_a.getClass().getName(), id);
             }
         }
         // the shim's living entities have registered theirs by now: the slot is the mod's from here on, not the health, name or potion effects
@@ -155,7 +155,7 @@ public class DataWatcher {
 
     /** EntityItem's slot 10, its stack: the modern item entity holds and syncs it (mods' copies of the item tick read it from here). */
     private EntityItem mcc$itemSlot(int id) {
-        return id == 10 && owner instanceof EntityItem item ? item : null;
+        return id == 10 && field_151511_a instanceof EntityItem item ? item : null;
     }
 
     public ItemStack getWatchableObjectItemStack(int id) {
@@ -209,7 +209,7 @@ public class DataWatcher {
         } else {
             o.object = value;
             // 1.7.10 told the entity about its own change too, on either side (a backported shulker sizes its box there)
-            if (owner != null) owner.func_145781_i(id);
+            if (field_151511_a != null) field_151511_a.func_145781_i(id);
         }
         o.watched = true;
         objectChanged = true;
@@ -275,11 +275,11 @@ public class DataWatcher {
     }
 
     private net.minecraft.world.entity.Entity modern() {
-        return owner == null ? null : owner.mcc$entity;
+        return field_151511_a == null ? null : field_151511_a.mcc$entity;
     }
 
     private void mcc$push() {
-        if (owner != null && owner.mcc$entity instanceof LegacyHost host && host.mcc$legacy() == owner && !owner.mcc$entity.level().isClientSide()) {
+        if (field_151511_a != null && field_151511_a.mcc$entity instanceof LegacyHost host && host.mcc$legacy() == field_151511_a && !field_151511_a.mcc$entity.level().isClientSide()) {
             host.mcc$syncWatcher(mcc$toTag());
         }
     }
@@ -289,7 +289,7 @@ public class DataWatcher {
         CompoundTag tag = new CompoundTag();
         for (WatchableObject o : watched.values()) {
             // slot 6 is the health of living entities only: a thrown potion, a balloon or a chair has data of its own there
-            if (o.dataValueId == 0 || o.dataValueId == 1 || o.object == null && o.objectType != 5 || o.dataValueId == 6 && owner instanceof EntityLivingBase && living(6)) continue;
+            if (o.dataValueId == 0 || o.dataValueId == 1 || o.object == null && o.objectType != 5 || o.dataValueId == 6 && field_151511_a instanceof EntityLivingBase && living(6)) continue;
             String key = Integer.toString(o.dataValueId);
             switch (o.objectType) {
                 case 0 -> tag.putByte(key, ((Number) o.object).byteValue());
@@ -346,9 +346,9 @@ public class DataWatcher {
             // carried along the duct on the client, only moved by the server's position updates, and never turned to face it)
             objectChanged = true;
             // 1.7.10 told the entity about each value the server changed (minecarts and command carts react to it)
-            if (owner != null) {
+            if (field_151511_a != null) {
                 try {
-                    owner.func_145781_i(id);
+                    field_151511_a.func_145781_i(id);
                 } catch (RuntimeException | LinkageError e) {
                     // a mod's reaction to a value must not stop the others from being applied
                 }

@@ -159,19 +159,62 @@ public final class BakedRegistry1122 extends legacyconnector.v1_12_2.net.minecra
         // a variant of block states the metadata does not hold (Techguns puts a model for every stairs shape, which getActualState works out):
         // kept per state for ActualStateModels1122, and not written over the metadata state's model (the last shape put won every stair)
         List<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> states = statesNamed(key);
+        List<net.minecraft.client.resources.model.ModelResourceLocation> places = Models1122.modernLocations(key);
+        if (standing(key, value, modern, states, places)) return;
         boolean beyondMeta = !states.isEmpty()
                 && beyond.computeIfAbsent(key.toString(), k -> states.stream().noneMatch(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122::metaHolds));
         if (beyondMeta) {
             for (var state : states) stateModels.put(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.canonical(state), modern);
         }
-        for (var location : Models1122.modernLocations(key)) {
-            if (beyondMeta && !"inventory".equals(location.getVariant())) continue;
-            if (Models1122.isVariantView(value) && "inventory".equals(location.getVariant())) continue; // put back unchanged: the item keeps its own model
-            BakedModel old = models.put(location, modern);
-            if (!states.isEmpty() && old != null && old != modern) before.putIfAbsent(location, old);
+        boolean skipped = false;
+        for (var location : places) {
+            if (beyondMeta && !"inventory".equals(location.getVariant())
+                    || Models1122.isVariantView(value) && "inventory".equals(location.getVariant())) { // a view put back unchanged: the item keeps its own model
+                skipped = true;
+                continue;
+            }
+            // asked for, not taken from put: a map that bakes on demand answers null there, and bakes what it is asked for
+            BakedModel old = keepsLooks(states) && !before.containsKey(location) ? models.get(location) : null;
+            models.put(location, modern);
+            if (old != null && old != modern) before.put(location, old);
             replaced++;
+            String other = writtenBy.get(location);
+            if (other != null && !other.equals(key.toString())) standing.remove(other);
+            if (places.size() > 1) writtenBy.put(location, key.toString());
         }
+        if (places.size() > 1 && !skipped) standing.put(key.toString(), new Standing(value, states, places));
+        else standing.remove(key.toString());
     }
+
+    /** What a name was given last, and the states and places it stood for then. */
+    private record Standing(IBakedModel model, List<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> states,
+            List<net.minecraft.client.resources.model.ModelResourceLocation> places) {}
+
+    /** The names of more than one place whose model stands at all of them; a name leaves when another one writes over a place of its. */
+    private final Map<String, Standing> standing = new java.util.HashMap<>();
+    /** The name that wrote a place last, for names of more than one place. */
+    private final Map<net.minecraft.client.resources.model.ModelResourceLocation, String> writtenBy = new java.util.HashMap<>();
+
+    /**
+     * Whether this very model already stands at every place of the name. 1.12 kept one entry per name, so a mod that goes over a block's states and
+     * puts the block's model under the name of each (thousands of states of two names) wrote one entry again; here a name may have hundreds of places.
+     */
+    private boolean standing(ModelResourceLocation key, IBakedModel value, BakedModel modern,
+            List<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> states, List<net.minecraft.client.resources.model.ModelResourceLocation> places) {
+        Standing known = standing.get(key.toString());
+        // the same lists, not equal ones: a state mapper that names other states later in the event gives new ones
+        return known != null && known.model() == value && known.states() == states && known.places() == places && models.get(places.get(0)) == modern;
+    }
+
+    /** Whether the block of these states has states beyond its metadata that look like their metadata's state ({@link #keptLooks}). */
+    private boolean keepsLooks(List<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> states) {
+        if (states.isEmpty()) return false;
+        var names = named.get(states.get(0).getBlock());
+        return names != null && lookalikes.computeIfAbsent(states.get(0).getBlock(),
+                b -> names.keySet().stream().anyMatch(org.kylebeep.legacyconnector.v1_12_2.Assets1122::looksLikeItsMeta));
+    }
+
+    private final Map<legacyconnector.v1_12_2.net.minecraft.block.Block, Boolean> lookalikes = new java.util.IdentityHashMap<>();
 
     /** The models of metadata states a mod's own were put in place of, as baked. */
     private final Map<net.minecraft.client.resources.model.ModelResourceLocation, BakedModel> before = new java.util.HashMap<>();

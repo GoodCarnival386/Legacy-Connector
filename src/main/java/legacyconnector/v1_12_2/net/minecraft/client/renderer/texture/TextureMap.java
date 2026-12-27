@@ -84,12 +84,23 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
         return getResourceLocation(new ResourceLocation(sprite.getIconName()), 0);
     }
 
+    private static boolean mcc$isMissing(net.minecraft.client.renderer.texture.TextureAtlasSprite modern) {
+        return modern != null && modern.contents().name().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation());
+    }
+
+    /** The one missing sprite, placed where {@code modern} is: mods compare with {@link #getMissingSprite} by identity. */
+    private synchronized TextureAtlasSprite mcc$missing(net.minecraft.client.renderer.texture.TextureAtlasSprite modern) {
+        if (missingImage.mcc$modernIfSynced() != modern) missingImage.mcc$sync(modern);
+        return missingImage;
+    }
+
     /**
-     * The sprite of a name: the registered one, or one made on demand showing the modern sprite of that name (the missing texture's if
-     * the atlas has none).
+     * The sprite of a name: the registered one, or one made on demand showing the modern sprite of that name. A name the atlas does not have
+     * gives the one missing sprite, as in 1.12.2; before there is an atlas nobody can tell, and the sprite finds its place later.
      */
     public TextureAtlasSprite getAtlasSprite(String iconName) {
         TextureAtlasSprite sprite;
+        boolean registered;
         synchronized (this) {
             sprite = mapUploadedSprites.get(iconName);
             if (sprite == null) sprite = mapRegisteredSprites.get(iconName);
@@ -98,9 +109,10 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
                 sprite = new TextureAtlasSprite(iconName);
                 mapUploadedSprites.put(iconName, sprite);
             }
+            registered = mapRegisteredSprites.get(iconName) == sprite;
         }
-        sprite.mcc$modern();
-        return sprite;
+        var modern = sprite.mcc$modern();
+        return !registered && mcc$isMissing(modern) ? mcc$missing(modern) : sprite;
     }
 
     /** The sprites whose class redraws them; the modern atlas animates all others. */
@@ -227,7 +239,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
         // still and flowing texture, so mods find them by name (Techguns' tank gauges look up getFluid().getStill(): null, they drew nothing)
         if (name == null || name.isEmpty()) return null;
         var modern = org.kylebeep.legacyconnector.v1_12_2.client.Sprites1122.sprite(name);
-        if (modern == null || modern.contents().name().equals(net.minecraft.client.renderer.texture.MissingTextureAtlasSprite.getLocation())) return null;
+        if (modern == null || mcc$isMissing(modern)) return null;
         return getAtlasSprite(name);
     }
 
@@ -306,8 +318,9 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
         if (mcc$gameFilters) org.kylebeep.legacyconnector.v1_7_10.client.LegacyTextureFilters.forgetBoundAtlas();
     }
 
-    /** The legacy sprite of a modern block-atlas sprite (named by the modern id), synchronized with it. */
+    /** The legacy sprite of a modern block-atlas sprite (named by the modern id), synchronized with it; the missing one for the game's missing one. */
     public TextureAtlasSprite mcc$spriteOf(net.minecraft.client.renderer.texture.TextureAtlasSprite modern) {
+        if (mcc$isMissing(modern)) return mcc$missing(modern);
         String name = modern.contents().name().toString();
         TextureAtlasSprite sprite;
         synchronized (this) {

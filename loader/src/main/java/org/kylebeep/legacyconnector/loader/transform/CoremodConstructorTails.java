@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import org.kylebeep.legacyconnector.loader.shim.ClassInfo;
 import org.kylebeep.legacyconnector.loader.shim.ShimIndex;
 import org.objectweb.asm.Label;
@@ -49,6 +50,7 @@ final class CoremodConstructorTails {
     static final String TAIL_PREFIX = "mcc$ctorTail$";
     private static final String CI = "org/spongepowered/asm/mixin/injection/callback/CallbackInfo";
     private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
+    private static final String REDIRECT = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
     private static final String AT = "Lorg/spongepowered/asm/mixin/injection/At;";
 
     /** {@link #places}: the shim object gives the arguments itself. */
@@ -116,6 +118,11 @@ final class CoremodConstructorTails {
 
     /** The constructor-tail insertions of the change; {@code why} gets the reasons a changed constructor is left alone. */
     static List<Tail> find(ClassNode before, ClassNode after, Function<String, String> places, List<String> why) {
+        return find(before, after, places, c -> false, why);
+    }
+
+    /** {@link #find(ClassNode, ClassNode, Function, List)}, not counting objects of another class made in place of the game's ({@link #built}; {@code modClass}: the classes such an object may have). */
+    static List<Tail> find(ClassNode before, ClassNode after, Function<String, String> places, Predicate<String> modClass, List<String> why) {
         List<Tail> out = new ArrayList<>();
         for (MethodNode a : after.methods) {
             if (!a.name.equals("<init>")) continue;
@@ -123,6 +130,7 @@ final class CoremodConstructorTails {
             for (MethodNode m : before.methods) if (m.name.equals("<init>") && m.desc.equals(a.desc)) b = m;
             if (b == null) continue;
             List<AbstractInsnNode> bi = real(b), ai = real(delegated(a, before, after));
+            ai = asBuilt(ai, exchanged(bi, ai, modClass));
             if (bi.size() == ai.size()) continue; // unchanged (or not by insertion)
             String place = places.apply(a.desc);
             String reason = place == null ? "the layer's class has no such constructor" : replayed(before, after, a.desc) ? "its hook runs at a place of its own"
@@ -134,6 +142,120 @@ final class CoremodConstructorTails {
             out.clear();
         }
         return out;
+    }
+
+    /**
+     * An object a transformer had a constructor of the game make in place of the game's own (Render Player API: {@code new ModelPlayer(0.0F, "main")} for
+     * {@code new ModelBiped(0.0F)} in {@code RenderPlayer.<init>}). {@code was}: the game's class, {@code desc}: its constructor's descriptor, {@code ordinal}:
+     * which of the objects made with that one; {@code now}, {@code nowDesc}: the other class and its constructor, which takes {@code more} after the same arguments.
+     */
+    record Built(String constructor, String was, String desc, int ordinal, String now, String nowDesc, List<AbstractInsnNode> more) {}
+
+    /** The objects of another class every changed constructor makes, where the shim class has that constructor itself ({@link #places}). */
+    static List<Built> built(ClassNode before, ClassNode after, Function<String, String> places, Predicate<String> modClass) {
+        List<Built> out = new ArrayList<>();
+        for (MethodNode a : after.methods) {
+            if (!a.name.equals("<init>")) continue;
+            String place = places.apply(a.desc);
+            if (place == null || place.equals(GIVEN)) continue;
+            for (MethodNode b : before.methods) {
+                if (!b.name.equals("<init>") || !b.desc.equals(a.desc)) continue;
+                List<AbstractInsnNode> bi = real(b);
+                for (Exchange e : exchanged(bi, real(a), modClass)) {
+                    int ordinal = 0;
+                    for (Made m : made(bi)) {
+                        if (m == e.was || m.type.equals(e.was.type) && m.at.equals(e.was.at)) break;
+                        if (m.type.desc.equals(e.was.type.desc) && m.call.desc.equals(e.was.call.desc)) ordinal++;
+                    }
+                    out.add(new Built(a.desc, e.was.type.desc, e.was.call.desc, ordinal, e.now.type.desc, e.now.call.desc, e.more));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** One {@code new X(...)}: the instruction that makes it, its place and the constructor call. */
+    private record Made(TypeInsnNode type, Integer at, MethodInsnNode call) {}
+
+    private record Exchange(Made was, Made now, List<AbstractInsnNode> more) {}
+
+    /** The objects made in straight-line code, in the order of their {@code new}. */
+    private static List<Made> made(List<AbstractInsnNode> code) {
+        java.util.TreeMap<Integer, Made> out = new java.util.TreeMap<>();
+        java.util.ArrayDeque<Integer> open = new java.util.ArrayDeque<>();
+        for (int i = 0; i < code.size(); i++) {
+            if (code.get(i) instanceof TypeInsnNode t && t.getOpcode() == Opcodes.NEW) open.push(i);
+            else if (code.get(i) instanceof MethodInsnNode m && m.getOpcode() == Opcodes.INVOKESPECIAL && m.name.equals("<init>") && !open.isEmpty()
+                    && ((TypeInsnNode) code.get(open.peek())).desc.equals(m.owner)) {
+                int at = open.pop();
+                out.put(at, new Made((TypeInsnNode) code.get(at), at, m));
+            }
+        }
+        return new ArrayList<>(out.values());
+    }
+
+    /**
+     * The objects of a class of the mod's ({@code modClass}) made where the original made one of the game's, with the same arguments and maybe constants after
+     * them. None when the code makes more or fewer objects than the original, or another one differs in any other way.
+     */
+    private static List<Exchange> exchanged(List<AbstractInsnNode> bi, List<AbstractInsnNode> ai, Predicate<String> modClass) {
+        List<Made> was = made(bi), now = made(ai);
+        List<Exchange> out = new ArrayList<>();
+        if (was.size() != now.size()) return out;
+        for (int i = 0; i < was.size(); i++) {
+            Made w = was.get(i), n = now.get(i);
+            if (w.type.desc.equals(n.type.desc) && w.call.desc.equals(n.call.desc)) continue;
+            String args = w.call.desc.substring(0, w.call.desc.indexOf(')'));
+            if (w.type.desc.equals(n.type.desc) || !modClass.test(n.type.desc) || !n.call.desc.startsWith(args)) return List.of();
+            int more = Type.getArgumentTypes(n.call.desc).length - Type.getArgumentTypes(w.call.desc).length;
+            int call = ai.indexOf(n.call);
+            List<AbstractInsnNode> constants = new ArrayList<>(ai.subList(Math.max(0, call - more), call));
+            for (AbstractInsnNode c : constants) if (!constant(c)) return List.of();
+            out.add(new Exchange(w, n, constants));
+        }
+        return out;
+    }
+
+    private static boolean constant(AbstractInsnNode c) {
+        return c instanceof LdcInsnNode || c instanceof IntInsnNode && c.getOpcode() != Opcodes.NEWARRAY
+                || c.getOpcode() >= Opcodes.ACONST_NULL && c.getOpcode() <= Opcodes.DCONST_1;
+    }
+
+    /** The changed code with the game's own objects made again: what is left differs only by what the transformer inserted. */
+    private static List<AbstractInsnNode> asBuilt(List<AbstractInsnNode> ai, List<Exchange> exchanged) {
+        if (exchanged.isEmpty()) return ai;
+        List<AbstractInsnNode> out = new ArrayList<>(ai);
+        for (Exchange e : exchanged) {
+            out.removeAll(e.more);
+            out.set(out.indexOf(e.now.type), new TypeInsnNode(Opcodes.NEW, e.was.type.desc));
+            out.set(out.indexOf(e.now.call), new MethodInsnNode(Opcodes.INVOKESPECIAL, e.was.type.desc, "<init>", e.was.call.desc, false));
+        }
+        return out;
+    }
+
+    /**
+     * Adds a handler to the mixin that makes the mod's object where the shim class's constructor makes the game's (the shim's constructors make them in the original's
+     * order). Static: some are made for the super constructor's call. {@code selector}: {@link CoremodInPlaceSwaps#selector}.
+     */
+    static void apply(ClassNode mixin, Built b, int n, String place, Function<String, String> selector) {
+        MethodNode h = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "mcc$ctorBuilt$" + n, b.desc.replace(")V", ")L" + b.was + ";"), null, null);
+        h.visitTypeInsn(Opcodes.NEW, b.now);
+        h.visitInsn(Opcodes.DUP);
+        int slot = 0;
+        for (Type t : Type.getArgumentTypes(b.desc)) {
+            h.visitVarInsn(t.getOpcode(Opcodes.ILOAD), slot);
+            slot += t.getSize();
+        }
+        for (AbstractInsnNode c : b.more) h.instructions.add(c.clone(java.util.Map.of()));
+        h.visitMethodInsn(Opcodes.INVOKESPECIAL, b.now, "<init>", b.nowDesc, false);
+        h.visitInsn(Opcodes.ARETURN);
+        h.visitMaxs(slot + 2 * b.more.size() + 2, slot);
+        AnnotationNode at = new AnnotationNode(AT);
+        at.values = new ArrayList<>(List.of("value", "NEW", "target", selector.apply("<init>" + h.desc).substring("<init>".length()), "ordinal", b.ordinal, "remap", Boolean.FALSE));
+        AnnotationNode redirect = new AnnotationNode(REDIRECT);
+        redirect.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of(place)), "at", at, "remap", Boolean.FALSE, "require", 0));
+        h.visibleAnnotations = new ArrayList<>(List.of(redirect));
+        mixin.methods.add(h);
     }
 
     /**

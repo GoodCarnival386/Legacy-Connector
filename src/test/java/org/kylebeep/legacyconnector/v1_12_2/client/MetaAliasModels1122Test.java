@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.v1_12_2.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -12,6 +14,7 @@ import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyDirection;
 import legacyconnector.v1_12_2.net.minecraft.block.properties.PropertyInteger;
 import legacyconnector.v1_12_2.net.minecraft.block.state.BlockStateContainer;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.IBakedModel;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumFacing;
 import legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation;
@@ -94,9 +97,17 @@ class MetaAliasModels1122Test {
             assertEquals(4, places.stream().map(l -> l.getVariant()).filter(v -> v.matches("meta=[0-3]")).count());
             var models = new HashMap<net.minecraft.client.resources.model.ModelResourceLocation, net.minecraft.client.resources.model.BakedModel>();
             var registry = new BakedRegistry1122(models);
-            registry.putObject(name, Models1122.unbaked());
-            registry.putObject(name, Models1122.unbaked());
-            assertEquals(2 * places.size(), registry.replaced);
+            registry.putObject(name, model());
+            registry.putObject(name, model());
+            assertEquals(2 * places.size(), registry.replaced); // two models
+            // the same model again, once per state as a mod does: nothing is written anew
+            var model = model();
+            for (int state = 0; state < 256; state++) registry.putObject(name, model);
+            assertEquals(3 * places.size(), registry.replaced);
+            // a place written past the registry, or by the name of one state, is written again
+            models.put(places.get(0), Models1122.modern(model()));
+            registry.putObject(name, model);
+            assertEquals(4 * places.size(), registry.replaced);
             assertEquals(new HashSet<>(places), models.keySet());
             assertEquals(1, new HashSet<>(models.values()).size());
             assertEquals(Map.of(), registry.stateModels);
@@ -108,6 +119,25 @@ class MetaAliasModels1122Test {
     /** As Ender IO's machines: the mod's smart model takes the place of the stored state only, its item draws the plain model of a render part. */
     @Test
     void aStateThatLooksLikeTheStoredOneKeepsItsLookWhenTheStoredOnesModelIsReplaced() throws Exception {
+        keepsItsLook("spawner", new HashMap<>());
+    }
+
+    /** The same where models are baked when asked for (ModernFix's dynamic resources): that map's put never tells what was there. */
+    @Test
+    void aStateThatLooksLikeTheStoredOneKeepsItsLookInAMapThatBakesOnDemand() throws Exception {
+        keepsItsLook("spawner_on_demand", new HashMap<>() {
+            @Override
+            public net.minecraft.client.resources.model.BakedModel put(net.minecraft.client.resources.model.ModelResourceLocation key,
+                    net.minecraft.client.resources.model.BakedModel value) {
+                super.put(key, value);
+                return null;
+            }
+        });
+    }
+
+    private static void keepsItsLook(String path, Map<net.minecraft.client.resources.model.ModelResourceLocation, net.minecraft.client.resources.model.BakedModel> models)
+            throws Exception {
+        String id = "aliasfixture:" + path;
         var part = PropertyInteger.create("part", 0, 3);
         var block = new Block(Material.IRON) {
             @Override
@@ -125,23 +155,22 @@ class MetaAliasModels1122Test {
                 return getDefaultState().withProperty(part, 0);
             }
         };
-        register(block, "spawner");
+        register(block, path);
         var likeMeta = org.kylebeep.legacyconnector.v1_12_2.Assets1122.class.getDeclaredField("likeMeta");
         likeMeta.setAccessible(true);
         Object known = likeMeta.get(null);
         try {
-            likeMeta.set(null, java.util.Set.of("aliasfixture:spawner#part=1", "aliasfixture:spawner#part=2"));
+            likeMeta.set(null, java.util.Set.of(id + "#part=1", id + "#part=2"));
             var cube = Models1122.modern(Models1122.unbaked());
             var smart = new net.neoforged.neoforge.client.model.BakedModelWrapper<net.minecraft.client.resources.model.BakedModel>(cube) {};
             var shape = new net.neoforged.neoforge.client.model.BakedModelWrapper<net.minecraft.client.resources.model.BakedModel>(cube) {};
-            var models = new HashMap<net.minecraft.client.resources.model.ModelResourceLocation, net.minecraft.client.resources.model.BakedModel>();
-            for (var place : Models1122.modernLocations(new ModelResourceLocation("aliasfixture:spawner", "part=0"))) models.put(place, cube);
+            for (var place : Models1122.modernLocations(new ModelResourceLocation(id, "part=0"))) models.put(place, cube);
             var registry = new BakedRegistry1122(models);
-            registry.putObject(new ModelResourceLocation("aliasfixture:spawner", "part=0"), Models1122.legacy(smart));
-            registry.putObject(new ModelResourceLocation("aliasfixture:spawner", "part=2"), Models1122.legacy(shape));
+            registry.putObject(new ModelResourceLocation(id, "part=0"), Models1122.legacy(smart));
+            registry.putObject(new ModelResourceLocation(id, "part=2"), Models1122.legacy(shape));
             assertEquals(java.util.Set.of(smart), new HashSet<>(models.values()));
-            assertEquals(Models1122.legacy(smart), registry.getObject(new ModelResourceLocation("aliasfixture:spawner", "part=0")));
-            assertEquals(Models1122.legacy(cube), registry.getObject(new ModelResourceLocation("aliasfixture:spawner", "part=1")));
+            assertEquals(Models1122.legacy(smart), registry.getObject(new ModelResourceLocation(id, "part=0")));
+            assertEquals(Models1122.legacy(cube), registry.getObject(new ModelResourceLocation(id, "part=1")));
             Models1122.setBakedLooks(registry.stateModels, registry.keptLooks());
             IBlockState stored = block.getDefaultState();
             assertEquals(Models1122.legacy(cube), Models1122.stateModel(stored.withProperty(part, 1)));
@@ -153,6 +182,74 @@ class MetaAliasModels1122Test {
             Models1122.setBakedLooks(Map.of(), Map.of());
             Models1122.invalidate();
         }
+    }
+
+    /** Two names share a place: the model put last is the one that stands, also when a name gets its old model back. */
+    @Test
+    void aModelPutBackAfterAnotherNameWroteItsPlacesIsWritten() throws Exception {
+        var block = new Block(Material.IRON) {
+            @Override
+            public BlockStateContainer createBlockState() {
+                return new BlockStateContainer(this, FACING);
+            }
+
+            @Override
+            public int getMetaFromState(IBlockState state) {
+                return state.getValue(FACING).getIndex();
+            }
+
+            @Override
+            public IBlockState getStateFromMeta(int meta) {
+                return getDefaultState().withProperty(FACING, meta >= 2 && meta < 6 ? EnumFacing.byIndex(meta) : EnumFacing.NORTH);
+            }
+        };
+        register(block, "shared");
+        try {
+            var north = new ModelResourceLocation("aliasfixture:shared", "facing=north");
+            var places = Models1122.modernLocations(north);
+            var one = new ModelResourceLocation("aliasfixture:shared", places.get(3).getVariant());
+            assertEquals(List.of(places.get(3)), Models1122.modernLocations(one));
+            var models = new HashMap<net.minecraft.client.resources.model.ModelResourceLocation, net.minecraft.client.resources.model.BakedModel>();
+            var registry = new BakedRegistry1122(models);
+            var first = model();
+            var second = model();
+            registry.putObject(north, first);
+            registry.putObject(one, second);
+            assertEquals(Models1122.modern(second), models.get(places.get(3)));
+            registry.putObject(north, first);
+            for (var place : places) assertEquals(Models1122.modern(first), models.get(place));
+        } finally {
+            Models1122.invalidate();
+        }
+    }
+
+    /** 1.12.2 had one registry: a mod that reads the manager's field during ModelBakeEvent gets the one the event carries. */
+    @Test
+    void theManagersRegistryIsTheEventsWhileModelsAreBaked() {
+        var manager = legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$instance();
+        var models = new HashMap<net.minecraft.client.resources.model.ModelResourceLocation, net.minecraft.client.resources.model.BakedModel>();
+        var events = new BakedRegistry1122(models);
+        CustomModels1122.setBaking(models);
+        try {
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$baking(events);
+            assertSame(events, legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$get$modelRegistry(manager));
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$baking(null);
+            assertNotSame(events, legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$get$modelRegistry(manager));
+        } finally {
+            legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelManager.mcc$baking(null);
+            CustomModels1122.setBaking(null);
+        }
+    }
+
+    /** A model of its own (compared by identity, as a mod's model classes are). */
+    private static IBakedModel model() {
+        IBakedModel plain = Models1122.unbaked();
+        return (IBakedModel) java.lang.reflect.Proxy.newProxyInstance(IBakedModel.class.getClassLoader(), new Class<?>[] {IBakedModel.class}, (self, method, args) ->
+                switch (method.getName()) {
+                    case "equals" -> self == args[0];
+                    case "hashCode" -> System.identityHashCode(self);
+                    default -> method.invoke(plain, args);
+                });
     }
 
     private static void register(Block block, String path) throws Exception {
