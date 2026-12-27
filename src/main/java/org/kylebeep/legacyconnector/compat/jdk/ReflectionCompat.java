@@ -242,10 +242,32 @@ public final class ReflectionCompat {
             if (forward != null) return forward;
             java.lang.reflect.Method facade = facadeMethod(owner, name, true, types);
             if (facade != null) return facade;
+            Class<?> lower = lowerHalf(owner);
+            if (lower != null) {
+                try {
+                    return getDeclaredMethod(lower, name, types);
+                } catch (NoSuchMethodException neither) {
+                    // the search goes on with the class the mod named
+                }
+            }
             java.lang.reflect.Method near = shimNear(owner, name, true, types);
             if (near != null) return near;
             throw e;
         }
+    }
+
+    /**
+     * Up to 1.5.2 {@code EntityLiving} was one class; 1.6 took the upper half out as {@code EntityLivingBase}, which is what such a mod's class constant names
+     * today. The members that stayed below (the move helper, the tasks, the senses) are in the class returned here. Null for every other class and mod.
+     */
+    private static Class<?> lowerHalf(Class<?> owner) {
+        if (owner != legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase.class) return null;
+        org.kylebeep.legacyconnector.core.LegacyModRecord caller = callerRecord();
+        return caller != null && lowerHalfFor(caller.version) ? legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving.class : null;
+    }
+
+    static boolean lowerHalfFor(String version) {
+        return version.equals("1.5.2") || version.equals("1.4.7");
     }
 
     /**
@@ -566,6 +588,14 @@ public final class ReflectionCompat {
             if (facade != null) return facade;
             Field beta = betaField(owner, name);
             if (beta != null) return beta;
+            Class<?> lower = lowerHalf(owner);
+            if (lower != null) {
+                try {
+                    return getDeclaredField(lower, name);
+                } catch (NoSuchFieldException neither) {
+                    // the search goes on with the class the mod named
+                }
+            }
             // a field a legacy coremod's transformer added to this game class: a stand-in over the per-object coremod state
             Field added = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.reflect(owner, name, true);
             if (added != null) return added;
