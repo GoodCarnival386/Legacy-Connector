@@ -60,7 +60,7 @@ cmd /clear @s
 wait 20
 slot 0
 js lcLS=lcT("legacyconnector.v1_7_10.net.minecraft.item.ItemStack"); lcW=lcT("legacyconnector.v1_7_10.net.minecraft.world.World"); lcTile=function(x,y,z){return lcW.mcc$wrap(server.overworld()).getTileEntity(x,y,z);}; lcPut=function(p,s,x,y,z){var l=server.overworld(),H=lcT("net.minecraft.world.InteractionHand").MAIN_HAND,m=lcLS.mcc$toModern(s);p.setItemInHand(H,m);p.gameMode.useItemOn(p,l,m,H,new (lcT("net.minecraft.world.phys.BlockHitResult"))(new (lcT("net.minecraft.world.phys.Vec3"))(x+0.5,y,z+0.5),lcT("net.minecraft.core.Direction").UP,new lcBP(x,y-1,z),false));p.setItemInHand(H,lcT("net.minecraft.world.item.ItemStack").EMPTY);return !l.getBlockState(new lcBP(x,y,z)).isAir();}; lcSt=function(o,m){return new lcLS(o,1,m);}; "ready"
-expect ^placed true true true$ :: lcOn(function(p){var X=lcT("mod_IC2"),g=lcSt(X.blockGenerator,0),c=lcSt(X.itemCable,0),m=lcSt(X.blockMachine,3);return "placed "+lcPut(p,g,0,149,0)+" "+lcPut(p,c,1,149,0)+" "+lcPut(p,m,2,149,0);})
+expect ^placed true true true$ :: lcOn(function(p){var X=lcT("legacyconnector_extra.mod_ic2.root.mod_IC2"),g=lcSt(X.blockGenerator,0),c=lcSt(X.itemCable,0),m=lcSt(X.blockMachine,3);return "placed "+lcPut(p,g,0,149,0)+" "+lcPut(p,c,1,149,0)+" "+lcPut(p,m,2,149,0);})
 js lcOn(function(p){var I=lcT("net.minecraft.world.item.Items"),S=lcT("net.minecraft.world.item.ItemStack");lcTile(0,149,0).inventory[1]=lcLS.mcc$wrap(new S(I.COAL,4));lcTile(2,149,0).inventory[0]=lcLS.mcc$wrap(new S(I.IRON_ORE,1));return "filled";})
 wait 100
 useat 2 149 0
