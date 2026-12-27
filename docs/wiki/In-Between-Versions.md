@@ -101,9 +101,12 @@ Here each mod is checked alone, with the mods it requires. "Fits" means that eve
   library's hooks for the pre-1.13 launcher).
 - **A library that does not fit:** Biomes O' Plenty (TerraBlender's 1.18 interface; the 1.21.1 TerraBlender that takes its place has another);
   Snowy Spirit and Supplementaries (the only Selene on Modrinth is the 1.18.2 build).
-- **Ours, still missing:** world generation internals that 1.19 removed (Integrated Dungeons and Structures, Repurposed Structures,
-  Supplementaries); registry internals (Dynamic Registries); the old light engine (Distant Horizons); a bundled copy of MixinExtras (cwb); a
-  mixin accessor the translation drops (Just Enough Effect Descriptions); data generator code (Paladin's Furniture).
+- **Ours, still missing:** the structure code of 1.18 and 1.18.1 (Integrated Dungeons and Structures, Repurposed Structures,
+  Supplementaries): those versions placed a structure by the spacing a mod put into `StructureSettings`, and the layer has no such settings for
+  their structure features, only for 1.17.1's; registry internals (Dynamic Registries); the old light engine (Distant Horizons); data generator
+  code (Paladin's Furniture).
+- **Structures of mods that fit:** a 1.18 or 1.18.1 mod that sets the spacing of its structures in code can load without a fault and still generate none of
+  them, for the same reason. This comes from reading the code; it has not been measured mod by mod.
 
 ## Where to put the jar
 

@@ -76,4 +76,9 @@ public class Food1132 extends Item {
         if (entity instanceof Player player) func_77849_c(stack, level, player);
         return super.finishUsingItem(stack, level, entity);
     }
+
+    /** {@code foodStats.addStats(food, stack)}. */
+    public static void addStats(net.minecraft.world.food.FoodData stats, Food1132 food, ItemStack stack) {
+        stats.eat(food.func_150905_g(stack), food.func_150906_h(stack));
+    }
 }

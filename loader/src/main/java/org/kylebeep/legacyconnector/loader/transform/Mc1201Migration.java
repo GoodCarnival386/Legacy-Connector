@@ -2975,6 +2975,9 @@ public final class Mc1201Migration {
 
     /** A marked super call passing through this bridge goes on to the superclass instead of back into the old method. */
     private static void forwardMarkedSuper(ClassNode node, MethodNode bridge, Bridge b, Mc1201Hierarchy h) {
+        // a shape between two stages (use(...)Z of 1.14), with an answer to give: no class above has it. Super calls of such a method have a row of their own
+        // (ForwardedSuperTargetTest), whose helper does not come back here
+        if (!b.newDesc().endsWith(")V") && !superHas(node.superName, b, h)) return;
         InsnList il = new InsnList();
         org.objectweb.asm.tree.LabelNode run = new org.objectweb.asm.tree.LabelNode();
         il.add(new VarInsnNode(Opcodes.ALOAD, 0));

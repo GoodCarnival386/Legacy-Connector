@@ -26,6 +26,7 @@ public final class StairBases1201 {
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void setPrivateValue(Class cls, Object instance, Object value, String name) {
         instance = ReflectiveFields1201.receiver(instance);
+        cls = ReflectiveFields1201.declaring(cls, instance, name);
         if (RecipeFields1201.set(instance, value, name)) return;   // RecipeManager.recipes / byName, fields 1.21.1 does not have
         if ("stateSupplier".equals(name) && instance instanceof StairBlock stair && value instanceof Supplier<?> supplier) {
             synchronized (PENDING) {

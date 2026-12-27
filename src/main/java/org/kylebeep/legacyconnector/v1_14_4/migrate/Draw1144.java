@@ -469,4 +469,15 @@ public final class Draw1144 {
         input.leftImpulse *= 0.3F;
         input.forwardImpulse *= 0.3F;
     }
+
+    /** {@code image.upload(level, x, y, skipX, skipY, width, height, mipmap)}. */
+    public static void upload(com.mojang.blaze3d.platform.NativeImage image, int level, int x, int y, int skipX, int skipY, int width, int height, boolean mipmap) {
+        upload(image, level, x, y, skipX, skipY, width, height, false, false, mipmap);
+    }
+
+    /** {@code image.upload(level, x, y, skipX, skipY, width, height, blur, clamp, mipmap)}: 1.15 added whether the image is closed after it. */
+    public static void upload(com.mojang.blaze3d.platform.NativeImage image, int level, int x, int y, int skipX, int skipY, int width, int height, boolean blur,
+            boolean clamp, boolean mipmap) {
+        image.upload(level, x, y, skipX, skipY, width, height, blur, clamp, mipmap, false);
+    }
 }

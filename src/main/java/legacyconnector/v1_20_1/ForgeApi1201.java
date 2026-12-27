@@ -564,7 +564,7 @@ public final class ForgeApi1201 {
                             ? concreteEvents((Class<? extends net.neoforged.bus.api.Event>) eventType) : java.util.List.of((Class<? extends net.neoforged.bus.api.Event>) eventType);
                     for (Class<? extends net.neoforged.bus.api.Event> t : types) {
                         try {
-                            org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(bus, priority, receiveCanceled, t, (java.util.function.Consumer) org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.guard(
+                            org.kylebeep.legacyconnector.v1_20_1.ScreenBackgrounds1201.addListener(org.kylebeep.legacyconnector.v1_13_2.migrate.MainBus1132.busOf(bus, t), priority, receiveCanceled, t, (java.util.function.Consumer) org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.guard(
                                     org.kylebeep.legacyconnector.v1_20_1.LoadGuard1201.activeMod(), (java.util.function.Consumer) event -> {
                                 try {
                                     mh.invoke(event);

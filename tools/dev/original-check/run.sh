@@ -3,7 +3,7 @@
 # deletes the jars. Nothing of them is kept, cached, uploaded or printed. usage: tools/dev/original-check/run.sh [version ...]
 # Exit code: 0 as the original, 1 differences, 3 NOT RUN (a jar could not be fetched, or the check did not start). Not run is never ok.
 cd "$(dirname "$0")/../../.." || exit 3
-versions=("$@"); [ ${#versions[@]} -eq 0 ] && versions=(1.12.2 1.7.10)
+versions=("$@"); [ ${#versions[@]} -eq 0 ] && versions=(1.12.2 1.7.10 b1.7.3)
 dir=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/original.XXXXXX") || exit 3
 trap 'rm -rf "$dir"' EXIT
 summary() { echo "$1"; [ -z "$GITHUB_STEP_SUMMARY" ] || echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
@@ -25,6 +25,7 @@ for v in "${versions[@]}"; do
   case "$v" in
     1.12.2) want=0f275bc1547d01fa5f56ba34bdc87d981ee12daf;;
     1.7.10) want=e80d9b3bf5085002218d4be59e668bac718abbc6;;
+    b1.7.3) want=43db9b498cb67058d2e12d394e6507722e71bb45;;
     *) summary "original check $v: NOT RUN (no such version)"; result=3; continue;;
   esac
   if ! fetch "$want" "$dir/$v.jar"; then summary "original check $v: NOT RUN (the official jar could not be fetched: $why)"; result=3; continue; fi

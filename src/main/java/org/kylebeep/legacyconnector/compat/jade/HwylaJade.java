@@ -59,7 +59,7 @@ final class HwylaJade {
         registration.addRayTraceCallback((hit, accessor, original) -> {
             if (!(accessor instanceof EntityAccessor e) || e.getEntity() == null || !HwylaRegistrar.INSTANCE.concerns(e.getEntity())) return accessor;
             Entity shown = HwylaRegistrar.INSTANCE.shownFor(of(e), new Config(null));
-            return shown == e.getEntity() ? accessor : LegacyConnectorJadePlugin.looksAt(registration, e, shown, hit);
+            return shown == e.getEntity() ? accessor : LegacyConnectorJadeClient.looksAt(registration, e, shown, hit);
         });
         registration.addBeforeRenderCallback((box, rect, graphics, accessor) -> {
             if (!Waila.CONFIG.get().getGeneral().shouldDisplayTooltip()) return true;

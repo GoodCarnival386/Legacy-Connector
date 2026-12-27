@@ -25,7 +25,8 @@ final class Registered {
             "net.minecraft.world.biome.Biome", new String[] {"REGISTRY"}));
     /** Types whose objects have no name of their own but stand in static fields of their class. */
     private static final List<String> CONSTANTS = List.of("net.minecraft.block.material.Material", "net.minecraft.block.SoundType", "net.minecraft.block.Block$SoundType",
-            "net.minecraft.creativetab.CreativeTabs", "net.minecraft.util.DamageSource", "net.minecraft.block.material.MapColor");
+            "net.minecraft.creativetab.CreativeTabs", "net.minecraft.util.DamageSource", "net.minecraft.block.material.MapColor",
+            "net.minecraft.block.MapColor", "net.minecraft.world.biome.Biome"); // Beta's; 1.12.2 has a registry of biomes and no constants in the class
 
     private final Side original;
     private final Map<String, List<Object>> keys = new HashMap<>();

@@ -240,7 +240,8 @@ native build's objects). Its mod-bus work still runs. Copies of libraries withou
 both hosted in full and the isolated older copy is of the 1.7.10 family (1.2.5 to 1.7.10) or a 1.12.2 mod, that copy registers its content under its unit id
 (Tinkers' Construct 1.7.10 next to 1.12.2: `tconstruct_l1710:...`, the 1.12.2 copy keeps `tconstruct:...`; Blood Magic 1.12.2 next to 1.20.1:
 `bloodmagic_l1122:...`, the 1.20.1 copy keeps `bloodmagic:...`). Both copies registered the same names before, and the second registration of each was
-dropped. Legacy lookups by name (`GameRegistry.findItem("TConstruct", ...)`) are unchanged. Report line: `side-by-side: ... its content registered as <id>_l1710:...`.
+dropped. A command, data pack or script that says a plain name only the older copy has finds the older copy's entry (`core/PlainNames`, aliases in the
+registries); a name both have is the newer copy's. Legacy lookups by name (`GameRegistry.findItem("TConstruct", ...)`) are unchanged. Report line: `side-by-side: ... its content registered as <id>_l1710:...`.
 A mod that is alone keeps its plain names. For the two groups:
   - *1.7.10 family:* no asset files are named after registry ids, so nothing else moves.
   - *1.12.2:* blockstates, models, textures, lang files, recipes, loot tables and advancements are named after the id, so `UnitNamespaces1122` moves the copy's

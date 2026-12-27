@@ -193,8 +193,9 @@ public final class Vanilla1122 {
             String its = oldName(modern);
             Item named = its == null || its.equals(legacy) ? null : itemOfOldName(its);
             if (named != null && named.mcc$vanillaModern == modern) {
-                // (the repeater and its like never had an entry of the block's name: builds from before the tables counted the entries)
-                if (!isVanillaSeed(modern) && !isBlockPlacer(modern)) Registries1122.ITEMS.mcc$registerAs(legacy, named);
+                // (a seed never had an entry of its block's name; the repeater and its like had one in builds from before the tables, which counted the entries)
+                if (isBlockPlacer(modern)) Registries1122.ITEMS.mcc$onlyCounted(legacy);
+                else if (!isVanillaSeed(modern)) Registries1122.ITEMS.mcc$registerAs(legacy, named);
                 return named;
             }
         }
@@ -224,8 +225,8 @@ public final class Vanilla1122 {
     }
 
     private static Item itemOfOldName(String path) {
-        Item known = Registries1122.ITEMS.mcc$has(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", path));
-        return known != null ? known : itemByName(path);
+        // asked for by its other name only: under this one it had no number yet in builds from before the tables
+        return Registries1122.ITEMS.mcc$unasked(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("minecraft", path));
     }
 
     private static final java.util.Set<String> LACKING = java.util.concurrent.ConcurrentHashMap.newKeySet();

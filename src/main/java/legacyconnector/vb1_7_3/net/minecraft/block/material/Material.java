@@ -22,7 +22,7 @@ public class Material {
     public static final Material PLANT = new Material(MapColor.GREEN, LOGIC).setDestroyPistonBehavior();
     public static final Material SPONGE = new Material(MapColor.WHITE, SOLID);
     public static final Material WOOL = new Material(MapColor.WHITE, SOLID).setBurnable();
-    public static final Material FIRE = new Material(MapColor.CLEAR, TRANSPARENT).setDestroyPistonBehavior();
+    public static final Material FIRE = new Material(MapColor.CLEAR, TRANSPARENT).setReplaceable().setDestroyPistonBehavior();
     public static final Material SAND = new Material(MapColor.PALE_YELLOW, SOLID);
     public static final Material PISTON_BREAKABLE = new Material(MapColor.CLEAR, LOGIC).setDestroyPistonBehavior();
     public static final Material GLASS = new Material(MapColor.CLEAR, SOLID).setTransparent();
@@ -64,8 +64,9 @@ public class Material {
         return kind == SOLID;
     }
 
+    /** Not of water and lava: those only let light through by their opacity. */
     public boolean blocksVision() {
-        return kind == SOLID;
+        return kind == SOLID || kind == LIQUID;
     }
 
     public boolean blocksMovement() {

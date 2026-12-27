@@ -3,11 +3,9 @@ package legacyconnector.v1_12_2.net.minecraftforge.client.model;
 import com.google.common.collect.ImmutableMap;
 import java.util.Optional;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
-import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ItemTransformVec3f;
 import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelRotation;
 import legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState;
 import legacyconnector.v1_12_2.net.minecraftforge.common.model.TRSRTransformation;
-import legacyconnector.v1_12_2.org.lwjgl.util.vector.Vector3f;
 
 /**
  * Forge 1.12.2's v1 blockstate format. Blockstate files are translated by the loader; what stays here is its table of named transforms
@@ -20,7 +18,7 @@ public class ForgeBlockStateV1 {
                 .put(TransformType.GROUND, t(0, 0, 0, 0, 3, 0, 0.25F))
                 .put(TransformType.FIXED, t(0, 0, 0, 0, 0, 0, 0.5F))
                 .put(TransformType.THIRD_PERSON_RIGHT_HAND, t(75, 45, 0, 0, 2.5F, 0, 0.375F))
-                .put(TransformType.THIRD_PERSON_LEFT_HAND, t(75, 45, 0, 0, 2.5F, 0, 0.375F))
+                .put(TransformType.THIRD_PERSON_LEFT_HAND, leftify(t(75, 45, 0, 0, 2.5F, 0, 0.375F)))
                 .put(TransformType.FIRST_PERSON_RIGHT_HAND, t(0, 45, 0, 0, 0, 0, 0.4F))
                 .put(TransformType.FIRST_PERSON_LEFT_HAND, t(0, 225, 0, 0, 0, 0, 0.4F))
                 .build();
@@ -28,9 +26,9 @@ public class ForgeBlockStateV1 {
                 .put(TransformType.GROUND, t(0, 0, 0, 0, 2, 0, 0.5F))
                 .put(TransformType.HEAD, t(0, 180, 0, 0, 13, 7, 1.0F))
                 .put(TransformType.THIRD_PERSON_RIGHT_HAND, t(0, 0, 0, 0, 3, 1, 0.55F))
-                .put(TransformType.THIRD_PERSON_LEFT_HAND, t(0, 0, 0, 0, 3, 1, 0.55F))
+                .put(TransformType.THIRD_PERSON_LEFT_HAND, leftify(t(0, 0, 0, 0, 3, 1, 0.55F)))
                 .put(TransformType.FIRST_PERSON_RIGHT_HAND, t(0, -90, 25, 1.13F, 3.2F, 1.13F, 0.68F))
-                .put(TransformType.FIRST_PERSON_LEFT_HAND, t(0, 90, -25, 1.13F, 3.2F, 1.13F, 0.68F))
+                .put(TransformType.FIRST_PERSON_LEFT_HAND, leftify(t(0, -90, 25, 1.13F, 3.2F, 1.13F, 0.68F)))
                 .put(TransformType.FIXED, t(0, 180, 0, 0, 0, 0, 1.0F))
                 .build();
         private static final ImmutableMap<TransformType, TRSRTransformation> TOOL = ImmutableMap.<TransformType, TRSRTransformation>builder()
@@ -48,7 +46,26 @@ public class ForgeBlockStateV1 {
 
         /** A display transform from a model json's numbers (rotation in degrees, translation in pixels). */
         private static TRSRTransformation t(float rx, float ry, float rz, float tx, float ty, float tz, float s) {
-            return new TRSRTransformation(new ItemTransformVec3f(new Vector3f(rx, ry, rz), new Vector3f(tx / 16.0F, ty / 16.0F, tz / 16.0F), new Vector3f(s, s, s)));
+            return convert(tx, ty, tz, rx, ry, rz, s);
+        }
+
+        public static TRSRTransformation convert(float tx, float ty, float tz, float ax, float ay, float az, float s) {
+            return convert(tx, ty, tz, ax, ay, az, s, s, s);
+        }
+
+        /**
+         * A json's numbers are about the block's centre, a model state's transforms about its corner ({@link PerspectiveMapWrapper} moves them back
+         * for drawing): not moved here, an item model baked with a named transform was drawn most of a slot to the left.
+         */
+        public static TRSRTransformation convert(float tx, float ty, float tz, float ax, float ay, float az, float sx, float sy, float sz) {
+            return TRSRTransformation.blockCenterToCorner(new TRSRTransformation(new javax.vecmath.Vector3f(tx / 16.0F, ty / 16.0F, tz / 16.0F),
+                    TRSRTransformation.quatFromXYZDegrees(new javax.vecmath.Vector3f(ax, ay, az)), new javax.vecmath.Vector3f(sx, sy, sz), null));
+        }
+
+        /** The mirror image of a transform, for the other hand. */
+        public static TRSRTransformation leftify(TRSRTransformation transform) {
+            TRSRTransformation flip = TRSRTransformation.getFlipX();
+            return TRSRTransformation.blockCenterToCorner(flip.compose(TRSRTransformation.blockCornerToCenter(transform)).compose(flip));
         }
 
         /**
