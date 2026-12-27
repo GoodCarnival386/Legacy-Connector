@@ -1995,6 +1995,11 @@ public abstract class Entity implements ICommandSender {
     public boolean pushOutOfBlocks(double x, double y, double z) {
         var host = mcc$host();
         if (host == null || mcc$entity == null) return false;
+        // 1.7.10 left an entity alone whose box meets no block and whose point is in no full cube; the modern moveTowardsClosestSpace always kicks it
+        // (a projectile calling this every tick shook and crawled)
+        var level = mcc$entity.level();
+        var pos = net.minecraft.core.BlockPos.containing(x, y, z);
+        if (level.noCollision(mcc$entity, mcc$entity.getBoundingBox().deflate(1.0E-7D)) && !level.getBlockState(pos).isCollisionShapeFullBlock(level, pos)) return false;
         double px = mcc$entity.getX(), py = mcc$entity.getY(), pz = mcc$entity.getZ();
         host.mcc$superPushOut(x, y, z);
         return mcc$entity.getX() != px || mcc$entity.getY() != py || mcc$entity.getZ() != pz;
