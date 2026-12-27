@@ -1495,7 +1495,7 @@ sourceSets {
     }
 }
 // Original against ours: ./gradlew originalCheck -PoriginalVersion=1.12.2 -PoriginalJar=/path/to/the/official/client.jar [-PoriginalFilter=MathHelper]
-// (tools/dev/original-check/run.sh fetches the jars and runs both versions)
+// (tools/dev/original-check/run.sh fetches the jars and runs all three versions)
 tasks.register('originalCheck', JavaExec) {
     dependsOn tasks.named('classes')
     // -PoriginalOurs=<folder or jar>: shim classes that stand in front of the built ones (a shim the loader has filled with original bodies)

@@ -129,7 +129,7 @@ public final class ReflectionCompat {
                     if (++shown == 4) break;
                 }
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/Reflection").info("{}.{} threw {}{}", method.getDeclaringClass().getName(), method.getName(),
-                        e.getCause().toString(), root == e.getCause() ? "" : " (root: " + root + at + ")");
+                        e.getCause().toString(), root == e.getCause() ? at.toString() : " (root: " + root + at + ")");
             }
             throw e;
         }

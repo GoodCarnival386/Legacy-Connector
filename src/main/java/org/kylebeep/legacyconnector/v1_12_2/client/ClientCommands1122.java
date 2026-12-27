@@ -38,9 +38,10 @@ public final class ClientCommands1122 {
                                     var sender = sender();
                                     if (sender != null) {
                                         try {
-                                            var list = command.getTabCompletions(legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.mcc$instance(), sender,
-                                                    remaining.split(" ", -1), sender.getPosition());
-                                            if (list != null) for (String s : list) sub.suggest(s);
+                                            var server = legacyconnector.v1_12_2.net.minecraft.server.MinecraftServer.mcc$instance();
+                                            String[] args = remaining.split(" ", -1);
+                                            org.kylebeep.legacyconnector.core.LegacyCompletions.fitting(command.getTabCompletions(server, sender, args, sender.getPosition()), args,
+                                                    () -> command.getTabCompletions(server, sender, new String[] {""}, sender.getPosition()), sender.getName()).forEach(sub::suggest);
                                         } catch (RuntimeException | LinkageError ex) {
                                             // no suggestions
                                         }

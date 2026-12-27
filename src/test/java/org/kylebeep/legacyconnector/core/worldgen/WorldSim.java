@@ -176,11 +176,12 @@ public final class WorldSim {
     final NoiseBasedChunkGenerator generator;
     final RandomState random;
     final Source source;
+    final HolderLookup.Provider game;
     private final StructureManager structures = new NoStructures();
 
     public WorldSim(long seed) {
         this.seed = seed;
-        HolderLookup.Provider game = VanillaRegistries.createLookup();
+        game = VanillaRegistries.createLookup();
         game.lookupOrThrow(Registries.BIOME).listElements().forEach(b -> registry.register(b.key(), b.value(), RegistrationInfo.BUILT_IN));
         registry.freeze();
         var preset = game.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);

@@ -36,7 +36,10 @@ public interface ISaveHandler {
     default legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.IChunkLoader getChunkLoader(legacyconnector.v1_12_2.net.minecraft.world.WorldProvider provider) {
         java.io.File dir = getWorldDirectory();
         String folder = provider == null ? null : provider.getSaveFolder();
-        if (dir != null && folder != null) dir = new java.io.File(dir, folder);
+        if (dir != null && folder != null) {
+            dir = new java.io.File(dir, folder);
+            dir.mkdirs(); // as AnvilSaveHandler
+        }
         return new legacyconnector.v1_12_2.net.minecraft.world.chunk.storage.AnvilChunkLoader(dir, null);
     }
 }

@@ -1332,6 +1332,7 @@ public final class Forge1201Transformer {
                 else other.put(name, data);
             }
         }
+        result.notes.addAll(ShadedMixinExtras1201.apply(classes, other, path -> HostLibraries.classFile(path) != null));
         Mcp1165Names mcp = mcpNames();
         MixinAddedMembers1201.RawNames rawMixins = MixinAddedMembers1201.RawNames.of(classes);
         // a mod method named like a game method that the class calls by SRG id: the two must stay apart once the id takes the Mojang name
@@ -2166,6 +2167,7 @@ public final class Forge1201Transformer {
         nestedStandIns(other, mixinStats);
         peerStandIns(nodes, jarClasses, setPeers, mixinStats);
         Mixin1201.redirectStandIns(nodes, mixinStats);
+        DroppedAccessors1201.redirectRemoved(nodes, mixinStats.removedAccessors, mixinStats.repair.notes);
         DroppedAccessors1201.redirect(nodes, mixinStats.droppedAccessors, mixinStats.repair.notes);
         // a mixin of a stand-in that casts it to the mod's accessor of the stood-in class's old superclass: the accessor also targets the stand-in
         StandInAccessors1201.apply(nodes, mixinStats.repair.notes);

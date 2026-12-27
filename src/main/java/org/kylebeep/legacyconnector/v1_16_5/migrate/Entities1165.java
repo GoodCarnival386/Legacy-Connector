@@ -322,6 +322,9 @@ public final class Entities1165 {
             }
             return 0;
         }
+        // a key nothing defined on this entity: a NullPointerException, which a mod catches to learn that it has to define it (the array of
+        // 1.20.5 ends there and throws its own exception)
+        if (key.id() >= data.itemsById.length) throw new NullPointerException("no entity data with the id " + key.id());
         Object value = data.get(key);
         if (value instanceof net.minecraft.core.Holder<?> h && key == catVariantKey()) {
             return org.kylebeep.legacyconnector.v1_18_2.migrate.CatTypes1182.typeOf(

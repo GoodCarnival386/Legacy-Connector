@@ -23,7 +23,7 @@ final class Inputs {
 
     /** Members whose ints are sizes, places in a table or bit counts: the limits of int only fill the memory there, in both worlds. */
     private static final java.util.regex.Pattern SMALL = java.util.regex.Pattern.compile("IntIdentityHashBiMap|NonNullList\\.withSize|BitArray|Registry|ObjectIntIdentityMap|PacketBuffer"
-            + "|Inventory(Basic|Crafting)|IntHashMap\\.<init>|NoiseGenerator|NibbleArray|PropertyInteger");
+            + "|Inventory(Basic|Crafting)|IntHashMap\\.<init>|NoiseGenerator|NoiseSampler|NibbleArray|PropertyInteger");
     /** Members that never end for a negative place. */
     private static final java.util.regex.Pattern NOT_NEGATIVE = java.util.regex.Pattern.compile("IntIdentityHashBiMap|Inventory(Basic|Crafting)|Registry|PropertyInteger|NoiseGenerator");
 
@@ -43,7 +43,7 @@ final class Inputs {
     private int turn;
     /** The item a member is called on. */
     private Expr holder;
-    private boolean small, notNegative, noise;
+    private boolean small, notNegative, noise, unit;
     private final Map<String, Function<Random, Expr>> own = new HashMap<>();
     private final Map<String, List<Object[]>> constructors = new HashMap<>();
     private final Map<String, List<Expr>> constants = new HashMap<>();
@@ -78,6 +78,15 @@ final class Inputs {
         String[] three = {"double", "double", "double"}, six = {"double", "double", "double", "double", "double", "double"};
         own.put(vector, r -> Expr.call(vector, "createVectorHelper", three, make("double", r), make("double", r), make("double", r)));
         own.put(box, r -> Expr.call(box, "getBoundingBox", six, make("double", r), make("double", r), make("double", r), make("double", r), make("double", r), make("double", r)));
+        String math = "net.minecraft.util.math.", noises = math + "noise."; // Beta 1.7.3 has the same factories under other names
+        if (original.has(math + "Vec3d") && !original.has("net.minecraft.util.EnumFacing")) {
+            own.put(math + "Vec3d", r -> Expr.call(math + "Vec3d", "create", three, make("double", r), make("double", r), make("double", r)));
+            own.put(math + "Box", r -> Expr.call(math + "Box", "create", six, make("double", r), make("double", r), make("double", r), make("double", r), make("double", r), make("double", r)));
+            betaNbt();
+            for (String type : new String[] {"PerlinNoiseSampler", "SimplexNoiseSampler"}) {
+                own.put(noises + type, r -> Expr.create(noises + type, new String[] {"java.util.Random"}, Expr.random(r.nextInt(1000))));
+            }
+        }
         String hit = "net.minecraft.util.MovingObjectPosition";
         own.put(hit, r -> Expr.create(hit, new String[] {"int", "int", "int", "int", vector}, make("int", r), make("int", r), make("int", r), make("int", r), make(vector, r)));
         String names = "net.minecraft.util.RegistryNamespaced";
@@ -288,6 +297,33 @@ final class Inputs {
         own.put(NBT + "NBTPrimitive", r -> tag(r, 0));
     }
 
+    /** Beta's: one method to write each kind, and lists without a check. */
+    private void betaNbt() {
+        String element = NBT + "NbtElement", compound = NBT + "NbtCompound", list = NBT + "NbtList";
+        String[] kinds = {"Byte", "Short", "Int", "Long", "Float", "Double", "String", "ByteArray"}, types = {"byte", "short", "int", "long", "float", "double", "java.lang.String", "byte[]"};
+        for (int i = 0; i < kinds.length; i++) {
+            String[] type = {types[i]};
+            String kind = NBT + "Nbt" + kinds[i];
+            own.put(kind, r -> Expr.create(kind, type, make(type[0], r)));
+        }
+        own.put(element, r -> make(NBT + "Nbt" + kinds[r.nextInt(kinds.length)], r));
+        own.put(list, r -> {
+            Expr e = Expr.create(list, new String[0]);
+            String kind = r.nextInt(5) == 0 ? compound : NBT + "Nbt" + kinds[r.nextInt(kinds.length)];
+            for (int i = r.nextInt(4); i > 0; i--) e = e.then("add", new String[] {element}, make(kind, r));
+            return e;
+        });
+        own.put(compound, r -> {
+            Expr e = Expr.create(compound, new String[0]);
+            for (int i = r.nextInt(4); i > 0; i--) {
+                int k = r.nextInt(kinds.length + 1);
+                e = k == kinds.length ? e.then("put", new String[] {"java.lang.String", element}, make("java.lang.String", r), make(r.nextBoolean() ? list : compound, r))
+                        : e.then("put" + kinds[k], new String[] {"java.lang.String", types[k]}, make("java.lang.String", r), make(types[k], r));
+            }
+            return e;
+        });
+    }
+
     private Expr tag(Random r, int depth) {
         String[] kinds = {"Byte", "Short", "Int", "Long", "Float", "Double", "String", "ByteArray", "IntArray", "Compound", "List"};
         String k = kinds[r.nextInt(depth == 0 ? 6 : kinds.length)];
@@ -320,8 +356,11 @@ final class Inputs {
         changes = CHANGES.matcher(key).find();
         small = SMALL.matcher(key).find();
         notNegative = NOT_NEGATIVE.matcher(key).find();
-        noise = key.contains("NoiseGenerator");
-        own.put("java.lang.String", key.contains("JsonToNBT") ? r -> Expr.of(TAGS[r.nextInt(TAGS.length)]) : r -> Expr.of(string(r)));
+        unit = key.contains("locateBiome") || key.contains("Biome.getBiome(double"); // a temperature and a rainfall
+        noise = key.contains("NoiseGenerator") || key.contains("NoiseSampler");
+        // few keys, so that a compound often has the one that is asked for
+        if (key.contains(".NbtCompound.")) own.put("java.lang.String", r -> Expr.of(STRINGS[r.nextInt(4)]));
+        else own.put("java.lang.String", key.contains("JsonToNBT") ? r -> Expr.of(TAGS[r.nextInt(TAGS.length)]) : r -> Expr.of(string(r)));
         // what the lists of this member hold
         String element = key.contains("WeightedRandom") ? "net.minecraft.util.WeightedRandom$Item" : key.contains("NBTTagByteArray") ? "byte" : key.contains("NBTTagIntArray") ? "int"
                 : key.contains("PropertyDirection") || key.contains("PropertyEnum") ? "net.minecraft.util.EnumFacing" : key.contains("ShapelessRecipes") ? "net.minecraft.item.ItemStack"
@@ -419,7 +458,8 @@ final class Inputs {
         return switch (r.nextInt(4)) { case 0 -> r.nextInt(); case 1, 2 -> r.nextInt(201) - 100; default -> INTS[r.nextInt(INTS.length)]; };
     }
 
-    private static double real(Random r) {
+    private double real(Random r) {
+        if (unit) return r.nextInt(3) == 0 ? r.nextInt(64) / 63.0 : r.nextDouble();
         return switch (r.nextInt(5)) { case 0 -> r.nextGaussian() * 1e5; case 1 -> r.nextGaussian(); case 2, 3 -> r.nextGaussian() * 100; default -> DOUBLES[r.nextInt(DOUBLES.length)]; };
     }
 

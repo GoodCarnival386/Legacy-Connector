@@ -602,3 +602,14 @@ org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyGuiComponent	$get$field_73735
 org/kylebeep/legacyconnector/v1_19_2/migrate/LegacyGuiComponent	$set$field_73735_i	(F)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gui1132	setZLevel	(Ljava/lang/Object;F)V
 net/minecraft/world/level/block/ChestBlock	func_196309_a	(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Z)Lorg/kylebeep/legacyconnector/v1_13_2/migrate/LockableContainer1132;	org/kylebeep/legacyconnector/v1_13_2/migrate/LockedChest1132	of	-
 net/neoforged/fml/loading/moddiscovery/ModFile	<init>	(Ljava/nio/file/Path;Lorg/kylebeep/legacyconnector/v1_13_2/migrate/ModLocator1132;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gaps1132	locatorModFile	-
+# a library's camera factors, textures, particles, recipes added in code (Gaps1132, ClientGaps1132)
+net/minecraft/client/Camera	func_178808_b	()F	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	rotationX	()F
+net/minecraft/client/Camera	func_178809_c	()F	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	rotationXZ	()F
+net/minecraft/client/Camera	func_178803_d	()F	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	rotationZ	()F
+net/minecraft/client/Camera	func_178805_e	()F	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	rotationYZ	()F
+net/minecraft/client/Camera	func_178807_f	()F	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	rotationXY	()F
+com/mojang/blaze3d/platform/TextureUtil	func_110991_a	(III)V	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	allocateTexture	(III)V
+com/mojang/blaze3d/platform/NativeImage	upload	(IIIIIIIZZZ)V	=args	0,1,2,3,4,5,6,7,8,9,false	(IIIIIIIZZZZ)V
+net/minecraft/client/particle/ParticleEngine	$get$particles	()[[Ljava/util/ArrayDeque;	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	particles	-
+net/minecraft/world/level/Level	func_175653_a	(Lnet/minecraft/world/level/LightLayer;Lnet/minecraft/core/BlockPos;I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gaps1132	setLight	-
+net/neoforged/neoforgespi/language/ModFileScanData	getAnnotations	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/ModScan1132	annotations	-

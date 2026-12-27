@@ -131,6 +131,8 @@ final class Mixin1201 {
         final Set<String> peerInterfacesGone = new HashSet<>();
         /** accessor/invoker interfaces dropped as a whole, by name: their callers must not name them any more ({@link DroppedAccessors1201}) */
         final Map<String, DroppedAccessors1201.Dropped> droppedAccessors = new java.util.TreeMap<>();
+        /** "owner.name+desc" of accessors and invokers taken off their interface because 1.21.1 lacks what they reach */
+        final Set<String> removedAccessors = new HashSet<>();
         /** accessors re-signed to their field's compatible 1.21.1 type ({@link #resignCompatibleAccessors}): "owner.name+oldDesc" to the new descriptor */
         final Map<String, String> resignedAccessors = new java.util.HashMap<>();
         /** getters re-signed to a wider field type whose value is always their old type ({@link #FIELD_VALUES}): "owner.name+oldDesc" to the class to cast back to */
@@ -1087,6 +1089,7 @@ final class Mixin1201 {
         for (String done : classAccessorBodies(node, targets, t)) st.repair.notes.add("Mixin " + node.name + ": accessor " + done + " reads the field through its helper");
         // an @Accessor / @Invoker whose target member 1.21.1 lacks (renamed, retyped or reshaped) fails the WHOLE mixin at apply time ("No candidates were found")
         for (String done : resignCompatibleAccessors(node, targets, h, st)) st.repair.notes.add("Mixin " + node.name + ": accessor " + done);
+        List<MethodNode> declared = new ArrayList<>(node.methods);
         List<String> unresolvable = removeUnresolvableAccessors(node, targets, h);
         if (unresolvable.contains(STATIC_INIT_CALLS_REMOVED)) {
             // its static initializer (merged into the target's) would throw and fail the target class: the mixin goes, the target keeps working
@@ -1097,7 +1100,8 @@ final class Mixin1201 {
             return 0;
         }
         if (!unresolvable.isEmpty()) {
-            st.repair.notes.add("Mixin " + node.name + ": accessor/invoker " + String.join(", ", unresolvable) + " has no target in 1.21.1 and was removed (a caller gets NoSuchMethodError, the rest of the mixin applies)");
+            rememberRemovedAccessors(node, declared, st.removedAccessors);
+            st.repair.notes.add("Mixin " + node.name + ": accessor/invoker " + String.join(", ", unresolvable) + " has no target in 1.21.1 and was removed (a call of it answers false, 0, null or an empty collection, a write does nothing; the rest of the mixin applies)");
             // The interface stays a mixin of its (existing) target with the unresolvable methods removed: a class of the mod's mixin package that is in no
             // config cannot be loaded at all (Mixin: "is in a defined mixin package ... and cannot be referenced directly"), and a cast to the accessor
             // (Botania's ((RecipeManagerAccessor) manager)) loads it, which stopped the game; with the interface mixed in the cast holds and only a call fails.
@@ -2884,6 +2888,19 @@ final class Mixin1201 {
     }
 
     private static final String SHADOW = "Lorg/spongepowered/asm/mixin/Shadow;";
+
+    /** The accessors and invokers among {@code declared} that the interface {@code node} no longer has: their callers are answered ({@link DroppedAccessors1201#redirectRemoved}). */
+    static void rememberRemovedAccessors(ClassNode node, List<MethodNode> declared, Set<String> into) {
+        if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0) return;
+        for (MethodNode m : declared) if (!node.methods.contains(m) && isAccessorOrInvoker(m)) into.add(node.name + "." + m.name + m.desc);
+    }
+
+    private static boolean isAccessorOrInvoker(MethodNode m) {
+        for (List<AnnotationNode> list : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+            if (find(list, "Lorg/spongepowered/asm/mixin/gen/Accessor;") != null || find(list, "Lorg/spongepowered/asm/mixin/gen/Invoker;") != null) return true;
+        }
+        return false;
+    }
 
     /**
      * Removes the {@code @Accessor} / {@code @Invoker} methods of a single-target Minecraft mixin whose member is provably absent from 1.21.1 (the index

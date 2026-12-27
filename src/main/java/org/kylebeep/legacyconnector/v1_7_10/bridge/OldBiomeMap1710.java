@@ -44,7 +44,25 @@ final class OldBiomeMap1710 implements OldBiomeMap.Source {
             if (variant != null && (id < 40 || placed.contains(BiomeGenBase.getBiomeGenArray()[id]))) placed.add(variant);
         }
         List<OldBiomeMap.Drawn> out = new ArrayList<>();
-        for (BiomeGenBase b : placed) if (b.mcc$isModBiome()) out.add(new OldBiomeMap.Drawn(b.biomeID, key(b), relief(b), river(b), shore(b)));
+        for (BiomeGenBase b : placed) if (b.mcc$isModBiome()) out.add(new OldBiomeMap.Drawn(b.biomeID, key(b), relief(b), river(b), shore(b), b.rootHeight, b.heightVariation));
+        return out;
+    }
+
+    @Override
+    public List<OldBiomeMap.ClimateList> lists() {
+        List<OldBiomeMap.ClimateList> out = new ArrayList<>();
+        for (BiomeManager.BiomeType type : BiomeManager.BiomeType.values()) {
+            if (type.ordinal() >= OldBiomeMap.ICY) continue; // a mod's own type has no climate of the layers
+            int game = 0, swamp = 0;
+            var mods = new java.util.HashMap<Integer, Integer>();
+            for (BiomeManager.BiomeEntry e : BiomeManager.getBiomes(type)) {
+                if (e.biome == null || e.itemWeight <= 0) continue;
+                if (e.biome == BiomeGenBase.swampland) swamp += e.itemWeight;
+                if (!e.biome.mcc$isModBiome()) game += e.itemWeight;
+                else mods.merge(e.biome.biomeID, e.itemWeight, Integer::sum);
+            }
+            out.add(new OldBiomeMap.ClimateList(type.ordinal() + 1, game, swamp, mods));
+        }
         return out;
     }
 
