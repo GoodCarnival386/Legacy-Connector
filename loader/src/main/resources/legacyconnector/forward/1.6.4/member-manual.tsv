@@ -209,6 +209,10 @@ M	net/minecraft/client/gui/GuiButton	func_82252_a	()Z	isMouseOver
 F	net/minecraft/entity/projectile/EntityFishHook	bobber	caughtEntity
 M	net/minecraft/entity/projectile/EntityFishHook	catchFish	()I	handleHookRetraction
 G	net/minecraft/entity/projectile/EntityFishHook	inTile	I	static	legacyconnector/v1_6_4/forward/Forward164	fishHookInTile	(Lnet/minecraft/entity/projectile/EntityFishHook;)I
+# the block an arrow sticks in: 1.7 gave the three coordinates new ids, which MCP never named
+F	net/minecraft/entity/projectile/EntityArrow	xTile	field_145791_d
+F	net/minecraft/entity/projectile/EntityArrow	yTile	field_145792_e
+F	net/minecraft/entity/projectile/EntityArrow	zTile	field_145789_f
 G	net/minecraft/entity/projectile/EntityArrow	inTile	I	static	legacyconnector/v1_6_4/forward/Forward164	arrowInTile	(Lnet/minecraft/entity/projectile/EntityArrow;)I
 S	net/minecraft/entity/projectile/EntityArrow	inTile	I	legacyconnector/v1_6_4/forward/Forward164	setArrowInTile	(Lnet/minecraft/entity/projectile/EntityArrow;I)V
 G	net/minecraft/item/ItemSeeds	blockType	I	static	legacyconnector/v1_6_4/forward/Forward164	seedsBlockType	(Lnet/minecraft/item/ItemSeeds;)I
