@@ -614,3 +614,5 @@ com/mojang/blaze3d/platform/NativeImage	upload	(IIIIIIIZZZ)V	=args	0,1,2,3,4,5,6
 net/minecraft/client/particle/ParticleEngine	$get$particles	()[[Ljava/util/ArrayDeque;	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	particles	-
 net/minecraft/world/level/Level	func_175653_a	(Lnet/minecraft/world/level/LightLayer;Lnet/minecraft/core/BlockPos;I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gaps1132	setLight	-
 net/neoforged/neoforgespi/language/ModFileScanData	getAnnotations	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/ModScan1132	annotations	-
+# a colour by its name, white for a name no colour has; 1.14 asks for the colour to answer then
+net/minecraft/world/item/DyeColor	byName	(Ljava/lang/String;)Lnet/minecraft/world/item/DyeColor;	org/kylebeep/legacyconnector/v1_13_2/migrate/Items1132	dyeByName	-
