@@ -1,5 +1,6 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -98,12 +99,16 @@ class KeptArraysTest {
     }
 
     @Test
-    void callsOverTheSameCornersShareTheirPasses() {
-        KeptArrays.Call plain = call();
-        KeptArrays.Call bare = new KeptArrays.Call(plain.mode(), plain.first(), plain.count(), plain.elements(), plain.type(), plain.offset(), plain.vertex(), null, null, null, null);
-        assertTrue(KeptArrays.kept(plain, 1) != KeptArrays.kept(bare, 1));
-        KeptArrays.passes(bare).pass(5000, true, false, () -> 1);
-        assertTrue(KeptArrays.passes(plain).pass(5001, false, true, () -> 2));
+    void theBoxOfACallHoldsItsOwnCornersOnly() {
+        float[] corners = new float[900];
+        for (int i = 0; i < 300; i++) {
+            corners[i * 3] = i;
+            corners[i * 3 + 1] = -i;
+            corners[i * 3 + 2] = 2;
+        }
+        ClientArrays.data(ARRAYS, vertices, FloatBuffer.wrap(corners));
+        assertArrayEquals(new float[] {0, -299, 2, 299, 0, 2}, ClientArrays.box(call()));
+        assertArrayEquals(new float[] {30, -89, 2, 89, -30, 2}, ClientArrays.box(ClientArrays.call(TRIANGLES, 30, 60, 0, 0, 0)));
     }
 
     @Test

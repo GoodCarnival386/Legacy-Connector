@@ -295,6 +295,21 @@ public final class ClientArrays {
         };
     }
 
+    /** The box of the corners a call draws (min x, y, z, max x, y, z), read through the arrays as they are set now; null when there are none. */
+    static float[] box(KeptArrays.Call call) {
+        ByteBuffer src = source(VERTEX);
+        if (src == null || call.count() <= 0) return null;
+        int[] indices = call.elements() == 0 ? null : indicesOf(call.count(), call.type(), call.offset());
+        int n = indices == null ? call.count() : indices.length;
+        if (n == 0) return null;
+        float[] box = RenderContext.emptyBox();
+        for (int i = 0; i < n; i++) {
+            int at = indices == null ? call.first() + i : indices[i];
+            RenderContext.grow(box, read(VERTEX, src, at, 0), read(VERTEX, src, at, 1), VERTEX.size > 2 ? read(VERTEX, src, at, 2) : 0);
+        }
+        return box;
+    }
+
     private static ByteBuffer source(Pointer p) {
         return p.client != null ? p.client : BUFFERS.get(p.buffer);
     }

@@ -58,8 +58,6 @@ public final class KeptArrays {
     private static final Map<Call, Kept> CALLS = new HashMap<>();
     /** The calls that read a buffer. */
     private static final Map<Integer, Set<Call>> READERS = new ConcurrentHashMap<>();
-    /** The passes over the corners of a buffer. */
-    private static final Map<Integer, KeptDraw.Layers> LAYERS = new HashMap<>();
     private static final Set<Integer> CHANGED = ConcurrentHashMap.newKeySet();
     private static long sweptFrame = -1;
     /** Calls drawn from a copy, for the log. */
@@ -77,14 +75,16 @@ public final class KeptArrays {
         if (call == null || !RenderSystem.isOnRenderThread() || DisplayLists.recording()) return false;
         Kept kept = kept(call, KeptDraw.frame());
         if (kept == null) return false;
-        if (call.normal == null && RenderContext.litByCurrentNormal()) {
-            if (RenderContext.depthTestedPass()) kept.store.layers.pass(KeptDraw.frame(), true, RenderContext.writesDepth(), RenderContext::poseKey);
-            return false;
-        }
         if (call.texture == null && RenderContext.unitTexture2d()) kept.at(RenderContext.immediate().currentU(), RenderContext.immediate().currentV());
         if (kept.changed) {
             kept.changed = false;
             kept.store.change();
+            kept.store.layers.change();
+        }
+        if (kept.store.layers.wantsBox() && KeptDraw.Layers.watching(KeptDraw.frame())) kept.store.layers.box(ClientArrays.box(call));
+        if (call.normal == null && RenderContext.litByCurrentNormal()) {
+            if (RenderContext.depthTestedPass()) kept.store.layers.pass(KeptDraw.frame(), true, RenderContext.writesDepth(), RenderContext::poseKey);
+            return false;
         }
         kept.draw = writeOut;
         try {
@@ -103,8 +103,6 @@ public final class KeptArrays {
         if (kept == null) {
             if (CALLS.size() >= MAX_CALLS && !sweep(frame)) return null;
             CALLS.put(call, kept = new Kept());
-            // a second pass may leave out the normals or bring other colours: it is another call over the same corners
-            if (call.vertex != null) kept.store.layers = LAYERS.computeIfAbsent(call.vertex.buffer, b -> new KeptDraw.Layers());
             for (int buffer : call.buffers()) READERS.computeIfAbsent(buffer, k -> ConcurrentHashMap.newKeySet()).add(call);
         }
         kept.lastFrame = frame;
@@ -146,21 +144,13 @@ public final class KeptArrays {
             Set<Call> readers = READERS.get(buffer);
             if (readers == null) continue;
             readers.remove(call);
-            if (readers.isEmpty()) {
-                READERS.remove(buffer);
-                LAYERS.remove(buffer);
-            }
+            if (readers.isEmpty()) READERS.remove(buffer);
         }
     }
 
     /** For the log. */
     static String stats() {
         return CALLS.size() + " array draws known, " + drawn + " drawn from copies";
-    }
-
-    /** The passes a remembered call belongs to. */
-    static KeptDraw.Layers passes(Call call) {
-        return CALLS.get(call).store.layers;
     }
 
     /** Calls remembered now. */
