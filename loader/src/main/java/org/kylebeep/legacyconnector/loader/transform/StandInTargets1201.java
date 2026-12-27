@@ -70,6 +70,19 @@ final class StandInTargets1201 {
         return null;
     }
 
+    private static final String TREE_GROWER = "net/minecraft/world/level/block/grower/TreeGrower";
+    private static final Set<String> TREE_GROWER_MEMBERS = Set.of("growTree(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;"
+            + "Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)Z");
+
+    /**
+     * The 1.21.1 class that does the work of the class a stand-in hosts without being above it, when it has every member the mixin reaches, or null: the
+     * game's saplings ask the final {@code TreeGrower}, the stand-in of {@code AbstractTreeGrower} only carries the mods' own subclasses.
+     */
+    static String workingClass(ClassNode node, String standIn, java.util.function.Predicate<String> present) {
+        if (!standIn.endsWith("/migrate/LegacyTreeGrower") || !present.test(TREE_GROWER) || names(node, standIn)) return null;
+        return unmet(node, TREE_GROWER, TREE_GROWER_MEMBERS, null) == null ? TREE_GROWER : null;
+    }
+
     /**
      * The mixin takes, casts to or calls the stand-in itself (outside the annotations): on the class above it such a handler would get the wrong type, and the
      * stand-in's own methods are not there.
@@ -95,7 +108,10 @@ final class StandInTargets1201 {
      * the stand-in does not declare.
      */
     static String unmet(ClassNode node, String target, Mc1201Hierarchy h) {
-        Set<String> members = rows().get(target);
+        return unmet(node, target, rows().get(target), h);
+    }
+
+    private static String unmet(ClassNode node, String target, Set<String> members, Mc1201Hierarchy h) {
         if (members == null) return "no stand-in rows";
         // a class mixin extends a class above its target (to call super methods); Mixin refuses one whose parent is not above the stand-in
         if ((node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0 && node.superName != null && !node.superName.equals("java/lang/Object")

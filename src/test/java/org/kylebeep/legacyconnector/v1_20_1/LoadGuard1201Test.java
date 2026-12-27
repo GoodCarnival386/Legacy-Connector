@@ -136,6 +136,13 @@ class LoadGuard1201Test {
         LoadGuard1201.gameListener("gamemod", soft, true, () -> true).accept(new ListenerEvent());
         org.junit.jupiter.api.Assertions.assertThrows(org.kylebeep.legacyconnector.v1_20_1.migrate.SoftLinkException.class,
                 () -> LoadGuard1201.gameListener("gamemod", soft, false, () -> true).accept(new ListenerEvent()), "containment off: as the bus would have");
+        // the same for a handler registered with addListener (#795: a client tick handler ended the game on every click)
+        LoadGuard1201.<Event>legacyListener("gamemod", soft, true, () -> true, type -> false).accept(new ListenerEvent());
+        assertTrue(org.kylebeep.legacyconnector.core.problems.LegacyProblems.count("gamemod", org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind.LOAD_FAILURE) >= 1);
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> LoadGuard1201.<Event>legacyListener("gamemod", throwing, true, () -> true, type -> false).accept(new ListenerEvent()));
+        org.junit.jupiter.api.Assertions.assertThrows(org.kylebeep.legacyconnector.v1_20_1.migrate.SoftLinkException.class,
+                () -> LoadGuard1201.<Event>legacyListener("gamemod", soft, false, () -> true, type -> false).accept(new ListenerEvent()));
         // a mod left out for a missing API: a later failure of its handlers is contained after loading too
         Consumer<Event> uninitialized = event -> { throw new IllegalStateException("not set up"); };
         org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,

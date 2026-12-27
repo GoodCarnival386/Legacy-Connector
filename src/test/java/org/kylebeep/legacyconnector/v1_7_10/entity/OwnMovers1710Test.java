@@ -69,7 +69,7 @@ class OwnMovers1710Test {
     void tntFallsAndBlowsUp() throws ReflectiveOperationException {
         var bomb = hosted(Movers1710.Bomb.class);
         bomb.land = land;
-        bomb.fuse = 2;
+        legacyconnector.v1_7_10.net.minecraft.entity.item.EntityTNTPrimed.mcc$set$fuse(bomb, 2);
         assertEquals(0.49F, bomb.yOffset);
         assertEquals(0.0F, bomb.getShadowSize());
         assertTrue(bomb.canBeCollidedWith());

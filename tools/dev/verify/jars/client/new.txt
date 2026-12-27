@@ -125,8 +125,12 @@ original-world-1710-low-numbers
 tanks1710-fluid
 heroes1122-join-clean
 portalmod1165-portal-unload
-mekanism1710-enrichment
 computercraft1710-computer
-sereneseasons1710-winter
 weaponmod1710-spear
 falling-below-zero-1710
+old-land-border-on
+old-land-border-off
+old-land-border-switched
+legends1710-thrusters
+lucraft635-accelerator
+lucraft635-blade-jei

@@ -48,6 +48,21 @@ class StandInTargets1201Test implements Opcodes {
     }
 
     @Test
+    void aHookIntoTreeGrowthGoesToTheGamesOwnGrower() {
+        String cir = "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V";
+        ClassNode grow = mixin("java/lang/Object", ACC_PUBLIC);
+        method(grow, ACC_PUBLIC, "cypress", "(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/core/BlockPos;"
+                + "Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;" + cir, "Lorg/spongepowered/asm/mixin/injection/Inject;",
+                "method", List.of("growTree"));
+        assertEquals("net/minecraft/world/level/block/grower/TreeGrower", StandInTargets1201.workingClass(grow, MIG + "LegacyTreeGrower", c -> true));
+        assertNull(StandInTargets1201.workingClass(grow, MIG + "LegacyCheckbox", c -> true));
+        // the game's grower has no getConfiguredFeature of the old shape
+        ClassNode feature = mixin("java/lang/Object", ACC_PUBLIC);
+        method(feature, ACC_PUBLIC, "feature", "(Lnet/minecraft/util/RandomSource;Z" + cir, "Lorg/spongepowered/asm/mixin/injection/Inject;", "method", List.of("getConfiguredFeature"));
+        assertNull(StandInTargets1201.workingClass(feature, MIG + "LegacyTreeGrower", c -> true));
+    }
+
+    @Test
     void potionTooltipMixinsApplyToThePutBack() {
         // the potion utilities' put-back addPotionTooltip takes the potion items' tooltips when hooked: a redirect of its attribute list's isEmpty with the
         // stack descriptor, and a variable change selected by name, both apply

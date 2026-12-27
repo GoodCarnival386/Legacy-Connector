@@ -73,13 +73,33 @@ public final class ItemStack {
         if (mcc$item == null && block != null) {
             // 1.5.2 and 1.6.4 stacks held the block's id and bound the item when used, so mods build recipe results from blocks they register later
             mcc$deferredBlock = block;
-            mcc$deferredCount = count;
-            mcc$deferredMeta = meta;
+            mcc$defer(() -> Item.getItemFromBlock(block), count, meta);
         }
     }
 
-    /** A block whose item was not registered when the stack was made (see {@link #mcc$resolveDeferred}). */
+    /**
+     * {@code new ItemStack(id, count, damage)} of 1.6.4 and older; no 1.7.10 mod can call it. The stack held only the number there, so a mod could build the
+     * recipes of a block before it made the block: a number nobody has yet is asked for again when the stack is used.
+     */
+    public ItemStack(int id, int count, int damage) {
+        this(legacyconnector.v1_6_4.net.minecraft.util.Ids.item(id), count, damage);
+        if (mcc$item == null && id > 0) {
+            mcc$deferredId = id;
+            mcc$defer(legacyconnector.v1_6_4.net.minecraft.util.Ids.later(id), count, damage);
+        }
+    }
+
+    private void mcc$defer(java.util.function.Supplier<Item> item, int count, int meta) {
+        mcc$deferredItem = item;
+        mcc$deferredCount = count;
+        mcc$deferredMeta = meta;
+    }
+
+    /** Asks for the item that did not exist when the stack was made (see {@link #mcc$resolveDeferred}); null once the stack has one. */
+    private java.util.function.Supplier<Item> mcc$deferredItem;
+    /** What the stack was made from: the block, or the bare number. */
     private Block mcc$deferredBlock;
+    private int mcc$deferredId;
     private int mcc$deferredCount;
     private int mcc$deferredMeta;
 
@@ -88,13 +108,29 @@ public final class ItemStack {
         return mcc$deferredBlock;
     }
 
-    /** Binds the item of a stack made from a block that had none yet, once the block's item exists. */
-    private void mcc$resolveDeferred() {
-        Block block = mcc$deferredBlock;
-        if (block == null) return;
-        Item item = Item.getItemFromBlock(block);
-        if (item == null) return;
+    /** The number of a stack made from a number nobody had yet, or 0. */
+    public int mcc$pendingId() {
+        return mcc$deferredId;
+    }
+
+    /** Whether the stack still waits for its item: a mod of 1.6.4 or older made it before the block or item. */
+    public boolean mcc$pending() {
+        if (mcc$item == null && mcc$deferredItem != null) mcc$resolveDeferred();
+        return mcc$deferredItem != null;
+    }
+
+    private void mcc$forgetDeferred() {
+        mcc$deferredItem = null;
         mcc$deferredBlock = null;
+        mcc$deferredId = 0;
+    }
+
+    /** Binds the item of a stack made from a block or a number that had none yet, once the item exists. */
+    private void mcc$resolveDeferred() {
+        if (mcc$deferredItem == null) return;
+        Item item = mcc$deferredItem.get();
+        if (item == null) return;
+        mcc$forgetDeferred();
         mcc$item = item;
         mcc$stack = ItemBridge.toModern(item, mcc$deferredCount, Math.max(0, mcc$deferredMeta));
         // a tag set while there was no item yet: Forestry tells its farm blocks of different materials apart by it (#382)
@@ -187,7 +223,7 @@ public final class ItemStack {
 
     /** Modern stack backing this view (shared, not a copy). */
     public net.minecraft.world.item.ItemStack mcc$modern() {
-        if (mcc$deferredBlock != null) mcc$resolveDeferred();
+        if (mcc$deferredItem != null) mcc$resolveDeferred();
         if (!mcc$wrapped) mcc$stack = ItemBridge.upgradeVariant(mcc$item, mcc$stack);
         if (mcc$enchantmentsWait && EnchantmentTags.ready()) {
             mcc$enchantmentsWait = false;
@@ -203,11 +239,12 @@ public final class ItemStack {
     // ------------------------------------------------------------------ virtual fields
 
     public static int mcc$get$stackSize(ItemStack s) {
-        return s.mcc$count();
+        return s.mcc$pending() ? s.mcc$deferredCount : s.mcc$count();
     }
 
     public static void mcc$set$stackSize(ItemStack s, int value) {
-        s.mcc$setCount(value);
+        if (s.mcc$pending()) s.mcc$deferredCount = value;
+        else s.mcc$setCount(value);
     }
 
     public static int mcc$get$itemDamage(ItemStack s) {
@@ -281,7 +318,7 @@ public final class ItemStack {
     // ------------------------------------------------------------------ identity
 
     public Item getItem() {
-        if (mcc$item == null && mcc$deferredBlock != null) mcc$resolveDeferred();
+        if (mcc$item == null && mcc$deferredItem != null) mcc$resolveDeferred();
         return mcc$item;
     }
 
@@ -291,6 +328,7 @@ public final class ItemStack {
      * hides its item and components, so it is counted as 1 meanwhile; without that the view got a stack of its own and the slot never changed.
      */
     public void setItem(Item item) {
+        mcc$forgetDeferred();
         int count = mcc$count(), meta = getItemDamage();
         boolean usedUp = count <= 0 && mcc$stack != net.minecraft.world.item.ItemStack.EMPTY;
         if (usedUp) mcc$stack.setCount(1);
@@ -341,10 +379,7 @@ public final class ItemStack {
 
     /** The stored damage or metadata (1.7.10's itemDamage field). */
     public int mcc$legacyDamage() {
-        if (mcc$item == null && mcc$deferredBlock != null) {
-            mcc$resolveDeferred();
-            if (mcc$deferredBlock != null) return Math.max(0, mcc$deferredMeta);
-        }
+        if (mcc$pending()) return Math.max(0, mcc$deferredMeta);
         if (mcc$emptiedMeta >= 0 && mcc$stack.isEmpty()) return mcc$emptiedMeta;
         return ItemBridge.legacyDamage(mcc$item, mcc$stack);
     }
@@ -386,13 +421,10 @@ public final class ItemStack {
     /** Stores damage or metadata (1.7.10's itemDamage field). */
     public void mcc$setLegacyDamage(int damage) {
         mcc$wornPast = damage > 0 && damage != Short.MAX_VALUE && mcc$item != null && isItemStackDamageable() && damage > getMaxDamage();
-        if (mcc$item == null && mcc$deferredBlock != null) {
+        if (mcc$pending()) {
             // a stack of a block with no item yet keeps its metadata for when it binds (Thermal Expansion's sawmill sets it per Forestry log, #382)
-            mcc$resolveDeferred();
-            if (mcc$deferredBlock != null) {
-                mcc$deferredMeta = Math.max(0, damage);
-                return;
-            }
+            mcc$deferredMeta = Math.max(0, damage);
+            return;
         }
         net.minecraft.world.item.ItemStack result = ItemBridge.withLegacyDamage(mcc$item, mcc$stack, Math.max(0, damage));
         if (mcc$wrapped && result != mcc$stack && !mcc$stack.isEmpty() && !result.isEmpty()) {
@@ -895,16 +927,13 @@ public final class ItemStack {
     // ------------------------------------------------------------------ copies and comparisons
 
     public ItemStack copy() {
-        if (mcc$deferredBlock != null) {
-            mcc$resolveDeferred();
-            if (mcc$deferredBlock != null) {
-                ItemStack c = new ItemStack(net.minecraft.world.item.ItemStack.EMPTY, null);
-                c.mcc$deferredBlock = mcc$deferredBlock;
-                c.mcc$deferredCount = mcc$deferredCount;
-                c.mcc$deferredMeta = mcc$deferredMeta;
-                if (mcc$looseTag != null) c.mcc$looseTag = (NBTTagCompound) mcc$looseTag.copy();
-                return c;
-            }
+        if (mcc$pending()) {
+            ItemStack c = new ItemStack(net.minecraft.world.item.ItemStack.EMPTY, null);
+            c.mcc$deferredBlock = mcc$deferredBlock;
+            c.mcc$deferredId = mcc$deferredId;
+            c.mcc$defer(mcc$deferredItem, mcc$deferredCount, mcc$deferredMeta);
+            if (mcc$looseTag != null) c.mcc$looseTag = (NBTTagCompound) mcc$looseTag.copy();
+            return c;
         }
         if (mcc$item != null && mcc$stack.isEmpty()) {
             // A stack used up to 0 still has its item in 1.7.10, and mods copy it and set the count back (Botania's apothecary decrements the

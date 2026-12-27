@@ -13,6 +13,10 @@ import org.objectweb.asm.tree.MethodNode;
  * events, {@code RegisterGuiOverlaysEvent}...) are never posted: such a handler never ran. NeoForge's automatic subscriber puts a handler of a mod bus event
  * on the mod bus whatever the annotation says, so the handler would run (Iron's Spells registered its overlays twice: once from its own
  * {@code addListener}, once from the stray annotation). The {@code @SubscribeEvent} of those handlers is removed.
+ *
+ * <p>Static handlers only: the annotation on the class never subscribed an instance method, in Forge nor here ({@link Subscribers1201} takes such a class
+ * away from NeoForge's scan). Its instance handlers run when the mod registers an object of the class itself, on the mod bus as well
+ * ({@code modBus.register(RegistryEvents.getInstance())}): without their annotation the mod's blocks and creatures were never registered (#742).
  */
 final class ForgeBusDefault1201 {
     private ForgeBusDefault1201() {}
@@ -29,7 +33,7 @@ final class ForgeBusDefault1201 {
         if (sub == null || isModBus(sub)) return 0;
         int n = 0;
         for (MethodNode m : node.methods) {
-            if (m.visibleAnnotations == null) continue;
+            if (m.visibleAnnotations == null || (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) == 0) continue;
             Type[] params = Type.getArgumentTypes(m.desc);
             if (params.length != 1 || params[0].getSort() != Type.OBJECT) continue;
             if (!modBusEvent(params[0].getInternalName(), hierarchy, shim)) continue;

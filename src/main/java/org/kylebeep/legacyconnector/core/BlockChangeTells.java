@@ -22,8 +22,8 @@ public final class BlockChangeTells {
     /** Empty until a mod adds its first listener. */
     private static volatile Teller[] tellers = {};
 
-    /** How deep this thread is in notices whose listeners were told already. */
-    private static final ThreadLocal<int[]> TOLD = ThreadLocal.withInitial(() -> new int[1]);
+    /** The versions whose listeners were told already of the notices this thread is in; null stands for all of them. */
+    private static final ThreadLocal<java.util.ArrayList<Teller>> TOLD = ThreadLocal.withInitial(java.util.ArrayList::new);
 
     /** A version has a listener from now on; {@code teller} is the same object each time. */
     public static synchronized void listen(Teller teller) {
@@ -36,18 +36,20 @@ public final class BlockChangeTells {
     /** The level tells the clients, or its renderer, of a changed block. */
     public static void changed(Level level, BlockPos pos, BlockState before, BlockState after, int flags) {
         Teller[] now = tellers;
-        if (now.length == 0 || TOLD.get()[0] > 0 || !onItsThread(level)) return;
-        for (Teller teller : now) teller.changed(level, pos, before, after, flags);
+        if (now.length == 0 || !onItsThread(level)) return;
+        var told = TOLD.get();
+        if (told.contains(null)) return;
+        for (Teller teller : now) if (!told.contains(teller)) teller.changed(level, pos, before, after, flags);
     }
 
-    /** Runs a level's notice whose listeners the caller has told itself. */
-    public static void told(Runnable notice) {
-        int[] depth = TOLD.get();
-        depth[0]++;
+    /** Runs a level's notice; {@code by}: the version whose listeners the caller has told itself, null when no listener is to hear of it. */
+    public static void told(Teller by, Runnable notice) {
+        var told = TOLD.get();
+        told.add(by);
         try {
             notice.run();
         } finally {
-            depth[0]--;
+            told.remove(told.size() - 1);
         }
     }
 

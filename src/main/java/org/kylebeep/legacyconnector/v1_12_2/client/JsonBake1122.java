@@ -40,6 +40,39 @@ public final class JsonBake1122 {
     /** The same with display views of its own ({@code "display"} as in a model file; null: the json's). */
     static IBakedModel bake(ResourceLocation location, Map<String, String> textures, int x, int y, boolean uvlock, com.google.gson.JsonObject display,
             Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TextureAtlasSprite> getter) {
+        return bake(location, textures, BlockModelRotation.by(Math.floorMod(x, 360), Math.floorMod(y, 360)), uvlock, display, getter);
+    }
+
+    /** The same with any turn or move of the whole model ({@link #turnOf}). */
+    public static IBakedModel bake(ResourceLocation location, Map<String, String> textures, net.minecraft.client.resources.model.ModelState turn, boolean uvlock,
+            Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TextureAtlasSprite> getter) {
+        return bake(location, textures, turn, uvlock, null, getter);
+    }
+
+    /**
+     * What a legacy model state does to the whole model. Forge's bake of a json model asked the state itself ({@code state.apply(Optional.empty())},
+     * ModelLoader.VanillaModelWrapper), so a turn may come inside a state of the mod's own or a composition (painted fences: a quarter turn
+     * wrapped, then composed with the model's default state). A quarter turn is the game's own; anything else is that matrix, about the block's middle.
+     */
+    public static net.minecraft.client.resources.model.ModelState turnOf(legacyconnector.v1_12_2.net.minecraftforge.common.model.IModelState state) {
+        if (state == null) return BlockModelRotation.X0_Y0;
+        var whole = state.apply(java.util.Optional.empty()).orElse(null);
+        if (whole == null || whole.isIdentity()) return BlockModelRotation.X0_Y0;
+        var matrix = legacyconnector.v1_12_2.net.minecraftforge.common.model.TRSRTransformation.blockCornerToCenter(whole).mcc$joml();
+        for (BlockModelRotation quarter : BlockModelRotation.values()) {
+            if (quarter.getRotation().getMatrix().equals(matrix, 1.0E-4F)) return quarter;
+        }
+        var transform = new com.mojang.math.Transformation(matrix);
+        return new net.minecraft.client.resources.model.ModelState() {
+            @Override
+            public com.mojang.math.Transformation getRotation() {
+                return transform;
+            }
+        };
+    }
+
+    private static IBakedModel bake(ResourceLocation location, Map<String, String> textures, net.minecraft.client.resources.model.ModelState rotation, boolean uvlock,
+            com.google.gson.JsonObject display, Function<legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation, TextureAtlasSprite> getter) {
         try {
             Map<ResourceLocation, BlockModel> cache = new HashMap<>();
             if (load(location, cache) == null) return null;
@@ -60,7 +93,6 @@ public final class JsonBake1122 {
                 json.add("textures", t);
             }
             BlockModel model = BlockModel.fromStream(new java.io.StringReader(json.toString()));
-            var rotation = BlockModelRotation.by(Math.floorMod(x, 360), Math.floorMod(y, 360));
             net.minecraft.client.resources.model.ModelState state = !uvlock ? rotation : new net.minecraft.client.resources.model.ModelState() {
                 @Override
                 public com.mojang.math.Transformation getRotation() {

@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Whether a column is drawn with rain or with snow. Up to 1.12.2 the renderer passed the biome's temperature and the height the rain falls to through the
  * world's chunk manager ({@code getTemperatureAtHeight}), and a mod's own manager may answer by its own climate and season. Asked only once a mod made
- * such a manager.
+ * such a manager, or replaced the world's rule for snow ({@code WorldRules1710}).
  */
 public final class RainOrSnow {
     private static volatile boolean failed;
@@ -18,6 +18,10 @@ public final class RainOrSnow {
     private RainOrSnow() {}
 
     public static Biome.Precipitation of(Biome biome, BlockPos pos, Biome.Precipitation vanilla) {
+        if (vanilla != Biome.Precipitation.NONE && Minecraft.getInstance().level != null) {
+            Boolean snow = org.kylebeep.legacyconnector.v1_7_10.bridge.WorldRules1710.fallsAsSnow(Minecraft.getInstance().level, pos);
+            if (snow != null) return snow ? Biome.Precipitation.SNOW : Biome.Precipitation.RAIN;
+        }
         boolean older = legacyconnector.v1_7_10.net.minecraft.world.biome.WorldChunkManager.mcc$ownTemperature;
         boolean later = legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeProvider.mcc$ownTemperature;
         if (!older && !later || failed || vanilla == Biome.Precipitation.NONE) return vanilla;

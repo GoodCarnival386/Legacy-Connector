@@ -15,6 +15,13 @@ public class MultiPartEntityPart extends Entity {
         setSize(width, height);
     }
 
+    /** One of the game's dragon. */
+    public MultiPartEntityPart(IEntityMultiPart parent, net.minecraft.world.entity.boss.EnderDragonPart modern) {
+        super(modern);
+        this.parent = parent;
+        this.partName = modern.name;
+    }
+
     @Override
     protected boolean mcc$isView() {
         return true;

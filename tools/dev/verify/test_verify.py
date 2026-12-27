@@ -165,6 +165,9 @@ class FailureTest(unittest.TestCase):
             ok = {"server_done": 1, "reached_selftest": 1}
             m = verify.launch_metrics([(ok, "Loading 1 legacy mod(s): [a [1.12.2]]", "")], jars, d, "root")
             self.assertEqual(m["launch_problems"], ["not sorted into mods/1.15.2/: b.jar"])
+            # a build for a neighbour of a supported release goes into the folder of that release
+            m = verify.launch_metrics([(ok, "Loading 1 legacy mod(s): [a [1.12.2]]", "")], "  jar [ok] 1.12.1 a.jar -> C:/m/a.jar\n", d, "root")
+            self.assertEqual(m["launch_problems"], [])
 
     def test_new_names_the_failures(self):
         m = verify.parse_log(self.DISABLED + "Legacy mods loaded in 5 ms (4 failed)\nSILENT FAILURE CHECKS: 1 passed, 0 failed\n" + self.STAND % "a", None)

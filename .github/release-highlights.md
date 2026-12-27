@@ -8,8 +8,12 @@
 - **Land no longer goes missing when you walk away or restart** with 1.7.10 and 1.12.2 mods that still work on it while the game puts it away.
 - **Mobs of old mods can be carried and put down again with Carry On,** and old mods' mob lists recognise today's mobs and those of modern mods.
 - **Yttr (Fabric 1.20.1) runs.**
+- **Scorched Guns Extra (1.20.1) no longer crashes the game on every click,** and other mods written for older versions of the Framework library can send their messages again.
+- **Seasons mods for 1.7.10 decide again when it snows** and when water freezes.
+- **Content packs of 1.7.10 mods load with their mod.**
+- **Joining a world with Dragon Mounts (1.19.2) no longer ends in a network error;** other 1.18.2 and 1.19.2 mods that bring their own kind of data benefit too.
 - **Tools of Tinkers' Construct (1.16.5) can be made,** from the part to the finished pickaxe.
-- **Chests, beds and signs of 1.20.1 mods have their textures again,** and lights of Aperture Props (1.16.5) sit in the wall as they should (without Sodium).
+- **Chests, beds and signs of 1.20.1 mods have their textures again,** and lights of Aperture Props (1.16.5) sit in the wall as they should, with and without Sodium.
 - **Falling blocks of 1.12.2 mods that build something where they land build it once,** not twice.
 - **A 1.12.2 mod and its 1.20.1 version can run together** (Blood Magic for example): both keep all their blocks, items and saved data, and a world made with only the older one keeps its things when the newer one is added.
 - **Worlds with Recurrent Complex (1.7.10) no longer stop while they are created,** and when a mod's world generation does get stuck, the log says where.

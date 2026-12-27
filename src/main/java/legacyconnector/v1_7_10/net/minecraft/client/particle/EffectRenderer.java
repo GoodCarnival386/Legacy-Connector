@@ -187,11 +187,14 @@ public class EffectRenderer {
         int end = stepped ? fxLayers.length : 3;
         // 1.7.10's renderParticles: glAlphaFunc(GL_GREATER, 0.003921569F) before its layers, 0.1F after them; the lit layer is drawn at 0.1
         RenderContext.setAlphaFunc(516, org.kylebeep.legacyconnector.client.FaintParticles.LIMIT);
+        // EntityRenderer: RenderHelper.disableStandardItemLighting() before these layers; lit, a flame had three quarters of its colour (#103)
+        RenderContext.setLighting(false);
         for (int layer = 0; layer < end; layer = stepped ? org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.nextParticleLayer(layer) : layer + 1) {
             if (layer == 3) continue; // the lit layer is drawn by its own pass
             mcc$renderLayers(layer, layer, partialTicks, rx, rxz, rz, ryz, rxy, frustum, cullBuiltIn, cullMods);
         }
         RenderContext.setAlphaFunc(516, 0.1F);
+        RenderContext.setLighting(true); // the lit layer, drawn before them in the old game, had it on
     }
 
     /** The culling of the frame being drawn, for renderParticles / renderLitParticles (set by the layer's particle pass). */
@@ -238,7 +241,8 @@ public class EffectRenderer {
         for (int layer = from; layer <= to; layer++) {
             List<EntityFX> list = fxLayers[layer];
             if (list.isEmpty()) continue;
-            if (layer == 0) RenderContext.bindTexture(TextureLocations.modern(particleTextures.getResourceDomain(), particleTextures.getResourcePath()));
+            // the default of 1.7.10's switch: a layer a coremod adds draws from the particle sheet too, unless its hook binds another
+            if (layer == 0 || layer > 3) RenderContext.bindTexture(TextureLocations.modern(particleTextures.getResourceDomain(), particleTextures.getResourcePath()));
             if (layer == 1 || layer == 2) RenderContext.bindTexture(TextureLocations.modern(BLOCKS.getResourceDomain(), BLOCKS.getResourcePath()));
             if (layer != 3) RenderContext.color(1.0F, 1.0F, 1.0F, 1.0F); // renderParticles reset the colour per layer: a particle's glColor tinted the next layers
             if (layer != 3 && org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSites.Client.PARTICLE_LAYER_TEXTURE.active())

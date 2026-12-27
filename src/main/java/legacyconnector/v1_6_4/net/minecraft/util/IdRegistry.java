@@ -160,6 +160,23 @@ public final class IdRegistry {
         return true;
     }
 
+    /** {@link #release}, also of an id that is only kept free for something this game does not have. */
+    synchronized boolean vacate(Kind kind, int id) {
+        if (release(kind, id)) return true;
+        Table t = tables[kind.ordinal()];
+        if (id < 0 || id >= kind.size || t.slots[id] != RESERVED) return false;
+        t.slots[id] = null;
+        t.owner[id] = null;
+        t.count--;
+        Table it = tables[Kind.ITEM.ordinal()];
+        if (kind == Kind.BLOCK && it.slots[id] == RESERVED) {
+            it.slots[id] = null;
+            it.owner[id] = null;
+            it.count--;
+        }
+        return true;
+    }
+
     /** Puts the ItemBlock of block {@code blockId} into its item slot (returns false if the slot holds another real item). */
     public synchronized boolean claimBlockItem(int blockId, Object itemBlock) {
         Table it = tables[Kind.ITEM.ordinal()];
