@@ -19,7 +19,6 @@ public final class Compat1201 {
         throw new IllegalArgumentException("No equipment slot for type " + type + " and index " + index);
     }
 
-    /** Forge's {@code IEventBus.post} returned true when a listener cancelled the event; NeoForge's returns the event. */
     /** A ray cast for no entity: the game's constructor reads the entity at once, so a null one (a ray from a block or a machine) takes the empty context. */
     public static net.minecraft.world.level.ClipContext clipContext(net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to,
             net.minecraft.world.level.ClipContext.Block block, net.minecraft.world.level.ClipContext.Fluid fluid, net.minecraft.world.entity.Entity entity) {
@@ -110,6 +109,7 @@ public final class Compat1201 {
         return value.name();
     }
 
+    /** Forge's {@code IEventBus.post} returned true when a listener cancelled the event; NeoForge's returns the event. */
     public static boolean post(IEventBus bus, Event event) {
         bus.post(event);
         return event instanceof ICancellableEvent cancellable && cancellable.isCanceled();
