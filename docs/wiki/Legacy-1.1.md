@@ -63,6 +63,24 @@ The block problems and one item error come from running client builds on a dedic
 and Forge mods (IndustrialCraft 2, Railcraft, ComputerCraft, Forestry, Equivalent Exchange) are only link-probed so far. An earlier run (2026-12-21) had Magic Wands failing on the keyboard
 library a server does not have, and Sneaky Pipes on the missing BuildCraft.
 
+### The big mods (2026-12-27, suites `mc11big` and `mc10big`, on GitHub's runner)
+
+| Suite | archives | mods failed | blocks placed / fine | items |
+|---|---|---|---|---|
+| `mc11big` (RedPower 2 pr4d in seven parts, BuildCraft 2.2.12 in five, Equivalent Exchange 2, Forestry, ComputerCraft, Immibis Core, TubeStuff, Craftable Creatures, ...) | 20 | 0 | 123 / 118 | 580 |
+| `mc10big` (RedPower 2 pr4 in seven parts, Forestry, ComputerCraft) | 9 | 0 | 51 / 47 | 217 |
+
+These are server builds. The client builds run together in the client scenarios `mods11-client` and `mods10-client`. The four blocks per suite that are not "fine" are RedPower's empty cover blocks, which remove
+themselves. Forestry 1.3.4.1 (1.1) ends its BuildCraft integration on a missing `LiquidData` constructor: it was built against another BuildCraft than 2.2.12. What stopped mods before:
+
+- A small server jar (RedPower Array, Lighting) names too few game members and was read with the client's letters. When the release is known, a handful of names decides the side.
+- `BaseMod.load()` was abstract; the first ModLoader of 1.0 had none, a mod did its work in the constructor (ComputerCraft, Forestry).
+- An ore handler was told of the layer's own vanilla entries; a handler of the time cuts the first letters off every name and stopped at "dye" (Forestry 1.1).
+- A block that refuses the plain tile factory and overrides Forge's `getBlockEntity(metadata)` is asked by metadata first (Immibis Core).
+
+Not hosted because the mod edits game classes: Aether, Single Player Commands, GuiAPI, Player API, Smart Moving, MOAPI, SAPI, Minecart Compatibility Layer, Somnia, TooManyItems, Colorful Spawning Sheep, Broken Generation,
+Powerful Axes and the small fix packs (cache, pincushion, skeleton, skin). Not tested because the archive on MCArchive is damaged: Railcraft 3.0.0 Core, ThaumCraft 1.2.3 and Inventory Tweaks 1.35.
+
 ## Limits
 
 - Jar mods and anything that needs patched game classes are not hosted.

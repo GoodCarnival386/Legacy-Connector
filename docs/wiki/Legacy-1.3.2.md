@@ -1,7 +1,7 @@
 # Legacy 1.3.2: status and results
 
 Minecraft 1.3.2 (ModLoader and Forge 4.x / FML) mods, **alpha, on by default (`versions.minecraft132=false` turns it off)**, started 2026-12-21. Back to [Home](Home.md). Plan and deltas: [Legacy 1.3.2 estimate](Legacy-1.3.2-Estimate.md). Model: [Legacy 1.2.5](Legacy-1.2.5.md).
-Nothing here was run in a game client: results are the offline link probe and one headless server run.
+Results: the offline link probe, headless server runs of 33 archives, and a client scenario for IndustrialCraft 2 and BuildCraft (`ic2132-macerator`).
 
 ## Design (as built)
 
@@ -43,7 +43,25 @@ One headless server run (2026-12-21, before the merge of master; `run-subtest/mo
 - All jars were recognised as 1.3.2 and renamed ("names rewritten to 1.4.7's in N class(es)": BuildCraft 483 classes with 3 unresolved game references, IC2 399 with 5, Twilight Forest 321 with 13, Elemental Creepers 25 with 1, Biomes O' Plenty 154 with 0).
 - 10 legacy mods were discovered (BuildCraft is six), **8 loaded, 2 failed in preInit**: BuildCraft|Energy ("Oil Still id must be Oil Moving id + 1": the mod checks the ids its config hands out; the id allocation of the layer does not keep the pair adjacent, a default-id question not looked at yet) and IC2 ("IndustrialCraft 2 Error: Minecraft Forge is not properly installed": IC2's own Forge version check does not see the Forge 4 API it expects).
 - Content: 9 mods, 505 items, 60 blocks, 51 entity types, 13 spawn eggs. Block self test 120 placed, 119 still there, 0 with problems; tooltip self test 518 items, 0 failing; world generation self test ran 169 chunks with BuildCraft blocks generated; dimension self test 1 of 1 (Twilight Forest). Entity self test: 39 alive, 8 removed, 3 failed, 1 not spawned of 51 types (Twilight Forest's Hydra fails in its constructor).
-- Not run in a game client. The suite `tools/dev/verify.sh mc132` holds the three mods without the failures above (2026-12-22: 0 failed mods, 78 of 78 blocks fine, 39 entities alive, 1 failed).
+- The two failures are fixed (BuildCraft's oil has its pair of numbers, IC2 loads); see the next section. The suite `tools/dev/verify.sh mc132` holds the three mods without the failures above (2026-12-22: 0 failed mods, 78 of 78 blocks fine, 39 entities alive, 1 failed).
+
+### 33 archives (2026-12-27, suites `mc132tech` and `mc132content`, on GitHub's runner)
+
+| Suite | archives | mods failed | blocks placed / fine | items |
+|---|---|---|---|---|
+| `mc132tech` (IC2, BuildCraft, Thermal Expansion, MineFactory Reloaded, Logistics Pipes, Forestry, Advanced Machines, Advanced Solar Panels, ComputerCraft, MiscPeripherals, the six Immibis mods) | 15 | @TECH@ |
+| `mc132content` (Mystcraft, Factorization, EnderStorage, Dragon Mounts, Portal Gun, Craftable Creatures, Biomes O' Plenty, Elemental Creepers, CraftTweaker, ...) | 18 | 0 | 94 / 89 | 269 |
+
+The blocks that are not "fine" removed themselves (Mystcraft's unstable block, a portal, Factorization's light in the air, a beam, a disk drive without its tile). What stopped mods before, all of it the layer's:
+
+- Forge 4 had `event/entity/UseHoeEvent` and `client/SkyProvider`; both are the later `player/UseHoeEvent` and `IRenderHandler` (IC2, Twilight Forest, Mystcraft).
+- `Configuration` had public maps: `categories` (general, block and item always there) and `generalProperties`, `blockProperties`, `itemProperties`. They are live views, and a plain map a mod puts in becomes a category (Logistics Pipes, the Immibis mods).
+- An override whose signature changed got the new letter with its old signature, which 1.4.7 may use for something else (an item's colour became its icon; Forestry's overlay items were no valid class). It keeps a name of its own now, and only the bridge has the new letter. This holds for 1.0 to 1.3.2.
+- A jar with a coremod was not asked whether it is 1.3.2 and was hosted as 1.6.4 (CodeChickenCore, EnderStorage).
+- `Block.updateMetadataOnPlaced` of 1.3 with the place of the click was never called.
+- `Thread.target`, which Java 19 moved, is found by reflection (Logistics Pipes with ComputerCraft).
+
+What does not load of the 43 archives on MCArchive has no mod in it: ModLoader, ModLoaderMP, GuiAPI, MOAPI, AudioMod, SinglePlayerCommands, TooManyItems, Forge's own files and libraries, or a jar mod that replaces game classes. Not Enough Items is bridged to JEI by policy.
 
 ## Recogniser check
 
@@ -51,7 +69,7 @@ One headless server run (2026-12-21, before the merge of master; `run-subtest/mo
 
 ## Limits and next steps
 
-- Client rendering and GUIs are untested; sprite sheets go through the 1.4.7 path.
+- Sprite sheets go through the 1.4.7 path.
 - 1.3.1 has letters of its own (12% of the members agree with 1.3.2's) and is read with a table of its own (`:loader:genMappings131`, same sources) and hosted as 1.3.2: the names decide, a jar with too few goes by its folder (`mods/1.3.1/`), and the report says "Minecraft 1.3.1". 1.3 was a pre-release name and is not covered.
 - Base-class edits (jar mods) are dropped and reported, as for 1.2.5; mods that are only base-class edits cannot be hosted.
 - The probe results are not yet in `docs/data/mods.json` (dry run); the weekly `probe.yml` step for 1.2.5 can take a second step for 1.3.2 with `tools/compat/fetch_mcarchive_mods.py 1.3.2`.
