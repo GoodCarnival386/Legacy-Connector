@@ -105,6 +105,8 @@ Here each mod is checked alone, with the mods it requires. "Fits" means that eve
   Supplementaries): those versions placed a structure by the spacing a mod put into `StructureSettings`, and the layer has no such settings for
   their structure features, only for 1.17.1's; registry internals (Dynamic Registries); the old light engine (Distant Horizons); data generator
   code (Paladin's Furniture).
+- **Structures of mods that fit:** a 1.18 or 1.18.1 mod that sets the spacing of its structures in code can load without a fault and still generate none of
+  them, for the same reason. This comes from reading the code; it has not been measured mod by mod.
 
 ## Where to put the jar
 
