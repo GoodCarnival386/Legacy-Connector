@@ -28,6 +28,13 @@ class ArmorMetadataB173Test {
         assertEquals(ArmorMaterialsB173.texture(asset,2),layer.texture(true));
         assertNotEquals(asset,ArmorMaterialsB173.asset("fixture","casesensitiveprefix"));
     }
+    @Test void aRenderIndexIsReadInTheListOfTheModsOwnRendererFirst(){
+        var own=java.util.List.of("cloth","chain","iron","diamond","gold","suit");
+        assertEquals("suit",ArmorMaterialsB173.prefix(own,5));
+        assertEquals("iron",ArmorMaterialsB173.prefix(own,2));
+        assertEquals("iron",ArmorMaterialsB173.prefix(java.util.List.of(),2));
+        assertEquals("cloth",ArmorMaterialsB173.prefix(java.util.List.of(),29_999));
+    }
     static class Provider extends ArmorItem implements legacyconnector.vb1_7_3.net.minecraft.src.forge.IArmorTextureProvider {
         String file;
         Provider(int id){super(id,2,2,1);}
