@@ -140,7 +140,7 @@ final class LegacyHookState {
 
     /** A legacy fishing hook on the server with no angler (reloaded from a save, or spawned without a cast): it can never reel in, so it goes. */
     static boolean anglerless(Entity legacy) {
-        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFishHook h && h.angler == null;
+        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFishHook h && legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFishHook.mcc$get$angler(h) == null;
     }
 
     static boolean customWalking(Entity legacy) {
@@ -148,7 +148,7 @@ final class LegacyHookState {
     }
 
     static boolean customFallState(Entity legacy) {
-        return LegacyHosts.overrides(legacy.getClass(), "updateFallState", double.class, boolean.class);
+        return LegacyHosts.overrides(legacy.getClass(), "updateFallState", double.class, boolean.class) || legacy.mcc$answers("updateFallState");
     }
 
     static boolean customLadder(Entity legacy) {
@@ -161,7 +161,7 @@ final class LegacyHookState {
 
     static boolean customAttackable(Entity legacy) {
         Class<?> c = legacy.getClass();
-        return LegacyHosts.overrides(c, "canAttackWithItem") || LegacyHosts.overrides(c, "hitByEntity", Entity.class);
+        return LegacyHosts.overrides(c, "canAttackWithItem") || LegacyHosts.overrides(c, "hitByEntity", Entity.class) || legacy.mcc$answers("canAttackWithItem");
     }
 
     static boolean customSolidBox(Entity legacy) {

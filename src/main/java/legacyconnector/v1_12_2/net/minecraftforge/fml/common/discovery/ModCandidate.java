@@ -13,6 +13,9 @@ public class ModCandidate {
     private final File modContainer;
     private final Set<String> classList = new LinkedHashSet<>();
     private final List<String> packages = new ArrayList<>();
+    private final Set<String> packagesSeen = new java.util.HashSet<>();
+    /** The scan the class names come from: hardly a mod asks for them, and those of a large pack took as much memory as the scan itself. */
+    private java.util.function.Supplier<java.util.stream.Stream<String>> mcc$scanned;
 
     private final File classPathRoot;
     private final ContainerType sourceType;
@@ -53,12 +56,22 @@ public class ModCandidate {
         mcc$addClass(name.substring(0, name.lastIndexOf('.')));
     }
 
+    /** The classes of a scan (internal names): their packages now, the names when {@link #getClassList} asks. */
+    void mcc$scanned(java.util.function.Supplier<java.util.stream.Stream<String>> names) {
+        mcc$scanned = names;
+        names.get().forEach(this::mcc$addPackage);
+    }
+
     void mcc$addClass(String internalName) {
         classList.add(internalName);
+        mcc$addPackage(internalName);
+    }
+
+    private void mcc$addPackage(String internalName) {
         int slash = internalName.lastIndexOf('/');
         if (slash > 0) {
             String pkg = internalName.substring(0, slash).replace('/', '.');
-            if (!packages.contains(pkg)) packages.add(pkg);
+            if (packagesSeen.add(pkg)) packages.add(pkg);
         }
     }
 
@@ -66,7 +79,11 @@ public class ModCandidate {
         return modContainer;
     }
 
-    public Set<String> getClassList() {
+    public synchronized Set<String> getClassList() {
+        if (mcc$scanned != null) {
+            mcc$scanned.get().forEach(classList::add);
+            mcc$scanned = null;
+        }
         return classList;
     }
 

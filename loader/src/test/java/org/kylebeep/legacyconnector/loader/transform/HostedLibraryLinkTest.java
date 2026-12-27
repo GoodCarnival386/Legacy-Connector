@@ -60,6 +60,21 @@ class HostedLibraryLinkTest {
         return classes;
     }
 
+    /** A 1.5.2 zip with ModLoader inside: the copy goes, the mod's classes move into its package, references link to the shim's. */
+    @Test
+    void aShippedModLoaderCopyIsDropped() {
+        String forwarded = org.kylebeep.legacyconnector.loader.mapping.ForwardRenames.map(LegacyVersion.V1_5_2, "net/minecraft/src/ModLoader");
+        String inShim = LegacyVersion.V1_5_2.linkPrefix() + forwarded;
+        ShimIndex withModLoader = new ShimIndex(Map.of(inShim, new ClassInfo(inShim, "java/lang/Object", List.of(), 1)));
+        LegacyJar jar = new LegacyJar(Path.of("sweets.zip"));
+        jar.version = LegacyVersion.V1_5_2;
+        Map<String, byte[]> classes = new LinkedHashMap<>();
+        for (String name : List.of("mod_Sweets", "ModLoader", "ModLoader$1")) classes.put(name, new byte[0]);
+        LegacyRemapper remapper = new LegacyRemapper(LegacyVersion.V1_5_2, McpMappings.forVersion(LegacyVersion.V1_5_2), withModLoader, new SynthDemand());
+        assertEquals(2, new LegacyJarTransformer(withModLoader, getClass().getClassLoader()).relocateBundled(jar, classes, remapper));
+        assertEquals(java.util.Set.of("mod_Sweets"), classes.keySet());
+    }
+
     @Test
     void theHostedBuildKeepsItsClasses() {
         Map<String, byte[]> classes = classes();

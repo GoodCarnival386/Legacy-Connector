@@ -54,8 +54,10 @@ public class ChunkGeneratorHell implements IChunkGenerator {
     private final WorldGenerator magmaGen = minable("magma", 33);
     private final legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenHellLava lavaTrapGen = hellLava(true);
     private final legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenHellLava hellSpringGen = hellLava(false);
-    public final legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBush brownMushroomFeature = bush(net.minecraft.data.worldgen.features.VegetationFeatures.PATCH_BROWN_MUSHROOM);
-    public final legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBush redMushroomFeature = bush(net.minecraft.data.worldgen.features.VegetationFeatures.PATCH_RED_MUSHROOM);
+    public final legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBush brownMushroomFeature =
+            new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBush(legacyconnector.v1_12_2.net.minecraft.init.Blocks.BROWN_MUSHROOM);
+    public final legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBush redMushroomFeature =
+            new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBush(legacyconnector.v1_12_2.net.minecraft.init.Blocks.RED_MUSHROOM);
     public legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenNetherBridge genNetherBridge = new legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenNetherBridge();
     private MapGenBase genNetherCaves = new MapGenCavesHell();
     double[] pnr;
@@ -87,15 +89,6 @@ public class ChunkGeneratorHell implements IChunkGenerator {
     }
 
     /** A mushroom patch as 1.12's {@code WorldGenBush} (the modern game's mushroom patch feature is placed). */
-    private static legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBush bush(net.minecraft.resources.ResourceKey<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> key) {
-        return new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenBush(null) {
-            @Override
-            public boolean generate(World w, Random r, BlockPos p) {
-                return org.kylebeep.legacyconnector.v1_12_2.bridge.ModernFeatures1122.place(w, key, r, p);
-            }
-        };
-    }
-
     public ChunkGeneratorHell(World worldIn, boolean generateStructuresIn, long seed) {
         this.world = worldIn;
         this.generateStructures = generateStructuresIn;
@@ -240,6 +233,7 @@ public class ChunkGeneratorHell implements IChunkGenerator {
             this.prepareHeights(x, z, primer);
             this.buildSurfaces(x, z, primer);
             this.genNetherCaves.generate(this.world, x, z, primer);
+            if (this.generateStructures) this.genNetherBridge.generate(this.world, x, z, primer);
         } catch (RuntimeException | LinkageError e) {
             ChunkGeneratorOverworld.mcc$failed("generate (nether)", x, z, e);
         }
@@ -314,6 +308,11 @@ public class ChunkGeneratorHell implements IChunkGenerator {
         int j = z * 16;
         BlockPos blockpos = new BlockPos(i, 0, j);
         ChunkPos chunkpos = new ChunkPos(x, z);
+        try {
+            this.genNetherBridge.generateStructure(this.world, this.rand, chunkpos);
+        } catch (RuntimeException | LinkageError e) {
+            ChunkGeneratorOverworld.mcc$failed("fortress (nether)", x, z, e);
+        }
         if (hellSpringGen != null && TerrainGen.populate(this, this.world, this.rand, x, z, false, PopulateChunkEvent.Populate.EventType.NETHER_LAVA)) {
             for (int k = 0; k < 8; ++k) {
                 this.hellSpringGen.generate(this.world, this.rand, blockpos.add(this.rand.nextInt(16) + 8, this.rand.nextInt(120) + 4, this.rand.nextInt(16) + 8));
@@ -369,21 +368,27 @@ public class ChunkGeneratorHell implements IChunkGenerator {
 
     @Override
     public List<Biome.SpawnListEntry> getPossibleCreatures(EnumCreatureType creatureType, BlockPos pos) {
+        if (creatureType == EnumCreatureType.MONSTER) {
+            if (this.genNetherBridge.isInsideStructure(pos)) return this.genNetherBridge.getSpawnList();
+            if (this.genNetherBridge.isPositionInStructure(this.world, pos)
+                    && this.world.getBlockState(pos.down()).getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.NETHER_BRICK) return this.genNetherBridge.getSpawnList();
+        }
         Biome biome = this.world.getBiome(pos);
         return biome == null ? new java.util.ArrayList<>() : biome.getSpawnableList(creatureType);
     }
 
     @Override
     public BlockPos getNearestStructurePos(World worldIn, String structureName, BlockPos position, boolean findUnexplored) {
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.nearest(worldIn, structureName, position, findUnexplored);
+        return "Fortress".equals(structureName) ? this.genNetherBridge.getNearestStructurePos(worldIn, position, findUnexplored) : null;
     }
 
     @Override
     public boolean isInsideStructure(World worldIn, String structureName, BlockPos pos) {
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.inside(worldIn, structureName, pos);
+        return "Fortress".equals(structureName) && this.genNetherBridge.isInsideStructure(pos);
     }
 
     @Override
     public void recreateStructures(Chunk chunkIn, int x, int z) {
+        this.genNetherBridge.generate(this.world, x, z, null);
     }
 }

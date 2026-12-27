@@ -104,16 +104,7 @@ public class BlockSkull extends BlockContainer {
     public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
         if (!worldIn.isRemote && !state.getValue(NODROP)) {
             TileEntity te = worldIn.getTileEntity(pos);
-            if (te instanceof TileEntitySkull skull) {
-                ItemStack head = getItem(worldIn, pos, state);
-                if (skull.getSkullType() == 3 && skull.getPlayerProfile() != null) {
-                    var tag = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
-                    tag.setTag("SkullOwner", legacyconnector.v1_12_2.net.minecraft.nbt.NBTUtil.writeGameProfile(
-                            new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(), skull.getPlayerProfile()));
-                    head.setTagCompound(tag);
-                }
-                spawnAsEntity(worldIn, pos, head);
-            }
+            if (te instanceof TileEntitySkull) for (ItemStack drop : getDrops(worldIn, pos, state, 0)) spawnAsEntity(worldIn, pos, drop);
         }
         super.breakBlock(worldIn, pos, state);
     }
@@ -123,9 +114,31 @@ public class BlockSkull extends BlockContainer {
         return legacyconnector.v1_12_2.net.minecraft.init.Items.SKULL;
     }
 
-    /** Whether a wither skull fits there (soul sand T below); the wither itself is spawned by the modern skull. */
+    private static final com.google.common.base.Predicate<legacyconnector.v1_12_2.net.minecraft.block.state.BlockWorldState> IS_WITHER_SKELETON = at -> at.getBlockState() != null
+            && at.getBlockState().getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.SKULL && at.getTileEntity() instanceof TileEntitySkull skull && skull.getSkullType() == 1;
+    private legacyconnector.v1_12_2.net.minecraft.block.state.pattern.BlockPattern witherBasePattern;
+    private legacyconnector.v1_12_2.net.minecraft.block.state.pattern.BlockPattern witherPattern;
+
+    private static legacyconnector.v1_12_2.net.minecraft.block.state.pattern.FactoryBlockPattern mcc$body(legacyconnector.v1_12_2.net.minecraft.block.state.pattern.FactoryBlockPattern pattern) {
+        return pattern.where('#', legacyconnector.v1_12_2.net.minecraft.block.state.BlockWorldState.hasState(legacyconnector.v1_12_2.net.minecraft.block.state.pattern.BlockStateMatcher.forBlock(legacyconnector.v1_12_2.net.minecraft.init.Blocks.SOUL_SAND)))
+                .where('~', legacyconnector.v1_12_2.net.minecraft.block.state.BlockWorldState.hasState(legacyconnector.v1_12_2.net.minecraft.block.state.pattern.BlockMaterialMatcher.forMaterial(Material.AIR)));
+    }
+
+    /** The soul sand of a wither, with nothing where the heads go. */
+    protected legacyconnector.v1_12_2.net.minecraft.block.state.pattern.BlockPattern getWitherBasePattern() {
+        if (witherBasePattern == null) witherBasePattern = mcc$body(legacyconnector.v1_12_2.net.minecraft.block.state.pattern.FactoryBlockPattern.start().aisle("   ", "###", "~#~")).build();
+        return witherBasePattern;
+    }
+
+    protected legacyconnector.v1_12_2.net.minecraft.block.state.pattern.BlockPattern getWitherPattern() {
+        if (witherPattern == null) witherPattern = mcc$body(legacyconnector.v1_12_2.net.minecraft.block.state.pattern.FactoryBlockPattern.start().aisle("^^^", "###", "~#~")).where('^', IS_WITHER_SKELETON).build();
+        return witherPattern;
+    }
+
+    /** Whether a wither skull put there would finish a wither (a dispenser puts it there then, else onto a head). */
     public boolean canDispenserPlace(World worldIn, BlockPos pos, ItemStack stack) {
-        return stack.mcc$rawDamage() == 1 && pos.getY() >= 2 && worldIn.getDifficulty() != legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty.PEACEFUL;
+        return stack.mcc$rawDamage() == 1 && pos.getY() >= 2 && worldIn.getDifficulty() != legacyconnector.v1_12_2.net.minecraft.world.EnumDifficulty.PEACEFUL
+                && !worldIn.isRemote && getWitherBasePattern().match(worldIn, pos) != null;
     }
 
     /** The wither appears when its pattern is complete (the modern wither skull does it in game). */
@@ -179,5 +192,19 @@ public class BlockSkull extends BlockContainer {
     @Override
     public BlockFaceShape getBlockFaceShape(IBlockAccess worldIn, IBlockState state, BlockPos pos, EnumFacing face) {
         return BlockFaceShape.UNDEFINED;
+    }
+
+    /** The head of the tile entity's kind; a player's head keeps whose it is. */
+    @Override
+    public void getDrops(legacyconnector.v1_12_2.net.minecraft.util.NonNullList<ItemStack> drops, IBlockAccess worldIn, BlockPos pos, IBlockState state, int fortune) {
+        if (state.getValue(NODROP) || !(worldIn.getTileEntity(pos) instanceof TileEntitySkull skull)) return;
+        ItemStack stack = new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.SKULL, 1, skull.getSkullType());
+        if (skull.getSkullType() == 3 && skull.getPlayerProfile() != null) {
+            stack.setTagCompound(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound());
+            var owner = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
+            legacyconnector.v1_12_2.net.minecraft.nbt.NBTUtil.writeGameProfile(owner, skull.getPlayerProfile());
+            stack.getTagCompound().setTag("SkullOwner", owner);
+        }
+        drops.add(stack);
     }
 }

@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_20_1.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.client.renderer.Sheets;
@@ -31,5 +32,19 @@ class SheetIds1201Test {
         assertEquals(Sheets.SIGN_SHEET, SheetIds1201.sign());
         assertEquals(Sheets.CHEST_SHEET, SheetIds1201.chest());
         assertEquals(Sheets.ARMOR_TRIMS_SHEET, SheetIds1201.armorTrims());
+    }
+
+    /** Mods compare the ids with ==: every read answers one object, and the id Sheets makes is exchanged for it (SheetsIds1201Mixin). */
+    @Test
+    void anIdIsOneObject() {
+        assertSame(SheetIds1201.chest(), SheetIds1201.chest());
+        assertSame(SheetIds1201.chest(), SheetIds1201.shared(Sheets.CHEST_SHEET));
+        assertSame(SheetIds1201.shulker(), SheetIds1201.shared(Sheets.SHULKER_SHEET));
+        assertSame(SheetIds1201.bed(), SheetIds1201.shared(Sheets.BED_SHEET));
+        assertSame(SheetIds1201.banner(), SheetIds1201.shared(Sheets.BANNER_SHEET));
+        assertSame(SheetIds1201.shield(), SheetIds1201.shared(Sheets.SHIELD_SHEET));
+        assertSame(SheetIds1201.sign(), SheetIds1201.shared(Sheets.SIGN_SHEET));
+        assertSame(SheetIds1201.armorTrims(), SheetIds1201.shared(Sheets.ARMOR_TRIMS_SHEET));
+        assertSame(Sheets.DECORATED_POT_SHEET, SheetIds1201.shared(Sheets.DECORATED_POT_SHEET));
     }
 }

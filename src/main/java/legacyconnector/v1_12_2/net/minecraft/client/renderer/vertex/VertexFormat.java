@@ -7,6 +7,8 @@ import java.util.List;
 public class VertexFormat {
     private final List<VertexFormatElement> elements = new ArrayList<>();
     private final List<Integer> offsets = new ArrayList<>();
+    /** {@link #offsets} without the boxes: asked for every attribute of every vertex. */
+    private int[] offsetOf = new int[8];
     private int vertexSize;
     private int colorElementOffset = -1;
     private final List<Integer> uvOffsetsById = new ArrayList<>();
@@ -38,6 +40,8 @@ public class VertexFormat {
             return this;
         }
         elements.add(element);
+        if (offsets.size() == offsetOf.length) offsetOf = java.util.Arrays.copyOf(offsetOf, offsetOf.length * 2);
+        offsetOf[offsets.size()] = vertexSize;
         offsets.add(vertexSize);
         switch (element.getUsage()) {
             case NORMAL -> normalElementOffset = vertexSize;
@@ -114,7 +118,8 @@ public class VertexFormat {
     }
 
     public int getOffset(int index) {
-        return offsets.get(index);
+        if (index >= offsets.size()) throw new IndexOutOfBoundsException(index);
+        return offsetOf[index];
     }
 
     public boolean equals(Object o) {

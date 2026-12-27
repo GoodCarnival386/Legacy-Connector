@@ -50,3 +50,4 @@ virtual	=net/minecraft/client/multiplayer/PlayerControllerMP	onPlayerRightClick	
 # leaves grow into everything that is not a full block (Forge for 1.10 and later: only air and leaves)
 virtual	*	canBeReplacedByLeaves	(L{S}net/minecraft/world/IBlockAccess;L{S}net/minecraft/util/math/BlockPos;)Z	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	canBeReplacedByLeaves
 special	*	canBeReplacedByLeaves	(L{S}net/minecraft/world/IBlockAccess;L{S}net/minecraft/util/math/BlockPos;)Z	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	superCanBeReplacedByLeaves
+static	net/minecraftforge/fml/common/registry/GameData	getBlockItemMap	()Ljava/util/Map;	org/kylebeep/legacyconnector/v1_8_9/bridge/Redirects189	getBlockItemMap

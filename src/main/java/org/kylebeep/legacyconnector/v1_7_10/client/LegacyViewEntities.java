@@ -24,6 +24,15 @@ public final class LegacyViewEntities {
 
     private static final Map<Entity, Stand> VIEWS = new WeakHashMap<>();
 
+    static {
+        // a mod keeps its camera entity for the whole game, the stand-in is of one level
+        org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(left -> {
+            synchronized (VIEWS) {
+                VIEWS.values().removeIf(stand -> stand.level() == left);
+            }
+        });
+    }
+
     /** The stand-in following {@code legacy}, placed where its view is now; null without a client level. */
     public static net.minecraft.world.entity.Entity view(Entity legacy) {
         Level level = Minecraft.getInstance().level;

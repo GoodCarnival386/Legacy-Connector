@@ -1150,6 +1150,10 @@ public final class LegacyBlockCore {
     @HostOverride
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving) {
         if (ADDED_NOW.remove(pos.asLong() ^ ((long) System.identityHashCode(level) << 40))) return;
+        if (sameFamily(oldState) && SetAgain1710.placed(level, pos, state)) {
+            setAgainAdded(level, pos);
+            return;
+        }
         // a metadata change moving the state to another flattened block of the same legacy block is no new block (1.7.10's setBlockMetadata)
         if (!sameFamily(oldState)) {
             try {
@@ -1212,12 +1216,15 @@ public final class LegacyBlockCore {
 
     @HostOverride
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (sameFamily(newState)) SetAgain1710.removed(level, pos, newState, () -> setAgainBroken(level, pos, state, newState));
         // another flattened block of the same legacy block: a metadata change; the tile entity stays (the host type accepts the whole family)
         if (newState.getBlock() != block && sameFamily(newState)) return;
         try {
-            // Chunk.func_150807_a asked it on the server just before the block went; its tile entity is still there now, as then
             if (!newState.is(block) && !(moving && movesTileEntity(state))) preDestroy(level, pos, state);
-            if (!newState.is(block) && !(moving && movesTileEntity(state))) legacy.breakBlock(world(level), pos.getX(), pos.getY(), pos.getZ(), legacy, meta(state));
+            if (!newState.is(block) && !(moving && movesTileEntity(state))) {
+                legacy.breakBlock(world(level), pos.getX(), pos.getY(), pos.getZ(), legacy, meta(state));
+                SetAgain1710.metadataAgain(level, pos, newState, legacy.getClass());
+            }
             if (!newState.is(block) && movesTileEntity(state)) notifyTileNeighbours(level, pos);
         } catch (RuntimeException | LinkageError e) {
             // a throwing breakBlock (ChromatiCraft's power tree aux, GeoStrata's RF crystal aux: their tile is gone or of another block) must still
@@ -1225,6 +1232,21 @@ public final class LegacyBlockCore {
             legacyFailure("breakBlock", e);
         }
         host.mcc$super$onRemove(state, level, pos, newState, moving);
+    }
+
+    /** The block is set again with another metadata ({@link SetAgain1710}): it breaks with the old one, then its tile entity says whether it goes. */
+    private void setAgainBroken(Level level, BlockPos pos, BlockState state, BlockState newState) {
+        preDestroy(level, pos, state);
+        try {
+            legacy.breakBlock(world(level), pos.getX(), pos.getY(), pos.getZ(), legacy, meta(state));
+        } catch (RuntimeException | LinkageError e) {
+            legacyFailure("breakBlock", e);
+        }
+        if (sameFamily(level.getBlockState(pos)) && level.getBlockEntity(pos) instanceof LegacyBlockEntity host) host.refreshForMeta(meta(state), meta(newState));
+    }
+
+    void setAgainAdded(Level level, BlockPos pos) {
+        legacy.onBlockAdded(world(level), pos.getX(), pos.getY(), pos.getZ());
     }
 
     /** A block of a generator's run that is undone: 1.7.10's {@code Chunk.func_150807_a} called {@code breakBlock} for every block that went. */
@@ -1238,8 +1260,34 @@ public final class LegacyBlockCore {
         });
     }
 
-    /** A failing {@code onBlockPreDestroy} must not keep {@code breakBlock} from running. */
+    /** The place whose block was told by {@link #beforeWrite} that it goes; {@code onRemove} follows right after the write. */
+    private static final ThreadLocal<BlockPos> TOLD = new ThreadLocal<>();
+
+    /**
+     * The chunk is about to write {@code next} over {@code state}. {@code Chunk.func_150807_a} called {@code onBlockPreDestroy} on the server at that moment:
+     * the block still stood there with its tile entity, and a block of several parts that looked whether it is complete found that it was.
+     */
+    public static void beforeWrite(Level level, BlockPos pos, BlockState state, BlockState next, boolean moving) {
+        if (level.isClientSide || state == next || !(state.getBlock() instanceof LegacyBlockAdapter host) || host.mcc$core() == null) return;
+        LegacyBlockCore core = host.mcc$core();
+        if (core.sameFamily(next) ? !SetAgain1710.due(level, pos, next) : moving && core.movesTileEntity(state)) return;
+        core.preDestroy(level, pos, state);
+        TOLD.set(pos.immutable());
+    }
+
+    /** The write changed nothing after all (the block put {@code next} there itself), so no {@code onRemove} follows. */
+    public static void notWritten() {
+        TOLD.remove();
+    }
+
+    /** Once per block that goes; from {@code onRemove} only when something other than a chunk's write removed it. */
     private void preDestroy(Level level, BlockPos pos, BlockState state) {
+        BlockPos told = TOLD.get();
+        if (told != null) {
+            TOLD.remove();
+            if (told.equals(pos)) return;
+        }
+        // a failing one must not keep breakBlock from running
         try {
             legacy.onBlockPreDestroy(world(level), pos.getX(), pos.getY(), pos.getZ(), meta(state));
         } catch (RuntimeException | LinkageError e) {
@@ -1560,13 +1608,13 @@ public final class LegacyBlockCore {
     }
 
     /**
-     * 1.7.10 dimmed light passing through a block by its light opacity (0 for every non-opaque block unless the mod set
-     * one) and shaded neighbours by its ambient occlusion value; the modern defaults derive both from the block's shape,
-     * so full-sized non-opaque blocks (Thaumcraft's crystals and banners) cast shadows.
+     * 1.7.10 dimmed light passing through a block by its light opacity alone ({@code World.computeLightValue}, {@code Chunk.generateSkylightMap}).
+     * {@code isOpaqueCube} only gave the number Block's constructor starts with, 255 or 0: an opaque cube with a smaller one (a generator drawn
+     * inside a full cube, a goblet that never said it is no cube) lets light in. Neighbours were shaded by its ambient
+     * occlusion value; the modern defaults derive both from the block's shape, so full-sized non-opaque blocks (Thaumcraft's crystals and banners) cast shadows.
      */
     @HostOverride
     protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
-        if (legacy.isOpaqueCube()) return host.mcc$super$getLightBlock(state, level, pos);
         // 1.7.10 stairs and half slabs are opaque to light yet lit by their neighbours (useNeighborBrightness); the modern way is light that
         // passes the empty part of the cell, as vanilla's do: left opaque, the cell stayed dark and so did the step faces inside it
         if (neighborLit()) return 0;
@@ -1577,10 +1625,12 @@ public final class LegacyBlockCore {
                 // the state asked about is what the legacy code reads back.
                 BlockGetter view = org.kylebeep.legacyconnector.core.LightViews.forQuery(state, level, pos);
                 if (view != null) {
-                    return Math.min(15, Math.max(0, legacy.getLightOpacity(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ())));
+                    int there = legacy.getLightOpacity(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ());
+                    return keepsGameLight(there) ? host.mcc$super$getLightBlock(state, level, pos) : Math.min(15, Math.max(0, there));
                 }
             }
-            return Math.min(15, Math.max(0, legacy.getLightOpacity()));
+            int own = legacy.getLightOpacity();
+            return keepsGameLight(own) ? host.mcc$super$getLightBlock(state, level, pos) : Math.min(15, Math.max(0, own));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getLightBlock", legacy, e, null);
             return host.mcc$super$getLightBlock(state, level, pos);
@@ -1616,13 +1666,19 @@ public final class LegacyBlockCore {
 
     @HostOverride
     protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
-        if (legacy.isOpaqueCube() || !state.getFluidState().isEmpty()) return host.mcc$super$propagatesSkylightDown(state, level, pos);
+        if (!state.getFluidState().isEmpty()) return host.mcc$super$propagatesSkylightDown(state, level, pos);
         try {
-            return legacy.getLightOpacity() == 0;
+            int own = legacy.getLightOpacity();
+            return keepsGameLight(own) ? host.mcc$super$propagatesSkylightDown(state, level, pos) : own == 0;
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("propagatesSkylightDown", legacy, e, null);
             return host.mcc$super$propagatesSkylightDown(state, level, pos);
         }
+    }
+
+    /** An opaque cube that takes all light, as almost every one does: the game's answer goes by its shape. */
+    private boolean keepsGameLight(int opacity) {
+        return opacity >= 15 && legacy.isOpaqueCube();
     }
 
     private boolean neighborLit() {
@@ -2077,6 +2133,8 @@ public final class LegacyBlockCore {
                 return new ModernPlant(plant, legacyconnector.v1_7_10.net.minecraftforge.common.EnumPlantType.Desert);
             }
             if (block instanceof net.minecraft.world.level.block.SugarCaneBlock) return new ModernPlant(plant, legacyconnector.v1_7_10.net.minecraftforge.common.EnumPlantType.Beach);
+            if (block instanceof net.minecraft.world.level.block.WaterlilyBlock) return new ModernPlant(plant, legacyconnector.v1_7_10.net.minecraftforge.common.EnumPlantType.Water);
+            if (block instanceof net.minecraft.world.level.block.MushroomBlock) return new ModernPlant(plant, legacyconnector.v1_7_10.net.minecraftforge.common.EnumPlantType.Cave);
             if (block instanceof net.minecraft.world.level.block.BushBlock) return new ModernPlant(plant, legacyconnector.v1_7_10.net.minecraftforge.common.EnumPlantType.Plains);
             return null;
         }
@@ -2318,9 +2376,32 @@ public final class LegacyBlockCore {
         return out;
     }
 
-    /** The Fortune a broken block's {@code getDrops} is asked with: none for a mod's crops, whose {@code dropBlockAsItemWithChance} left it out in 1.7.10. */
-    public static int dropFortune(Block legacy, int fortune) {
-        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.block.BlockCrops && legacy.mcc$vanilla == null ? 0 : fortune;
+    /**
+     * The classes below {@code Block} that have a {@code dropBlockAsItemWithChance} of their own, the game's included: crops leave Fortune out, a bed drops
+     * at its foot only, leaves do not mind an explosion, and mods drop a second kind of item there.
+     */
+    private static final ClassValue<Boolean> DROPS_ITS_OWN_WAY = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            for (Class<?> c = type; c != null && c != Block.class && c != Object.class; c = c.getSuperclass()) {
+                if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "dropBlockAsItemWithChance", World.class, int.class, int.class, int.class, int.class,
+                        float.class, int.class)) return true;
+            }
+            return false;
+        }
+    };
+
+    /**
+     * What a block gives that is broken without Silk Touch: 1.7.10 went through {@code dropBlockAsItemWithChance}, an explosion with the chance
+     * 1 / size for each stack.
+     */
+    public static List<ItemStack> brokenDrops(Block legacy, World world, int x, int y, int z, int meta, float chance, int fortune) {
+        if (legacy.mcc$vanilla == null && DROPS_ITS_OWN_WAY.get(legacy.getClass())) return legacy.mcc$listDrops(world, x, y, z, meta, chance, fortune);
+        List<ItemStack> all = legacy.getDrops(world, x, y, z, meta, fortune);
+        if (all == null || chance >= 1.0F) return all;
+        List<ItemStack> left = new ArrayList<>();
+        for (ItemStack stack : all) if (world.rand.nextFloat() <= chance) left.add(stack);
+        return left;
     }
 
     /** What the legacy block drops for the loot call: itself under silk touch where it says so, else its {@code getDrops} with the tool's fortune. */
@@ -2348,7 +2429,8 @@ public final class LegacyBlockCore {
             // 1.7.10's harvestBlock named the player to getDrops through the block's harvesters
             try {
                 legacy.mcc$harvester(breaker instanceof Player p ? player(p) : null);
-                legacyDrops = legacy.getDrops(w, pos.getX(), pos.getY(), pos.getZ(), meta, dropFortune(legacy, fortune));
+                Float blast = params.getOptionalParameter(LootContextParams.EXPLOSION_RADIUS); // only where the game's own blocks lose drops too
+                legacyDrops = brokenDrops(legacy, w, pos.getX(), pos.getY(), pos.getZ(), meta, blast == null || blast <= 1.0F ? 1.0F : 1.0F / blast, fortune);
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("getDrops", legacy, e, null);
                 // drops asked for a block whose position holds something else (a Create contraption putting a RotaryCraft engine

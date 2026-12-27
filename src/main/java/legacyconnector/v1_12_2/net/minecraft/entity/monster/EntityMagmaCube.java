@@ -21,7 +21,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityMagmaCube extends EntitySlime {
     public EntityMagmaCube(World world) {
         super(world);
-        setSize(0.51000005F, 0.51000005F);
+        mcc$kindSize(0.51000005F, 0.51000005F);
     }
 
     protected EntityMagmaCube(net.minecraft.world.entity.LivingEntity modern) {

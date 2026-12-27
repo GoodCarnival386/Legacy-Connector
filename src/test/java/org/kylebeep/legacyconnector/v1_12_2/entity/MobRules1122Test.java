@@ -7,6 +7,7 @@ import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityParrot;
 import legacyconnector.v1_12_2.net.minecraft.init.Items;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.entity.item.EntityArmorStand;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_12_2.net.minecraft.pathfinding.PathNavigateSwimmer;
 import legacyconnector.v1_12_2.net.minecraft.world.WorldServer;
@@ -131,6 +132,43 @@ class MobRules1122Test {
         tag.setBoolean("Small", true);
         stand.readEntityFromNBT(tag);
         assertTrue(stand.isChild());
+    }
+
+    @Test
+    void aStandFallsApartAtTheSecondPunch() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of()).withWorldData().withServer();
+        var stand = HostedMob1122.in(MobRules1122.Stand.class, level);
+        assertFalse(stand.attackEntityFrom(legacyconnector.v1_12_2.net.minecraft.util.DamageSource.CACTUS, 50.0F));
+        assertFalse(stand.mcc$entity.isRemoved(), "a cactus does nothing to it");
+        EntityArmorStand.mcc$set$punchCooldown(stand, -10L);
+        var punch = new legacyconnector.v1_12_2.net.minecraft.util.EntityDamageSource("player", null);
+        stand.attackEntityFrom(punch, 1.0F);
+        assertFalse(stand.mcc$entity.isRemoved());
+        assertEquals(stand.getMaxHealth(), stand.getHealth(), "no wounds");
+        stand.attackEntityFrom(punch, 1.0F);
+        assertTrue(stand.mcc$entity.isRemoved());
+        assertFalse(stand.canBePushed());
+        assertFalse(stand.attackable());
+    }
+
+    @Test
+    void aStandIsDressedByHand() throws ReflectiveOperationException {
+        var level = BlocksLevel.of(Map.of()).withWorldData().withServer();
+        var stand = HostedMob1122.in(MobRules1122.Stand.class, level);
+        var player = (legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer) org.kylebeep.legacyconnector.v1_12_2.bridge.EntityBridge1122.wrap(
+                org.kylebeep.legacyconnector.AServerPlayer.of(level, net.minecraft.world.level.GameType.SURVIVAL));
+        var hand = legacyconnector.v1_12_2.net.minecraft.util.EnumHand.MAIN_HAND;
+        var head = legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.HEAD;
+        player.setHeldItem(hand, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_HELMET));
+        var top = new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(0.0D, 1.7D, 0.0D);
+        stand.applyPlayerInteraction(player, top, hand);
+        assertTrue(stand.hasItemInSlot(head));
+        assertTrue(player.getHeldItem(hand).isEmpty());
+        stand.applyPlayerInteraction(player, top, hand);
+        assertFalse(stand.hasItemInSlot(head), "taken off again");
+        assertFalse(player.getHeldItem(hand).isEmpty());
+        player.setHeldItem(hand, new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.STICK));
+        assertEquals(legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.FAIL, stand.applyPlayerInteraction(player, top, hand), "it has no arms");
     }
 
     /** Forge's hook builds a portal for a player only. */

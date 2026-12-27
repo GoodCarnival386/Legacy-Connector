@@ -223,6 +223,8 @@ public enum Flags implements Switch {
     DISPLAY_LIST_BAKE("legacyconnector.displayListBake", Type.TOGGLE, "true", Category.PERF, "false turns off baking legacy display lists into GPU meshes (every call replays the recorded draws again)."),
     /** true: the fixed-function programs of legacy drawing send only the uniforms whose value changed (experimental, off: for measuring; see UniformCache for when a value counts as known). */
     UNIFORM_CACHE("legacyconnector.render.uniformCache", Type.FLAG, "false", Category.PERF, "true: the fixed-function programs of legacy drawing send only the uniforms whose value changed (experimental, off: for measuring; see UniformCache for when a value counts as known)."),
+    /** true switches {@code structures.previews} on whatever the config says (the scenes that check these files). */
+    STRUCTURE_PREVIEWS("legacyconnector.structurePreviews", Type.FLAG, "false", Category.DEBUG, "true: structures.previews is on whatever the config says (for the scenes that check these files)."),
     /** Megabytes of GPU geometry the baked display lists may hold in all (more lists are replayed). */
     DISPLAY_LIST_BAKE_MB("legacyconnector.displayListBakeMb", Type.INT, "256", Category.PERF, "Megabytes of GPU geometry the baked display lists may hold in all (more lists are replayed)."),
     /** Keeps the legacy ore textures as they are instead of replacing their host rock pixels with the modern stone. */
@@ -250,7 +252,7 @@ public enum Flags implements Switch {
     CROSS_VERSION_MODS("legacyconnector.crossVersionMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: family:modId pairs, mods of another legacy version whose API the family's mods link to (they count as loaded for them)."),
     CROSS_VERSION("legacyconnector.crossVersion", Type.TOGGLE, "true", Category.COMPAT, "false turns off the bridge between legacy versions: calls from one version's mods into another version's classes (game objects converted), the shared ore dictionary and inter-mod messages, and other-version mods whose API links counting as loaded."),
     NATIVE_CROSS_CALLS("legacyconnector.nativeCrossCalls", Type.TOGGLE, "true", Category.COMPAT, "false: native 1.21.1 mods' calls into classes of hosted 1.12.2 and 1.7.10 jars are left as they are (they fail where the two releases' game types differ); true converts the game objects at those calls."),
-    BACKPORT_COPIES("legacyconnector.backportCopies", Type.STRING, "", Category.INTERNAL, "Set by the loader: legacy mods whose copies of Minecraft 1.21.1 content are switched off, as id or id:kept,switches, separated by semicolons (mods.disableBackportCopies)."),
+    BACKPORT_COPIES("legacyconnector.backportCopies", Type.STRING, "", Category.INTERNAL, "Set by the loader: legacy mods whose copies of Minecraft 1.21.1 content are switched off, as id or id:kept,+standing (switches the pack keeps; with a plus those whose copies only stand for the game's), separated by semicolons (mods.disableBackportCopies)."),
     PRESENT_LEGACY_MODS("legacyconnector.presentLegacyMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the legacy mods and APIs present in the pack."),
     /** Set by the loader: packages of the legacy APIs found in the jars. */
     LEGACY_API_PACKAGES("legacyconnector.legacyApiPackages", Type.STRING, "", Category.INTERNAL, "Set by the loader: packages of the legacy APIs found in the jars."),
@@ -264,6 +266,7 @@ public enum Flags implements Switch {
     FABRIC1201_MODS("legacyconnector.fabric1201.mods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the Fabric 1.20.1, 1.19.2, 1.18.2 and 1.16.5 mods translated for Sinytra Connector (they start the 1.20.1 runtime, but are no Forge mods)."),
     FORGE1201_SOURCES("legacyconnector.forge1201.sources", Type.STRING, "", Category.INTERNAL, "Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2)."),
     FORGE1201_LEFT_OUT("legacyconnector.forge1201.leftOut", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the translated mods left out because they broke an earlier launch (quarantine)."),
+    CONTENT_PACKS("legacyconnector.contentPacks", Type.STRING, "", Category.INTERNAL, "Set by the loader: the content packs, one path per line, whose classes were translated with the mod that adds them to the class path."),
     FORGE1201_SERVICES("legacyconnector.forge1201.services", Type.STRING, "", Category.INTERNAL, "Set by the loader: ModLauncher transformation service classes of 1.20.1 service jars, run by the runtime before the game reads its options."),
     OVERLAY_ORIGINALS("legacyconnector.overlayOriginals", Type.STRING, "", Category.INTERNAL, "Set by the loader: one line per class-only translated jar, the translated jar and the user's jar it reads its unchanged files from, tab separated."),
     NATIVE_CALLED("legacyconnector.nativeCalled", Type.STRING, "", Category.INTERNAL, "Set by the loader: the legacy ids of hosted mods whose classes native 1.21.1 mods call; their postInit and loadComplete run after the native mods' common setup."),

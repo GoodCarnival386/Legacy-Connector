@@ -2,23 +2,31 @@ package legacyconnector.v1_12_2.net.minecraft.entity.item;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
+import legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter;
+import legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers;
+import legacyconnector.v1_12_2.net.minecraft.network.datasync.EntityDataManager;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /**
  * 1.12.2 boat. A view (and {@code new EntityBoat(world, x, y, z)}) is a modern boat: type, damage, hurt time and direction, paddles read
  * and change the modern one, which floats and steers as usual. A mod's subclass keeps the 1.12 state and gets the parts of the 1.12 boat it
- * inherits: boarding, a solid hull, floating, gliding and the rider's paddling.
+ * inherits: boarding, a solid hull, floating, gliding and the rider's paddling. Its damage, rocking, wood and paddles are synced data, as in 1.12.2.
  */
 public class EntityBoat extends Entity {
-    private float mcc$damage;
-    private int mcc$timeSinceHit;
-    private int mcc$forwardDirection = 1;
-    private Type mcc$type = Type.OAK;
-    private final boolean[] mcc$paddles = new boolean[2];
+    private static final DataParameter<Integer> TIME_SINCE_HIT = EntityDataManager.createKey(EntityBoat.class, DataSerializers.VARINT);
+    private static final DataParameter<Integer> FORWARD_DIRECTION = EntityDataManager.createKey(EntityBoat.class, DataSerializers.VARINT);
+    private static final DataParameter<Float> DAMAGE_TAKEN = EntityDataManager.createKey(EntityBoat.class, DataSerializers.FLOAT);
+    private static final DataParameter<Integer> BOAT_TYPE = EntityDataManager.createKey(EntityBoat.class, DataSerializers.VARINT);
+    @SuppressWarnings("unchecked")
+    private static final DataParameter<Boolean>[] DATA_ID_PADDLE = new DataParameter[] {EntityDataManager.createKey(EntityBoat.class, DataSerializers.BOOLEAN),
+            EntityDataManager.createKey(EntityBoat.class, DataSerializers.BOOLEAN)};
     @Deprecated
     public Status status;
     @Deprecated
     public Status previousStatus;
+    /** The status of this tick and of the one before, for a mod's boat ({@link #mcc$get$status}). */
+    private Status mcc$now;
+    private Status mcc$before;
     public float outOfControlTicks;
     public float[] paddlePositions = new float[2];
     // the 1.12 boat's private state: subclasses that tune the boat (IC2's) reach it by reflection and need the fields to exist
@@ -31,11 +39,17 @@ public class EntityBoat extends Entity {
     private boolean rightInputDown;
     private boolean forwardInputDown;
     private boolean backInputDown;
+    private int lerpSteps;
+    private double lerpX;
+    private double lerpY;
+    private double lerpZ;
+    private double lerpYaw;
+    private double lerpPitch;
 
     public EntityBoat(World world) {
         super(world);
         mcc$set$preventEntitySpawning(this, true);
-        setSize(1.375F, 0.5625F);
+        mcc$kindSize(1.375F, 0.5625F);
     }
 
     public EntityBoat(World world, double x, double y, double z) {
@@ -68,45 +82,107 @@ public class EntityBoat extends Entity {
         }
     }
 
-    /** Steps towards the position and rotation the server sent (client interpolation of the modern boat). */
+    /** Steps towards the position and rotation the server sent, in ten ticks. */
     protected void tickLerp() {
-        mcc$invoke(MCC$TICK_LERP);
+        if (mcc$invoke(MCC$TICK_LERP) || !mcc$hosted() || lerpSteps <= 0 || canPassengerSteer()) return;
+        double x = mcc$x() + (lerpX - mcc$x()) / lerpSteps;
+        double y = mcc$y() + (lerpY - mcc$y()) / lerpSteps;
+        double z = mcc$z() + (lerpZ - mcc$z()) / lerpSteps;
+        float yaw = mcc$get$rotationYaw(this), pitch = mcc$get$rotationPitch(this);
+        yaw = (float) (yaw + legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.wrapDegrees(lerpYaw - yaw) / lerpSteps);
+        pitch = (float) (pitch + (lerpPitch - pitch) / lerpSteps);
+        --lerpSteps;
+        setPosition(x, y, z);
+        setRotation(yaw, pitch);
+    }
+
+    @Override
+    public void setPositionAndRotationDirect(double x, double y, double z, float yaw, float pitch, int increments, boolean teleport) {
+        if (!mcc$hosted()) {
+            super.setPositionAndRotationDirect(x, y, z, yaw, pitch, increments, teleport);
+            return;
+        }
+        lerpX = x;
+        lerpY = y;
+        lerpZ = z;
+        lerpYaw = yaw;
+        lerpPitch = pitch;
+        lerpSteps = 10;
+    }
+
+    /** What the boat is on its way to (x, y, z, yaw, pitch), or where it is when it has arrived. */
+    public final double mcc$bound(int which, double now) {
+        if (lerpSteps <= 0) return now;
+        return switch (which) {
+            case 0 -> lerpX;
+            case 1 -> lerpY;
+            case 2 -> lerpZ;
+            case 3 -> lerpYaw;
+            default -> lerpPitch;
+        };
+    }
+
+    /** The keys of the player aboard, told each tick by the client. */
+    public void updateInputs(boolean left, boolean right, boolean forward, boolean back) {
+        var b = mcc$boat();
+        if (b != null) b.setInput(left, right, forward, back);
+        leftInputDown = left;
+        rightInputDown = right;
+        forwardInputDown = forward;
+        backInputDown = back;
     }
 
     /** Applies the paddling input of the controlling passenger (the modern boat's controls). */
     protected void controlBoat() {
-        if (mcc$invoke(MCC$CONTROL) || !mcc$hosted() || !(mcc$entity.getControllingPassenger() instanceof net.minecraft.world.entity.LivingEntity rider)) return;
-        boolean forward = rider.zza > 0.1F;
-        boolean back = rider.zza < -0.1F;
-        boolean left = rider.xxa > 0.1F;
-        boolean right = rider.xxa < -0.1F;
+        if (mcc$invoke(MCC$CONTROL) || !mcc$hosted() || !isBeingRidden()) return;
         float thrust = 0.0F;
-        if (left) mcc$turn -= 1.0F;
-        if (right) mcc$turn += 1.0F;
-        if (right != left && !forward && !back) thrust += 0.005F;
-        float yaw = mcc$get$rotationYaw(this) + mcc$turn;
+        if (leftInputDown) deltaRotation -= 1.0F;
+        if (rightInputDown) deltaRotation += 1.0F;
+        if (rightInputDown != leftInputDown && !forwardInputDown && !backInputDown) thrust += 0.005F;
+        float yaw = mcc$get$rotationYaw(this) + deltaRotation;
         mcc$set$rotationYaw(this, yaw);
-        if (forward) thrust += 0.04F;
-        if (back) thrust -= 0.005F;
-        mcc$set$motionX(this, mcc$get$motionX(this) + Math.sin(-yaw * Math.PI / 180.0D) * thrust);
-        mcc$set$motionZ(this, mcc$get$motionZ(this) + Math.cos(yaw * Math.PI / 180.0D) * thrust);
-        setPaddleState(right && !left || forward, left && !right || forward);
+        if (forwardInputDown) thrust += 0.04F;
+        if (backInputDown) thrust -= 0.005F;
+        mcc$set$motionX(this, mcc$get$motionX(this) + legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.sin(-yaw * 0.017453292F) * thrust);
+        mcc$set$motionZ(this, mcc$get$motionZ(this) + legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.cos(yaw * 0.017453292F) * thrust);
+        setPaddleState(rightInputDown && !leftInputDown || forwardInputDown, leftInputDown && !rightInputDown || forwardInputDown);
     }
 
     /** Buoyancy, gravity and drag of the boat for its status (in water, under water, on land, in air). */
     protected void updateMotion() {
-        if (mcc$invoke(MCC$FLOAT) || mcc$entity == null) return;
-        double surface = mcc$waterSurface();
-        boolean afloat = surface > mcc$entity.getY();
-        float drag = afloat ? 0.9F : mcc$get$onGround(this) ? Math.max(0.3F, Math.min(0.98F, getBoatGlide())) * 0.91F : 0.9F;
-        mcc$set$motionX(this, mcc$get$motionX(this) * drag);
-        mcc$set$motionZ(this, mcc$get$motionZ(this) * drag);
-        mcc$turn *= drag;
-        double motionY = mcc$get$motionY(this) + (hasNoGravity() ? 0.0D : -0.04D);
-        if (afloat) {
-            double submerged = (surface - mcc$entity.getY()) / Math.max(0.1F, mcc$entity.getBbHeight());
-            motionY = (motionY + Math.min(1.0D, submerged) * 0.0615D) * 0.75D;
+        if (mcc$invoke(MCC$FLOAT) || !mcc$hosted()) return;
+        double gravity = hasNoGravity() ? 0.0D : -0.03999999910593033D;
+        double lift = 0.0D;
+        float height = mcc$get$height(this);
+        momentum = 0.05F;
+        if (mcc$before == Status.IN_AIR && mcc$now != Status.IN_AIR && mcc$now != Status.ON_LAND) { // it lands in water: on the surface at once
+            waterLevel = getEntityBoundingBox().minY + height;
+            setPosition(mcc$x(), getWaterLevelAbove() - height + 0.101D, mcc$z());
+            mcc$set$motionY(this, 0.0D);
+            lastYd = 0.0D;
+            mcc$now = Status.IN_WATER;
+            return;
         }
+        if (mcc$now == Status.IN_WATER) {
+            lift = (waterLevel - getEntityBoundingBox().minY) / height;
+            momentum = 0.9F;
+        } else if (mcc$now == Status.UNDER_FLOWING_WATER) {
+            gravity = -7.0E-4D;
+            momentum = 0.9F;
+        } else if (mcc$now == Status.UNDER_WATER) {
+            lift = 0.009999999776482582D;
+            momentum = 0.45F;
+        } else if (mcc$now == Status.IN_AIR) {
+            momentum = 0.9F;
+        } else if (mcc$now == Status.ON_LAND) {
+            momentum = boatGlide;
+            if (getControllingPassenger() instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer) boatGlide /= 2.0F;
+        }
+        mcc$set$motionX(this, mcc$get$motionX(this) * momentum);
+        mcc$set$motionZ(this, mcc$get$motionZ(this) * momentum);
+        deltaRotation *= momentum;
+        double motionY = mcc$get$motionY(this) + gravity;
+        if (lift > 0.0D) motionY = (motionY + lift * 0.06153846016296973D) * 0.75D;
         mcc$set$motionY(this, motionY);
     }
 
@@ -115,25 +191,30 @@ public class EntityBoat extends Entity {
     }
 
     public static Status mcc$get$status(EntityBoat e) {
-        return e.mcc$base$getBoatStatus();
+        return e.mcc$hosted() && e.mcc$now != null ? e.mcc$now : e.mcc$base$getBoatStatus();
     }
 
     public static void mcc$set$status(EntityBoat e, Status v) {
+        if (e.mcc$hosted()) e.mcc$now = v;
     }
 
     public static Status mcc$get$previousStatus(EntityBoat e) {
-        return e.mcc$base$getBoatStatus();
+        return e.mcc$hosted() ? e.mcc$before : e.mcc$base$getBoatStatus();
     }
 
     public static void mcc$set$previousStatus(EntityBoat e, Status v) {
+        if (e.mcc$hosted()) e.mcc$before = v;
     }
 
     @Override
     protected void entityInit() {
+        var data = getDataManager();
+        data.register(TIME_SINCE_HIT, 0);
+        data.register(FORWARD_DIRECTION, 1);
+        data.register(DAMAGE_TAKEN, 0.0F);
+        data.register(BOAT_TYPE, Type.OAK.ordinal());
+        for (var paddle : DATA_ID_PADDLE) data.register(paddle, false);
     }
-
-    /** How far the boat turns per tick (the paddling's momentum). */
-    private float mcc$turn;
 
     @Override
     public void onUpdate() {
@@ -142,20 +223,69 @@ public class EntityBoat extends Entity {
             super.onUpdate();
             return;
         }
+        World world = mcc$get$world(this);
+        mcc$before = mcc$now;
+        mcc$now = getBoatStatus();
+        outOfControlTicks = mcc$now == Status.UNDER_WATER || mcc$now == Status.UNDER_FLOWING_WATER ? outOfControlTicks + 1.0F : 0.0F;
+        if (!world.isRemote && outOfControlTicks >= 60.0F) removePassengers();
         if (getTimeSinceHit() > 0) setTimeSinceHit(getTimeSinceHit() - 1);
         if (getDamageTaken() > 0.0F) setDamageTaken(getDamageTaken() - 1.0F);
         super.onUpdate();
-        // as the modern boat: the side that steers it (the rider's client, else the server) moves it, the other follows
-        if (!m.isControlledByLocalInstance()) {
-            m.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-            mcc$turnPaddles();
+        tickLerp();
+        // the side that steers it (the rider's client, else the server) moves it, the other follows
+        if (canPassengerSteer()) {
+            var aboard = getPassengers();
+            if (aboard.isEmpty() || !(aboard.get(0) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer)) setPaddleState(false, false);
+            updateMotion();
+            if (world.isRemote) {
+                controlBoat();
+                world.sendPacketToServer(new legacyconnector.v1_12_2.net.minecraft.network.play.client.CPacketSteerBoat(getPaddleState(0), getPaddleState(1)));
+            }
+            move(legacyconnector.v1_12_2.net.minecraft.entity.MoverType.SELF, mcc$get$motionX(this), mcc$get$motionY(this), mcc$get$motionZ(this));
+        } else {
+            mcc$set$motionX(this, 0.0D);
+            mcc$set$motionY(this, 0.0D);
+            mcc$set$motionZ(this, 0.0D);
+        }
+        mcc$turnPaddles();
+        doBlockCollisions();
+        mcc$meet();
+    }
+
+    /** What it touches: a small mob gets in while there is room and no player steers, everything else is pushed. */
+    private void mcc$meet() {
+        var world = mcc$get$world(this);
+        java.util.List<?> near = world.getEntitiesInAABBexcluding(this, getEntityBoundingBox().grow(0.20000000298023224D, -0.009999999776482582D, 0.20000000298023224D),
+                legacyconnector.v1_12_2.net.minecraft.util.EntitySelectors.getTeamCollisionPredicate(this));
+        if (near.isEmpty()) return;
+        boolean takes = !world.isRemote && !(getControllingPassenger() instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer);
+        for (Object o : near) {
+            Entity other = (Entity) o;
+            if (other.isPassenger(this)) continue;
+            if (takes && getPassengers().size() < 2 && !other.isRiding() && mcc$get$width(other) < mcc$get$width(this)
+                    && other instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase
+                    && !(other instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityWaterMob)
+                    && !(other instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer)) other.startRiding(this);
+            else applyEntityCollision(other);
+        }
+    }
+
+    /** A boat has two seats. */
+    @Override
+    protected boolean canFitPassenger(Entity passenger) {
+        return getPassengers().size() < 2;
+    }
+
+    /** What stands on the boat is not pushed off it, and another boat only from the side. */
+    @Override
+    public void applyEntityCollision(Entity other) {
+        if (!mcc$hosted() || other == null) {
+            super.applyEntityCollision(other);
             return;
         }
-        if (!(m.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player)) setPaddleState(false, false);
-        updateMotion();
-        if (m.level().isClientSide && m.getControllingPassenger() != null) controlBoat();
-        move(legacyconnector.v1_12_2.net.minecraft.entity.MoverType.SELF, mcc$get$motionX(this), mcc$get$motionY(this), mcc$get$motionZ(this));
-        mcc$turnPaddles();
+        var its = other.getEntityBoundingBox();
+        var own = getEntityBoundingBox();
+        if (other instanceof EntityBoat ? its.minY < own.maxY : its.minY <= own.minY) super.applyEntityCollision(other);
     }
 
     /**
@@ -181,7 +311,6 @@ public class EntityBoat extends Entity {
     private void mcc$paddleSound(int side) {
         var level = mcc$entity.level();
         var sound = getPaddleSound();
-        // the paddles of a mod's boat are known to its rider's client only
         if (sound == null || !level.isClientSide) return;
         var look = mcc$entity.getViewVector(1.0F);
         double x = side == 1 ? -look.z : look.z, z = side == 1 ? look.x : -look.x;
@@ -193,7 +322,7 @@ public class EntityBoat extends Entity {
     public boolean processInitialInteract(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer player,
             legacyconnector.v1_12_2.net.minecraft.util.EnumHand hand) {
         if (!mcc$hosted() || player == null || player.isSneaking()) return false;
-        if (!mcc$entity.level().isClientSide) player.startRiding(this);
+        if (!mcc$entity.level().isClientSide && outOfControlTicks < 60.0F) player.startRiding(this);
         return true;
     }
 
@@ -213,27 +342,105 @@ public class EntityBoat extends Entity {
             super.updatePassenger(passenger);
             return;
         }
-        passenger.mcc$entity.setPos(mcc$entity.getX(), mcc$entity.getY() + getMountedYOffset() + passenger.getYOffset(), mcc$entity.getZ());
-        passenger.mcc$entity.setYRot(passenger.mcc$entity.getYRot() + mcc$turn);
+        // with two aboard the first sits in front, the other behind; an animal a little further on
+        var aboard = getPassengers();
+        boolean animal = passenger instanceof legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityAnimal;
+        float ahead = 0.0F;
+        if (aboard.size() > 1) {
+            ahead = aboard.indexOf(passenger) == 0 ? 0.2F : -0.6F;
+            if (animal) ahead = (float) (ahead + 0.2D);
+        }
+        double height = (float) ((mcc$get$isDead(this) ? 0.009999999776482582D : getMountedYOffset()) + passenger.getYOffset());
+        var seat = new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(ahead, 0.0D, 0.0D).rotateYaw(-mcc$get$rotationYaw(this) * 0.017453292F - 1.5707964F);
+        passenger.mcc$entity.setPos(mcc$entity.getX() + seat.x, mcc$entity.getY() + height, mcc$entity.getZ() + seat.z);
+        passenger.mcc$entity.setYRot(passenger.mcc$entity.getYRot() + deltaRotation);
+        passenger.setRotationYawHead(passenger.getRotationYawHead() + deltaRotation);
         applyYawToEntity(passenger);
+        if (animal && aboard.size() > 1) {
+            int across = passenger.getEntityId() % 2 == 0 ? 90 : 270;
+            passenger.setRenderYawOffset(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase.mcc$get$renderYawOffset(
+                    (legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase) passenger) + across);
+            passenger.setRotationYawHead(passenger.getRotationYawHead() + across);
+        }
     }
 
-    /** The height of the water the hull sits in, or negative infinity out of water. */
-    private double mcc$waterSurface() {
-        var m = mcc$entity;
-        var level = m.level();
-        var box = m.getBoundingBox();
-        double surface = Double.NEGATIVE_INFINITY;
-        var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
-        for (int x = net.minecraft.util.Mth.floor(box.minX); x <= net.minecraft.util.Mth.floor(box.maxX); x++) {
-            for (int y = net.minecraft.util.Mth.floor(box.minY - 0.001D); y <= net.minecraft.util.Mth.floor(box.maxY); y++) {
-                for (int z = net.minecraft.util.Mth.floor(box.minZ); z <= net.minecraft.util.Mth.floor(box.maxZ); z++) {
-                    var fluid = level.getFluidState(pos.set(x, y, z));
-                    if (fluid.is(net.minecraft.tags.FluidTags.WATER) || org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.carriesBoats(fluid)) surface = Math.max(surface, y + fluid.getHeight(level, pos));
+    /** The surface of the water in a block, or NaN when none is there that carries boats: a mod's block may say so itself (Forge). */
+    private double mcc$surface(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos at, legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB box) {
+        var state = level.getBlockState(at);
+        if (state.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block own) {
+            var water = legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER;
+            var pos = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(at.getX(), at.getY(), at.getZ());
+            World world = mcc$get$world(this);
+            Boolean inside = own.legacy().isAABBInsideMaterial(world, pos, box, water);
+            if (inside != null) {
+                return inside ? at.getY() + own.legacy().getBlockLiquidHeight(world, pos, org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(state), water) : Double.NaN;
+            }
+        }
+        var fluid = state.getFluidState();
+        if (!fluid.is(net.minecraft.tags.FluidTags.WATER) && !org.kylebeep.legacyconnector.v1_12_2.bridge.FluidBridge1122.carriesBoats(fluid)) return Double.NaN;
+        return at.getY() + fluid.getHeight(level, at);
+    }
+
+    /** The surface above the hull, up to where it fell from in this tick: the first layer that is not full. */
+    public float getWaterLevelAbove() {
+        var level = mcc$entity.level();
+        var box = getEntityBoundingBox();
+        int top = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil(box.maxY - lastYd);
+        var at = new net.minecraft.core.BlockPos.MutableBlockPos();
+        layers:
+        for (int y = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(box.maxY); y < top; ++y) {
+            float highest = 0.0F;
+            for (int x = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(box.minX); x < legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil(box.maxX); ++x) {
+                for (int z = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(box.minZ); z < legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil(box.maxZ); ++z) {
+                    double surface = mcc$surface(level, at.set(x, y, z), new legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB(x, y, z, x + 1.0D, y + 1.0D, z + 1.0D));
+                    if (surface == surface) highest = Math.max(highest, (float) (surface - y));
+                    if (highest >= 1.0F) continue layers;
+                }
+            }
+            return y + highest;
+        }
+        return top + 1;
+    }
+
+    /** Whether the bottom of the hull is in water; {@link #waterLevel} is then its surface. */
+    private boolean checkInWater() {
+        var level = mcc$entity.level();
+        var box = getEntityBoundingBox();
+        waterLevel = -Double.MAX_VALUE; // 1.12.2 had the smallest number above zero here: no water lay below its world
+        boolean in = false;
+        var at = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int x = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(box.minX); x < legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil(box.maxX); ++x) {
+            for (int y = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(box.minY); y < legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil(box.minY + 0.001D); ++y) {
+                for (int z = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(box.minZ); z < legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil(box.maxZ); ++z) {
+                    double surface = mcc$surface(level, at.set(x, y, z), box);
+                    if (surface != surface) continue;
+                    surface = (float) surface;
+                    waterLevel = Math.max(surface, waterLevel);
+                    in |= box.minY < surface;
                 }
             }
         }
-        return surface;
+        return in;
+    }
+
+    /** Under water when the top of the hull is, null when it is not. */
+    private Status getUnderwaterStatus() {
+        var level = mcc$entity.level();
+        var box = getEntityBoundingBox();
+        double top = box.maxY + 0.001D;
+        boolean under = false;
+        var at = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int x = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(box.minX); x < legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil(box.maxX); ++x) {
+            for (int y = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(box.maxY); y < legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil(top); ++y) {
+                for (int z = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.floor(box.minZ); z < legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.ceil(box.maxZ); ++z) {
+                    double surface = mcc$surface(level, at.set(x, y, z), box);
+                    if (!(top < (float) surface)) continue;
+                    if (!level.getFluidState(at).isSource()) return Status.UNDER_FLOWING_WATER;
+                    under = true;
+                }
+            }
+        }
+        return under ? Status.UNDER_WATER : null;
     }
 
     @Override
@@ -289,53 +496,56 @@ public class EntityBoat extends Entity {
     public void setDamageTaken(float damage) {
         var b = mcc$boat();
         if (b != null) b.setDamage(damage);
-        mcc$damage = damage;
+        else getDataManager().set(DAMAGE_TAKEN, damage);
     }
 
     public float getDamageTaken() {
         var b = mcc$boat();
-        return b != null ? b.getDamage() : mcc$damage;
+        return b != null ? b.getDamage() : getDataManager().get(DAMAGE_TAKEN);
     }
 
     public void setTimeSinceHit(int time) {
         var b = mcc$boat();
         if (b != null) b.setHurtTime(time);
-        mcc$timeSinceHit = time;
+        else getDataManager().set(TIME_SINCE_HIT, time);
     }
 
     public int getTimeSinceHit() {
         var b = mcc$boat();
-        return b != null ? b.getHurtTime() : mcc$timeSinceHit;
+        return b != null ? b.getHurtTime() : getDataManager().get(TIME_SINCE_HIT);
     }
 
     public void setForwardDirection(int direction) {
         var b = mcc$boat();
         if (b != null) b.setHurtDir(direction);
-        mcc$forwardDirection = direction;
+        else getDataManager().set(FORWARD_DIRECTION, direction);
     }
 
     public int getForwardDirection() {
         var b = mcc$boat();
-        return b != null ? b.getHurtDir() : mcc$forwardDirection;
+        return b != null ? b.getHurtDir() : getDataManager().get(FORWARD_DIRECTION);
     }
 
     public void setBoatType(Type type) {
         if (type == null) return;
         var b = mcc$boat();
         if (b != null) b.setVariant(type.mcc$modern());
-        mcc$type = type;
+        else getDataManager().set(BOAT_TYPE, type.ordinal());
     }
 
     public Type getBoatType() {
         var b = mcc$boat();
-        return b != null ? Type.mcc$of(b.getVariant()) : mcc$type;
+        return b != null ? Type.mcc$of(b.getVariant()) : Type.byId(getDataManager().get(BOAT_TYPE));
     }
 
     public void setPaddleState(boolean left, boolean right) {
         var b = mcc$boat();
-        if (b != null) b.setPaddleState(left, right);
-        mcc$paddles[0] = left;
-        mcc$paddles[1] = right;
+        if (b != null) {
+            b.setPaddleState(left, right);
+            return;
+        }
+        getDataManager().set(DATA_ID_PADDLE[0], left);
+        getDataManager().set(DATA_ID_PADDLE[1], right);
     }
 
     /** How far a paddle has turned, interpolated between ticks (0 when it is not rowing). */
@@ -347,7 +557,7 @@ public class EntityBoat extends Entity {
 
     public boolean getPaddleState(int side) {
         var b = mcc$boat();
-        return b != null ? b.getPaddleState(side) : mcc$paddles[side];
+        return b != null ? b.getPaddleState(side) : getDataManager().get(DATA_ID_PADDLE[side]) && getControllingPassenger() != null;
     }
 
     public Status getBoatStatus() {
@@ -358,6 +568,18 @@ public class EntityBoat extends Entity {
     private Status mcc$base$getBoatStatus() {
         var m = mcc$entity;
         if (m == null) return Status.ON_LAND;
+        if (mcc$hosted()) {
+            Status under = getUnderwaterStatus();
+            if (under != null) {
+                waterLevel = getEntityBoundingBox().maxY;
+                return under;
+            }
+            if (checkInWater()) return Status.IN_WATER;
+            float glide = getBoatGlide();
+            if (glide <= 0.0F) return Status.IN_AIR;
+            boatGlide = glide;
+            return Status.ON_LAND;
+        }
         if (m.isUnderWater()) return m.level().getFluidState(m.blockPosition().above()).isSource() ? Status.UNDER_WATER : Status.UNDER_FLOWING_WATER;
         if (m.isInWater()) return Status.IN_WATER;
         return m.onGround() ? Status.ON_LAND : Status.IN_AIR;
@@ -489,5 +711,62 @@ public class EntityBoat extends Entity {
         mcc$set$prevRotationYaw(entityToUpdate, mcc$get$prevRotationYaw(entityToUpdate) + change);
         mcc$set$rotationYaw(entityToUpdate, mcc$get$rotationYaw(entityToUpdate) + change);
         entityToUpdate.setRotationYawHead(mcc$get$rotationYaw(entityToUpdate));
+    }
+
+    /** The client's part of a hit. */
+    @Override
+    public void performHurtAnimation() {
+        if (!mcc$hosted()) {
+            super.performHurtAnimation();
+            return;
+        }
+        setForwardDirection(-getForwardDirection());
+        setTimeSinceHit(10);
+        setDamageTaken(getDamageTaken() * 11.0F);
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.EnumFacing getAdjustedHorizontalFacing() {
+        return getHorizontalFacing().rotateY();
+    }
+
+    @Override
+    public Entity getControllingPassenger() {
+        if (!mcc$hosted()) return super.getControllingPassenger();
+        var riders = getPassengers();
+        return riders.isEmpty() ? null : (Entity) riders.get(0);
+    }
+
+    /** One that was on land already when it comes down more than three blocks breaks into planks and sticks; above water it does not count as falling. */
+    @Override
+    protected void updateFallState(double y, boolean onGroundIn, legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state,
+            legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {
+        if (!mcc$hosted()) {
+            super.updateFallState(y, onGroundIn, state, pos);
+            return;
+        }
+        lastYd = mcc$get$motionY(this);
+        if (isRiding()) return;
+        World world = mcc$get$world(this);
+        float fallen = mcc$get$fallDistance(this);
+        if (onGroundIn) {
+            if (fallen > 3.0F && mcc$now == Status.ON_LAND) {
+                fall(fallen, 1.0F);
+                if (!world.isRemote && !mcc$get$isDead(this)) {
+                    setDead();
+                    if (mcc$entity.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)) {
+                        for (int i = 0; i < 3; i++) {
+                            entityDropItem(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(
+                                    legacyconnector.v1_12_2.net.minecraft.init.Blocks.PLANKS), 1, getBoatType().getMetadata()), 0.0F);
+                        }
+                        for (int i = 0; i < 2; i++) dropItemWithOffset(legacyconnector.v1_12_2.net.minecraft.init.Items.STICK, 1, 0.0F);
+                    }
+                }
+            }
+            mcc$set$fallDistance(this, 0.0F);
+        } else if (y < 0.0D && world.getBlockState(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(this).down()).getMaterial()
+                != legacyconnector.v1_12_2.net.minecraft.block.material.Material.WATER) {
+            mcc$set$fallDistance(this, (float) (fallen - y));
+        }
     }
 }

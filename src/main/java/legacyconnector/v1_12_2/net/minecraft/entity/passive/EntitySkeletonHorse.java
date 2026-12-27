@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntitySkeletonHorse extends AbstractHorse {
     public EntitySkeletonHorse(World world) {
         super(world);
-        setSize(1.3964844F, 1.6F);
+        mcc$kindSize(1.3964844F, 1.6F);
     }
 
     protected EntitySkeletonHorse(net.minecraft.world.entity.LivingEntity modern) {

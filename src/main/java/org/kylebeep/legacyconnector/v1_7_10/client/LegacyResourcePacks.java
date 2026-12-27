@@ -37,6 +37,13 @@ public final class LegacyResourcePacks {
      */
     public static final List DEFAULT_PACKS = java.util.Collections.synchronizedList(new ArrayList());
 
+    /** The default packs as they are now: the mods' jars and what mods added to the list. */
+    static List<IResourcePack> defaultPacks() {
+        List<IResourcePack> out = new ArrayList<>();
+        for (Object o : DEFAULT_PACKS.toArray()) if (o instanceof IResourcePack pack) out.add(pack);
+        return out;
+    }
+
     /** Packs given to reloadResourcePack or addResourcePack, oldest first. */
     private static final List<IResourcePack> ADDED = new CopyOnWriteArrayList<>();
 
@@ -234,7 +241,7 @@ public final class LegacyResourcePacks {
                 int slash = n.indexOf('/', "assets/".length());
                 if (slash < 0) return null;
                 String domain = n.substring("assets/".length(), slash), path = n.substring(slash + 1);
-                return resources().getResource(PackType.CLIENT_RESOURCES, TextureLocations.modern(domain, path));
+                return org.kylebeep.legacyconnector.core.client.LegacyHorseSheets.inPack(resources(), TextureLocations.modern(domain, path));
             }
             try {
                 return resources().getRootResource(n.split("/"));
@@ -289,7 +296,8 @@ public final class LegacyResourcePacks {
         }
 
         private net.minecraft.server.packs.resources.IoSupplier<InputStream> supplier(ResourceLocation location) {
-            return resources().getResource(PackType.CLIENT_RESOURCES, TextureLocations.modern(location.getResourceDomain(), location.getResourcePath()));
+            return org.kylebeep.legacyconnector.core.client.LegacyHorseSheets.inPack(resources(),
+                    TextureLocations.modern(location.getResourceDomain(), location.getResourcePath()));
         }
 
         InputStream open(ResourceLocation location) throws IOException {

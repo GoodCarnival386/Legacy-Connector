@@ -151,8 +151,6 @@ public final class CodeNames {
 
     private static String find(String key) {
         boolean item = key.startsWith("item.");
-        String raw = NAMELESS.get(key);
-        if (raw != null) return words(raw);
         int start = item ? 5 : 6, dot = key.indexOf('.', start);
         if (dot < 0) return null;
         String mod = key.substring(start, dot), path = key.substring(dot + 1);
@@ -161,16 +159,24 @@ public final class CodeNames {
         return text != null || path.indexOf('.') < 0 ? text : textOf(item, ResourceLocation.tryBuild(mod, path.replace('.', '/')));
     }
 
+    /** The text of a raw key that had none when it was asked for: the languages may have been loaded since. Else its words. */
+    private static String rawText(String raw) {
+        String text = Language.getInstance().getOrDefault(raw, raw);
+        return text.equals(raw) ? words(raw) : text;
+    }
+
     private static String textOf(boolean item, ResourceLocation id) {
         if (id == null) return null;
         Built built = item ? BuiltInRegistries.ITEM.getOptional(id).map(i -> i instanceof Named n ? name(n, new ItemStack(i)) : null).orElse(null)
                 : BuiltInRegistries.BLOCK.getOptional(id).map(b -> b instanceof Named n ? name(n, ItemStack.EMPTY) : null).orElse(null);
         if (built != null) return built.text();
+        String nameless = NAMELESS.get(Util.makeDescriptionId(item ? "item" : "block", id));
+        if (nameless != null) return rawText(nameless);
         // a server without the languages sent the modern key of something that has a text here, or that was not asked for yet
         String key = item ? BuiltInRegistries.ITEM.getOptional(id).filter(i -> i instanceof Named).map(net.minecraft.world.item.Item::getDescriptionId).orElse(null)
                 : BuiltInRegistries.BLOCK.getOptional(id).filter(b -> b instanceof Named).map(net.minecraft.world.level.block.Block::getDescriptionId).orElse(null);
         if (key == null) return null;
         String raw = NAMELESS.get(key);
-        return raw != null ? words(raw) : key.equals(Util.makeDescriptionId(item ? "item" : "block", id)) ? null : Language.getInstance().getOrDefault(key, null);
+        return raw != null ? rawText(raw) : key.equals(Util.makeDescriptionId(item ? "item" : "block", id)) ? null : Language.getInstance().getOrDefault(key, null);
     }
 }

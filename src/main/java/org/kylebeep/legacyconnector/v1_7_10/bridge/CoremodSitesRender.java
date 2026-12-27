@@ -3,7 +3,6 @@ package org.kylebeep.legacyconnector.v1_7_10.bridge;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Map;
-import java.util.WeakHashMap;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.Render;
 import legacyconnector.v1_7_10.net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import legacyconnector.v1_7_10.net.minecraft.entity.Entity;
@@ -85,8 +84,9 @@ public final class CoremodSitesRender {
 
     // ---- tile entities
 
-    /** Legacy tile entity views of modern block entities, made once per block entity (render thread). The value is the entity itself when there is none. */
-    private static final Map<BlockEntity, Object> TILE_VIEWS = new WeakHashMap<>();
+    /** Legacy tile entity views of modern block entities, made once per block entity (render thread). The value is the entity itself when there is none.
+     * Held weakly: both hold the block entity. */
+    private static final Map<BlockEntity, Object> TILE_VIEWS = new com.google.common.collect.MapMaker().weakKeys().weakValues().makeMap();
     private static final TileView TILE_VIEW = new TileView();
 
     /**
@@ -115,9 +115,11 @@ public final class CoremodSitesRender {
                 || !TILE_RENDER.active()) return false;
         TileEntity te = tileView(be);
         if (te == null) return false;
-        // the pose is at the block, relative to the camera (as 1.7.10's x, y, z); undone so a hook's own translate(x, y, z) lands on it
+        // the pose is at the block, relative to the camera; 1.7.10's x, y, z are relative to its origin. The pose is moved there so a hook's own translate(x, y, z) lands on the block
         var m = pose.last().pose();
-        double x = m.m30(), y = m.m31(), z = m.m32();
+        var shift = org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.worldShift(new net.minecraft.world.phys.Vec3(m.m30(), m.m31(), m.m32()),
+                net.minecraft.world.phys.Vec3.atLowerCornerOf(be.getBlockPos()), partialTicks);
+        double x = m.m30() - shift.x, y = m.m31() - shift.y, z = m.m32() - shift.z;
         TileView view = TILE_VIEW;
         Object[] saved = view.save();
         view.set(renderer, be, buffers, light, overlay, original);
@@ -254,6 +256,10 @@ public final class CoremodSitesRender {
         var m = pose.last().pose();
         // the pose's translation is (x, y, z) plus the renderer's offset: the offset is kept for the view's draw
         double ox = m.m30() - x, oy = m.m31() - y, oz = m.m32() - z;
+        // the place handed out and the pose start at 1.7.10's origin, the dispatcher's at the camera
+        var shift = org.kylebeep.legacyconnector.v1_7_10.client.RenderEvents1710.worldShift(new net.minecraft.world.phys.Vec3(x, y, z),
+                new net.minecraft.world.phys.Vec3(net.minecraft.util.Mth.lerp(partialTicks, entity.xOld, entity.getX()), net.minecraft.util.Mth.lerp(partialTicks, entity.yOld, entity.getY()),
+                        net.minecraft.util.Mth.lerp(partialTicks, entity.zOld, entity.getZ())), partialTicks);
         EntityView view = ENTITY_VIEW;
         Object[] saved = view.save();
         view.set(renderer, entity, buffers, light, ox, oy, oz, original);
@@ -261,8 +267,8 @@ public final class CoremodSitesRender {
         pose.pushPose();
         depth++;
         try {
-            pose.translate(-m.m30(), -m.m31(), -m.m32());
-            return ENTITY_RENDER.stands(view, legacy, x, y, z, yaw, partialTicks);
+            pose.translate(shift.x - m.m30(), shift.y - m.m31(), shift.z - m.m32());
+            return ENTITY_RENDER.stands(view, legacy, x - shift.x, y - shift.y, z - shift.z, yaw, partialTicks);
         } finally {
             depth--;
             pose.popPose();
@@ -359,8 +365,8 @@ public final class CoremodSitesRender {
     }
 
     /**
-     * {@link #SECTIONS_DIRTY} from LevelRenderer.setBlockDirty(pos) (1.7.10 markBlockForUpdate: the block and one around it) and setBlocksDirty
-     * (markBlockRangeForRenderUpdate: the range and one around it): the arguments 1.7.10's markBlocksForUpdate received. Fired once per modern call
+     * {@link #SECTIONS_DIRTY} from LevelRenderer.setBlockDirty(pos) (1.7.10 markBlockForUpdate: the block and one around it), setBlocksDirty
+     * (markBlockRangeForRenderUpdate: the range and one around it) and the ranges legacy code marks (RenderGlobal.markBlocksForUpdate): the arguments 1.7.10's markBlocksForUpdate received. Fired once per modern call
      * (1.7.10 fired once per section renderer that was not dirty yet; the modern renderer keeps no such state outside its section objects).
      */
     public static void sectionsDirty(int x1, int y1, int z1, int x2, int y2, int z2) {

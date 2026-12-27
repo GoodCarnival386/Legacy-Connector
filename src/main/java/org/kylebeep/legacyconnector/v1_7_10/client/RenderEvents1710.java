@@ -50,12 +50,17 @@ public final class RenderEvents1710 {
                     e.getModelViewMatrix(), e.getProjectionMatrix(), window.getWidth(), window.getHeight());
             legacyconnector.v1_7_10.net.minecraft.util.Timer.mcc$frame(e.getPartialTick().getGameTimeDeltaPartialTick(false));
             legacyconnector.v1_7_10.net.minecraft.client.Minecraft.debugFPS = Minecraft.getInstance().getFps();
-            // the camera, as 1.7.10 cached it every frame: legacy code draws world-space things relative to these (Fisk's
+            // the drawing origin, as 1.7.10 cached it every frame: legacy code draws world-space things relative to these (Fisk's
             // Heroes' tentacles, beams and trails were drawn as far from the player as the player is from the world origin)
             var cam = e.getCamera().getPosition();
             pinEye(e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
-            LegacyEntityRenderer.updateRenderManager(cam, null);
-            renderPosition(cam);
+            var origin = legacyOrigin(e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
+            LegacyEntityRenderer.updateRenderManager(origin, null);
+            renderPosition(origin);
+            // 1.7.10 unprojected the middle of the screen: where the camera is from the origin
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.ActiveRenderInfo.objectX = (float) (cam.x - origin.x);
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.ActiveRenderInfo.objectY = (float) (cam.y - origin.y);
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.ActiveRenderInfo.objectZ = (float) (cam.z - origin.z);
             LegacyBlockEntityRenderer.startFrame();
         }
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES && CoremodSites.Client.BEFORE_PARTICLES.listed()) CoremodClientSites.worldStage(e);
@@ -102,7 +107,7 @@ public final class RenderEvents1710 {
         // holds the camera rotation (only the event's model-view does), so everything legacy code drew here was unrotated
         // (Thaumcraft's particles and beams appeared turned by the camera's pitch and yaw, away from where they belong).
         var pose = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.stagePose(e.getModelViewMatrix());
-        if (origin != cam) pose.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
+        toOrigin(pose, origin, cam);
         RenderContext.beginWorld(pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         RenderContext.disableLightmap();
         // renderWorld switched GL_CULL_FACE on again before it posted this event. Glow shells built of many see-through boxes count on it: with both
@@ -120,7 +125,6 @@ public final class RenderEvents1710 {
                 RenderContext.end();
                 buffers.endBatch();
             } finally {
-                renderPosition(cam);
                 unpinEye();
             }
         });
@@ -143,14 +147,53 @@ public final class RenderEvents1710 {
      * Where 1.7.10's world drawing had its origin: the viewing player's interpolated position (its posY is the eye), also in third person,
      * where the camera stands behind it. Handlers that offset by the player's position instead of RenderManager's (most of them) drew
      * everything shifted by the camera's distance in F5. In first person this is the camera, less what a mod's size change lifted it ({@link #lift}).
+     * The place handed to a renderer, RenderManager's and the tile entity dispatcher's positions, the particles' and the pose all start here. Another view
+     * entity's posY is not its eye: its yOffset is not the client player's 1.62, and orientCamera lifted the view by the difference.
      */
     public static net.minecraft.world.phys.Vec3 legacyOrigin(net.minecraft.client.Camera camera, float partial) {
         var cam = camera.getPosition();
         var local = Minecraft.getInstance().player;
-        if (local == null || camera.getEntity() != local) return cam;
-        if (!camera.isDetached()) return lift == 0.0 ? cam : cam.subtract(0.0, lift, 0.0);
-        return new net.minecraft.world.phys.Vec3(net.minecraft.util.Mth.lerp(partial, local.xo, local.getX()),
-                net.minecraft.util.Mth.lerp(partial, local.yo, local.getY()) + local.getEyeHeight() - appliedChange(local), net.minecraft.util.Mth.lerp(partial, local.zo, local.getZ()));
+        var viewer = camera.getEntity();
+        if (viewer == null) return cam;
+        if (viewer != local) {
+            var legacy = EntityBridge.wrap(viewer);
+            return new net.minecraft.world.phys.Vec3(net.minecraft.util.Mth.lerp(partial, viewer.xOld, viewer.getX()),
+                    net.minecraft.util.Mth.lerp(partial, viewer.yOld, viewer.getY()) + (legacy == null ? 0.0 : legacy.mcc$yShift()),
+                    net.minecraft.util.Mth.lerp(partial, viewer.zOld, viewer.getZ()));
+        }
+        return clientPlayerOrigin(cam, camera.isDetached(), lift, new net.minecraft.world.phys.Vec3(net.minecraft.util.Mth.lerp(partial, local.xo, local.getX()),
+                net.minecraft.util.Mth.lerp(partial, local.yo, local.getY()), net.minecraft.util.Mth.lerp(partial, local.zo, local.getZ())), local.getEyeHeight() - appliedChange(local));
+    }
+
+    /** {@link #legacyOrigin} while the client's own player is the view entity: {@code feet} is its interpolated place, {@code eye} its height without a mod's change. */
+    static net.minecraft.world.phys.Vec3 clientPlayerOrigin(net.minecraft.world.phys.Vec3 camera, boolean thirdPerson, double lifted, net.minecraft.world.phys.Vec3 feet, double eye) {
+        if (thirdPerson) return feet.add(0.0, eye, 0.0);
+        return lifted == 0.0 ? camera : camera.subtract(0.0, lifted, 0.0);
+    }
+
+    /** {@link #legacyOrigin(net.minecraft.client.Camera, float)} of the frame being drawn. */
+    public static net.minecraft.world.phys.Vec3 legacyOrigin(float partial) {
+        return legacyOrigin(Minecraft.getInstance().gameRenderer.getMainCamera(), partial);
+    }
+
+    /**
+     * How far the origin is from the camera for something drawn {@code at} from the camera, when that is where {@code place} is in the world; nothing for any other
+     * draw (a menu's model), which 1.7.10 had at 0, 0, 0.
+     */
+    public static net.minecraft.world.phys.Vec3 worldShift(net.minecraft.world.phys.Vec3 at, net.minecraft.world.phys.Vec3 place, net.minecraft.world.phys.Vec3 origin,
+            net.minecraft.world.phys.Vec3 camera) {
+        return at.distanceToSqr(place.subtract(camera)) < 1.0E-4 ? origin.subtract(camera) : net.minecraft.world.phys.Vec3.ZERO;
+    }
+
+    /** {@link #worldShift(net.minecraft.world.phys.Vec3, net.minecraft.world.phys.Vec3, net.minecraft.world.phys.Vec3, net.minecraft.world.phys.Vec3)} in the frame being drawn. */
+    public static net.minecraft.world.phys.Vec3 worldShift(net.minecraft.world.phys.Vec3 at, net.minecraft.world.phys.Vec3 place, float partial) {
+        var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        return worldShift(at, place, legacyOrigin(camera, partial), camera.getPosition());
+    }
+
+    /** Moves a pose that starts at the camera to the origin. */
+    public static void toOrigin(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.world.phys.Vec3 origin, net.minecraft.world.phys.Vec3 camera) {
+        if (origin != camera) pose.translate(origin.x - camera.x, origin.y - camera.y, origin.z - camera.z);
     }
 
     /**
@@ -205,13 +248,15 @@ public final class RenderEvents1710 {
         // Handlers draw in world space relative to the camera (Thaumcraft's goggles show the aspects of a jar or crucible
         // over it): without a render context their drawing went nowhere.
         var cam = e.getCamera().getPosition();
-        RenderManager.renderPosX = cam.x;
-        RenderManager.renderPosY = cam.y;
-        RenderManager.renderPosZ = cam.z;
+        var origin = legacyOrigin(e.getCamera(), e.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        renderPosition(origin);
         // The last block entity's batch is usually still pending here. A handler changes the real GL state first (Thermal Dynamics' cover and
         // servo previews switch the depth mask off) and its first draw then flushed that batch under it: strongboxes turned see-through (#311)
         if (e.getMultiBufferSource() instanceof net.minecraft.client.renderer.MultiBufferSource.BufferSource pending) pending.endLastBatch();
-        RenderContext.beginWorld(e.getPoseStack(), e.getMultiBufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        var pose = e.getPoseStack();
+        pose.pushPose();
+        toOrigin(pose, origin, cam);
+        RenderContext.beginWorld(pose, e.getMultiBufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         RenderContext.disableLightmap();
         try {
             if (MinecraftForge.EVENT_BUS.post(legacy)) e.setCanceled(true);
@@ -219,6 +264,7 @@ public final class RenderEvents1710 {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Render").warn("A DrawBlockHighlightEvent handler failed: {}", ex.toString());
         } finally {
             RenderContext.end();
+            pose.popPose();
         }
     }
 }

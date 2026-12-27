@@ -484,49 +484,50 @@ public final class FluidBridge {
     private record TileHandler(IFluidHandler tile, ForgeDirection from) implements net.neoforged.neoforge.fluids.capability.IFluidHandler {
         @Override
         public int getTanks() {
-            FluidTankInfo[] info = tile.getTankInfo(from);
+            FluidTankInfo[] info = Unsided1710.ask(from, tile::getTankInfo, found -> found != null && found.length > 0);
             return info == null ? 0 : info.length;
         }
 
         @Override
         public FluidStack getFluidInTank(int tank) {
-            FluidTankInfo[] info = tile.getTankInfo(from);
+            FluidTankInfo[] info = Unsided1710.ask(from, tile::getTankInfo, found -> found != null && found.length > 0);
             return info == null || tank >= info.length ? FluidStack.EMPTY : toModern(info[tank].fluid);
         }
 
         @Override
         public int getTankCapacity(int tank) {
-            FluidTankInfo[] info = tile.getTankInfo(from);
+            FluidTankInfo[] info = Unsided1710.ask(from, tile::getTankInfo, found -> found != null && found.length > 0);
             return info == null || tank >= info.length ? 0 : info[tank].capacity;
         }
 
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
             var legacy = legacyOf(stack.getFluid());
-            return legacy != null && tile.canFill(from, legacy);
+            return legacy != null && Unsided1710.may(from, d -> tile.canFill(d, legacy));
         }
 
         @Override
         public int fill(FluidStack resource, FluidAction action) {
             var legacy = fromModern(resource);
-            if (legacy == null || !tile.canFill(from, legacy.getFluid())) return 0;
-            return org.kylebeep.legacyconnector.api.internal.BuiltinAdapters.clampTransfer(resource.getAmount(), tile.fill(from, legacy, action.execute()));
+            if (legacy == null || !Unsided1710.may(from, d -> tile.canFill(d, legacy.getFluid()))) return 0;
+            return org.kylebeep.legacyconnector.api.internal.BuiltinAdapters.clampTransfer(resource.getAmount(),
+                    Unsided1710.amount(from, d -> tile.fill(d, legacy, action.execute())));
         }
 
         @Override
         public FluidStack drain(FluidStack resource, FluidAction action) {
             var legacy = fromModern(resource);
-            if (legacy == null || !tile.canDrain(from, legacy.getFluid())) return FluidStack.EMPTY;
-            return toModern(tile.drain(from, legacy, action.execute()));
+            if (legacy == null || !Unsided1710.may(from, d -> tile.canDrain(d, legacy.getFluid()))) return FluidStack.EMPTY;
+            return toModern(Unsided1710.<legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack>ask(from, d -> tile.drain(d, legacy, action.execute()), out -> out != null && out.amount > 0));
         }
 
         @Override
         public FluidStack drain(int maxDrain, FluidAction action) {
-            FluidTankInfo[] info = tile.getTankInfo(from);
+            FluidTankInfo[] info = Unsided1710.ask(from, tile::getTankInfo, found -> found != null && found.length > 0);
             if (info != null) {
                 for (FluidTankInfo i : info) {
-                    if (i.fluid != null && i.fluid.amount > 0 && tile.canDrain(from, i.fluid.getFluid())) {
-                        return toModern(tile.drain(from, maxDrain, action.execute()));
+                    if (i.fluid != null && i.fluid.amount > 0 && Unsided1710.may(from, d -> tile.canDrain(d, i.fluid.getFluid()))) {
+                        return toModern(Unsided1710.<legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidStack>ask(from, d -> tile.drain(d, maxDrain, action.execute()), out -> out != null && out.amount > 0));
                     }
                 }
             }

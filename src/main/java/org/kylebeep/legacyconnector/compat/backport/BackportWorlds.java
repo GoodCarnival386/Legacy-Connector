@@ -21,9 +21,12 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.AbstractBannerBlock;
 import net.minecraft.world.level.block.BannerBlock;
 import net.minecraft.world.level.block.BeehiveBlock;
+import net.minecraft.world.level.block.CaveVinesBlock;
 import net.minecraft.world.level.block.ChorusPlantBlock;
 import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.GlowLichenBlock;
+import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBannerBlock;
@@ -310,7 +313,7 @@ public final class BackportWorlds {
         else s.states.putLongArray("data", new SimpleBitStorage(bits(palette.size()), 4096, out).getRaw());
     }
 
-    /** The parts of a state 1.7.10 kept elsewhere: a door's in its other half, a banner's and a hive's in the tile entity. */
+    /** The parts of a state 1.7.10 kept elsewhere: a door's in its other half, a banner's, a hive's, a lichen's and a vine tip's in the tile entity. */
     private static BlockState placed(BlockState state, CompoundTag tile, BlockState below, BlockState above) {
         if (state.getBlock() instanceof DoorBlock) {
             if (state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER) {
@@ -329,6 +332,12 @@ public final class BackportWorlds {
             return block(color + "_wall_banner").setValue(WallBannerBlock.FACING, side);
         }
         if (state.getBlock() instanceof BeehiveBlock) return state.setValue(BeehiveBlock.HONEY_LEVEL, Math.clamp(tile.getInt("honeyLevel"), 0, 5));
+        if (state.getBlock() instanceof GlowLichenBlock && tile.getInt("State") != 0) { // a bit for each side it covers
+            for (Direction side : Direction.values()) state = state.setValue(MultifaceBlock.getFaceProperty(side), (tile.getInt("State") >> side.get3DDataValue() & 1) != 0);
+            return state;
+        }
+        // a sheared tip does not grow on
+        if (state.getBlock() instanceof CaveVinesBlock && tile.getBoolean("TipSheared")) return state.setValue(CaveVinesBlock.AGE, CaveVinesBlock.MAX_AGE);
         return state;
     }
 

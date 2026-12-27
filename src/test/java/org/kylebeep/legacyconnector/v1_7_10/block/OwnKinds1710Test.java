@@ -131,6 +131,16 @@ class OwnKinds1710Test {
         assertEquals(0, new OwnKinds1710.Chest(0).isProvidingWeakPower(room, 0, 64, 0, 4));
     }
 
+    /** BlockChest.canPlaceBlockAt looks at the chests beside it only: a mod asks it before it puts a chest where another block stands. */
+    @Test
+    void aChestMayTakeAnotherBlocksPlace() throws ReflectiveOperationException {
+        var room = room();
+        room.blocks.put(List.of(0, 64, 0), Blocks.stone);
+        assertTrue(Blocks.chest.canPlaceBlockAt(room, 0, 64, 0));
+        assertTrue(new OwnKinds1710.Chest(0).canPlaceBlockAt(room, 0, 64, 0));
+        assertFalse(Blocks.stone.canPlaceBlockAt(room, 0, 64, 0));
+    }
+
     @Test
     void chestsStandInPairsAndReachToEachOther() throws ReflectiveOperationException {
         var room = room();
@@ -332,8 +342,29 @@ class OwnKinds1710Test {
     /** 1.7.10's BlockCrops.dropBlockAsItemWithChance passed 0 on, and a broken block went through it. */
     @Test
     void fortuneIsNotForCropsThatAreBroken() {
-        assertEquals(0, org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.dropFortune(new OwnKinds1710.Crop(), 3));
-        assertEquals(3, org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.dropFortune(new OwnKinds1710.Pictured(), 3));
+        var asked = new java.util.ArrayList<Integer>();
+        org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.brokenDrops(new OwnKinds1710.AskedCrop(asked), yard, 0, 64, 0, 7, 1.0F, 3);
+        org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.brokenDrops(new OwnKinds1710.AskedStone(asked), yard, 0, 64, 0, 0, 1.0F, 3);
+        assertEquals(java.util.List.of(0, 3), asked);
+    }
+
+    /** A block with a dropBlockAsItemWithChance of its own drops what that drops, with the tool's Fortune; an explosion passes its chance on. */
+    @Test
+    void aModsOwnWayOfDroppingIsAsked() {
+        var ore = new OwnKinds1710.SecondDrop();
+        var drops = org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.brokenDrops(ore, yard, 0, 64, 0, 2, 0.25F, 3);
+        assertEquals(java.util.List.of("2 0.25 3"), ore.asked);
+        assertSame(legacyconnector.v1_7_10.net.minecraft.init.Items.stick, drops.get(drops.size() - 1).getItem());
+    }
+
+    @Test
+    void anExplosionLeavesOneStackInItsSize() {
+        yard.rand = new java.util.Random(5);
+        int left = 0;
+        for (int i = 0; i < 400; i++) {
+            left += org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockCore.brokenDrops(new OwnKinds1710.AskedStone(new java.util.ArrayList<>()), yard, 0, 64, 0, 0, 0.25F, 0).size();
+        }
+        assertTrue(left > 60 && left < 140, "about 100 of 400: " + left);
     }
 
     @Test

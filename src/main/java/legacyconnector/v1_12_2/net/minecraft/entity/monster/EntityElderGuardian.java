@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityElderGuardian extends EntityGuardian {
     public EntityElderGuardian(World world) {
         super(world);
-        setSize(1.9975F, 1.9975F);
+        mcc$kindSize(1.9975F, 1.9975F);
     }
 
     protected EntityElderGuardian(net.minecraft.world.entity.LivingEntity modern) {

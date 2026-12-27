@@ -330,4 +330,12 @@ public class BlockRedstoneWire extends Block {
     public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState withMirror(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.Mirror mirrorIn) {
         return BlockFence.mcc$mirrored(state, mirrorIn, NORTH, EAST, SOUTH, WEST);
     }
+
+    // 1.8, client only: the class tinted itself, so a mod's subclass needs no colour of its own (from 1.9 on only the game's own blocks had a handler)
+
+    @Override
+    public int colorMultiplier(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int renderPass) {
+        IBlockState state = world.getBlockState(pos);
+        return state.getBlock() == this ? colorMultiplier(state.getValue(POWER)) : super.colorMultiplier(world, pos, renderPass);
+    }
 }

@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityStray extends AbstractSkeleton {
     public EntityStray(World world) {
         super(world);
-        setSize(0.6F, 1.99F);
+        mcc$kindSize(0.6F, 1.99F);
     }
 
     protected EntityStray(net.minecraft.world.entity.LivingEntity modern) {

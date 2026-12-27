@@ -17,19 +17,32 @@ class RegistryIdMapTest {
     }
 
     @Test
-    void theNextIdFollowsTheHighestGiven() throws Exception {
+    void anObjectWithoutAnIdGetsTheLowestFreeOne() throws Exception {
         assertEquals(IntIdentityHashBiMap.class, RegistryNamespaced.class.getDeclaredField("underlyingIntegerMap").getType());
         Registry r = new Registry();
         Object a = new Object(), b = new Object(), c = new Object(), d = new Object();
         r.register(5, "a", a);
         r.putObject("b", b);
-        assertEquals(6, r.getIDForObject(b));
+        assertEquals(0, r.getIDForObject(b));
         assertNull(r.getObjectById(3));
         assertEquals(-1, r.getIDForObject(c));
         r.ids().put(c, 7); // what a mod did to swap an item
         assertSame(c, r.getObjectById(7));
         r.putObject("d", d);
-        assertEquals(8, r.getIDForObject(d));
+        assertEquals(1, r.getIDForObject(d));
+    }
+
+    /** A mod of 1.9.4 registers its sounds with the id -1: Forge's registries gave such an entry the lowest free id. */
+    @Test
+    void aNegativeIdAsksForTheLowestFreeOne() {
+        Registry r = new Registry();
+        Object a = new Object(), b = new Object(), c = new Object();
+        r.register(4, "a", a);
+        r.register(-1, "b", b);
+        r.register(-1, "c", c);
+        assertEquals(0, r.getIDForObject(b));
+        assertEquals(1, r.getIDForObject(c));
+        assertSame(b, r.getObject("b"));
     }
 
     @Test

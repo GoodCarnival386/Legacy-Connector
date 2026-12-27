@@ -43,4 +43,9 @@ public class BlockWeb extends Block {
     public boolean canSilkHarvest() {
         return true;
     }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : legacyconnector.v1_7_10.net.minecraft.init.Items.string;
+    }
 }

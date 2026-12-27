@@ -20,7 +20,8 @@ they are changed like any mod's recipes:
   `recipes.addShaped/addShapeless/remove` and `furnace.addRecipe/remove` become modern recipes. MineTweaker runs its scripts when
   the server starts (after data packs loaded), so the data packs are reloaded once when a script changed the recipes;
   `/minetweaker reload` is picked up the same way within a few seconds. For 1.12.2, recipes removed from the legacy recipe
-  registry or smelting list are left out the same way (CraftTweaker 1.12 itself is not tested yet).
+  registry or smelting list are left out the same way (tested in a client with CraftTweaker 4.1.20 for
+  1.12.2: a crafting and a smelting recipe of the game removed, one added).
 - **Vanilla crafting recipes a 1.12.2 mod replaces or removes:** when `RegistryEvent.Register<IRecipe>` runs, the recipe registry holds the
   game's recipes under their 1.12.2 names, and the recipe files of all mods are loaded already, as in Forge for 1.12.2. A recipe registered
   under a `minecraft:` name takes the place of the game's (a data pack addresses it at the modern recipe's id), and a removed one is disabled
@@ -42,6 +43,8 @@ they are changed like any mod's recipes:
   kept one. An entry keeps its index, and the recipe added last is the last. In 1.7.10 the views of recipes a world brings (data packs, modern mods) follow
   after the recipes there were before; in 1.8.9 to 1.11.2 one entry in front stands for all of the game's own recipes. A walk that registers a recipe ends in a
   `ConcurrentModificationException`, as in the old game. 1.12.2 has a registry with names instead of the list.
+
+Scripts written for KubeJS of 1.14 to 1.20.1 run unedited, see [KubeJS scripts](KubeJS-Scripts.md).
 
 KubeJS needs nothing else: what it (or a data pack) does to a legacy recipe also applies to the legacy crafting and smelting
 lookups that mod crafting tables, autocrafters and furnaces use (`CraftingManager.findMatchingRecipe`,
@@ -98,7 +101,7 @@ An addon can put legacy recipes behind all of vanilla's with `LegacyRecipes.vani
 
 The recipe that goes second loses nothing when it also takes other ingredients or its item has another recipe. Otherwise the layer adds an exchange, `legacyconnector:same_grid/<mod>/<item>`:
 the item the grid makes becomes the other one, in the ratio of the two recipes. There is no exchange when its own grid is taken, or when other crafting recipes would turn it into items from
-nothing. Two mods of one version that already clashed in the old game keep their old order without an exchange. Each pair is one line in the log ("Same crafting grid: ..."); a line with
+nothing. Two mods of one version that already clashed in the old game keep their old order without an exchange; the log only counts those. Each other pair is one line in the log ("Same crafting grid: ..."); a line with
 "NO recipe" names an item that cannot be crafted.
 
 - Which of today's items the old versions had: `legacyconnector/old-items.tsv`, written by `tools/gen_old_items.py`.

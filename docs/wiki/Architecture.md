@@ -27,6 +27,8 @@ mods/SomeMod-1.7.10.jar
 
 A legacy mod can also be a folder in `mods/` (MCHeli: `mods/mcheli/` with `mcmod.info`, the class packages and `assets/`, plus content packs the user adds as zips). FML's own locator ignores folders. The loader packs such a folder into `.legacyconnector/dirmods/<name>.jar` (rebuilt only when a file's name, size or time changes; zips/jars at the folder's top level are left out) and translates that jar like any other. The legacy `ModContainer.getSource()` of the mod stays the real folder, so code that lists its content with `java.io.File` (and reads the content packs next to it) works; for jar mods it is the jar, unchanged.
 
+Some mods load content packs with classes of their own (vehicle and gun models): they read the archives in a folder beside `mods/`, hand each to `URLClassLoader.addURL` by reflection and look the classes up by name. Today's class loader takes no files, and the classes are legacy code. `ContentPackClasses` (loader) recognises such a mod by that call and by a constant that names the folder, and translates the mod together with the packs' classes as one jar (`.legacyconnector/contentpacks/`). The mod's own classes win, then the first pack by name; damaged archives and classes that cannot be used are left out with a line in the report. The translation cache follows the merged jar, so a pack that is added, removed or gets other classes translates the mod again at the next start. The packs themselves are only read. At run time `GameClassPath` answers the `addURL` call and logs each file (translated, without classes, or not there at launch); **a pack put into the folder while the game runs works after a restart**. The packs' textures, sounds and language files are served by `LegacyModPacks` once the mod registers them (`FMLClientHandler.addModAsResource`). This applies to 1.2.5 to 1.12.2 mods.
+
 A mod unpacked straight into `mods/` is another shape: its package folder, `textures/` and `mcmod.info` lie there side by side. The classes tell it (`resin/Main.class` declares `resin/Main`). Those folders, the usual resource folders beside them, `mcmod.info` and loose classes are packed together into `unpacked-<folder>.jar`; the log, the report and the start screen name them and ask for the mod's own archive instead. Nothing is moved or deleted.
 
 ## Generic first, per-mod code only as a last resort
@@ -151,7 +153,8 @@ and isolated (today: the DragonAPI crafting/smelting hooks in `CoremodHooks`).
   such plugins fail to bootstrap there and are skipped with one log line.
 - Mixin configs of legacy jars (`MixinConfigs` in the manifest; 1.12.2 MixinBooter mods and 1.7.10 UniMixins / GTNH Mixin mods such as Solaris) run on
   NeoForge's Mixin (`LegacyMixinConfigs`): a mixin is applied when its target is a class of the translated mod set (1.12.2: also a shim class whose members
-  it uses; 1.7.10: mod classes only, since the 1.7.10 engine patches are what 1.21 does natively). A mixin on a shim class that is not applied as a whole
+  it uses; 1.7.10: mod classes only, since the 1.7.10 engine patches are what 1.21 does natively, and mixins that do nothing but overwrite the
+  world's rules for snow, ice and rain (`LegacyMixinConfigs.WORLD_RULES`), which the modern weather then asks through `WorldRules1710`). A mixin on a shim class that is not applied as a whole
   still adds its interfaces (`MixinInterfaceParts`: the interface methods and what they use, without the overwrites and injectors), because the mod casts
   the game's objects to them. The config is renamed to `legacyconnector.legacy.*`, made
   optional, and loses its refmap, `minVersion` and plugin. A plugin's `getMixins()` is not run; every `@Mixin` class of the config's package that the json does

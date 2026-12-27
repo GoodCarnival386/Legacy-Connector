@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.core;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 
@@ -13,13 +14,32 @@ public final class LegacyText {
 
     private LegacyText() {}
 
+    private static final String RESET = ChatFormatting.RESET.toString();
+
+    /** What the old font drew after a reset code: neither tilted nor coloured, whatever stood before it. */
+    private static final Style AFTER_RESET = Style.EMPTY.withItalic(false).withColor(ChatFormatting.WHITE);
+
+    /**
+     * An old name or lore line, codes included. The old game put its own codes for a renamed item's tilt and a rarity's colour in front of the text, so a reset
+     * code in it ended them too, and mods start names with one to have them straight. The game's font goes back to the tilt instead: the part from the
+     * first reset code on says itself that it is straight and white. {@link #of} gives the same string back.
+     */
+    public static MutableComponent text(String old) {
+        int reset = old.indexOf(RESET);
+        int upper = old.indexOf("\u00a7R");
+        if (reset < 0 || upper >= 0 && upper < reset) reset = upper;
+        if (reset < 0) return Component.literal(old);
+        MutableComponent rest = Component.literal(old.substring(reset)).withStyle(AFTER_RESET);
+        return reset == 0 ? rest : Component.literal(old.substring(0, reset)).append(rest);
+    }
+
     /** The text as the old string: styles become section-sign codes, a colour the nearest of the 16. Unstyled text comes back as it is, codes included. */
     public static String of(Component text) {
         StringBuilder out = new StringBuilder();
         Style[] active = {Style.EMPTY};
         text.visit((style, run) -> {
             if (!run.isEmpty()) {
-                change(active[0], style, out);
+                if (!run.regionMatches(true, 0, RESET, 0, RESET.length())) change(active[0], style, out); // a reset in the text says it all
                 active[0] = style;
                 out.append(run);
             }

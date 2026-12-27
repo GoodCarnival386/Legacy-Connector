@@ -2,13 +2,15 @@ package legacyconnector.v1_7_10.net.minecraft.block;
 
 /**
  * 1.7.10 {@code BlockLeavesBase}: leaves are never opaque cubes, so they render cut out and do not hide the faces of
- * their neighbours. {@code field_150121_P} is the fancy-graphics flag (always on: the modern game draws leaves cut out).
+ * their neighbours. {@code field_150121_P} is the fancy-graphics flag: the game switches it on for its own
+ * two leaves ({@code RenderGlobal.loadRenderers}), a mod's keep what their constructor was given, and {@code BlockLeaves()} gives false.
  */
 public class BlockLeavesBase extends legacyconnector.v1_7_10.net.minecraft.block.Block {
-    protected boolean field_150121_P = true;
+    protected boolean field_150121_P;
 
     public BlockLeavesBase(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaInfo info) {
         super(info);
+        this.field_150121_P = true;
     }
 
     protected BlockLeavesBase(legacyconnector.v1_7_10.net.minecraft.block.material.Material material) {

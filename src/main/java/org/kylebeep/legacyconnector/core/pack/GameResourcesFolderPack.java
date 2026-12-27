@@ -86,6 +86,15 @@ public final class GameResourcesFolderPack extends AbstractPackResources {
         index();
     }
 
+    /**
+     * The files of a pack in 1.7.10's shape, by the rules of this class: {@code root} is its {@code assets} folder, also one inside an archive. Null when
+     * there is none.
+     */
+    public static PackResources of(String id, Path root) {
+        if (!Files.isDirectory(root)) return null;
+        return new GameResourcesFolderPack(new PackLocationInfo(id, Component.literal(id), PackSource.BUILT_IN, Optional.empty()), root);
+    }
+
     public static void onAddPackFinders(AddPackFindersEvent event) {
         if (event.getPackType() != PackType.CLIENT_RESOURCES) return;
         Path game = FMLPaths.GAMEDIR.get();
@@ -127,7 +136,7 @@ public final class GameResourcesFolderPack extends AbstractPackResources {
                 Map<String, Path> out = files.computeIfAbsent(ns, k -> new HashMap<>());
                 try (Stream<Path> walk = Files.walk(d)) {
                     walk.filter(Files::isRegularFile).forEach(f -> {
-                        String rel = d.relativize(f).toString().replace('\\', '/').toLowerCase(Locale.ROOT);
+                        String rel = org.kylebeep.legacyconnector.core.Ids.normalizePath(d.relativize(f).toString().replace('\\', '/'));
                         if (rel.startsWith("lang/") && rel.endsWith(".lang")) rel = rel.substring(0, rel.length() - ".lang".length()) + ".json";
                         Path previous = out.get(rel);
                         if (previous == null || preferFile(root, rel, f, previous)) out.put(rel, f);

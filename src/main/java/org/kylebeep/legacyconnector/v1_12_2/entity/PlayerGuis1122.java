@@ -173,6 +173,7 @@ public final class PlayerGuis1122 {
                     };
                 };
             }
+            case "minecraft:beacon" -> object instanceof IInventory beacon ? beaconMenu(sp, player, object, beacon, at) : null;
             default -> null;
         };
         rollLoot(object, player);
@@ -191,6 +192,106 @@ public final class PlayerGuis1122 {
         }
         if (WARNED.add(id)) LOG.warn("displayGui with the GUI id {} ({}) has no modern counterpart; mods open their own GUIs with openGui", id,
                 object.getClass().getName());
+    }
+
+    /** The beacon's screen: the game's own for one of its beacons; over the three fields of the inventory (level, effects) for a mod's. */
+    private static net.minecraft.world.inventory.MenuConstructor beaconMenu(ServerPlayer sp, EntityPlayer player, IInteractionObject object, IInventory beacon,
+            net.minecraft.core.BlockPos at) {
+        if (object instanceof legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity tile
+                && tile.mcc$host instanceof net.minecraft.world.level.block.entity.BeaconBlockEntity own) {
+            return own;
+        }
+        var access = ContainerLevelAccess.create(sp.level(), at);
+        return (window, inventory, who) -> new OwnBeacon(window, inventory, beacon, player, access);
+    }
+
+    /** The beacon window over a mod's beacon. The payment lies in the beacon's own slot, where a pipe may have put it; closing the window drops it, as in 1.12.2. */
+    static final class OwnBeacon extends net.minecraft.world.inventory.BeaconMenu {
+        private final IInventory beacon;
+        private final EntityPlayer player;
+        private final BeaconFields fields;
+        private final net.minecraft.world.inventory.Slot payment;
+
+        OwnBeacon(int window, net.minecraft.world.entity.player.Inventory inventory, IInventory beacon, EntityPlayer player, ContainerLevelAccess access) {
+            this(window, inventory, beacon, player, access, new BeaconFields(beacon));
+        }
+
+        private OwnBeacon(int window, net.minecraft.world.entity.player.Inventory inventory, IInventory beacon, EntityPlayer player, ContainerLevelAccess access,
+                BeaconFields fields) {
+            super(window, inventory, fields, access);
+            this.beacon = beacon;
+            this.player = player;
+            this.fields = fields;
+            var given = slots.get(0);
+            this.payment = new net.minecraft.world.inventory.Slot(modernContainer(beacon), 0, given.x, given.y) {
+                @Override
+                public boolean mayPlace(net.minecraft.world.item.ItemStack stack) {
+                    var legacy = Stacks1122.fromModern(stack);
+                    return !legacy.isEmpty() && legacy.getItem().isBeaconPayment(legacy);
+                }
+
+                @Override
+                public int getMaxStackSize() {
+                    return 1;
+                }
+            };
+            payment.index = given.index;
+            slots.set(0, payment);
+        }
+
+        @Override
+        public boolean stillValid(net.minecraft.world.entity.player.Player viewer) {
+            return beacon.isUsableByPlayer(player);
+        }
+
+        @Override
+        public boolean hasPayment() {
+            return payment.hasItem();
+        }
+
+        @Override
+        public void updateEffects(java.util.Optional<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>> primary,
+                java.util.Optional<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>> secondary) {
+            if (!payment.hasItem()) return;
+            payment.remove(1);
+            fields.set(1, encodeEffect(primary.orElse(null)));
+            fields.set(2, encodeEffect(secondary.orElse(null)));
+        }
+
+        @Override
+        public void removed(net.minecraft.world.entity.player.Player viewer) {
+            super.removed(viewer);
+            if (viewer.level().isClientSide) return;
+            var left = payment.remove(payment.getMaxStackSize());
+            if (!left.isEmpty()) viewer.drop(left, false);
+        }
+    }
+
+    /** A 1.12.2 beacon's fields as the modern menu's: 0 the level, 1 and 2 the effects, which the two games number differently. */
+    record BeaconFields(IInventory beacon) implements net.minecraft.world.inventory.ContainerData {
+        @Override
+        public int get(int index) {
+            int value = beacon.getField(index);
+            if (index == 0) return value;
+            var potion = legacyconnector.v1_12_2.net.minecraft.potion.Potion.getPotionById(value);
+            return net.minecraft.world.inventory.BeaconMenu.encodeEffect(potion == null ? null : potion.mcc$modern());
+        }
+
+        @Override
+        public void set(int index, int value) {
+            if (index != 0) {
+                var effect = net.minecraft.world.inventory.BeaconMenu.decodeEffect(value);
+                var potion = effect == null ? null : org.kylebeep.legacyconnector.v1_12_2.bridge.CoremodSites1122.legacyPotion(effect);
+                value = potion == null ? 0 : legacyconnector.v1_12_2.net.minecraft.potion.Potion.getIdFromPotion(potion);
+            }
+            beacon.setField(index, value);
+            beacon.markDirty();
+        }
+
+        @Override
+        public int getCount() {
+            return 3;
+        }
     }
 
     /** The original's createContainer rolled the loot for the player who opens it; the first look into a slot has no player. */

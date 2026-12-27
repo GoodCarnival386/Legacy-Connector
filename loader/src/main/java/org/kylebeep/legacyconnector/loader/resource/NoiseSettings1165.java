@@ -13,24 +13,22 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * An approximate 1.21 {@code noise_settings} for one written for 1.16 or 1.17. 1.18 replaced the 1.16 noise configuration (3D noise sampling, a density
- * gradient, top and bottom slides, surface builders per biome) with a noise router of density functions and a surface rule per dimension. There is no
- * exact translation: this builds a router from the old values on vanilla density functions, so the terrain looks like the original (same shape, slides,
- * floating islands) without matching it block for block. The converter counts it as an approximation ({@code noise_settings_approximated}), not as a
- * translation.
+ * The 1.21 {@code noise_settings} for one written for 1.16 or 1.17. 1.18 replaced the 1.16 noise configuration (3D noise sampling, a density gradient,
+ * top and bottom slides, surface builders per biome) with a noise router of density functions and a surface rule per dimension. The land is 1.16's
+ * block for block: the router reads the layer's own function, which runs 1.16's column code on the file's values. The surface of biomes written as
+ * files and bedrock follow 1.16's patterns, not each block, so the converter counts the settings as an approximation
+ * ({@code noise_settings_approximated}), not as a translation.
  *
  * <ul>
- *   <li>3D noise: {@code old_blended_noise} (1.16's blended noise; 1.18 kept it for the End) with the old {@code sampling}, times 128 because
- *       {@code BlendedNoise} divides 1.16's value by 128.</li>
- *   <li>Terrain height: 1.16 added {@code ((1 - 2y/height) * density_factor + density_offset + depth term) * scale term} (times 4 above the
- *       surface); with {@code random_density_offset} the gradient takes 1.16's per-column offset ({@code legacyconnector:random_density_1165},
- *       runtime {@code RandomDensity1165}: 1.16's noise and formula), the depth and scale terms blended from the 5x5 biomes around the column. With the dimension file in the same jar
- *       ({@link #applyAll}) the biomes' 1.16 depth and scale are read from their files: constants for a fixed biome, the
- *       {@code legacyconnector:terrain_1165} density function (runtime {@code Terrain1165}) for checkerboard and 1.16 multi-noise sources, whose
- *       climate noises become the router's (and a 1.21 multi-noise source with the same points). {@code amplified} as 1.16 did it.</li>
- *   <li>{@code island_noise_override}: vanilla's {@code end_islands}, on the same scale.</li>
- *   <li>Slides: 1.16 blended towards {@code target} over {@code size} noise cells, {@code offset} cells from the top or bottom; here a lerp on a
- *       clamped gradient over the same blocks.</li>
+ *   <li>Terrain: {@code legacyconnector:noise_terrain_1165} (runtime {@code TerrainFunction1165}) with the file's sampling, slides, density factor and
+ *       offset, random density offset, island noise and {@code amplified}, under 1.21's interpolation between noise cells and 1.16's
+ *       {@code density / 200} squeeze (which 1.21's terrain adaption of structures expects). 1.17's settings differ in two points: the lowest cell
+ *       ({@code min_y}) and a gradient of always 32 cells.</li>
+ *   <li>Seeds: 1.16 seeded the noises with the seeds written in the dimension file (the generator's, the biome source's), not with the world's. With
+ *       the dimension file in the same jar ({@link #applyAll}) they go into the functions; settings no dimension names take the world seed.</li>
+ *   <li>Biomes: 1.16 blended the depth and scale of the 5x5 biomes around a column. They are read from the biomes' files; the function finds the
+ *       biomes itself for checkerboard and 1.16 multi-noise sources, whose climate noises ({@code legacyconnector:climate_noise_1165}) become the
+ *       router's (and a 1.21 multi-noise source with the same points).</li>
  *   <li>Surface: bedrock as 1.16 placed it from {@code bedrock_floor_position}/{@code bedrock_roof_position} (negative: none), and each biome's
  *       1.16 surface builder as the 1.21 surface rules vanilla keeps its pattern in ({@link SurfaceRules1165}: badlands bands, mountain stone,
  *       taiga podzol, swamp water, nether layers, ...) with the builder's configured blocks; without biome files, grass over dirt where the default
@@ -41,8 +39,8 @@ import java.util.Map;
  *       spacing is vanilla's (1.21 spaces per structure set, alike in every dimension; a dimension with other spacing is counted).</li>
  *   <li>Eroded badlands pillars and frozen ocean icebergs: the biome goes into the layer's surface extension tag ({@link #surfaceExtensions}).</li>
  *   <li>Lost: simplex surface noise for 1.21 surface rules (they read their own noises; the 1.16 builders get 1.16's, simplex or not),
- *       a mod's own surface builder code (its configured blocks, default pattern); no aquifers or ore veins (1.16 had none). The climate noises
- *       are seeded from the world seed, not the file's seed.</li>
+ *       a mod's own surface builder code (its configured blocks, default pattern); 1.17's noise caves, noodle caves, aquifers and ore veins
+ *       (1.16 had none).</li>
  * </ul>
  */
 final class NoiseSettings1165 {
@@ -62,16 +60,21 @@ final class NoiseSettings1165 {
     record Biome(String id, float depth, float scale, boolean known, float[] climate, String builder, JsonObject top, JsonObject under,
             JsonObject underwater, List<String> starts) {}
 
-    /** What the dimension using the settings told: its biome source kind, biomes, checkerboard shift and climate noise ids (t, h, a, w). */
-    record Context(String source, int checkerShift, List<Biome> biomes, String[] climateNoises) {}
+    /**
+     * What the dimension using the settings told: its biome source kind, biomes, checkerboard shift, climate noise functions (temperature, humidity,
+     * altitude, weirdness; null: none) and the generator's seed (null: not given).
+     */
+    record Context(String source, int checkerShift, List<Biome> biomes, List<JsonObject> climate, Long seed) {}
 
     static JsonObject approximate(JsonObject old, Context ctx) {
         JsonObject noise = old.getAsJsonObject("noise");
-        int minY = floor16(intOf(noise, "min_y", 0));
+        // 1.17's settings: they say whether there are aquifers (required there, unknown to 1.16). A 1.16 file may carry a min_y, which 1.16 did not
+        // read; 1.17 took the height gradient over 32 cells whatever the height
+        boolean is1171 = old.has("aquifers_enabled");
+        int minY = is1171 ? floor16(intOf(noise, "min_y", 0)) : 0;
         int height = Math.max(16, floor16(intOf(noise, "height", 256)));
         int sizeH = clamp(intOf(noise, "size_horizontal", 1), 1, 4);
         int sizeV = clamp(intOf(noise, "size_vertical", 2), 1, 4);
-        int cell = sizeV * 4;
 
         JsonObject out = new JsonObject();
         out.addProperty("sea_level", intOf(old, "sea_level", 63));
@@ -88,149 +91,104 @@ final class NoiseSettings1165 {
         shape.addProperty("size_vertical", sizeV);
         out.add("noise", shape);
 
-        // the density gradient alone (initial density: where the surface roughly is), then with the 3D noise (final density)
-        double factor = doubleOf(noise, "density_factor", 1.0);
-        double offset = doubleOf(noise, "density_offset", -0.46875);
-        JsonElement gradient = gradient(minY, minY + height, factor + offset, -factor + offset);
-        if (noise.has("random_density_offset") && noise.get("random_density_offset").getAsBoolean()) {
-            // 1.16 added a per-column offset to 1 - 2y/height before the factor (runtime RandomDensity1165, 1.16's noise and formula)
-            JsonObject random = new JsonObject();
-            random.addProperty("type", "legacyconnector:random_density_1165");
-            random.addProperty("cell_width", sizeH * 4);
-            gradient = add(gradient, mul(flatCache(random), factor));
-        }
-        JsonObject sampling = noise.get("sampling") instanceof JsonObject s ? s : new JsonObject();
-        JsonObject blended = new JsonObject();
-        blended.addProperty("type", "minecraft:old_blended_noise");
-        blended.addProperty("xz_scale", clampD(doubleOf(sampling, "xz_scale", 1.0), 0.001, 1000));
-        blended.addProperty("y_scale", clampD(doubleOf(sampling, "y_scale", 1.0), 0.001, 1000));
-        blended.addProperty("xz_factor", clampD(doubleOf(sampling, "xz_factor", 80.0), 0.001, 1000));
-        blended.addProperty("y_factor", clampD(doubleOf(sampling, "y_factor", 160.0), 0.001, 1000));
-        blended.addProperty("smear_scale_multiplier", 8.0);
-        boolean amplified = noise.has("amplified") && noise.get("amplified").getAsBoolean();
-        JsonElement terrain = terrain(gradient, ctx, amplified);
-        JsonElement density = add(mul(blended, 128.0), terrain);
-        if (noise.has("island_noise_override") && noise.get("island_noise_override").getAsBoolean()) {
-            JsonObject islands = new JsonObject();
-            islands.addProperty("type", "minecraft:end_islands");
-            terrain = mul(islands, 128.0);
-            density = add(mul(blended, 128.0), terrain);
-        }
-        int top = minY + height;
-        density = slide(density, noise.get("top_slide"), top, cell, true);
-        density = slide(density, noise.get("bottom_slide"), minY, cell, false);
-        JsonElement initial = slide(slide(terrain, noise.get("top_slide"), top, cell, true), noise.get("bottom_slide"), minY, cell, false);
-
         JsonObject router = new JsonObject();
         for (String k : new String[] {"barrier", "fluid_level_floodedness", "fluid_level_spread", "lava", "temperature", "vegetation", "continents",
                 "erosion", "depth", "ridges", "vein_toggle", "vein_ridged", "vein_gap"}) {
             router.addProperty(k, 0.0);
         }
-        if (ctx != null && ctx.climateNoises() != null) {
+        if (ctx != null && ctx.climate() != null) {
             String[] fields = {"temperature", "vegetation", "continents", "ridges"};
-            for (int i = 0; i < 4; i++) router.add(fields[i], climateNoise(ctx.climateNoises()[i]));
+            for (int i = 0; i < 4; i++) router.add(fields[i], flatCache(ctx.climate().get(i)));
         }
-        router.add("initial_density_without_jaggedness", initial);
+        // the plain height of the land without the 3D noise: where the surface roughly is
+        router.add("initial_density_without_jaggedness", terrainFunction(noise, shape, is1171, ctx, false));
         JsonObject interpolated = new JsonObject();
         interpolated.addProperty("type", "minecraft:interpolated");
-        interpolated.add("argument", density);
-        router.add("final_density", interpolated);
+        interpolated.add("argument", terrainFunction(noise, shape, is1171, ctx, true));
+        // 1.16 made d = clamp(density / 200, -1, 1), d / 2 - d^3 / 24 of it before structures added theirs: 1.21's squeeze
+        JsonObject squeeze = new JsonObject();
+        squeeze.addProperty("type", "minecraft:squeeze");
+        squeeze.add("argument", mul(interpolated, 0.005));
+        router.add("final_density", squeeze);
         out.add("noise_router", router);
         out.add("spawn_target", new JsonArray());
         out.add("surface_rule", surfaceRule(old, out.getAsJsonObject("default_block"), ctx));
         return out;
     }
 
-    /** 1.16 slide: towards {@code target} over {@code size} cells, starting {@code offset} cells from the edge ({@code edge} is its y). */
-    private static JsonElement slide(JsonElement density, JsonElement slideJson, int edge, int cell, boolean top) {
-        if (!(slideJson instanceof JsonObject s)) return density;
-        int size = intOf(s, "size", 0);
-        if (size <= 0) return density;
-        double target = doubleOf(s, "target", 0);
-        int off = intOf(s, "offset", 0);
-        // t = 1 away from the edge (the density stays), 0 at the edge's end of the slide (the target)
-        JsonElement t = top
-                ? gradient(edge - (off + size) * cell, edge - off * cell, 1.0, 0.0)
-                : gradient(edge + off * cell, edge + (off + size) * cell, 0.0, 1.0);
-        // target + t * (density - target)
-        return add(constant(target), mul2(t, add(density, constant(-target))));
-    }
-
-    /**
-     * 1.16's terrain term: {@code ((gradient + depth term) * scale term)}, times 4 where positive. The depth and scale terms are constants when
-     * the biomes are one (or unknown), otherwise the {@code terrain_1165} function per column.
-     */
-    private static JsonElement terrain(JsonElement gradient, Context ctx, boolean amplified) {
-        JsonElement depth;
-        JsonElement scale;
-        List<Biome> biomes = ctx == null ? List.of() : ctx.biomes();
-        boolean unknown = biomes.stream().anyMatch(b -> !b.known());
-        boolean perColumn = unknown || biomes.size() > 1 && ("checkerboard".equals(ctx.source()) || "multi_noise".equals(ctx.source()));
-        if (perColumn) {
-            depth = flatCache(terrainFunction("depth", ctx, amplified));
-            scale = flatCache(terrainFunction("scale", ctx, amplified));
-        } else {
-            float d = 0.1F, s = 0.2F;   // unknown biomes: a plain 1.16 biome
-            if (!biomes.isEmpty()) {
-                d = 0;
-                s = 0;
-                for (Biome b : biomes) {
-                    d += b.depth();
-                    s += b.scale();
-                }
-                d /= biomes.size();
-                s /= biomes.size();
-            }
-            if (amplified && d > 0) {
-                s = 1.0F + s * 4.0F;
-                d = 1.0F + d * 2.0F;
-            }
-            depth = constant((d * 0.5F - 0.125F) * 0.265625);
-            scale = constant(96.0 / Math.max(0.01F, s * 0.9F + 0.1F));
-        }
-        JsonObject quarter = new JsonObject();
-        quarter.addProperty("type", "minecraft:quarter_negative");
-        quarter.add("argument", mul2(add(gradient, depth), scale));
-        return mul(quarter, 4.0);
-    }
-
-    private static JsonObject terrainFunction(String output, Context ctx, boolean amplified) {
+    /** 1.16's terrain on the file's values (runtime {@code TerrainFunction1165}); {@code withNoise} false: without the 3D noise. */
+    private static JsonObject terrainFunction(JsonObject noise, JsonObject shape, boolean is1171, Context ctx, boolean withNoise) {
         JsonObject f = new JsonObject();
-        f.addProperty("type", "legacyconnector:terrain_1165");
-        f.addProperty("output", output);
-        f.addProperty("amplified", amplified);
-        f.addProperty("source", ctx.source());
-        f.addProperty("checker_shift", ctx.checkerShift());
-        JsonArray list = new JsonArray();
-        for (Biome b : ctx.biomes()) {
-            JsonObject e = new JsonObject();
-            e.addProperty("biome", b.id());
-            if (b.known()) {
-                // a biome built in code tells its depth and scale at run time (Terrain1165 reads them from BiomeTerrain1165)
-                e.addProperty("depth", b.depth());
-                e.addProperty("scale", b.scale());
-            }
-            if (b.climate() != null) {
-                String[] keys = {"temperature", "humidity", "altitude", "weirdness", "offset"};
-                for (int i = 0; i < 5; i++) e.addProperty(keys[i], b.climate()[i]);
-            }
-            list.add(e);
+        f.addProperty("type", "legacyconnector:noise_terrain_1165");
+        if (ctx != null && ctx.seed() != null) f.addProperty("seed", ctx.seed());
+        if (!withNoise) f.addProperty("noise", false);
+        for (var e : shape.entrySet()) f.add(e.getKey(), e.getValue());
+        if (is1171) f.addProperty("gradient_cells", 32);
+        JsonObject sampling = noise.get("sampling") instanceof JsonObject s ? s : new JsonObject();
+        JsonObject scales = new JsonObject();
+        scales.addProperty("xz_scale", clampD(doubleOf(sampling, "xz_scale", 1.0), 0.001, 1000));
+        scales.addProperty("y_scale", clampD(doubleOf(sampling, "y_scale", 1.0), 0.001, 1000));
+        scales.addProperty("xz_factor", clampD(doubleOf(sampling, "xz_factor", 80.0), 0.001, 1000));
+        scales.addProperty("y_factor", clampD(doubleOf(sampling, "y_factor", 160.0), 0.001, 1000));
+        f.add("sampling", scales);
+        f.add("top_slide", slide(noise.get("top_slide")));
+        f.add("bottom_slide", slide(noise.get("bottom_slide")));
+        f.addProperty("density_factor", doubleOf(noise, "density_factor", 1.0));
+        f.addProperty("density_offset", doubleOf(noise, "density_offset", -0.46875));
+        for (String k : new String[] {"simplex_surface_noise", "random_density_offset", "island_noise_override", "amplified"}) {
+            if (noise.has(k)) f.addProperty(k, noise.get(k).getAsBoolean());
         }
-        f.add("biomes", list);
-        if (ctx.climateNoises() != null) {
-            String[] keys = {"temperature", "humidity", "altitude", "weirdness"};
-            for (int i = 0; i < 4; i++) f.add(keys[i], climateNoise(ctx.climateNoises()[i]));
+        JsonObject terrain = new JsonObject();
+        if (ctx != null) {
+            terrain.addProperty("source", ctx.source());
+            terrain.addProperty("checker_shift", ctx.checkerShift());
+            JsonArray list = new JsonArray();
+            for (Biome b : ctx.biomes()) {
+                JsonObject e = new JsonObject();
+                e.addProperty("biome", b.id());
+                if (b.known()) {
+                    // a biome built in code tells its depth and scale at run time (Terrain1165 reads them from BiomeTerrain1165)
+                    e.addProperty("depth", b.depth());
+                    e.addProperty("scale", b.scale());
+                }
+                if (b.climate() != null) {
+                    String[] keys = {"temperature", "humidity", "altitude", "weirdness", "offset"};
+                    for (int i = 0; i < 5; i++) e.addProperty(keys[i], b.climate()[i]);
+                }
+                list.add(e);
+            }
+            terrain.add("biomes", list);
+            if (ctx.climate() != null) {
+                JsonArray climate = new JsonArray();
+                for (JsonObject n : ctx.climate()) {
+                    JsonObject plain = n.deepCopy();
+                    plain.remove("type");
+                    climate.add(plain);
+                }
+                terrain.add("climate", climate);
+            }
         }
+        f.add("terrain", terrain);
         return f;
     }
 
-    /** A 1.16 climate noise: sampled at quart coordinates, no height. */
-    private static JsonObject climateNoise(String id) {
+    /** A 1.16 slide (towards {@code target} over {@code size} cells, {@code offset} cells from the edge); size 0: none. */
+    private static JsonObject slide(JsonElement slideJson) {
+        JsonObject s = slideJson instanceof JsonObject o ? o : new JsonObject();
+        JsonObject out = new JsonObject();
+        out.addProperty("target", intOf(s, "target", 0));
+        out.addProperty("size", intOf(s, "size", 0));
+        out.addProperty("offset", intOf(s, "offset", 0));
+        return out;
+    }
+
+    /** The {@code index}th climate noise (temperature, humidity, altitude, weirdness) of a 1.16 multi-noise source: seeded with its seed plus the index. */
+    private static JsonObject climateNoise(Long seed, int index, JsonObject parameters) {
         JsonObject o = new JsonObject();
-        o.addProperty("type", "minecraft:noise");
-        o.addProperty("noise", id);
-        o.addProperty("xz_scale", 0.25);
-        o.addProperty("y_scale", 0.0);
+        o.addProperty("type", "legacyconnector:climate_noise_1165");
+        if (seed != null) o.addProperty("seed", seed);
+        o.addProperty("add", index);
+        o.add("noise", parameters);
         return o;
     }
 
@@ -245,6 +203,7 @@ final class NoiseSettings1165 {
         JsonArray rules = new JsonArray();
         int floor = intOf(old, "bedrock_floor_position", 0);
         int roof = intOf(old, "bedrock_roof_position", -10);
+        if (ctx != null) builderRules(old, defaultBlock, ctx, floor, roof, rules);
         if (roof >= 0) {
             JsonObject gradient = verticalGradient("minecraft:bedrock_roof", anchor("below_top", roof + 5), anchor("below_top", roof));
             JsonObject not = new JsonObject();
@@ -273,26 +232,9 @@ final class NoiseSettings1165 {
                 Biome b = materials.get(g.getKey());
                 JsonObject rule = SurfaceRules1165.rule(b.builder(), b.top(), b.under(), b.underwater(), seaLevel);
                 if (rule == null) continue;
-                if (b.builder() != null && !b.builder().startsWith("minecraft:")) {
-                    // a mod's builder: its own code lays the surface at run time; the default pattern with its blocks if it cannot
-                    JsonObject own = legacyRule(old, defaultBlock, seaLevel);
-                    own.addProperty("builder", b.builder());
-                    own.add("top", b.top());
-                    own.add("under", b.under());
-                    own.add("underwater", b.underwater());
-                    JsonArray both = new JsonArray();
-                    both.add(own);
-                    both.add(rule);
-                    rule = sequence(both);
-                }
-                JsonObject is = new JsonObject();
-                is.addProperty("type", "minecraft:biome");
-                is.add("biome_is", g.getValue());
-                rules.add(condition(is, rule));
+                rules.add(condition(biomeIs(g.getValue()), rule));
                 surfaces = true;
             }
-            // biomes built in code: the builder their code gave them, at run time (no rule answers for a biome that has none)
-            if (ctx.biomes().stream().anyMatch(b -> !b.known())) rules.add(legacyRule(old, defaultBlock, seaLevel));
         }
         if (!surfaces && defaultBlock != null && defaultBlock.has("Name") && "minecraft:stone".equals(defaultBlock.get("Name").getAsString())) {
             JsonObject onFloor = stoneDepth(0, false);
@@ -310,8 +252,50 @@ final class NoiseSettings1165 {
         return sequence;
     }
 
+    /**
+     * The biomes whose 1.16 surface builder runs at run time: with a mod's builder in their file, or built in code (the builder their code gave
+     * them). These come before the bedrock rules, since such a rule lays a whole column with its bedrock; a column no builder laid falls through to
+     * bedrock and the patterns.
+     */
+    private static void builderRules(JsonObject old, JsonObject defaultBlock, Context ctx, int floor, int roof, JsonArray rules) {
+        JsonObject bedrock = new JsonObject();
+        JsonObject noise = old.getAsJsonObject("noise");
+        int minY = old.has("aquifers_enabled") ? floor16(intOf(noise, "min_y", 0)) : 0;
+        if (floor >= 0) bedrock.addProperty("floor", minY + floor);
+        if (roof >= 0) bedrock.addProperty("roof", minY + Math.max(16, floor16(intOf(noise, "height", 256))) - 1 - roof);
+        int seaLevel = intOf(old, "sea_level", 63);
+        JsonArray code = new JsonArray();
+        for (Biome b : ctx.biomes()) {
+            JsonArray id = new JsonArray();
+            id.add(b.id());
+            if (!b.known()) {
+                if (!code.contains(id.get(0))) code.add(b.id());
+            } else if (b.top() != null && b.builder() != null && !b.builder().startsWith("minecraft:")) {
+                JsonObject own = legacyRule(old, defaultBlock, seaLevel, ctx.seed());
+                own.addProperty("builder", b.builder());
+                own.add("top", b.top());
+                own.add("under", b.under());
+                own.add("underwater", b.underwater());
+                if (!bedrock.isEmpty()) own.add("bedrock", bedrock);
+                rules.add(condition(biomeIs(id), own));
+            }
+        }
+        if (!code.isEmpty()) {
+            JsonObject own = legacyRule(old, defaultBlock, seaLevel, ctx.seed());
+            if (!bedrock.isEmpty()) own.add("bedrock", bedrock);
+            rules.add(condition(biomeIs(code), own));
+        }
+    }
+
+    private static JsonObject biomeIs(JsonArray ids) {
+        JsonObject is = new JsonObject();
+        is.addProperty("type", "minecraft:biome");
+        is.add("biome_is", ids);
+        return is;
+    }
+
     /** The layer's rule that runs a 1.16 surface builder's code (runtime {@code LegacySurfaceRule1165}). */
-    private static JsonObject legacyRule(JsonObject old, JsonObject defaultBlock, int seaLevel) {
+    private static JsonObject legacyRule(JsonObject old, JsonObject defaultBlock, int seaLevel, Long seed) {
         JsonObject o = new JsonObject();
         o.addProperty("type", "legacyconnector:surface_builder_1165");
         o.add("default_block", defaultBlock != null ? defaultBlock : block("minecraft:stone"));
@@ -320,6 +304,7 @@ final class NoiseSettings1165 {
         // 1.16's surface noise for the builders: simplex unless the settings turned it off (the nether's and the end's did)
         if (old.get("noise") instanceof JsonObject noise && noise.has("simplex_surface_noise") && !noise.get("simplex_surface_noise").getAsBoolean())
             o.addProperty("simplex_surface_noise", false);
+        if (seed != null) o.addProperty("seed", seed);
         return o;
     }
 
@@ -392,17 +377,6 @@ final class NoiseSettings1165 {
         return o;
     }
 
-    private static JsonObject gradient(int fromY, int toY, double fromValue, double toValue) {
-        if (toY <= fromY) toY = fromY + 1;
-        JsonObject o = new JsonObject();
-        o.addProperty("type", "minecraft:y_clamped_gradient");
-        o.addProperty("from_y", clamp(fromY, -4064, 4062));
-        o.addProperty("to_y", clamp(toY, -4063, 4063));
-        o.addProperty("from_value", clampD(fromValue, -1000000, 1000000));
-        o.addProperty("to_value", clampD(toValue, -1000000, 1000000));
-        return o;
-    }
-
     private static JsonElement constant(double v) {
         JsonObject o = new JsonObject();
         o.addProperty("type", "minecraft:constant");
@@ -410,16 +384,8 @@ final class NoiseSettings1165 {
         return o;
     }
 
-    private static JsonObject add(JsonElement a, JsonElement b) {
-        return binary("minecraft:add", a, b);
-    }
-
     private static JsonObject mul(JsonElement a, double factor) {
         return binary("minecraft:mul", a, constant(factor));
-    }
-
-    private static JsonObject mul2(JsonElement a, JsonElement b) {
-        return binary("minecraft:mul", a, b);
     }
 
     private static JsonObject binary(String type, JsonElement a, JsonElement b) {
@@ -447,6 +413,15 @@ final class NoiseSettings1165 {
             return o.has(key) ? o.get(key).getAsInt() : fallback;
         } catch (RuntimeException e) {
             return fallback;
+        }
+    }
+
+    /** The number under {@code key}, or null. */
+    private static Long longOf(JsonObject o, String key) {
+        try {
+            return o.has(key) ? o.get(key).getAsLong() : null;
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 
@@ -614,7 +589,7 @@ final class NoiseSettings1165 {
             }
             if (gen.get("settings") instanceof JsonObject inline && isOld(inline)) {
                 vanillaGrids(dimId, inline, out, stats);
-                Context ctx = context(dimId + "_settings", source, biomeFiles, entries, out, gen);
+                Context ctx = context(source, biomeFiles, entries, gen);
                 gen.add("settings", approximate(inline, ctx));
                 out.put(d.getKey(), GSON.toJson(d.getValue()).getBytes(StandardCharsets.UTF_8));
                 allow(allowed, ctx, inline, stats);
@@ -624,11 +599,19 @@ final class NoiseSettings1165 {
             if (!(gen.get("settings") instanceof com.google.gson.JsonPrimitive p) || !p.isString()) continue;
             String settings = withNamespace(p.getAsString());
             if (oldSettings.get(settings) != null) vanillaGrids(dimId, oldSettings.get(settings), out, stats);
-            if (!oldSettings.containsKey(settings) || contexts.containsKey(settings)) continue;
-            Context ctx = context(settings, source, biomeFiles, entries, out, gen);
-            contexts.put(settings, ctx);
-            out.put(d.getKey(), GSON.toJson(d.getValue()).getBytes(StandardCharsets.UTF_8));
+            if (!oldSettings.containsKey(settings)) continue;
+            Context ctx = context(source, biomeFiles, entries, gen);
             allow(allowed, ctx, oldSettings.get(settings), stats);
+            Context first = contexts.putIfAbsent(settings, ctx);
+            if (first != null && !sameLand(first, ctx)) {
+                // a second dimension on the same settings with another seed or other biomes: its land is its own, so are its settings
+                String[] own = dimId.split(":", 2);
+                String copy = own[0] + ":legacy_1165/" + own[1];
+                oldSettings.put(copy, oldSettings.get(settings));
+                contexts.put(copy, ctx);
+                gen.addProperty("settings", copy);
+            }
+            out.put(d.getKey(), GSON.toJson(d.getValue()).getBytes(StandardCharsets.UTF_8));
         }
         for (var c : contexts.entrySet()) {
             String[] parts = c.getKey().split(":", 2);
@@ -640,6 +623,14 @@ final class NoiseSettings1165 {
         modStructureSets(biomeFiles, out, stats);
         surfaceExtensions(biomeFiles, entries, out, stats);
         return out;
+    }
+
+    /** Whether two dimensions' settings come out alike: the same seeds, biome source and biomes. */
+    private static boolean sameLand(Context a, Context b) {
+        return java.util.Objects.equals(a.seed(), b.seed()) && a.source().equals(b.source()) && a.checkerShift() == b.checkerShift()
+                && java.util.Objects.equals(a.climate(), b.climate())
+                && a.biomes().stream().map(k -> k.id() + java.util.Arrays.toString(k.climate())).toList()
+                        .equals(b.biomes().stream().map(k -> k.id() + java.util.Arrays.toString(k.climate())).toList());
     }
 
     /**
@@ -865,17 +856,17 @@ final class NoiseSettings1165 {
         }
     }
 
-    private static Context context(String settings, JsonObject source, Map<String, JsonObject> biomeFiles, Map<String, byte[]> entries,
-            Map<String, byte[]> out, JsonObject generator) {
+    private static Context context(JsonObject source, Map<String, JsonObject> biomeFiles, Map<String, byte[]> entries, JsonObject generator) {
         String type = source.has("type") ? withNamespace(source.get("type").getAsString()) : "";
         List<Biome> biomes = new ArrayList<>();
+        Long seed = longOf(generator, "seed");
         if (type.equals("minecraft:fixed") && source.has("biome")) {
             biomes.add(biome(source.get("biome").getAsString(), null, biomeFiles, entries));
-            return new Context("fixed", 0, biomes, null);
+            return new Context("fixed", 0, biomes, null, seed);
         }
         if (type.equals("minecraft:checkerboard") && source.get("biomes") instanceof JsonArray list) {
             for (JsonElement b : list) biomes.add(biome(b.getAsString(), null, biomeFiles, entries));
-            return new Context("checkerboard", intOf(source, "scale", 2) + 2, biomes, null);
+            return new Context("checkerboard", intOf(source, "scale", 2) + 2, biomes, null, seed);
         }
         boolean nether = source.has("preset") && withNamespace(source.get("preset").getAsString()).equals("minecraft:nether");
         if (nether || (source.get("biomes") instanceof JsonArray points && points.size() > 0 && points.get(0) instanceof JsonObject first
@@ -893,12 +884,12 @@ final class NoiseSettings1165 {
                     biomes.add(biome(point.get("biome").getAsString(), climate, biomeFiles, entries));
                 }
             }
-            // the climate noises (1.16 defaults: first octave -7, amplitudes 1, 1), as noise files the router and the source both read
-            String[] parts = settings.split(":", 2);
+            // the climate noises (1.16 defaults: first octave -7, amplitudes 1, 1), which the router and the terrain both read
+            Long sourceSeed = longOf(source, "seed");
             String[] keys = {"temperature", "humidity", "altitude", "weirdness"};
-            String[] ids = new String[4];
+            List<JsonObject> climate = new ArrayList<>();
             for (int i = 0; i < 4; i++) {
-                JsonObject params = source.get(keys[i] + "_noise") instanceof JsonObject n ? n.deepCopy() : null;
+                JsonObject params = !nether && source.get(keys[i] + "_noise") instanceof JsonObject n ? n.deepCopy() : null;
                 if (params == null) {
                     params = new JsonObject();
                     params.addProperty("firstOctave", -7);
@@ -907,9 +898,7 @@ final class NoiseSettings1165 {
                     amplitudes.add(1.0);
                     params.add("amplitudes", amplitudes);
                 }
-                String path = "legacy_1165/" + parts[1] + "/" + keys[i];
-                ids[i] = parts[0] + ":" + path;
-                out.put("data/" + parts[0] + "/worldgen/noise/" + path + ".json", GSON.toJson(params).getBytes(StandardCharsets.UTF_8));
+                climate.add(climateNoise(sourceSeed, i, params));
             }
             // the 1.21 multi-noise source on the same points: humidity reads vegetation, altitude continentalness (the router's mapping)
             JsonObject modern = new JsonObject();
@@ -935,11 +924,11 @@ final class NoiseSettings1165 {
                 modern.add("biomes", list);
             }
             generator.add("biome_source", modern);
-            return new Context("multi_noise", 0, biomes, ids);
+            return new Context("multi_noise", 0, biomes, climate, seed);
         }
         // another source (a mod's, or one 1.21 lost): the average of the jar's own biomes
         for (String id : biomeFiles.keySet()) biomes.add(biome(id, null, biomeFiles, entries));
-        return new Context("average", 0, biomes, null);
+        return new Context("average", 0, biomes, null, seed);
     }
 
     private static Biome biome(String name, float[] climate, Map<String, JsonObject> biomeFiles, Map<String, byte[]> entries) {

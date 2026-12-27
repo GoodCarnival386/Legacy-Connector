@@ -16,6 +16,7 @@
 - [Performance](Performance.md)
 - [Troubleshooting](Troubleshooting.md)
 - [Compatibility and status](Compatibility-and-Status.md)
+- [Versions in between](In-Between-Versions.md)
 - [Development](Development.md)
 - [Gameplay test log](Gameplay-Test-Log.md)
 - [Addon API](Addon-API.md)

@@ -79,6 +79,8 @@ public final class InPlaceStructureGuard {
         final boolean afterStructures;
         final List<Runnable> deferred = new ArrayList<>();
         final int[] entities = new int[9];
+        /** Where the call's buildings start in those of the populate it is part of ({@link LegacyDimensionStructures}). */
+        final int buildings = LegacyDimensionStructures.mark();
         /** Where the call's writes past the region start in the run's held ones. */
         int heldMark;
         int builds;
@@ -140,6 +142,25 @@ public final class InPlaceStructureGuard {
             StoppedRun.generating(generator, call);
         } finally {
             j.stoppable = before;
+        }
+    }
+
+    /**
+     * What the layer places itself once the mod's code is through ({@code World.mcc$building}: walls it had held back), inside {@link #generating}. It
+     * counts like the mod's writes and may settle that the call is undone, but nothing is stopped by it: the mod's run came to its end, and its fields
+     * are as it left them.
+     */
+    public static void settling(Runnable writes) {
+        Journal j = JOURNAL.get();
+        Object picture = PICTURE.get();
+        boolean stoppable = j != null && j.stoppable;
+        if (j != null) j.stoppable = false;
+        if (picture != null) PICTURE.remove();
+        try {
+            writes.run();
+        } finally {
+            if (j != null) j.stoppable = stoppable;
+            if (picture != null) PICTURE.set(picture);
         }
     }
 
@@ -348,9 +369,20 @@ public final class InPlaceStructureGuard {
         ChunkPos centre = region.getCenter();
         int cx = x >> 4, cz = z >> 4;
         // a neighbour not decorated yet has its share of the houses still to come
-        if ((cx != centre.x || cz != centre.z) && !region.getChunk(cx, cz).getPersistedStatus().isOrAfter(ChunkStatus.FEATURES)) return Integer.MAX_VALUE;
+        if ((cx != centre.x || cz != centre.z) && !LatePopulation.decorated(region.getChunk(cx, cz))) return Integer.MAX_VALUE;
         int top = region.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        return isGround(region.getBlockState(new BlockPos(x, top - 1, z))) ? top : Integer.MAX_VALUE;
+        BlockPos ground = new BlockPos(x, top - 1, z);
+        return isOpenGround(region, ground, region.getBlockState(ground)) ? top : Integer.MAX_VALUE;
+    }
+
+    /**
+     * Whether a block with nothing above it is land. Sandstone is not: a desert has sand on top, and what stands bare is a pyramid or a house's roof.
+     * Terracotta is in the badlands only, elsewhere it is a pyramid's pattern.
+     */
+    private static boolean isOpenGround(WorldGenRegion region, BlockPos pos, BlockState s) {
+        if (s.is(Blocks.SANDSTONE)) return false;
+        if (s.is(BlockTags.TERRACOTTA)) return region.getBiome(pos).is(net.neoforged.neoforge.common.Tags.Biomes.IS_BADLANDS);
+        return isGround(s);
     }
 
     /** Tells the mods that the blocks with a tile entity they placed (in an undone call), or were given one for (refused), are gone. */
@@ -370,12 +402,33 @@ public final class InPlaceStructureGuard {
         JOURNAL.set(j); // what the callback asks for and writes belongs to the call
         try {
             gone.forEach((pos, state) -> {
-                if (state.getBlock() instanceof TakenBack block) block.mcc$takenBack(j.region, pos, state);
+                if (!(state.getBlock() instanceof TakenBack block)) return;
+                Old old = undo ? j.old.get(pos) : null;
+                if (old != null) replaced(j.region, pos, old.state(), () -> block.mcc$takenBack(j.region, pos, state));
+                else block.mcc$takenBack(j.region, pos, state); // refused: another block stands there
             });
         } finally {
             if (outer == null) JOURNAL.remove();
             else JOURNAL.set(outer);
             if (!undo) countEntities(j, true);
+        }
+    }
+
+    /**
+     * Runs {@code told} as the old {@code Chunk} called {@code breakBlock}: what comes back stands there already, the tile entity of the block that goes is
+     * still to be had, and it is gone afterwards. (A block that looks at its place, or at its neighbours of one kind, counted itself.)
+     */
+    private static void replaced(WorldGenRegion region, BlockPos pos, BlockState now, Runnable told) {
+        ChunkAccess chunk = region.getChunk(pos);
+        // made on the first request, from the block that still stands there
+        BlockEntity tile = chunk.getBlockEntity(pos);
+        if (tile == null && chunk.getBlockEntityNbt(pos) != null) tile = region.getBlockEntity(pos);
+        region.setBlock(pos, now, 2 | 16);
+        if (tile != null) chunk.setBlockEntity(tile);
+        try {
+            told.run();
+        } finally {
+            chunk.removeBlockEntity(pos);
         }
     }
 
@@ -458,6 +511,7 @@ public final class InPlaceStructureGuard {
             }
         }
         countEntities(j, true);
+        LegacyDimensionStructures.undone(j.region, j.buildings);
         LegacyGeneratorStructures.undone(j.region); // nothing of the call stays: not a locatable structure either
         int n = UNDONE.incrementAndGet();
         if (n <= 10 || n % 200 == 0) {
@@ -474,6 +528,7 @@ public final class InPlaceStructureGuard {
         int i = 0;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++, i++) {
+                if (!RegionChunks.writable(j.region, c.x + dx, c.z + dz)) continue; // takes no blocks and no entities
                 try {
                     ChunkAccess chunk = j.region.getChunk(c.x + dx, c.z + dz);
                     if (!(chunk instanceof ProtoChunk proto)) continue;
@@ -503,6 +558,7 @@ public final class InPlaceStructureGuard {
             Set<StructureStart> seen = Collections.newSetFromMap(new IdentityHashMap<>());
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
+                    if (!RegionChunks.writable(region, c.x + dx, c.z + dz)) continue;
                     ChunkAccess chunk = region.getChunk(c.x + dx, c.z + dz);
                     for (var ref : chunk.getAllReferences().entrySet()) {
                         for (long packed : ref.getValue()) {

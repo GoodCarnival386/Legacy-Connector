@@ -39,4 +39,14 @@ public class RenderChicken extends RenderLiving {
     protected float handleRotationFloat(EntityLivingBase entity, float partialTicks) {
         return entity instanceof EntityChicken c ? handleRotationFloat(c, partialTicks) : super.handleRotationFloat(entity, partialTicks);
     }
+
+    public void doRender(EntityChicken chicken, double x, double y, double z, float yaw, float partialTicks) {
+        super.doRender((legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving) chicken, x, y, z, yaw, partialTicks);
+    }
+
+    @Override
+    public void doRender(legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving entity, double x, double y, double z, float yaw, float partialTicks) {
+        if (entity instanceof EntityChicken chicken) doRender(chicken, x, y, z, yaw, partialTicks);
+        else super.doRender(entity, x, y, z, yaw, partialTicks);
+    }
 }

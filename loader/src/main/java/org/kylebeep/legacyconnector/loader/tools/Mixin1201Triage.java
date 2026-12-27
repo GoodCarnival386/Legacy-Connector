@@ -237,6 +237,8 @@ public final class Mixin1201Triage {
     }
 
     private static boolean isMcName(String internal) {
+        // the event bus is a library of its own, in no index of the game: nothing is said about its members
+        if (internal.startsWith("net/neoforged/bus/") && !MC_INDEX.containsKey(internal)) return false;
         return internal.startsWith("net/minecraft/") || internal.startsWith("com/mojang/") || internal.startsWith("net/neoforged/")
                 || internal.startsWith("legacyconnector/") || internal.startsWith("org/kylebeep/");
     }
@@ -263,6 +265,8 @@ public final class Mixin1201Triage {
                 continue;
             }
             if ((field ? c.fields : c.methods).contains(name)) return true;
+            // a method the layer's own mixins put into the class (E rows of mixin-targets.tsv) is there when a mod's mixins apply
+            if (!field && !org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(o, name).isEmpty()) return true;
             todo.add(c.sup);
             todo.addAll(c.ifaces);
         }
@@ -389,6 +393,13 @@ public final class Mixin1201Triage {
         return out;
     }
 
+    /** The member an accessor without a value names, as Mixin reads it: a name all in capitals (a constant: {@code getCACHED_PARAMETERS}) keeps them. */
+    static String accessorTarget(String method) {
+        String n = method.replaceFirst("^(get|set|is|invoke|call)", "");
+        if (n.isEmpty() || n.equals(method) || n.equals(n.toUpperCase(java.util.Locale.ROOT))) return n;
+        return Character.toLowerCase(n.charAt(0)) + n.substring(1);
+    }
+
     /** The member name of a refmap value ({@code Lowner;name(desc)}, {@code name(desc)}, {@code Lowner;name:type}, {@code name}). */
     static String refmapMember(String value) {
         if (value == null) return null;
@@ -503,12 +514,7 @@ public final class Mixin1201Triage {
                 String v = stringValue(a, "value");
                 if (v != null && !v.isEmpty()) names.add(v);
                 else {
-                    String n = name;
-                    if (n.startsWith("get") || n.startsWith("set") || n.startsWith("is") || n.startsWith("invoke") || n.startsWith("call")) {
-                        n = n.replaceFirst("^(get|set|is|invoke|call)", "");
-                        if (!n.isEmpty()) n = Character.toLowerCase(n.charAt(0)) + n.substring(1);
-                    }
-                    names.add(n);
+                    names.add(accessorTarget(name));
                 }
             } else {
                 Object mv = value(a, "method");

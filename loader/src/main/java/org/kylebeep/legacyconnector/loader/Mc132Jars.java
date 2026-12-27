@@ -26,6 +26,8 @@ import java.util.zip.ZipFile;
 public final class Mc132Jars {
     /** Folder of {@code mods/} whose jars are taken as 1.3.2 without the fingerprint. */
     public static final String FOLDER = "1.3.2";
+    /** The release before it, with letters of its own and the same game: hosted as 1.3.2 with its own join table. */
+    public static final String NEIGHBOUR = "1.3.1";
     public static final String CONFIG_KEY = "versions.minecraft132";
     public static final String PROPERTY = LoaderFlags.MC132.property();
     /** Share of obfuscated member references that must resolve in the 1.3.2 names, and the lead it needs over every other version's share. */
@@ -58,7 +60,23 @@ public final class Mc132Jars {
 
     /** The share of the jar's references to obfuscated game members that resolve in the 1.3.2 names, or -1 when there are too few to say (or no table). */
     static double score(ZipFile zip) {
-        Notch125To147.Table table = Notch125To147.table132();
+        double share = score(zip, Notch125To147.table132());
+        return share >= 0 && share < 0.95 ? Math.max(share, score131(zip)) : share;
+    }
+
+    private static double score131(ZipFile zip) {
+        Notch125To147.Table[] before = Notch125To147.fromResource(NEIGHBOUR);
+        return before == null ? -1 : score(zip, before[0]);
+    }
+
+    /** {@link #NEIGHBOUR} when the jar is written in its letters, null for 1.3.2's: the names decide; a jar with too few goes by its folder. */
+    static String neighbour(ZipFile zip, String folder) {
+        double before = score131(zip);
+        if (before >= 0) return before > score(zip, Notch125To147.table132()) ? NEIGHBOUR : null;
+        return NEIGHBOUR.equals(folder) && Notch125To147.fromResource(NEIGHBOUR) != null ? NEIGHBOUR : null;
+    }
+
+    private static double score(ZipFile zip, Notch125To147.Table table) {
         if (table == null) return -1;
         Set<String> own = new HashSet<>();
         Enumeration<? extends ZipEntry> en = zip.entries();
@@ -102,8 +120,8 @@ public final class Mc132Jars {
         return hits[0] < MIN_REFS ? -1 : hits[1] / (double) hits[0];
     }
 
-    private static final java.util.regex.Pattern VERSION = java.util.regex.Pattern.compile("\\[?\\s*1\\.3(\\.2)?\\s*\\]?");
-    private static final java.util.regex.Pattern FILE_NAME = java.util.regex.Pattern.compile("(^|[^0-9.])1\\.3\\.2([^0-9]|$)|mc132|mc1\\.3\\.2");
+    private static final java.util.regex.Pattern VERSION = java.util.regex.Pattern.compile("\\[?\\s*1\\.3(\\.[12])?\\s*\\]?");
+    private static final java.util.regex.Pattern FILE_NAME = java.util.regex.Pattern.compile("(^|[^0-9.])1\\.3\\.[12]([^0-9]|$)|mc13[12]|mc1\\.3\\.[12]");
 
     private static boolean declared(java.util.List<LegacyModDecl> decls, Map<String, JsonObject> infos) {
         for (LegacyModDecl decl : decls) {
@@ -177,7 +195,7 @@ public final class Mc132Jars {
     static String evidence(ZipFile zip, LegacyJar jar, java.util.List<LegacyModDecl> decls, Path path, Map<String, JsonObject> infos, java.util.function.Supplier<double[]> others) {
         if (!Notch125To147.available(LegacyVersion.V1_3_2)) return null;
         Path folder = path.getParent() == null ? null : path.getParent().getFileName();
-        if (folder != null && folder.toString().equals(FOLDER) && !McEarlyJars.misfiled(zip, LegacyVersion.V1_3_2)) return "in mods/" + FOLDER;
+        if (folder != null && (folder.toString().equals(FOLDER) || folder.toString().equals(NEIGHBOUR)) && !McEarlyJars.misfiled(zip, LegacyVersion.V1_3_2)) return "in mods/" + folder;
         McEarlyJars.Era era = folder == null ? null : McEarlyJars.ofFolder(folder.toString());
         if (era != null && !McEarlyJars.misfiled(zip, era.version)) return null; // mods/1.1 and mods/1.0: the folder decides
         double share = score(zip);
@@ -190,7 +208,7 @@ public final class Mc132Jars {
         for (McEarlyJars.Era e : McEarlyJars.Era.values()) best = Math.max(best, McEarlyJars.measure(e, zip)[0]);
         if (share >= MIN_SHARE) {
             if (best + LEAD >= share) return null;
-            return "obfuscated names match Minecraft 1.3.2 (" + Math.round(share * 100) + "% of the member references)";
+            return "obfuscated names match Minecraft " + (score131(zip) > score(zip, Notch125To147.table132()) ? NEIGHBOUR : FOLDER) + " (" + Math.round(share * 100) + "% of the member references)";
         }
         if (share < 0 || share >= 0.25) {
             // too few references to say (or a partial fit): a declared version or the file name decides when no other release fits better

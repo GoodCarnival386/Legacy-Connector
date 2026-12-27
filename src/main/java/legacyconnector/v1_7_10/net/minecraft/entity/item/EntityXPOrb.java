@@ -14,8 +14,19 @@ public class EntityXPOrb extends Entity {
     @Deprecated
     public int xpOrbAge;
     private int mcc$ownAge;
-    /** Ticks lived, which the renderer pulses the colour with. */
+    /** Phantom: ticks lived, which the renderer pulses the colour with. */
+    @Deprecated
     public int xpColor;
+    private int mcc$local_xpColor;
+
+    public static int mcc$get$xpColor(EntityXPOrb e) {
+        return e.mcc$standsForGames() ? e.mcc$entity.tickCount : e.mcc$local_xpColor;
+    }
+
+    public static void mcc$set$xpColor(EntityXPOrb e, int v) {
+        e.mcc$local_xpColor = v;
+    }
+
     /** Ticks before a player can pick the orb up. */
     public int field_70532_c;
     /** The worth of a hosted orb (a view keeps it in the modern orb). */
@@ -23,7 +34,7 @@ public class EntityXPOrb extends Entity {
 
     public EntityXPOrb(World world, double x, double y, double z, int value) {
         super(world);
-        if (mcc$hosted()) setSize(0.5F, 0.5F);
+        if (mcc$hosted()) mcc$kindSize(0.5F, 0.5F);
         setPosition(x, y, z);
         mcc$set$motionX(this, (float) (Math.random() * 0.2D - 0.1D) * 2.0F);
         mcc$set$motionY(this, (float) (Math.random() * 0.2D) * 2.0F);
@@ -38,7 +49,7 @@ public class EntityXPOrb extends Entity {
     /** An orb worth nothing yet (mods' orb subclasses and spawn packets construct it this way). */
     public EntityXPOrb(World world) {
         super(world);
-        if (mcc$hosted()) setSize(0.5F, 0.5F);
+        if (mcc$hosted()) mcc$kindSize(0.5F, 0.5F);
     }
 
     /** The player a hosted orb flies to, and the {@link #xpColor} at which it last looked for one. */
@@ -50,6 +61,12 @@ public class EntityXPOrb extends Entity {
     @Override
     protected boolean canTriggerWalking() {
         return false;
+    }
+
+    /** An orb is only pushed by water. */
+    @Override
+    public boolean handleWaterMovement() {
+        return mcc$entity != null && mcc$entity.updateFluidHeightAndDoFluidPushing(net.minecraft.tags.FluidTags.WATER, 0.014D);
     }
 
     @Override
@@ -88,9 +105,9 @@ public class EntityXPOrb extends Entity {
         }
         var box = mcc$entity.getBoundingBox();
         pushOutOfBlocks(mcc$get$posX(this), (box.minY + box.maxY) / 2.0D, mcc$get$posZ(this));
-        if (mcc$xpTargetColor < xpColor - 20 + getEntityId() % 100) {
+        if (mcc$xpTargetColor < mcc$local_xpColor - 20 + getEntityId() % 100) {
             if (mcc$closestPlayer == null || mcc$closestPlayer.getDistanceSqToEntity(this) > 64.0D) mcc$closestPlayer = world.getClosestPlayerToEntity(this, 8.0D);
-            mcc$xpTargetColor = xpColor;
+            mcc$xpTargetColor = mcc$local_xpColor;
         }
         var player = mcc$closestPlayer;
         if (player != null) {
@@ -116,7 +133,7 @@ public class EntityXPOrb extends Entity {
         mcc$set$motionX(this, mcc$get$motionX(this) * friction);
         mcc$set$motionY(this, mcc$get$motionY(this) * 0.9800000190734863D * (ground ? -0.8999999761581421D : 1.0D));
         mcc$set$motionZ(this, mcc$get$motionZ(this) * friction);
-        ++xpColor;
+        ++mcc$local_xpColor;
         if (++mcc$ownAge >= 6000) setDead();
     }
 

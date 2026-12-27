@@ -111,4 +111,10 @@ public class ItemPotion extends Item {
         player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getObjectUseStats(this));
         return new legacyconnector.v1_12_2.net.minecraft.util.ActionResult<>(legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS, held);
     }
+
+    /** 1.8: the first layer is the liquid in the colour of the damage, the one over it the bottle. Asked for the items of 1.8 mods only (Colors1122). */
+    @Override
+    public int getColorFromItemStack(ItemStack stack, int renderPass) {
+        return renderPass > 0 ? 16777215 : getColorFromDamage(org.kylebeep.legacyconnector.v1_8_9.bridge.Redirects189.itemMeta(stack));
+    }
 }

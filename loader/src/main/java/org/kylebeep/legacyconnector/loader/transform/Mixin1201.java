@@ -14,6 +14,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.kylebeep.legacyconnector.loader.transform.mixin1201.CaptureSurrogates;
 import org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectionRepair;
+import org.kylebeep.legacyconnector.loader.transform.mixin1201.Refmaps;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AnnotationNode;
@@ -241,9 +242,45 @@ final class Mixin1201 {
     }
 
     /** A class dropped from its config stays in the jar: without {@code @Mixin} it is a plain class, so a later load of it (Mixin: "Illegal classload request for accessor mixin") cannot fail. */
-    private static void stripMixinMarker(ClassNode node) {
-        if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
-        if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+    static void stripMixinMarker(ClassNode node) {
+        // kept under another name: a class a config's plugin lists by itself has to come back as an empty mixin when the jar still refers to it
+        for (List<AnnotationNode> list : Arrays.asList(node.invisibleAnnotations, node.visibleAnnotations)) {
+            if (list != null) for (AnnotationNode a : list) if (MIXIN.equals(a.desc)) a.desc = GIVEN_UP;
+        }
+    }
+
+    /** What {@code @Mixin} of a given-up class is renamed to. */
+    static final String GIVEN_UP = "Lorg/kylebeep/legacyconnector/GivenUpMixin;";
+
+    /**
+     * The given-up class as a mixin that does nothing: no members, its targets named softly (a target 1.21.1 lacks is a warning then). Null when the class was
+     * not a mixin given up by this translation.
+     */
+    static byte[] emptyMixin(byte[] bytes) {
+        ClassNode node = new ClassNode();
+        new org.objectweb.asm.ClassReader(bytes).accept(node, org.objectweb.asm.ClassReader.SKIP_CODE);
+        AnnotationNode mark = find(node.invisibleAnnotations, GIVEN_UP);
+        if (mark == null) mark = find(node.visibleAnnotations, GIVEN_UP);
+        if (mark == null) return null;
+        List<Object> targets = new ArrayList<>();
+        Object priority = null;
+        for (int i = 0; mark.values != null && i < mark.values.size(); i += 2) {
+            Object key = mark.values.get(i), value = mark.values.get(i + 1);
+            if (key.equals("value") && value instanceof List<?> l) for (Object type : l) targets.add(((org.objectweb.asm.Type) type).getClassName());
+            else if (key.equals("targets") && value instanceof List<?> l) targets.addAll(l);
+            else if (key.equals("priority")) priority = value;
+        }
+        mark.desc = MIXIN;
+        mark.values = new ArrayList<>(List.of("targets", targets));
+        if (priority != null) mark.values.addAll(List.of("priority", priority));
+        node.superName = "java/lang/Object";
+        node.signature = null;
+        node.interfaces = new ArrayList<>();
+        node.methods = new ArrayList<>();
+        node.fields = new ArrayList<>();
+        org.objectweb.asm.ClassWriter writer = new org.objectweb.asm.ClassWriter(0);
+        node.accept(writer);
+        return writer.toByteArray();
     }
 
     /**
@@ -344,6 +381,11 @@ final class Mixin1201 {
 
     /** {@code forge}: the transformer's class mapping, for the Forge owners a selector spells out ({@code Lnet/minecraftforge/common/ForgeHooks;name}). */
     static int apply(ClassNode node, Map<String, String> srg, Mc1201Hierarchy h, Mc1201Tables t, Stats st, java.util.function.UnaryOperator<String> forge) {
+        for (MethodNode m : node.methods) {
+            for (List<AnnotationNode> l : java.util.Arrays.asList(m.visibleAnnotations, m.invisibleAnnotations)) {
+                if (l != null) for (AnnotationNode a : l) if (org.kylebeep.legacyconnector.loader.transform.mixin1201.InjectorCopy.isInjector(a)) st.stringsMoved += Refmaps.specs(a);
+            }
+        }
         movedNamesThroughRefmap(node, st, srg);
         moveWhole(node, st, srg);
         moveWithin(node, st, srg);
@@ -997,8 +1039,7 @@ final class Mixin1201 {
             if (stoodIn && node.methods.stream().allMatch(m -> (m.access & (org.objectweb.asm.Opcodes.ACC_ABSTRACT)) == 0 && !hasMixinAnnotation(m))) {
                 st.droppedClasses.add(node.name);
                 // a plain interface from here on: Mixin refuses a class that still carries @Mixin but is in no config ("is invalid")
-                if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
-                if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+                stripMixinMarker(node);
                 return 1;
             }
             // the interface keeps accessors Mixin applies (BYG's HoeItemAccess: its constructor invoker stood in, its TILLABLES accessors not): a plain static
@@ -1017,8 +1058,7 @@ final class Mixin1201 {
             // an accessor interface left without annotations has nothing to apply: a plain interface out of the config (the call sites go to the helper)
             if (instanceStoodIn && node.methods.stream().allMatch(m -> !hasMixinAnnotation(m))) {
                 st.droppedClasses.add(node.name);
-                if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
-                if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+                stripMixinMarker(node);
                 return 1;
             }
         }
@@ -1026,8 +1066,7 @@ final class Mixin1201 {
         if (targets.size() == 1 && (node.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0 && standInRetypedAccessors(node, targets.get(0), h, t, st) > 0
                 && node.methods.stream().allMatch(m -> (m.invisibleAnnotations == null || m.invisibleAnnotations.isEmpty()) && (m.visibleAnnotations == null || m.visibleAnnotations.isEmpty()))) {
             st.droppedClasses.add(node.name);
-            if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
-            if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> MIXIN.equals(a.desc));
+            stripMixinMarker(node);
             return 1;
         }
         // a constructor @Invoker ("<init>": an enum mixin adding a constant from its own static initializer) whose constructor 1.21.1 reshaped: the
@@ -3420,6 +3459,7 @@ final class Mixin1201 {
     static int removeUnusedMissingShadows(ClassNode node, List<String> targets, Mc1201Hierarchy h, List<String> notes, Mc1201Tables t) {
         if (targets.size() != 1) return 0;
         String target = targets.get(0);
+        if (target.startsWith("org/kylebeep/legacyconnector/")) return rerouteStandInShadows(node, target, notes, t);
         // NeoForge's classes are in the 1.21.1 index too (the targets that Forge's classes map onto: ModelDataManager's retyped cache)
         if (!target.startsWith("net/minecraft/") && !target.startsWith("net/neoforged/neoforge/") || McMembers1201.get(target) == null) return 0;
         // a mixin of one of Forge's custom ingredients goes through IngredientMixins1201, which decides about its missing shadows itself (not moved)
@@ -3762,6 +3802,22 @@ final class Mixin1201 {
         f.desc = outerDesc;
         f.signature = null;
         return true;
+    }
+
+    /**
+     * A mixin into one of the layer's stand-ins for a class 1.21.1 dropped (1.15's {@code Tag.Builder}): a field of the original that the stand-in answers
+     * through a {@code $get$name} row (it keeps its entries in another form) would cost the whole mixin as a shadow, so the mixin's accesses go to the row's
+     * helper, like those of any other class of the mod.
+     */
+    static int rerouteStandInShadows(ClassNode node, String target, List<String> notes, Mc1201Tables t) {
+        int done = 0;
+        for (FieldNode f : List.copyOf(node.fields)) {
+            if (!plainShadow(f.invisibleAnnotations, f.visibleAnnotations) || !rerouteShadowedField(node, f, target, t)) continue;
+            node.fields.remove(f);
+            notes.add("Mixin " + node.name + ": shadow field " + f.name + " (of a class 1.21.1 dropped) goes through the migration helpers");
+            done++;
+        }
+        return done;
     }
 
     /**

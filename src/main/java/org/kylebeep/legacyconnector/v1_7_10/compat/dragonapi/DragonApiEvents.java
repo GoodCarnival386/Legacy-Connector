@@ -43,8 +43,8 @@ import org.slf4j.LoggerFactory;
  * {@code SpawnerCheckPlayerEvent}, {@code EntitySpawnerCheckEvent}, {@code EntityPushOutOfBlocksEvent},
  * {@code EntityCollisionEvents}, {@code VillagerTradeEvent}, {@code PlayerKeepInventoryEvent}, {@code PlayerSprintEvent},
  * {@code HarvestLevelEvent}, {@code BlockTillEvent}, {@code SlotEvent.*}, {@code PostItemUseEvent},
- * {@code ChunkGenerationEvent}, {@code ChunkRequestEvent}, {@code GenLayerRiverEvent}, {@code GenLayerBeachEvent} (vanilla
- * generation internals), {@code AddRecipeEvent} (DragonAPI's replacement recipe list). Client ones are listed in
+ * {@code ChunkGenerationEvent}, {@code ChunkRequestEvent}, {@code GenLayerRiverEvent} (vanilla
+ * generation internals; a hook of the river layer, CoremodSitesGen.RIVER_MIX), {@code AddRecipeEvent} (DragonAPI's replacement recipe list). Client ones are listed in
  * {@link DragonApiClientEvents}.</p>
  */
 public final class DragonApiEvents {
@@ -82,6 +82,21 @@ public final class DragonApiEvents {
      */
     static final LegacyEvent CHUNK_POPULATION = new LegacyEvent(EVENTS + "ChunkPopulationEvent", 5);
 
+    // DragonAPI's shore layer in the stead of the game's (ChromatiCraft: its cliffs meet the sea with their own edge biome)
+    static final LegacyEvent SHORE = new LegacyEvent(EVENTS + "GenLayerBeachEvent", 2);
+
+    private static int shore(int biome, int planned) {
+        if (!SHORE.wanted()) return planned;
+        var ev = SHORE.create(legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase.getBiome(biome), planned);
+        if (ev == null) return planned;
+        SHORE.send(ev);
+        try {
+            return ev.getClass().getField("beachIDToPlace").getInt(ev);
+        } catch (ReflectiveOperationException e) {
+            return planned;
+        }
+    }
+
     private DragonApiEvents() {}
 
     /** DragonAPI's class loader once its main class is loaded; null without DragonAPI (cached) or before it constructs. */
@@ -99,6 +114,7 @@ public final class DragonApiEvents {
     }
 
     public static void register(IEventBus bus) {
+        legacyconnector.v1_7_10.net.minecraft.world.gen.layer.GenLayerShore.mcc$shoreHook = DragonApiEvents::shore;
         DragonApiItemSprites.register(); // particle textures of sprite-sheet items
         org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator.addPopulationInterceptor((world, chunkX, chunkZ, generator) ->
                 CHUNK_POPULATION.wanted() && CHUNK_POPULATION.post(world, chunkX, chunkZ, generator, generator));

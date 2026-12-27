@@ -41,6 +41,13 @@ public class GameRules {
 
     private final Level level;
     private final Map<String, String> custom;
+    /**
+     * The rules by name, as 1.7.10 kept them. A mod that puts a {@link Value} of its own under a name decides that rule from then on, for everything that asks
+     * the legacy rules (one lets nothing grief near its protector block); the others read the level's.
+     */
+    private final TreeMap theGameRules = new TreeMap();
+    /** What the level's rule was when a mod's value was last asked: a change by command reaches the mod's value too. */
+    private final Map<String, Map.Entry<Value, String>> seen = new ConcurrentHashMap<>();
 
     public GameRules() {
         this(null);
@@ -61,6 +68,7 @@ public class GameRules {
         // 1.7.10 coremods added their own rules at the end of the constructor
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesWorld.gameRulesCreated(this);
         before.forEach(this::addGameRule); // what the world has comes after the constructor's defaults
+        for (String name : getRules()) if (!theGameRules.containsKey(name)) theGameRules.put(name, new Live(name));
     }
 
     private static Map<String, String> mcc$saved() {
@@ -81,12 +89,92 @@ public class GameRules {
         });
     }
 
+    /** The value a mod put under a name, or null. */
+    private Value mcc$own(String name) {
+        if (name == null || !(theGameRules.get(name) instanceof Value own) || own instanceof Live) return null;
+        String now = mcc$string(name);
+        var before = seen.get(name);
+        if (before != null && before.getKey() == own && !before.getValue().equals(now)) own.setValue(now);
+        if (before == null || before.getKey() != own || !before.getValue().equals(now)) seen.put(name, Map.entry(own, now));
+        return own;
+    }
+
+    /** One rule's value. */
+    public static class Value {
+        private String valueString;
+        private boolean valueBoolean;
+        private int valueInteger;
+        private double valueDouble;
+
+        public Value(String value) {
+            setValue(value);
+        }
+
+        public void setValue(String value) {
+            this.valueString = value;
+            this.valueBoolean = Boolean.parseBoolean(value);
+            try {
+                this.valueInteger = Integer.parseInt(value);
+            } catch (NumberFormatException ignored) {
+                // as the original
+            }
+            try {
+                this.valueDouble = Double.parseDouble(value);
+            } catch (NumberFormatException ignored) {
+                // as the original
+            }
+        }
+
+        public String getGameRuleStringValue() {
+            return valueString;
+        }
+
+        public boolean getGameRuleBooleanValue() {
+            return valueBoolean;
+        }
+    }
+
+    /** A rule nobody replaced: reads and writes the level's. */
+    private final class Live extends Value {
+        private final String name;
+
+        Live(String name) {
+            super("");
+            this.name = name;
+        }
+
+        @Override
+        public void setValue(String value) {
+            if (name != null) mcc$set(name, value); // null while the constructor runs
+        }
+
+        @Override
+        public String getGameRuleStringValue() {
+            return mcc$string(name);
+        }
+
+        @Override
+        public boolean getGameRuleBooleanValue() {
+            return mcc$boolean(name);
+        }
+    }
+
     public void addGameRule(String name, String value) {
+        theGameRules.put(name, new Live(name));
         custom.put(name, value);
         if (level != null && level.getServer() != null) org.kylebeep.legacyconnector.core.WorldNotes.rule(name, value);
     }
 
     public void setOrCreateGameRule(String name, String value) {
+        Value own = mcc$own(name);
+        mcc$set(name, value);
+        if (own == null) return;
+        theGameRules.put(name, own);
+        own.setValue(value);
+        seen.put(name, Map.entry(own, mcc$string(name)));
+    }
+
+    private void mcc$set(String name, String value) {
         Key<BooleanValue> b = BOOLEANS.get(name);
         Key<IntegerValue> i = INTEGERS.get(name);
         if (level != null && level.getServer() != null && b != null) {
@@ -103,6 +191,11 @@ public class GameRules {
     }
 
     public String getGameRuleStringValue(String name) {
+        Value own = mcc$own(name);
+        return own == null ? mcc$string(name) : own.getGameRuleStringValue();
+    }
+
+    private String mcc$string(String name) {
         Key<BooleanValue> b = BOOLEANS.get(name);
         Key<IntegerValue> i = INTEGERS.get(name);
         if (level != null && b != null) return Boolean.toString(level.getGameRules().getBoolean(b));
@@ -112,6 +205,11 @@ public class GameRules {
     }
 
     public boolean getGameRuleBooleanValue(String name) {
+        Value own = mcc$own(name);
+        return own == null ? mcc$boolean(name) : own.getGameRuleBooleanValue();
+    }
+
+    private boolean mcc$boolean(String name) {
         Key<BooleanValue> b = BOOLEANS.get(name);
         if (level != null && b != null) return level.getGameRules().getBoolean(b);
         if (!Boolean.parseBoolean(custom.get(name))) return false;
@@ -144,7 +242,7 @@ public class GameRules {
     }
 
     public boolean hasRule(String name) {
-        return BOOLEANS.containsKey(name) || INTEGERS.containsKey(name) || custom.containsKey(name);
+        return BOOLEANS.containsKey(name) || INTEGERS.containsKey(name) || custom.containsKey(name) || theGameRules.containsKey(name);
     }
 
     public String[] getRules() {

@@ -8,13 +8,14 @@ import net.neoforged.fml.loading.FMLEnvironment;
 /**
  * Serverbound legacy packets use the current client connection, if there is one. A dedicated server has none, so the packet is dropped as on a
  * client that is not connected: mods send to the server from code that also runs for a fake player on the server (an item's use, then the
- * same work done directly), and a thrown error there skipped that work too.
+ * same work done directly), and a thrown error there skipped that work too. Sent while a click runs, it waits for the game's own packet
+ * ({@link org.kylebeep.legacyconnector.core.AfterClick}).
  */
 public final class LegacyClientPayloads {
     private LegacyClientPayloads() {}
 
     public static void send(CustomPacketPayload payload) {
-        if (onClient(FMLEnvironment.dist.isClient())) Client.send(payload);
+        if (onClient(FMLEnvironment.dist.isClient()) && !org.kylebeep.legacyconnector.core.AfterClick.later(() -> Client.send(payload))) Client.send(payload);
     }
 
     /** Whether a serverbound send can go anywhere in this distribution. */

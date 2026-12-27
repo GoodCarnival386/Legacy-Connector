@@ -70,7 +70,8 @@ public final class LegacyProblems {
         MIXIN_DROPPED("mixin_dropped", "mixin injection or class dropped at translation (its 1.21.1 target is gone or changed shape; that part of the mod does nothing)"),
         STAND_IN("stand_in", "registry entry kept only as a plain stand-in (its block, item or effect does nothing in game)"),
         LATE_REGISTRATION("late_registration", "registered after the registries closed (its postInit ran after native mods' common setup) and left out"),
-        WORKAROUND("workaround", "done another way than the original (works, but not exactly as the mod did it)");
+        WORKAROUND("workaround", "done another way than the original (works, but not exactly as the mod did it)"),
+        OLD_SCRIPT("old_script", "line of an old KubeJS script that could not be carried over (the rest of the script runs)");
 
         public final String key;
         public final String label;

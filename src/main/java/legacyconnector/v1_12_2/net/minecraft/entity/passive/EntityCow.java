@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityCow extends EntityAnimal {
     public EntityCow(World world) {
         super(world);
-        setSize(0.9F, 1.4F);
+        mcc$kindSize(0.9F, 1.4F);
     }
 
     protected EntityCow(net.minecraft.world.entity.LivingEntity modern) {

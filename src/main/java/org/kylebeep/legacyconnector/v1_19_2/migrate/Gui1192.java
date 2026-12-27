@@ -129,6 +129,18 @@ public final class Gui1192 {
         RenderSystem.enableDepthTest();
     }
 
+    /** NeoForge lets an item bring its own scope only in later 21.1 builds; before, the game draws the spyglass's for every item. */
+    private static final class ItemScopes { // asked on first use: this helper's own initialiser must not load game classes
+        static final boolean THERE = org.kylebeep.legacyconnector.core.HostHas.method(
+                net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.class, "getScopeOverlayTexture", net.minecraft.world.item.ItemStack.class);
+    }
+    private static final net.minecraft.resources.ResourceLocation SPYGLASS_SCOPE =
+            net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/misc/spyglass_scope.png");
+
+    private static net.minecraft.resources.ResourceLocation scopeTexture(net.minecraft.world.item.ItemStack used) {
+        return ItemScopes.THERE ? net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.of(used).getScopeOverlayTexture(used) : SPYGLASS_SCOPE;
+    }
+
     /** {@code Gui.renderSpyglassOverlay(scale)}: the scope of the item in use in a square of the screen, black around it. */
     public static void spyglassOverlay(net.minecraft.client.gui.Gui gui, float scale) {
         GuiGraphics g = frameGraphics();
@@ -138,7 +150,7 @@ public final class Gui1192 {
         net.minecraft.world.entity.player.Player player = Minecraft.getInstance().player;
         net.minecraft.world.item.ItemStack used = player == null ? net.minecraft.world.item.ItemStack.EMPTY : player.getUseItem();
         RenderSystem.enableBlend();
-        g.blit(net.neoforged.neoforge.client.extensions.common.IClientItemExtensions.of(used).getScopeOverlayTexture(used), left, top, -90, 0, 0, size, size, size, size);
+        g.blit(scopeTexture(used), left, top, -90, 0, 0, size, size, size, size);
         RenderSystem.disableBlend();
         var type = net.minecraft.client.renderer.RenderType.guiOverlay();
         g.fill(type, 0, bottom, width, height, -90, 0xFF000000);

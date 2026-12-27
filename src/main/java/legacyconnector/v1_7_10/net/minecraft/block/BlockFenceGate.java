@@ -114,4 +114,9 @@ public class BlockFenceGate extends BlockDirectional {
             }
         }
     }
+
+    @Override
+    public boolean shouldSideBeRendered(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        return mcc$vanilla == null || super.shouldSideBeRendered(world, x, y, z, side);
+    }
 }

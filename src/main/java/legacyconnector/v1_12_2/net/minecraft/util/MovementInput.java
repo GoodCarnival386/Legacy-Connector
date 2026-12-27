@@ -47,8 +47,17 @@ public class MovementInput {
         return new MovementInput(modern);
     }
 
-    /** Reads the keys (the game's input reads them itself). */
+    /**
+     * Reads the keys. The game does it itself in {@code LocalPlayer.aiStep}; a mod's player class that replaces that whole method (Galacticraft where there is
+     * no gravity) calls this instead. Empty for a mod's own input, as 1.12's was.
+     */
     public void updatePlayerMoveState() {
+        if (modern == null) return;
+        modern.tick(false, 0.3F);
+        if (modern.shiftKeyDown) { // 1.12 slowed the input down by the sneak key itself
+            modern.leftImpulse *= 0.3F;
+            modern.forwardImpulse *= 0.3F;
+        }
     }
 
     public legacyconnector.v1_12_2.net.minecraft.util.math.Vec2f getMoveVector() {

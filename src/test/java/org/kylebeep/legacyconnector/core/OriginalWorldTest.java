@@ -152,13 +152,13 @@ class OriginalWorldTest {
         assertEquals(java.util.List.of(OriginalWorld.Lost.BIOMES, OriginalWorld.Lost.TICKS), kinds(root, dir), "an old table names no biomes");
 
         for (String folder : new String[] {"DIM-1/region", "DIM7/region", "DIM9", "data", "playerdata"}) java.nio.file.Files.createDirectories(dir.resolve(folder));
-        for (String file : new String[] {"DIM-1/region/r.0.0.mca", "DIM7/region/r.0.0.mca", "data/map_3.dat", "data/villages_end.dat", "data/SomeNetworks.dat", "playerdata/a.dat"}) {
+        for (String file : new String[] {"DIM-1/region/r.0.0.mca", "DIM7/region/r.0.0.mca", "data/map_3.dat", "data/villages_end.dat", "playerdata/a.dat"}) {
             java.nio.file.Files.createFile(dir.resolve(file));
         }
         var lost = OriginalWorld.losses(root, dir);
         assertEquals(java.util.List.of(OriginalWorld.Lost.values()), lost.stream().map(OriginalWorld.Loss::kind).toList());
         assertEquals("DIM7", lost.get(0).detail());
-        assertEquals("SomeNetworks", lost.get(lost.size() - 1).detail());
+        assertEquals(OriginalWorld.Lost.PLAYERS, lost.get(lost.size() - 1).kind(), "what mods saved for the whole world is read");
 
         CompoundTag registries = new CompoundTag(), biomes = new CompoundTag();
         biomes.put("ids", names("minecraft:plains"));
@@ -170,7 +170,7 @@ class OriginalWorldTest {
         OriginalWorld.onLevelRead(root, dir);
         org.kylebeep.legacyconnector.core.original.OriginalIds.onLevelRead(root, java.nio.file.Path.of("level.dat"));
         String text = WorldQuestion.take().message(true).getString();
-        assertTrue(text.contains("Not converted") && text.contains("DIM7") && text.contains("SomeNetworks"), text);
+        assertTrue(text.contains("Not converted") && text.contains("DIM7"), text);
     }
 
     private static java.util.List<OriginalWorld.Lost> kinds(CompoundTag root, java.nio.file.Path dir) {
@@ -192,5 +192,15 @@ class OriginalWorldTest {
         var named = DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, (Tag) stack), 1343,
                 net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion()).getValue();
         assertEquals("somemod:ingot", ((CompoundTag) named).getString("id"), named.toString());
+    }
+
+    @org.junit.jupiter.api.Test
+    void aModdedWorldFromBeforeComponentsIsAskedAbout() throws Exception {
+        String mods = "fml:{LoadingModList:[{ModId:\"minecraft\"},{ModId:\"forge\"},{ModId:\"some\"}]}";
+        org.junit.jupiter.api.Assertions.assertEquals("1.16.5", OriginalWorld.olderModded(net.minecraft.nbt.TagParser.parseTag(
+                "{Data:{DataVersion:2586,Version:{Name:\"1.16.5\"}}," + mods + "}")));
+        org.junit.jupiter.api.Assertions.assertNull(OriginalWorld.olderModded(net.minecraft.nbt.TagParser.parseTag("{Data:{DataVersion:3955}," + mods + "}")));
+        org.junit.jupiter.api.Assertions.assertNull(OriginalWorld.olderModded(net.minecraft.nbt.TagParser.parseTag(
+                "{Data:{DataVersion:3465},fml:{LoadingModList:[{ModId:\"minecraft\"},{ModId:\"forge\"}]}}")));
     }
 }

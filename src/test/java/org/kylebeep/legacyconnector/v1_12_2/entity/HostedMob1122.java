@@ -23,16 +23,29 @@ final class HostedMob1122 extends MobHost1122 {
 
     /** One of several mobs in a level that finds them. */
     static <T extends Entity> T in(Class<T> type, BlocksLevel level) throws ReflectiveOperationException {
-        // the first size of a type is given to the type itself, through a mixin, which a unit test has not
+        sized(EntityType.ZOMBIE);
+        return bound(type, new HostedMob1122(level), MobHost1122.class, level);
+    }
+
+    /** An entity that is no living one, with the host it has in the game. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static <T extends Entity> T thing(Class<T> type, BlocksLevel level) throws ReflectiveOperationException {
+        sized(EntityType.MARKER);
+        return bound(type, new EntityHost1122((EntityType) EntityType.MARKER, level, null), EntityHost1122.class, level);
+    }
+
+    /** The first size of a type is given to the type itself, through a mixin, which a unit test has not. */
+    @SuppressWarnings("unchecked")
+    private static void sized(EntityType<?> type) throws ReflectiveOperationException {
         var sized = org.kylebeep.legacyconnector.core.host.LegacyTypeSize.class.getDeclaredField("SIZED");
         sized.setAccessible(true);
-        @SuppressWarnings("unchecked")
-        var types = (java.util.Set<EntityType<?>>) sized.get(null);
-        types.add(EntityType.ZOMBIE);
-        var host = new HostedMob1122(level);
+        ((java.util.Set<EntityType<?>>) sized.get(null)).add(type);
+    }
+
+    private static <T extends Entity, H extends net.minecraft.world.entity.Entity & Host1122> T bound(Class<T> type, H host, Class<?> hosting, BlocksLevel level) throws ReflectiveOperationException {
         var legacy = Hosts1122.construct(type, host, level);
         assertNotNull(legacy, "constructed");
-        Allocated.set(host, MobHost1122.class, "legacy", legacy);
+        Allocated.set(host, hosting, "legacy", legacy);
         EntityBridge1122.bind(legacy, host);
         assertTrue(legacy.mcc$hosted());
         level.entities.add(host);

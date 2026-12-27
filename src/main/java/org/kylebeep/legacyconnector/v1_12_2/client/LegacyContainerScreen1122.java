@@ -32,10 +32,21 @@ public class LegacyContainerScreen1122 extends AbstractContainerScreen<LegacyMen
     public LegacyContainerScreen1122(LegacyMenu1122 menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.legacy = menu.clientGui() instanceof GuiContainer gc ? gc : null;
-        this.customKeys = legacy != null && (LegacyMenu1122.overrides(legacy, "keyTyped", char.class, int.class)
-                || LegacyMenu1122.overrides(legacy, "handleKeyboardInput"));
+        this.customKeys = legacy != null && readsKeys(legacy.getClass());
         this.customSlotDraw = legacy != null && LegacyMenu1122.overrides(legacy, "drawSlot", legacyconnector.v1_12_2.net.minecraft.inventory.Slot.class);
         if (legacy != null) legacy.mcc$attach(this);
+    }
+
+    /**
+     * True if a container screen reads the keys itself: a mod's own, or one of the game's own that does (GuiRepair with its name field, which a mod extends
+     * for its own anvil without touching the keys). Every other one leaves them to the modern screen.
+     */
+    static boolean readsKeys(Class<?> screen) {
+        for (Class<?> c = screen; c != null && c != GuiContainer.class; c = c.getSuperclass()) {
+            if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "keyTyped", char.class, int.class)
+                    || org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "handleKeyboardInput")) return true;
+        }
+        return false;
     }
 
     @Override

@@ -79,8 +79,11 @@ public class EntityTracker {
         // while this thread generates a chunk nobody sees an entity made there yet, and the level's player lists are the server thread's
         World world = Entity.mcc$get$worldObj(entity);
         if (world != null && world.mcc$levelObject() != null && world.mcc$liveLevel() == null) return out;
-        for (ServerPlayer p : level.getChunkSource().chunkMap.getPlayersWatching(entity.mcc$entity)) {
-            if (EntityBridge.wrap(p) instanceof EntityPlayerMP mp) out.add(mp);
+        // what ChunkMap.getPlayersWatching answers, which NeoForge has only in later 21.1 builds
+        var tracked = level.getChunkSource().chunkMap.entityMap.get(entity.mcc$entity.getId());
+        if (tracked == null) return out;
+        for (net.minecraft.server.network.ServerPlayerConnection watcher : new java.util.ArrayList<>(tracked.seenBy)) {
+            if (EntityBridge.wrap(watcher.getPlayer()) instanceof EntityPlayerMP mp) out.add(mp);
         }
         return out;
     }

@@ -254,4 +254,18 @@ public abstract class EntityMinecartContainer extends EntityMinecart implements 
             legacyconnector.v1_12_2.net.minecraft.inventory.ItemStackHelper.loadAllItems(tag, mcc$items());
         }
     }
+
+    /** The fuller the cart, the longer it rolls; an unopened loot chest counts as empty. */
+    @Override
+    protected void applyDrag() {
+        if (mcc$cart() != null) {
+            super.applyDrag();
+            return;
+        }
+        float drag = 0.98F;
+        if (mcc$get$lootTable(this) == null) drag += (15 - legacyconnector.v1_12_2.net.minecraft.inventory.Container.calcRedstoneFromInventory(this)) * 0.001F;
+        mcc$set$motionX(this, mcc$get$motionX(this) * drag);
+        mcc$set$motionY(this, 0.0D);
+        mcc$set$motionZ(this, mcc$get$motionZ(this) * drag);
+    }
 }

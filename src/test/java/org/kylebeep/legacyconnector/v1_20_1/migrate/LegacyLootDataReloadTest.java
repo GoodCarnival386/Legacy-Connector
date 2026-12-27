@@ -226,4 +226,20 @@ class LegacyLootDataReloadTest {
         assertEquals(Set.of(id), json.keySet());
         assertEquals(1, json.get(id).getAsJsonObject().getAsJsonArray("pools").size());
     }
+
+    /** 1.20.1's two steps of the JSON load have the names and shapes mods inject into (read from Forge 47.4.0 and mods' own mixins), and pass everything on. */
+    @Test
+    void theParseStepsHaveTheirOldShapeAndPassEverythingOn() throws Exception {
+        LegacyLootData.class.getDeclaredMethod("lambda$scheduleElementParse$5", ResourceManager.class, LootDataType.class, Map.class);
+        LegacyLootData.class.getDeclaredMethod("lambda$scheduleElementParse$4", LootDataType.class, ResourceManager.class, Map.class, ResourceLocation.class,
+                com.google.gson.JsonElement.class);
+        Map<ResourceLocation, com.google.gson.JsonElement> json = new HashMap<>();
+        json.put(ResourceLocation.parse("test:a"), new com.google.gson.JsonObject());
+        json.put(ResourceLocation.parse("test:b"), new com.google.gson.JsonObject());
+        var before = Map.copyOf(json);
+        for (var type : LootDataType.values().toList()) {
+            LegacyLootData.parseHooks(type, json, resources(Map.of()));
+            assertEquals(before, json);
+        }
+    }
 }

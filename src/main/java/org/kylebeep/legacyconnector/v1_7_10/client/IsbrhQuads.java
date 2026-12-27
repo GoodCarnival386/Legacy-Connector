@@ -6,6 +6,7 @@ import java.util.List;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
+import org.kylebeep.legacyconnector.core.client.FaceCorners;
 import net.minecraft.util.Mth;
 
 /** Converts captured legacy quads into baked quads (positions made relative to the block, atlas UVs kept). */
@@ -86,6 +87,13 @@ final class IsbrhQuads {
                 if (max <= shade + 0.01F) unshade = 1.0F / shade;
             }
             int packedNormal = pack(n0, n1, n2);
+            boolean inside = !capture.smooth(q);
+            if (inside) {
+                double[] at = new double[4];
+                int axis = dir.getAxis().ordinal();
+                for (int i = 0; i < 4; i++) at[i] = capture.get(q, i, axis) - (axis == 0 ? bx : axis == 1 ? by : bz);
+                inside = !onItsSide(at, dir);
+            }
             for (int i = 0; i < 4; i++) {
                 int o = i * 8;
                 long argb = (long) capture.get(q, i, 5);
@@ -102,7 +110,7 @@ final class IsbrhQuads {
                 }
                 data[o + 4] = Float.floatToRawIntBits(tu);
                 data[o + 5] = Float.floatToRawIntBits(tv);
-                data[o + 6] = emissive(capture, q, i);
+                data[o + 6] = emissive(capture, q, i, inside);
                 data[o + 7] = packedNormal;
             }
             if (DUMP) {
@@ -116,48 +124,11 @@ final class IsbrhQuads {
             boolean ao = capture.smooth(q);
             // every face, not only the smoothly lit one: the corner a face starts at also says along which diagonal it is cut into triangles, and two
             // layers in one plane cut differently differ in depth by a rounding and flicker (the glowing part of ChromatiCraft's lighted logs)
-            data = inModernOrder(data, dir);
+            data = FaceCorners.inModernOrder(data, dir);
             if (!coloured) out.add(new BakedQuad(data, -1, dir, quadSprite, true, ao));
             else out.add(new BakedQuad(data, -1, dir, quadSprite, unshade != 1.0F, uniform && ao));
         }
         return out;
-    }
-
-    /**
-     * The same face starting at the corner a face of a modern model starts at. The modern pipeline hands the four corner shades of a smoothly lit
-     * face out by the corners' order, not by where they are, and 1.7.10 started its top, north, west and east faces at another corner: their shading
-     * came out turned by a quarter or a half. The way round is never changed (that is the side a face is seen from): a face that runs the other
-     * way, and one that does not lie along an axis, stay as they are.
-     */
-    static int[] inModernOrder(int[] data, Direction dir) {
-        var face = net.minecraft.client.renderer.FaceInfo.fromFacing(dir);
-        int first = corner(data, face.getVertexInfo(0));
-        if (first < 0) return data;
-        for (int i = 1; i < 4; i++) if (corner(data, face.getVertexInfo(i)) != (first + i) % 4) return data;
-        if (first == 0) return data;
-        int[] turned = new int[data.length];
-        for (int i = 0; i < 4; i++) System.arraycopy(data, (first + i) % 4 * 8, turned, i * 8, 8);
-        return turned;
-    }
-
-    /** Which of the four corners lies where {@code at} says, within the face's own extent; -1 for none. */
-    private static int corner(int[] data, net.minecraft.client.renderer.FaceInfo.VertexInfo at) {
-        int[] sides = {at.xFace, at.yFace, at.zFace};
-        for (int i = 0; i < 4; i++) {
-            boolean here = true;
-            for (int axis = 0; axis < 3 && here; axis++) {
-                float own = Float.intBitsToFloat(data[i * 8 + axis]), min = own, max = own;
-                for (int k = 0; k < 4; k++) {
-                    float other = Float.intBitsToFloat(data[k * 8 + axis]);
-                    min = Math.min(min, other);
-                    max = Math.max(max, other);
-                }
-                boolean high = Direction.from3DDataValue(sides[axis]).getAxisDirection() == Direction.AxisDirection.POSITIVE;
-                here = Math.abs(own - (high ? max : min)) < 1.0E-4F;
-            }
-            if (here) return i;
-        }
-        return -1;
     }
 
     /**
@@ -282,17 +253,37 @@ final class IsbrhQuads {
      * light (or at least block light 10, a dimmer glow), as glowing overlays are drawn in 1.7.10 ({@code setBrightness(240)}: ChromatiCraft's pylon structure runes, glowing ore
      * layers), else 0. The modern pipeline lights a corner with the larger of the baked and the world light, so those parts glow
      * in the dark as they did instead of taking the world's light; the world brightness legacy RenderBlocks sets for ordinary faces is
-     * left to the modern lighting (and its ambient occlusion).
+     * left to the modern lighting (and its ambient occlusion), except on a face inside the block (see {@link #cornerLight}).
      */
-    private static int emissive(RenderContext.Capture capture, int q, int i) {
+    private static int emissive(RenderContext.Capture capture, int q, int i, boolean inside) {
         if (capture.get(q, i, 8) == 0.0D) return 0;
         int light = (int) capture.get(q, i, 6);
-        // the world's own light passed through (getMixedBrightnessForBlock beside a torch) is no glow: the modern pipeline lights the
-        // face itself, smoothly; baked, it flattened the faces of blocks near light into patches
-        if (org.kylebeep.legacyconnector.v1_7_10.bridge.BlockAccessView.mcc$isWorldLight(light)) return 0;
+        return cornerLight(light, org.kylebeep.legacyconnector.v1_7_10.bridge.BlockAccessView.mcc$isWorldLight(light), inside);
+    }
+
+    /**
+     * The light baked into a corner of brightness {@code light}. {@code world}: it is the world's own light passed through
+     * (getMixedBrightnessForBlock); {@code inside}: the renderer drew the face itself and it does not lie on the block's side.
+     */
+    static int cornerLight(int light, boolean world, boolean inside) {
+        // the modern pipeline lights only a face on the block's side with the light of the place in front of it. One inside the block gets the light of
+        // the block's own place, which is none in an opaque block: the uneven stone rim of ChromatiCraft's geode ores was black, where 1.7.10 drew it
+        // with the light of the place beside, which its renderer had set
+        if (inside && (world || (light & 0xFFFF) < 0xA0)) return light;
+        // on the side the world's light is no glow: the modern pipeline lights the face itself, smoothly; baked, it flattened the faces of blocks
+        // near light into patches
+        if (world) return 0;
         if ((light & 0xFFFF) >= 0xF0) return light;
         // a glow short of full (Thaumcraft's ore shards: setBrightness(max(world, 160))): its block light only, never the sky's (the time of day is the world's)
         return (light & 0xFFFF) >= 0xA0 ? light & 0xFFFF : 0;
+    }
+
+    /** Whether a face looking to {@code dir}, whose corners are at {@code at} (0 to 1) along that direction's axis, lies on that side of the block or beyond it. */
+    static boolean onItsSide(double[] at, Direction dir) {
+        for (double a : at) {
+            if (dir.getAxisDirection() == Direction.AxisDirection.POSITIVE ? a < 0.9999D : a > 0.0001D) return false;
+        }
+        return true;
     }
 
     /** 1.7.10's (and the modern) directional shade of a face. */

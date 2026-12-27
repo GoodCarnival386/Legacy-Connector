@@ -51,4 +51,11 @@ public class ItemShield extends Item {
     public void addInformation(ItemStack stack, World world, java.util.List<String> tooltip, legacyconnector.v1_12_2.net.minecraft.client.util.ITooltipFlag flag) {
         ItemBanner.appendHoverTextFromTileEntityTag(stack, tooltip);
     }
+
+    /** Every shield is called a shield, with the colour of its banner when it has one. */
+    @Override
+    public String getItemStackDisplayName(ItemStack stack) {
+        return legacyconnector.v1_12_2.net.minecraft.util.text.translation.I18n.translateToLocal(stack.getSubCompound("BlockEntityTag") != null
+                ? "item.shield." + legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntityBanner.getColor(stack).getTranslationKey() + ".name" : "item.shield.name");
+    }
 }

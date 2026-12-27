@@ -25,20 +25,21 @@ public class SoundEventAccessorComposite implements ISoundEventAccessor {
         this.category = category;
     }
 
-    public int getWeight() {
+    @Override
+    public int func_148721_a() {
         int total = 0;
-        for (Object o : soundPool) total += ((ISoundEventAccessor) o).getWeight();
+        for (Object o : soundPool) total += ((ISoundEventAccessor) o).func_148721_a();
         return total;
     }
 
     /** A sound of the pool chosen by weight; {@link SoundHandler#missing_sound} for an empty pool. */
     public SoundPoolEntry func_148720_g() {
-        int total = getWeight();
+        int total = func_148721_a();
         if (soundPool.isEmpty() || total == 0) return SoundHandler.missing_sound;
         int pick = rnd.nextInt(total);
         for (Object o : soundPool) {
             ISoundEventAccessor accessor = (ISoundEventAccessor) o;
-            pick -= accessor.getWeight();
+            pick -= accessor.func_148721_a();
             if (pick < 0) {
                 SoundPoolEntry entry = new SoundPoolEntry((SoundPoolEntry) accessor.func_148720_g());
                 entry.setPitch(entry.getPitch() * eventPitch);

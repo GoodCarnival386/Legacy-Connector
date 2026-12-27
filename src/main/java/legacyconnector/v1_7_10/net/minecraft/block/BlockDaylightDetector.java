@@ -53,10 +53,14 @@ public class BlockDaylightDetector extends BlockContainer {
         if (mcc$vanilla != null || World.mcc$get$provider(world).hasNoSky) return;
         int meta = world.getBlockMetadata(x, y, z);
         int light = world.getSavedLightValue(EnumSkyBlock.Sky, x, y, z) - World.mcc$get$skylightSubtracted(world);
-        float sun = world.getCelestialAngleRadians(1.0F);
-        sun += ((sun < (float) Math.PI ? 0.0F : (float) Math.PI * 2.0F) - sun) * 0.2F;
-        int signal = Math.max(0, Math.min(15, Math.round(light * MathHelper.cos(sun))));
+        int signal = mcc$power(light, world.getCelestialAngleRadians(1.0F));
         if (meta != signal) world.setBlockMetadataWithNotify(x, y, z, signal, 3);
+    }
+
+    /** The signal for that much sky light and the sun at that angle, which is drawn a fifth of the way to noon. */
+    static int mcc$power(int light, float sun) {
+        sun += ((sun < (float) Math.PI ? 0.0F : (float) Math.PI * 2.0F) - sun) * 0.2F;
+        return Math.max(0, Math.min(15, Math.round(light * MathHelper.cos(sun))));
     }
 
     @Override

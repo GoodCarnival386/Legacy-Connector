@@ -58,4 +58,16 @@ public class BlockOldLeaf extends BlockLeaves {
     protected int func_150123_b(int meta) {
         return (meta & 3) == 3 ? 40 : super.func_150123_b(meta);
     }
+
+    @Override
+    public int getRenderColor(int meta) {
+        return (meta & 3) == 1 ? legacyconnector.v1_7_10.net.minecraft.world.ColorizerFoliage.getFoliageColorPine() : (meta & 3) == 2 ? legacyconnector.v1_7_10.net.minecraft.world.ColorizerFoliage.getFoliageColorBirch() : super.getRenderColor(meta);
+    }
+
+    @Override
+    public int colorMultiplier(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        int kind = world.getBlockMetadata(x, y, z) & 3;
+        if (mcc$vanilla != null || kind != 1 && kind != 2) return super.colorMultiplier(world, x, y, z);
+        return kind == 1 ? legacyconnector.v1_7_10.net.minecraft.world.ColorizerFoliage.getFoliageColorPine() : legacyconnector.v1_7_10.net.minecraft.world.ColorizerFoliage.getFoliageColorBirch();
+    }
 }

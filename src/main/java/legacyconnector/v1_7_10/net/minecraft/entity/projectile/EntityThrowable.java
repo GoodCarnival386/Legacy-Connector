@@ -30,13 +30,13 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
 
     public EntityThrowable(World world) {
         super(world);
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
     }
 
     public EntityThrowable(World world, EntityLivingBase thrower) {
         super(world);
         this.thrower = thrower;
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
         setLocationAndAngles(mcc$get$posX(thrower), mcc$get$posY(thrower) + thrower.getEyeHeight(), mcc$get$posZ(thrower), mcc$get$rotationYaw(thrower), mcc$get$rotationPitch(thrower));
         mcc$set$posX(this, mcc$get$posX(this) - (MathHelper.cos(mcc$get$rotationYaw(this) / 180.0F * (float) Math.PI) * 0.16F));
         mcc$set$posY(this, mcc$get$posY(this) - (0.10000000149011612D));
@@ -57,7 +57,7 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
     public EntityThrowable(World world, double x, double y, double z) {
         super(world);
         ticksInGround = 0;
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
         setPosition(x, y, z);
         yOffset = 0.0F;
     }
@@ -119,6 +119,10 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
 
     @Override
     public void onUpdate() {
+        if (mcc$standsForGames()) { // the game flies its own
+            super.onUpdate();
+            return;
+        }
         mcc$set$lastTickPosX(this, mcc$get$posX(this));
         mcc$set$lastTickPosY(this, mcc$get$posY(this));
         mcc$set$lastTickPosZ(this, mcc$get$posZ(this));
@@ -219,12 +223,14 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
 
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
+        if (mcc$keepsOwn(tag)) return;
         tag.setShort("xTile", (short) xTile);
         tag.setShort("yTile", (short) yTile);
         tag.setShort("zTile", (short) zTile);
         tag.setByte("inTile", (byte) Block.getIdFromBlock(inTile));
         tag.setByte("shake", (byte) throwableShake);
         tag.setByte("inGround", (byte) (inGround ? 1 : 0));
+        EntityLivingBase thrower = getThrower();
         if ((throwerName == null || throwerName.length() == 0) && thrower instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) {
             throwerName = thrower.getCommandSenderName();
         }
@@ -233,6 +239,7 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
+        if (mcc$keepsOwn(tag)) return;
         xTile = tag.getShort("xTile");
         yTile = tag.getShort("yTile");
         zTile = tag.getShort("zTile");
@@ -251,9 +258,15 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
     /** Layer: the thrower the client learned from the spawn data. */
     public void mcc$setThrower(EntityLivingBase thrower) {
         this.thrower = thrower;
+        if (mcc$standsForGames() && mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p) {
+            org.kylebeep.legacyconnector.core.entity.ProjectileOwner.set(p, thrower == null ? null : thrower.mcc$entity);
+        }
     }
 
     public EntityLivingBase getThrower() {
+        if (mcc$standsForGames() && mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p) {
+            return org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(p.getOwner()) instanceof EntityLivingBase living ? living : null;
+        }
         if (thrower == null && throwerName != null && throwerName.length() > 0) {
             thrower = mcc$get$worldObj(this).getPlayerEntityByName(throwerName);
         }
@@ -273,5 +286,10 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
     /** 1.2.5 {@code EntityThrowable.thrown(x, y, z, speed, spread)} (1.3: {@code setThrowableHeading}). */
     public void mcc125$thrown(double x, double y, double z, float speed, float spread) {
         setThrowableHeading(x, y, z, speed, spread);
+    }
+
+    @Override
+    public boolean mcc$answers(String method) {
+        return method.equals("isInRangeToRenderDist") || super.mcc$answers(method);
     }
 }

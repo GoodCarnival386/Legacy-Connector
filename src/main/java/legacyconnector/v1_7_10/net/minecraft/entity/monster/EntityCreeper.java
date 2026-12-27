@@ -40,7 +40,7 @@ public class EntityCreeper extends EntityMob {
         targetTasks.addTask(1, new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAINearestAttackableTarget(this,
                 legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class, 0, true));
         targetTasks.addTask(2, new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAIHurtByTarget(this, false));
-        setSize(0.6F, 1.8F);
+        mcc$kindSize(0.6F, 1.8F);
     }
 
     @Override

@@ -77,21 +77,33 @@ public final class BakedRegistry1122 extends legacyconnector.v1_12_2.net.minecra
         if (override != null) return Models1122.legacy(override[0]);
         for (var modern : Models1122.modernLocations(name)) {
             BakedModel model = models.get(modern);
+            BakedModel first = before.get(modern);
+            if (first != null && org.kylebeep.legacyconnector.v1_12_2.Assets1122.looksLikeItsMeta(name.toString())) model = first;
             if (model != null) {
                 // 1.12 gave every location whose json failed to load the missing model itself; the modern bake draws a copy of it per location, and a
                 // mod that asks "is this the missing model" (Extra Utilities 2 decides whether a json overrides its built-in models) must see it
                 BakedModel missing = models.get(net.minecraft.client.resources.model.ModelBakery.MISSING_MODEL_VARIANT);
-                if (missing != null && model != missing
-                        && (org.kylebeep.legacyconnector.v1_12_2.Assets1122.isStandIn(modern) || Models1122.looksMissing(model, missing))) model = missing;
+                if (missing != null && model != missing && (standsIn(modern, model, org.kylebeep.legacyconnector.v1_12_2.Assets1122.isStandIn(modern))
+                        || Models1122.looksMissing(model, missing))) model = missing;
                 if (model == missing && !known(name, modern)) continue;
                 if (model != missing && "inventory".equals(name.getVariant())
                         && model.getOverrides() != net.minecraft.client.renderer.block.model.ItemOverrides.EMPTY) {
                     return Models1122.legacyListing(model, jsonOverrides(name));
                 }
-                return Models1122.legacy(model);
+                return Models1122.legacyVariant(name, modern, model);
             }
         }
         return null;
+    }
+
+    /**
+     * Whether a model is only the layer's stand-in for one the mod has no file for. An item's stand-in is the empty built-in model or the plain cube
+     * of its block, and only as long as nothing was put in its place: Extra Utilities 2 puts the models of its items where it finds the missing
+     * model, and left its tools empty and its blocks grey cubes.
+     */
+    static boolean standsIn(net.minecraft.client.resources.model.ModelResourceLocation location, BakedModel model, boolean marked) {
+        return marked && (!"inventory".equals(location.getVariant()) || model instanceof net.minecraft.client.resources.model.BuiltInModel
+                || model instanceof net.minecraft.client.resources.model.SimpleBakedModel);
     }
 
     /**
@@ -147,18 +159,49 @@ public final class BakedRegistry1122 extends legacyconnector.v1_12_2.net.minecra
         // a variant of block states the metadata does not hold (Techguns puts a model for every stairs shape, which getActualState works out):
         // kept per state for ActualStateModels1122, and not written over the metadata state's model (the last shape put won every stair)
         List<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> states = statesNamed(key);
-        boolean beyondMeta = !states.isEmpty();
-        for (var state : states) {
-            if (org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.metaHolds(state)) beyondMeta = false;
-        }
+        boolean beyondMeta = !states.isEmpty()
+                && beyond.computeIfAbsent(key.toString(), k -> states.stream().noneMatch(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122::metaHolds));
         if (beyondMeta) {
             for (var state : states) stateModels.put(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.canonical(state), modern);
         }
         for (var location : Models1122.modernLocations(key)) {
             if (beyondMeta && !"inventory".equals(location.getVariant())) continue;
-            models.put(location, modern);
+            if (Models1122.isVariantView(value) && "inventory".equals(location.getVariant())) continue; // put back unchanged: the item keeps its own model
+            BakedModel old = models.put(location, modern);
+            if (!states.isEmpty() && old != null && old != modern) before.putIfAbsent(location, old);
             replaced++;
         }
+    }
+
+    /** The models of metadata states a mod's own were put in place of, as baked. */
+    private final Map<net.minecraft.client.resources.model.ModelResourceLocation, BakedModel> before = new java.util.HashMap<>();
+
+    /**
+     * The baked model of the states beyond the metadata that look like their metadata's state, where a mod put its own model in that state's place
+     * only. 1.12 baked one model per variant, so those kept theirs (a mod's smart model is put under {@code render=auto} and draws the block's
+     * item with the plain model of {@code render=front}, the same cube in the block's file).
+     */
+    Map<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState, BakedModel> keptLooks() {
+        Map<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState, BakedModel> kept = new java.util.HashMap<>();
+        if (before.isEmpty()) return kept;
+        for (var byBlock : named.entrySet()) {
+            var block = byBlock.getKey();
+            if (!(block.mcc$modern instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block modern)) continue;
+            for (var e : byBlock.getValue().entrySet()) {
+                if (!org.kylebeep.legacyconnector.v1_12_2.Assets1122.looksLikeItsMeta(e.getKey())) continue;
+                for (var state : e.getValue()) {
+                    try {
+                        var location = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(
+                                org.kylebeep.legacyconnector.v1_12_2.bridge.SubtypeBlocks1122.canonical(modern.stateForMeta(block.getMetaFromState(state) & 15)));
+                        BakedModel look = before.get(location);
+                        if (look != null) kept.put(org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.canonical(state), look);
+                    } catch (RuntimeException | LinkageError ex) {
+                        // a block that cannot name the metadata of this state: it draws its metadata's model
+                    }
+                }
+            }
+        }
+        return kept;
     }
 
     /** Every model put, by the legacy name it was put under (an item mesh may name a block state's model). */
@@ -166,6 +209,8 @@ public final class BakedRegistry1122 extends legacyconnector.v1_12_2.net.minecra
 
     /** Models put for block states beyond their metadata, by (canonical) legacy state. */
     final Map<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState, BakedModel> stateModels = new java.util.HashMap<>();
+    /** Per variant name with states: whether the metadata holds none of them. Kept, since a mod may put a model for each of thousands of states of one name. */
+    private final Map<String, Boolean> beyond = new java.util.HashMap<>();
     /** Per block: its state mapper's variant names and the states they stand for (the mapper as it answers during the event). */
     private final Map<legacyconnector.v1_12_2.net.minecraft.block.Block, Map<String, List<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState>>> named =
             new java.util.IdentityHashMap<>();

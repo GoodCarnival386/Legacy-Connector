@@ -5,8 +5,10 @@ import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.block.material.MapColor;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
+import legacyconnector.v1_12_2.net.minecraft.tileentity.TileEntity;
 import legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
 import legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess;
@@ -60,5 +62,17 @@ public class BlockDeadBush extends BlockBush implements IShearable {
     @Override
     public List<ItemStack> onSheared(ItemStack item, IBlockAccess world, BlockPos pos, int fortune) {
         return java.util.List.of(new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.DEADBUSH));
+    }
+
+    /** Shears take the game's dead bush. */
+    @Override
+    public void harvestBlock(World world, EntityPlayer player, BlockPos pos,
+            IBlockState state, TileEntity te, ItemStack stack) {
+        if (mcc$vanilla == null && !world.isRemote && stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.SHEARS) {
+            player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getBlockStats(this));
+            spawnAsEntity(world, pos, new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.DEADBUSH, 1, 0));
+        } else {
+            super.harvestBlock(world, player, pos, state, te, stack);
+        }
     }
 }

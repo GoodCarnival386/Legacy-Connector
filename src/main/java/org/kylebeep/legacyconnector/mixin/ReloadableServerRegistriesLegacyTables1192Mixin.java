@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 /**
  * 1.19.2 mods hook the loot tables' JSON as {@code LootTables.apply} hands each table to its parser (a script mod's loot table events). 1.21.1 parses
  * the loot tables' JSON here, one type at a time; for the loot tables the layer runs that 1.19.2 step ({@link LegacyLootData#applyTables}) around
- * 1.21.1's own parser, so what the hooks do to the JSON is what 1.21.1 parses.
+ * 1.21.1's own parser, so what the hooks do to the JSON is what 1.21.1 parses. 1.20.1's hooks on the same step come first.
  */
 @Mixin(ReloadableServerRegistries.class)
 public abstract class ReloadableServerRegistriesLegacyTables1192Mixin {
@@ -27,10 +27,12 @@ public abstract class ReloadableServerRegistriesLegacyTables1192Mixin {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void legacyconnector$legacyTableHooks(Map map, BiConsumer parse, Operation<Void> original, @Local(argsOnly = true) LootDataType<?> type,
             @Local(argsOnly = true) ResourceManager resources, @Local(argsOnly = true) RegistryOps<?> ops) {
+        LegacyLootData.parseHooks(type, (Map<ResourceLocation, JsonElement>) map, resources); // 1.20.1's hooks, on every type
         if (type != LootDataType.TABLE) {
             original.call(map, parse);
             return;
         }
+        org.kylebeep.legacyconnector.compat.kubejs.old.OldData.loot((Map<ResourceLocation, JsonElement>) map);
         try {
             LegacyLootData.applyTables((Map<ResourceLocation, JsonElement>) map, (BiConsumer<ResourceLocation, JsonElement>) parse, resources,
                     (RegistryOps<JsonElement>) ops);

@@ -92,6 +92,11 @@ class VanillaVariants1122Test {
         @Override public EnumBlockRenderType getRenderType(IBlockState state) { return EnumBlockRenderType.INVISIBLE; }
     }
 
+    private static class Chest extends Block {
+        Chest() { super(Material.WOOD); }
+        @Override public EnumBlockRenderType getRenderType(IBlockState state) { return EnumBlockRenderType.ENTITYBLOCK_ANIMATED; }
+    }
+
     private static class Stone extends Block {
         Stone() { super(Material.ROCK); }
     }
@@ -101,5 +106,8 @@ class VanillaVariants1122Test {
         assertTrue(Assets1122.drawnWithoutModel(new Portal(), new Portal().getDefaultState()));
         assertFalse(Assets1122.drawnWithoutModel(new Stone(), new Stone().getDefaultState()));
         assertFalse(Assets1122.drawnWithoutModel(new Portal(), null));
+        assertFalse(Assets1122.drawnWithoutModel(new Chest(), new Chest().getDefaultState()));
+        assertTrue(Assets1122.drawnByTileEntity(new Chest(), new Chest().getDefaultState()), "its state mapper may answer that there is no model");
+        assertFalse(Assets1122.drawnByTileEntity(new Stone(), new Stone().getDefaultState()));
     }
 }

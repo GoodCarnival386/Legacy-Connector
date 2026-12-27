@@ -20,7 +20,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityEnderman extends EntityMob {
     public EntityEnderman(World world) {
         super(world);
-        setSize(0.6F, 2.9F);
+        mcc$kindSize(0.6F, 2.9F);
         if (mcc$hosted()) {
             mcc$set$stepHeight(this, 1.0F);
             setPathPriority(legacyconnector.v1_12_2.net.minecraft.pathfinding.PathNodeType.WATER, -1.0F);

@@ -38,8 +38,8 @@ public class ModelLoader extends legacyconnector.v1_12_2.net.minecraft.client.re
             it.unimi.dsi.fastutil.ints.Int2ObjectMap<ModelResourceLocation>> LOCATIONS = new java.util.IdentityHashMap<>();
 
     /**
-     * Forge's constructor. Unlike there it does not empty {@link ModelLoaderRegistry}'s cache: here the loader is made for ModelBakeEvent, when the
-     * models of this load are in that cache already.
+     * Forge's constructor. Unlike there it does not empty {@link ModelLoaderRegistry}'s cache. The layer itself keeps one loader for all loads
+     * ({@link VanillaLoader#getLoader}): the models in that cache outlive a reload, and those a mod wrapped hold the loader they were made with.
      */
     public ModelLoader(legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManager manager,
             legacyconnector.v1_12_2.net.minecraft.client.renderer.texture.TextureMap map, legacyconnector.v1_12_2.net.minecraft.client.renderer.BlockModelShapes shapes) {

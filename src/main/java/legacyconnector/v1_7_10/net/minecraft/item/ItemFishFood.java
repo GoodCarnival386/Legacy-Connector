@@ -31,6 +31,58 @@ public class ItemFishFood extends ItemFood {
         return cooked && type.getCookable() ? type.getCookedSaturationModifier() : type.getUncookedSaturationModifier();
     }
 
+    /** Pufferfish brews water breathing. */
+    @Override
+    public String getPotionEffect(ItemStack stack) {
+        if (mcc$vanillaShell()) return super.getPotionEffect(stack);
+        return FishType.func_150978_a(stack) == FishType.PUFFERFISH ? legacyconnector.v1_7_10.net.minecraft.potion.PotionHelper.field_151423_m : null;
+    }
+
+    /** Pufferfish poisons (IV, a minute), and brings hunger III and nausea II for 15 seconds. */
+    @Override
+    protected void onFoodEaten(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.world.World world, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player) {
+        if (FishType.func_150978_a(stack) == FishType.PUFFERFISH) {
+            player.addPotionEffect(new legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.Potion.poison.id, 1200, 3));
+            player.addPotionEffect(new legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.Potion.hunger.id, 300, 2));
+            player.addPotionEffect(new legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.Potion.confusion.id, 300, 1));
+        }
+        super.onFoodEaten(stack, world, player);
+    }
+
+    @Override
+    public void registerIcons(IIconRegister register) {
+        if (mcc$vanilla != null) {
+            super.registerIcons(register);
+            return;
+        }
+        for (FishType type : FishType.values()) type.registerIcon(register);
+    }
+
+    @Override
+    public IIcon getIconFromDamage(int damage) {
+        if (mcc$vanilla != null) return super.getIconFromDamage(damage);
+        FishType type = FishType.getFishTypeForItemDamage(damage);
+        return cooked && type.getCookable() ? type.getCookedIcon() : type.getUncookedIcon();
+    }
+
+    @Override
+    public String getUnlocalizedName(ItemStack stack) {
+        if (mcc$vanillaShell()) return super.getUnlocalizedName(stack);
+        FishType type = FishType.func_150978_a(stack);
+        return getUnlocalizedName() + "." + type.getUnlocalizedNamePart() + "." + (cooked && type.getCookable() ? "cooked" : "raw");
+    }
+
+    @Override
+    public void getSubItems(legacyconnector.v1_7_10.net.minecraft.item.Item item, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
+        if (mcc$vanillaShell()) {
+            super.getSubItems(item, tab, list);
+            return;
+        }
+        for (FishType type : FishType.values()) {
+            if (!cooked || type.getCookable()) list.add(new ItemStack(this, 1, type.getItemDamage()));
+        }
+    }
+
     public enum FishType {
         COD(0, "cod", 2, 0.1F, 5, 0.6F),
         SALMON(1, "salmon", 2, 0.1F, 6, 0.8F),

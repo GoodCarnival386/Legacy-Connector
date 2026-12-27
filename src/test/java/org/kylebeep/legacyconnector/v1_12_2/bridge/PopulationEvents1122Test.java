@@ -102,7 +102,36 @@ class PopulationEvents1122Test {
 
     @Test
     void theEndGetsNoDecorateEvent() {
-        assertEquals(List.of("populate Pre", "ore Pre", "ore Post", "populate Post"), seen(world -> TerrainEvents1122.end(world, new Random(1), 2, 3, null)));
+        assertEquals(List.of("populate Pre", "ore Pre", "ore Post", "populate Post"), seen(world -> TerrainEvents1122.end(world, new Random(1), 2, 3, null, true)));
+        assertEquals(List.of("populate Pre", "populate Post"), seen(world -> TerrainEvents1122.end(world, new Random(1), 2, 3, null, false)), "a mod's biome posts them itself");
+    }
+
+    /** Denies every kind, so that nothing asks the world for its ground. */
+    public static final class Denier {
+        @SubscribeEvent
+        public void decorate(DecorateBiomeEvent.Decorate e) {
+            e.setResult(legacyconnector.v1_12_2.net.minecraftforge.fml.common.eventhandler.Event.Result.DENY);
+        }
+    }
+
+    /** Forge asks for each kind in every chunk, also for those the biome has none of, and for the pumpkins before their one chance in 32. */
+    @Test
+    void aBiomesDecoratorAsksForEveryKindInEveryChunk() {
+        var decorator = new testmod1122.OreDecorator1122();
+        decorator.treesPerChunk = decorator.grassPerChunk = decorator.sandPatchesPerChunk = decorator.clayPerChunk = decorator.gravelPatchesPerChunk = 0;
+        var denier = new Denier();
+        MinecraftForge.TERRAIN_GEN_BUS.register(denier);
+        try {
+            for (int i = 0; i < 5; i++) {
+                int seed = i;
+                assertEquals(List.of("decorate Pre", "ore Pre", "ore Post", "decorate SAND", "decorate CLAY", "decorate SAND_PASS2", "decorate TREE", "decorate BIG_SHROOM",
+                        "decorate FLOWERS", "decorate GRASS", "decorate DEAD_BUSH", "decorate LILYPAD", "decorate SHROOM", "decorate REED", "decorate PUMPKIN",
+                        "decorate CACTUS", "decorate LAKE_WATER", "decorate LAKE_LAVA", "decorate Post"), seen(world -> decorator.all(world, new Random(seed))).stream()
+                                .filter(s -> !s.equals("ore GenerateMinable")).toList());
+            }
+        } finally {
+            MinecraftForge.TERRAIN_GEN_BUS.unregister(denier);
+        }
     }
 
     /** A kind that went out with its modern feature is not posted a second time, and only that one is left out. */

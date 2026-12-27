@@ -127,7 +127,8 @@ public final class LegacyFieldOrder {
      * {@code type.getDeclaredFields()}, for a shim class of a game class whose version has a Forge-order table in the order Forge's class
      * declared them; any other class as the JVM answers.
      */
-    public static Field[] declaredFields(Class<?> type) {
+    public static Field[] declaredFields(Class<?> asked) {
+        Class<?> type = gameClass(asked);
         Field[] ordered = ORDERED.get(type);
         if (ordered == AS_DECLARED) return type.getDeclaredFields();
         // asked only for a class an older version declared otherwise, and walks the stack: a 1.6.4 and older mod's call
@@ -136,6 +137,16 @@ public final class LegacyFieldOrder {
             if (version != null) ordered = view(type, version);
         }
         return ordered.clone();
+    }
+
+    /**
+     * The game's class for an object of the layer: {@code ForgeRegistries.BIOMES.getClass()} was {@code ForgeRegistry}, which is abstract in the shim, so
+     * the object is of a class of the layer's own whose fields say nothing to a mod.
+     */
+    private static Class<?> gameClass(Class<?> type) {
+        if (!type.getName().startsWith("org.kylebeep.legacyconnector.v1_")) return type;
+        Class<?> above = type.getSuperclass();
+        return above != null && java.lang.reflect.Modifier.isAbstract(above.getModifiers()) && above.getName().startsWith("legacyconnector.v1_") ? above : type;
     }
 
     /** {@link #declaredFields} as a 1.6.4 and older mod sees it. */

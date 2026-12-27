@@ -107,6 +107,34 @@ public final class IrisState {
         return COMPAT && shadowPass();
     }
 
+    private static volatile boolean phaseResolved;
+    private static MethodHandle currentPhase;
+    private static Object blockEntities;
+
+    /**
+     * Iris draws block entities right now ({@code GbufferPrograms.getCurrentPhase()}): the entity shaders, the one for glowing eyes too, all take the
+     * pack's block entity program then. False without Iris or when that class changed. Only meaningful on the render thread.
+     */
+    public static boolean blockEntityPhase() {
+        if (!phaseResolved) {
+            phaseResolved = true;
+            try {
+                Class<?> phase = Class.forName("net.irisshaders.iris.pipeline.WorldRenderingPhase");
+                blockEntities = phase.getField("BLOCK_ENTITIES").get(null);
+                currentPhase = MethodHandles.publicLookup().findStatic(Class.forName("net.irisshaders.iris.layer.GbufferPrograms"), "getCurrentPhase",
+                        MethodType.methodType(phase));
+            } catch (Throwable t) {
+                currentPhase = null; // no Iris, or another one
+            }
+        }
+        if (currentPhase == null) return false;
+        try {
+            return (Object) currentPhase.invoke() == blockEntities;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** Iris draws its shadow map right now. */
     public static boolean shadowPass() {
         if (!resolved) resolve();
