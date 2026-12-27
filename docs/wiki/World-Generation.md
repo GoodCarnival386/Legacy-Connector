@@ -245,6 +245,12 @@ modern feature:
 - Blocks a generator writes past the region (the chunk and its eight neighbours; legacy Minecraft generated any chunk a
   generator touched) are kept and placed when that chunk is loaded (`DeferredGenWrites`), in every dimension and both versions,
   so a template wider than three chunks (a 1.12.2 city) is placed whole. In a legacy mod dimension the waiting blocks of a chunk go in at the start of that chunk's own decoration, and the ones still waiting are saved with the dimension (`data/legacyconnector_deferred.nbt`, plain block and metadata writes) and restored when it loads, so a tree or building that reached into a chunk nobody had generated yet survives a restart. The shifted deep-layer pass defers nothing.
+- A block whose code looks at blocks further away when it is placed (a multiblock's core that checks its structure) also waits for the land it looks at, once it is known to do so
+  (`core/worldgen/WaitingBlockReach`: the distance is noted, in steps of 16 up to 32 blocks, the first time a waiting block of its kind looks into a chunk that is not loaded). Without that
+  the server had to make that land in the middle of the tick, or the check failed. What belongs to such a block (its tile data, later writes to the same place, its updates)
+  waits with it, and so do the waiting blocks of the same chunk that run code of their own when placed and come after it; plain blocks go in at once.
+  Limit: such a spot can lie up to 32 blocks inside loaded land (2 for any other waiting block). What a player builds there before the land beside it was loaded is replaced when the waiting
+  block is placed. When a level unloads the log says how many writes were held back this way, in how many chunks, and for how long the oldest.
 - The waiting blocks (`DeferredGenWrites`) are packed per chunk, one long per position (`PackedChunkWrites`): a later write to a position replaces the earlier
   one, so filler that is built over counts once. They may take 64 MB in all and one generator half of that (about 1.2 million positions); what finds no room
   is dropped and the log says how many blocks. They are saved with the level (`data/legacyconnector_deferred.nbt`) and restored at the next start. So is

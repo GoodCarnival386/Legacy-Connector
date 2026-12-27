@@ -255,6 +255,9 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         view = value;
     }
 
+    /** The block entities of the blocks in the level, made when they are asked for; null for the ones of its chunks. */
+    public Map<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> tiles;
+
     @Override
     public BlockState getBlockState(BlockPos pos) {
         return blocks.getOrDefault(pos, Blocks.AIR.defaultBlockState());
@@ -370,7 +373,9 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
 
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity getBlockEntity(BlockPos pos) {
-        return writes ? null : super.getBlockEntity(pos);
+        if (tiles == null) return writes ? null : super.getBlockEntity(pos);
+        BlockState state = getBlockState(pos);
+        return tiles.computeIfAbsent(pos.immutable(), p -> state.getBlock() instanceof net.minecraft.world.level.block.EntityBlock b ? b.newBlockEntity(p, state) : null);
     }
 
     /** Every chunk is there: an item frame tells the comparators beside it when it is turned. */
