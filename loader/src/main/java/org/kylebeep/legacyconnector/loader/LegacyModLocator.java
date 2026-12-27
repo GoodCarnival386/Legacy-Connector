@@ -1974,18 +1974,22 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         int ahead = Math.max(2, Runtime.getRuntime().availableProcessors()); // as many jars in memory as the parallel read held
         List<java.util.concurrent.CompletableFuture<LegacyJarTransformer.Scan>> opened = new ArrayList<>();
         Map<LegacyJar, java.util.concurrent.CompletableFuture<List<ClassInfo>>> scanned = new java.util.IdentityHashMap<>();
-        for (int i = 0; i < order.size(); i++) {
-            while (opened.size() < order.size() && opened.size() < i + ahead) {
-                LegacyJar next = order.get(opened.size());
-                opened.add(java.util.concurrent.CompletableFuture.supplyAsync(() -> scanStep(next, () -> transformer.open(next, ownedView))));
+        try (ReadingProgress progress = new ReadingProgress(order.size())) {
+            for (int i = 0; i < order.size(); i++) {
+                while (opened.size() < order.size() && opened.size() < i + ahead) {
+                    LegacyJar next = order.get(opened.size());
+                    opened.add(java.util.concurrent.CompletableFuture.supplyAsync(() -> scanStep(next, () -> transformer.open(next, ownedView))));
+                }
+                LegacyJar jar = order.get(i);
+                progress.starting(jar.fileName());
+                LegacyJarTransformer.Scan scan = joined(opened.set(i, null));
+                boolean patched = scan != null && scanStep(jar, () -> {
+                    scan.patch(progress::beat);
+                    return true;
+                }) != null;
+                progress.finished();
+                if (patched) scanned.put(jar, java.util.concurrent.CompletableFuture.supplyAsync(() -> scanStep(jar, scan::finish)));
             }
-            LegacyJar jar = order.get(i);
-            LegacyJarTransformer.Scan scan = joined(opened.set(i, null));
-            boolean patched = scan != null && scanStep(jar, () -> {
-                scan.patch();
-                return true;
-            }) != null;
-            if (patched) scanned.put(jar, java.util.concurrent.CompletableFuture.supplyAsync(() -> scanStep(jar, scan::finish)));
         }
         for (LegacyJar jar : providers) {
             List<ClassInfo> s = scanned.containsKey(jar) ? joined(scanned.remove(jar)) : null;

@@ -203,7 +203,7 @@ public final class LegacyJarTransformer {
     /** {@code others}: original class names of the other jars of the set; {@code peers}: their classes (empty while the jars are only scanned). */
     private Contents readPatched(LegacyJar jar, java.util.Set<String> others, Map<String, ClassInfo> peers) throws IOException {
         Contents c = readBeforeCoremods(jar, others);
-        patch(jar, c, c.classes.keySet());
+        patch(jar, c, c.classes.keySet(), () -> {});
         return afterCoremods(jar, c, peers);
     }
 
@@ -229,9 +229,10 @@ public final class LegacyJarTransformer {
     }
 
     /** Shows the jar's classes to the legacy coremods, in the order of {@code names}. */
-    private void patch(LegacyJar jar, Contents c, java.util.Collection<String> names) {
+    private void patch(LegacyJar jar, Contents c, java.util.Collection<String> names, Runnable seen) {
         if (patcher == null) return;
         for (String name : names) {
+            seen.run();
             // multi-release copies (META-INF/versions/N/...) never reached LaunchWrapper's coremods, and the translated jar is not multi-release
             if (!name.startsWith("META-INF/")) c.classes.computeIfPresent(name, (n, bytes) -> patcher.patch(jar, n, bytes));
         }
@@ -738,7 +739,12 @@ public final class LegacyJarTransformer {
         }
 
         public void patch() {
-            if (contents != null) LegacyJarTransformer.this.patch(jar, contents, order);
+            patch(() -> {});
+        }
+
+        /** @param seen run before each class (a sign of life for the loading window) */
+        public void patch(Runnable seen) {
+            if (contents != null) LegacyJarTransformer.this.patch(jar, contents, order, seen);
         }
 
         public List<ClassInfo> finish() throws IOException {
