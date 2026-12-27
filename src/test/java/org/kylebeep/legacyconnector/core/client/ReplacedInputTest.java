@@ -40,4 +40,22 @@ class ReplacedInputTest {
         assertEquals(1, heard[1]);
         ReplacedInput.drain(null);
     }
+
+    @Test
+    void logoutCancelsTheQueueWithoutRunningOldTasksOrAskingTheFrameHook() {
+        var queue = new ArrayDeque<FutureTask<?>>() {
+            @Override
+            public boolean isEmpty() {
+                throw new AssertionError("logout must not invoke the frame hook");
+            }
+        };
+        var first = new FutureTask<Void>(() -> { throw new AssertionError("old task ran"); });
+        var second = new FutureTask<Void>(() -> { throw new AssertionError("old task ran"); });
+        queue.add(first);
+        queue.add(second);
+        ReplacedInput.discard(queue);
+        assertTrue(first.isCancelled());
+        assertTrue(second.isCancelled());
+        assertEquals(0, queue.size());
+    }
 }

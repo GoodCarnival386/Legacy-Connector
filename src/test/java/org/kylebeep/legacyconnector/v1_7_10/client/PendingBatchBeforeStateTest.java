@@ -2,10 +2,13 @@ package org.kylebeep.legacyconnector.v1_7_10.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import java.util.LinkedHashMap;
+import net.irisshaders.iris.layer.BufferSourceWrapper;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import org.junit.jupiter.api.Test;
@@ -40,6 +43,18 @@ class PendingBatchBeforeStateTest {
             assertEquals(1, source.draws, "part " + part);
             assertTrue(LegacyGlState.keptByRenderTypes(part), "part " + part);
         }
+    }
+
+    @Test
+    void theSourceBehindTheWrapperOfAShaderPackIsFound() {
+        KeepsAll source = new KeepsAll();
+        assertSame(source, RenderContext.batched(source));
+        assertSame(source, RenderContext.batched(new BufferSourceWrapper(source)));
+        assertSame(source, RenderContext.batched(new BufferSourceWrapper(new BufferSourceWrapper(source))));
+        MultiBufferSource other = type -> null;
+        assertNull(RenderContext.batched(other));
+        assertNull(RenderContext.batched(new BufferSourceWrapper(other)));
+        assertNull(RenderContext.batched(null));
     }
 
     @Test

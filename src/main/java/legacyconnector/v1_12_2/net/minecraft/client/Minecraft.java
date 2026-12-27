@@ -497,6 +497,13 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     private legacyconnector.v1_12_2.net.minecraft.client.renderer.EntityRenderer entityRendererObject;
     private legacyconnector.v1_12_2.net.minecraft.client.renderer.RenderGlobal renderGlobalObject;
 
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            var renderer = INSTANCE.renderGlobalObject;
+            if (renderer != null) renderer.mcc$discardWorldWork();
+        });
+    }
+
     public legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager getRenderManager() {
         return CLIENT ? legacyconnector.v1_12_2.net.minecraft.client.renderer.entity.RenderManager.mcc$instance() : null;
     }

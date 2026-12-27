@@ -23,6 +23,29 @@ class ClientModsB173Test {
 
     private static final class Scoped extends Minecraft {}
 
+    @Test void theSharedCameraDoesNotKeepThePreviousSession() {
+        var shared = Minecraft.mcc$shared();
+        var camera = new legacyconnector.vb1_7_3.net.minecraft.entity.LivingEntity(null) {};
+        try {
+            Minecraft.mcc$clientThreadCheck(() -> false);
+            Minecraft.mcc$set$camera(shared, camera);
+            Minecraft.mcc$clientThreadCheck(() -> true);
+            Minecraft.mcc$set$camera(shared, camera);
+            org.kylebeep.legacyconnector.core.WorldStateReset.clientLoggedOut();
+            assertNotSame(camera, Minecraft.mcc$get$camera(shared));
+            Minecraft.mcc$clientThreadCheck(() -> false);
+            assertSame(camera, Minecraft.mcc$get$camera(shared), "logout does not clear the server side");
+            org.kylebeep.legacyconnector.core.WorldStateReset.serverStopped();
+            assertNotSame(camera, Minecraft.mcc$get$camera(shared));
+        } finally {
+            Minecraft.mcc$clientThreadCheck(() -> true);
+            Minecraft.mcc$set$camera(shared, null);
+            Minecraft.mcc$clientThreadCheck(() -> false);
+            Minecraft.mcc$set$camera(shared, null);
+            Minecraft.mcc$clientThreadCheck(null);
+        }
+    }
+
     /** {@code Minecraft.class.getDeclaredField("a").get(null)} (an item list mod's way to the game) answers the instance of the running hook. */
     @Test void theObfuscatedInstanceFieldAnswersTheScopedInstance() throws Exception {
         var field = org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat.getDeclaredField(Minecraft.class, "a");

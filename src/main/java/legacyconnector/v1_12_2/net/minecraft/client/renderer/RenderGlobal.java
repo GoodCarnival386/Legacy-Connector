@@ -29,6 +29,17 @@ public class RenderGlobal implements legacyconnector.v1_12_2.net.minecraft.clien
     private static final legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation SUN_TEXTURES =
             new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("textures/environment/sun.png");
     private static RenderGlobal instance;
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            var renderer = instance;
+            if (renderer != null) renderer.mcc$discardWorldWork();
+        });
+    }
+
+    public void mcc$discardWorldWork() {
+        mcc$boundWorld = null;
+        if (renderDispatcher != null) renderDispatcher.mcc$discardWorldWork();
+    }
     private final Minecraft mc;
     /** The sky's stars, the plane above and the plane below ({@link org.kylebeep.legacyconnector.client.LegacySkyParts}): as buffers when {@link #vboEnabled}, else as lists. */
     public int starGLCallList = -1;

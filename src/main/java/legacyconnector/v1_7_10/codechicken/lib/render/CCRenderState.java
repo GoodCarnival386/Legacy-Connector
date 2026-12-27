@@ -259,6 +259,12 @@ public class CCRenderState {
 
     /** The light around a block, for operations and faces drawn in the world ({@code lightMatrix.locate(world, x, y, z)} first). */
     public static LightMatrix lightMatrix = new LightMatrix();
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            var matrix = lightMatrix;
+            if (matrix != null) matrix.locate(null, 0, 0, 0);
+        });
+    }
 
     /** Back to the defaults: no model, an empty pipeline, white, no overrides. */
     public static void reset() {

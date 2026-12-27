@@ -3595,6 +3595,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private volatile legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher mcc$worldCaps;
     private volatile boolean mcc$worldCapsAsked;
     private boolean mcc$worldCapsGathering;
+    /** Constructor-time provider calls hide capabilities only on the thread asking, without locking the world across mod code. */
+    private static final ThreadLocal<java.util.Set<World>> MCC_BEFORE_WORLD_CAPS = new ThreadLocal<>();
 
     /** The view that owns the capabilities of this world: the level's own view (a generation region's view shares it). */
     private World mcc$capsOwner() {
@@ -3605,6 +3607,8 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     /** The world's capabilities (mods keep per-world data in them, e.g. The Midnight's biome layers), or null when it has none. */
     private legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.CapabilityDispatcher mcc$worldCaps() {
+        var before = MCC_BEFORE_WORLD_CAPS.get();
+        if (before != null && before.contains(this)) return null;
         if (mcc$worldCapsAsked) return mcc$worldCaps;
         if (Thread.holdsLock(this) && mcc$worldCapsGathering) return mcc$worldCaps; // a handler that asks its own world finds none yet, as in Forge
         // Another thread that asks meanwhile waits for them. So a handler must not wait for a chunk whose generator asks the same world for a capability
@@ -3634,6 +3638,27 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
 
     public final void mcc$initCapabilities() {
         initCapabilities();
+    }
+
+    /**
+     * Asks something while the world is still being made. {@code WorldClient}'s constructor worked out the sky's darkness and the weather before it gathered the
+     * world's capabilities, so a provider that looks for its mod's data then finds none. Once they were gathered they are there as always.
+     */
+    public final <T> T mcc$beforeCapabilities(java.util.function.Supplier<T> question) {
+        World owner = mcc$capsOwner();
+        if (owner.mcc$worldCapsAsked || Thread.holdsLock(owner) && owner.mcc$worldCapsGathering) return question.get();
+        var before = MCC_BEFORE_WORLD_CAPS.get();
+        if (before == null) {
+            before = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            MCC_BEFORE_WORLD_CAPS.set(before);
+        }
+        if (!before.add(owner)) return question.get();
+        try {
+            return question.get();
+        } finally {
+            before.remove(owner);
+            if (before.isEmpty()) MCC_BEFORE_WORLD_CAPS.remove();
+        }
     }
 
     public boolean hasCapability(legacyconnector.v1_12_2.net.minecraftforge.common.capabilities.Capability<?> capability, EnumFacing facing) {

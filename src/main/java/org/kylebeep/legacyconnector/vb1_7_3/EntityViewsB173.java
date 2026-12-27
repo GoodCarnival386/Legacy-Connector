@@ -139,14 +139,16 @@ public final class EntityViewsB173 {
     }
     public static final class ReadOnlyScope implements AutoCloseable {
         private final java.util.Map<net.minecraft.world.entity.Entity,Touched> previous;
+        private final long generation;
         private ReadOnlyScope(){
+            generation=TOUCHED.generation();
             previous=TOUCHED.get();
             // Queries inside an original callback must see its pending canonical views. An empty
             // map would refresh those views from native state and erase not-yet-committed writes.
             // Query-only additions still disappear when this scope restores the original map.
-            TOUCHED.set(new java.util.IdentityHashMap<>(previous));
+            TOUCHED.setIfCurrent(generation,new java.util.IdentityHashMap<>(previous));
         }
-        @Override public void close(){TOUCHED.set(previous);}
+        @Override public void close(){TOUCHED.setIfCurrent(generation,previous);}
     }
     /** Render-time relation queries cannot retain touched simulation views or write them back. */
     public static ReadOnlyScope readOnly(){return new ReadOnlyScope();}

@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import org.kylebeep.legacyconnector.core.WorldLocal;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter;
 import org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyItemHolder;
 
@@ -25,7 +26,7 @@ public final class Shears1710 {
     private record Sheared(Level level, BlockPos pos, BlockState state, List<net.minecraft.world.item.ItemStack> drops) {}
 
     /** What the block being broken on this thread gives; the game makes its drops within the same break. */
-    private static final ThreadLocal<Sheared> PENDING = new ThreadLocal<>();
+    private static final WorldLocal<Sheared> PENDING = new WorldLocal<>();
 
     /** The block a player's break is asking the held item about; {@link #beforeBreak} shears that one. */
     private static final ThreadLocal<Broken> BREAKING = new ThreadLocal<>();
@@ -33,7 +34,7 @@ public final class Shears1710 {
     private record Broken(Level level, BlockPos pos) {}
 
     /** The broken block the game's own {@code ItemShears.onBlockStartBreak} was asked about. */
-    private static final ThreadLocal<Broken> ASKED = new ThreadLocal<>();
+    private static final WorldLocal<Broken> ASKED = new WorldLocal<>();
 
     /** Whether a class of shears has its own {@code onBlockStartBreak}: those shear the block only when it calls the game's. */
     private static final ClassValue<Boolean> OWN_START = new ClassValue<>() {
@@ -69,9 +70,13 @@ public final class Shears1710 {
         ASKED.remove();
         Broken outer = BREAKING.get();
         BREAKING.set(level instanceof Level l ? new Broken(l, pos.immutable()) : null);
+        boolean awaitingBreak = false;
         try {
-            return item.getAsBoolean();
+            boolean cancelled = item.getAsBoolean();
+            awaitingBreak = !cancelled;
+            return cancelled;
         } finally {
+            if (!awaitingBreak) ASKED.remove();
             if (outer == null) BREAKING.remove();
             else BREAKING.set(outer);
         }

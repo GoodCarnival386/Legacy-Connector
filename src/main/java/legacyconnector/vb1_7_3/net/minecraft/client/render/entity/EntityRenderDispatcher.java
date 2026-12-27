@@ -5,7 +5,26 @@ import legacyconnector.vb1_7_3.net.minecraft.client.render.item.HeldItemRenderer
 
 /** Per-dispatch camera information consumed by original nameplate renderers. */
 public class EntityRenderDispatcher {
+    /** Renderer registrations survive logout, but their scene state does not. */
+    private static final java.util.Map<EntityRenderDispatcher, Boolean> LIVE =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     public static final EntityRenderDispatcher INSTANCE = new EntityRenderDispatcher();
+    static {
+        org.kylebeep.legacyconnector.core.WorldStateReset.onClientLogout(() -> {
+            synchronized (LIVE) {
+                LIVE.keySet().forEach(EntityRenderDispatcher::mcc$clearScene);
+            }
+        });
+    }
+
+    public EntityRenderDispatcher() {
+        LIVE.put(this, Boolean.TRUE);
+    }
+
+    private void mcc$clearScene() {
+        cameraEntity = null;
+        world = null;
+    }
     public LivingEntity cameraEntity;
     public legacyconnector.vb1_7_3.net.minecraft.client.option.GameOptions options=legacyconnector.vb1_7_3.net.minecraft.client.Minecraft.mcc$instance().options;
     /** The world of the entity being drawn; renderers read it for light (original RenderManager.worldObj). */

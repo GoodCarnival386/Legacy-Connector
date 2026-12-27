@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.v1_16_5.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import com.mojang.serialization.Lifecycle;
@@ -27,6 +28,30 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.ReflectiveFields1201;
 
 /** A 1.16 mod puts its data loader at a position of the resource manager's list while the reload event is posted (Abnormals Core: before the advancements). */
 class ReloadOrder1165Test {
+    @Test
+    void standaloneLegacyLoadDoesNotLeavePacksOnTheCallingThread() throws Exception {
+        var slot = ServerResources1165.class.getDeclaredField("RELOADED");
+        slot.setAccessible(true);
+        var captured = (ThreadLocal<?>) slot.get(null);
+        try {
+            ServerResources1165.loadResources(List.of(), Commands.CommandSelection.DEDICATED, 2, Runnable::run, Runnable::run).join();
+            assertNull(captured.get(), "only serverDataPacks can consume a captured pack list");
+        } finally {
+            captured.remove();
+            org.kylebeep.legacyconnector.core.WorldStateReset.serverStopped();
+        }
+    }
+
+    @Test
+    void stoppedServerDropsItsLastDataLoadFacade() throws Exception {
+        var current = ServerResources1165.class.getDeclaredField("current");
+        current.setAccessible(true);
+        var loaded = ServerResources1165.loadResources(List.of(), Commands.CommandSelection.DEDICATED, 2, Runnable::run, Runnable::run).join();
+        assertSame(loaded, current.get(null));
+        org.kylebeep.legacyconnector.core.WorldStateReset.serverStopped();
+        assertNull(current.get(null));
+    }
+
     @BeforeAll
     static void bootstrap() {
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
