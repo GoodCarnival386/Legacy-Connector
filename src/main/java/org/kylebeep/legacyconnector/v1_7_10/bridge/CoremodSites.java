@@ -47,6 +47,8 @@ public final class CoremodSites {
     static final String RETURNS_ON_FALSE = "ifne_return";
     /** The op of an instance hook (the loader's {@code CoremodHookDiscovery.INSTANCE}): a method called on what a static getter returned. */
     static final String INSTANCE = "instance:";
+    /** Operation of a mixin's handler at a method's return: it takes the result first and answers the one to return ({@code VanillaMixinHooks}). */
+    static final String RESULT = "result";
 
     record Listed(String site, String owner, String name, String desc, String op) {}
 
@@ -1743,7 +1745,7 @@ public final class CoremodSites {
         public boolean cancels(Object... values) {
             boolean cancel = false;
             for (Bound b : bound()) {
-                if (b.combiner) continue;
+                if (b.apart()) continue;
                 // a coremod that jumps over its return on true (ifne) returns on false
                 if (RETURNS_ON_FALSE.equals(b.op) ? Boolean.FALSE.equals(call(b, values)) : Boolean.TRUE.equals(call(b, values))) cancel = true;
             }
@@ -1755,7 +1757,7 @@ public final class CoremodSites {
         /** Calls every hook; true when one answered false (a hook after which the patched method gave up: "may this happen" asked of the mod). */
         public boolean vetoes(Object... values) {
             boolean veto = false;
-            for (Bound b : bound()) if (!b.combiner && Boolean.FALSE.equals(call(b, values))) veto = true;
+            for (Bound b : bound()) if (!b.apart() && Boolean.FALSE.equals(call(b, values))) veto = true;
             return veto;
         }
 
@@ -1766,7 +1768,7 @@ public final class CoremodSites {
         }
 
         private void callAll(Object[] values) {
-            for (Bound b : bound()) if (!b.combiner) call(b, values);
+            for (Bound b : bound()) if (!b.apart()) call(b, values);
         }
 
         /**
@@ -1776,7 +1778,7 @@ public final class CoremodSites {
         public boolean stands(Object... values) {
             boolean ran = false;
             for (Bound b : bound()) {
-                if (b.combiner) continue;
+                if (b.apart()) continue;
                 try {
                     Object[] args = new Object[b.from.length];
                     boolean fits = true;
@@ -1800,6 +1802,11 @@ public final class CoremodSites {
             Bound[] all = bound();
             for (Bound b : all) {
                 if (b.combiner) continue;
+                if (RESULT.equals(b.op)) {
+                    Object[] answered = attempt(b, values);
+                    if (answered != null) values[index] = answered[0];
+                    continue;
+                }
                 Object r = call(b, values);
                 if (r == null) continue;
                 boolean duplicated = b.op.endsWith("_dup");
@@ -1831,10 +1838,39 @@ public final class CoremodSites {
             return false;
         }
 
+        /**
+         * The result a mixin's handler returned the method with, as the only element of an array (null inside for "nothing"), or null when none did: the
+         * method then goes on. The first handler that does ends it, as in the patched method. For places keyed {@code #head-result} and {@code #after:<call>}.
+         */
+        public Object[] result(Object... values) {
+            for (Bound b : bound()) {
+                if (b.apart()) continue;
+                Object[] answered = attempt(b, values);
+                if (answered != null && answered[0] instanceof Object[] set) return set;
+            }
+            return null;
+        }
+
+        /** What a hook answered, as the only element of an array, or null when it failed or is for another subclass. */
+        private Object[] attempt(Bound b, Object[] values) {
+            try {
+                Object[] args = new Object[b.from.length];
+                for (int i = 0; i < args.length; i++) {
+                    Object v = b.from[i] < 0 ? b.fixed[i] : values[b.from[i]];
+                    if (b.narrowed[i] != null && v != null && !b.narrowed[i].isInstance(v)) return null;
+                    args[i] = v;
+                }
+                return new Object[] {b.handle.invoke(args)};
+            } catch (Throwable t) {
+                if (failures++ < 3) LOG.warn("A coremod hook failed ({}, {})", label, b.name, t);
+                return null;
+            }
+        }
+
         /** The answer of the first hook that ran, as the only element of an array (null inside for "nothing"), or null when no hook ran. */
         public Object[] answer(Object... values) {
             for (Bound b : bound()) {
-                if (b.combiner) continue;
+                if (b.apart()) continue;
                 try {
                     Object[] args = new Object[b.from.length];
                     boolean fits = true;
@@ -1857,7 +1893,7 @@ public final class CoremodSites {
          */
         public Class<?> typeOf(int index) {
             for (Bound b : bound()) {
-                if (b.combiner) continue;
+                if (b.apart()) continue;
                 for (int i = 0; i < b.from.length; i++) if (b.from[i] == index && b.narrowed[i] != null && b.narrowed[i] != offered[index]) return b.narrowed[i];
             }
             return null;
@@ -1866,7 +1902,7 @@ public final class CoremodSites {
         /** The result of the first hook (one that stands in for a call), or {@code fallback} when it failed. */
         public Object replace(Object fallback, Object... values) {
             for (Bound b : bound()) {
-                if (b.combiner) continue;
+                if (b.apart()) continue;
                 Object r = call(b, values);
                 return r != null ? r : fallback;
             }
@@ -1900,7 +1936,7 @@ public final class CoremodSites {
                 // a hook this place has only by its earlier key runs at the place that asks for its real key, when there is one, never at both
                 // (the start report makes every place and resolves such places again)
                 if (!INDEX.usable(l, viaFallback) || !INDEX.applies(l, CoreModPlugins::listsMixin)) continue;
-                Class<?> joins = plain || l.op.startsWith(INSTANCE) ? null : combines(l.desc);
+                Class<?> joins = plain || l.op.startsWith(INSTANCE) || l.op.equals(RESULT) ? null : combines(l.desc);
                 Bound b = joins != null ? bind(l, new Class<?>[] {joins, joins}, true, null, null) : bind(l, offered, false, result, constant);
                 if (b != null) out.add(b);
             }
@@ -1908,7 +1944,12 @@ public final class CoremodSites {
         }
     }
 
-    private record Bound(String name, MethodHandle handle, int[] from, Class<?>[] narrowed, Object[] fixed, boolean combiner, ClassLoader mod, CoremodHookGuard guard, String op) {}
+    private record Bound(String name, MethodHandle handle, int[] from, Class<?>[] narrowed, Object[] fixed, boolean combiner, ClassLoader mod, CoremodHookGuard guard, String op) {
+        /** Not a hook to call for its effect: a helper that joins values, or a handler whose answer is the method's result, which only {@link Site#modify} keeps. */
+        boolean apart() {
+            return combiner || RESULT.equals(op);
+        }
+    }
 
     /** The guard of a hook on its entity parameter (the one the place fills from its entity value), or null. */
     private static CoremodHookGuard guardOf(Class<?> owner, Method method, int[] from, Class<?>[] offered) {

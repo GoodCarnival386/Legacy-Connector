@@ -941,7 +941,10 @@ Later NEI builds: mods read NEI's version to see what it can do, so the stand-in
 handler's `transferRecipe` moves the ingredients of a number of crafts (JEI's transfer button calls it through `overlayRecipe`; `canFillCraftingGrid` false only
 shows the recipe as ghost items). `ItemList` has the item filters (`EverythingItemFilter`, `AnyMultiItemFilter`, ...). Machines and tab items sent as messages
 (`registerCatalystInfo`, `registerHandlerInfo`) or put in `GuiRecipeTab.handlerMap` are the category's catalysts and icon. GTNHLib's `RenderTooltipEvent` is posted for every item tooltip
-(`compat/gtnhlib`): moving, colours, font, cancelling and a handler's own drawing work. Not carried over: bookmark pulling (`registerBookmarkContainerHandler`
+(`compat/gtnhlib`): moving, colours, font, cancelling and a handler's own drawing work. Its JSON block models are drawn by its own block renderer: while the layer
+lets a legacy renderer draw a block on a chunk thread, that thread is in the `TessellatorManager`'s local mode (`MeshTessellator`); anywhere else a wrong thread still gets
+its exception. A 1.7.10 or older jar's `models/` and `blockstates/` files are renamed for today's game (`minecraft:blocks/x` to `minecraft:block/x`); the mod's own reader gets the
+original, kept under `legacyconnector_raw/` where the two differ. Not carried over: models for the game's own blocks. Not carried over: bookmark pulling (`registerBookmarkContainerHandler`
 is kept, the recipe viewers have no such button), NEI's own recipe page (its tabs, sizes and extra buttons) and `NEIRegisterHandlerInfosEvent`.
 
 Texture names: `getGuiTexture()` is a legacy location string. Domain-qualified names (`witchery:textures/gui/distiller.png`)

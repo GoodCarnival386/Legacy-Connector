@@ -334,7 +334,7 @@ public final class ResourceCompat {
      * null for any other name (the loader's {@code LegacyResourceConverter.RAW_ROOT}): a mod's own data, templates. A mod that reads its files from the
      * class path gets that original first, as through the 1.12.2 resource manager; no other file is kept there.
      */
-    static String original(String name) {
+    public static String original(String name) {
         if (!name.endsWith(".json")) return null;
         String path = name.startsWith("/") ? name.substring(1) : name;
         if (!path.startsWith("assets/") || !path.contains("/models/") && !path.contains("/blockstates/")) return null;
