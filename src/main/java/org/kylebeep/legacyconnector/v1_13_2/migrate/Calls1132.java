@@ -5,7 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,9 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyLootContextBuilder1192;
 
 /** Calls of 1.13.2 mods that 1.14 dropped or changed, each as the 1.13.2 method answered it. */
 public final class Calls1132 {
@@ -56,17 +53,8 @@ public final class Calls1132 {
         abilities.setFlyingSpeed((float) speed);
     }
 
-    /** {@code ocelot.isSitting()}: the tamed ones, which sat, are cats since 1.14; an ocelot never does. */
-    public static boolean ocelotSits(net.minecraft.world.entity.animal.Ocelot ocelot) {
-        return false;
-    }
-
     public static EntityType<net.minecraft.world.entity.animal.horse.Mule> mule() {
         return EntityType.MULE;
-    }
-
-    public static EntityType<net.minecraft.world.entity.item.FallingBlockEntity> fallingBlock() {
-        return EntityType.FALLING_BLOCK;
     }
 
     /** {@code new EntityPotion(world, thrower, stack)}. */
@@ -119,17 +107,6 @@ public final class Calls1132 {
         return true;
     }
 
-    /** {@code context.getKiller()}: who stands behind the damage. */
-    public static Entity killer(LootContext context) {
-        DamageSource source = context.getParamOrNull(LootContextParams.DAMAGE_SOURCE);
-        return source == null ? null : source.getEntity();
-    }
-
-    /** {@code builder.withDamageSource(source)}. */
-    public static LegacyLootContextBuilder1192 withDamage(LegacyLootContextBuilder1192 builder, DamageSource source) {
-        return builder.withOptionalParameter(LootContextParams.DAMAGE_SOURCE, source);
-    }
-
     // ------------------------------------------------------------------ client
 
     /** The pitch a name plate is turned by: the other way round for the view from the front. */
@@ -146,11 +123,6 @@ public final class Calls1132 {
     /** {@code window.getScaleFactor(guiScale)} asked the game itself whether its font is the unicode one, which needs an even scale. */
     public static boolean unicodeFont() {
         return net.minecraft.client.Minecraft.getInstance().isEnforceUnicode();
-    }
-
-    /** Forge 25's {@code tileEntity.shouldRenderInPass(pass)}: drawn in the first pass only. */
-    public static boolean firstPass(net.minecraft.world.level.block.entity.BlockEntity entity, int pass) {
-        return pass == 0;
     }
 
     /** {@code level.getSaveHandler()} of a level held as {@code IWorld}. */
