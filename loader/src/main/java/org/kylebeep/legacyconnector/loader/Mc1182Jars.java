@@ -253,7 +253,7 @@ public final class Mc1182Jars {
      * Report text when the classes reference at least {@link #SRG_EVIDENCE} distinct SRG ids that {@code version}'s table has and neither 1.20.1's nor
      * {@code absentFrom}'s does, else null.
      */
-    static String srgIds(ZipFile zip, String version, String absentFrom) throws IOException {
+    static String srgIds(ZipFile zip, String version, String... absentFrom) throws IOException {
         Set<String> only = org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable.onlyIn(version, absentFrom);
         if (only.isEmpty()) return null;
         Set<String> found = new TreeSet<>();

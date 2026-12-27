@@ -2,7 +2,9 @@
 """Tables of forward stage B0 (1.18.1 -> 1.18.2), loader/src/main/resources/legacyconnector/forward/1.18.1/.
 
 A 1.18.1 jar uses API that 1.18.2 removed or reshaped (tags as objects, above all). Most of it 1.17.1 had too, so the rows are those of
-forward/1.17.1 (1.17.1 -> 1.18.2) whose 1.17.1 member 1.18.1 still declared and 1.18.2 does not: nothing else of that stage applies to a 1.18 jar.
+forward/1.17.1 (1.17.1 -> 1.18.2) for what 1.18.2 does not have.
+A call or field row only has to name something 1.18.2 lacks; a row that renames or bridges a mod's own methods also needs 1.18.1 to have declared
+the member, else a method the mod merely kept from 1.17 would start to be called.
 Rows of forward/1.18.1/*.hand.tsv are appended unchanged (curated, and Forge's, which Mojang's mappings do not list).
 
 Usage: py -3 tools/gen_forward_1181.py <1.18.1 client.txt> <1.18.2 client.txt>   (Mojang's official mappings, never committed)
@@ -64,18 +66,19 @@ def main(old_path, new_path):
 
     def gone(owner, name, desc):
         member = (name, original(desc))
-        if member in new.get(owner, ()):
-            return False
-        # 1.18.2 takes a TagKey where a tag object was passed or answered: such a row applies to Forge's own additions (createOptional) too, which
-        # Mojang's mappings do not list
-        return member in old.get(owner, ()) or "/Tag1171" in desc
+        return member in old.get(owner, ()) and member not in new.get(owner, ())
+
+    def missing(owner, name, desc):
+        # a call or field access 1.18.2 cannot link: the row is inert for a jar that does not make it, so what 1.18.1's mappings say does not matter
+        # (Forge's own additions such as getTags and createOptional are in neither file)
+        return (name, original(desc)) not in new.get(owner, ())
 
     os.makedirs(OUT, exist_ok=True)
     keep = {
         "mc-classes.tsv": lambda f: f[0] in old and f[0] not in new,
-        "mc-calls.tsv": lambda f: gone(f[0], f[1].replace("$get$", "").replace("$set$", ""),
+        "mc-calls.tsv": lambda f: missing(f[0], f[1].replace("$get$", "").replace("$set$", ""),
                                        ":" + (f[2][2:] if f[1].startswith("$get$") else f[2][1:].split(")")[0]) if f[1].startswith(("$get$", "$set$")) else f[2]),
-        "mc-fields.tsv": lambda f: gone(f[0], f[1], ":" + (f[3] if f[3] != "-" else f[2])) or gone(f[0], f[1], ":" + f[2]),
+        "mc-fields.tsv": lambda f: missing(f[0], f[1], ":" + (f[3] if f[3] != "-" else f[2])) and missing(f[0], f[1], ":" + f[2]),
         "mc-members.tsv": lambda f: gone(f[0], f[1], f[2]),
         "mc-bridges.tsv": lambda f: gone(f[0], f[1], f[2]),
         "mc-defaults.tsv": lambda f: False,
