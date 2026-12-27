@@ -96,4 +96,95 @@ class ListBindsTest {
         DisplayLists.call(list);
         assertEquals(240 | 160 << 16, RenderContext.vertexLight());
     }
+
+    private static boolean dependent;
+
+    /** What a baking run compares after the list, without a graphics context: the run's frame takes no geometry. */
+    private static RenderContext.BoundTexture left(Runnable list, boolean bakeable) throws Exception {
+        var pose = new com.mojang.blaze3d.vertex.PoseStack();
+        net.minecraft.client.renderer.MultiBufferSource none = type -> {
+            throw new AssertionError("nothing is drawn");
+        };
+        RenderContext.beginWorld(pose, none, 0, 0);
+        try {
+            RenderContext.bindTexture(OTHER);
+            RenderContext.BakeState before = stateOfACall();
+            org.junit.jupiter.api.Assertions.assertNotNull(before, "a list called here can be baked");
+            RenderContext.BakeRun run = RenderContext.beginBake(none, null);
+            try {
+                list.run();
+                assertEquals(bakeable, run.clean() && RenderContext.bakeStateIs(before, true, false));
+                dependent = RenderContext.bakeTextureDependent(run);
+                return RenderContext.bakeTextureSet(run, before);
+            } finally {
+                RenderContext.endBake(run, before);
+                assertEquals(OTHER.toString(), bound(), "the run itself changes nothing");
+            }
+        } finally {
+            RenderContext.end();
+        }
+    }
+
+    /** The render thread is only this one for the question itself: everything else would call the graphics driver. */
+    private static RenderContext.BakeState stateOfACall() throws Exception {
+        var thread = com.mojang.blaze3d.systems.RenderSystem.class.getDeclaredField("renderThread");
+        thread.setAccessible(true);
+        Object before = thread.get(null);
+        thread.set(null, Thread.currentThread());
+        try {
+            return RenderContext.bakeState();
+        } finally {
+            thread.set(null, before);
+        }
+    }
+
+    @Test
+    void aListThatLeavesAnotherTextureIsBakedAndBindsIt() throws Exception {
+        var overlay = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("examplemod", "textures/overlay.png");
+        var left = left(() -> RenderContext.bindTexture(overlay), true);
+        assertEquals(overlay, left.texture());
+        RenderContext.setTextureAfterBake(left);
+        assertEquals(overlay.toString(), bound());
+        org.junit.jupiter.api.Assertions.assertNull(left(() -> { }, true), "a list without a bind leaves the caller's");
+    }
+
+    @Test
+    void onlyAListThatDrawsWithTheCallersTextureDependsOnIt() throws Exception {
+        var overlay = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("examplemod", "textures/overlay.png");
+        left(() -> {
+            RenderContext.bindTexture(overlay);
+            RenderContext.bakeDraws();
+        }, true);
+        org.junit.jupiter.api.Assertions.assertFalse(dependent);
+        left(() -> {
+            RenderContext.bakeDraws();
+            RenderContext.bindTexture(overlay);
+        }, true);
+        org.junit.jupiter.api.Assertions.assertTrue(dependent);
+        left(() -> {
+            RenderContext.pushAttrib(0x40000); // GL_TEXTURE_BIT
+            RenderContext.bindTexture(overlay);
+            RenderContext.bakeDraws();
+            RenderContext.popAttrib();
+        }, true);
+        org.junit.jupiter.api.Assertions.assertTrue(dependent, "it leaves the caller's texture");
+    }
+
+    @Test
+    void textureGenerationSetInAListIsNotBaked() throws Exception {
+        left(() -> RenderContext.mcc$texGenPlane(0x2000, 0x2501, 1, 0, 0, 0), false);
+        left(() -> RenderContext.mcc$texGeni(0x2000, 0x2500, 0x2401), false);
+    }
+
+    @Test
+    void texGenPlanesArePartOfTheList() {
+        float[] plane = {1, 2, 3, 4};
+        int list = list(DisplayLists.GL_COMPILE, () -> {
+            var buffer = java.nio.FloatBuffer.wrap(plane);
+            legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glTexGen(0x2000, 0x2501, buffer);
+            assertEquals(4, buffer.remaining(), "the mod's buffer stays as it was");
+            plane[0] = 9; // the mod uses its buffer again
+        });
+        assertEquals(1, DisplayLists.get(list).actions.length);
+    }
 }

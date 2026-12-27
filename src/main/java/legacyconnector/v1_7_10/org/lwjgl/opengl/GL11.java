@@ -341,6 +341,10 @@ public class GL11 extends GL11Guard {
     public static void glTexGen(int coord, int pname, FloatBuffer params) {
         if (org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.on) org.kylebeep.legacyconnector.client.renderoracle.RenderTrace.op("GL11.glTexGen", coord, pname, params);
         if (params == null || params.remaining() < 4) return;
+        if (DisplayLists.recording()) {
+            FloatBuffer kept = mcc$copy(params);
+            if (DisplayLists.record(() -> glTexGen(coord, pname, kept))) return;
+        }
         int p = params.position();
         org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.mcc$texGenPlane(coord, pname, params.get(p), params.get(p + 1), params.get(p + 2), params.get(p + 3));
     }

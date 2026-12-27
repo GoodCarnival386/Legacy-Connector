@@ -88,7 +88,7 @@ public final class DisplayLists {
         return id >= 0 && id < PAGES * PAGE;
     }
 
-    private static Entry get(int id) {
+    static Entry get(int id) {
         if (!inTable(id)) return OTHER.get(id);
         AtomicReferenceArray<Entry> page = TABLE.get(id >>> PAGE_BITS);
         return page == null ? null : page.get(id & (PAGE - 1));
