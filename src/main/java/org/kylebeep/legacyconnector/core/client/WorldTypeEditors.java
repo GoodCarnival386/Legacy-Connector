@@ -19,6 +19,7 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.RegisterPresetEditorsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -118,6 +119,7 @@ public final class WorldTypeEditors {
         if (watched == create) return;
         watched = create;
         WorldCreationUiState state = create.getUiState();
+        if (recreated != null) typeOfOldWorld(state);
         selected = idOf(state);
         if (recreated != null) setAll(create, recreated);
         started = recreated;
@@ -130,6 +132,32 @@ public final class WorldTypeEditors {
             started = null;
             setAll(create, "");
         });
+    }
+
+    /**
+     * "Re-Create" of a world of a mod's type. Up to 1.12.2 the new world started with the old one's type ({@code recreateFromExistingWorld} copies its
+     * index), so its settings could be opened; 1.21.1 knows only the flat and the debug world again and calls every other one "Custom", which has none.
+     */
+    private static void typeOfOldWorld(WorldCreationUiState state) {
+        if (state.getWorldType().preset() != null) return;
+        try {
+            ChunkGenerator old = state.getSettings().selectedDimensions().overworld();
+            String name = GeneratorOptions1122.typeName(old);
+            var presets = state.getSettings().worldgenLoadContext().registryOrThrow(Registries.WORLD_PRESET);
+            for (Version version : VERSIONS) {
+                if (version.settings() == null) continue; // 1.16 called it "Custom" too
+                for (Map.Entry<ResourceLocation, Type> type : typesOf(version).entrySet()) {
+                    if (!name.equals(type.getValue().name())) continue;
+                    var preset = presets.getHolder(ResourceKey.create(Registries.WORLD_PRESET, type.getKey())).orElse(null);
+                    // two versions' mods may have a type of the same name
+                    if (preset == null || preset.value().createWorldDimensions().overworld().getClass() != old.getClass()) continue;
+                    state.setWorldType(new WorldCreationUiState.WorldTypeEntry(preset));
+                    return;
+                }
+            }
+        } catch (RuntimeException | LinkageError e) {
+            LOG.warn("The world type of the world to make anew could not be told", e);
+        }
     }
 
     private static void setAll(CreateWorldScreen screen, String options) {
