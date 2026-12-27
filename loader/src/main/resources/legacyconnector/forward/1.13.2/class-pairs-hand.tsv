@@ -211,3 +211,4 @@ net/minecraft/world/storage/ISaveHandler	net/minecraft/world/storage/SaveHandler
 net/minecraft/world/storage/SaveFormatOld	net/minecraft/world/storage/SaveFormat
 net/minecraft/world/storage/WorldSavedDataStorage	net/minecraft/world/storage/DimensionSavedDataManager
 net/minecraft/world/storage/loot/LootEntryEmpty	net/minecraft/world/storage/loot/EmptyLootEntry
+net/minecraft/client/gui/GuiListWorldSelectionEntry	net/minecraft/client/gui/screen/WorldSelectionList$Entry
