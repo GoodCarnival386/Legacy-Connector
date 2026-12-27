@@ -31,8 +31,9 @@ final class DepthStandIn {
         this.copies = copies;
     }
 
-    /** A new frame, right before its translucent layer. */
+    /** A new frame, right before its translucent layer. A handler that has drawn and then renders the level again keeps the depth in place. */
     void frame(boolean possible) {
+        if (in) return; // the kept depth is the one in use: it would be copied onto itself
         if (quiet < KEEP) quiet++;
         kept = possible && quiet < KEEP && copies.keep();
     }
@@ -46,19 +47,19 @@ final class DepthStandIn {
         in = kept && copies.putIn();
     }
 
-    /** Runs handlers, then {@code finish}, which draws what they left batched. */
+    /** Runs handlers, then {@code finish}, which draws what they left batched. One of them may render the level again, and its handlers run inside. */
     void draw(Runnable handlers, Runnable finish) {
-        waiting = true;
-        in = false;
+        boolean outerWaiting = waiting, outerIn = in;
+        waiting = !outerIn; // already in place: it stays there for the outer handlers, which put the real one back
         try {
             handlers.run();
         } finally {
             try {
                 finish.run();
             } finally {
-                waiting = false;
-                if (in) copies.putBack();
-                in = false;
+                if (in && !outerIn) copies.putBack();
+                waiting = outerWaiting;
+                in = outerIn;
             }
         }
     }

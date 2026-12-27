@@ -131,6 +131,36 @@ class DepthStandInTest {
     }
 
     @Test
+    void aHandlerThatRendersTheLevelAgainAfterItDrewKeepsTheDepthInPlace() {
+        frame(true);
+        log.clear();
+        depth.frame(true);
+        depth.draw(() -> {
+            depth.drawing();
+            frame(true);
+            depth.drawing();
+            log.add("outer");
+        }, () -> log.add("end"));
+        assertEquals(List.of("keep", "in", "handler", "drawn", "finish", "outer", "end", "back"), log);
+        log.clear();
+        frame(true);
+        assertEquals(List.of("keep", "handler", "in", "drawn", "finish", "back"), log);
+    }
+
+    @Test
+    void aHandlerThatRendersTheLevelAgainBeforeItDrawsStillGetsTheDepth() {
+        frame(true);
+        depth.frame(true);
+        log.clear();
+        depth.draw(() -> {
+            depth.draw(depth::drawing, () -> {});
+            depth.drawing();
+            log.add("outer");
+        }, () -> {});
+        assertEquals(List.of("in", "back", "in", "outer", "back"), log);
+    }
+
+    @Test
     void drawingOnlyInATargetOfTheModsCostsNoCopy() {
         onScreen = false;
         for (int i = 0; i < 1000; i++) frame(true);
