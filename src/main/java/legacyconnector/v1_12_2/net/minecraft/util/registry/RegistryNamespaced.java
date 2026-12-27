@@ -40,6 +40,9 @@ public class RegistryNamespaced<K, V> extends RegistrySimple<K, V> {
             register(mcc$freeId(), key, value);
             return;
         }
+        // the new value takes the number of the one it replaces
+        int id = underlyingIntegerMap.getId(registryObjects.get(key));
+        if (id >= 0 && value != null) underlyingIntegerMap.put(value, id);
         mcc$put(key, value);
         inverseObjectRegistry.put(value, key);
     }
@@ -55,6 +58,12 @@ public class RegistryNamespaced<K, V> extends RegistrySimple<K, V> {
 
     public synchronized int getIDForObject(V value) {
         return underlyingIntegerMap.getId(value);
+    }
+
+    /** In the order of the numbers. */
+    @Override
+    public java.util.Iterator<V> iterator() {
+        return underlyingIntegerMap.iterator();
     }
 
     public synchronized V getObjectById(int id) {

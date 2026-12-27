@@ -57,6 +57,13 @@ jobs:
           chmod +x gradlew
           JAVA_HOME_21="$JAVA_HOME" bash tools/dev/gate.sh
 
+      # The shim against the official old jars, fetched from Mojang for this step alone and deleted after it: never cached, never uploaded. When
+      # they cannot be fetched it says NOT RUN and fails. Red here with a green gate = a difference, or not run: the step's last lines tell which.
+      - name: Original against ours (fetches the official jars, keeps nothing)
+        if: success()
+        timeout-minutes: 10
+        run: bash tools/dev/original-check/run.sh
+
       # tools/dev/shim-members.txt.gz written anew from this build's index, for a commit that takes or moves members on purpose
       - name: Shim member list of this build
         if: always()
