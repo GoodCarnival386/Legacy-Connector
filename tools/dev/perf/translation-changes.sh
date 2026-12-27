@@ -5,6 +5,8 @@
 #   usage: translation-changes.sh <folder of jars> <mc version> <heap> <step ...>
 #   steps: without:<jar name part>  the jar is not there      with:<jar name part>  it is there again
 #          cut:<jar name part>:<entry>  the jar loses a file   text:<jar name part>  the jar gets a text file more
+#          same:<jar name part>  nothing changes, a second start
+#   ONCE=1: one fresh translation of the first set instead of two (for times; every difference counts then)
 set -u
 cd "$(dirname "$0")/../../.." || exit 1
 jars="$1"; mc="$2"; heap="$3"; shift 3; root="$PWD"; d="$root/run-changes-$mc"; out="$root/build/devtools/changes"; mkdir -p "$out"; bad=0
@@ -29,10 +31,13 @@ start() { # name
   grep -aoE "what it used of the mod set changed \([a-z-]+" "$log" | sort | uniq -c | sed 's/what it used.*(/translated again for: /'
 }
 step=0
-start base; mv "$cache" "$d/first"
+start base
+if [ -n "${ONCE:-}" ]; then : > "$out/$mc-varies.txt"; else
+mv "$cache" "$d/first"
 start base-again
 python3 tools/dev/perf/translation_compare.py "$d/first" "$cache" "$out/$mc-varies.txt" | sed 's/^CHANGES compared/CHANGES two fresh translations/'
 rm -rf "$d/first"
+fi
 for s in "$@"; do
   step=$((step + 1)); IFS=: read -r what name entry <<< "$s"
   case "$what" in
@@ -42,6 +47,7 @@ for s in "$@"; do
   case "$what" in
     without) mv "$d/mods/$mc/$f" "$d/out/";;
     with) mv "$d/out/$f" "$d/mods/$mc/";;
+    same) ;;
     cut|text) python3 - "$d/mods/$mc/$f" "$what" "$entry" <<'PY' || exit 1
 import os, sys, zipfile
 jar, what, entry = sys.argv[1:]
