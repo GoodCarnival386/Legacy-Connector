@@ -1109,6 +1109,8 @@ public class RenderBlocks {
         } else {
             block.setBlockBoundsBasedOnState(this.blockAccess, i, j, k);
             this.setRenderBoundsFromBlock(block);
+            Boolean drawn = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.drawnInstead(this, block, i, j, k, l); // a coremod place
+            if (drawn != null) return drawn;
             if (l == 0) {
                 return this.mcc$standardBlock(block, i, j, k);
             } else if (l == 4) {

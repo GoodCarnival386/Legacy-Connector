@@ -44,6 +44,7 @@ other scripts run. An error in a handler is also said once, not at every event. 
 
 - ingredients that ask a script function (`Ingredient.custom`), recipe stages, painting on the screen, custom recipe schemas in startup scripts;
 - biome filters by pattern, removing spawns by category, `removeOres` for ores other than vanilla's and `removeAllFeatures` (use `removeFeatureById`);
+- `.count(n)` and `.nbt({...})` as calls on an item, which only 1.14 had (write `Item.of(id, n)` and `.withNBT({...})`);
 - calls into another mod's Java classes that the mod itself changed.
 
 With both an old KubeJS jar and KubeJS for 1.21.1 in the mods folder, the native one is used and the old jar is left out (the report says so); the same holds

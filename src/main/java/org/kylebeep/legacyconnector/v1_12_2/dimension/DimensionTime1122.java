@@ -23,7 +23,7 @@ public final class DimensionTime1122 {
     private static final java.util.Set<Class<?>> WEATHER_FAILURES = ConcurrentHashMap.newKeySet();
     private static final java.util.Set<String> HOOK_FAILURES = ConcurrentHashMap.newKeySet();
 
-    /** Per provider class: declares calculateCelestialAngle, getMoonPhase, updateWeather, setAllowedSpawnTypes, canDoLightning, canDoRainSnowIce, getSunBrightnessFactor, canBlockFreeze, canSnowAt. */
+    /** Per provider class: declares calculateCelestialAngle, getMoonPhase, updateWeather, setAllowedSpawnTypes, canDoLightning, canDoRainSnowIce, getSunBrightnessFactor, canBlockFreeze, canSnowAt, calculateInitialWeather. */
     private static final ClassValue<boolean[]> OVERRIDES = new ClassValue<>() {
         @Override
         protected boolean[] computeValue(Class<?> type) {
@@ -200,7 +200,7 @@ public final class DimensionTime1122 {
         }
 
         @Override
-        public void start(net.minecraft.server.level.ServerLevel level) {
+        public void start(Level level) {
             weather(level, true);
         }
     }

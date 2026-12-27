@@ -50,4 +50,44 @@ class ModStateContainer1122Test {
         var copy = new BlockStateContainer.StateImplementation(null, source.getProperties(), source.getPropertyValueTable());
         assertEquals(3, copy.withProperty(META, 3).getValue(META));
     }
+
+    /** A plain container's states hold no table each: the table is made when asked and says what 1.12's says (every other value, never the own one). */
+    @Test
+    void aPlainStateMakesItsTableWhenAsked() {
+        var container = new BlockStateContainer(null, META, ACTIVE);
+        assertEquals(32, container.getValidStates().size());
+        for (IBlockState state : container.getValidStates()) {
+            var plain = (BlockStateContainer.StateImplementation) state;
+            assertNull(plain.propertyValueTable);
+            var table = plain.getPropertyValueTable();
+            assertEquals(15 + 1, table.size());
+            for (var cell : table.cellSet()) {
+                assertNotEquals(cell.getColumnKey(), state.getProperties().get(cell.getRowKey()));
+                assertEquals(cell.getColumnKey(), cell.getValue().getProperties().get(cell.getRowKey()));
+            }
+            assertSame(table.get(META, state.getValue(META) == 7 ? 8 : 7), state.withProperty(META, state.getValue(META) == 7 ? 8 : 7));
+        }
+    }
+
+    /** A mod's own state class reads the protected field itself, so its states get the table with their container. */
+    @Test
+    void aModsOwnStateClassFindsItsTableInTheField() {
+        var container = new BlockStateContainer(null, META) {
+            @Override
+            public StateImplementation createState(legacyconnector.v1_12_2.net.minecraft.block.Block block, ImmutableMap<IProperty<?>, Comparable<?>> properties) {
+                return new OwnState(properties);
+            }
+        };
+        assertEquals(15, ((OwnState) container.getBaseState()).fromField());
+    }
+
+    private static final class OwnState extends BlockStateContainer.StateImplementation {
+        OwnState(ImmutableMap<IProperty<?>, Comparable<?>> values) {
+            super(null, values);
+        }
+
+        int fromField() {
+            return propertyValueTable.size();
+        }
+    }
 }

@@ -161,7 +161,10 @@ class Pins(unittest.TestCase):
             text = f.read()
         self.assertEqual(["result.json", "report.md", "log.txt", "heap-*.txt", "shots/*.png"], re.findall(r"^ +(?:path: )?build/ci-client/(\S+)$", text, re.M))
         self.assertRegex(text, r"shots/\*\.png\n.*\n +retention-days: 3\n")
-        self.assertNotIn("actions/cache", text)
+        # the one cache: the original servers as installed, saved before any mod jar is downloaded into the job
+        self.assertEqual(["/restore@v4", "/save@v4"], re.findall(r"actions/cache(\S*)", text))
+        self.assertEqual(["test-mods-ci/original-server"] * 2, re.findall(r"(?m)^ +path: (test-mods\S*)$", text))
+        self.assertLess(text.index("actions/cache/save"), text.index("name: Make the original worlds"))
         self.assertNotRegex(text, r"(?m)^\s*(?:schedule|push|pull_request\w*):")
         # the one free text goes through the environment; the yes/no inputs only choose the machine and the steps, never part of a command
         uses = [line.strip() for line in text.splitlines() if "${{" in line and "inputs." in line]

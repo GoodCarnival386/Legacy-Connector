@@ -8,6 +8,8 @@ import java.util.regex.Pattern;
  * Where a 1.12.2 mod's structure templates belong today. 1.12.2 kept them among the client's files ({@code assets/<mod>/structures/<path>.nbt});
  * the modern game reads {@code data/<mod>/structure/<path>.nbt}. The translated jar holds them there as well, folders and all, so that
  * {@code /place template}, structure blocks and tools that list a mod's data find them. The old place stays: mods open their files by that path.
+ * Files under {@code assets/minecraft} stay there only: 1.12.2 asked the class path, where the game's own file came first, while a mod's data goes over
+ * the game's (its igloo or end city would be the mod's old one).
  */
 public final class StructureFiles1122 {
     private static final Pattern OLD = Pattern.compile("assets/([^/]+)/structures/(.+\\.nbt)", Pattern.CASE_INSENSITIVE);
@@ -20,6 +22,6 @@ public final class StructureFiles1122 {
         Matcher m = OLD.matcher(name);
         if (!m.matches()) return null;
         String path = (m.group(1) + "/structure/" + m.group(2)).toLowerCase(Locale.ROOT).replace(' ', '_');
-        return PATH.matcher(path).matches() ? "data/" + path : null;
+        return !path.startsWith("minecraft/") && PATH.matcher(path).matches() ? "data/" + path : null;
     }
 }

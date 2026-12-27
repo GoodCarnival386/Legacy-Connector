@@ -10,7 +10,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
  * The weather step of a dimension belonged to its provider: {@code World.updateWeather} did nothing but call {@code provider.updateWeather()}, whose base
  * method ran the game's step ({@code World.updateWeatherBody}). A mod's dimension with a method of its own has the weather that method makes, and none when it
  * is empty. {@code ServerLevel.advanceWeatherCycle} asks here; what follows its step (telling the players) stays, as it did in 1.7.10 and 1.12.2. The start
- * of the weather when a world loads ({@code calculateInitialWeather}) is the provider's in the same way.
+ * of the weather when a world loads ({@code calculateInitialWeather}) is the provider's in the same way, once each for the server's world and the client's.
  */
 public final class WeatherStep {
     /** One legacy version's dimensions. */
@@ -19,7 +19,7 @@ public final class WeatherStep {
         boolean step(ServerLevel level);
 
         /** Runs the dimension's own start of the weather, from clear sky; does nothing when it has none. */
-        void start(ServerLevel level);
+        void start(Level level);
     }
 
     /** Implemented by {@link ServerLevel} (mixin). */
@@ -35,9 +35,10 @@ public final class WeatherStep {
 
     public static void register(net.neoforged.bus.api.IEventBus gameBus, Own own) {
         OWN.add(own);
-        // after the dimension has its weather data and its generator (HIGHEST), before the mods hear of the world
+        // after the dimension has its weather data and its generator (HIGHEST), before the mods hear of the world. Both sides: the old constructors of
+        // WorldServer and of the client's world asked it; the server's packets with the strengths come to the client later
         gameBus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (LevelEvent.Load e) -> {
-            if (e.getLevel() instanceof ServerLevel level) own.start(level);
+            if (e.getLevel() instanceof Level level) own.start(level);
         });
     }
 

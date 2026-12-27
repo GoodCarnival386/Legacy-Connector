@@ -118,6 +118,73 @@ public final class SavedDataFiles {
         }
     }
 
+    /** What {@code <name>.dat} holds under {@code data} when the original game wrote it (it has no {@code DataVersion}); else null. */
+    static net.minecraft.nbt.CompoundTag originalData(DimensionDataStorage storage, String name) {
+        try {
+            Path folder = folder(storage);
+            Path file = folder == null ? null : folder.resolve(name + ".dat");
+            if (file == null || !Files.isRegularFile(file)) return null;
+            var root = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            if (root.contains("DataVersion") || !root.contains("data", net.minecraft.nbt.Tag.TAG_COMPOUND)) return null;
+            return root.getCompound("data");
+        } catch (Exception e) {
+            return null; // the storage fails on it too, and then a copy is kept
+        }
+    }
+
+    /**
+     * The counters of the original game's {@code idcounts.dat} (not compressed, one number per key): mods number their data files with them, and counting
+     * from 0 again would give a new backpack or map the file of an old one. Empty when there is no such file.
+     */
+    public static java.util.Map<String, Integer> originalCounts(DimensionDataStorage storage) {
+        java.util.Map<String, Integer> out = new java.util.HashMap<>();
+        try {
+            Path folder = storage == null ? null : folder(storage);
+            Path file = folder == null ? null : folder.resolve("idcounts.dat");
+            if (file == null || !Files.isRegularFile(file)) return out;
+            net.minecraft.nbt.CompoundTag root;
+            try (var in = new java.io.DataInputStream(new java.io.BufferedInputStream(Files.newInputStream(file)))) {
+                root = net.minecraft.nbt.NbtIo.read(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            }
+            for (String key : root.getAllKeys()) {
+                if (root.get(key) instanceof net.minecraft.nbt.NumericTag n) out.put(key, n.getAsInt());
+            }
+        } catch (Exception e) {
+            // the game's own file is compressed: no counters of the original game then
+        }
+        return out;
+    }
+
+    private static final Set<Path> ADOPTED = ConcurrentHashMap.newKeySet();
+
+    /**
+     * The original game named the file after the mod's data, whatever the name was. Where {@link #file} answers another one (a space or another
+     * character, a modern mod of the same name), the original's file is copied there once, so that a world from the original game keeps what the mod
+     * saved. A file with the game's {@code DataVersion} is not the original's, and the game's own names are left alone.
+     */
+    public static void adoptOriginal(DimensionDataStorage storage, String name) {
+        if (storage == null || name.isEmpty() || name.startsWith(".") || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0) return;
+        String own = file(name);
+        if (own.equals(name) || reserved(name)) return;
+        try {
+            Path folder = folder(storage);
+            // once per file: mods ask for data that was never saved every tick
+            if (folder == null || !ADOPTED.add(folder.resolve(own))) return;
+            Path source = folder.resolve(name + ".dat"), target = folder.resolve(own + ".dat");
+            if (!Files.isRegularFile(source) || Files.exists(target)) return;
+            var root = net.minecraft.nbt.NbtIo.readCompressed(source, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            if (root.contains("DataVersion") || !root.contains("data", net.minecraft.nbt.Tag.TAG_COMPOUND)) return;
+            Path part = folder.resolve(own + ".dat.part");
+            Files.copy(source, part, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            Files.move(part, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            LOG.info("The saved data of the original world in {} is used as {}", source, target.getFileName());
+        } catch (java.nio.file.InvalidPathException e) {
+            // a name this system cannot hold as a file: there is no such file either
+        } catch (Exception e) {
+            LOG.error("Could not look for the original world's saved data {}", name, e);
+        }
+    }
+
     /**
      * Renames {@code legacy_<name>.dat} to {@code <name>.dat} in the data folder of {@code storage} (once per folder), for every
      * name {@link #file} would not prefix. A file that exists under the new name wins and the old one is left alone; a file that

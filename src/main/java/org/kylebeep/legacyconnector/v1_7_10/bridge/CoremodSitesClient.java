@@ -138,6 +138,41 @@ public final class CoremodSitesClient {
     public static final Site HOTBAR_KEY = CoremodSites.site("hotbar key over a container slot", new Class<?>[] {GUI_CONTAINER, SLOT, int.class, int.class},
             "net/minecraft/client/gui/inventory/GuiContainer.func_146983_a(I)Z#replace:func_151463_i()I").returns(boolean.class);
 
+    private static final String FORGE_CLIENT = "net/minecraftforge/client/ForgeHooksClient.";
+    private static final Class<?> RENDER_BLOCKS = legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks.class;
+    private static final Class<?> TEXTURES = legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.class;
+
+    /**
+     * ForgeHooksClient.renderInventoryItem, first thing: a mixin's handler draws the item in the slot itself and ends the method. Asked for items a Forge
+     * item renderer draws. Values: block renderer, texture manager, stack, in colour, depth, x, y.
+     */
+    public static final Site SLOT_ITEM = CoremodSites.site("item drawn in a slot",
+            new Class<?>[] {RENDER_BLOCKS, TEXTURES, STACK, boolean.class, float.class, float.class, float.class},
+            FORGE_CLIENT + "renderInventoryItem(Lnet/minecraft/client/renderer/RenderBlocks;Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/item/ItemStack;ZFFF)Z#head-result")
+            .returns(Object[].class);
+
+    /** ForgeHooksClient.renderEntityItem, the same for a dropped item. Values: entity, stack, bob, turn, random, texture manager, block renderer, copies. */
+    public static final Site DROPPED_ITEM = CoremodSites.site("dropped item drawn",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem.class, STACK, float.class, float.class, java.util.Random.class, TEXTURES, RENDER_BLOCKS, int.class},
+            FORGE_CLIENT + "renderEntityItem(Lnet/minecraft/entity/item/EntityItem;Lnet/minecraft/item/ItemStack;FFLjava/util/Random;Lnet/minecraft/client/renderer/texture/TextureManager;"
+                    + "Lnet/minecraft/client/renderer/RenderBlocks;I)Z#head-result").returns(Object[].class);
+
+    /** ForgeHooksClient.renderEquippedItem, first thing: a handler that cancels has drawn the held item. Values: type, item renderer, block renderer, holder, stack. */
+    public static final Site HELD_ITEM = CoremodSites.site("held item drawn",
+            new Class<?>[] {legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRenderType.class, legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.class,
+                    RENDER_BLOCKS, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase.class, STACK},
+            FORGE_CLIENT + "renderEquippedItem(Lnet/minecraftforge/client/IItemRenderer$ItemRenderType;Lnet/minecraftforge/client/IItemRenderer;Lnet/minecraft/client/renderer/RenderBlocks;"
+                    + "Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/item/ItemStack;)V#head-cancel").returns(boolean.class);
+
+    /** {@link #DROPPED_ITEM}: whether the item was drawn, as a handler returned it, or null when none took it. */
+    public static Boolean droppedItem(legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem entity, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack, float bob, float turn,
+            java.util.Random random, legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager textures,
+            legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks blocks, int count) {
+        if (!DROPPED_ITEM.active()) return null;
+        Object[] a = DROPPED_ITEM.result(entity, stack, bob, turn, random, textures, blocks, count);
+        return a == null ? null : Boolean.TRUE.equals(a[0]);
+    }
+
     /** Initialises the class (the start report counts these places). */
     public static void touch() {}
 

@@ -65,7 +65,7 @@ public final class CreativeTabBridge1122 {
                 })
                 .withTabsBefore(CreativeModeTabs.SPAWN_EGGS);
         try {
-            if (client && tab.hasSearchBar()) builder.withSearchBar();
+            if (client && tab.hasSearchBar()) builder.withSearchBar(tab.getSearchbarWidth());
         } catch (RuntimeException | LinkageError e) {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/Tabs").warn("Could not check whether tab {} has a search bar", label, e);
         }
