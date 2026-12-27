@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.v1_20_1.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
@@ -42,6 +43,49 @@ class SimpleSerializerIds1201Test {
         var recipes = new HashMap<ResourceLocation, CraftingRecipe>();
         recipes.put(ID, new FireworkRocketRecipe(CraftingBookCategory.MISC));
         return recipes;
+    }
+
+    /** A client whose factory has no answer (null, or it throws) takes the recipe of the server in the same game; the next recipe of the packet is read as it was sent. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void checkFailing(java.util.function.Function<Map<ResourceLocation, CraftingRecipe>, RecipeSerializer> make, boolean thrown) {
+        var recipes = recipes();
+        CraftingRecipe made = recipes.get(ID);
+        RecipeSerializer serializer = make.apply(new HashMap<>(recipes) {
+            @Override
+            public CraftingRecipe get(Object id) {
+                if (thrown && !containsKey(id)) throw new IllegalStateException("no recipe " + id);
+                return super.get(id);
+            }
+        });
+        var other = ResourceLocation.parse("ids:unknown_there");
+        var known = new FireworkRocketRecipe(CraftingBookCategory.MISC);
+        RecipeCompat.rememberId(known, other);
+        RecipeCompat.rememberId(made, ID);
+        var buffer = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), RegistryAccess.EMPTY, net.neoforged.neoforge.network.connection.ConnectionType.OTHER);
+        LocalRecipes1201.localForTests = true;
+        try {
+            serializer.streamCodec().encode(buffer, known);
+            serializer.streamCodec().encode(buffer, made);
+            assertSame(known, serializer.streamCodec().decode(buffer));
+            assertSame(made, serializer.streamCodec().decode(buffer));
+            assertEquals(0, buffer.readableBytes());
+        } finally {
+            LocalRecipes1201.localForTests = null;
+            LocalRecipes1201.clear();
+        }
+        // the file: this recipe alone is left out, quietly when the factory answered null
+        var file = RecipeCompat.parsingRecipeFile(other, () -> serializer.codec().codec().parse(JsonOps.INSTANCE, new JsonObject()));
+        assertTrue(file.error().isPresent());
+        assertEquals(!thrown, RecipeCompat.answeredNoRecipe(file));
+        assertSame(made, RecipeCompat.parsingRecipeFile(ID, () -> serializer.codec().codec().parse(JsonOps.INSTANCE, new JsonObject())).getOrThrow());
+    }
+
+    @Test
+    void aFactoryWithoutAnAnswerCostsOneRecipe() {
+        for (boolean thrown : new boolean[] {false, true}) {
+            checkFailing(recipes -> new LegacySimpleRecipeSerializer1192<>(recipes::get), thrown);
+            checkFailing(recipes -> RoundCompat.newCraftingSerializer((id, category) -> recipes.get(id)), thrown);
+        }
     }
 
     @Test

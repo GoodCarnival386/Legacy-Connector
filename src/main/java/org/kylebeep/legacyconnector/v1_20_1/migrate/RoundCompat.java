@@ -1027,23 +1027,43 @@ public final class RoundCompat {
         return new CraftingSerializer(factory);
     }
 
-    /** The game's serializer over a factory that gets the recipe's id, as 1.20.1's did: from the file being read, and sent ahead of the recipe. */
+    /**
+     * The game's serializer over a factory that gets the recipe's id, as 1.20.1's did: from the file being read, and sent ahead of the recipe. A factory that
+     * answers null or fails leaves its recipe out while the file is read, and a singleplayer client takes the server's recipe ({@link RecipeCompat#framed}).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private static final class CraftingSerializer extends net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<net.minecraft.world.item.crafting.CraftingRecipe> {
+        private final com.mojang.serialization.MapCodec<net.minecraft.world.item.crafting.CraftingRecipe> fromFile;
         private final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.world.item.crafting.CraftingRecipe> withId;
 
-        @SuppressWarnings("unchecked")
         CraftingSerializer(LegacyCraftingFactory factory) {
-            super(category -> (net.minecraft.world.item.crafting.CraftingRecipe) factory.create(RecipeCompat.idForSerializer(), category));
-            var plain = super.streamCodec();
-            withId = net.minecraft.network.codec.StreamCodec.of((buffer, recipe) -> {
-                buffer.writeResourceLocation(RecipeCompat.networkId(recipe));
-                plain.encode(buffer, recipe);
-            }, buffer -> {
-                ResourceLocation id = buffer.readResourceLocation();
-                var recipe = RecipeCompat.parsingRecipe(id, () -> plain.decode(buffer));
-                if (!RecipeCompat.isPlaceholder(id)) RecipeCompat.rememberId(recipe, id);
-                return recipe;
+            super(category -> factory.create(RecipeCompat.idForSerializer(), category));
+            var file = super.codec();
+            fromFile = com.mojang.serialization.MapCodec.of(file, new com.mojang.serialization.MapDecoder.Implementation<net.minecraft.world.item.crafting.CraftingRecipe>() {
+                @Override
+                public <T> java.util.stream.Stream<T> keys(com.mojang.serialization.DynamicOps<T> ops) {
+                    return file.keys(ops);
+                }
+
+                @Override
+                public <T> com.mojang.serialization.DataResult<net.minecraft.world.item.crafting.CraftingRecipe> decode(com.mojang.serialization.DynamicOps<T> ops,
+                        com.mojang.serialization.MapLike<T> input) {
+                    try {
+                        return file.decode(ops, input).flatMap(made -> made == null ? com.mojang.serialization.DataResult.error(() -> RecipeCompat.NO_RECIPE)
+                                : com.mojang.serialization.DataResult.success(made));
+                    } catch (RuntimeException e) {
+                        return com.mojang.serialization.DataResult.error(e::toString);
+                    }
+                }
             });
+            var plain = super.streamCodec();
+            withId = RecipeCompat.framed(factory, (id, buffer) -> RecipeCompat.parsingRecipe(id, () -> plain.decode(buffer)),
+                    (buffer, recipe) -> plain.encode(buffer, (net.minecraft.world.item.crafting.CraftingRecipe) recipe));
+        }
+
+        @Override
+        public com.mojang.serialization.MapCodec<net.minecraft.world.item.crafting.CraftingRecipe> codec() {
+            return fromFile;
         }
 
         @Override

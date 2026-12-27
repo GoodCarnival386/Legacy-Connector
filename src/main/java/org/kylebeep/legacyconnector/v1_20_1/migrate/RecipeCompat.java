@@ -751,7 +751,7 @@ public final class RecipeCompat {
         return e;
     }
 
-    private static final String NO_RECIPE = "The recipe serializer returned no recipe";
+    static final String NO_RECIPE = "The recipe serializer returned no recipe";
 
     /** Whether a recipe failed to decode only because its translated serializer answered null, 1.20.1's "no recipe here". */
     public static boolean answeredNoRecipe(com.mojang.serialization.DataResult<?> decoded) {
@@ -899,6 +899,22 @@ public final class RecipeCompat {
         // a subclass of a vanilla serializer (SimpleCookingSerializer...) inherits its 1.20.1 toNetwork/fromNetwork, which 1.21.1's vanilla class no longer has:
         // the stream codec the vanilla superclass holds in a field does that job
         net.minecraft.network.codec.StreamCodec inherited = to == null || from == null ? inheritedField(serializer, net.minecraft.network.codec.StreamCodec.class) : null;
+        return framed(serializer, (id, own) -> from == null ? (Recipe) requireInherited(inherited, serializer).decode(own) : (Recipe) invoke(from, serializer, id, own),
+                (own, recipe) -> {
+                    if (to != null) invoke(to, serializer, own, recipe);
+                    else if (from != null && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) cookingToNetwork(own, cooking, cookingWithCategory(serializer));
+                    else requireInherited(inherited, serializer).encode(own, recipe);
+                });
+    }
+
+    /**
+     * The stream codec of a legacy serializer over its own reader (which gets the recipe's id) and writer.
+     *
+     * @param serializer what the reports name: the serializer, or the mod's factory behind one of the game's
+     */
+    static net.minecraft.network.codec.StreamCodec framed(Object serializer,
+            java.util.function.BiFunction<net.minecraft.resources.ResourceLocation, net.minecraft.network.RegistryFriendlyByteBuf, Recipe> reader,
+            java.util.function.BiConsumer<net.minecraft.network.RegistryFriendlyByteBuf, Recipe> writer) {
         // Each recipe goes as its length, its id and its legacy bytes: a legacy reader that reads less (or more) than its writer wrote stays within its own
         // recipe, so one serializer cannot corrupt the whole recipe packet (the client would be disconnected from the world, even its own singleplayer one).
         // The id is what Forge 1.20.1 handed fromNetwork (1.21.1's recipe codec carries none): a reader that looks its recipe up by id (Immersive
@@ -913,7 +929,7 @@ public final class RecipeCompat {
                     net.minecraft.resources.ResourceLocation id = own.readResourceLocation();
                     Recipe recipe;
                     try {
-                        recipe = from == null ? (Recipe) requireInherited(inherited, serializer).decode(own) : (Recipe) invoke(from, serializer, id, own);
+                        recipe = reader.apply(id, own);
                     } catch (RuntimeException e) {
                         // a singleplayer client of this game's own server: Forge 1.20.1 handed it the server's recipe and never ran the reader
                         Object local = isPlaceholder(id) ? null : LocalRecipes1201.fallback(id, serializer.getClass().getName(), LocalRecipes1201.localServer(), e);
@@ -945,9 +961,7 @@ public final class RecipeCompat {
                     net.minecraft.resources.ResourceLocation sentId = networkId(recipe);
                     own.writeResourceLocation(sentId);
                     if (!isPlaceholder(sentId)) LocalRecipes1201.written(sentId, recipe, LocalRecipes1201.localServer());
-                    if (to != null) invoke(to, serializer, own, recipe);
-                    else if (from != null && recipe instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe cooking) cookingToNetwork(own, cooking, cookingWithCategory(serializer));
-                    else requireInherited(inherited, serializer).encode(own, recipe);
+                    writer.accept(own, recipe);
                     buf.writeVarInt(bytes.readableBytes());
                     buf.writeBytes(bytes);
                 } finally {
