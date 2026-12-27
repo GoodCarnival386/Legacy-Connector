@@ -653,7 +653,7 @@ public final class EventBridge1710 {
             legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.MCC_CHUNK_LOADING.set(Boolean.TRUE);
             try {
                 var event = new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Load(new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()));
-                TerrainEvents1710.exclusive(() -> forge().post(event));
+                org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.withModLocks(level.isClientSide(), () -> forge().post(event));
             } finally {
                 legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityChest.MCC_CHUNK_LOADING.set(Boolean.FALSE);
             }
@@ -662,7 +662,8 @@ public final class EventBridge1710 {
             if (e.getLevel() instanceof net.minecraft.world.level.Level ul) EARLY.consume(ul, e.getChunk().getPos().toLong());
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Unload.class) || !(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
             var event = new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkEvent.Unload(new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()));
-            TerrainEvents1710.exclusive(() -> forge().post(event));
+            org.kylebeep.legacyconnector.core.UnloadingChunk.during(level, e.getChunk(), false,
+                    () -> org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.withModLocks(level.isClientSide(), () -> forge().post(event)));
         });
         // a sapling of the modern game grows a tree: the legacy terrain bus may veto it (Forge's SaplingGrowTreeEvent, which also gated the vanilla saplings)
         gameBus.addListener((net.neoforged.neoforge.event.level.BlockGrowFeatureEvent e) -> {
@@ -697,10 +698,11 @@ public final class EventBridge1710 {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save.class) || !(e.getLevel() instanceof net.minecraft.world.level.Level level)
                     // a chunk still generating never got its load event, but one a legacy provider made is a whole chunk to its mod
                     || !(e.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk) && !legacyTerrain(level, e.getChunk())) return;
-            org.kylebeep.legacyconnector.core.UnchangedChunkSaves.saving(e.getChunk(), () -> org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(),
-                    data -> forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save(
-                            new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()),
-                            new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(data)))));
+            org.kylebeep.legacyconnector.core.UnchangedChunkSaves.saving(e.getChunk(), () -> org.kylebeep.legacyconnector.core.UnloadingChunk.during(level, e.getChunk(), true,
+                    () -> org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(),
+                            data -> forge().post(new legacyconnector.v1_7_10.net.minecraftforge.event.world.ChunkDataEvent.Save(
+                                    new legacyconnector.v1_7_10.net.minecraft.world.chunk.Chunk(World.mcc$wrap(level), e.getChunk()),
+                                    new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound(data))))));
         }));
         gameBus.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Start e) -> {
             if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.world.ExplosionEvent.Start.class)) return;
@@ -711,7 +713,7 @@ public final class EventBridge1710 {
         });
         gameBus.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) -> explosionDetonate(e));
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.MobSpawnEvent.PositionCheck e) -> {
-            if (!wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn.class)) return;
+            if (!org.kylebeep.legacyconnector.core.SpawnAsk.due(e.getSpawnType()) || !wants(forge(), legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn.class)) return;
             var legacy = new legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn(
                     (EntityLivingBase) EntityBridge.wrap(e.getEntity()), World.mcc$wrap(e.getLevel()), (float) e.getX(), (float) e.getY(), (float) e.getZ());
             forge().post(legacy);

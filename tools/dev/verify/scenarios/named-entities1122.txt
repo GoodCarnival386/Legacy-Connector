@@ -2,6 +2,7 @@
 # of our own (tools/dev/verify/gen_named_entities_mod.py), as the two mods are not on Modrinth. One entity is not registered at all.
 # Run: py -3 tools/dev/verify/gen_named_entities_mod.py <dir>; SEARCH_EXTRA=<dir> tools/dev/verify-client.sh named-entities1122
 # judge: named-hand: a flat magenta item in the hand. named-mobs: two zombies side by side in front of the player. named-spawner: a spawner with zombies around it. named-inventory: three flat coloured items.
+mods: 1.12.2 lctestbuild-1.0
 mods: 1.12.2 lctestnamed-1.0
 world: minecraft:flat
 failures: all

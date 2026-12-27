@@ -54,7 +54,8 @@ public final class BuildHeightRewriter {
             // posY < 0 does so on the ground of a flat world (Galacticraft's rockets, #336)
             int entityHeights = 0;
             for (MethodNode m : node.methods) {
-                if (m.instructions != null) entityHeights += floorPosY(m) + voidPosY(m, BuildHeightRewriter::readsEntityY, PosHeightChecks.HELPER_1122, "java/lang/Object");
+                if (m.instructions != null) entityHeights += floorPosY(m) + voidPosY(m, BuildHeightRewriter::readsEntityY, PosHeightChecks.HELPER_1122, "java/lang/Object")
+                        + blockOfEntityY(m, BuildHeightRewriter::readsEntityY, PosHeightChecks.HELPER_1122, "java/lang/Object");
             }
             return entityHeights;
         }
@@ -70,6 +71,7 @@ public final class BuildHeightRewriter {
             if (m.instructions == null || m.instructions.size() == 0) continue;
             rewritten += floorPosY(m);
             rewritten += voidPosY(m, BuildHeightRewriter::readsEntityY, HELPER, entity);
+            rewritten += blockOfEntityY(m, BuildHeightRewriter::readsEntityY, HELPER, entity);
             rewritten += voidViewY(m);
             // IGuiHandler's (id, player, world, x, y, z): y is a marker there, not a height (Railcraft's entity GUIs pass x = entity id, y = -1)
             if (m.name.equals("getServerGuiElement") || m.name.equals("getClientGuiElement")) continue;
@@ -424,6 +426,73 @@ public final class BuildHeightRewriter {
     }
 
     /**
+     * The block an entity is in, read once into a local ({@code int y = MathHelper.floor_double(posY)}), and compared with the old range: a crate that ends
+     * itself at {@code y < 0} was gone before it reached the ground of a flat world (#680), and the original falling block's own
+     * {@code y < 1 || y > 256}, which mods copied. The local's tests ask the level of the entity whose height it is. Only locals whose every store is that
+     * read, of one entity variable that is never set again, and that are no array index or byte. Counting it up or down keeps it a height: the original
+     * enderman's teleport looks for ground with {@code while (!found && y > 0) --y}.
+     */
+    private static int blockOfEntityY(MethodNode m, java.util.function.Predicate<AbstractInsnNode> readsHeight, String helper, String receiverType) {
+        int params = (Type.getArgumentsAndReturnSizes(m.desc) >> 2) - ((m.access & Opcodes.ACC_STATIC) != 0 ? 1 : 0);
+        Map<Integer, Integer> entityOf = new HashMap<>(); // -1: something else is stored there too
+        InsnList insns = m.instructions;
+        for (AbstractInsnNode insn = insns.getFirst(); insn != null; insn = insn.getNext()) {
+            if (insn.getOpcode() != Opcodes.ISTORE) continue;
+            int slot = ((VarInsnNode) insn).var, entity = slot < params ? -1 : flooredEntity(insn.getPrevious(), readsHeight);
+            if (entity >= 0 && storesTo(m, entity)) entity = -1;
+            entityOf.merge(slot, entity, (a, b) -> a.equals(b) ? a : -1);
+        }
+        entityOf.values().removeIf(e -> e < 0);
+        for (AbstractInsnNode insn = insns.getFirst(); insn != null && !entityOf.isEmpty(); insn = insn.getNext()) {
+            if (insn.getOpcode() != Opcodes.ILOAD || insn.getNext() == null) continue;
+            int op = insn.getNext().getOpcode();
+            if (op == Opcodes.I2B || op >= Opcodes.IALOAD && op <= Opcodes.SALOAD) entityOf.remove(((VarInsnNode) insn).var);
+        }
+        if (entityOf.isEmpty()) return 0;
+        int n = 0;
+        for (AbstractInsnNode insn = insns.getFirst(); insn != null; insn = insn.getNext()) {
+            if (insn.getOpcode() != Opcodes.ILOAD || !entityOf.containsKey(((VarInsnNode) insn).var)) continue;
+            AbstractInsnNode test = insn.getNext(), jump = test == null ? null : test.getNext();
+            if (test == null) break;
+            InsnList bound = new InsnList();
+            bound.add(new VarInsnNode(Opcodes.ALOAD, entityOf.get(((VarInsnNode) insn).var)));
+            if (test.getOpcode() >= Opcodes.IFLT && test.getOpcode() <= Opcodes.IFLE) {
+                bound.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper, "bottom", "(L" + receiverType + ";)I", false));
+                insns.insert(insn, bound);
+                ((JumpInsnNode) test).setOpcode(test.getOpcode() - Opcodes.IFLT + Opcodes.IF_ICMPLT);
+                insn = test;
+            } else if (jump != null && test.getOpcode() == Opcodes.ICONST_1 && (jump.getOpcode() == Opcodes.IF_ICMPLT || jump.getOpcode() == Opcodes.IF_ICMPGE)) {
+                bound.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper, "bottom", "(L" + receiverType + ";)I", false));
+                bound.add(new org.objectweb.asm.tree.InsnNode(Opcodes.IADD));
+                insns.insert(test, bound);
+                insn = jump;
+            } else if (jump != null && test.getOpcode() == Opcodes.SIPUSH && jump.getOpcode() >= Opcodes.IF_ICMPLT && jump.getOpcode() <= Opcodes.IF_ICMPLE
+                    && (((IntInsnNode) test).operand == 256 || ((IntInsnNode) test).operand == 255)) {
+                bound.add(new MethodInsnNode(Opcodes.INVOKESTATIC, helper, ((IntInsnNode) test).operand == 256 ? "top" : "lastY", "(L" + receiverType + ";)I", false));
+                insns.insert(test, bound);
+                insns.remove(test);
+                insn = jump;
+            } else {
+                continue;
+            }
+            n++;
+        }
+        if (n > 0) m.maxStack += 2;
+        return n;
+    }
+
+    /** The variable of the entity whose height, with a constant added or not, was floored into the value on the stack after {@code last}; else -1. */
+    private static int flooredEntity(AbstractInsnNode last, java.util.function.Predicate<AbstractInsnNode> readsHeight) {
+        if (!(last instanceof MethodInsnNode floor) || floor.getOpcode() != Opcodes.INVOKESTATIC || !floor.desc.equals("(D)I")
+                || !floor.name.startsWith("floor") && !floor.name.equals("func_76128_c")) return -1;
+        AbstractInsnNode p = floor.getPrevious();
+        if (p != null && (p.getOpcode() == Opcodes.DADD || p.getOpcode() == Opcodes.DSUB) && p.getPrevious() != null
+                && (p.getPrevious().getOpcode() == Opcodes.LDC || p.getPrevious().getOpcode() == Opcodes.DCONST_1)) p = p.getPrevious().getPrevious();
+        if (p == null || !readsHeight.test(p)) return -1;
+        return p.getPrevious() instanceof VarInsnNode e && e.getOpcode() == Opcodes.ALOAD ? e.var : -1;
+    }
+
+    /**
      * The same void threshold on the height of {@code entity.getPosition(partialTicks)}, the camera's position vector: Starminer's burning
      * screen draws its red gradient when {@code player.getPosition(f).yCoord < -20.0} (the re-entry from space; 1.7.10 below y=-20 was
      * void), which on a modern overworld is the ordinary ground of a flat world at y=-61 (#106). The height is read into a local once
@@ -472,7 +541,8 @@ public final class BuildHeightRewriter {
     static int voidHeightsModern(ClassNode node) {
         int n = 0;
         for (MethodNode m : node.methods) {
-            if (m.instructions != null) n += voidPosY(m, BuildHeightRewriter::readsModernY, PosHeightChecks.HELPER_1165, "java/lang/Object");
+            if (m.instructions != null) n += voidPosY(m, BuildHeightRewriter::readsModernY, PosHeightChecks.HELPER_1165, "java/lang/Object")
+                    + blockOfEntityY(m, BuildHeightRewriter::readsModernY, PosHeightChecks.HELPER_1165, "java/lang/Object");
         }
         return n;
     }

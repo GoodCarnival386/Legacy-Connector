@@ -1,0 +1,59 @@
+package org.kylebeep.legacyconnector.core;
+
+import java.io.File;
+import java.nio.file.FileSystems;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * What Forge's own entries of the old mod list say: Minecraft, the Coder Pack, FML and Forge stood in it beside the mods, under display names that mods which
+ * walk the list pass over, and with a file that can be opened (the Coder Pack and Minecraft have none).
+ */
+public final class ForgeContainers {
+    private ForgeContainers() {}
+
+    private static volatile File forge;
+
+    /** The display name of the entry with this id; the id itself for anything that is not Forge's own. */
+    public static String name(String id) {
+        return switch (id) {
+            case "Forge", "forge" -> "Minecraft Forge";
+            case "FML" -> "Forge Mod Loader";
+            case "mcp" -> "Minecraft Coder Pack";
+            case "minecraft" -> "Minecraft";
+            default -> id;
+        };
+    }
+
+    /** The file of the entry with this id, null where Forge's containers named none. A library the layer stands in for is in the layer's file. */
+    public static File source(String id) {
+        return switch (id) {
+            case "mcp", "Minecraft", "minecraft" -> null;
+            default -> forge();
+        };
+    }
+
+    /** Whether a container's file is Forge's own: what lists the mods' files one by one leaves it out (the libraries the layer stands in for name it too). */
+    public static boolean isForge(File source) {
+        return source != null && source.equals(forge());
+    }
+
+    /**
+     * Forge's own jar. Here the file of the layer, which takes Forge's place and has its {@code assets/forge}, or NeoForge's when the layer has no file of its
+     * own.
+     */
+    public static File forge() {
+        File known = forge;
+        if (known != null) return known;
+        var list = net.neoforged.fml.ModList.get();
+        if (list != null) {
+            for (String mod : new String[] {"legacyconnector", "neoforge"}) {
+                var file = list.getModFileById(mod);
+                Path path = file == null ? null : file.getFile().getFilePath();
+                // a jar inside another jar has a path in a file system of its own, which java.io.File cannot name
+                if (path != null && path.getFileSystem() == FileSystems.getDefault() && Files.exists(path)) return forge = path.toFile();
+            }
+        }
+        return new File("minecraftforge-universal.jar"); // before there is a mod list, and in tools
+    }
+}

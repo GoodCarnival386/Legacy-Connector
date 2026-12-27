@@ -43,6 +43,8 @@ they are changed like any mod's recipes:
   after the recipes there were before; in 1.8.9 to 1.11.2 one entry in front stands for all of the game's own recipes. A walk that registers a recipe ends in a
   `ConcurrentModificationException`, as in the old game. 1.12.2 has a registry with names instead of the list.
 
+Scripts written for KubeJS of 1.14 to 1.20.1 run unedited, see [KubeJS scripts](KubeJS-Scripts.md).
+
 KubeJS needs nothing else: what it (or a data pack) does to a legacy recipe also applies to the legacy crafting and smelting
 lookups that mod crafting tables, autocrafters and furnaces use (`CraftingManager.findMatchingRecipe`,
 `FurnaceRecipes.getSmeltingResult`): a removed recipe no longer crafts there, a changed one crafts as changed. Not yet:

@@ -98,6 +98,14 @@ class LadderPlaces1122Test {
         assertFalse(new Ladder().canPlaceBlockAt(world(Map.of(AT, Blocks.STONE)), AT));
     }
 
+    /** BlockChest.canPlaceBlockAt counts the chests beside it and nothing else. */
+    @Test
+    void aChestAsksForItsNeighboursOnly() {
+        assertTrue(Blocks.CHEST.canPlaceBlockAt(world(Map.of(AT, Blocks.STONE)), AT));
+        assertTrue(Blocks.CHEST.canPlaceBlockAt(world(Map.of(AT.west(), Blocks.CHEST)), AT));
+        assertFalse(Blocks.CHEST.canPlaceBlockAt(world(Map.of(AT.west(), Blocks.CHEST, AT.east(), Blocks.CHEST)), AT));
+    }
+
     /** Nothing hangs on a ladder. */
     @Test
     void aLadderHasNoSolidFace() {

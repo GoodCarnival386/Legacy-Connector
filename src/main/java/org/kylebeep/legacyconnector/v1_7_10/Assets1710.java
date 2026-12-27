@@ -258,6 +258,9 @@ public final class Assets1710 implements GeneratedPack.Contributor {
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("A TextureStitchEvent handler failed: {}", e.toString());
         }
+        if (event instanceof legacyconnector.v1_7_10.net.minecraftforge.client.event.TextureStitchEvent.Post) {
+            legacyconnector.v1_7_10.net.minecraftforge.fluids.FluidRegistry.mcc$stitched();
+        }
     }
 
     /** (called after all registerIcons) writes the textures of sprites mods built themselves, e.g. unstitched sheets. */

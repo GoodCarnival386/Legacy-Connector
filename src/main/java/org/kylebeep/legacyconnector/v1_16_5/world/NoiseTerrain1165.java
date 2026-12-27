@@ -77,6 +77,12 @@ public final class NoiseTerrain1165 {
     final int cellWidth;
     final int cellHeight;
     final int cellCountY;
+    /** The number of the lowest cell (1.17 let settings start below 0; 0 in 1.16). */
+    final int minCellY;
+    /** The cells over which the height gradient falls from 1 to -1: 1.16 took the cell count, 1.17 always 32. */
+    final int gradientCells;
+    /** 1.17 settings: the octaves' y step rounds as 1.17 and 1.21.1 do ({@link Noises1165#stepped} for 1.16). */
+    final boolean after1165;
     final int seaLevel;
     final long seed;
     final PerlinNoise minLimit;
@@ -92,11 +98,20 @@ public final class NoiseTerrain1165 {
      * or Perlin -3..0), 2620 draws skipped, the depth noise (-15..0); the island noise from its own random (17292 draws skipped).
      */
     public NoiseTerrain1165(NoiseSettings1165.Legacy legacy, int height, int sizeHorizontal, int sizeVertical, int seaLevel, long seed) {
+        this(legacy, height, sizeHorizontal, sizeVertical, seaLevel, seed, 0, height / (sizeVertical * 4), false);
+    }
+
+    /** The same with 1.17's lowest cell and gradient (1.17.1's {@code NoiseSampler}; the noises are made alike). */
+    NoiseTerrain1165(NoiseSettings1165.Legacy legacy, int height, int sizeHorizontal, int sizeVertical, int seaLevel, long seed, int minCellY,
+            int gradientCells, boolean after1165) {
         this.legacy = legacy;
         this.height = height;
         this.cellWidth = sizeHorizontal * 4;
         this.cellHeight = sizeVertical * 4;
         this.cellCountY = height / cellHeight;
+        this.minCellY = minCellY;
+        this.gradientCells = gradientCells;
+        this.after1165 = after1165;
         this.seaLevel = seaLevel;
         this.seed = seed;
         WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(seed));
@@ -118,32 +133,45 @@ public final class NoiseTerrain1165 {
         }
     }
 
-    /** 1.16's {@code sampleAndClampNoise(x, y, z, xzScale, yScale, xzFactor, yFactor)}: the limit noises blended by the main noise. */
-    @SuppressWarnings("deprecation")
+    /**
+     * 1.16's {@code sampleAndClampNoise(x, y, z, xzScale, yScale, xzFactor, yFactor)}: the limit noises blended by the main noise. The main noise is
+     * summed first, and a limit noise the blend takes nothing of is left out (as 1.17 did): the value is the same.
+     */
     public double sampleAndClampNoise(int x, int y, int z, double xzScale, double yScale, double xzFactor, double yFactor) {
         double min = 0.0;
         double max = 0.0;
         double mainValue = 0.0;
         double frequency = 1.0;
+        for (int i = 0; i < 8; i++) {
+            ImprovedNoise n = main.getOctaveNoise(i);
+            if (n != null) {
+                mainValue += octave(n, PerlinNoise.wrap(x * xzFactor * frequency), PerlinNoise.wrap(y * yFactor * frequency),
+                        PerlinNoise.wrap(z * xzFactor * frequency), yFactor * frequency, y * yFactor * frequency) / frequency;
+            }
+            frequency /= 2.0;
+        }
+        double blend = (mainValue / 10.0 + 1.0) / 2.0;
+        // strictly outside: clampedLerp answers one end alone there
+        boolean useMin = !(blend > 1.0);
+        boolean useMax = !(blend < 0.0);
+        frequency = 1.0;
         for (int i = 0; i < 16; i++) {
             double dx = PerlinNoise.wrap(x * xzScale * frequency);
             double dy = PerlinNoise.wrap(y * yScale * frequency);
             double dz = PerlinNoise.wrap(z * xzScale * frequency);
             double ys = yScale * frequency;
-            ImprovedNoise n = minLimit.getOctaveNoise(i);
-            if (n != null) min += n.noise(dx, dy, dz, ys, y * ys) / frequency;
-            n = maxLimit.getOctaveNoise(i);
-            if (n != null) max += n.noise(dx, dy, dz, ys, y * ys) / frequency;
-            if (i < 8) {
-                n = main.getOctaveNoise(i);
-                if (n != null) {
-                    mainValue += n.noise(PerlinNoise.wrap(x * xzFactor * frequency), PerlinNoise.wrap(y * yFactor * frequency),
-                            PerlinNoise.wrap(z * xzFactor * frequency), yFactor * frequency, y * yFactor * frequency) / frequency;
-                }
-            }
+            ImprovedNoise n = useMin ? minLimit.getOctaveNoise(i) : null;
+            if (n != null) min += octave(n, dx, dy, dz, ys, y * ys) / frequency;
+            n = useMax ? maxLimit.getOctaveNoise(i) : null;
+            if (n != null) max += octave(n, dx, dy, dz, ys, y * ys) / frequency;
             frequency /= 2.0;
         }
-        return Mth.clampedLerp(min / 512.0, max / 512.0, (mainValue / 10.0 + 1.0) / 2.0);
+        return Mth.clampedLerp(min / 512.0, max / 512.0, blend);
+    }
+
+    @SuppressWarnings("deprecation")
+    private double octave(ImprovedNoise noise, double x, double y, double z, double yScale, double yMax) {
+        return after1165 ? noise.noise(x, y, z, yScale, yMax) : Noises1165.stepped(noise, x, y, z, yScale, yMax);
     }
 
     /** 1.16's {@code getRandomDensity(cellX, cellZ)}. */
@@ -153,6 +181,11 @@ public final class NoiseTerrain1165 {
 
     /** 1.16's {@code fillNoiseColumn(column, cellX, cellZ)}: the density at each cell corner of the column (cell count + 1 values). */
     public void fillNoiseColumn(double[] column, int cellX, int cellZ, Terrain terrain) {
+        fillNoiseColumn(column, cellX, cellZ, terrain, true);
+    }
+
+    /** The column, with the 3D noise or ({@code withNoise} false) the plain height of the land alone, slides included. */
+    void fillNoiseColumn(double[] column, int cellX, int cellZ, Terrain terrain, boolean withNoise) {
         double offset;
         double factor;
         if (island != null) {
@@ -200,8 +233,9 @@ public final class NoiseTerrain1165 {
         double densityFactor = legacy.densityFactor();
         double densityOffset = legacy.densityOffset();
         for (int y = 0; y <= cellCountY; y++) {
-            double noise = sampleAndClampNoise(cellX, y, cellZ, xzScale, yScale, xzFactor, yFactor);
-            double gradient = 1.0 - y * 2.0 / cellCountY + randomDensity;
+            int cell = y + minCellY;
+            double noise = withNoise ? sampleAndClampNoise(cellX, cell, cellZ, xzScale, yScale, xzFactor, yFactor) : 0.0;
+            double gradient = 1.0 - cell * 2.0 / gradientCells + randomDensity;
             double density = gradient * densityFactor + densityOffset;
             double falloff = (density + offset) * factor;
             noise += falloff > 0.0 ? falloff * 4.0 : falloff;

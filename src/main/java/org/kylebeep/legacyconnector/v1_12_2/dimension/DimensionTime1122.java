@@ -21,9 +21,11 @@ public final class DimensionTime1122 {
     private static final ThreadLocal<Boolean> ACTIVE = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private static final Map<ResourceKey<Level>, Boolean> LEGACY = new ConcurrentHashMap<>();
     private static final java.util.Set<Class<?>> WEATHER_FAILURES = ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<WorldProvider> WEATHER_STARTED = java.util.Collections.synchronizedSet(
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
     private static final java.util.Set<String> HOOK_FAILURES = ConcurrentHashMap.newKeySet();
 
-    /** Per provider class: declares calculateCelestialAngle, getMoonPhase, updateWeather, setAllowedSpawnTypes, canDoLightning, canDoRainSnowIce, getSunBrightnessFactor, canBlockFreeze, canSnowAt. */
+    /** Per provider class: declares calculateCelestialAngle, getMoonPhase, updateWeather, setAllowedSpawnTypes, canDoLightning, canDoRainSnowIce, getSunBrightnessFactor, canBlockFreeze, canSnowAt, calculateInitialWeather. */
     private static final ClassValue<boolean[]> OVERRIDES = new ClassValue<>() {
         @Override
         protected boolean[] computeValue(Class<?> type) {
@@ -33,7 +35,8 @@ public final class DimensionTime1122 {
                     declares(type, "canDoRainSnowIce", legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.class),
                     declares(type, "getSunBrightnessFactor", float.class),
                     declares(type, "canBlockFreeze", legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class, boolean.class),
-                    declares(type, "canSnowAt", legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class, boolean.class)};
+                    declares(type, "canSnowAt", legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos.class, boolean.class),
+                    declares(type, "calculateInitialWeather")};
         }
     };
 
@@ -171,9 +174,13 @@ public final class DimensionTime1122 {
         } catch (RuntimeException | LinkageError e) {
             return;
         }
-        if (provider == null || !OVERRIDES.get(provider.getClass())[2]) return;
+        if (provider == null) return;
+        boolean[] own = OVERRIDES.get(provider.getClass());
+        if (!own[2] && !own[9]) return;
         try {
-            provider.updateWeather();
+            // once per world, when it starts to run (1.12's World.calculateInitialWeather)
+            if (own[9] && WEATHER_STARTED.add(provider)) provider.calculateInitialWeather();
+            if (own[2]) provider.updateWeather();
         } catch (RuntimeException | LinkageError e) {
             if (WEATHER_FAILURES.add(provider.getClass())) {
                 LoggerFactory.getLogger("LegacyConnector/Dimensions").warn("updateWeather of {} failed (logged once)", provider.getClass().getName(), e);

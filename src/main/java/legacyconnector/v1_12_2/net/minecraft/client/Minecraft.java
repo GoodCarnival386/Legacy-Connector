@@ -261,7 +261,7 @@ public class Minecraft implements legacyconnector.v1_12_2.net.minecraft.util.ITh
     }
 
     public static boolean isAmbientOcclusionEnabled() {
-        return mc().options.ambientOcclusion().get();
+        return org.kylebeep.legacyconnector.core.client.OldOptions.ambientOcclusion() != 0; // the setting as mods see it: one that draws flat turns it off meanwhile
     }
 
     public static boolean isFancyGraphicsEnabled() {

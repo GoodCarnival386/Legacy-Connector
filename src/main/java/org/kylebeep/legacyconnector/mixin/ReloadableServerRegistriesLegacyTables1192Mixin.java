@@ -32,6 +32,7 @@ public abstract class ReloadableServerRegistriesLegacyTables1192Mixin {
             original.call(map, parse);
             return;
         }
+        org.kylebeep.legacyconnector.compat.kubejs.old.OldData.loot((Map<ResourceLocation, JsonElement>) map);
         try {
             LegacyLootData.applyTables((Map<ResourceLocation, JsonElement>) map, (BiConsumer<ResourceLocation, JsonElement>) parse, resources,
                     (RegistryOps<JsonElement>) ops);

@@ -13,6 +13,20 @@ import org.junit.jupiter.api.io.TempDir;
 
 /** Every archive of the mods folders that is not loaded has a reason for the log ({@link LeftOutJars}). */
 class LeftOutJarsTest {
+    @Test
+    void jarsInAFolderNothingReadsAreNamed(@org.junit.jupiter.api.io.TempDir java.nio.file.Path mods) throws Exception {
+        for (String folder : new String[] {"1.12.2", "1.12.x", "data", "memory_repo"}) {
+            var jar = java.nio.file.Files.createDirectories(mods.resolve(folder)).resolve("a.jar");
+            try (var z = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(jar))) {
+                z.putNextEntry(new java.util.zip.ZipEntry(folder.equals("data") ? "readme.txt" : "mcmod.info"));
+                z.closeEntry();
+            }
+        }
+        var lines = LeftOutJars.unreadFolders(mods, java.util.List.of(mods, mods.resolve("1.12.2")));
+        org.junit.jupiter.api.Assertions.assertEquals(1, lines.size(), lines.toString());
+        org.junit.jupiter.api.Assertions.assertTrue(lines.get(0).startsWith("mods/1.12.x/: 1 mod jar(s)"), lines.get(0));
+    }
+
     @TempDir
     Path dir;
 

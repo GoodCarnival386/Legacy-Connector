@@ -59,9 +59,58 @@ public final class Enchantments1122 {
         return id == null ? former : id;
     }
 
-    /** The id an enchantment has now, asked with that one or with one it had. */
-    static ResourceLocation current(ResourceLocation id) {
-        return ids.current(id);
+    /** The enchantments by today's id and the ids by enchantment, as long as the registry and the given ids are the same. */
+    private record Index(java.util.List<Enchantment> registered, EnchantmentIds.Ids ids, Map<ResourceLocation, Enchantment> byId, Map<Enchantment, ResourceLocation> idOf) {}
+
+    private static volatile Index index;
+
+    /**
+     * Asked for every enchantment of every stack that comes over from the game (a recipe viewer makes tens of thousands of them for the anvil), so neither
+     * the names are translated nor the enchantments searched each time.
+     */
+    private static Index index() {
+        Enchantment.getEnchantmentByID(0); // the game's register when their holder class loads
+        Index known = index;
+        // the registry gives the same list until something changes in it
+        var registered = Registries1122.ENCHANTMENTS.getValues();
+        if (known != null && known.registered == registered && known.ids == ids) return known;
+        Map<ResourceLocation, Enchantment> byId = new java.util.HashMap<>();
+        Map<Enchantment, ResourceLocation> idOf = new java.util.IdentityHashMap<>();
+        for (boolean again = true; again;) {
+            EnchantmentIds.Ids before = ids;
+            byId.clear();
+            idOf.clear();
+            for (Enchantment e : registered) {
+                ResourceLocation id = todaysId(e);
+                if (id == null) continue;
+                byId.putIfAbsent(id, e);
+                idOf.put(e, id);
+            }
+            known = new Index(registered, before, byId, idOf);
+            again = before != ids; // asking gave the mods' enchantments their ids
+        }
+        return index = known;
+    }
+
+    private static ResourceLocation todaysId(Enchantment enchantment) {
+        var name = enchantment == null ? null : enchantment.getRegistryName();
+        if (name == null) return null;
+        if ("minecraft".equals(name.getNamespace()) && "sweeping".equals(name.getPath())) return ResourceLocation.withDefaultNamespace("sweeping_edge");
+        return modernId(name);
+    }
+
+    /** The id the game has a legacy enchantment under, or null. */
+    static ResourceLocation idOf(Enchantment enchantment) {
+        if (enchantment == null) return null;
+        ResourceLocation id = index().idOf.get(enchantment);
+        return id != null ? id : todaysId(enchantment); // one that is not registered
+    }
+
+    /** The legacy enchantment the game has under this id, or had under it earlier; null for none. */
+    static Enchantment byId(ResourceLocation id) {
+        if (id == null) return null;
+        Index index = index();
+        return index.byId.get(index.ids.current(id));
     }
 
     /** The ids of every mod enchantment there is now, with those they had. */

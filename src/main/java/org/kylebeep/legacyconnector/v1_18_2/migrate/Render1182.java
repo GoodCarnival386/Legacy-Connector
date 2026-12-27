@@ -151,6 +151,22 @@ public final class Render1182 {
         return true;
     }
 
+    /** For a mixin's redirect of the old call in the block renderer: its own call asks for the layer being meshed; {@link #unlayer} follows. */
+    public static net.neoforged.neoforge.client.model.data.ModelData layered(net.neoforged.neoforge.client.model.data.ModelData data,
+            net.minecraft.client.renderer.RenderType layer) {
+        setLayer(layer);
+        return data;
+    }
+
+    /** After {@link #layered}: the redirect's answer as it is, no layer current any more. */
+    public static java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> unlayer(
+            java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> quads, net.minecraft.client.resources.model.BakedModel model,
+            net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.Direction side, net.minecraft.util.RandomSource random,
+            net.neoforged.neoforge.client.model.data.ModelData data, net.minecraft.client.renderer.RenderType layer) {
+        setLayer(null);
+        return quads;
+    }
+
     /** A call of the old {@code model.getQuads(state, side, rand, data)}: the layer is the current one, as in Forge 40. */
     public static java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> getQuads(net.minecraft.client.resources.model.BakedModel model,
             net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.Direction side, java.util.Random random,
