@@ -146,7 +146,7 @@ public final class OriginalCheck {
         for (Field f : sorted(c.getDeclaredFields())) {
             if (Modifier.isPublic(f.getModifiers()) && Modifier.isStatic(f.getModifiers()) && !f.isSynthetic()) constant(name, f);
         }
-        if (!Modifier.isAbstract(c.getModifiers()) && !c.isEnum()) for (Constructor<?> k : c.getDeclaredConstructors()) {
+        if (!Modifier.isAbstract(c.getModifiers()) && !c.isEnum()) for (Constructor<?> k : sorted(c.getDeclaredConstructors())) {
             if (!Modifier.isPublic(k.getModifiers())) continue;
             String[] p = names(k.getParameterTypes());
             member(name + ".<init>" + signature(p), null, p, side -> {
@@ -155,7 +155,7 @@ public final class OriginalCheck {
                 return (s, target, a) -> m.newInstance(a);
             });
         }
-        for (Method k : c.getDeclaredMethods()) {
+        for (Method k : sorted(c.getDeclaredMethods())) {
             if (!Modifier.isPublic(k.getModifiers()) || k.isSynthetic() || fromLibrary(c, k)) continue;
             // fills the registries, which was done at the start
             if (Modifier.isStatic(k.getModifiers()) && k.getName().startsWith("register")) continue;
@@ -181,6 +181,12 @@ public final class OriginalCheck {
             }
         }
         return false;
+    }
+
+    /** The virtual machine lists them in another order in every run, and some calls leave their mark on a block. */
+    private static <T> T[] sorted(T[] members) {
+        Arrays.sort(members, Comparator.comparing(Object::toString));
+        return members;
     }
 
     private static Field[] sorted(Field[] f) {
