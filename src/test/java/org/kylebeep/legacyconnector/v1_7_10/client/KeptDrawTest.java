@@ -1,8 +1,10 @@
 package org.kylebeep.legacyconnector.v1_7_10.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +32,41 @@ class KeptDrawTest {
         }
     };
     private final KeptDraw.Store<String, String> store = new KeptDraw.Store<>(copies);
+
+    @Test
+    void aMeshWithAPassThatCannotBeKeptIsWrittenOutAsAWhole() {
+        KeptDraw.Layers mesh = new KeptDraw.Layers();
+        assertFalse(mesh.writeOut(10, true, () -> 1));
+        mesh.over(10, 1);
+        assertTrue(mesh.writeOut(11, true, () -> 1));
+        mesh.over(11, 1);
+        assertTrue(mesh.writeOut(11 + KeptDraw.Layers.REMEMBERED_FRAMES, true, () -> 1));
+        assertFalse(mesh.writeOut(12 + KeptDraw.Layers.REMEMBERED_FRAMES, true, () -> 1), "the pass is gone: copies again");
+    }
+
+    @Test
+    void thePassMayComeFromAnotherMeshUnderTheSamePose() {
+        KeptDraw.Layers mesh = new KeptDraw.Layers(), elsewhere = new KeptDraw.Layers(), glint = new KeptDraw.Layers();
+        glint.over(1000, 7);
+        assertFalse(mesh.writeOut(1001, true, () -> 7));
+        assertFalse(elsewhere.writeOut(1001, true, () -> 8));
+        glint.over(1001, 7);
+        assertTrue(mesh.writeOut(1002, true, () -> 7));
+        assertFalse(elsewhere.writeOut(1002, true, () -> 8), "drawn at another place");
+        KeptDraw.Layers later = new KeptDraw.Layers();
+        assertFalse(later.writeOut(1003, true, () -> 7));
+        glint.over(1004, 7);
+        assertFalse(later.writeOut(1005, true, () -> 9), "the pose of an earlier frame says nothing");
+    }
+
+    @Test
+    void aMeshThatWritesNoDepthKeepsItsCopies() {
+        KeptDraw.Layers sky = new KeptDraw.Layers();
+        for (int frame = 2000; frame < 2010; frame++) {
+            assertFalse(sky.writeOut(frame, false, () -> 3));
+            sky.over(frame, 3);
+        }
+    }
 
     @Test
     void aBufferDrawnOnceIsNeverCopied() {
