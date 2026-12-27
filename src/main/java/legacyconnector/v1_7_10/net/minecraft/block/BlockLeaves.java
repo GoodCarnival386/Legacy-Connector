@@ -89,7 +89,7 @@ public class BlockLeaves extends legacyconnector.v1_7_10.net.minecraft.block.Blo
     }
 
     /** The versions whose one leaves class was coloured by kind; 1.7 moved that to {@link BlockOldLeaf}. */
-    private static final java.util.Set<String> mcc$ONE_CLASS = java.util.Set.of("1.6.4", "1.5.2", "1.4.7", "1.2.5");
+    private static final java.util.Set<String> mcc$ONE_CLASS = java.util.Set.of("1.6.4", "1.5.2", "1.4.7", "1.3.2", "1.2.5", "1.1", "1.0");
     private Boolean mcc$byKind;
 
     /** Whether kinds 1 and 2 are spruce and birch: of the game's first leaves, and of the leaves of a mod from before 1.7. A 1.7.10 mod's own leaves have no such kinds. */
