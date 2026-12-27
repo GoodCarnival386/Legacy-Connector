@@ -1,7 +1,7 @@
 # Minecraft 1.13.2 (Forge 25) mods of the most downloaded sample that link (measured 2026-12-27), pinned to be run: loot made in code, old constructors, events. docs/wiki/In-Between-Versions.md.
 # Left out by the layer on purpose, each for a mod that is not in the set: industrial-foregoing (titanium), CraftPresence (unilib), curiouselytra (Caelus),
 # curioofundying (Curios).
-# expected-failure: easylan /needs the client class net\.minecraft\.client\.gui\.screens\.Screen/ - a client mod: it does not load on a Forge 25 dedicated server either
+# expected-failure: easylan /Attempted to load class net\/minecraft\/client\// - a client mod: it does not load on a Forge 25 dedicated server either
 1.13.2 AdditionalBanners-1.13.2-3.0.5.jar
 1.13.2 BadMobs-1.13.2-2.0.19.jar
 1.13.2 BetterTitleScreen-1.13.2-1.5.jar
