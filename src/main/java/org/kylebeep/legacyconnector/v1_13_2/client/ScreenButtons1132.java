@@ -34,7 +34,7 @@ public final class ScreenButtons1132 {
                 if (next != null) {
                     var all = event.getScreen().children;
                     all.remove(all.size() - 1);
-                    all.add(indexOf(all, next), button);
+                    all.add(placeOf(all, next), button);
                 }
                 modCount++;
             }
@@ -46,7 +46,7 @@ public final class ScreenButtons1132 {
                 if (old == button) return old;
                 Screen screen = event.getScreen();
                 screen.children.set(position(screen.children, index), button);
-                boolean gone = indexOf(screen.children, old) < 0;   // a sort holds a button twice for a while
+                boolean gone = placeOf(screen.children, old) < 0;   // a sort holds a button twice for a while
                 replace(screen.renderables, old, gone, button);
                 replace(screen.narratables, old, gone, button);
                 return old;
@@ -70,14 +70,14 @@ public final class ScreenButtons1132 {
         throw new IndexOutOfBoundsException();
     }
 
-    private static int indexOf(List<?> list, Object one) {
+    private static int placeOf(List<?> list, Object one) {
         for (int i = 0; i < list.size(); i++) if (list.get(i) == one) return i;
         return -1;
     }
 
     private static <T> void replace(List<T> list, T old, boolean gone, T button) {
-        int at = gone ? indexOf(list, old) : -1;
-        boolean there = indexOf(list, button) >= 0;
+        int at = gone ? placeOf(list, old) : -1;
+        boolean there = placeOf(list, button) >= 0;
         if (at >= 0 && there) list.remove(at);
         else if (at >= 0) list.set(at, button);
         else if (!there) list.add(button);
