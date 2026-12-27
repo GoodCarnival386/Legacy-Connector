@@ -53,6 +53,14 @@ These differ from the old layout, so an old pack's files do not carry over as th
   or a readable name instead of the number. F3+H shows the id in the tooltip.
 - What a mod draws in code (tile entity renderers, special item renderers) has no model file. Its textures can be replaced under the jar's path.
 
+## Buttons and bars painted by a mod
+
+Until 1.20.1 the game's buttons, hotbar, hearts and food were on two sheets, `textures/gui/widgets.png` and `textures/gui/icons.png`, and some mods
+bring their own copy under `assets/minecraft/`. The layer cuts the parts such a mod painted out of its sheet and serves them as the GUI sprites of today
+(`textures/gui/sprites/...`), sliders included. Parts that are still Minecraft's old art keep the look the game has now, and so does the boss bar. With
+several such mods the last loaded one counts, as in the old game. A pack you select is above this; it needs the new sprite names, the two
+sheets themselves are not read from a pack.
+
 ## The `resources` folder
 
 Folders in `<game folder>/resources/<namespace>/...` are read as a pack too, the way Forge packs of that time did it. There capital letters are
