@@ -252,6 +252,7 @@ A mod that is alone keeps its plain names. For the two groups:
     change). Dimension folders and saved data get a new name in one step each and are not copied; taking the newer copy out gives them the old name back. A start that ended
     half way is continued, or taken back, by the next one. If the copies cannot be made (no space), the players' files stay as they are, with one line in the log: players then
     get the names as they join, and the next start tries again. Statistics and advancements are not renamed until then.
+    With C2ME 0.3.0's option `ioSystem.gcFreeChunkSerializer` (off by default, gone in 0.4.0) chunks are marked as well (`C2meRawChunkUnitWorldsMixin`).
   - *Saved data:* both copies may name a file alike (`BloodMagic-SoulNetworks.dat`). `core/SavedDataFiles` keeps the legacy one as `legacy_<name>.dat`, and moves a file
     the legacy mod wrote before the newer copy came to that name, so the newer copy does not read it as its own.
 

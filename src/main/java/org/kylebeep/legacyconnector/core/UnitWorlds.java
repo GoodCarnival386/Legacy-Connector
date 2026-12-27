@@ -506,6 +506,25 @@ public final class UnitWorlds {
         if (now != null && chunk != null) chunk.putInt(STAMP, now.era());
     }
 
+    /** The same for a chunk C2ME writes without a tag: {@code writer} is its {@code NbtWriter}, inside the chunk's compound. */
+    public static void stampRaw(Object writer) {
+        State now = state;
+        if (now != null) stampRaw(writer, now.era());
+    }
+
+    private static volatile boolean rawFailed;
+
+    static void stampRaw(Object writer, int era) {
+        try {
+            Object name = writer.getClass().getMethod("getAsciiStringBytes", String.class).invoke(null, STAMP);
+            writer.getClass().getMethod("putInt", byte[].class, int.class).invoke(writer, name, era);
+        } catch (ReflectiveOperationException e) {
+            if (rawFailed) return;
+            rawFailed = true;
+            LOG.error("Chunks C2ME saves cannot be marked: names both versions of a mod have may change hands. Turn ioSystem.gcFreeChunkSerializer off in config/c2me.toml", e);
+        }
+    }
+
     /** A chunk, or the entities of one, was read. */
     public static CompoundTag chunk(CompoundTag chunk) {
         State now = state;

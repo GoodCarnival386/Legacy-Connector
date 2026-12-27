@@ -409,4 +409,24 @@ class UnitWorldsTest {
         assertEquals(0, state.done());
         assertEquals(1, state.folders());
     }
+
+    /** What C2ME 0.3.0's NbtWriter offers. */
+    public static final class RawWriter {
+        final List<String> put = new java.util.ArrayList<>();
+
+        public static byte[] getAsciiStringBytes(String name) {
+            return name.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        }
+
+        public void putInt(byte[] name, int value) {
+            put.add(new String(name, java.nio.charset.StandardCharsets.US_ASCII) + "=" + value);
+        }
+    }
+
+    @Test
+    void aChunkWrittenWithoutATagHasItsEra() {
+        RawWriter writer = new RawWriter();
+        UnitWorlds.stampRaw(writer, 3);
+        assertEquals(List.of(UnitWorlds.STAMP + "=3"), writer.put);
+    }
 }
