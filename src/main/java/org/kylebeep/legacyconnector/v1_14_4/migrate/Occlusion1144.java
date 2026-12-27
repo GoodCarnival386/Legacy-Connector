@@ -181,18 +181,6 @@ public final class Occlusion1144 {
                 // as above
             }
         }
-        return !vanillaNotSolid(block);
-    }
-
-    /** The vanilla classes whose 1.14.4 {@code getRenderLayer()} was not solid (a stair block asked its base block). */
-    private static boolean vanillaNotSolid(Block b) {
-        return b instanceof TransparentBlock || b instanceof IceBlock || b instanceof SlimeBlock || b instanceof BambooStalkBlock || b instanceof BambooSaplingBlock
-                || b instanceof BaseCoralPlantTypeBlock || b instanceof BaseRailBlock || b instanceof BeaconBlock || b instanceof BedBlock || b instanceof BrewingStandBlock
-                || b instanceof BubbleColumnBlock || b instanceof BushBlock || b instanceof CampfireBlock || b instanceof ChorusFlowerBlock || b instanceof ChorusPlantBlock
-                || b instanceof CocoaBlock || b instanceof ConduitBlock || b instanceof DoorBlock || b instanceof EndRodBlock || b instanceof BaseFireBlock
-                || b instanceof FlowerPotBlock || b instanceof HopperBlock || b instanceof IronBarsBlock || b instanceof KelpBlock || b instanceof KelpPlantBlock
-                || b instanceof LadderBlock || b instanceof LanternBlock || b instanceof NetherPortalBlock || b instanceof RedStoneWireBlock || b instanceof ScaffoldingBlock
-                || b instanceof SpawnerBlock || b instanceof SugarCaneBlock || b instanceof BaseTorchBlock || b instanceof TrapDoorBlock || b instanceof TripWireBlock
-                || b instanceof TripWireHookBlock || b instanceof TurtleEggBlock || b instanceof VineBlock || b instanceof WebBlock;
+        return Layers1144.vanillaLayer(block) == BlockLayer1144.SOLID;
     }
 }

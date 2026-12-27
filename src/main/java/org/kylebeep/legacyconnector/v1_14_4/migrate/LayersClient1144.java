@@ -12,8 +12,8 @@ import org.slf4j.LoggerFactory;
  * Client half of {@link Layers1144}: at client setup every registered block or fluid whose class is marked as overriding 1.14's render layer methods gets
  * the matching chunk render type, as a 1.15 mod would set it with {@code RenderTypeLookup.setRenderLayer} (the setters of the 1.16.5 lane, which accept
  * the call at any time). A 1.14.4 block whose class does not override the method inherited its layer from the vanilla class it extends (a door, a bush,
- * a pane answered cutout from {@code DoorBlock.getRenderLayer()}); 1.21.1 keeps render types per block instance, so such a block gets the render types of
- * a vanilla block of that same class. Other blocks are untouched.
+ * a pane answered from {@code DoorBlock.getRenderLayer()}); 1.21.1 keeps render types per block instance, so such a block gets the type of that class's
+ * answer ({@link Layers1144#vanillaLayer}). Other blocks are untouched.
  */
 public final class LayersClient1144 {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/1.14.4");
@@ -73,30 +73,15 @@ public final class LayersClient1144 {
             }
         }
         if (blocks + fluids + inherited > 0) LOG.info("1.14.4 render layers: {} block(s), {} fluid(s), {} from the vanilla class", blocks, fluids, inherited);
-        vanillaByClass = null;
     }
 
-    private static java.util.Map<Class<?>, Block> vanillaByClass;
-
-    /** A 1.14.4 block of a vanilla class's subclass takes the render types of a vanilla block of that class when they are not just solid. */
+    /** A 1.14.4 or 1.13.2 block without a layer of its own takes the one its vanilla class answered, when that is not solid. The game asks leaves itself. */
     private static boolean inheritVanilla(Block block) {
-        if (!Occlusion1144.oldBlock(block.getClass())) return false;
-        Class<?> vanilla = block.getClass();
-        while (vanilla != null && !vanilla.getName().startsWith("net.minecraft.")) vanilla = vanilla.getSuperclass();
-        if (vanilla == null || vanilla == Block.class) return false;
-        if (vanillaByClass == null) {
-            java.util.Map<Class<?>, Block> m = new java.util.HashMap<>();
-            for (Block b : BuiltInRegistries.BLOCK) {
-                if (BuiltInRegistries.BLOCK.getKey(b).getNamespace().equals("minecraft")) m.putIfAbsent(b.getClass(), b);
-            }
-            vanillaByClass = m;
-        }
-        Block model = vanillaByClass.get(vanilla);
-        if (model == null) return false;
-        net.neoforged.neoforge.client.ChunkRenderTypeSet set = net.minecraft.client.renderer.ItemBlockRenderTypes.getRenderLayers(model.defaultBlockState());
-        if (set.isEmpty() || set.asList().equals(java.util.List.of(RenderType.solid()))) return false;
+        if (!Occlusion1144.oldBlock(block.getClass()) || block instanceof net.minecraft.world.level.block.LeavesBlock) return false;
+        BlockLayer1144 layer = Layers1144.vanillaLayer(block);
+        if (layer == BlockLayer1144.SOLID) return false;
         synchronized (net.minecraft.client.renderer.ItemBlockRenderTypes.class) {
-            net.minecraft.client.renderer.ItemBlockRenderTypes.BLOCK_RENDER_TYPES.putIfAbsent(block, set);
+            net.minecraft.client.renderer.ItemBlockRenderTypes.BLOCK_RENDER_TYPES.putIfAbsent(block, net.neoforged.neoforge.client.ChunkRenderTypeSet.of(type(layer)));
         }
         return true;
     }
