@@ -118,6 +118,20 @@ public final class PendingTextures {
         return real;
     }
 
+    /**
+     * Makes every texture still waiting for its first use (render thread, once the mods have loaded): 1.7.10 had them on the graphics card by then, here
+     * their pixels would stay in memory until something draws them, for many the whole session.
+     */
+    public static void makeWaiting() {
+        for (Map.Entry<Integer, Pending> e : PENDING.entrySet()) {
+            boolean filled;
+            synchronized (e.getValue()) {
+                filled = !e.getValue().calls.isEmpty();
+            }
+            if (filled) resolve(e.getKey());
+        }
+    }
+
     /** {@code glDeleteTextures} of a pending handle: its recorded calls are dropped, its texture deleted if it was made. */
     public static void delete(int id) {
         Pending p = PENDING.remove(id);

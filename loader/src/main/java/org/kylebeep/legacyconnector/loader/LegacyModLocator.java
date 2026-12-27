@@ -1825,6 +1825,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             org.kylebeep.legacyconnector.loader.mapping.McpMappings.releaseCaches();
             org.kylebeep.legacyconnector.loader.mapping.SrgMojangTable.releaseCaches();
             org.kylebeep.legacyconnector.loader.mapping.PreSeventeenMethods.releaseCaches();
+            org.kylebeep.legacyconnector.loader.mapping.NotchNames.releaseCaches();
+            org.kylebeep.legacyconnector.loader.mapping.BetaMappings.releaseCaches();
+            org.kylebeep.legacyconnector.loader.mapping.ForwardMembers.releaseCaches();
+            org.kylebeep.legacyconnector.loader.transform.McMembers1201.releaseCaches();
+            org.kylebeep.legacyconnector.loader.transform.RuntimeProviders1201.setIndex(null);
             org.kylebeep.legacyconnector.loader.transform.Hierarchy.releaseCaches();
             HASHED.clear();
         } catch (RuntimeException | LinkageError e) {

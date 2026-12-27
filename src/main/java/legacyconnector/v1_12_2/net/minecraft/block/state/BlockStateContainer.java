@@ -31,7 +31,8 @@ public class BlockStateContainer {
                 StateImplementation s = states.get(i);
                 s.mcc$space = space;
                 s.mcc$index = i;
-                s.propertyValueTable = space.table(i);
+                // a mod's own state class may read the field; the plain ones make their table when asked (all of them held 260 MB in a large pack)
+                if (s.getClass() != StateImplementation.class) s.propertyValueTable = space.table(i);
             }
         } else {
             // a mod's createState returned states whose values do not follow the enumeration: look neighbours up by their values
@@ -227,7 +228,7 @@ public class BlockStateContainer {
     public static class StateImplementation extends BlockStateBase {
         private final Block block;
         private final ImmutableMap<IProperty<?>, Comparable<?>> values;
-        private final Map<String, StateImplementation> neighbours = new HashMap<>();
+        private Map<String, StateImplementation> neighbours = Map.of();
         /** The container's state space and this state's index in it (null: neighbours come from {@link #neighbours}). */
         StateSpace mcc$space;
         int mcc$index;
@@ -244,11 +245,12 @@ public class BlockStateContainer {
             this.propertyValueTable = propertyValueTable;
         }
 
-        /** The state for each other value of each property (vanilla's neighbour table; mods' state classes read it). */
+        /** The state for each other value of each property (vanilla's neighbour table; mods' state classes read it); null in a plain state of a {@link StateSpace}. */
         protected com.google.common.collect.ImmutableTable<IProperty<?>, Comparable<?>, IBlockState> propertyValueTable;
 
         public com.google.common.collect.ImmutableTable<IProperty<?>, Comparable<?>, IBlockState> getPropertyValueTable() {
-            return propertyValueTable;
+            StateSpace space = mcc$space;
+            return propertyValueTable == null && space != null ? space.table(mcc$index) : propertyValueTable;
         }
 
         /** Builds {@link #propertyValueTable} from all states of the container by their property values. */
@@ -284,6 +286,7 @@ public class BlockStateContainer {
          * (property, value), not a scan of all states (a fence with many properties has tens of thousands of states: the scan took minutes).
          */
         void link(Map<Map<IProperty<?>, Comparable<?>>, StateImplementation> byValues) {
+            neighbours = new HashMap<>();
             for (var entry : values.entrySet()) {
                 IProperty<?> property = entry.getKey();
                 for (Comparable<?> value : property.getAllowedValues()) {

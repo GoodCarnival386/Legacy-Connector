@@ -33,6 +33,7 @@ public class ASMDataTable {
     }
 
     private ASMDataTable(boolean scan) {
+        Map<String, String> names = new HashMap<>(); // every annotation of a class is told with new copies of its names
         for (var scanData : ModList.get().getAllScanData()) {
             File file = null;
             try {
@@ -41,14 +42,12 @@ public class ASMDataTable {
                 // file system without java.io.File paths
             }
             ModCandidate candidate = new ModCandidate(file);
-            for (var c : scanData.getClasses()) {
-                if (discovered(c.clazz().getInternalName())) candidate.mcc$addClass(c.clazz().getInternalName());
-            }
+            candidate.mcc$scanned(() -> scanData.getClasses().stream().map(c -> c.clazz().getInternalName()).filter(ASMDataTable::discovered));
             for (String pkg : candidate.getContainedPackages()) byPackage.computeIfAbsent(pkg, k -> new LinkedHashSet<>()).add(candidate);
             for (var a : scanData.getAnnotations()) {
                 if (!discovered(a.clazz().getInternalName())) continue;
-                String annotation = a.annotationType().getClassName();
-                String className = a.clazz().getClassName();
+                String annotation = names.computeIfAbsent(a.annotationType().getClassName(), k -> k);
+                String className = names.computeIfAbsent(a.clazz().getClassName(), k -> k);
                 ASMData data = new ASMData(candidate, annotation, className, a.memberName(), convert(a.annotationData()));
                 mcc$add(annotation, data);
             }
