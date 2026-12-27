@@ -238,6 +238,13 @@ public final class BridgeMethods {
                 stack += 2;
                 continue;
             }
+            if (src == PLACED) {
+                il.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                il.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HELPERS, "placedStack", "(Ljava/lang/Object;)Ljava/lang/Object;", false));
+                il.add(new TypeInsnNode(Opcodes.CHECKCAST, oldArgs[i].getInternalName()));
+                stack += 2;
+                continue;
+            }
             if (src == NONE) {
                 // a parameter the new method no longer has (1.11's partial ticks of getBrightness): the default value
                 il.add(new InsnNode(CtorChooser.defaultConst(oldArgs[i])));
@@ -807,9 +814,9 @@ public final class BridgeMethods {
     /**
      * Sixth-column tokens besides parameter indexes: the old parameter is {@code this}, the item of {@code this} block, the client player, or
      * {@code none} (the new method dropped it: a bridge passes the default value, a rewritten call drops the argument). {@code labelScale} is a dropped
-     * one whose value was a constant: the scale of an entity's name label.
+     * one whose value was a constant: the scale of an entity's name label. {@code placed} is the stack being placed as {@code this} block.
      */
-    static final int THIS = -1, BLOCK_ITEM = -2, PLAYER = -3, NONE = -4, LABEL_SCALE = -5;
+    static final int THIS = -1, BLOCK_ITEM = -2, PLAYER = -3, NONE = -4, LABEL_SCALE = -5, PLACED = -6;
     /** {@code held<p>_<h>}: the stack in the hand of new parameter p (the player) in the hand of new parameter h; encoded as {@code HELD_BASE - (p * 64 + h)}. */
     static final int HELD_BASE = -1000;
     private static final int TYPE_GUARD = -2, SLOT_GUARD = -3;
@@ -822,6 +829,7 @@ public final class BridgeMethods {
             case "player" -> PLAYER;
             case "none" -> NONE;
             case "labelScale" -> LABEL_SCALE;
+            case "placed" -> PLACED;
             default -> {
                 if (t.startsWith("held")) {
                     String[] ph = t.substring(4).split("_");

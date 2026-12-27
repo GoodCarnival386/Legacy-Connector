@@ -162,6 +162,17 @@ public final class SideOnlyStripper {
                 if (remove) removed.add(m);
                 return remove;
             });
+            if ("CLIENT".equals(side)) {
+                // A dedicated server's methods do not exist on a client (its fields stay, they do nothing by themselves): a handler marked so would run beside its client twin (Open Terrain
+                // Generator's onWorldLoadServer, which threw for the client's world). Kept when the class itself calls them.
+                Set<String> called = calledFromCommonCode(node, descriptors, side, Set.of());
+                node.methods.removeIf(m -> {
+                    boolean remove = !called.contains(m.name + m.desc)
+                            && (otherSide(m.visibleAnnotations, descriptors, side) || otherSide(m.invisibleAnnotations, descriptors, side));
+                    if (remove) removed.add(m);
+                    return remove;
+                });
+            }
         } else {
             Set<String> descriptors = Set.of("L" + shimPrefix + "cpw/mods/fml/relauncher/SideOnly;");
             // 1.7 subtype listing may depend on icon fields initialized by registration callbacks.

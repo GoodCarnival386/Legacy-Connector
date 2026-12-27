@@ -26,10 +26,7 @@ public abstract class LegacySimpleCriterionTrigger<T extends LegacyCriterionInst
 
     /** {@code createInstance(json, context)}: the 1.20.1 entry point that reads the {@code player} predicate and calls the mod's three-argument method. */
     public final T createInstance(JsonObject json, LegacyDeserializationContext context) {
-        ContextAwarePredicate player = null;
-        if (json.has("player")) player = CritCompat.decode(ContextAwarePredicate.CODEC, json.get("player"));
-        if (player == null) player = CritCompat.anyPlayer();
-        return createInstance(json, player, context);
+        return createInstance(json, CritCompat.entityFromJson(json, "player", context), context);
     }
 
     @Override

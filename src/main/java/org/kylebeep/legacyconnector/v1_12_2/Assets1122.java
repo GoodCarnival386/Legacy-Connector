@@ -223,6 +223,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
             publishTranslation();
         } finally {
             closeItemSourcePacks();
+            FORGE_MARKER.remove();
             EXTERNAL_BLOCKSTATES.remove();
             USED_EXTERNAL_BLOCKSTATES.remove();
         }
@@ -1366,6 +1367,18 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (!ignoreItemFile && modelExists(ns, "item/" + path)) return null;
         JsonObject file = source != null ? source : readOriginal(ResourceLocation.fromNamespaceAndPath(ns, path));
         if (file == null) return null;
+        // the item's own file says whether its variants' textures count, not the last file translated before it (a block's, of the load before)
+        boolean before = FORGE_MARKER.get();
+        FORGE_MARKER.set(file.has("forge_marker"));
+        try {
+            return blockstateItemModel(mrl, out, file, ns, path);
+        } finally {
+            FORGE_MARKER.set(before);
+        }
+    }
+
+    private static JsonObject blockstateItemModel(legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation mrl,
+            Map<String, Supplier<byte[]>> out, JsonObject file, String ns, String path) {
         String variant = mrl.getVariant() == null || mrl.getVariant().isEmpty() ? "normal" : mrl.getVariant();
         TreeMap<String, String> props = new TreeMap<>();
         for (String part : variant.split(",")) {
@@ -1952,7 +1965,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         }
         // a block nobody sees the model of has none in its jar (a portal its tile entity draws), or a file that names none ({"forge_marker": 1}
         // of a machine): nothing is missing; nor for one whose state mapper answers that no state has a model
-        if (!namesModel(original) && (mapper == null || mapped != null && mapped.isEmpty()) && drawnWithoutModel(block, def)) reasons.clear();
+        if (!namesModel(original) && (mapper == null ? drawnWithoutModel(block, def) : mapped != null && mapped.isEmpty() && drawnByTileEntity(block, def))) reasons.clear();
         boolean anyParts = false;
         for (Res r : results.values()) anyParts |= !r.parts.isEmpty();
         JsonObject result = new JsonObject();
@@ -2531,6 +2544,16 @@ public final class Assets1122 implements GeneratedPack.Contributor {
     static boolean drawnWithoutModel(Block block, IBlockState state) {
         try {
             return state != null && block.getRenderType(state) == legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.INVISIBLE;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /** Whether the game leaves the block to a tile entity renderer or to nobody (every render type but MODEL and LIQUID). */
+    static boolean drawnByTileEntity(Block block, IBlockState state) {
+        try {
+            return state != null && (drawnWithoutModel(block, state)
+                    || block.getRenderType(state) == legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType.ENTITYBLOCK_ANIMATED);
         } catch (RuntimeException | LinkageError e) {
             return false;
         }
