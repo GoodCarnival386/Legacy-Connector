@@ -32,7 +32,12 @@ class BlockDrops1132Test {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    /** How often the item dropped; nothing else may. */
     private static int count(BlockState state, Item item, int fortune, int times) {
+        return count(state, item, fortune, times, true);
+    }
+
+    private static int count(BlockState state, Item item, int fortune, int times, boolean nothingElse) {
         Random random = new Random(11);
         int n = 0;
         for (int i = 0; i < times; i++) {
@@ -40,8 +45,8 @@ class BlockDrops1132Test {
             Blocks1132.plainDrops(state.getBlock(), state, drops, null, BlockPos.ZERO, fortune, random);
             for (ItemStack s : drops) {
                 if (s.isEmpty()) continue;
-                assertTrue(s.is(item), s.toString());
-                n += s.getCount();
+                if (s.is(item)) n += s.getCount();
+                else assertTrue(!nothingElse, s.toString());
             }
         }
         return n;
@@ -98,9 +103,9 @@ class BlockDrops1132Test {
         assertEquals(Items.BEETROOT, Blocks1132.cropItem(Blocks.BEETROOTS));
         assertEquals(Items.WHEAT, Blocks1132.cropItem(Blocks.WHEAT));
         var ripe = Blocks.POTATOES.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 7);
-        int poisonous = count(ripe, Items.POISONOUS_POTATO, 0, 20_000);
+        int poisonous = count(ripe, Items.POISONOUS_POTATO, 0, 20_000, false);
         assertTrue(poisonous > 300 && poisonous < 500, "one in 50: " + poisonous);
-        assertEquals(0, count(Blocks.POTATOES.defaultBlockState(), Items.POISONOUS_POTATO, 0, 1000));
+        assertEquals(0, count(Blocks.POTATOES.defaultBlockState(), Items.POISONOUS_POTATO, 0, 1000, false));
     }
 
     @Test
