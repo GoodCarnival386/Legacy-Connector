@@ -232,4 +232,23 @@ class Mc1144JarsTest {
             assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("own" + range.length() + ".jar", toml("[28,)", range), "example/func_225499_a_"))), range);
         }
     }
+
+    @Test
+    void fileNameDecidesWhenNothingElseDoes() throws IOException {
+        // no minecraft range, no class only one release has
+        assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("example-1.14.4-1.0.jar", toml("[28,)", null), null))));
+        // a range left over from 1.13 on a jar named and built for 1.14
+        assertEquals(LegacyVersion.V1_14_4, source(inspect(jar("example-mc1.14-2.0.jar", toml("[25,)", "[1.13.2]"),
+                "net/minecraft/entity/player/PlayerEntity"))));
+        // the 1.15 counterpart
+        assertEquals(LegacyVersion.V1_15_2, source(inspect(jar("example-1.15.2-1.0.jar", toml("[31,)", null), null))));
+        // two releases in the name decide nothing for 1.14
+        assertNotEquals(LegacyVersion.V1_14_4, source(inspect(jar("example-1.16-1.14.0.jar", toml("[31,)", null), null))));
+    }
+
+    @Test
+    void glStateNamesThat115ChangedAreOneOfThe114Calls() {
+        assertTrue(Mc1144Jars.glCalls114().contains("com/mojang/blaze3d/platform/GlStateManager.pushMatrix()V"));
+        assertTrue(Mc1144Jars.glCalls114().stream().noneMatch(c -> c.contains("._")));
+    }
 }

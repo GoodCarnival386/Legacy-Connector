@@ -59,20 +59,72 @@ public final class Mc1144Jars {
         boolean wide = mc == null || mc.isBlank() || mc.strip().equals("*");
         boolean has114 = !wide && names114(mc);
         boolean newer = !wide && namesNewer(mc);
+        // the jar's file name, when its classes are MCP-named: decides the cases nothing else does (below)
+        String named = newer || forgeMajor >= 29 ? null : fileEvidence(zip, path, 14);
+        if (named != null && idSince115(zip) != null) named = null;
         // a range left over from the 1.14 build of a mod ported to 1.15 ([1.14.4], [1.14]): methods 1.15 added decide against it
         if (has114 && !newer) return idSince115(zip) != null ? null : "mods.toml depends on minecraft " + mc.strip();
         if (forgeMajor >= 29) return null;
-        if (!wide && !has114) return null;
+        // a range that names only older releases, never raised, on a jar named for 1.14
+        if (!wide && !has114) return named;
         if (Mc1165Jars.mojangApi(zip) != null) return null;
         String classes = classEvidence(zip);
         if (classes != null && idSince115(zip) == null) return classes;   // a class name kept as text by a 1.15 build is no evidence
+        String gl = idSince115(zip) == null ? Mc1152Jars.srgMember(zip, glCalls114()) : null;
+        if (gl != null) return "classes call " + gl.substring(gl.lastIndexOf('/') + 1) + " (a name Minecraft 1.15 changed)";
         String id = Mc1152Jars.srgMember(zip, SRG_ONLY_114);
         if (id != null) return "classes use " + id + " (a Minecraft 1.14 SRG method 1.15 does not have)";
         String forge = idSince115(zip) == null ? Mc1152Jars.srgMember(zip, FORGE_ONLY_114) : null;
         if (forge != null) return "classes call " + forge.replace('/', '.') + " (Forge for Minecraft 1.14 only)";
+        if (named != null) return named;
         // the folder is the user's word: it decides when nothing above ruled 1.14 out (no 1.15+ Forge, no range without 1.14, no Mojang names)
         if (inFolder(path)) return "the file is in mods/" + FOLDER + "/";
         return null;
+    }
+
+    /** A Minecraft line in a file name ({@code -1.14.4-}, {@code mc1.15}, {@code 1.15.x}); the group is the minor number. */
+    private static final java.util.regex.Pattern NAMED_LINE =
+            java.util.regex.Pattern.compile("(?i)(?:(?<=mc)|(?<![0-9.a-z]))1\\.(1[3-9]|2[01])(?:\\.(?:[0-9]+|x))?(?![0-9])");
+
+    /** The one Minecraft line from 1.13 on that the file name names, or -1 (none, or more than one). */
+    static int namedLine(Path path) {
+        if (path == null || path.getFileName() == null) return -1;
+        java.util.regex.Matcher m = NAMED_LINE.matcher(path.getFileName().toString());
+        int line = -1;
+        while (m.find()) {
+            int found = Integer.parseInt(m.group(1));
+            if (line >= 0 && line != found) return -1;
+            line = found;
+        }
+        return line;
+    }
+
+    /**
+     * Report text when the file name names Minecraft {@code 1.<line>} and no other line, and the classes use MCP names (so the jar is from before 1.17);
+     * else null. Weak evidence: only for jars whose metadata and classes do not tell the release.
+     */
+    static String fileEvidence(ZipFile zip, Path path, int line) throws IOException {
+        if (namedLine(path) != line || Mc1165Jars.mojangApi(zip) != null || Mc1165Jars.mcpNames(zip) == null || Mc1165Jars.only116(zip) != null) return null;
+        return "the file name says Minecraft 1." + line + " and the classes use MCP names";
+    }
+
+    private static volatile java.util.Set<String> glCalls;
+
+    /**
+     * {@code GlStateManager} calls by the names Minecraft 1.15 gave up (stage Z0 renames exactly these): no 1.15 build makes them. Read from the stage's
+     * table, so it follows the table.
+     */
+    static java.util.Set<String> glCalls114() {
+        java.util.Set<String> out = glCalls;
+        if (out != null) return out;
+        String owner = "com/mojang/blaze3d/platform/GlStateManager";
+        byte[] table = org.kylebeep.legacyconnector.loader.transform.ForwardStage.Z0_1144.read("mc-members.tsv");
+        out = table == null ? java.util.Set.of() : new String(table, java.nio.charset.StandardCharsets.UTF_8).lines()
+                .map(l -> l.split("\t"))
+                .filter(c -> c.length > 3 && c[0].equals(owner) && c[3].equals("_" + c[1]) && !c[2].contains("legacyconnector") && !c[2].contains("org/joml"))
+                .map(c -> owner + "." + c[1] + c[2])
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        return glCalls = out;
     }
 
     /** True when a Maven range contains a 1.14 version, or a bare version list names one. */
@@ -104,7 +156,9 @@ public final class Mc1144Jars {
             // Forge 28's own config event of the client (Forge 31 posts the mod config events only)
             "net/minecraftforge/fml/client/event/ConfigChangedEvent",
             // Forge 28 names Forge 31 gave up: the in-game overlay before it moved to client/gui, the reload event before it became ModConfig$Reloading
-            "net/minecraftforge/client/ForgeIngameGui", "net/minecraftforge/fml/config/ModConfig$ConfigReloading"};
+            "net/minecraftforge/client/ForgeIngameGui", "net/minecraftforge/fml/config/ModConfig$ConfigReloading",
+            // Forge 31 moved the config screen widgets to fml/client/gui
+            "net/minecraftforge/fml/client/config/"};
 
     /**
      * SRG method ids of 1.14.4 that MCPConfig 1.15.2 and 1.16.5 do not have, the commonest ones of the 417-jar corpus: {@code isSneaking}, {@code Block.use},

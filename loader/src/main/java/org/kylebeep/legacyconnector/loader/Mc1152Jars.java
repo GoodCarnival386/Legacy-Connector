@@ -53,11 +53,14 @@ public final class Mc1152Jars {
         if (!enabled()) return null;
         if (mc != null && mc.contains("${")) mc = null;
         boolean wide = mc == null || mc.isBlank() || mc.strip().equals("*");
+        // a jar named for 1.15 with MCP names: decides where neither the metadata nor the classes do
+        String named = forgeMajor > 31 ? null : Mc1144Jars.fileEvidence(zip, path, 15);
         if (!wide) {
             boolean has115 = names115(mc);
             boolean later = Mc1165Jars.names116(mc) || laterThan116(mc);
             boolean stale = !has115 && !later && Mc1144Jars.names114(mc);   // the range of the 1.14 build, never raised
-            if (!has115 && !stale) return null;
+            // a range that names only older releases, never raised, on a jar named for 1.15
+            if (!has115 && !stale) return later ? null : named;
             if (Mc1165Jars.only116(zip) != null || Mc1165Jars.mojangApi(zip) != null) return null;
             if (stale) {
                 String id = Mc1144Jars.idSince115(zip);
@@ -66,13 +69,14 @@ public final class Mc1152Jars {
             if (!later) return "mods.toml depends on minecraft " + mc.strip();
             // a range that holds 1.15 and later versions ([1.15,), [1.15.2,1.16]): the classes decide, as for no range
             String marker = classEvidence(zip);
-            return marker != null ? "mods.toml allows minecraft " + mc.strip() + ", " + marker : null;
+            return marker != null ? "mods.toml allows minecraft " + mc.strip() + ", " + marker : named;
         }
         // a lax Forge range alone proves nothing ([28,) and [31,) are also 1.16 builds): only classes that exist in 1.15 and not in 1.16 do
         if (forgeMajor <= 31 && Mc1165Jars.only116(zip) == null && Mc1165Jars.mojangApi(zip) == null) {
             String marker = classEvidence(zip);
             if (marker != null) return marker;
         }
+        if (named != null) return named;
         if (forgeMajor < 0 && path != null && path.getParent() != null && path.getParent().getFileName() != null
                 && path.getParent().getFileName().toString().equals(FOLDER) && Mc1165Jars.mojangApi(zip) == null) return "the file is in mods/" + FOLDER + "/";
         return null;
