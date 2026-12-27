@@ -65,6 +65,17 @@ public final class ModernAccess1122 {
         }
     }
 
+    private static final java.lang.reflect.Method SET_WAITING = method(net.minecraft.world.entity.AreaEffectCloud.class, "setWaiting", boolean.class);
+
+    /** Whether a potion cloud only waits (1.12's {@code setIgnoreRadius}). */
+    public static void setWaiting(net.minecraft.world.entity.AreaEffectCloud cloud, boolean waiting) {
+        try {
+            if (SET_WAITING != null) SET_WAITING.invoke(cloud, waiting);
+        } catch (ReflectiveOperationException ex) {
+            // it waits as it did
+        }
+    }
+
     private static final java.lang.reflect.Method SET_LIVING_FLAG = method(LivingEntity.class, "setLivingEntityFlag", int.class, boolean.class);
 
     /** The synced flag for "is using an item", without starting or stopping a use. */
@@ -276,6 +287,19 @@ public final class ModernAccess1122 {
 
     public static void setHookTicks(net.minecraft.world.entity.projectile.FishingHook h, boolean nibble, int v) {
         setInt(nibble ? HOOK_NIBBLE : HOOK_LIFE, h, v);
+    }
+
+    private static final Field HOOK_LUCK = find(net.minecraft.world.entity.projectile.FishingHook.class, "luck");
+    private static final Field HOOK_LURE = find(net.minecraft.world.entity.projectile.FishingHook.class, "lureSpeed");
+
+    /** FishingHook.luck. */
+    public static void setHookLuck(net.minecraft.world.entity.projectile.FishingHook h, int luck) {
+        setInt(HOOK_LUCK, h, luck);
+    }
+
+    /** FishingHook.lureSpeed, the ticks it takes off the wait for a fish. */
+    public static void setHookLure(net.minecraft.world.entity.projectile.FishingHook h, int ticks) {
+        setInt(HOOK_LURE, h, ticks);
     }
 
     /** FishingHook.pullEntity: pulls the entity towards the hook's owner. */

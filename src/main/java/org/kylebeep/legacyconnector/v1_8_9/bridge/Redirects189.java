@@ -52,6 +52,11 @@ public final class Redirects189 {
                 org.kylebeep.legacyconnector.v1_12_2.bridge.OldFluidHandlers1122.of(tank, side), player);
     }
 
+    /** {@code GameData.getBlockItemMap()}: a plain map before 1.9, so a block and its double slab may be given one item. */
+    public static java.util.Map<Block, Item> getBlockItemMap() {
+        return legacyconnector.v1_12_2.net.minecraftforge.registries.GameData.mcc$plainBlockItemMap();
+    }
+
     /** {@code BiomeGenBase.BIOME_ID_MAP}: a live view of the biomes, keyed by display name ("Extreme Hills"); of two with one name the first. */
     public static final java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.world.biome.Biome> BIOME_ID_MAP = new java.util.AbstractMap<>() {
         private java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.world.biome.Biome> read() {

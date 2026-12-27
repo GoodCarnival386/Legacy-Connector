@@ -44,6 +44,12 @@ public class EnumHelper {
                 new Object[] {textureName == null ? name : textureName, durability, reductionAmounts, enchantability, soundOnEquip, toughness});
     }
 
+    /** 1.9's form before 1.9.4 added the toughness. */
+    public static ItemArmor.ArmorMaterial addArmorMaterial(String name, String textureName, int durability, int[] reductionAmounts, int enchantability,
+            SoundEvent soundOnEquip) {
+        return addArmorMaterial(name, textureName, durability, reductionAmounts, enchantability, soundOnEquip, 0.0F);
+    }
+
     /** 1.8's form (no sound, no toughness; the reduction amounts run helmet to boots, 1.9 reversed them). */
     public static ItemArmor.ArmorMaterial addArmorMaterial(String name, String textureName, int durability, int[] reductionAmounts, int enchantability) {
         int[] reversed = new int[reductionAmounts.length];

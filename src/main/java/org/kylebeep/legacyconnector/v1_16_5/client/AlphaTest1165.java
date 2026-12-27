@@ -23,7 +23,8 @@ import org.kylebeep.legacyconnector.core.glsl.FixedFunctionPrograms;
  * <p>
  * When the state drops what the format's core shader drops, the core shader draws as before; otherwise the fixed-function program of the format
  * ({@link FixedFunctionPrograms}, shared with the 1.7.10 and 1.12.2 shims, same rule {@link FixedFunctionPrograms#sameAlphaTest}) draws with the
- * state's test and otherwise as that core shader (no fog, no lighting). Under a shader pack the pack's program stays.
+ * state's test and otherwise as that core shader (no fog, no lighting). Under a shader pack the pack's program stays; for a particle type it is handed
+ * the limit.
  */
 public final class AlphaTest1165 {
     private AlphaTest1165() {}
@@ -157,6 +158,7 @@ public final class AlphaTest1165 {
         if (format == DefaultVertexFormat.POSITION_TEX_COLOR || format == DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP) return Boolean.TRUE;
         // the layer's 1.20.1 position_color_tex drops fragments under alpha 0.1 as position_tex_color does
         if (format == org.kylebeep.legacyconnector.v1_20_1.migrate.PositionColorTexClient1201.FORMAT) return Boolean.TRUE;
+        if (format == DefaultVertexFormat.PARTICLE) return Boolean.TRUE;
         if (format == DefaultVertexFormat.POSITION_TEX || format == DefaultVertexFormat.POSITION_COLOR) return Boolean.FALSE;
         return null;
     }
@@ -171,7 +173,17 @@ public final class AlphaTest1165 {
         int f = glFunc();
         float r = ref();
         if (FixedFunctionPrograms.sameAlphaTest(cutoff, f, r)) return null;
-        if (!FixedFunctionPrograms.enabled() || IrisState.overridingShaders()) return null;
+        if (!FixedFunctionPrograms.enabled()) return null;
+        if (IrisState.overridingShaders()) {
+            if (format == DefaultVertexFormat.PARTICLE && !Float.isNaN(particleLimit(f, r)))
+                org.kylebeep.legacyconnector.client.FaintParticles.ownType(particleLimit(f, r));
+            return null;
+        }
+        if (format == DefaultVertexFormat.PARTICLE) {
+            // a particle type of the mod's own (GL_GREATER 0.004 for light that fades out): the game's particle program, fogged, with this limit
+            float limit = particleLimit(f, r);
+            return Float.isNaN(limit) ? null : org.kylebeep.legacyconnector.client.FaintParticles.program(limit);
+        }
         ShaderInstance program = FixedFunctionPrograms.get(format);
         if (program == null) return null;
         FixedFunctionPrograms.alpha(program, f, r, format.contains(VertexFormatElement.UV0));
@@ -180,6 +192,16 @@ public final class AlphaTest1165 {
         FixedFunctionPrograms.clip(program, null, null);
         FixedFunctionPrograms.fog(program, FixedFunctionPrograms.FOG_NONE, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, false);
         return program;
+    }
+
+    /** The alpha at and below which a particle's fragment is dropped, negative for no test, NaN for a function that keeps the faint ones. */
+    static float particleLimit(int glFunc, float reference) {
+        return switch (glFunc) {
+            case GL_ALWAYS -> -1.0F;
+            case GL_GREATER -> reference;
+            case GL_GEQUAL -> reference - 1.0F / 512.0F;
+            default -> Float.NaN;
+        };
     }
 
     /** For tests: the state as (on, func, ref). */

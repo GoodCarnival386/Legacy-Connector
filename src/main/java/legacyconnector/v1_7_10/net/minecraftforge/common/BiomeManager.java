@@ -17,8 +17,7 @@ public class BiomeManager {
     private static final List<BiomeGenBase> SPAWN = new ArrayList<>();
 
     static {
-        biomes[BiomeType.DESERT.ordinal()] = new TrackedList<>(List.of(new BiomeEntry(BiomeGenBase.desert, 30),
-                new BiomeEntry(BiomeGenBase.savanna, 20), new BiomeEntry(BiomeGenBase.plains, 10)));
+        biomes[BiomeType.DESERT.ordinal()] = new TrackedList<>(List.of()); // Forge's starts empty: the biome layer puts the game's own behind it
         biomes[BiomeType.WARM.ordinal()] = new TrackedList<>(List.of(new BiomeEntry(BiomeGenBase.forest, 10),
                 new BiomeEntry(BiomeGenBase.roofedForest, 10), new BiomeEntry(BiomeGenBase.extremeHills, 10),
                 new BiomeEntry(BiomeGenBase.plains, 10), new BiomeEntry(BiomeGenBase.birchForest, 10), new BiomeEntry(BiomeGenBase.swampland, 10)));
@@ -28,6 +27,21 @@ public class BiomeManager {
         oceanBiomes.add(BiomeGenBase.ocean);
         oceanBiomes.add(BiomeGenBase.deepOcean);
         oceanBiomes.add(BiomeGenBase.frozenOcean);
+    }
+
+    private static final java.util.Set<BiomeGenBase> MCC_NOT_IN_DESERT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** The game's own biomes of the hot lands, which the biome layer draws from behind those in the list. */
+    public static List<BiomeEntry> mcc$gameDesert() {
+        List<BiomeEntry> out = new ArrayList<>(List.of(new BiomeEntry(BiomeGenBase.desert, 30), new BiomeEntry(BiomeGenBase.savanna, 20),
+                new BiomeEntry(BiomeGenBase.plains, 10)));
+        out.removeIf(e -> MCC_NOT_IN_DESERT.contains(e.biome));
+        return out;
+    }
+
+    /** A 1.6.4 mod takes one of the game's biomes off the map ({@code WorldType.removeBiome}); 1.7.10 had no way to. */
+    public static void mcc$notInDesert(BiomeGenBase biome) {
+        if (biome != null) MCC_NOT_IN_DESERT.add(biome);
     }
 
     public static List<BiomeEntry> desertBiomes = biomes[BiomeType.DESERT.ordinal()];

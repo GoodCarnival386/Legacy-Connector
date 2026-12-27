@@ -17,7 +17,13 @@ public class BlockJukebox extends BlockContainer {
 
     /** {@code func_149926_b}: puts a disc into the jukebox at the position (a copy of the stack). */
     public void func_149926_b(World world, int x, int y, int z, ItemStack record) {
-        mcc$insert(world, x, y, z, record);
+        if (mcc$vanilla != null || !(world.getTileEntity(x, y, z) instanceof TileEntityJukebox own)) {
+            mcc$insert(world, x, y, z, record);
+            return;
+        }
+        if (world.isRemote) return;
+        own.func_145857_a(record.copy());
+        world.setBlockMetadataWithNotify(x, y, z, 1, 2);
     }
 
     /** {@code func_149925_e}: ejects the jukebox's disc onto the ground. */
@@ -25,7 +31,22 @@ public class BlockJukebox extends BlockContainer {
         var level = VanillaOps.server(world);
         if (level != null && level.getBlockEntity(VanillaOps.pos(x, y, z)) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox) {
             jukebox.popOutTheItem();
+            return;
         }
+        if (mcc$vanilla != null || world.isRemote || !(world.getTileEntity(x, y, z) instanceof TileEntityJukebox own)) return;
+        ItemStack disc = own.func_145856_a();
+        if (disc == null) return;
+        world.playAuxSFX(1005, x, y, z, 0);
+        world.playRecord(null, x, y, z);
+        own.func_145857_a(null);
+        world.setBlockMetadataWithNotify(x, y, z, 0, 2);
+        float spread = 0.7F;
+        double dx = world.rand.nextFloat() * spread + (1.0F - spread) * 0.5D;
+        double dy = world.rand.nextFloat() * spread + (1.0F - spread) * 0.2D + 0.6D;
+        double dz = world.rand.nextFloat() * spread + (1.0F - spread) * 0.5D;
+        legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem item = new legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem(world, x + dx, y + dy, z + dz, disc.copy());
+        legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem.mcc$set$delayBeforeCanPickup(item, 10);
+        world.spawnEntityInWorld(item);
     }
 
     /** Puts a copy of the disc into the modern jukebox at the position (its block state then shows a disc). */
@@ -62,6 +83,23 @@ public class BlockJukebox extends BlockContainer {
             return record;
         }
 
+        /** The disc as an item and, as the game wrote it before, as an id. */
+        @Override
+        public void readFromNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+            super.readFromNBT(tag);
+            if (mcc$jukebox != null) return;
+            if (tag.hasKey("RecordItem", 10)) func_145857_a(ItemStack.loadItemStackFromNBT(tag.getCompoundTag("RecordItem")));
+            else if (tag.getInteger("Record") > 0) func_145857_a(new ItemStack(legacyconnector.v1_7_10.net.minecraft.item.Item.getItemById(tag.getInteger("Record")), 1, 0));
+        }
+
+        @Override
+        public void writeToNBT(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag) {
+            super.writeToNBT(tag);
+            if (mcc$jukebox != null || record == null) return;
+            tag.setTag("RecordItem", record.writeToNBT(new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound()));
+            tag.setInteger("Record", legacyconnector.v1_7_10.net.minecraft.item.Item.getIdFromItem(record.getItem()));
+        }
+
         /** Puts a record in (null empties it). */
         public void func_145857_a(ItemStack stack) {
             if (mcc$jukebox != null) {
@@ -85,6 +123,52 @@ public class BlockJukebox extends BlockContainer {
         if (level != null && level.getBlockEntity(VanillaOps.pos(x, y, z)) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity jukebox) {
             return jukebox.getComparatorOutput();
         }
-        return 0;
+        ItemStack disc = mcc$vanilla == null && world.getTileEntity(x, y, z) instanceof TileEntityJukebox own ? own.func_145856_a() : null;
+        return disc == null ? 0 : legacyconnector.v1_7_10.net.minecraft.item.Item.getIdFromItem(disc.getItem()) + 1
+                - legacyconnector.v1_7_10.net.minecraft.item.Item.getIdFromItem(legacyconnector.v1_7_10.net.minecraft.init.Items.record_13);
+    }
+
+    // ------------------------------------------------------------------ what a mod's jukebox inherits
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon field_149927_a;
+
+    @Override
+    public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        if (mcc$vanilla != null) {
+            super.registerBlockIcons(register);
+            return;
+        }
+        blockIcon = register.registerIcon(getTextureName() + "_side");
+        field_149927_a = register.registerIcon(getTextureName() + "_top");
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        return mcc$vanilla != null || blockIndexInTexture >= 0 || side != 1 || field_149927_a == null ? super.getIcon(side, meta) : field_149927_a;
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity createNewTileEntity(World world, int meta) {
+        legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity tile = super.createNewTileEntity(world, meta);
+        return mcc$vanilla != null || tile != null ? tile : new TileEntityJukebox();
+    }
+
+    /** A click takes the disc out. */
+    @Override
+    public boolean onBlockActivated(World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int side, float hitX, float hitY, float hitZ) {
+        if (mcc$vanilla != null) return super.onBlockActivated(world, x, y, z, player, side, hitX, hitY, hitZ);
+        if (world.getBlockMetadata(x, y, z) == 0) return false;
+        func_149925_e(world, x, y, z);
+        return true;
+    }
+
+    @Override
+    public void breakBlock(World world, int x, int y, int z, Block block, int meta) {
+        if (mcc$vanilla == null) func_149925_e(world, x, y, z);
+        super.breakBlock(world, x, y, z, block, meta);
+    }
+
+    @Override
+    public void dropBlockAsItemWithChance(World world, int x, int y, int z, int meta, float chance, int fortune) {
+        super.dropBlockAsItemWithChance(world, x, y, z, meta, chance, mcc$vanilla != null ? fortune : 0);
     }
 }

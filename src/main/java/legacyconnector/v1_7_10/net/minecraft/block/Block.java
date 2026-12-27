@@ -197,6 +197,46 @@ public class Block {
         this.lightValue = light;
         this.lightOpacity = opacity;
         this.needsRandomTick = randomTicks;
+        mcc$tellNumbers();
+    }
+
+    /** Told when a setter changed a number that 1.6.4 and older kept in an array by block id; null until a mod asks for such an array ({@code v1_6_4 BlockTables}). */
+    public static volatile java.util.function.Consumer<Block> mcc$numbersChanged;
+    /** The light value the thread that asks sees; null until a mod of those versions sets one while it draws. */
+    public static volatile java.util.function.ToIntFunction<Block> mcc$drawnLight;
+
+    private void mcc$tellNumbers() {
+        java.util.function.Consumer<Block> told = mcc$numbersChanged;
+        if (told != null) told.accept(this);
+    }
+
+    // The fields themselves, for those arrays: no override of a mod is asked.
+    public final int mcc$lightOpacity() {
+        return this.lightOpacity;
+    }
+
+    public final void mcc$lightOpacity(int opacity) {
+        this.lightOpacity = opacity;
+    }
+
+    public final int mcc$lightValue() {
+        return this.lightValue;
+    }
+
+    public final void mcc$lightValue(int light) {
+        this.lightValue = light;
+    }
+
+    public final void mcc$opaque(boolean opaque) {
+        this.opaque = opaque;
+    }
+
+    public final void mcc$canBlockGrass(boolean can) {
+        this.canBlockGrass = can;
+    }
+
+    public final void mcc$useNeighborBrightness(boolean use) {
+        this.useNeighborBrightness = use;
     }
 
     protected Block(Material material) {
@@ -290,11 +330,13 @@ public class Block {
 
     public Block setLightOpacity(int opacity) {
         this.lightOpacity = opacity;
+        mcc$tellNumbers();
         return this;
     }
 
     public Block setLightLevel(float level) {
         this.lightValue = (int) (15.0F * level);
+        mcc$tellNumbers();
         return this;
     }
 
@@ -487,7 +529,8 @@ public class Block {
     }
 
     public int getLightValue() {
-        return this.lightValue;
+        java.util.function.ToIntFunction<Block> drawn = mcc$drawnLight;
+        return drawn == null ? this.lightValue : drawn.applyAsInt(this);
     }
 
     /**
@@ -1433,7 +1476,11 @@ public class Block {
     }
 
     public int getMixedBrightnessForBlock(IBlockAccess world, int x, int y, int z) {
-        return world.getLightBrightnessForSkyBlocks(x, y, z, getLightValue());
+        Block there = world.getBlock(x, y, z); // of the block that is there, as in 1.7.10
+        int light = world.getLightBrightnessForSkyBlocks(x, y, z, there.getLightValue(world, x, y, z));
+        if (light != 0 || !(there instanceof BlockSlab)) return light;
+        // a slab in the dark: what is below it
+        return world.getLightBrightnessForSkyBlocks(x, y - 1, z, world.getBlock(x, y - 1, z).getLightValue(world, x, y - 1, z));
     }
 
     public void harvestBlock(World world, EntityPlayer player, int x, int y, int z, int meta) {
@@ -1847,11 +1894,39 @@ public class Block {
         ArrayList<ItemStack> drops = mcc$modernDrops(world, x, y, z, meta, fortune, true);
         if (drops == null) drops = getDrops(world, x, y, z, meta, fortune);
         if (drops == null) return;
-        chance = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta, fortune, chance,
-                false, harvesters.get());
+        // listed for the game, whose own drops event the listeners hear afterwards
+        if (mcc$listed() == null) chance = legacyconnector.v1_7_10.net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, world, this, x, y, z, meta,
+                fortune, chance, false, harvesters.get());
         for (ItemStack stack : drops) {
             if (world.rand.nextFloat() <= chance) dropBlockAsItem(world, x, y, z, stack);
         }
+    }
+
+    /** The block whose drops the game is asking for a list of, and the list. */
+    private record Listing(Block block, java.util.List<ItemStack> drops) {}
+
+    private static final ThreadLocal<Listing> mcc$LISTING = new ThreadLocal<>();
+
+    private java.util.List<ItemStack> mcc$listed() {
+        Listing asked = mcc$LISTING.get();
+        return asked != null && asked.block == this ? asked.drops : null;
+    }
+
+    /**
+     * What the block's own {@link #dropBlockAsItemWithChance} drops, as a list: 1.7.10 broke, blew up and lost every block through it, the game now asks
+     * for the stacks. What the block's code puts into the world some other way is there already.
+     */
+    public final java.util.List<ItemStack> mcc$listDrops(World world, int x, int y, int z, int meta, float chance, int fortune) {
+        Listing outer = mcc$LISTING.get();
+        java.util.List<ItemStack> out = new ArrayList<>();
+        mcc$LISTING.set(new Listing(this, out));
+        try {
+            dropBlockAsItemWithChance(world, x, y, z, meta, chance, fortune);
+        } finally {
+            if (outer == null) mcc$LISTING.remove();
+            else mcc$LISTING.set(outer);
+        }
+        return out;
     }
 
     /** Forge: while capturing (see {@link #captureDrops}), drops are collected instead of spawned. */
@@ -1876,6 +1951,11 @@ public class Block {
                 && !level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS)) return;
         if (captureDrops.get()) {
             capturedDrops.get().add(stack);
+            return;
+        }
+        var listed = mcc$listed();
+        if (listed != null) {
+            listed.add(stack);
             return;
         }
         if (stack.mcc$shownAsOre) stack = ItemStack.mcc$wrap(ItemStack.mcc$dropped(stack));

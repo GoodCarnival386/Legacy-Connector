@@ -8,6 +8,7 @@ import legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 import legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_7_10.net.minecraft.util.ChunkCoordinates;
+import legacyconnector.v1_7_10.net.minecraft.util.IChatComponent;
 import legacyconnector.v1_7_10.net.minecraft.util.MathHelper;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 
@@ -19,6 +20,7 @@ public class EntityMinecartCommandBlock extends EntityMinecart {
     private final CommandBlockLogic logic = new CommandBlockLogic() {
         @Override
         public void func_145756_e() {
+            mcc$tell();
         }
 
         @Override
@@ -56,6 +58,37 @@ public class EntityMinecartCommandBlock extends EntityMinecart {
     protected void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         logic.readDataFromNBT(tag);
+        mcc$tell();
+    }
+
+    /** The clients' copy of the command (23) and of its last answer (24). */
+    @Override
+    protected void entityInit() {
+        super.entityInit();
+        getDataWatcher().mcc$addSoftObject(23, "");
+        getDataWatcher().mcc$addSoftObject(24, "");
+    }
+
+    private void mcc$tell() {
+        if (!mcc$hosted()) return;
+        getDataWatcher().updateObject(23, logic.getCustomName());
+        var said = logic.getLastOutput();
+        getDataWatcher().updateObject(24, said == null ? "null" : IChatComponent.Serializer.componentToJson(said));
+    }
+
+    @Override
+    public void func_145781_i(int id) {
+        super.func_145781_i(id);
+        if (id == 24) {
+            try {
+                String said = getDataWatcher().getWatchableObjectString(24);
+                logic.func_145750_b("null".equals(said) ? null : IChatComponent.Serializer.jsonToComponent(said));
+            } catch (RuntimeException e) {
+                // an answer that cannot be read: the last one stays, as in 1.7.10
+            }
+        } else if (id == 23) {
+            logic.setCommand(getDataWatcher().getWatchableObjectString(23));
+        }
     }
 
     @Override

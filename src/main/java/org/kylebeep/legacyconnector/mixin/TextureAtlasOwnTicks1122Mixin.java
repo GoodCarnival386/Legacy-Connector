@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 1.12.2 sprite classes that redraw their sprite themselves are asked after the game's own animations. */
+/** 1.7.10 and 1.12.2 sprite classes that redraw their sprite themselves are asked after the game's own animations. */
 @Mixin(TextureAtlas.class)
 public abstract class TextureAtlasOwnTicks1122Mixin {
     @Shadow
@@ -17,5 +17,6 @@ public abstract class TextureAtlasOwnTicks1122Mixin {
     @Inject(method = "cycleAnimationFrames()V", at = @At("TAIL"))
     private void legacyconnector$ownTicks1122(CallbackInfo ci) {
         OwnSpriteTicks1122.tick((TextureAtlas) (Object) this, mipLevel);
+        org.kylebeep.legacyconnector.v1_7_10.client.OwnSpriteTicks1710.tick((TextureAtlas) (Object) this, mipLevel);
     }
 }

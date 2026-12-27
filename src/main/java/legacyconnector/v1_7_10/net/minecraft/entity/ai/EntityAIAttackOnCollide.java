@@ -54,6 +54,11 @@ public class EntityAIAttackOnCollide extends GoalTask {
         this.mcc$absolute = absolute;
     }
 
+    /** The square of the distance a blow reaches: the width of the target counts since 1.6 (speeds that are not factors: 1.5.2 and older). */
+    public static double mcc$reach(float width, float target, boolean upTo152) {
+        return width * 2.0F * width * 2.0F + (upTo152 ? 0.0F : target);
+    }
+
     @Override
     public boolean shouldExecute() {
         EntityLivingBase target = attacker == null ? null : attacker.getAttackTarget();
@@ -91,7 +96,7 @@ public class EntityAIAttackOnCollide extends GoalTask {
         attacker.getLookHelper().setLookPositionWithEntity(target, 30.0F, 30.0F);
         double feet = Entity.mcc$get$boundingBox(target).minY;
         double distance = attacker.getDistanceSq(target.mcc$x(), feet, target.mcc$z());
-        double reach = Entity.mcc$get$width(attacker) * 2.0F * Entity.mcc$get$width(attacker) * 2.0F + Entity.mcc$get$width(target);
+        double reach = mcc$reach(Entity.mcc$get$width(attacker), Entity.mcc$get$width(target), mcc$absolute);
         --field_75445_i;
         if ((longMemory || attacker.getEntitySenses().canSee(target)) && field_75445_i <= 0
                 && (field_151497_i == 0.0D && field_151495_j == 0.0D && field_151496_k == 0.0D

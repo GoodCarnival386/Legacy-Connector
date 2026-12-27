@@ -33,7 +33,8 @@ js lcTake(30)
 wait 5
 js lcTake(0)
 wait 10
-click 332 127
+# behind the name, so that the letter comes after it
+click 390 124
 type X
 wait 20
 expect ^named .*X, levels 30$ :: lcOn(function(p){return "named "+lcSlot(p,2).getHoverName().getString()+", levels "+p.experienceLevel;})
@@ -43,7 +44,7 @@ wait 10
 js lcTake(30)
 wait 10
 expect ^in hand .*X, levels 23, left true$ :: lcOn(function(p){return "in hand "+p.getInventory().getItem(0).getHoverName().getString()+", levels "+p.experienceLevel+", left "+lcSlot(p,0).isEmpty();})
-expect ^given true true$ :: lcOn(function(p){var I=lcT("crazypants.enderio.item.darksteel.DarkSteelItems").itemDarkSteelSword,s=new lcLS(I),l=lcT("crazypants.enderio.item.darksteel.DarkSteelRecipeManager").instance.getUpgrades().iterator();while(l.hasNext()){var u=l.next();if(u.canAddToItem(s)){lcCost=u.getLevelCost();return lcGive(p,0,lcLS.mcc$toModern(s))+" "+(lcGive(p,1,lcLS.mcc$toModern(u.getUpgradeItem()))=="given true");}}return "no upgrade";})
+expect ^given true true$ :: lcOn(function(p){var I=lcT("crazypants.enderio.item.darksteel.DarkSteelItems").itemDarkSteelSword,s=new lcLS(I),l=lcT("crazypants.enderio.item.darksteel.DarkSteelRecipeManager").instance.getUpgrades().iterator();while(l.hasNext()){var u=l.next();if(u.canAddToItem(s)){lcCost=u.getLevelCost();return lcGive(p,0,lcLS.mcc$toModern(s))+" "+(lcGive(p,1,lcLS.mcc$toModern(u.getUpgradeItem().copy()))=="given true");}}return "no upgrade";})
 cmd /experience set @s 60 levels
 wait 10
 js lcTake(30)

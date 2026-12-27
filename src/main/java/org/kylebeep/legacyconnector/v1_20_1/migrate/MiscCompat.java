@@ -182,7 +182,7 @@ public final class MiscCompat {
         return buf.writeUtf(toJson(c), 262144);
     }
 
-    /** Trades took an {@code ItemCost} (item and count, no tag) for the price instead of a stack. */
+    /** Trades took an {@code ItemCost} for the price instead of a stack. */
     public static net.minecraft.world.item.trading.MerchantOffer newOffer(ItemStack costA, ItemStack result, int maxUses, int xp, float priceMultiplier) {
         return new net.minecraft.world.item.trading.MerchantOffer(cost(costA), result, maxUses, xp, priceMultiplier);
     }
@@ -193,7 +193,7 @@ public final class MiscCompat {
     }
 
     private static net.minecraft.world.item.trading.ItemCost cost(ItemStack s) {
-        return new net.minecraft.world.item.trading.ItemCost(s.getItem(), Math.max(1, s.getCount()));
+        return RemovedCalls1201.itemCost(s);
     }
 
     // ------------------------------------------------------------------ tools: attack damage and speed moved into the item attribute modifiers
@@ -271,6 +271,22 @@ public final class MiscCompat {
 
     public static Item.Properties diggerProps(net.minecraft.world.item.Tier tier, int damage, float speed, Item.Properties props) {
         return props.attributes(net.minecraft.world.item.DiggerItem.createAttributes(tier, damage, speed));
+    }
+
+    /**
+     * The builder behind {@code super(row, column, type, title, icon, items)} of a creative tab class of its own (1.20.1): 1.21.1 builds a tab from a builder only,
+     * and its {@code type} is the builder's for subclasses.
+     */
+    public static net.minecraft.world.item.CreativeModeTab.Builder tabBuilder(net.minecraft.world.item.CreativeModeTab.Row row, int column,
+            net.minecraft.world.item.CreativeModeTab.Type type, net.minecraft.network.chat.Component title,
+            java.util.function.Supplier<net.minecraft.world.item.ItemStack> icon, net.minecraft.world.item.CreativeModeTab.DisplayItemsGenerator items) {
+        class Typed extends net.minecraft.world.item.CreativeModeTab.Builder {
+            Typed() {
+                super(row, column);
+                type(type);
+            }
+        }
+        return new Typed().title(title).icon(icon).displayItems(items);
     }
 
     private static com.google.gson.Gson lootModifierGson;
@@ -655,6 +671,7 @@ public final class MiscCompat {
      * component ingredients ({@link #legacyNbtIngredient}), also inside an array.
      */
     public static Ingredient parseIngredient(JsonElement json, com.mojang.serialization.Codec<Ingredient> codec) {
+        json = oneArray(json);
         Ingredient nbt = legacyNbtIngredient(json);
         if (nbt != null) return nbt;
         if (json != null && json.isJsonArray()) {
@@ -667,6 +684,23 @@ public final class MiscCompat {
             }
         }
         return codec.parse(MigrateContext.registries().createSerializationContext(JsonOps.INSTANCE), singleItemsAsList(json)).getOrThrow(com.google.gson.JsonParseException::new);
+    }
+
+    /**
+     * Forge read every element of an ingredient array as an ingredient again, so an array may hold arrays (Tinkers' Construct: a tag, a tag and a list of two
+     * items); 1.21.1's codec takes objects only. The parts are alternatives at every depth: one array of them all means the same.
+     */
+    static JsonElement oneArray(JsonElement json) {
+        if (json == null || !json.isJsonArray()) return json;
+        boolean nested = false;
+        for (JsonElement e : json.getAsJsonArray()) nested |= e.isJsonArray();
+        if (!nested) return json;
+        var out = new com.google.gson.JsonArray();
+        for (JsonElement e : json.getAsJsonArray()) {
+            if (e.isJsonArray()) out.addAll(oneArray(e).getAsJsonArray());
+            else out.add(e);
+        }
+        return out;
     }
 
     /** True for strict, false for partial NBT matching, null when the JSON is no Forge NBT ingredient. */
@@ -1678,10 +1712,8 @@ public final class MiscCompat {
                 CritCompat.CURRENT.set(ops);
                 try {
                     com.google.gson.JsonObject json = CritCompat.asObject(ops.convertTo(com.mojang.serialization.JsonOps.INSTANCE, input));
-                    net.minecraft.advancements.critereon.ContextAwarePredicate player = json.has("player")
-                            ? CritCompat.decode(net.minecraft.advancements.critereon.ContextAwarePredicate.CODEC, json.get("player")) : null;
-                    if (player == null) player = CritCompat.anyPlayer();
-                    Object instance = createFinal.invoke(trigger, json, player, new LegacyDeserializationContext(id));
+                    LegacyDeserializationContext context = new LegacyDeserializationContext(id);
+                    Object instance = createFinal.invoke(trigger, json, CritCompat.entityFromJson(json, "player", context), context);
                     return com.mojang.serialization.DataResult.success(com.mojang.datafixers.util.Pair.of(instance, ops.empty()));
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;

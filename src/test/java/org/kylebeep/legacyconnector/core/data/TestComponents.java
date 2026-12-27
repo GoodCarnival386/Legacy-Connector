@@ -37,6 +37,15 @@ public final class TestComponents {
         bind(CompatComponents.FORGE_CAPS_1122, FORGE_CAPS_1122_STAND_IN);
     }
 
+    /** Registers {@link CompatComponents#TRADE_RULE} unless it is: trades are saved with it. */
+    public static synchronized void bindTradeRule() {
+        var types = (net.minecraft.core.MappedRegistry<DataComponentType<?>>) net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE;
+        if (types.getKey(CompatComponents.TRADE_RULE) != null) return;
+        types.unfreeze();
+        net.minecraft.core.Registry.register(types, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "trade_rule"), CompatComponents.TRADE_RULE);
+        types.freeze();
+    }
+
     private static void bind(DeferredHolder<DataComponentType<?>, ?> holder, DataComponentType<?> type) {
         if (holder.isBound()) return;
         try {

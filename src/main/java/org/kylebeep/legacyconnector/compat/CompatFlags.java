@@ -27,7 +27,9 @@ public enum CompatFlags implements Switch {
     MACHINE_AUDIT_ONLY("legacyconnector.machineAuditOnly", Type.STRING, "unset", Category.TOOL,
             "Machine audit: comma list of machine item ids to rerun (environment MACHINE_AUDIT_ONLY); unset runs every machine."),
     DESERIALIZATION_FILTER("legacyconnector.deserializationFilter", Type.STRING, "unset", Category.COMPAT,
-            "Java deserialization filter for hosted legacy mods: enforce, log (allow, but report what enforce would refuse) or off; unset reads legacy.deserializationFilter from legacyconnector.properties (default enforce).");
+            "Java deserialization filter for hosted legacy mods: enforce, log (allow, but report what enforce would refuse) or off; unset reads legacy.deserializationFilter from legacyconnector.properties (default enforce)."),
+    KUBEJS_OLD_SCRIPTS("legacyconnector.kubejsOldScripts", Type.STRING, "unset", Category.COMPAT,
+            "KubeJS scripts written for 1.14 to 1.20.1: auto, all or none; unset reads compat.kubejs.oldScripts from legacyconnector.properties (default auto).");
 
     private final String property;
     private final Type type;

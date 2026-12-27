@@ -37,6 +37,14 @@ public final class RegionChunks {
     }
 
     /**
+     * Whether a generation step may write into the chunk: one beside the region's centre, and with a population that runs in another chunk's step
+     * ({@link LatePopulation}) one that step holds. Blocks for any other chunk wait for it, and what is read there comes from {@code GenerationFarReads}.
+     */
+    public static boolean writable(WorldGenRegion region, int cx, int cz) {
+        return region.getCenter().getChessboardDistance(cx, cz) <= 1 && (!(region instanceof LateRegion late) || late.holds(cx, cz));
+    }
+
+    /**
      * Whether the old game populated the region's centre already. The game generates a chunk of an old world again for what lies below its old floor
      * ({@code BelowZeroRetrogen}), up to the step the old game had reached, and refuses blocks above that floor meanwhile. So a chunk that is still being
      * upgraded in its features step had its mods' generators run in the old game: run again they would build over what stands there, fill chests a second
@@ -51,6 +59,14 @@ public final class RegionChunks {
     public static boolean oldLand(WorldGenRegion region, int y) {
         ChunkAccess centre = centre(region);
         return centre != null && centre.isUpgrading() && centre.getHeightAccessorForGeneration().isOutsideBuildHeight(y);
+    }
+
+    /**
+     * {@link #oldLand(WorldGenRegion, int)} for a block past what the running step holds, which would wait for its chunk: also one for a chunk beside the
+     * centre that was finished before the centre was made. The chunk's own step dropped such a block; a later step must not bring it after all.
+     */
+    public static boolean oldLand(WorldGenRegion region, net.minecraft.core.BlockPos pos) {
+        return oldLand(region, pos.getY()) || region instanceof LateRegion late && late.stoodBefore(pos.getX() >> 4, pos.getZ() >> 4);
     }
 
     private static ChunkAccess centre(net.minecraft.world.level.LevelReader level) {

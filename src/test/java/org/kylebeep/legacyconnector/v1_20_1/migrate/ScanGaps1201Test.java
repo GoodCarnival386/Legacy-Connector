@@ -114,7 +114,9 @@ class ScanGaps1201Test {
         assertEquals(LegacyEnchantmentCategory.DIGGER, LegacyEnchantment.categoryOf(net.minecraft.resources.ResourceLocation.withDefaultNamespace("efficiency")));
         assertEquals(LegacyEnchantmentCategory.ARMOR_FEET, LegacyEnchantment.categoryOf(net.minecraft.resources.ResourceLocation.withDefaultNamespace("feather_falling")));
         assertEquals(LegacyEnchantmentCategory.BREAKABLE, LegacyEnchantment.categoryOf(net.minecraft.resources.ResourceLocation.withDefaultNamespace("mending")));
-        assertEquals(LegacyEnchantmentCategory.BREAKABLE, LegacyEnchantment.categoryOf(net.minecraft.resources.ResourceLocation.withDefaultNamespace("density")));
+        assertEquals(LegacyEnchantmentCategory.MACE, LegacyEnchantment.categoryOf(net.minecraft.resources.ResourceLocation.withDefaultNamespace("density")));
+        assertTrue(LegacyEnchantmentCategory.MACE.canEnchant(net.minecraft.world.item.Items.MACE));
+        assertFalse(LegacyEnchantmentCategory.MACE.canEnchant(net.minecraft.world.item.Items.IRON_HELMET));
         assertNotNull(LegacyEnchantment.ofId(net.minecraft.resources.ResourceLocation.withDefaultNamespace("sharpness")).category);
     }
 

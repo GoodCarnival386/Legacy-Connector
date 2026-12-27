@@ -117,7 +117,7 @@ public final class WorldEvents1122 {
     public static void register() {
         var b = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
         b.addListener(net.neoforged.bus.api.EventPriority.LOWEST, net.neoforged.neoforge.event.level.LevelEvent.Unload.class, e -> {
-            if (e.getLevel() instanceof Level l && l.isClientSide()) legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$clientLevelUnloaded(l);
+            if (e.getLevel() instanceof Level l && l.isClientSide()) org.kylebeep.legacyconnector.core.LoadedChunks.ended(l);
         });
         b.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {
             if (!(e.getLevel() instanceof Level l)) return;
@@ -134,7 +134,8 @@ public final class WorldEvents1122 {
                 var chunk = legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk());
                 ChunkCapabilities1122.attach(chunk);
                 // posted early, before this chunk's decoration (see earlyLoad): not twice
-                if (listens(ChunkEvent.Load.class) && !EARLY.consume(l, e.getChunk().getPos().toLong())) TerrainEvents1122.exclusive(() -> post(new ChunkEvent.Load(chunk)));
+                if (listens(ChunkEvent.Load.class) && !EARLY.consume(l, e.getChunk().getPos().toLong()))
+                    org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.withModLocks(l.isClientSide(), () -> post(new ChunkEvent.Load(chunk)));
             } finally {
                 legacyconnector.v1_12_2.net.minecraft.world.World.mcc$inChunkLoad.remove();
             }
@@ -143,7 +144,8 @@ public final class WorldEvents1122 {
             if (e.getLevel() instanceof Level ul) EARLY.consume(ul, e.getChunk().getPos().toLong());
             if (!listens(ChunkEvent.Unload.class) || !(e.getLevel() instanceof Level l)) return;
             var chunk = legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk());
-            TerrainEvents1122.exclusive(() -> post(new ChunkEvent.Unload(chunk)));
+            org.kylebeep.legacyconnector.core.UnloadingChunk.during(l, e.getChunk(), false,
+                    () -> org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.withModLocks(l.isClientSide(), () -> post(new ChunkEvent.Unload(chunk))));
         });
         // the colours of biomes: a lookup asks the legacy mods only once one of them listens
         bus().mcc$whenListened(legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.GetGrassColor.class,
@@ -164,9 +166,10 @@ public final class WorldEvents1122 {
         bus().mcc$whenListened(ChunkDataEvent.Save.class, org.kylebeep.legacyconnector.core.UnchangedChunkSaves::listen);
         bus().mcc$whenListened(ChunkDataEvent.Save.class, () -> b.addListener((net.neoforged.neoforge.event.level.ChunkDataEvent.Save e) -> {
             if (!listens(ChunkDataEvent.Save.class) || !(e.getLevel() instanceof Level l)) return;
-            org.kylebeep.legacyconnector.core.UnchangedChunkSaves.saving(e.getChunk(), () -> org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(),
-                    data -> post(new ChunkDataEvent.Save(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()),
-                            new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data)))));
+            org.kylebeep.legacyconnector.core.UnchangedChunkSaves.saving(e.getChunk(), () -> org.kylebeep.legacyconnector.core.UnloadingChunk.during(l, e.getChunk(), true,
+                    () -> org.kylebeep.legacyconnector.core.ChunkLevelTag.during(e.getData(),
+                            data -> post(new ChunkDataEvent.Save(legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk()),
+                                    new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound(data))))));
         }));
         // which hand a placement comes from (the second hand's click follows the first's in the same tick)
         b.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> org.kylebeep.legacyconnector.core.ClickHand.clicked(

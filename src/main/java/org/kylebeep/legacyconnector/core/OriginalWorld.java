@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
@@ -30,12 +31,12 @@ import org.slf4j.LoggerFactory;
 public final class OriginalWorld {
     /** The data version of 1.12.2, the newest game that wrote FML's table. */
     private static final int LAST_WITH_TABLE = 1343;
+    /** The data version of 1.20.5: below it, items carried their data in the old form, and Minecraft asks nothing before it upgrades a world. */
+    private static final int FIRST_WITH_COMPONENTS = 3837;
+    private static final Set<String> NOT_MODS = Set.of("minecraft", "forge", "neoforge", "fml", "mcp", "legacyconnector");
 
     private OriginalWorld() {}
 
-    /** The {@code data/*.dat} files the games up to 1.12.2 and Forge wrote themselves. */
-    private static final Pattern VANILLA_DATA = Pattern.compile(
-            "(map_\\d+|idcounts|scoreboard|villages(_nether|_end)?|mineshaft|village|stronghold|temple|monument|fortress|mansion|endcity)\\.dat");
     private static final Pattern DIMENSION = Pattern.compile("DIM-?\\d+");
 
     /**
@@ -45,8 +46,7 @@ public final class OriginalWorld {
         DIMENSIONS("dimensions", "Dimensions of mods that are not installed, or have another number now (%s)."),
         BIOMES("biomes", "Biomes of mods that are not installed, or have another number now: their places get one of the game's biomes."),
         TICKS("ticks", "Block updates of mods that were still waiting, such as flowing liquids or growing plants. Some may stay still until a block next to them changes."),
-        PLAYERS("players", "What some mods keep about players in files of their own, such as research. The inventory, armour, ender chest and what mods saved on the player come over."),
-        WORLD_DATA("data", "What mods saved for the whole world, such as networks, teams or quests (%s).");
+        PLAYERS("players", "What some mods keep about players in files of their own, such as research. The inventory, armour, ender chest and what mods saved on the player come over.");
 
         final String key, text;
 
@@ -63,9 +63,28 @@ public final class OriginalWorld {
         try {
             Map<String, Integer> mods = contentByMod(root);
             if (!mods.isEmpty()) WorldQuestion.original(mods, losses(root, world), unreadable(world));
+            else {
+                String older = olderModded(root);
+                if (older != null) WorldQuestion.older(older);
+            }
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/MissingMappings").error("Reading what the original game saved in level.dat failed", e);
         }
+    }
+
+    /** The Minecraft version of a world that Forge or NeoForge wrote with mods between 1.13 and 1.20.4, or null. */
+    static String olderModded(CompoundTag root) {
+        CompoundTag data = root.getCompound("Data");
+        int version = data.getInt("DataVersion");
+        if (version <= LAST_WITH_TABLE || version >= FIRST_WITH_COMPONENTS) return null;
+        ListTag mods = root.getCompound("fml").getList("LoadingModList", Tag.TAG_COMPOUND);
+        for (int i = 0; i < mods.size(); i++) {
+            if (!NOT_MODS.contains(mods.getCompound(i).getString("ModId"))) {
+                String name = data.getCompound("Version").getString("Name");
+                return name.isEmpty() ? "1.13 to 1.20.4" : name;
+            }
+        }
+        return null;
     }
 
     /** Mod id to the number of its blocks and items the table names; empty for a world that this layer or the modern game has written. */
@@ -130,17 +149,13 @@ public final class OriginalWorld {
     /** Looks only at {@code level.dat} and at file names: no chunk or player file is read. */
     static List<Loss> losses(CompoundTag root, Path world) {
         List<Loss> out = new ArrayList<>();
-        List<String> dimensions = new ArrayList<>(), data = new ArrayList<>();
+        List<String> dimensions = new ArrayList<>();
         for (Path dir : list(world)) {
             String name = dir.getFileName().toString();
             // the Nether and the End are the game's
             if (!DIMENSION.matcher(name).matches() || name.equals("DIM-1") || name.equals("DIM1")) continue;
             if (!list(dir.resolve("region")).isEmpty()
                     && !org.kylebeep.legacyconnector.core.original.OriginalDimensions.installed(Integer.parseInt(name.substring(3)))) dimensions.add(name);
-        }
-        for (Path file : list(world.resolve("data"))) {
-            String name = file.getFileName().toString();
-            if (name.endsWith(".dat") && !VANILLA_DATA.matcher(name.toLowerCase(Locale.ROOT)).matches()) data.add(name.substring(0, name.length() - 4));
         }
         if (!dimensions.isEmpty()) out.add(new Loss(Lost.DIMENSIONS, some(dimensions)));
         if (mayHaveBiomes(root)) out.add(new Loss(Lost.BIOMES, ""));
@@ -149,7 +164,6 @@ public final class OriginalWorld {
                 || !list(world.resolve("players")).isEmpty()) {
             out.add(new Loss(Lost.PLAYERS, ""));
         }
-        if (!data.isEmpty()) out.add(new Loss(Lost.WORLD_DATA, some(data)));
         return out;
     }
 

@@ -269,6 +269,24 @@ class Mixin1165RenderTargetsTest implements Opcodes {
         assertEquals("onTrackingEnd(Lnet/minecraft/world/entity/Entity;)V", selector(find(n, "removed")));
     }
 
+    /** {@code ServerLevel.unload(chunk)} told onEntityRemoved of each entity: a mod redirects that call to know the entity only sleeps. */
+    @Test
+    void theEntitiesOfAnUnloadedChunkHaveTheirCallBack() {
+        String level = "net/minecraft/server/level/ServerLevel", removed = "onEntityRemoved(Lnet/minecraft/world/entity/Entity;)V";
+        ClassNode n = mixin("m/UnloadMixin", level);
+        String desc = "(L" + level + ";Lnet/minecraft/world/entity/Entity;)V";
+        handler(n, ACC_PRIVATE, "unloading", desc, "unload(Lnet/minecraft/world/level/chunk/LevelChunk;)V", "INVOKE", "L" + level + ";" + removed);
+        MethodNode h = find(n, "unloading");
+        for (AnnotationNode a : h.visibleAnnotations != null ? h.visibleAnnotations : h.invisibleAnnotations) a.desc = "Lorg/spongepowered/asm/mixin/injection/Redirect;";
+        Mixin1201.Stats st = run(n);
+        assertEquals(0, st.repair.dropped, "the redirect stays");
+        assertEquals(List.of(level), targetsOf(n));
+        MethodNode moved = find(n, "unloading");
+        AnnotationNode redirect = (moved.visibleAnnotations != null ? moved.visibleAnnotations : moved.invisibleAnnotations).get(0);
+        assertEquals("[lc$unloadEntity(Lnet/minecraft/world/entity/Entity;)V]", String.valueOf(redirect.values.get(redirect.values.indexOf("method") + 1)));
+        assertTrue(org.kylebeep.legacyconnector.loader.transform.mixin1201.TargetRemap.emulated(level, "onEntityRemoved").contains("(Lnet/minecraft/world/entity/Entity;)V"));
+    }
+
     @Test
     void blockModelBakeTakesTheBakersBakery() {
         ClassNode n = mixin("m/BlockModelMixin", "net/minecraft/client/renderer/block/model/BlockModel");

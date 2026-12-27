@@ -45,7 +45,7 @@ public class EntityWither extends EntityMob implements IBossDisplayData, IRanged
     public EntityWither(World world) {
         super(world);
         setHealth(getMaxHealth());
-        setSize(0.9F, 4.0F);
+        mcc$kindSize(0.9F, 4.0F);
         this.isImmuneToFire = true;
         getNavigator().setCanSwim(true);
         // 1.7.10's constructor: a mod's wither inherits this task list

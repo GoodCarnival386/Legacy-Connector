@@ -1,6 +1,7 @@
 package org.kylebeep.legacyconnector.core.swap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -21,5 +22,8 @@ class ClassSwapsHostTest {
         ClassSwaps.read("1.6.4", List.of("inplace\t" + vanilla + "\tapi/player/client/ClientPlayerAPI\tmoveEntityWithHeading/2\t"));
         assertTrue(ClassSwaps.inPlace("1.7.10", vanilla).contains("moveEntityWithHeading/2"));
         assertTrue(ClassSwaps.inPlaceClasses("1.7.10").contains(vanilla));
+        // the other version's player view is not asked for (it was made for every player, many times a frame)
+        assertTrue(ClassSwaps.listed("1.7.10"));
+        assertFalse(ClassSwaps.listed("1.12.2"));
     }
 }

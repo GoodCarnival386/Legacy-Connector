@@ -19,7 +19,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityGhast extends legacyconnector.v1_12_2.net.minecraft.entity.EntityFlying implements IMob {
     public EntityGhast(World world) {
         super(world);
-        setSize(4.0F, 4.0F);
+        mcc$kindSize(4.0F, 4.0F);
         experienceValue = 5;
         if (mcc$hosted()) moveHelper = new GhastMoveHelper(this);
     }

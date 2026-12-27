@@ -81,6 +81,43 @@ public final class Blocks1132 {
         return isFullCube(state);
     }
 
+    /** A 1.13 block class with {@code func_149637_q(state)}, its own word on being a solid cube. */
+    public interface SolidCube {
+        boolean func_149637_q(BlockState state);
+    }
+
+    /** A 1.13 block class with {@code isNormalCube(state)}. */
+    public interface NormalCube {
+        boolean func_149721_r(BlockState state);
+    }
+
+    public static boolean isSolidCube(BlockState state) {
+        return isSolidCube(state.getBlock(), state);
+    }
+
+    public static boolean isSolidCube(Object block, BlockState state) {
+        return block instanceof SolidCube own ? own.func_149637_q(state) : superSolidCube(block, state);
+    }
+
+    /** 1.13 {@code Block.func_149637_q(state)}: a full cube of a material that blocks movement. */
+    @SuppressWarnings("deprecation")
+    public static boolean superSolidCube(Object block, BlockState state) {
+        return state.blocksMotion() && isFullCube(state);
+    }
+
+    public static boolean isNormalCube(BlockState state) {
+        return isNormalCube(state.getBlock(), state);
+    }
+
+    public static boolean isNormalCube(Object block, BlockState state) {
+        return block instanceof NormalCube own ? own.func_149721_r(state) : superNormalCube(block, state);
+    }
+
+    /** 1.13 {@code Block.isNormalCube(state)}: an opaque full cube that gives no redstone power itself; 1.21.1 keeps the first part per block. */
+    public static boolean superNormalCube(Object block, BlockState state) {
+        return state.isRedstoneConductor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) && !state.isSignalSource();
+    }
+
     /** {@code super.isFullCube(state)}: asked while the state's cache is filled, so not through the state. */
     public static boolean superFullCube(Object block, BlockState state) {
         return Block.isShapeFullBlock(state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));

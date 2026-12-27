@@ -152,4 +152,17 @@ public class BlockPane extends Block {
     public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState withMirror(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.util.Mirror mirrorIn) {
         return BlockFence.mcc$mirrored(state, mirrorIn, NORTH, EAST, SOUTH, WEST);
     }
+
+    /** Silk touch takes a pane as it is. */
+    @Override
+    protected boolean canSilkHarvest() {
+        return true;
+    }
+
+    /** No face is drawn between two panes of the same block. */
+    @Override
+    public boolean shouldSideBeRendered(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos,
+            legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
+        return world.getBlockState(pos.offset(side)).getBlock() != this && super.shouldSideBeRendered(state, world, pos, side);
+    }
 }

@@ -88,17 +88,7 @@ public class EntityPotion extends EntityThrowable {
         } else if (effects.isEmpty()) {
             // nothing in it: only the bottle breaks
         } else if (lingering) {
-            var cloud = new net.minecraft.world.entity.AreaEffectCloud(level, mcc$x(), mcc$y(), mcc$z());
-            if (getThrower() != null && getThrower().mcc$entity instanceof net.minecraft.world.entity.LivingEntity owner) cloud.setOwner(owner);
-            cloud.setRadius(3.0F);
-            cloud.setRadiusOnUse(-0.5F);
-            cloud.setWaitTime(10);
-            cloud.setRadiusPerTick(-cloud.getRadius() / cloud.getDuration());
-            for (var e : effects) {
-                var m = e.mcc$toModern();
-                if (m != null) cloud.addEffect(m);
-            }
-            level.addFreshEntity(cloud);
+            mcc$leaveCloud(stack, type);
         } else {
             var box = mcc$entity.getBoundingBox().inflate(4.0D, 2.0D, 4.0D);
             for (var living : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box)) {
@@ -122,6 +112,26 @@ public class EntityPotion extends EntityThrowable {
         }
         level.levelEvent(type.hasInstantEffect() ? 2007 : 2002, mcc$entity.blockPosition(), legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getColor(stack));
         setDead();
+    }
+
+    /**
+     * EntityPotion.makeAreaOfEffectCloud: the cloud has the potion itself, whose effects it gives for a quarter of their time, and beside it only the
+     * effects the bottle has of its own; a colour of the bottle is the cloud's.
+     */
+    private void mcc$leaveCloud(legacyconnector.v1_12_2.net.minecraft.item.ItemStack stack, legacyconnector.v1_12_2.net.minecraft.potion.PotionType type) {
+        var cloud = new legacyconnector.v1_12_2.net.minecraft.entity.EntityAreaEffectCloud(mcc$world(), mcc$x(), mcc$y(), mcc$z());
+        cloud.setOwner(getThrower());
+        cloud.setRadius(3.0F);
+        cloud.setRadiusOnUse(-0.5F);
+        cloud.setWaitTime(10);
+        cloud.setRadiusPerTick(-cloud.getRadius() / cloud.getDuration());
+        cloud.setPotion(type);
+        for (var own : legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.getFullEffectsFromItem(stack)) {
+            cloud.addEffect(new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(own));
+        }
+        var tag = stack.getTagCompound();
+        if (tag != null && tag.hasKey("CustomPotionColor", 99)) cloud.setColor(tag.getInteger("CustomPotionColor"));
+        mcc$world().spawnEntity(cloud);
     }
 
     private void mcc$extinguish(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos at, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
@@ -173,7 +183,7 @@ public class EntityPotion extends EntityThrowable {
     protected void writeEntityToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         if (!mcc$hosted() && mcc$entity instanceof net.minecraft.world.entity.projectile.ThrownPotion && mcc$ownTag(tag)) return;
-        var stack = mcc$thrown();
+        var stack = getPotion(); // what a mod's class answers, and an empty splash potion for a bottle without one
         if (!stack.isEmpty()) tag.setTag("Potion", stack.writeToNBT(new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound()));
     }
 

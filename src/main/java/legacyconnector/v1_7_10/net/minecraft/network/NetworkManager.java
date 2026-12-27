@@ -42,6 +42,7 @@ public class NetworkManager {
         this.mcc$connection = connection;
         this.isClientSide = connection.getReceiving() == net.minecraft.network.protocol.PacketFlow.CLIENTBOUND;
         this.channel = connection.channel();
+        org.kylebeep.legacyconnector.core.network.FmlPipeline.ensure(this.channel);
     }
 
     /** The legacy view of a modern connection (always the same object for one connection). */
@@ -88,6 +89,7 @@ public class NetworkManager {
     }
 
     public io.netty.channel.Channel channel() {
+        org.kylebeep.legacyconnector.core.network.FmlPipeline.ensure(channel); // a mod asks for it to add its own handler
         return channel;
     }
 
@@ -132,8 +134,10 @@ public class NetworkManager {
         }
     }
 
+    /** The reason the connection ended; null while it is open. */
     public legacyconnector.v1_7_10.net.minecraft.util.IChatComponent getExitMessage() {
-        return null;
+        var ended = mcc$connection == null ? null : mcc$connection.getDisconnectionDetails();
+        return ended == null ? null : legacyconnector.v1_7_10.net.minecraft.util.IChatComponent.mcc$fromModern(ended.reason());
     }
 
     public void disableAutoRead() {

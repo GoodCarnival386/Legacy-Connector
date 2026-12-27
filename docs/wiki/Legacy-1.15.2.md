@@ -93,7 +93,8 @@ cache key carries the source version.
 - World types: `LegacyLevelType1152` answers which vanilla type the running world has (a client can tell only flat from not flat). A mod's own type can be created and looked
   up, but it is not offered on the create-world screen and no world is made with it.
 - Storage and resources: `world.getSaveHandler()` (a stand-in answering the world folder), `server.getStorageSource()`, `server.getResources()` (a loader registered there joins
-  every later data reload, not the initial load, which 1.21.1 runs before the server starts).
+  every later data reload; one registered while the server is about to start also runs once right after that event, `OldServerStart1152`). Forge's id mapping event
+  comes after that event in a new world, as it did; in a world that exists it comes before it, since one event serves the mods of all versions and 1.16 posted it there.
 - Tags: the wrappers and the 1.15 tag constants. Small: about 60 removed members (`LazyOptional.filter`, `NbtUtils` UUID compounds, `PlantType` enum constants, lightning bolts,
   game event packet ids, level names, `netherBedExplosion`, projectile owners, ...).
 

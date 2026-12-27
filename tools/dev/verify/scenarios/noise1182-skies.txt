@@ -22,6 +22,8 @@ shot noise1182-everbright-above
 cmd /execute in blue_skies:everbright run spreadplayers 0 0 0 40 false @s
 wait 60
 shot noise1182-everbright-ground
+# the player's own hand has its skin's colour, more red than blue: what the mod's sky leaves set must not tint what is drawn after it
+expect ^HAND ok :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var i=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget());var p=i.getPixelRGBA(Math.floor(i.getWidth()*0.75),Math.floor(i.getHeight()*0.81));i.close();var r=p&255,g=(p>>8)&255,b=(p>>16)&255;return 'HAND '+(r>b&&r>40?'ok':'tinted')+' '+r+' '+g+' '+b;}})).get()
 cmd /execute in blue_skies:everdawn run tp @s 0.5 200 0.5 180 45
 wait 200
 expect ^blue_skies:everdawn$ :: '' + mc.level.dimension().location()
@@ -32,4 +34,5 @@ shot noise1182-everdawn-above
 cmd /execute in blue_skies:everdawn run spreadplayers 0 0 0 40 false @s
 wait 60
 shot noise1182-everdawn-ground
+expect ^HAND ok :: mc.submit(new (Java.type('java.util.function.Supplier'))({get:function(){var i=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget());var p=i.getPixelRGBA(Math.floor(i.getWidth()*0.75),Math.floor(i.getHeight()*0.81));i.close();var r=p&255,g=(p>>8)&255,b=(p>>16)&255;return 'HAND '+(r>b&&r>40?'ok':'tinted')+' '+r+' '+g+' '+b;}})).get()
 logabsent (?i)blue_skies.*(?:feature|surface).*(?:failed|exception)

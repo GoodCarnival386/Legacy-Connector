@@ -45,7 +45,7 @@ class BackportWorldsTest {
     @BeforeEach
     void open() {
         Flags.BACKPORT_COPIES.set("etfuturum");
-        BackportWorlds.opened(names("concrete", "door_spruce", "banner", "bee_nest", "barrel", "smoker", "stone_wall", "spruce_sign", "sign_spruce", "copper_ore", "shulker_box", "beacon", "old_gravel"));
+        BackportWorlds.opened(names("concrete", "door_spruce", "banner", "bee_nest", "barrel", "smoker", "stone_wall", "spruce_sign", "sign_spruce", "copper_ore", "shulker_box", "beacon", "glow_lichen", "cave_vine", "old_gravel"));
     }
 
     @AfterEach
@@ -290,6 +290,20 @@ class BackportWorldsTest {
         assertEquals("12 600 minecraft:bee true 7.0", occupants.get(0).ticksInHive() + " " + occupants.get(0).minTicksInHive() + " " + occupants.get(0).entityData().copyTag().getString("id")
                 + " " + occupants.get(0).entityData().copyTag().getBoolean("HasNectar") + " " + occupants.get(0).entityData().copyTag().getFloat("Health"));
         assertEquals("minecraft:regeneration", at(chunk, 49, 64, -32).getString("primary_effect"));
+    }
+
+    @Test
+    void aLichenKeepsItsSidesAndAShearedVineStaysShort() {
+        CompoundTag chunk = chunk(Map.of("0,0,0", "etfuturum:glow_lichen:1", "1,0,0", "etfuturum:cave_vine:1", "2,0,0", "etfuturum:cave_vine"));
+        CompoundTag lichen = new CompoundTag(), vine = new CompoundTag();
+        lichen.putInt("State", 1 << 1 | 1 << 2 | 1 << 5); // up, north, east
+        vine.putBoolean("TipSheared", true);
+        tile(chunk, 0, 0, 0, lichen);
+        tile(chunk, 1, 0, 0, vine);
+        BackportWorlds.chunk(chunk, registries);
+        is("glow_lichen[up=true,north=true,east=true,down=false,south=false,west=false]", read(chunk).get(0, 0, 0));
+        is("cave_vines[berries=true,age=25]", read(chunk).get(1, 0, 0));
+        is("cave_vines[berries=false,age=0]", read(chunk).get(2, 0, 0));
     }
 
     @Test

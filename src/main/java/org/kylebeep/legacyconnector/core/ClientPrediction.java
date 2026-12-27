@@ -15,7 +15,26 @@ public final class ClientPrediction {
         return net.neoforged.fml.loading.FMLEnvironment.dist.isClient() ? Client.sequence() : 0;
     }
 
+    /**
+     * The click that runs now sends no packet, so the server never acknowledges it: what it changed is no prediction. The blocks stay as the mod's client
+     * code left them and the server's word on them counts at once, as in 1.7.10, which had no predictions.
+     */
+    public static void forgetLatest() {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Client.forgetLatest();
+    }
+
+    static void forget(net.minecraft.client.multiplayer.prediction.BlockStatePredictionHandler predictions, int sequence) {
+        predictions.serverVerifiedStates.values().removeIf(state -> state.sequence == sequence);
+    }
+
     private static final class Client {
+        static void forgetLatest() {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            if (level == null) return;
+            var predictions = level.getBlockStatePredictionHandler();
+            forget(predictions, predictions.currentSequence());
+        }
+
         static int sequence() {
             var level = net.minecraft.client.Minecraft.getInstance().level;
             return level == null ? 0 : level.getBlockStatePredictionHandler().currentSequence();

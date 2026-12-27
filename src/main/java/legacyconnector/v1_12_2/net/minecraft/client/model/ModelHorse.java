@@ -315,7 +315,8 @@ public class ModelHorse extends ModelBase {
                 part.rotationPointY = horseSaddleBottom.rotationPointY;
                 part.rotationPointZ = horseSaddleBottom.rotationPointZ;
             }
-            muleLeftChest.rotateAngleX = body.rotateAngleX;
+            muleLeftChest.rotationPointY = muleRightChest.rotationPointY;
+            muleLeftChest.rotationPointZ = muleRightChest.rotationPointZ;
             horseSaddleBottom.rotateAngleX = body.rotateAngleX;
             horseSaddleFront.rotateAngleX = body.rotateAngleX;
             horseSaddleBack.rotateAngleX = body.rotateAngleX;

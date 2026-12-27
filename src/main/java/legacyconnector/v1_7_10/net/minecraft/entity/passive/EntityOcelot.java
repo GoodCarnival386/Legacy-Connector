@@ -23,7 +23,7 @@ public class EntityOcelot extends EntityTameable {
 
     public EntityOcelot(legacyconnector.v1_7_10.net.minecraft.world.World world) {
         super(world);
-        setSize(0.6F, 0.8F);
+        mcc$kindSize(0.6F, 0.8F);
         mcc$avoidWater();
         // The vanilla task list, in vanilla order: mod subclasses remove and replace entries by index.
         tasks.addTask(1, new legacyconnector.v1_7_10.net.minecraft.entity.ai.EntityAISwimming(this));
@@ -50,8 +50,8 @@ public class EntityOcelot extends EntityTameable {
         if (!mcc$freeSpot()) return false;
         int x = net.minecraft.util.Mth.floor(mcc$x()), y = net.minecraft.util.Mth.floor(mcc$entity.getBoundingBox().minY), z = net.minecraft.util.Mth.floor(mcc$z());
         if (y < 63) return false;
-        var level = mcc$worldOverride != null ? mcc$worldOverride : mcc$entity.level();
-        if (mcc$worldOverride != null && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(level, x >> 4, z >> 4)) return false;
+        var level = mcc$around();
+        if (mcc$region() != null && !org.kylebeep.legacyconnector.core.worldgen.RegionChunks.readable(level, x >> 4, z >> 4)) return false;
         var below = org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.legacyBlock(level.getBlockState(new net.minecraft.core.BlockPos(x, y - 1, z)));
         return below == legacyconnector.v1_7_10.net.minecraft.init.Blocks.grass || below.isLeaves(mcc$get$worldObj(this), x, y - 1, z);
     }

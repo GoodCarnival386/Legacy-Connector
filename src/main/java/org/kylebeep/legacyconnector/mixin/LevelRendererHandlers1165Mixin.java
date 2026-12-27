@@ -43,6 +43,17 @@ public abstract class LevelRendererHandlers1165Mixin {
         ci.cancel();
     }
 
+    /**
+     * A sky of a mod drawn in place of the game's may leave its colour set: up to 1.19.2 the game's own sky did, and {@code LightTexture.turnOnLightLayer}
+     * set it back before the terrain. Since 1.20.1 the end of the game's sky does that, which a mod that cancels it leaves out: ground, mobs and the hand
+     * were drawn in the colour of its sky.
+     */
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSky(Lorg/joml/Matrix4f;"
+            + "Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V", shift = At.Shift.AFTER), require = 0)
+    private void legacyconnector$colourAfterSky(CallbackInfo ci) {
+        if (org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.active()) com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
     @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true, require = 0)
     private void legacyconnector$cloudHandler(PoseStack pose, Matrix4f frustumMatrix, Matrix4f projectionMatrix, float partialTick, double camX, double camY,
                                               double camZ, CallbackInfo ci) {

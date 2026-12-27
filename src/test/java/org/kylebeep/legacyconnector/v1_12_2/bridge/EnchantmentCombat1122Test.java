@@ -94,10 +94,22 @@ class EnchantmentCombat1122Test {
         Enchantment shell = new EnchantmentProtection(Enchantment.Rarity.COMMON, EnchantmentProtection.Type.ALL, EntityEquipmentSlot.CHEST);
         shell.setRegistryName(new ResourceLocation("combattest", "shell"));
         Registries1122.ENCHANTMENTS.register(shell);
-        Enchantment replaced = new Ench("minecraft:combattest_replaced");
-        assertEquals(6 + 4, Enchantments1122.protection(List.of(with(ward, 3), with(shell, 4), with(replaced, 5)), DamageSource.GENERIC),
-                "vanilla's come from 1.21.1's data, a mod's subclass of a vanilla class counts once");
-        assertEquals(10, EnchantmentHelper.getEnchantmentModifierDamage(List.of(with(replaced, 5)), DamageSource.GENERIC), "a mod's own call hears them all");
+        Enchantment bare = new Ench("minecraft:combattest_bare"); // registered without the mod's id (Thaumic Bases' tb.tainted, #785)
+        assertEquals(6 + 4 + 10, Enchantments1122.protection(List.of(with(ward, 3), with(shell, 4), with(bare, 5)), DamageSource.GENERIC),
+                "a mod's enchantment counts under any name 1.12.2 itself did not have, a mod's subclass of a vanilla class counts once");
+        assertEquals(10, EnchantmentHelper.getEnchantmentModifierDamage(List.of(with(bare, 5)), DamageSource.GENERIC), "a mod's own call hears them all");
+    }
+
+    /** The game's own names, also where a mod put its object there: their effect comes from 1.21.1's data and must not count twice. */
+    @Test
+    void theEngineLeavesOutTheGamesOwn() {
+        Enchantment vanilla = new EnchantmentProtection(Enchantment.Rarity.COMMON, EnchantmentProtection.Type.ALL, EntityEquipmentSlot.CHEST);
+        vanilla.setRegistryName(new ResourceLocation("minecraft", "protection"));
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        Enchantments1122.engineCall(vanilla, calls::incrementAndGet);
+        assertEquals(0, calls.get());
+        Enchantments1122.engineCall(new Ench("minecraft:combattest_bare_too"), calls::incrementAndGet);
+        assertEquals(1, calls.get());
     }
 
     @Test

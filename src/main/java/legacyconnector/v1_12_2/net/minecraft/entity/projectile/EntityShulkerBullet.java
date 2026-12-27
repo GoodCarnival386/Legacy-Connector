@@ -33,7 +33,7 @@ public class EntityShulkerBullet extends Entity {
 
     public EntityShulkerBullet(World world) {
         super(world);
-        setSize(0.3125F, 0.3125F);
+        mcc$kindSize(0.3125F, 0.3125F);
         mcc$set$noClip(this, true);
     }
 

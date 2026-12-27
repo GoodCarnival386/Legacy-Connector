@@ -8,7 +8,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** {@code glDepthMask(false)} on blended world geometry travels with its render type, textured or not: the game's blended entity types write depth. */
+/** {@code glDepthMask(false)} on world geometry travels with its render type, textured or not, blended or not: the game's entity types write depth. */
 class BlendedDepthWrite1710Test {
     @BeforeAll
     static void bootstrap() throws Exception {
@@ -38,8 +38,13 @@ class BlendedDepthWrite1710Test {
     }
 
     @Test
+    void anOpaqueBoardDrawnWithoutDepthWritesNone() {
+        assertTrue(type(false, false).contains("legacy_depth_515_c15"), type(false, false));
+    }
+
+    @Test
     void otherWorldGeometryKeepsTheGamesType() {
         assertFalse(type(true, true).contains("legacy_depth"), type(true, true));
-        assertFalse(type(false, false).contains("legacy_depth"), type(false, false));
+        assertFalse(type(false, true).contains("legacy_depth"), type(false, true));
     }
 }

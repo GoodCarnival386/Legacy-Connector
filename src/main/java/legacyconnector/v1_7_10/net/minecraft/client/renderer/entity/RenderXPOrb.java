@@ -15,9 +15,7 @@ public class RenderXPOrb extends Render {
         this.shadowOpaque = 0.75F;
     }
 
-    @Override
-    public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
-        if (!(entity instanceof EntityXPOrb orb)) return;
+    public void doRender(EntityXPOrb orb, double x, double y, double z, float yaw, float partialTicks) {
         GL11.glPushMatrix();
         GL11.glTranslatef((float) x, (float) y, (float) z);
         bindEntityTexture(orb);
@@ -47,7 +45,17 @@ public class RenderXPOrb extends Render {
     }
 
     @Override
-    protected ResourceLocation getEntityTexture(Entity entity) {
+    public void doRender(Entity entity, double x, double y, double z, float yaw, float partialTicks) {
+        if (entity instanceof EntityXPOrb orb) doRender(orb, x, y, z, yaw, partialTicks);
+    }
+
+    /** 1.7.10's typed overload, the one a mod's subclass overrides to give its mob its own skin. */
+    protected ResourceLocation getEntityTexture(EntityXPOrb orb) {
         return ORBS;
+    }
+
+    @Override
+    protected ResourceLocation getEntityTexture(Entity entity) {
+        return entity instanceof EntityXPOrb orb ? getEntityTexture(orb) : ORBS;
     }
 }

@@ -149,6 +149,18 @@ public class TileEntity {
         return null;
     }
 
+    /** The packet of a tile entity of the game: all it saves, under its number (1 to 5). */
+    final Packet mcc$savedAs(int type) {
+        legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound tag = new legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound();
+        writeToNBT(tag);
+        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, type, tag);
+    }
+
+    /** Whether the client loads the data of a packet of this number itself, without asking {@link #onDataPacket} (NetHandlerPlayClient.handleUpdateTileEntity). */
+    public boolean mcc$loadsPacket(int type) {
+        return false;
+    }
+
     /** Forge: client receives the packet produced by {@link #getDescriptionPacket()}. */
     public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity pkt) {
     }

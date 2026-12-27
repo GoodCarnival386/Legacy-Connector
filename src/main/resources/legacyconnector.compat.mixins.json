@@ -29,6 +29,14 @@
     "KubeJSItemModificationLegacyBuilderMixin",
     "KubeJSBlockEntityTickLegacyViewMixin",
     "KubeJSConsoleExecutorShutdownRaceMixin",
+    "KubeJSOldScriptsFileMixin",
+    "KubeJSOldScriptsMembersMixin",
+    "KubeJSOldScriptsItemsMixin",
+    "KubeJSOldScriptsIngredientsMixin",
+    "KubeJSOldScriptsSizedIngredientsMixin",
+    "KubeJSOldScriptsFluidsMixin",
+    "KubeJSOldScriptsClassesMixin",
+    "KubeJSOldScriptsDataMixin",
     "UniDictIeIntegrationGuardMixin",
     "UniDictVillagerTradeGuardMixin",
     "UniversalTweaksDimensionUnloadMixin",
@@ -63,6 +71,7 @@
     "SodiumExpFogMixin",
     "SodiumQuadTintMixin",
     "SodiumModelPartsMixin",
+    "SodiumHookedQuadsMixin",
     "FusionLevelConditionsMixin",
     "FusionInterpolationUploadMixin",
     "SodiumReplacedPolygonsMixin",
@@ -70,7 +79,8 @@
     "IrisSecondViewCameraMixin",
     "IrisSecondViewMatrixMixin",
     "JeiFabricPluginsMixin",
-    "EmiFabricPluginsMixin"
+    "EmiFabricPluginsMixin",
+    "EmiLookupMixin"
   ],
   "injectors": {
     "defaultRequire": 0

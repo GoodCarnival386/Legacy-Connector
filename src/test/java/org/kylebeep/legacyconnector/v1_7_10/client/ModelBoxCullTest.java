@@ -37,6 +37,7 @@ class ModelBoxCullTest {
         return count;
     }
 
+    /** A flat box (its two faces, 8 vertices; the four faces around its edge have no area and are left out) and a full one (24). */
     private static void part1710() {
         var part = new legacyconnector.v1_7_10.net.minecraft.client.model.ModelRenderer(new legacyconnector.v1_7_10.net.minecraft.client.model.ModelBase() {});
         part.addBox(-7, 0, -14, 14, 0, 14);
@@ -56,24 +57,24 @@ class ModelBoxCullTest {
     @Test
     void boxesFollowTheStateTheRendererSet() {
         for (Runnable part : PARTS) {
-            assertEquals(Map.of("culled", 48), drawn(() -> {
+            assertEquals(Map.of("culled", 32), drawn(() -> {
                 RenderContext.setCull(true);
                 part.run();
                 RenderContext.setCull(false);
             }));
-            assertEquals(Map.of("both", 48), drawn(part));
+            assertEquals(Map.of("both", 32), drawn(part));
         }
     }
 
     @Test
     void aTileRendererThatSetsNothingShowsOneFaceOfAFlatBox() {
         for (Runnable part : PARTS) {
-            assertEquals(Map.of("both", 24, "culled", 24), drawn(() -> {
+            assertEquals(Map.of("both", 24, "culled", 8), drawn(() -> {
                 RenderContext.startCulled();
                 part.run();
             }));
             // saved and put back between
-            assertEquals(Map.of("both", 24, "culled", 24), drawn(() -> {
+            assertEquals(Map.of("both", 24, "culled", 8), drawn(() -> {
                 RenderContext.startCulled();
                 RenderContext.pushAttrib(0x2000 /* GL_ENABLE_BIT */);
                 RenderContext.setCull(false);
@@ -81,13 +82,13 @@ class ModelBoxCullTest {
                 part.run();
             }));
             // glDisable(GL_CULL_FACE), as a living entity's renderer does: both faces, as the old game drew them
-            assertEquals(Map.of("both", 48), drawn(() -> {
+            assertEquals(Map.of("both", 32), drawn(() -> {
                 RenderContext.startCulled();
                 RenderContext.setCull(false);
                 part.run();
             }));
             // nothing of it outlives the context
-            assertEquals(Map.of("both", 48), drawn(part));
+            assertEquals(Map.of("both", 32), drawn(part));
         }
     }
 
@@ -102,11 +103,11 @@ class ModelBoxCullTest {
                     part.run();
                     RenderContext.setBlend(false);
                 };
-                assertEquals(Map.of("culled", 48), drawn(() -> {
+                assertEquals(Map.of("culled", 32), drawn(() -> {
                     RenderContext.startCulled();
                     blended.run();
                 }));
-                assertEquals(Map.of("both", 48), drawn(() -> {
+                assertEquals(Map.of("both", 32), drawn(() -> {
                     RenderContext.startCulled();
                     RenderContext.setCull(false);
                     blended.run();

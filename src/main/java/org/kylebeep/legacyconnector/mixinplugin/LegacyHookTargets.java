@@ -27,13 +27,16 @@ public final class LegacyHookTargets {
             "net/minecraft/world/level/chunk/status/ChunkStatus",
             "net/minecraft/server/level/ChunkMap",
             "net/minecraft/world/item/DiggerItem",
+            // a crossbow takes its projectiles through 1.20.1's loadProjectile only when hooked (CrossbowLoadLegacy1201Mixin)
+            "net/minecraft/world/item/CrossbowItem",
             "net/minecraft/world/item/WritableBookItem",
             "net/minecraft/world/item/WrittenBookItem",
             "net/minecraft/world/entity/decoration/HangingEntity",
             "net/minecraft/client/multiplayer/ClientPacketListener",
             // 1.18.2's sendBlockAction sends the packets of breaking a block only when hooked (SendBlockActionLegacy1182Mixin)
             "net/minecraft/client/multiplayer/MultiPlayerGameMode",
-            // 1.16.5's updateChunkPos is asked before an entity changes its section only when hooked (EntityChunkPos1165)
+            // 1.16.5's updateChunkPos is asked before an entity changes its section only when hooked (EntityChunkPos1165),
+            // onEntityRemoved and the unloading of a chunk's entities run only when hooked (EntityRemoved1165)
             "net/minecraft/server/level/ServerLevel",
             // 1.19.2's questions about redstone signals have their old body only when hooked (LevelSignalsLegacy1192Mixin)
             "net/minecraft/world/level/Level",

@@ -181,6 +181,32 @@ public class BlockRedstoneComparator extends BlockRedstoneDiode implements ITile
         return new BlockStateContainer(this, FACING, MODE, POWERED);
     }
 
+    @Override
+    public boolean eventReceived(IBlockState state, World worldIn, BlockPos pos, int id, int param) {
+        super.eventReceived(state, worldIn, pos, id, param);
+        TileEntity te = worldIn.getTileEntity(pos);
+        return te != null && te.receiveClientEvent(id, param);
+    }
+
+    @Override
+    public IBlockState getStateForPlacement(World worldIn, BlockPos pos, EnumFacing facing, float hitX, float hitY, float hitZ, int meta,
+            legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase placer) {
+        return getDefaultState().withProperty(FACING, placer.getHorizontalFacing().getOpposite()).withProperty(POWERED, false).withProperty(MODE, Mode.COMPARE);
+    }
+
+    /** Forge: the contents of an inventory beside it, or behind the block beside it, changed. */
+    @Override
+    public void onNeighborChange(IBlockAccess world, BlockPos pos, BlockPos neighbor) {
+        if (pos.getY() == neighbor.getY() && world instanceof World w && !w.isRemote) {
+            neighborChanged(world.getBlockState(pos), w, pos, world.getBlockState(neighbor).getBlock(), neighbor);
+        }
+    }
+
+    @Override
+    public boolean getWeakChanges(IBlockAccess world, BlockPos pos) {
+        return true;
+    }
+
     public enum Mode implements IStringSerializable {
         COMPARE("compare"),
         SUBTRACT("subtract");

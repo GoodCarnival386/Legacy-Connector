@@ -62,18 +62,22 @@ var L751 = (function () {
         return "PLACED " + n + " OF " + patterns.length + (bad.length ? " NOT " + bad.join("; ") : "");
     }
     /** How many of the namespace's items have a quad with the missing texture. A lookup, not a picture: the pictures decide. */
-    // the grey concrete is what the layer draws for a block without a usable model: such a cube is no picture of the item either
+    // the grey concrete is what the layer draws for a block without a usable model: such a cube is no picture of the item either (a facade of gray concrete is)
     function missing(ns) {
         var bad = [], own = 0, all = stacks(ns), rnd = Java.type("net.minecraft.util.RandomSource").create(1);
         all.forEach(function (st) {
             var m = mc.getItemRenderer().getModel(st, mc.level, mc.player, 0);
             if (m.isCustomRenderer()) { own++; return; }
-            var faces = [null, Dir.UP, Dir.DOWN, Dir.NORTH, Dir.SOUTH, Dir.EAST, Dir.WEST], hit = false;
+            var faces = [null, Dir.UP, Dir.DOWN, Dir.NORTH, Dir.SOUTH, Dir.EAST, Dir.WEST], hit = false, grey = false;
             faces.forEach(function (d) {
                 var q = m.getQuads(null, d, rnd).iterator();
-                while (q.hasNext()) if (/^minecraft:(missingno|block\/gray_concrete)$/.test(String(q.next().getSprite().contents().name()))) hit = true;
+                while (q.hasNext()) {
+                    var n = String(q.next().getSprite().contents().name());
+                    if (n === "minecraft:missingno") hit = true;
+                    if (n === "minecraft:block/gray_concrete") grey = true;
+                }
             });
-            if (hit) bad.push(label(st));
+            if (hit || grey && !/gray concrete/i.test(label(st))) bad.push(label(st));
         });
         return "MISSING " + bad.length + " OF " + all.length + " (own renderer " + own + ") " + bad.slice(0, 12).join("; ");
     }
@@ -158,8 +162,8 @@ var L751 = (function () {
     /** How much of the screen, in percent, differs from the kept one: "CHANGED 12". */
     function changed(name) {
         return picture(function (at, w, h) {
-            // "items" is the open inventory: only its window (176 x 166), the world behind it has other blocks by then
-            var a = kept[name], n = 0, i = 0, all = 0, s = name === "items" ? mc.getWindow().getGuiScale() : 0;
+            // "items", "items-0", "painted-items" ... is the open inventory: only its window (176 x 166), the world behind it has other blocks by then
+            var a = kept[name], n = 0, i = 0, all = 0, s = /(^|-)items/.test(name) ? mc.getWindow().getGuiScale() : 0;
             for (var y = 0; y < h; y += 2) for (var x = 0; x < w; x += 2) {
                 var c = at(x, y), o = a[i++];
                 if (s && (Math.abs(x - w / 2) > 88 * s || Math.abs(y - h / 2) > 83 * s)) continue;
@@ -181,6 +185,6 @@ var L751 = (function () {
         return null;
     }
     return { onServer: onServer, stacks: stacks, find: find, label: label, fill: fill, use: use, row: row, missing: missing, pixels: pixels, hue: hue,
-        loaded: loaded, part: part, purple: purple, drawn: drawn, pink: pink, strong: strong, keep: keep, changed: changed, mark: mark, reloaded: reloaded,
+        loaded: loaded, part: part, purple: purple, drawn: drawn, picture: picture, pink: pink, strong: strong, keep: keep, changed: changed, mark: mark, reloaded: reloaded,
         field: field, forget: function () { cache = {}; } };
 })();

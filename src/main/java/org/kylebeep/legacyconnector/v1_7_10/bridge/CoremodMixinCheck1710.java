@@ -31,7 +31,7 @@ public final class CoremodMixinCheck1710 {
         "net.minecraft.world.entity.LivingEntity=legacyconnector$coremodArmorVisibility,legacyconnector$coremodLimbSwing,legacyconnector$coremodPotionParticleName,legacyconnector$coremodSlowFall,legacyconnector$coremodSprint,legacyconnector$coremodSwingTicks",
         "net.minecraft.world.entity.Mob=legacyconnector$coremodAiTasks,legacyconnector$coremodSpawnedLiving",
         "net.minecraft.world.entity.monster.Zombie=legacyconnector$coremodSpawnedZombie,legacyconnector$coremodZombieGroup",
-        "net.minecraft.server.MinecraftServer=legacyconnector$coremodServerTick",
+        "net.minecraft.server.MinecraftServer=legacyconnector$coremodLevelsTick,legacyconnector$coremodRunEnds,legacyconnector$coremodRunStarts,legacyconnector$coremodServerTick",
         "net.minecraft.world.inventory.CraftingMenu=legacyconnector$coremodCraftingGrid",
         "net.minecraft.world.entity.monster.AbstractSkeleton=legacyconnector$coremodSpawnedSkeleton",
         "net.minecraft.world.entity.monster.Spider=legacyconnector$coremodSpawnedSpider",

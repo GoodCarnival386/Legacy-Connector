@@ -21,7 +21,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityWitch extends EntityMob implements legacyconnector.v1_12_2.net.minecraft.entity.IRangedAttackMob {
     public EntityWitch(World world) {
         super(world);
-        setSize(0.6F, 1.95F);
+        mcc$kindSize(0.6F, 1.95F);
     }
 
     protected EntityWitch(net.minecraft.world.entity.LivingEntity modern) {

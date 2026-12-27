@@ -34,7 +34,7 @@ import org.slf4j.LoggerFactory;
  *
  * <p>Only the start of the stack is the modern world's: which climate a cell has (hot, warm, cool, icy) comes from the modern temperature, and every
  * cell is land. Where the map then says a mod's biome and the modern place is ordinary land, the place gets it. Oceans, shores, peaks and caves stay as the
- * modern terrain has them, and so does all land for which the map says one of the game's own biomes: that is the modern game's to choose, or
+ * modern terrain has them (a mod may have its own biome for a shore or a river), and so does all land for which the map says one of the game's own biomes: that is the modern game's to choose, or
  * TerraBlender's and other mods'. This is the same with and without TerraBlender.
  */
 public final class OldBiomeMap {
@@ -46,8 +46,15 @@ public final class OldBiomeMap {
     /** How much relief the old version gave a biome. {@code LOW}: flat as well, and below the sea's level (a swamp). */
     public enum Relief { LOW, FLAT, ROLLING, HIGH }
 
-    /** A mod's biome the old map can have on land. {@code river}: the mod's biome a river through it becomes, null for an ordinary river. */
-    public record Drawn(int id, ResourceKey<Biome> biome, Relief relief, ResourceKey<Biome> river) {}
+    /**
+     * A mod's biome the old map can have on land. {@code river}: the mod's biome a river through it becomes, null for an ordinary river; {@code shore}: the
+     * one between it and the sea, null for an ordinary beach.
+     */
+    public record Drawn(int id, ResourceKey<Biome> biome, Relief relief, ResourceKey<Biome> river, ResourceKey<Biome> shore) {
+        public Drawn(int id, ResourceKey<Biome> biome, Relief relief, ResourceKey<Biome> river) {
+            this(id, biome, relief, river, null);
+        }
+    }
 
     /** The climate of a cell of the old climate layer. */
     @FunctionalInterface
@@ -177,7 +184,7 @@ public final class OldBiomeMap {
         }
     }
 
-    enum Kind { STAYS, RIVER, SLOPE, LAND }
+    enum Kind { STAYS, RIVER, SHORE, SLOPE, LAND }
 
     /**
      * What a place gets, or null when it keeps its biome.
@@ -191,6 +198,7 @@ public final class OldBiomeMap {
             Drawn d = map.at(x, z);
             if (d == null) continue;
             if (kind == Kind.RIVER) return d.river;
+            if (kind == Kind.SHORE) return d.shore;
             // a cell has one climate, the modern one changes inside it: next to each other yes, a snowy biome in the desert no
             if (Math.abs(climate(climate.temperature()) - map.climate(x, z)) > 1) continue;
             // the modern terrain does not follow the biome: a flat biome only where it is flat (#339), and the steep slopes for high ones
@@ -251,7 +259,8 @@ public final class OldBiomeMap {
 
     private static Kind kindOf(Holder<Biome> own) {
         if (own.is(BiomeTags.IS_RIVER)) return Kind.RIVER;
-        if (own.is(BiomeTags.IS_OCEAN) || own.is(BiomeTags.IS_BEACH) || own.is(Biomes.STONY_SHORE) || own.is(Biomes.MUSHROOM_FIELDS)
+        if (own.is(BiomeTags.IS_BEACH) || own.is(Biomes.STONY_SHORE)) return Kind.SHORE;
+        if (own.is(BiomeTags.IS_OCEAN) || own.is(Biomes.MUSHROOM_FIELDS)
                 || own.is(Tags.Biomes.IS_MOUNTAIN_PEAK) || own.is(Tags.Biomes.IS_UNDERGROUND) || own.is(Tags.Biomes.IS_CAVE)) return Kind.STAYS;
         return own.is(Tags.Biomes.IS_MOUNTAIN_SLOPE) ? Kind.SLOPE : Kind.LAND;
     }
@@ -281,6 +290,7 @@ public final class OldBiomeMap {
                     if (holder.isEmpty()) continue;
                     holders.put(d.biome, holder.get());
                     if (d.river != null) biomes.getHolder(d.river).ifPresent(h -> holders.put(d.river, h));
+                    if (d.shore != null) biomes.getHolder(d.shore).ifPresent(h -> holders.put(d.shore, h));
                     some = true;
                 }
                 if (some) sources.add(s);

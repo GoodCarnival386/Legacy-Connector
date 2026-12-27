@@ -615,7 +615,7 @@ public class GL11 extends GL11Guard {
             org.kylebeep.legacyconnector.v1_7_10.client.PendingTextures.delete(texture);
             return;
         }
-        GL11Guard.glDeleteTextures(texture);
+        if (RenderSystem.isOnRenderThread()) org.kylebeep.legacyconnector.v1_7_10.client.TextureNames.delete(texture);
     }
 
     public static void glDeleteTextures(java.nio.IntBuffer textures) {

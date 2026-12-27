@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityIllusionIllager extends EntitySpellcasterIllager implements legacyconnector.v1_12_2.net.minecraft.entity.IRangedAttackMob {
     public EntityIllusionIllager(World world) {
         super(world);
-        setSize(0.6F, 1.95F);
+        mcc$kindSize(0.6F, 1.95F);
         experienceValue = 5;
     }
 
@@ -92,9 +92,33 @@ public class EntityIllusionIllager extends EntitySpellcasterIllager implements l
 
     @Override
     public void attackEntityWithRangedAttack(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase target, float distanceFactor) {
+        if (mcc$hosted()) {
+            if (target != null) mcc$shootAt(target, distanceFactor);
+            return;
+        }
         if (mcc$entity instanceof net.minecraft.world.entity.monster.RangedAttackMob r && target != null && target.mcc$entity instanceof net.minecraft.world.entity.LivingEntity l) {
             r.performRangedAttack(l, distanceFactor);
         }
+    }
+
+    protected legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow createArrowEntity(float distanceFactor) {
+        var arrow = new legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityTippedArrow(mcc$get$world(this), this);
+        arrow.setEnchantmentEffectsFromEntity(this, distanceFactor);
+        return arrow;
+    }
+
+    /** EntityIllusionIllager's shot (the host of a mod's illusioner asks {@link #attackEntityWithRangedAttack} itself). */
+    private void mcc$shootAt(legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase target, float distanceFactor) {
+        World world = mcc$get$world(this);
+        var arrow = createArrowEntity(distanceFactor);
+        if (getHeldItemMainhand().getItem() instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemBow bow) arrow = bow.customizeArrow(arrow);
+        double x = mcc$get$posX(target) - mcc$get$posX(this);
+        double y = target.getEntityBoundingBox().minY + mcc$get$height(target) / 3.0F - mcc$get$posY(arrow);
+        double z = mcc$get$posZ(target) - mcc$get$posZ(this);
+        double far = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.sqrt(x * x + z * z);
+        arrow.shoot(x, y + far * 0.20000000298023224D, z, 1.6F, 14 - world.getDifficulty().getId() * 4);
+        playSound(legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_SKELETON_SHOOT, 1.0F, 1.0F / (getRNG().nextFloat() * 0.4F + 0.8F));
+        world.spawnEntity(arrow);
     }
 
     @Override

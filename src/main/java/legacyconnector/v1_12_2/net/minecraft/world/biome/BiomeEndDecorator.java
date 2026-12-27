@@ -2,7 +2,7 @@ package legacyconnector.v1_12_2.net.minecraft.world.biome;
 
 import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenSpikes;
 
-/** 1.12.2 decorator of the End: the obsidian spikes around the central island (their layout is the modern game's for the seed). */
+/** 1.12.2 decorator of the End: the ore pass with its events, then the obsidian spikes around the central island (their layout is the modern game's for the seed). */
 public class BiomeEndDecorator extends BiomeDecorator {
     protected WorldGenSpikes spikeGen = new WorldGenSpikes();
 
@@ -22,6 +22,7 @@ public class BiomeEndDecorator extends BiomeDecorator {
 
     @Override
     protected void genDecorations(Biome biomeIn, legacyconnector.v1_12_2.net.minecraft.world.World worldIn, java.util.Random random) {
+        mcc$step("ores", () -> generateOres(worldIn, random));
         for (WorldGenSpikes.EndSpike spike : getSpikesForWorld(worldIn)) {
             if (spike.doesStartInChunk(this.chunkPos)) {
                 this.spikeGen.setSpike(spike);

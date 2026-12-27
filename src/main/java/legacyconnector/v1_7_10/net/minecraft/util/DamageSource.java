@@ -168,7 +168,13 @@ public class DamageSource {
         return this;
     }
 
+    /** "death.attack.&lt;type&gt;" with the victim, or its ".player" form with who fought the victim too, when the language file has one. */
     public IChatComponent getDeathMessage(EntityLivingBase victim) {
+        EntityLivingBase attacker = victim.func_94060_bK();
+        String key = "death.attack." + damageType + ".player";
+        if (attacker != null && StatCollector.canTranslate(key)) {
+            return new ChatComponentTranslation(key, victim.getFormattedCommandSenderName(), attacker.getFormattedCommandSenderName());
+        }
         return new ChatComponentTranslation("death.attack." + damageType, victim.getFormattedCommandSenderName());
     }
 

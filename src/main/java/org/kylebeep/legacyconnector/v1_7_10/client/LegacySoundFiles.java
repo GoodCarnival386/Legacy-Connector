@@ -103,7 +103,7 @@ public final class LegacySoundFiles {
         try {
             IResourceManager game = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().getResourceManager();
             if (game instanceof legacyconnector.v1_7_10.net.minecraft.client.resources.SimpleReloadableResourceManager s
-                    && s.domainResourceManagers.get(domain) instanceof IResourceManager own && own != game) {
+                    && s.mcc$added(domain) instanceof IResourceManager own && own != game) {
                 data = check(() -> stream(own.getResource(location)));
             }
             if (data == null) data = check(() -> stream(game.getResource(location)));

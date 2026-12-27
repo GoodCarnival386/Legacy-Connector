@@ -104,6 +104,7 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
         ticking.mcc$beginTick();
         try {
             legacy.onUpdate();
+            HostForwards1122.pushedByStands(this, legacy);
             failedTicks = 0;
         } catch (RuntimeException | LinkageError e) {
             if (Hosts1122.tickFailed(this, legacy.getClass(), e, ++failedTicks)) discard();
@@ -186,7 +187,8 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
 
     @Override
     public void push(net.minecraft.world.entity.Entity other) {
-        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "applyEntityCollision", Entity.class)) {
+        if (legacy != null && (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat
+                || Hosts1122.answers(legacy.getClass(), "applyEntityCollision", Entity.class))) {
             var wrapped = EntityBridge1122.wrap(other);
             if (wrapped != null) legacy.applyEntityCollision(wrapped);
         } else {
@@ -278,6 +280,16 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
     }
 
     @Override
+    public float rotate(net.minecraft.world.level.block.Rotation rotation) {
+        return legacy == null ? super.rotate(rotation) : legacy.getRotatedYaw(legacyconnector.v1_12_2.net.minecraft.util.Rotation.valueOf(rotation.name()));
+    }
+
+    @Override
+    public float mirror(net.minecraft.world.level.block.Mirror mirror) {
+        return legacy == null ? super.mirror(mirror) : legacy.getMirroredYaw(legacyconnector.v1_12_2.net.minecraft.util.Mirror.valueOf(mirror.name()));
+    }
+
+    @Override
     public void thunderHit(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.LightningBolt bolt) {
         if (legacy == null) super.thunderHit(level, bolt);
         else legacy.onStruckByLightning(HookState1122.wrapBolt(bolt));
@@ -290,6 +302,7 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
 
     @Override
     protected void positionRider(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.Entity.MoveFunction callback) {
+        if (org.kylebeep.legacyconnector.core.host.PartRiding.place(this, passenger)) return;
         if (legacy != null && (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat || HookState1122.customRider(legacy))) legacy.updatePassenger(EntityBridge1122.wrap(passenger));
         else super.positionRider(passenger, callback);
     }
@@ -316,14 +329,42 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
      */
     @Override
     public void lerpMotion(double x, double y, double z) {
-        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "setVelocity", double.class, double.class, double.class)) legacy.setVelocity(x, y, z);
+        if (legacy != null && (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityFireworkRocket
+                || Hosts1122.overrides(legacy.getClass(), "setVelocity", double.class, double.class, double.class))) legacy.setVelocity(x, y, z);
         else super.lerpMotion(x, y, z);
     }
 
     @Override
     public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
-        if (legacy != null && HookState1122.customLerp(legacy)) legacy.setPositionAndRotationDirect(x, y, z, yaw, pitch, steps, false);
-        else super.lerpTo(x, y, z, yaw, pitch, steps);
+        if (legacy != null && (legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat || HookState1122.customLerp(legacy))) {
+            legacy.setPositionAndRotationDirect(x, y, z, yaw, pitch, steps, false);
+        } else super.lerpTo(x, y, z, yaw, pitch, steps);
+    }
+
+    /** Where a boat is on its way to: a packet that only turns it leaves that alone. */
+    @Override
+    public double lerpTargetX() {
+        return legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat boat ? boat.mcc$bound(0, super.lerpTargetX()) : super.lerpTargetX();
+    }
+
+    @Override
+    public double lerpTargetY() {
+        return legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat boat ? boat.mcc$bound(1, super.lerpTargetY()) : super.lerpTargetY();
+    }
+
+    @Override
+    public double lerpTargetZ() {
+        return legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat boat ? boat.mcc$bound(2, super.lerpTargetZ()) : super.lerpTargetZ();
+    }
+
+    @Override
+    public float lerpTargetYRot() {
+        return legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat boat ? (float) boat.mcc$bound(3, super.lerpTargetYRot()) : super.lerpTargetYRot();
+    }
+
+    @Override
+    public float lerpTargetXRot() {
+        return legacy instanceof legacyconnector.v1_12_2.net.minecraft.entity.item.EntityBoat boat ? (float) boat.mcc$bound(4, super.lerpTargetXRot()) : super.lerpTargetXRot();
     }
 
     @Override
@@ -358,7 +399,7 @@ public class ItemHost1122 extends net.minecraft.world.entity.item.ItemEntity imp
 
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
-        if (legacy != null && Hosts1122.overrides(legacy.getClass(), "isInRangeToRenderDist", double.class)) return legacy.isInRangeToRenderDist(distance);
+        if (legacy != null && Hosts1122.answers(legacy.getClass(), "isInRangeToRenderDist", double.class)) return legacy.isInRangeToRenderDist(distance);
         return super.shouldRenderAtSqrDistance(distance);
     }
 

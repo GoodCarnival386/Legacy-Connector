@@ -28,7 +28,7 @@ public class PacketDistributor<T> {
         if (level != null) net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(level, point.excluded, point.x, point.y, point.z, point.r, payload);
     });
     public static final PacketDistributor<Void> ALL = new PacketDistributor<>((arg, payload) -> net.neoforged.neoforge.network.PacketDistributor.sendToAllPlayers(payload));
-    public static final PacketDistributor<Void> SERVER = new PacketDistributor<>((arg, payload) -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(payload));
+    public static final PacketDistributor<Void> SERVER = new PacketDistributor<>((arg, payload) -> toServer(payload));
     public static final PacketDistributor<Entity> TRACKING_ENTITY = new PacketDistributor<>((e, payload) -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(e, payload));
     public static final PacketDistributor<Entity> TRACKING_ENTITY_AND_SELF = new PacketDistributor<>((e, payload) -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(e, payload));
     /** Forge 36's {@code NMLIST}: the payload sent to each connection of a list (server to client). */
@@ -39,6 +39,18 @@ public class PacketDistributor<T> {
     public static final PacketDistributor<LevelChunk> TRACKING_CHUNK = new PacketDistributor<>((chunk, payload) -> {
         if (chunk.getLevel() instanceof ServerLevel level) net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk(level, chunk.getPos(), payload);
     });
+
+    /** To the server; what a mod of 1.18.2 or older sends while a click runs goes after the game's own packet, as in its version ({@code AfterClick}). */
+    public static void toServer(CustomPacketPayload payload) {
+        if (payload instanceof RawChannels.WireBytes wire && org.kylebeep.legacyconnector.core.AfterClick.packetFirst(version(wire.channel()))
+                && org.kylebeep.legacyconnector.core.AfterClick.later(() -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(payload))) return;
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(payload);
+    }
+
+    private static String version(net.minecraft.resources.ResourceLocation channel) {
+        String mod = ChannelIds.mod(channel);
+        return org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.sourceVersion(mod == null ? channel.getNamespace() : mod);
+    }
 
     private final BiConsumer<T, CustomPacketPayload> sender;
     /** Forge's public constructor: a mod's own distributor (Botania's ForgeXplatImpl builds one); null for the built-in ones. */

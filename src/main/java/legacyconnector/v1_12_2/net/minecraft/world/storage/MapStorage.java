@@ -54,6 +54,7 @@ public class MapStorage {
     public synchronized WorldSavedData getOrLoadData(Class<? extends WorldSavedData> clazz, String dataIdentifier) {
         WorldSavedData cached = loadedDataMap.get(dataIdentifier);
         if (cached != null || storage == null) return cached;
+        org.kylebeep.legacyconnector.core.SavedDataFiles.adoptOriginal(storage, dataIdentifier);
         Adapter adapter = (Adapter) org.kylebeep.legacyconnector.core.LayerSavedData.load(storage, file(dataIdentifier), VERSION, tag -> Adapter.load(create(clazz, dataIdentifier), tag));
         if (adapter == null || adapter.legacy == null || !clazz.isInstance(adapter.legacy)) return null;
         loadedDataMap.put(dataIdentifier, adapter.legacy);
@@ -132,7 +133,9 @@ public class MapStorage {
     public synchronized int getUniqueDataId(String key) {
         WorldSavedData counts = getOrLoadData(IdCounts.class, "idcounts");
         if (counts == null) {
-            counts = new IdCounts("idcounts");
+            IdCounts fresh = new IdCounts("idcounts");
+            org.kylebeep.legacyconnector.core.SavedDataFiles.originalCounts(storage).forEach((k, n) -> fresh.counts.put(k, n.shortValue()));
+            counts = fresh;
             setData("idcounts", counts);
         }
         return ((IdCounts) counts).next(key);

@@ -83,6 +83,15 @@ class AlphaTest1165Test {
     }
 
     @Test
+    void aModsOwnParticleTypeKeepsItsLimit() {
+        assertEquals(Boolean.TRUE, AlphaTest1165.coreCutoff(com.mojang.blaze3d.vertex.DefaultVertexFormat.PARTICLE), "the game's program: a tenth");
+        assertEquals(0.003921569F, AlphaTest1165.particleLimit(AlphaTest1165.GL_GREATER, 0.003921569F));
+        assertTrue(AlphaTest1165.particleLimit(AlphaTest1165.GL_GEQUAL, 0.5F) < 0.5F);
+        assertTrue(AlphaTest1165.particleLimit(AlphaTest1165.GL_ALWAYS, 0.1F) < 0.0F, "no test: alpha 0 is drawn too");
+        assertTrue(Float.isNaN(AlphaTest1165.particleLimit(GL_NOTEQUAL, 0.0F)));
+    }
+
+    @Test
     void aModsOwnProgramIsTestedOnlyWhenTheModAskedForIt() {
         AlphaTest1165.reset();
         assertEquals(-1.0F, AlphaTest1165.ownProgramRef(), "the state the game leaves");

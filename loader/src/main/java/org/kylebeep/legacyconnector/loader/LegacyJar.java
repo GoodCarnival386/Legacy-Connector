@@ -24,6 +24,11 @@ public final class LegacyJar {
      * {@link LegacyVersion#V1_2_5} and {@link #notchSide} the 1.2.5 obfuscation the jar uses ('c' client, 's' server). Null otherwise.
      */
     public LegacyVersion sourceVersion;
+    /**
+     * A release between two versions the layer hosts that has a stage of its own in front of 1.20.1 ("1.19.3", "1.19.4"; {@code transform.ForwardStage});
+     * {@link #sourceVersion} is {@link LegacyVersion#V1_19_2} for it, whose data and runtime handling it shares. Null otherwise.
+     */
+    public String release;
     /** The release next to {@link #version} whose obfuscation the jar uses ("1.4.5", "1.5.1"; {@code transform.NeighbourNames}), or null. */
     public String neighbour;
     /** Declared minimum source release for versions sharing one shim generation (e.g. 1.18.0/1.18.1/1.18.2). */
@@ -56,6 +61,8 @@ public final class LegacyJar {
     public String mixinConfigs;
     /** Resource names of the mixin configs of the translated jar that NeoForge should register ({@code [[mixins]]}); set by the transformer. */
     public final List<String> mixinConfigResources = new ArrayList<>();
+    /** Handlers of the jar's mixins on Minecraft's own classes, found before its translation ({@code VanillaMixinHooks}). */
+    public List<org.kylebeep.legacyconnector.loader.transform.VanillaMixinHooks.Row> mixinHooks = List.of();
     /** Files another jar of the set gives this one (a mixin-only jar's configs, see {@code MixinOnlyJars}); read as if the jar held them. */
     public final java.util.Map<String, byte[]> adoptedResources = new java.util.TreeMap<>();
     public String accessTransformer;

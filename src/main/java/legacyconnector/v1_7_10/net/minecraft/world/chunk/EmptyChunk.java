@@ -139,14 +139,29 @@ public class EmptyChunk extends Chunk {
     }
 
     @Override
+    public void removeEntityAtIndex(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, int section) {
+    }
+
+    @Override
+    public void getEntitiesWithinAABBForEntity(legacyconnector.v1_7_10.net.minecraft.entity.Entity except, legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB box, java.util.List out,
+            legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {
+    }
+
+    @Override
+    public void getEntitiesOfTypeWithinAAAB(Class type, legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB box, java.util.List out,
+            legacyconnector.v1_7_10.net.minecraft.command.IEntitySelector selector) {
+    }
+
+    @Override
     public boolean needsSaving(boolean all) {
         return false;
     }
 
     @Override
     public Random getRandomWithSeed(long seed) {
-        return new Random(worldObj == null ? seed : worldObj.getSeed() + (long) xPosition * xPosition * 4987142 + xPosition * 5947611L
-                + (long) zPosition * zPosition * 4392871L + zPosition * 389711L ^ seed);
+        if (worldObj == null) return new Random(seed);
+        int x = xPosition, z = zPosition; // the products overflow as int, as in every chunk
+        return new Random(worldObj.getSeed() + (long) (x * x * 4987142) + (long) (x * 5947611) + (long) (z * z) * 4392871L + (long) (z * 389711) ^ seed);
     }
 
     @Override

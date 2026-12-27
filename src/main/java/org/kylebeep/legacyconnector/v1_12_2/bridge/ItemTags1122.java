@@ -28,6 +28,7 @@ import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -47,6 +48,7 @@ import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.level.saveddata.maps.MapDecorationType;
 import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
 import org.kylebeep.legacyconnector.core.LegacyText;
+import org.kylebeep.legacyconnector.core.PrivateUseColors;
 import org.kylebeep.legacyconnector.core.flatten.VanillaFlattening;
 import org.kylebeep.legacyconnector.core.itemdata.ItemTagParts;
 import org.kylebeep.legacyconnector.core.itemdata.PlainItemData;
@@ -74,8 +76,15 @@ public final class ItemTags1122 {
 
     /** The text with its codes as styles, or as it is when the styles would not read back as the same codes. */
     private static Component text(String old) {
+        if (PrivateUseColors.has(old)) return Stacks1122.legacyText(old);
+        if (old.contains("\u00a7r") || old.contains("\u00a7R")) return LegacyText.text(old);
         Component styled = Stacks1122.legacyText(old);
-        return org.kylebeep.legacyconnector.core.PrivateUseColors.has(old) || LegacyText.of(styled).equals(old) ? styled : Component.literal(old);
+        if (!LegacyText.of(styled).equals(old)) return Component.literal(old);
+        // a colour code ended the old font's tilt, also the one the game puts in front of a renamed item's name
+        for (Component run : styled.getSiblings()) {
+            if (run.getStyle().getColor() != null && !run.getStyle().isItalic() && run instanceof MutableComponent own) own.withStyle(s -> s.withItalic(false));
+        }
+        return styled;
     }
 
     private static Map<String, Holder<Attribute>> attributes() {

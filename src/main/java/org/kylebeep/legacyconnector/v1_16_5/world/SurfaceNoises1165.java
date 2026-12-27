@@ -74,24 +74,24 @@ public final class SurfaceNoises1165 {
         return (x, y, yScale, yMax) -> value(noise, x, y, yScale, yMax);
     }
 
-    private record Seeded(long seed, SurfaceNoise1165 noise) {}
+    private record Key(long seed, boolean simplex) {}
 
-    private static volatile Seeded simplexForRules;
-    private static volatile Seeded perlinForRules;
+    /** The surface noises of the rules by generator seed: one per 1.16 dimension, and the world's. */
+    private static final java.util.Map<Key, SurfaceNoise1165> FOR_RULES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * The value 1.16's noise generator passed to a surface builder at block column x, z ({@code buildSurfaceAndBedrock}): its surface noise at a
-     * sixteenth of the position, the local x as the Perlin variant's y maximum, times 15. For the layer's rule that runs 1.16 builders (world seed).
+     * sixteenth of the position, the local x as the Perlin variant's y maximum, times 15. For the layer's rule that runs 1.16 builders; {@code seed} is the generator's.
      */
-    public static double builderValue(boolean simplex, int x, int z) {
-        long seed = worldSeed();
-        Seeded s = simplex ? simplexForRules : perlinForRules;
-        if (s == null || s.seed() != seed) {
-            s = new Seeded(seed, seeded(seed, simplex));
-            if (simplex) simplexForRules = s;
-            else perlinForRules = s;
+    public static double builderValue(boolean simplex, long seed, int x, int z) {
+        Key key = new Key(seed, simplex);
+        SurfaceNoise1165 noise = FOR_RULES.get(key);
+        if (noise == null) {
+            // worlds of other seeds left some behind (single player): a noise is made again in a moment
+            if (FOR_RULES.size() > 64) FOR_RULES.clear();
+            noise = FOR_RULES.computeIfAbsent(key, k -> seeded(k.seed(), k.simplex()));
         }
-        return s.noise().getSurfaceNoiseValue(x * 0.0625D, z * 0.0625D, 0.0625D, (x & 15) * 0.0625D) * 15.0D;
+        return noise.getSurfaceNoiseValue(x * 0.0625D, z * 0.0625D, 0.0625D, (x & 15) * 0.0625D) * 15.0D;
     }
 
     private static volatile java.lang.invoke.MethodHandle endHeight;

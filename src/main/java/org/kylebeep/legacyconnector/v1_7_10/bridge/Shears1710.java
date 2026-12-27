@@ -32,10 +32,41 @@ public final class Shears1710 {
 
     private record Broken(Level level, BlockPos pos) {}
 
+    /** The broken block the game's own {@code ItemShears.onBlockStartBreak} was asked about. */
+    private static final ThreadLocal<Broken> ASKED = new ThreadLocal<>();
+
+    /** Whether a class of shears has its own {@code onBlockStartBreak}: those shear the block only when it calls the game's. */
+    private static final ClassValue<Boolean> OWN_START = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod("onBlockStartBreak", ItemStack.class, int.class, int.class, int.class, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer.class)
+                        .getDeclaringClass() != legacyconnector.v1_7_10.net.minecraft.item.ItemShears.class;
+            } catch (NoSuchMethodException | LinkageError e) {
+                return false;
+            }
+        }
+    };
+
+    /** The held shears hand the block being broken on to the game's: {@link #beforeBreak} shears it. */
+    public static void asked() {
+        ASKED.set(BREAKING.get());
+    }
+
+    /** Whether the held item leaves the shearing to the game's shears. */
+    private static boolean leavesIt(net.minecraft.world.item.ItemStack held, Level level, BlockPos pos) {
+        Broken asked = ASKED.get();
+        ASKED.remove();
+        if (!(held.getItem() instanceof LegacyItemHolder h) || !(h.legacyItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemShears shears)
+                || !OWN_START.get(shears.getClass())) return true;
+        return asked != null && asked.level == level && asked.pos.equals(pos);
+    }
+
     private Shears1710() {}
 
     /** Runs the held item's {@code onBlockStartBreak} for a block a player breaks. */
     static boolean asking(net.minecraft.world.level.LevelAccessor level, BlockPos pos, java.util.function.BooleanSupplier item) {
+        ASKED.remove();
         Broken outer = BREAKING.get();
         BREAKING.set(level instanceof Level l ? new Broken(l, pos.immutable()) : null);
         try {
@@ -69,6 +100,7 @@ public final class Shears1710 {
         var held = e.getPlayer().getMainHandItem();
         if (!asks(held, e.getState()) || !(BlockBridge.legacyBlock(e.getState()) instanceof IShearable shearable)) return;
         BlockPos p = e.getPos().immutable();
+        if (!leavesIt(held, level, p)) return;
         try {
             var world = World.mcc$wrap(level);
             ItemStack tool = ItemStack.mcc$wrap(held);
