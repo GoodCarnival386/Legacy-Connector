@@ -45,7 +45,7 @@ import org.objectweb.asm.tree.MethodNode;
  */
 public final class CrossVersionFit {
     /** Bump when the result format or the rules change. */
-    private static final String FORMAT = "cross-version-fit 6";
+    private static final String FORMAT = "cross-version-fit 7";
 
     /**
      * @param fit    {@code family:modId} pairs: the mod (of another family) counts as loaded for that family's mods
@@ -395,7 +395,7 @@ public final class CrossVersionFit {
                     gap(bad, mod, reflected.replace('/', '.') + " is reached by reflection (from " + entry.getName().replace(".class", "").replace('/', '.') + ")");
             }
             for (String gone : goneClasses(reader, bytes, buf, packages.keySet(), all)) {
-                if (fills.classFor(gone) != null) continue;
+                if (fills.classFor(gone) != null || fills.fillsMembersOf(gone) && unfilledMember(reader, bytes, buf, gone, fills) == null) continue;
                 for (var p : packages.entrySet()) {
                     if (gone.startsWith(p.getKey())) for (LegacyModDecl mod : p.getValue().mods)
                         gap(bad, mod, gone.replace('/', '.') + " is missing (named by " + entry.getName().replace(".class", "").replace('/', '.') + ")");
@@ -473,6 +473,18 @@ public final class CrossVersionFit {
             out.add(n);
         }
         return out == null ? Set.of() : out;
+    }
+
+    /** The first member of {@code owner} the constant pool refers to that no row fills, or null. */
+    private static String unfilledMember(ClassReader reader, byte[] bytes, char[] buf, String owner, CrossFillTable fills) {
+        for (int i = 1; i < reader.getItemCount(); i++) {
+            int off = reader.getItem(i);
+            if (off <= 0 || bytes[off - 1] < 9 || bytes[off - 1] > 11) continue; // CONSTANT_Fieldref, Methodref, InterfaceMethodref
+            if (!owner.equals(reader.readClass(off, buf))) continue;
+            String name = reader.readUTF8(reader.getItem(reader.readUnsignedShort(off + 2)), buf);
+            if (!fills.fillsMember(owner, name) && fills.staticField(owner, name) == null) return name;
+        }
+        return null;
     }
 
     private static final Set<String> FINDERS = Set.of("getConstructor", "getDeclaredConstructor", "getMethod", "getDeclaredMethod", "getField", "getDeclaredField");

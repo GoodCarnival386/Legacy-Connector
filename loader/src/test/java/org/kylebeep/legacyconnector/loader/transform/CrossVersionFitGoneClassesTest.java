@@ -3,7 +3,9 @@ package org.kylebeep.legacyconnector.loader.transform;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -68,10 +70,15 @@ class CrossVersionFitGoneClassesTest {
     }
 
     private CrossVersionFit.Result fit(String... called) throws IOException {
+        return filled(null, called);
+    }
+
+    private CrossVersionFit.Result filled(String table, String... called) throws IOException {
         LegacyJar guide = jar("guide.jar", LegacyVersion.V1_12_2, "guide", "author.guide.GuideMod", Map.of("author/guide/GuideMod", type("author/guide/GuideMod"),
                 "author/guide/api/Book", type("author/guide/api/Book")));
         LegacyJar magic = jar("magic.jar", LegacyVersion.V1_7_10, "magic", "magic.Magic", Map.of("magic/Magic", caller("magic/Magic", called)));
-        return CrossVersionFit.compute(List.of(guide, magic), null);
+        return CrossVersionFit.compute(List.of(guide, magic), null,
+                table == null ? null : () -> new ByteArrayInputStream(table.getBytes(StandardCharsets.UTF_8)));
     }
 
     @Test
@@ -86,5 +93,13 @@ class CrossVersionFitGoneClassesTest {
         assertEquals(Set.of(), result.fit());
         assertEquals(Set.of("1.7.10:guide"), result.unfit());
         assertTrue(result.notes().stream().anyMatch(n -> n.contains("author.guide.entries.TextEntry is missing")), result.notes().toString());
+    }
+
+    @Test
+    void aClassThatIsGoneButFilledIsNotMissing() throws IOException {
+        String api = "api\t1.7.10\tauthor/guide/GuideMod\t1.12.2:guide\n", gone = "author/guide/network/Packets";
+        assertEquals(Set.of("1.7.10:guide"), filled(api + "members\t" + gone + "\tfills/Guide\tmake,send\n", "author/guide/api/Book", gone).fit(), "its members are filled");
+        assertEquals(Set.of("1.7.10:guide"), filled(api + "class\t" + gone + "\tfills/Packets\n", "author/guide/api/Book", gone).fit(), "another class stands for it");
+        assertEquals(Set.of(), filled(api + "members\t" + gone + "\tfills/Guide\tsend\n", "author/guide/api/Book", gone).fit(), "the member called is not filled");
     }
 }
