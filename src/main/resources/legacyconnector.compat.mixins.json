@@ -47,6 +47,7 @@
     "LivingEntityAddedStepHeightFabricMixin",
     "ReiFabricPluginsMixin",
     "C2meOpenClBiomesMixin",
+    "C2meRawChunkUnitWorldsMixin",
     "TerraBlenderRegionTypesMixin"
   ],
   "client": [

@@ -56,4 +56,37 @@ class ForgeOneApiTest {
         assertEquals(4, armour.getProperties(null, 10, 0).damageRemove);
         assertEquals(0, armour.getArmorDisplay(null, null, 0));
     }
+
+    /** Forge 4 (Minecraft 1.3) had a file's properties in public maps. */
+    @Test
+    void theMapsOfForgeFoursConfiguration(@TempDir Path dir) {
+        var file = new legacyconnector.v1_7_10.net.minecraftforge.common.config.Configuration(dir.resolve("four.cfg").toFile());
+        file.get("general", "speed", 3);
+        java.util.TreeMap<?, ?> general = legacyconnector.v1_6_4.facade.net.minecraftforge.common.config.Configuration.mcc$get$generalProperties(file);
+        assertEquals(1, general.size());
+        assertEquals(java.util.Set.of("speed"), general.keySet());
+        file.get("general", "later", 4);
+        assertEquals(2, general.size(), "a live view");
+        general.remove("speed");
+        assertFalse(file.getCategory("general").containsKey("speed"));
+        assertEquals(0, legacyconnector.v1_6_4.facade.net.minecraftforge.common.config.Configuration.mcc$get$blockProperties(file).size());
+        assertEquals(file.getCategory("general"), legacyconnector.v1_6_4.facade.net.minecraftforge.common.config.Configuration.mcc$get$categories(file).get("general"));
+    }
+
+    /** A handler cuts the first letters off each name: it is told what mods registered, not the game's "dye". */
+    @Test
+    void oreHandlersAreNotToldTheGamesOwnNames() {
+        org.kylebeep.legacyconnector.GameForTests.boot();
+        List<String> names = new ArrayList<>();
+        legacyconnector.v1_7_10.net.minecraftforge.oredict.OreDictionary.registerOre("oreOfAMod1234", new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.init.Items.apple));
+        MinecraftForge.registerOreHandler((name, stack) -> names.add(name));
+        assertFalse(names.contains("dye"), names.toString());
+        assertEquals(1, names.stream().filter("oreOfAMod1234"::equals).count());
+    }
+
+    /** Mods for the first ModLoader of 1.0 have no load(). */
+    @Test
+    void aModWithoutLoad() throws ReflectiveOperationException {
+        assertFalse(java.lang.reflect.Modifier.isAbstract(legacyconnector.v1_6_4.net.minecraft.src.BaseMod.class.getMethod("load").getModifiers()));
+    }
 }

@@ -180,6 +180,8 @@ public class Loader {
 
     private static ModContainer pseudo(String id) {
         return PSEUDO.computeIfAbsent(id, k -> {
+            // as in the game: id "minecraft" with a file (mods walk the list, pass "minecraft" over by its id and open every other entry's file)
+            if (k.equals("Minecraft")) return MCC$MINECRAFT;
             ModMetadata md = new ModMetadata();
             md.modId = k;
             md.name = org.kylebeep.legacyconnector.core.ForgeContainers.name(k);
@@ -194,7 +196,7 @@ public class Loader {
                 }
             };
             DummyModContainer c = new DummyModContainer(md);
-            c.mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.source(k);
+            c.mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.forge(); // the Coder Pack's had a file here as well
             return c;
         });
     }
@@ -303,7 +305,9 @@ public class Loader {
         } catch (RuntimeException e) {
             md.version = "";
         }
-        return new DummyModContainer(md);
+        var container = new DummyModContainer(md);
+        container.mcc$source = r.container == null ? org.kylebeep.legacyconnector.core.ForgeContainers.forge() : r.sourceFile().toFile();
+        return container;
     }
 
     private static final MinecraftDummyContainer MCC$MINECRAFT = new MinecraftDummyContainer(MC_VERSION);

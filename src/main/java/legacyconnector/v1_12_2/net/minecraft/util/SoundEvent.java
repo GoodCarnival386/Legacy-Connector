@@ -1,6 +1,7 @@
 package legacyconnector.v1_12_2.net.minecraft.util;
 
 import legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 
 /** A named sound; vanilla ones are wrappers over the modern events. */
 public class SoundEvent extends IForgeRegistryEntry.Impl<SoundEvent> {
@@ -47,7 +48,7 @@ public class SoundEvent extends IForgeRegistryEntry.Impl<SoundEvent> {
         // the client plays the sound's own name (SoundEvent.getSoundName); a mod may register it under another
         ResourceLocation name = soundName != null ? soundName : getRegistryName();
         if (name == null) return null;
-        var id = net.minecraft.resources.ResourceLocation.tryBuild(org.kylebeep.legacyconnector.core.Ids.modernModId(name.getNamespace()),
+        var id = net.minecraft.resources.ResourceLocation.tryBuild(UnitIds1122.modernModId(name.getNamespace()),
                 name.getPath().toLowerCase(java.util.Locale.ROOT));
         if (id == null) return null;
         var registered = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(id);

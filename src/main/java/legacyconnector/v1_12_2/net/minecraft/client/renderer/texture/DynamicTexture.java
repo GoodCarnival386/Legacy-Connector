@@ -1,6 +1,5 @@
 package legacyconnector.v1_12_2.net.minecraft.client.renderer.texture;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import legacyconnector.v1_12_2.net.minecraft.client.resources.IResourceManager;
@@ -32,9 +31,9 @@ public class DynamicTexture extends AbstractTexture {
     }
 
     /** The modern texture, created on first use. */
-    public synchronized net.minecraft.client.renderer.texture.DynamicTexture mcc$modern() {
-        if (modern == null) modern = org.kylebeep.legacyconnector.core.client.PatientDynamicTexture.of(width, height);
-        return modern;
+    public synchronized org.kylebeep.legacyconnector.core.client.PatientDynamicTexture mcc$modern() {
+        if (modern == null) modern = org.kylebeep.legacyconnector.core.client.PatientDynamicTexture.of(width, height, dynamicTextureData);
+        return (org.kylebeep.legacyconnector.core.client.PatientDynamicTexture) modern;
     }
 
     /** Copies the ARGB array into the modern texture and uploads it (on the render thread; later when called elsewhere). */
@@ -43,15 +42,8 @@ public class DynamicTexture extends AbstractTexture {
             com.mojang.blaze3d.systems.RenderSystem.recordRenderCall(this::updateDynamicTexture);
             return;
         }
-        NativeImage image = mcc$modern().getPixels();
-        if (image == null) return;
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                int argb = dynamicTextureData[y * width + x];
-                image.setPixelRGBA(x, y, argb & 0xFF00FF00 | (argb >> 16 & 255) | (argb & 255) << 16);
-            }
-        }
-        mcc$modern().upload();
+        var texture = mcc$modern();
+        if (texture.draw()) texture.show();
     }
 
     public int[] getTextureData() {

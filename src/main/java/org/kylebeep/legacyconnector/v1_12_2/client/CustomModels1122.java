@@ -581,7 +581,7 @@ public final class CustomModels1122 {
     static boolean itemFileFallback(ModelResourceLocation mrl) {
         String variant = mrl.getVariant();
         if (variant == null || variant.equals("inventory") || !itemLocations().contains(mrl.toString())) return false;
-        String ns = mrl.getNamespace(), path = mrl.getPath();
+        String ns = org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(mrl.getNamespace()), path = mrl.getPath();
         return !org.kylebeep.legacyconnector.core.pack.ModAssetIndex.exists("assets/" + ns + "/blockstates/" + path + ".json",
                 Thread.currentThread().getContextClassLoader());
     }

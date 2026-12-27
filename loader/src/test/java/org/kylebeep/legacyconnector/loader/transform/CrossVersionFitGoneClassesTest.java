@@ -1,0 +1,105 @@
+package org.kylebeep.legacyconnector.loader.transform;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.kylebeep.legacyconnector.loader.LegacyJar;
+import org.kylebeep.legacyconnector.loader.LegacyModDecl;
+import org.kylebeep.legacyconnector.loader.LegacyVersion;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
+
+/** A mod whose API lost a class between the versions: the calls into what is still there link, the class that is gone does not. */
+class CrossVersionFitGoneClassesTest {
+    @TempDir
+    Path dir;
+
+    private static byte[] type(String name) {
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "make", "()V", null, null);
+        m.visitCode();
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    private static byte[] caller(String name, String... owners) {
+        ClassWriter w = new ClassWriter(0);
+        w.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null);
+        var m = w.visitMethod(Opcodes.ACC_PUBLIC, "run", "()V", null, null);
+        m.visitCode();
+        for (String owner : owners) m.visitMethodInsn(Opcodes.INVOKESTATIC, owner, "make", "()V", false);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 1);
+        m.visitEnd();
+        w.visitEnd();
+        return w.toByteArray();
+    }
+
+    private LegacyJar jar(String file, LegacyVersion version, String id, String main, Map<String, byte[]> classes) throws IOException {
+        Path path = dir.resolve(file);
+        try (var out = new ZipOutputStream(Files.newOutputStream(path))) {
+            for (var e : classes.entrySet()) {
+                out.putNextEntry(new ZipEntry(e.getKey() + ".class"));
+                out.write(e.getValue());
+                out.closeEntry();
+            }
+        }
+        LegacyJar jar = new LegacyJar(path);
+        jar.version = version;
+        LegacyModDecl m = new LegacyModDecl();
+        m.legacyId = id;
+        m.mainClass = main;
+        jar.mods.add(m);
+        return jar;
+    }
+
+    private CrossVersionFit.Result fit(String... called) throws IOException {
+        return filled(null, called);
+    }
+
+    private CrossVersionFit.Result filled(String table, String... called) throws IOException {
+        LegacyJar guide = jar("guide.jar", LegacyVersion.V1_12_2, "guide", "author.guide.GuideMod", Map.of("author/guide/GuideMod", type("author/guide/GuideMod"),
+                "author/guide/api/Book", type("author/guide/api/Book")));
+        LegacyJar magic = jar("magic.jar", LegacyVersion.V1_7_10, "magic", "magic.Magic", Map.of("magic/Magic", caller("magic/Magic", called)));
+        return CrossVersionFit.compute(List.of(guide, magic), null,
+                table == null ? null : () -> new ByteArrayInputStream(table.getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void aModWithAllItsClassesCountsAsLoaded() throws IOException {
+        assertEquals(Set.of("1.7.10:guide"), fit("author/guide/api/Book").fit());
+        assertEquals(Set.of("1.7.10:guide"), fit("author/guide/api/Book", "someone/elses/Api").fit(), "a class of a mod that is not installed says nothing about this one");
+    }
+
+    @Test
+    void aModThatLostAClassDoesNot() throws IOException {
+        var result = fit("author/guide/api/Book", "author/guide/entries/TextEntry");
+        assertEquals(Set.of(), result.fit());
+        assertEquals(Set.of("1.7.10:guide"), result.unfit());
+        assertTrue(result.notes().stream().anyMatch(n -> n.contains("author.guide.entries.TextEntry is missing")), result.notes().toString());
+    }
+
+    @Test
+    void aClassThatIsGoneButFilledIsNotMissing() throws IOException {
+        String api = "api\t1.7.10\tauthor/guide/GuideMod\t1.12.2:guide\n", gone = "author/guide/network/Packets";
+        assertEquals(Set.of("1.7.10:guide"), filled(api + "members\t" + gone + "\tfills/Guide\tmake,send\n", "author/guide/api/Book", gone).fit(), "its members are filled");
+        assertEquals(Set.of("1.7.10:guide"), filled(api + "class\t" + gone + "\tfills/Packets\n", "author/guide/api/Book", gone).fit(), "another class stands for it");
+        assertEquals(Set.of(), filled(api + "members\t" + gone + "\tfills/Guide\tsend\n", "author/guide/api/Book", gone).fit(), "the member called is not filled");
+    }
+}

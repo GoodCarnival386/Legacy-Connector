@@ -303,10 +303,12 @@ class Numbers1122Test {
         assertNull(Item.getItemById(start));
     }
 
-    /** Builds from before the tables numbered everything, the game's own too, by its place in the registry. */
-    private static Map<String, Integer> places(legacyconnector.v1_12_2.net.minecraft.util.registry.RegistryNamespaced<ResourceLocation, ?> registry) {
+    /** Builds from before the tables numbered everything, the game's own too, by its place in the registry as it was filled: not the order {@code getKeys} lists, which is that of the numbers since. */
+    private static Map<String, Integer> places(Object registry) throws Exception {
         Map<String, Integer> out = new java.util.LinkedHashMap<>();
-        for (var name : registry.getKeys()) out.put(name.toString(), out.size());
+        var filled = registry.getClass().getDeclaredField("byName");
+        filled.setAccessible(true);
+        for (Object name : ((Map<?, ?>) filled.get(registry)).keySet()) out.put(name.toString(), out.size());
         return out;
     }
 
@@ -324,14 +326,14 @@ class Numbers1122Test {
     }
 
     @Test
-    void aWorldOfAnEarlierBuildKeepsTheNumbersItHad() {
+    void aWorldOfAnEarlierBuildKeepsTheNumbersItHad() throws Exception {
         assertNotNull(Blocks.STONE);
         assertNotNull(Items.DIAMOND);
         Block a = block("j");
         Item b = item("k");
         Item.getIdFromItem(modern(net.minecraft.world.item.Items.TRIDENT)); // asked for while mods load: it had joined the registry
-        var blocks = places(Block.REGISTRY);
-        var items = places(Item.REGISTRY);
+        var blocks = places(Registries1122.BLOCKS);
+        var items = places(Registries1122.ITEMS);
         assertTrue(items.containsKey("minecraft:trident"));
         var tables = lane.build(Map.of(), true);
         lane.use(tables, true);
@@ -355,6 +357,34 @@ class Numbers1122Test {
         assertSame(later, Block.getBlockById(n));
         assertSame(laterItem, Item.getItemById(m));
         assertSame(b, Item.getItemById(items.get("numbers1122:k")));
+    }
+
+    /** The numbers of such a world go by the order the entries joined in, and a mod that walks the registry while it loads lets items join. */
+    @Test
+    void aWalkOfTheRegistryIsInTheOrderTheNumbersOfEarlierBuildsHave() {
+        assertNotNull(Items.DIAMOND);
+        for (Registries1122.Reg<?> registry : List.of(Registries1122.BLOCKS, Registries1122.ITEMS)) {
+            registry.mcc$forgetEarlier();
+            List<String> walked = new ArrayList<>();
+            for (var name : registry.getKeys()) walked.add(name.toString());
+            walked.retainAll(registry.mcc$earlier().keySet()); // but for second names, which have no number
+            assertEquals(new ArrayList<>(registry.mcc$earlier().keySet()), walked);
+        }
+    }
+
+    /** What the layer itself lets in for an answer has no number there, until a mod asks for it: then the next one, as it had. */
+    @Test
+    void anItemOnlyTheLayerAskedForMovesNoNumber() {
+        assertNotNull(Items.DIAMOND);
+        var name = new ResourceLocation("minecraft", "bookshelf");
+        Registries1122.ITEMS.remove(name);
+        Registries1122.gamesItem("bookshelf");
+        item("n");
+        assertFalse(Registries1122.ITEMS.mcc$earlier().containsKey("minecraft:bookshelf"));
+        Registries1122.ITEMS.mcc$forgetEarlier();
+        assertSame(Registries1122.gamesItem("bookshelf"), Registries1122.ITEMS.getValue(name));
+        var numbers = Registries1122.ITEMS.mcc$earlier();
+        assertEquals(numbers.get("numbers1122:n") + 1, numbers.get("minecraft:bookshelf"));
     }
 
     /** Every number leads back to what has it, in such a world too. */

@@ -391,7 +391,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     }
 
     public boolean canRain() {
-        return enableRain;
+        return !enableSnow && enableRain;
     }
 
     public boolean isSnowyBiome() {
@@ -701,7 +701,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     public int getSkyColorByTemp(float currentTemperature) {
         float f = currentTemperature / 3.0F;
         f = Math.max(-1.0F, Math.min(1.0F, f));
-        return java.awt.Color.HSBtoRGB(0.62222224F - f * 0.05F, 0.5F + f * 0.1F, 1.0F) & 0xFFFFFF;
+        return legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.hsvToRGB(0.62222224F - f * 0.05F, 0.5F + f * 0.1F, 1.0F);
     }
 
     public int getGrassColorAtPos(legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos) {

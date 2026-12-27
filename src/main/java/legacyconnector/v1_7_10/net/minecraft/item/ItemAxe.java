@@ -18,7 +18,7 @@ public class ItemAxe extends ItemTool {
     /** Anything of wood, plants or vines is cut at the material's speed (a vanilla axe: the modern item's). */
     @Override
     public float getStrVsBlock(ItemStack stack, legacyconnector.v1_7_10.net.minecraft.block.Block block) {
-        if (!mcc$vanillaShell() && block != null) {
+        if (block != null && !(mcc$vanillaShell() && block.mcc$modernOnly())) {
             var material = block.getMaterial();
             if (material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.wood || material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.plants
                     || material == legacyconnector.v1_7_10.net.minecraft.block.material.Material.vine) return efficiencyOnProperMaterial;

@@ -7,7 +7,6 @@ import legacyconnector.v1_12_2.net.minecraftforge.common.MinecraftForge;
 import legacyconnector.v1_12_2.net.minecraftforge.event.world.GetCollisionBoxesEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -39,7 +38,7 @@ public final class CollisionBoxes1122 {
         if (!post(world, legacy, box, boxes)) return modern;
         if (unchanged(before, boxes)) return modern;
         List<VoxelShape> out = new ArrayList<>(boxes.size());
-        for (AxisAlignedBB b : boxes) if (b != null) out.add(Shapes.create(b.mcc$modern()));
+        for (AxisAlignedBB b : boxes) if (b != null) out.add(org.kylebeep.legacyconnector.core.FlatBoxes.collision(b.mcc$modern()));
         return out;
     }
 

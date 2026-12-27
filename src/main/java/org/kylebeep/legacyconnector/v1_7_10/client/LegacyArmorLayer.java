@@ -122,23 +122,40 @@ public class LegacyArmorLayer<T extends LivingEntity, M extends HumanoidModel<T>
                     top = overlay != null ? textureOf(overlay) : defaultTexture(armor, slot, "_overlay");
                     if (!top.equals(texture)) RenderContext.color((color >> 16 & 255) / 255.0F, (color >> 8 & 255) / 255.0F, (color & 255) / 255.0F, 1.0F);
                 }
+                boolean overlaid = top != null && !top.equals(texture) && exists(top), glint = glints(legacyStack);
+                RenderContext.setLayersMatch(overlaid || glint);
                 // the armor takes the wearer's modern pose: animation mods, modern crouching, slim arms (LegacyArmorPose)
                 org.kylebeep.legacyconnector.client.LegacyArmorPose.begin(entity, org.kylebeep.legacyconnector.client.LegacyArmorPose.modelOf(entity), model.bipedHead, model.bipedBody, model.bipedRightArm,
                         model.bipedLeftArm, model.bipedRightLeg, model.bipedLeftLeg);
                 model.render(legacyEntity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, 0.0625F);
-                if (top != null && !top.equals(texture) && exists(top)) {
+                if (overlaid) {
                     RenderContext.bindTexture(top);
                     RenderContext.color(1.0F, 1.0F, 1.0F, 1.0F);
                     model.render(legacyEntity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, 0.0625F);
+                }
+                if (glint) {
+                    ModelBiped worn = model;
+                    RenderContext.drawArmorGlint(pose, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0.0F),
+                            () -> worn.render(legacyEntity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, 0.0625F));
                 }
             } catch (RuntimeException | LinkageError e) {
                 if (failures++ < 3) LoggerFactory.getLogger("LegacyConnector/Render").error("Legacy armor {} failed to render", armor.getClass().getName(), e);
             } finally {
                 org.kylebeep.legacyconnector.client.LegacyArmorPose.end();
                 RenderContext.setArmorLayering(false);
+                RenderContext.setLayersMatch(false);
                 RenderContext.end();
             }
         }
+    }
+
+    /**
+     * 1.7.10's RenderPlayer and RenderBiped asked {@code isItemEnchanted} for worn armor, not {@code hasEffect}: an item that only shines in the
+     * inventory does not shine when worn. The modern component that switches the glint off is heeded.
+     */
+    static boolean glints(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
+        return stack.isItemEnchanted()
+                && !Boolean.FALSE.equals(stack.mcc$modern().get(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE));
     }
 
     /**

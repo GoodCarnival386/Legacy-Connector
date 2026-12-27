@@ -61,7 +61,7 @@ public class TemplateManager {
     }
 
     private boolean readTemplateFromJar(ResourceLocation id) {
-        String ns = id.getNamespace();
+        String ns = org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(id.getNamespace());
         String path = id.getPath() + ".nbt";
         try {
             for (var mod : net.neoforged.fml.ModList.get().getModFiles()) {

@@ -311,9 +311,11 @@ public abstract class WorldProvider {
     }
 
     public void calculateInitialWeather() {
+        if (world != null) world.calculateInitialWeatherBody();
     }
 
     public void updateWeather() {
+        if (world != null) world.updateWeatherBody();
     }
 
     public boolean canBlockFreeze(BlockPos pos, boolean byWater) {

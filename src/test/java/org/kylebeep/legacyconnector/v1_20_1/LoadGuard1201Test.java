@@ -162,6 +162,25 @@ class LoadGuard1201Test {
         assertTrue(org.kylebeep.legacyconnector.core.problems.LegacyProblems.count("gamemod", org.kylebeep.legacyconnector.core.problems.LegacyProblems.Kind.RUNTIME_ERROR) >= 2, "counted on the mod (once per event)");
     }
 
+    /** A tick handler of both sides that asks for the player's keys, as MCreator writes it: riding the mob ended a dedicated server (#724). */
+    @Test
+    void aClientClassOnADedicatedServerDoesNotEndTheTick() {
+        String refused = "Attempted to load class net/minecraft/client/Minecraft for invalid dist DEDICATED_SERVER";
+        for (RuntimeException e : java.util.List.of(new RuntimeException(refused), new RuntimeException("handler", new RuntimeException(refused)))) {
+            Consumer<Event> keys = event -> { throw e; };
+            for (int i = 0; i < 2; i++) LoadGuard1201.gameListener("keysmod", keys, true, () -> true).accept(new ListenerEvent());
+            LoadGuard1201.<Event>legacyListener("keysmod", keys, true, () -> true, type -> false).accept(new ListenerEvent());
+            org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class,
+                    () -> LoadGuard1201.gameListener("keysmod", keys, false, () -> true).accept(new ListenerEvent()), "containment off: as the bus would have");
+            assertTrue(LoadGuard1201.gameReason(e).contains("class of the client"));
+        }
+        // another mod's class, or the mod's own mistake, stays a failure
+        for (String other : new String[] {"Attempted to load class other/Thing for invalid dist DEDICATED_SERVER", "entity is null"}) {
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                    () -> LoadGuard1201.gameListener("keysmod", event -> { throw new IllegalStateException(other); }, true, () -> true).accept(new ListenerEvent()));
+        }
+    }
+
     /** A class whose static initializer fails, as the Tinkers' Construct classes did beside the 1.21.1 build of their library. */
     private static final class Broken {
         static final Object VALUE = java.util.Objects.requireNonNull(null, "the library lacks it");

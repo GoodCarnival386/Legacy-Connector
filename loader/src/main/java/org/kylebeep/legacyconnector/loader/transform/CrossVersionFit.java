@@ -38,14 +38,14 @@ import org.objectweb.asm.tree.MethodNode;
  * API; when the other mod is installed for another Minecraft version, the integration works if the API it calls is the same there (same classes,
  * members of the same names and arity; the game types in between are converted at run time, see {@code CrossVersionCalls}), and crashes if the
  * API was rewritten between the versions (an integration written for a library's 1.12.2 rewrite, given the library's 1.7.10 release). Every reference the jars of one version make to classes only
- * another version's jars hold is checked against those classes; a mod none of whose referenced members is missing counts as loaded for the
+ * another version's jars hold is checked against those classes, and a class of the other mod's own package that no jar holds is missing too; a mod none of whose referenced members is missing counts as loaded for the
  * other version ({@code isModLoaded}, {@code @Optional}), the others stay absent for it, as before.
  * <p>
  * Also the owner index the call rewriting uses: for each class only one family's jars hold, that family. Results are cached per jar set.
  */
 public final class CrossVersionFit {
     /** Bump when the result format or the rules change. */
-    private static final String FORMAT = "cross-version-fit 5";
+    private static final String FORMAT = "cross-version-fit 7";
 
     /**
      * @param fit    {@code family:modId} pairs: the mod (of another family) counts as loaded for that family's mods
@@ -207,6 +207,7 @@ public final class CrossVersionFit {
                 }
             }
         }
+        Set<String> all = new HashSet<>(owners.keySet());
         for (String c : shared) {
             owners.remove(c);
             jarOf.remove(c);
@@ -237,9 +238,10 @@ public final class CrossVersionFit {
                 LegacyVersion family = e.getKey();
                 Map<String, String> bad = unfit.computeIfAbsent(family, f -> new LinkedHashMap<>());
                 Set<String> used = linked.computeIfAbsent(family, f -> new HashSet<>());
+                Map<String, LegacyJar> packages = modPackages(byFamilyView, family);
                 for (LegacyJar j : e.getValue()) {
                     bar.next(j.fileName());
-                    scanJar(j, family, owners, jarOf, shapes, open, bad, used, classes, fills.getOrDefault(family, CrossFillTable.NONE), implemented);
+                    scanJar(j, family, owners, jarOf, shapes, open, bad, used, classes, fills.getOrDefault(family, CrossFillTable.NONE), implemented, packages, all);
                 }
             }
         } finally {
@@ -364,7 +366,7 @@ public final class CrossVersionFit {
     /** Checks every reference a jar of {@code family} makes to a class of another family; missing members go to {@code bad} by the owning mod ids. */
     private static void scanJar(LegacyJar j, LegacyVersion family, Map<String, LegacyVersion> owners, Map<String, LegacyJar> jarOf,
             Map<String, ClassShape> shapes, Map<LegacyJar, ZipFile> open, Map<String, String> bad, Set<String> used, Classes classes, CrossFillTable fills,
-            Set<String> implemented) {
+            Set<String> implemented, Map<String, LegacyJar> packages, Set<String> all) {
         ZipFile zip = zip(j, open);
         if (zip == null) return;
         var en = zip.entries();
@@ -391,6 +393,13 @@ public final class CrossVersionFit {
                 if (target == null) continue;
                 for (LegacyModDecl mod : target.mods)
                     gap(bad, mod, reflected.replace('/', '.') + " is reached by reflection (from " + entry.getName().replace(".class", "").replace('/', '.') + ")");
+            }
+            for (String gone : goneClasses(reader, bytes, buf, packages.keySet(), all)) {
+                if (fills.classFor(gone) != null || fills.fillsMembersOf(gone) && unfilledMember(reader, bytes, buf, gone, fills) == null) continue;
+                for (var p : packages.entrySet()) {
+                    if (gone.startsWith(p.getKey())) for (LegacyModDecl mod : p.getValue().mods)
+                        gap(bad, mod, gone.replace('/', '.') + " is missing (named by " + entry.getName().replace(".class", "").replace('/', '.') + ")");
+                }
             }
             if (!referencesForeign(reader, bytes, buf, family, owners)) continue;
             ClassNode node = new ClassNode();
@@ -425,6 +434,57 @@ public final class CrossVersionFit {
                 }
             }
         }
+    }
+
+    /**
+     * The packages of the other families' mods (each mod class's own package), with the jar: a class named there that no jar holds was in the release the
+     * caller was written for and is gone from the installed one. {@code com.author} and one-segment packages are no mod's own and left out.
+     */
+    static Map<String, LegacyJar> modPackages(Map<LegacyVersion, List<LegacyJar>> byFamily, LegacyVersion family) {
+        Map<String, LegacyJar> out = new HashMap<>();
+        for (var e : byFamily.entrySet()) {
+            if (e.getKey() == family) continue;
+            for (LegacyJar j : e.getValue()) {
+                for (LegacyModDecl m : j.mods) {
+                    String main = m.mainClass == null ? "" : m.mainClass.replace('.', '/');
+                    int end = main.lastIndexOf('/');
+                    int segments = end < 0 ? 0 : main.substring(0, end).split("/").length;
+                    if (segments >= (main.indexOf('/') <= 4 ? 3 : 2) && !platform(main)) out.putIfAbsent(main.substring(0, end + 1), j);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The classes of {@code packages} the constant pool names and no jar holds. */
+    private static Set<String> goneClasses(ClassReader reader, byte[] bytes, char[] buf, Set<String> packages, Set<String> all) {
+        Set<String> out = null;
+        for (int i = 1; i < reader.getItemCount(); i++) {
+            int off = reader.getItem(i);
+            if (off <= 0 || bytes[off - 1] != 7) continue; // CONSTANT_Class
+            String n;
+            try {
+                n = elementClass(reader.readUTF8(off, buf));
+            } catch (RuntimeException e) {
+                continue;
+            }
+            if (all.contains(n) || packages.stream().noneMatch(n::startsWith)) continue;
+            if (out == null) out = new TreeSet<>();
+            out.add(n);
+        }
+        return out == null ? Set.of() : out;
+    }
+
+    /** The first member of {@code owner} the constant pool refers to that no row fills, or null. */
+    private static String unfilledMember(ClassReader reader, byte[] bytes, char[] buf, String owner, CrossFillTable fills) {
+        for (int i = 1; i < reader.getItemCount(); i++) {
+            int off = reader.getItem(i);
+            if (off <= 0 || bytes[off - 1] < 9 || bytes[off - 1] > 11) continue; // CONSTANT_Fieldref, Methodref, InterfaceMethodref
+            if (!owner.equals(reader.readClass(off, buf))) continue;
+            String name = reader.readUTF8(reader.getItem(reader.readUnsignedShort(off + 2)), buf);
+            if (!fills.fillsMember(owner, name) && fills.staticField(owner, name) == null) return name;
+        }
+        return null;
     }
 
     private static final Set<String> FINDERS = Set.of("getConstructor", "getDeclaredConstructor", "getMethod", "getDeclaredMethod", "getField", "getDeclaredField");
