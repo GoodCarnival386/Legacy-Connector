@@ -1,0 +1,20 @@
+{
+  "_comment": "Recipe types whose arguments an old KubeJS add-on described, for a pack where the mod is installed but its KubeJS add-on for 1.21.1 is not: argument order of the old call, and the 1.21.1 JSON it becomes. name:kind, kinds result, results, ingredient, ingredients, sized, keys, steps (recipes made as steps of this one), value; 'with' is merged first. 'then' are the calls after it: a key takes the call's argument, an object is merged.",
+  "create:crushing": {"args": ["results:results", "ingredients:ingredients", "processing_time:value"], "then": {"processingTime": "processing_time"}},
+  "create:milling": {"args": ["results:results", "ingredients:ingredients", "processing_time:value"], "then": {"processingTime": "processing_time"}},
+  "create:cutting": {"args": ["results:results", "ingredients:ingredients", "processing_time:value"], "then": {"processingTime": "processing_time"}},
+  "create:mixing": {"args": ["results:results", "ingredients:ingredients"], "then": {"processingTime": "processing_time", "heated": {"heat_requirement": "heated"}, "superheated": {"heat_requirement": "superheated"}}},
+  "create:compacting": {"args": ["results:results", "ingredients:ingredients"], "then": {"processingTime": "processing_time", "heated": {"heat_requirement": "heated"}, "superheated": {"heat_requirement": "superheated"}}},
+  "create:pressing": {"args": ["results:results", "ingredients:ingredients"], "then": {"processingTime": "processing_time"}},
+  "create:splashing": {"args": ["results:results", "ingredients:ingredients"], "then": {}},
+  "create:haunting": {"args": ["results:results", "ingredients:ingredients"], "then": {}},
+  "create:deploying": {"args": ["results:results", "ingredients:ingredients"], "then": {"keepHeldItem": {"keep_held_item": true}}},
+  "create:filling": {"args": ["results:results", "ingredients:ingredients"], "then": {}},
+  "create:emptying": {"args": ["results:results", "ingredients:ingredients"], "then": {}},
+  "create:sandpaper_polishing": {"args": ["results:results", "ingredients:ingredients"], "then": {}},
+  "create:mechanical_crafting": {"args": ["result:result", "pattern:value", "key:keys"], "with": {"accept_mirrored": true}, "then": {"acceptMirrored": "accept_mirrored"}},
+  "create:sequenced_assembly": {"args": ["results:results", "ingredient:ingredient", "sequence:steps"], "with": {"loops": 4}, "then": {"loops": "loops", "transitionalItem": "transitional_item:result"}},
+  "mekanism:crushing": {"args": ["output:result", "input:sized"], "then": {}},
+  "mekanism:enriching": {"args": ["output:result", "input:sized"], "then": {}},
+  "mekanism:smelting": {"args": ["output:result", "input:sized"], "then": {}}
+}

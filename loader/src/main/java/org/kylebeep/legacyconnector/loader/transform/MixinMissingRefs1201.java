@@ -151,8 +151,7 @@ final class MixinMissingRefs1201 {
         st.dropped.add(node.name + " (" + reason + ")");
         st.refDropped.add("Mixin " + node.name + " dropped: " + reason);
         st.droppedClasses.add(node.name);
-        if (node.invisibleAnnotations != null) node.invisibleAnnotations.removeIf(a -> "Lorg/spongepowered/asm/mixin/Mixin;".equals(a.desc));
-        if (node.visibleAnnotations != null) node.visibleAnnotations.removeIf(a -> "Lorg/spongepowered/asm/mixin/Mixin;".equals(a.desc));
+        Mixin1201.stripMixinMarker(node);
     }
 
     private static String usesBad(ClassNode node, MethodNode m, Set<String> badFields, Set<String> badMethods) {

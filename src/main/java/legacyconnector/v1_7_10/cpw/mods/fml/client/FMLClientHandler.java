@@ -92,9 +92,11 @@ public class FMLClientHandler implements legacyconnector.v1_7_10.cpw.mods.fml.co
 
     /** Lists the pack of every loaded mod, as FML did: mods read {@link #resourcePackList} by reflection to search the other mods' files. */
     public static void mcc$addModPacks() {
-        for (Object modId : legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.instance().getIndexedModList().keySet().toArray()) {
+        for (var mod : new java.util.ArrayList<>(legacyconnector.v1_7_10.cpw.mods.fml.common.Loader.instance().getIndexedModList().entrySet())) {
+            String modId = mod.getKey();
+            if (org.kylebeep.legacyconnector.core.ForgeContainers.isForge(mod.getValue().getSource())) continue;
             try {
-                INSTANCE.getResourcePackFor((String) modId);
+                INSTANCE.getResourcePackFor(modId);
             } catch (RuntimeException | LinkageError e) {
                 org.slf4j.LoggerFactory.getLogger("LegacyConnector/ModPacks").warn("No resource pack for {}: {}", modId, e.toString());
             }

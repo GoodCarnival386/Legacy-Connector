@@ -37,6 +37,20 @@ class CaptureTurnsTest {
     }
 
     @Test
+    void onlyTheThreadWithTheTurnHoldsIt() throws InterruptedException {
+        assertEquals(false, turns.held());
+        turns.lock();
+        assertTrue(turns.held());
+        boolean[] other = {true};
+        Thread t = new Thread(() -> other[0] = turns.held());
+        t.start();
+        t.join();
+        assertEquals(false, other[0]);
+        turns.unlock();
+        assertEquals(false, turns.held());
+    }
+
+    @Test
     void aFrameWaitsForTheBlockBeingDrawnAndForNoOther() throws InterruptedException {
         List<Thread> all = new ArrayList<>();
         turns.lock();

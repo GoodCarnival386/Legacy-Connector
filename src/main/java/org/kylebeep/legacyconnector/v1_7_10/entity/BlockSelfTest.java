@@ -123,6 +123,17 @@ public final class BlockSelfTest {
 
     private static boolean stopping;
 
+    /** The entities that joined the world while a block was placed for the first time; null outside that call. */
+    private static List<net.minecraft.world.entity.Entity> firstTry;
+
+    /** Removes what a block that did not stay left behind (its drop, lit dynamite), so that only the second try is tested. */
+    static void takeAway(String name, List<net.minecraft.world.entity.Entity> spawned) {
+        for (var entity : spawned) {
+            if (!(entity instanceof net.minecraft.world.entity.item.ItemEntity)) LOG.info("Block self test: {} did not stay and left {}; taken away before the second try", name, entity);
+            entity.discard();
+        }
+    }
+
     /** Why a placed block is no longer there. */
     private enum Gone { FELL, FLOWED, UNSUPPORTED, WITHOUT_REASON }
 
@@ -223,6 +234,7 @@ public final class BlockSelfTest {
             if (SelfTestClock.ran()) tick(e.getServer());
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+            if (firstTry != null && !e.getLevel().isClientSide()) firstTry.add(e.getEntity());
             if (ticks >= 0 && ticks < 60 && !e.getLevel().isClientSide() && e.getEntity() instanceof net.minecraft.world.entity.item.FallingBlockEntity falling) {
                 FELL.put(falling.blockPosition().immutable(), falling.getBlockState().getBlock());
             }
@@ -295,8 +307,13 @@ public final class BlockSelfTest {
                             level.setBlock(pos.relative(d), glass, 2);
                         }
                     }
+                    firstTry = new ArrayList<>();
                     level.setBlock(pos, state, 3);
+                    List<net.minecraft.world.entity.Entity> spawned = firstTry;
+                    firstTry = null;
                     if (!level.getBlockState(pos).is(modernBlock)) {
+                        // what the block became instead of staying goes with it: an unsupported dynamite block turns into lit dynamite, which blew up the second try
+                        takeAway(name, spawned);
                         // dropped at once for lack of support (torches, ladders, plants: as in 1.7.10, they need a face to stand on): give it a floor and place again
                         level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
                         level.setBlock(pos, state, 3);
@@ -324,6 +341,8 @@ public final class BlockSelfTest {
                     }
                 } catch (RuntimeException | LinkageError ex) {
                     PROBLEMS.putIfAbsent(name, "placement threw " + describe(ex));
+                } finally {
+                    firstTry = null;
                 }
             }
         }

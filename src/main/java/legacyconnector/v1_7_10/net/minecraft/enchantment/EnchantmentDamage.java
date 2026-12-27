@@ -60,4 +60,12 @@ public class EnchantmentDamage extends Enchantment {
     public boolean canApply(ItemStack stack) {
         return stack != null && stack.getItem() instanceof legacyconnector.v1_7_10.net.minecraft.item.ItemAxe || super.canApply(stack);
     }
+
+    /** Bane of arthropods slows them for a second and up to half a second more for each level. */
+    @Override
+    public void func_151368_a(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase user, legacyconnector.v1_7_10.net.minecraft.entity.Entity target, int level) {
+        if (damageType != 2 || !(target instanceof legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase hit) || hit.getCreatureAttribute() != EnumCreatureAttribute.ARTHROPOD) return;
+        int time = 20 + user.getRNG().nextInt(10 * level);
+        hit.addPotionEffect(new legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect(legacyconnector.v1_7_10.net.minecraft.potion.Potion.moveSlowdown.id, time, 3));
+    }
 }

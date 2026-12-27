@@ -100,7 +100,7 @@ class NeighbourNamesTest {
 
     @Test
     void namesTheFieldsAndBothTypes() throws IOException {
-        Set<String[]> refs = new HashSet<>(List.of(new String[] {"ze", "u", "D"}, new String[] {"px", "a", "Lzi;"}));
+        Set<String[]> refs = new HashSet<>(List.of(new String[] {"zi", "d", "F"}, new String[] {"px", "a", "Lzi;"}));
         assertEquals(List.of("px.a: the jar wants Lnet/minecraft/src/EntityItem;, 1.4.7 has I age"), table().score(refs, Map.of()).otherKind());
     }
 
@@ -175,6 +175,29 @@ class NeighbourNamesTest {
         }
     }
 
+    /** The jar's {@code zi} extends what the game's dropped item does ({@code ze}): a replacement of it, whose own field is the game's. */
+    @Test
+    void aReplacedGameClassDeclaresGameMembers() throws IOException {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "zi", null, "ze", null);
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "read", "(Lzi;)V", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, "zi", "d", "F");
+        m.visitInsn(Opcodes.POP);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        cw.visitEnd();
+        Map<String, byte[]> jar = new HashMap<>(Map.of("zi", cw.toByteArray()));
+        table().rename(jar, "1.4.7");
+        ClassNode node = new ClassNode();
+        new ClassReader(jar.get("zi")).accept(node, 0);
+        List<String> refs = new ArrayList<>();
+        for (var i : node.methods.get(0).instructions) if (i instanceof FieldInsnNode f) refs.add(f.name);
+        assertEquals(List.of("c"), refs);
+    }
+
     /** A mod class in the default package that has the letters of a game class is the mod's. */
     @Test
     void theJarsOwnClassKeepsItsName() throws IOException {
@@ -188,5 +211,37 @@ class NeighbourNamesTest {
         new ClassReader(jar.get("zi")).accept(node, 0);
         assertEquals("zi", node.name);
         assertEquals("q", node.methods.get(0).name);
+    }
+
+    /** Two neighbours that explain a jar equally well: the declared release is taken, else the nearest one. */
+    @Test
+    void aDeclarationDecidesBetweenReleasesWithTheSameLetters() throws IOException {
+        String rows = "C\tzi\tpx\nF\tzi\tqq\tc";
+        List<NeighbourNames> tables = new ArrayList<>();
+        for (String id : List.of("1.4.2", "1.4.1")) tables.add(NeighbourNames.parse(id, "1.4.7", new BufferedReader(new StringReader(rows))));
+        Set<String[]> refs = new HashSet<>();
+        for (int i = 0; i < 20; i++) refs.add(new String[] {"zi", "qq", "Lmod/T" + i + ";"});
+        assertEquals("1.4.2", NeighbourNames.pick(tables.iterator(), refs, Map.of(), null));
+        assertEquals("1.4.1", NeighbourNames.pick(tables.iterator(), refs, Map.of(), "1.4.1"));
+        assertEquals("1.4.2", NeighbourNames.pick(tables.iterator(), refs, Map.of(), "1.6.2"), "a declaration nobody updated");
+        assertEquals("1.4.1", NeighbourNames.pick(tables.iterator(), Set.<String[]>of(new String[] {"zi", "qq", "F"}), Map.of(), "1.4.1"), "few references are enough beside a declaration");
+        assertEquals(null, NeighbourNames.pick(tables.iterator(), Set.<String[]>of(new String[] {"zi", "qq", "F"}), Map.of(), null), "few references alone are not");
+    }
+
+    @Test
+    void onlyADeclarationOfOneReleaseCounts() {
+        assertEquals("1.6.2", NeighbourNames.declared(List.of("[1.6.2]")));
+        assertEquals(null, NeighbourNames.declared(List.of("[1.6.2,1.6.4]")));
+        assertEquals(null, NeighbourNames.declared(List.of("[1.5,)", "1.4")));
+        assertEquals("1.4.5", NeighbourNames.declared(List.of("1.4.5", "Minecraft 1.4.5")));
+    }
+
+    @Test
+    void everyNeighbourHasAFolderAndALine() {
+        assertEquals(12, NeighbourNames.FOLDERS.size());
+        assertEquals("1.6.4", NeighbourNames.baseOf("1.6.3"));
+        assertEquals("1.5.2", NeighbourNames.baseOf("1.5"));
+        assertEquals("1.4.7", NeighbourNames.baseOf("1.4"));
+        assertEquals(null, NeighbourNames.baseOf("1.6.4"));
     }
 }

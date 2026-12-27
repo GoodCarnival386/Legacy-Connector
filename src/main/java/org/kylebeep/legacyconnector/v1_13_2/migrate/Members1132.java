@@ -52,17 +52,6 @@ public final class Members1132 {
         return Math.sqrt(entity.distanceToSqr(x, y, z));
     }
 
-    /** {@code pos.distanceSq(x, y, z)}: from the block's corner (1.14's forms measure from its centre by default). */
-    public static double distanceSq(BlockPos pos, double x, double y, double z) {
-        double dx = pos.getX() - x, dy = pos.getY() - y, dz = pos.getZ() - z;
-        return dx * dx + dy * dy + dz * dz;
-    }
-
-    /** {@code pos.getDistance(x, y, z)}. */
-    public static double distance(BlockPos pos, int x, int y, int z) {
-        return Math.sqrt(distanceSq(pos, x, y, z));
-    }
-
     /** {@code Camera.projectViewFromEntity(entity, partialTicks)}: the entity's position between the last tick and this one. */
     public static Vec3 position(Entity entity, double partialTicks) {
         return entity.getPosition((float) partialTicks);
@@ -116,26 +105,11 @@ public final class Members1132 {
         return BlockQueries1132.isTopSolid(state.getBlock(), state);
     }
 
-    /** {@code state.isNormalCube()}: a full cube that conducts redstone. */
-    public static boolean isNormalCube(BlockState state) {
-        return BlockQueries1132.isNormalCube(state.getBlock(), state);
-    }
-
-    /** {@code state.isBlockNormalCube()}: a full cube that blocks movement. */
-    public static boolean isBlockNormalCube(BlockState state) {
-        return BlockQueries1132.isBlockNormalCube(state.getBlock(), state);
-    }
-
     public static void neighborChanged(BlockState state, Level level, BlockPos pos, net.minecraft.world.level.block.Block block, BlockPos from) {
         state.handleNeighborChanged(level, pos, block, from, false);
     }
 
     // ------------------------------------------------------------------ entities and containers
-
-    /** {@code effect.isBadEffect()}. */
-    public static boolean isBad(net.minecraft.world.effect.MobEffect effect) {
-        return effect.getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL;
-    }
 
     /** {@code EntityType.getById("mod:name")}: null for an unknown name. */
     public static EntityType<?> typeByName(String name) {
@@ -188,16 +162,6 @@ public final class Members1132 {
         return manager.byKey(id).<Recipe<?>>map(net.minecraft.world.item.crafting.RecipeHolder::value).orElse(null);
     }
 
-    /** {@code navigator.getPathToXYZ(x, y, z)}. */
-    public static net.minecraft.world.level.pathfinder.Path pathTo(net.minecraft.world.entity.ai.navigation.PathNavigation navigation, double x, double y, double z) {
-        return navigation.createPath(x, y, z, 1);
-    }
-
-    /** {@code Camera.getBlockStateAtEntityViewpoint(world, entity, partialTicks)}: the block the entity's eyes are in. */
-    public static BlockState stateAtEyes(net.minecraft.world.level.BlockGetter level, Entity entity, float partialTicks) {
-        return level.getBlockState(BlockPos.containing(entity.getEyePosition(partialTicks)));
-    }
-
     /** {@code state.onBlockActivated(world, pos, player, hand, side, x, y, z)}. */
     public static boolean activate(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
             net.minecraft.core.Direction side, float x, float y, float z) {
@@ -238,12 +202,19 @@ public final class Members1132 {
         }
     }
 
-    /** 1.13.2's {@code BlockPos.getAllInBox}: every position its own object, x running fastest, then y, then z. */
+    /**
+     * 1.13.2's {@code BlockPos.getAllInBox}: every position its own object (mods collect and sort them), x running fastest, then y, then z. The corners are
+     * read at the call, as the original did.
+     */
     public static Iterable<net.minecraft.core.BlockPos> allInBox(net.minecraft.core.BlockPos from, net.minecraft.core.BlockPos to) {
-        return () -> net.minecraft.core.BlockPos.betweenClosedStream(from, to).map(net.minecraft.core.BlockPos::immutable).iterator();
+        return copies(net.minecraft.core.BlockPos.betweenClosed(from, to));
     }
 
     public static Iterable<net.minecraft.core.BlockPos> allInBox(int x1, int y1, int z1, int x2, int y2, int z2) {
-        return () -> net.minecraft.core.BlockPos.betweenClosedStream(x1, y1, z1, x2, y2, z2).map(net.minecraft.core.BlockPos::immutable).iterator();
+        return copies(net.minecraft.core.BlockPos.betweenClosed(x1, y1, z1, x2, y2, z2));
+    }
+
+    private static Iterable<net.minecraft.core.BlockPos> copies(Iterable<net.minecraft.core.BlockPos> moving) {
+        return () -> com.google.common.collect.Iterators.transform(moving.iterator(), net.minecraft.core.BlockPos::immutable);
     }
 }

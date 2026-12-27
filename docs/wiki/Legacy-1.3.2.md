@@ -10,7 +10,7 @@ Nothing here was run in a game client: results are the offline link probe and on
 - **Join quality** (`join-report.txt`): 1256 of 1268 classes and 9078 of 9221 members joined (98%), 34 override-signature bridge rows. For comparison 1.2.5 client: 1011 of 1032 classes, 6969 of 7384 members.
 - **Detection** (`Mc132Jars`, asked in `LegacyJarInspector` before the 1.2.5 and 1.4.7 paths): folder `mods/1.3.2/`; else the share of the jar's references to obfuscated members that resolve in the 1.3.2 table (the table is the fingerprint: no committed derived data) at least 60% and 15 points ahead of the 1.2.5, 1.4.7, 1.5.2 and 1.6.4 shares; for a jar with too few references or a partial fit, a declared Minecraft 1.3 / 1.3.2 (mcmod.info, `@Mod(acceptedMinecraftVersions)`) or `1.3.2` in the file name when no other release fits better. A Forge/ModLoader/ModLoaderMP distribution zip is reported and skipped like for 1.2.5. A build made without the Ornithe download has no 1.3.2 table and claims nothing (1.3.2 jars are then taken for whatever the old chooser says).
 - **Toggle** `versions.minecraft132` (default true) or `-Dlegacyconnector.mc132`; off: jars are reported "support is switched off", never hosted. It is on by default like the other alphas: a 1.3.2 jar was never loadable before, a wrong guess costs one report line, and the join covers 98% of the game's members. The risk that remains is hosted-but-inert mods (the 1.2.5 note applies: "expect a mod that loads and then does little").
-- **Not copied from 1.2.5 on purpose:** `SingleWorldRemote` and `Mc125Host` (1.3 merged client and server, so `isRemote` is right), `Mc125Builds` (one build, not two). 1.3.1 has its own obfuscation: not a 1.3.2 jar; a table for it is the same task with other inputs.
+- **Not copied from 1.2.5 on purpose:** `SingleWorldRemote` and `Mc125Host` (1.3 merged client and server, so `isRemote` is right), `Mc125Builds` (one build, not two). 1.3.1 has its own obfuscation and its own table, see Limits.
 
 - Block bounds: up to 1.3.2 a block was drawn, hit and outlined by its one set of bounds. `transform/DrawnBounds132` copies them into `RenderBlocks` before each draw of a 1.3.2 or older jar, and `LegacyBlockCore.settleBounds` keeps what the renderer leaves as the block's shape.
 - Tiles by number (`overrideBlockTexture`) belong to the drawn block's sheet; an index past 255 that ModLoader did not hand out starts over (`SpriteSheets147.drawnTile`).
@@ -52,6 +52,6 @@ One headless server run (2026-12-21, before the merge of master; `run-subtest/mo
 ## Limits and next steps
 
 - Client rendering and GUIs are untested; sprite sheets go through the 1.4.7 path.
-- 1.3.1 (own obfuscation) and 1.3.0 are not covered.
+- 1.3.1 has letters of its own (12% of the members agree with 1.3.2's) and is read with a table of its own (`:loader:genMappings131`, same sources) and hosted as 1.3.2: the names decide, a jar with too few goes by its folder (`mods/1.3.1/`), and the report says "Minecraft 1.3.1". 1.3 was a pre-release name and is not covered.
 - Base-class edits (jar mods) are dropped and reported, as for 1.2.5; mods that are only base-class edits cannot be hosted.
 - The probe results are not yet in `docs/data/mods.json` (dry run); the weekly `probe.yml` step for 1.2.5 can take a second step for 1.3.2 with `tools/compat/fetch_mcarchive_mods.py 1.3.2`.

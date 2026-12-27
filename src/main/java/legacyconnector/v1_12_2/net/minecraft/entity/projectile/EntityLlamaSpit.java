@@ -6,7 +6,7 @@ import legacyconnector.v1_12_2.net.minecraft.world.World;
 public class EntityLlamaSpit extends legacyconnector.v1_12_2.net.minecraft.entity.Entity implements legacyconnector.v1_12_2.net.minecraft.entity.IProjectile {
     public EntityLlamaSpit(World world) {
         super(world);
-        setSize(0.25F, 0.25F);
+        mcc$kindSize(0.25F, 0.25F);
     }
 
     /** Spit from the mouth of the llama. */
@@ -88,6 +88,79 @@ public class EntityLlamaSpit extends legacyconnector.v1_12_2.net.minecraft.entit
         var m = e.mcc$self();
         if (m != null) org.kylebeep.legacyconnector.core.entity.ProjectileOwner.set(m, v == null ? null : v.mcc$entity);
         e.mcc$owner = v;
+    }
+
+    /** A mod's spit flies as EntityLlamaSpit did (the game's own is the modern spit). */
+    @Override
+    public void onUpdate() {
+        super.onUpdate();
+        if (!mcc$hosted()) return;
+        World world = mcc$get$world(this);
+        double dx = mcc$get$motionX(this), dy = mcc$get$motionY(this), dz = mcc$get$motionZ(this);
+        double x = mcc$get$posX(this), y = mcc$get$posY(this), z = mcc$get$posZ(this);
+        var from = new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(x, y, z);
+        var to = new legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d(x + dx, y + dy, z + dz);
+        var hit = world.rayTraceBlocks(from, to);
+        if (hit != null) to = hit.hitVec;
+        var struck = mcc$struck(world, from, to, dx, dy, dz);
+        if (struck != null) hit = new legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult(struck);
+        if (hit != null && !org.kylebeep.legacyconnector.v1_12_2.entity.ProjectileEvents1122.impact(this, hit)) onHit(hit);
+        // a hit may have given it another motion
+        dx = mcc$get$motionX(this);
+        dy = mcc$get$motionY(this);
+        dz = mcc$get$motionZ(this);
+        x = mcc$get$posX(this) + dx;
+        y = mcc$get$posY(this) + dy;
+        z = mcc$get$posZ(this) + dz;
+        float level = legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper.sqrt(dx * dx + dz * dz);
+        float yaw = (float) (Math.atan2(dx, dz) * 57.29577951308232D);
+        float pitch = (float) (Math.atan2(dy, level) * 57.29577951308232D);
+        float prevYaw = mcc$get$prevRotationYaw(this), prevPitch = mcc$get$prevRotationPitch(this);
+        while (pitch - prevPitch < -180.0F) prevPitch -= 360.0F;
+        while (pitch - prevPitch >= 180.0F) prevPitch += 360.0F;
+        while (yaw - prevYaw < -180.0F) prevYaw -= 360.0F;
+        while (yaw - prevYaw >= 180.0F) prevYaw += 360.0F;
+        mcc$set$prevRotationYaw(this, prevYaw);
+        mcc$set$prevRotationPitch(this, prevPitch);
+        mcc$set$rotationPitch(this, prevPitch + (pitch - prevPitch) * 0.2F);
+        mcc$set$rotationYaw(this, prevYaw + (yaw - prevYaw) * 0.2F);
+        if (!world.isMaterialInBB(getEntityBoundingBox(), legacyconnector.v1_12_2.net.minecraft.block.material.Material.AIR) || isInWater()) {
+            setDead();
+            return;
+        }
+        mcc$set$motionX(this, dx * 0.9900000095367432D);
+        mcc$set$motionY(this, dy * 0.9900000095367432D - (hasNoGravity() ? 0.0D : 0.05999999865889549D));
+        mcc$set$motionZ(this, dz * 0.9900000095367432D);
+        setPosition(x, y, z);
+    }
+
+    /** The nearest entity but its llama on the way. */
+    private legacyconnector.v1_12_2.net.minecraft.entity.Entity mcc$struck(World world, legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d from,
+            legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d to, double dx, double dy, double dz) {
+        var spitter = mcc$get$owner(this);
+        legacyconnector.v1_12_2.net.minecraft.entity.Entity found = null;
+        double nearest = 0.0D;
+        for (Object o : world.getEntitiesWithinAABBExcludingEntity(this, getEntityBoundingBox().expand(dx, dy, dz).grow(1.0D))) {
+            var e = (legacyconnector.v1_12_2.net.minecraft.entity.Entity) o;
+            if (e == spitter) continue;
+            var on = e.getEntityBoundingBox().grow(0.30000001192092896D).calculateIntercept(from, to);
+            if (on == null) continue;
+            double far = from.squareDistanceTo(on.hitVec);
+            if (far < nearest || nearest == 0.0D) {
+                found = e;
+                nearest = far;
+            }
+        }
+        return found;
+    }
+
+    /** One point of damage in the llama's name, and it is gone. */
+    public void onHit(legacyconnector.v1_12_2.net.minecraft.util.math.RayTraceResult result) {
+        var spitter = mcc$get$owner(this);
+        if (result.entityHit != null && spitter != null) {
+            result.entityHit.attackEntityFrom(legacyconnector.v1_12_2.net.minecraft.util.DamageSource.causeIndirectDamage(this, spitter).setProjectile(), 1.0F);
+        }
+        if (!mcc$get$world(this).isRemote) setDead();
     }
 
     @Override

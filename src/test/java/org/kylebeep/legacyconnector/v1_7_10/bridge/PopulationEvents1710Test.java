@@ -105,6 +105,33 @@ class PopulationEvents1710Test {
         assertEquals(List.of("populate Pre", "ore Pre", "ore Post", "populate Post"), seen(world -> TerrainEvents1710.end(null, world, new Random(1), 2, 3, true)));
     }
 
+    /** Denies every kind, so that nothing asks the world for its ground. */
+    public static final class Denier {
+        @SubscribeEvent
+        public void decorate(DecorateBiomeEvent.Decorate e) {
+            e.setResult(legacyconnector.v1_7_10.cpw.mods.fml.common.eventhandler.Event.Result.DENY);
+        }
+    }
+
+    /** Forge asked for trees and grass in every chunk, also of a biome that has none. */
+    @Test
+    void aBiomeWithoutTreesAndGrassIsAskedForThem() {
+        var biome = new legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase(238, false) {};
+        biome.theBiomeDecorator.treesPerChunk = biome.theBiomeDecorator.grassPerChunk = 0;
+        var denier = new Denier();
+        MinecraftForge.TERRAIN_GEN_BUS.register(denier);
+        try {
+            for (int i = 0; i < 5; i++) {
+                int seed = i;
+                var seen = seen(world -> biome.theBiomeDecorator.decorateChunk(world, new Random(seed), biome, 32, 48));
+                assertEquals(List.of("decorate TREE", "decorate BIG_SHROOM", "decorate FLOWERS", "decorate GRASS", "decorate DEAD_BUSH"),
+                        seen.stream().filter(s -> s.startsWith("decorate ")).skip(4).limit(5).toList());
+            }
+        } finally {
+            MinecraftForge.TERRAIN_GEN_BUS.unregister(denier);
+        }
+    }
+
     /** A kind that went out with its modern feature is not posted a second time, and only that one is left out. */
     @Test
     void aKindAskedByItsFeatureIsNotPostedAgain() {

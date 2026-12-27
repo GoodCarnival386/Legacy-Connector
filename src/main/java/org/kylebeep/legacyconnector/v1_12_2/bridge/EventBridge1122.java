@@ -32,12 +32,12 @@ public final class EventBridge1122 {
         return level != null ? WorldBridge1122.dimensionId(level) : legacyconnector.v1_12_2.net.minecraftforge.common.DimensionManager.mcc$idOf(key);
     }
 
-    private static boolean wants(Class<? extends Event> type) {
+    static boolean wants(Class<? extends Event> type) {
         return MinecraftForge.EVENT_BUS.mcc$hasListeners(type);
     }
 
     /** Posts the event; a failing handler is logged (throttled by type) instead of breaking the modern tick. */
-    private static boolean post(Event event) {
+    static boolean post(Event event) {
         try {
             return MinecraftForge.EVENT_BUS.post(event);
         } catch (RuntimeException | LinkageError e) {
@@ -51,9 +51,6 @@ public final class EventBridge1122 {
             return false;
         }
     }
-
-    /** Set while a legacy item's onBlockStartBreak runs, so the blocks it breaks do not start it again. */
-    private static final ThreadLocal<Boolean> START_BREAK = ThreadLocal.withInitial(() -> false);
 
     static boolean postPickup(Event event) {
         return post(event);
@@ -108,8 +105,10 @@ public final class EventBridge1122 {
             if (!wants(FMLNetworkEvent.ServerConnectionFromClientEvent.class)) return;
             if (!(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.connection == null
                     || !(player(sp) instanceof legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP mp)) return;
-            post(new FMLNetworkEvent.ServerConnectionFromClientEvent(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.mcc$get$connection(mp),
-                    legacyconnector.v1_12_2.net.minecraft.network.NetworkManager.mcc$of(sp.connection.getConnection())));
+            var manager = legacyconnector.v1_12_2.net.minecraft.network.NetworkManager.mcc$of(sp.connection.getConnection());
+            // FML's handshake had put its dispatcher on the connection by now: mods read the attribute itself
+            legacyconnector.v1_12_2.net.minecraftforge.fml.common.network.handshake.NetworkDispatcher.get(manager);
+            post(new FMLNetworkEvent.ServerConnectionFromClientEvent(legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP.mcc$get$connection(mp), manager));
         });
         bus.addListener(net.neoforged.bus.api.EventPriority.LOW, (net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (!wants(FMLNetworkEvent.ServerDisconnectionFromClientEvent.class)) return;
@@ -551,33 +550,7 @@ public final class EventBridge1122 {
                 e.setCancellationResult(result(event.getCancellationResult()));
             }
         });
-        // shears on IShearable blocks (leaves, bushes): 1.12's ItemShears.onBlockStartBreak
-        bus.addListener(net.neoforged.bus.api.EventPriority.LOW, Shears1122::onBreak);
-        // Forge's Item.onBlockStartBreak of a legacy item (NeoForge has no such hook): after the break event, true cancels the break. Area
-        // tools break their other blocks here; the blocks they break themselves are no new start.
-        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) -> {
-            if (e.isCanceled() || START_BREAK.get() || !(e.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp)) return;
-            var stack = sp.getMainHandItem();
-            if (!(stack.getItem() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Item item)) return;
-            START_BREAK.set(true);
-            try {
-                if (item.mcc$blockStartBreak(stack, e.getPos(), sp)) e.setCanceled(true);
-            } finally {
-                START_BREAK.set(false);
-            }
-        });
-        bus.addListener((net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) -> {
-            if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.BreakEvent.class)) return;
-            if (!(e.getLevel() instanceof net.minecraft.world.level.Level level)) return;
-            var legacyState = StatesBridge1122.toLegacy(e.getState());
-            if (legacyState == null) return; // a block 1.12 never had
-            var event = new legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.BreakEvent(WorldBridge1122.wrap(level), pos(e.getPos()),
-                    legacyState, player(e.getPlayer()));
-            int exp = org.kylebeep.legacyconnector.core.BreakExperience.of(e.getPlayer(), level, e.getPos(), e.getState());
-            event.setExpToDrop(exp);
-            if (post(event)) e.setCanceled(true);
-            else if (event.getExpToDrop() != exp) org.kylebeep.legacyconnector.core.BreakExperience.changed(level, e.getPos(), event.getExpToDrop());
-        });
+        Breaks1122.register(bus);
         bus.addListener((net.neoforged.neoforge.event.level.BlockDropsEvent e) -> {
             if (!wants(legacyconnector.v1_12_2.net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent.class)) return;
             harvestDrops(e);
@@ -745,6 +718,7 @@ public final class EventBridge1122 {
                 if (wants(FMLNetworkEvent.ClientDisconnectionFromServerEvent.class))
                     post(new FMLNetworkEvent.ClientDisconnectionFromServerEvent(legacyconnector.v1_12_2.net.minecraft.network.NetworkManager.mcc$of(e.getConnection())));
             });
+            bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.hideNoCooldownLine(e));
             bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> itemTooltip(e));
             bus.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> {
                 if (wants(TickEvent.ClientTickEvent.class)) post(new TickEvent.ClientTickEvent(TickEvent.Phase.START));

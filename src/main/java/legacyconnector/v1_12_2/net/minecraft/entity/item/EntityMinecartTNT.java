@@ -40,7 +40,16 @@ public class EntityMinecartTNT extends EntityMinecart {
 
     public void ignite() {
         if (mcc$entity instanceof net.minecraft.world.entity.vehicle.MinecartTNT t && !mcc$hosted()) t.primeFuse();
-        else mcc$fuse = 80;
+        else {
+            mcc$fuse = 80;
+            World world = mcc$get$world(this);
+            if (world == null || world.isRemote) return;
+            world.setEntityState(this, (byte) 10); // the clients light theirs
+            if (!isSilent()) {
+                world.playSound(null, mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_TNT_PRIMED,
+                        legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 1.0F);
+            }
+        }
     }
 
     public int getFuseTicks() {
@@ -83,5 +92,89 @@ public class EntityMinecartTNT extends EntityMinecart {
         if (!tag.hasKey("TNTFuse", 99)) return;
         mcc$fuse = tag.getInteger("TNTFuse");
         if (mcc$cart() != null) mcc$readKept(tag, "TNTFuse");
+    }
+
+    // ------------------------------------------------------------------ a mod's TNT cart: 1.12.2's own fuse
+
+    private double mcc$speedSquared(legacyconnector.v1_12_2.net.minecraft.entity.Entity e) {
+        return mcc$get$motionX(e) * mcc$get$motionX(e) + mcc$get$motionZ(e) * mcc$get$motionZ(e);
+    }
+
+    @Override
+    public void onUpdate() {
+        super.onUpdate();
+        if (mcc$cart() != null) return;
+        if (mcc$fuse > 0) {
+            --mcc$fuse;
+            mcc$get$world(this).spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.SMOKE_NORMAL, mcc$get$posX(this),
+                    mcc$get$posY(this) + 0.5D, mcc$get$posZ(this), 0.0D, 0.0D, 0.0D);
+        } else if (mcc$fuse == 0) {
+            explodeCart(mcc$speedSquared(this));
+        }
+        if (mcc$get$collidedHorizontally(this)) {
+            double speed = mcc$speedSquared(this);
+            if (speed >= 0.009999999776482582D) explodeCart(speed);
+        }
+    }
+
+    /** A burning arrow sets it off. */
+    @Override
+    public boolean attackEntityFrom(legacyconnector.v1_12_2.net.minecraft.util.DamageSource source, float amount) {
+        if (mcc$cart() == null && source != null && source.getImmediateSource() instanceof legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow arrow
+                && arrow.isBurning()) {
+            explodeCart(mcc$speedSquared(arrow) + mcc$get$motionY(arrow) * mcc$get$motionY(arrow));
+        }
+        return super.attackEntityFrom(source, amount);
+    }
+
+    /** Fire, an explosion or a hard bump light it instead of breaking it. */
+    @Override
+    public void killMinecart(legacyconnector.v1_12_2.net.minecraft.util.DamageSource source) {
+        if (mcc$cart() != null) {
+            super.killMinecart(source);
+            return;
+        }
+        boolean explosion = source != null && source.isExplosion();
+        if (source != null && source.isFireDamage() || explosion || mcc$speedSquared(this) >= 0.009999999776482582D) {
+            if (mcc$fuse < 0) {
+                ignite();
+                mcc$fuse = rand.nextInt(20) + rand.nextInt(20);
+            }
+            return;
+        }
+        super.killMinecart(source);
+        if (mcc$get$world(this).getGameRules().getBoolean("doEntityDrops")) {
+            entityDropItem(new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.TNT, 1), 0.0F);
+        }
+    }
+
+    /** The faster it rolled, the harder it blows. */
+    protected void explodeCart(double speedSquared) {
+        World world = mcc$get$world(this);
+        if (world == null || world.isRemote) return;
+        double speed = Math.min(Math.sqrt(speedSquared), 5.0D);
+        world.createExplosion(this, mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), (float) (4.0D + rand.nextDouble() * 1.5D * speed), true);
+        setDead();
+    }
+
+    @Override
+    public void fall(float distance, float damageMultiplier) {
+        if (mcc$cart() == null && distance >= 3.0F) {
+            float f = distance / 10.0F;
+            explodeCart(f * f);
+        }
+        super.fall(distance, damageMultiplier);
+    }
+
+    @Override
+    public void onActivatorRailPass(int x, int y, int z, boolean receivingPower) {
+        if (mcc$cart() != null) super.onActivatorRailPass(x, y, z, receivingPower);
+        else if (receivingPower && mcc$fuse < 0) ignite();
+    }
+
+    @Override
+    public void handleStatusUpdate(byte id) {
+        if (id == 10 && mcc$cart() == null) ignite();
+        else super.handleStatusUpdate(id);
     }
 }

@@ -40,7 +40,9 @@ final class ItemNames1122 {
         try {
             legacyconnector.v1_12_2.net.minecraft.item.ItemStack view = Stacks1122.fromModern(stack);
             if (view == null || view.isEmpty()) view = new legacyconnector.v1_12_2.net.minecraft.item.ItemStack(legacy, 1, fallbackMeta);
-            if (Hosts1122.overrides(legacy.getClass(), "getItemStackDisplayName", legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class)) {
+            // a shield has a rule of its own in 1.12.2, which a mod's shield inherits
+            if (legacy instanceof legacyconnector.v1_12_2.net.minecraft.item.ItemShield
+                    || Hosts1122.overrides(legacy.getClass(), "getItemStackDisplayName", legacyconnector.v1_12_2.net.minecraft.item.ItemStack.class)) {
                 String name = legacy.getItemStackDisplayName(view);
                 if (name != null) return Component.literal(name);
             }

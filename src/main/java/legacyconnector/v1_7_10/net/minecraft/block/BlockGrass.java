@@ -104,7 +104,7 @@ public class BlockGrass extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
     /** The icon of a placed block's side; the last thing of 1.7.10's method is a coremod place (CoremodSitesBlockRender.GRASS_ICON). */
     @Override
     public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
-        legacyconnector.v1_7_10.net.minecraft.util.IIcon icon = super.getIcon(world, x, y, z, side);
+        legacyconnector.v1_7_10.net.minecraft.util.IIcon icon = mcc$sideIcon(world, x, y, z, side);
         return org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.GRASS_ICON.listed() ? org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesBlockRender.grassIcon(icon, this, world, x, y, z, side) : icon;
     }
 
@@ -121,5 +121,45 @@ public class BlockGrass extends legacyconnector.v1_7_10.net.minecraft.block.Bloc
     @Override
     public int colorMultiplier(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
         return world.mcc$blockTint(x, y, z, 0);
+    }
+
+    @Override
+    public int getBlockColor() {
+        return legacyconnector.v1_7_10.net.minecraft.world.ColorizerGrass.getGrassColor(0.5D, 1.0D);
+    }
+
+    // ------------------------------------------------------------------ what a mod's grass inherits
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon field_149991_b, field_149993_M, field_149994_N;
+
+    @Override
+    public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        if (mcc$vanilla != null) {
+            super.registerBlockIcons(register);
+            return;
+        }
+        blockIcon = register.registerIcon(getTextureName() + "_side");
+        field_149991_b = register.registerIcon(getTextureName() + "_top");
+        field_149993_M = register.registerIcon(getTextureName() + "_side_snowed");
+        field_149994_N = register.registerIcon(getTextureName() + "_side_overlay");
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        if (mcc$vanilla != null || blockIndexInTexture >= 0 || field_149991_b == null) return super.getIcon(side, meta);
+        return side == 1 ? field_149991_b : side == 0 ? legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt.getBlockTextureFromSide(side) : blockIcon;
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt.getItemDropped(0, random, fortune);
+    }
+
+    /** The side under snow has its own icon. */
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon mcc$sideIcon(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
+        if (mcc$vanilla != null || blockIndexInTexture >= 0 || field_149991_b == null) return super.getIcon(world, x, y, z, side);
+        if (side == 1) return field_149991_b;
+        if (side == 0) return legacyconnector.v1_7_10.net.minecraft.init.Blocks.dirt.getBlockTextureFromSide(side);
+        legacyconnector.v1_7_10.net.minecraft.block.material.Material above = world.getBlock(x, y + 1, z).getMaterial();
+        return above == legacyconnector.v1_7_10.net.minecraft.block.material.Material.snow || above == legacyconnector.v1_7_10.net.minecraft.block.material.Material.craftedSnow ? field_149993_M : blockIcon;
     }
 }

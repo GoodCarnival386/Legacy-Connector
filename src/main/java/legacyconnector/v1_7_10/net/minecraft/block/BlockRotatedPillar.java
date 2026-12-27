@@ -59,4 +59,10 @@ public abstract class BlockRotatedPillar extends Block {
     public int func_150162_k(int meta) {
         return meta & 3;
     }
+
+    /** Silk Touch gives the kind without the way it lies. */
+    @Override
+    protected legacyconnector.v1_7_10.net.minecraft.item.ItemStack createStackedBlock(int meta) {
+        return new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(legacyconnector.v1_7_10.net.minecraft.item.Item.getItemFromBlock(this), 1, func_150162_k(meta));
+    }
 }

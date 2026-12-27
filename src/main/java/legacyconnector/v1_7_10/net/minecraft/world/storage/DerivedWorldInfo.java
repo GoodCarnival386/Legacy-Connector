@@ -14,10 +14,39 @@ public class DerivedWorldInfo extends WorldInfo {
         this.theWorldInfo = info;
     }
 
-    /** The name belongs to the overworld's info. */
     @Override
-    public void setWorldName(String name) {
-        theWorldInfo.setWorldName(name);
+    public legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound getNBTTagCompound() {
+        return theWorldInfo.getNBTTagCompound();
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound cloneNBTCompound(legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound player) {
+        return theWorldInfo.cloneNBTCompound(player);
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.nbt.NBTTagCompound getPlayerNBTTagCompound() {
+        return theWorldInfo.getPlayerNBTTagCompound();
+    }
+
+    @Override
+    public long getSizeOnDisk() {
+        return theWorldInfo.getSizeOnDisk();
+    }
+
+    @Override
+    public long getLastTimePlayed() {
+        return theWorldInfo.getLastTimePlayed();
+    }
+
+    @Override
+    public int getRainTime() {
+        return theWorldInfo.getRainTime();
+    }
+
+    @Override
+    public int getThunderTime() {
+        return theWorldInfo.getThunderTime();
     }
 
     @Override
@@ -126,6 +155,18 @@ public class DerivedWorldInfo extends WorldInfo {
     }
 
     // the overworld owns these: a derived info ignores them
+
+    @Override
+    public void setWorldName(String name) {
+    }
+
+    @Override
+    public void setSaveVersion(int version) {
+    }
+
+    @Override
+    public void incrementTotalWorldTime(long time) {
+    }
 
     @Override
     public void setTerrainType(WorldType type) {

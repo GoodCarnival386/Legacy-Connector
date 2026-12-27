@@ -752,6 +752,9 @@ public final class BuiltinRegistries1192 {
         }
 
         private Holder.Reference<Object> register(ResourceKey<Object> id, Object value) {
+            // whichever way a mod registers its biome (Forge 36 to 40's RegistryEvent.Register<Biome> writes into this registry directly), what 1.16
+            // kept in it (surface builder, depth and scale, category, structures) is known by the biome's id from here on
+            org.kylebeep.legacyconnector.v1_16_5.world.BiomeTerrain1165.named(id.location(), value);
             synchronized (local) {
                 return registerLocked(id, value);
             }

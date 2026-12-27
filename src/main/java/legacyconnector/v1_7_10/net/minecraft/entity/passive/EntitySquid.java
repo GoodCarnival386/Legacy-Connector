@@ -31,7 +31,7 @@ public class EntitySquid extends EntityWaterMob {
 
     public EntitySquid(World world) {
         super(world);
-        setSize(0.95F, 0.95F);
+        mcc$kindSize(0.95F, 0.95F);
         rotationVelocity = 1.0F / (rand.nextFloat() + 1.0F) * 0.2F;
     }
 

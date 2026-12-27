@@ -22,6 +22,7 @@ public final class ClientRegistry {
     private ClientRegistry() {}
 
     public static synchronized void registerKeyBinding(KeyMapping key) {
+        org.kylebeep.legacyconnector.core.input.OptionKeyNames.hosted(key);
         if (!eventDone) {
             PENDING.add(key);
             return;

@@ -1,8 +1,14 @@
 package legacyconnector.v1_12_2.net.minecraft.world.biome;
 
+import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.block.BlockDoublePlant;
+import legacyconnector.v1_12_2.net.minecraft.block.BlockFlower;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
+import legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenAbstractTree;
+import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.DecorateBiomeEvent.Decorate;
+import legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.TerrainGen;
 
 /** 1.12.2 plains: open grassland (no trees, many flowers and grass; sunflower plains add sunflower patches), horses and donkeys. */
 public class BiomePlains extends Biome {
@@ -19,7 +25,8 @@ public class BiomePlains extends Biome {
         this.sunflowers = sunflowersIn;
         this.spawnableCreatureList.add(new SpawnListEntry(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityHorse.class, 5, 2, 6));
         this.spawnableCreatureList.add(new SpawnListEntry(legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityDonkey.class, 1, 1, 3));
-        this.decorator.treesPerChunk = -999;
+        this.decorator.treesPerChunk = 0;
+        this.decorator.extraTreeChance = 0.05F;
         this.decorator.flowersPerChunk = 4;
         this.decorator.grassPerChunk = 10;
     }
@@ -36,16 +43,40 @@ public class BiomePlains extends Biome {
         addFlower(mcc$flower(net.minecraft.world.level.block.Blocks.DANDELION), 30);
     }
 
+    /** Tulips in some places, else a dandelion or, two times in three, one of three others. */
     @Override
-    public void decorate(World worldIn, java.util.Random rand, BlockPos pos) {
-        if (sunflowers) {
+    public BlockFlower.EnumFlowerType pickRandomFlower(Random rand, BlockPos pos) {
+        if (GRASS_COLOR_NOISE.getValue(pos.getX() / 200.0D, pos.getZ() / 200.0D) < -0.8D) {
+            return switch (rand.nextInt(4)) {
+                case 0 -> BlockFlower.EnumFlowerType.ORANGE_TULIP;
+                case 1 -> BlockFlower.EnumFlowerType.RED_TULIP;
+                case 2 -> BlockFlower.EnumFlowerType.PINK_TULIP;
+                default -> BlockFlower.EnumFlowerType.WHITE_TULIP;
+            };
+        }
+        if (rand.nextInt(3) <= 0) return BlockFlower.EnumFlowerType.DANDELION;
+        int kind = rand.nextInt(3);
+        return kind == 0 ? BlockFlower.EnumFlowerType.POPPY : kind == 1 ? BlockFlower.EnumFlowerType.HOUSTONIA : BlockFlower.EnumFlowerType.OXEYE_DAISY;
+    }
+
+    @Override
+    public WorldGenAbstractTree getRandomTreeFeature(Random rand) {
+        return rand.nextInt(3) == 0 ? BIG_TREE_FEATURE : TREE_FEATURE;
+    }
+
+    /** Many flowers where the tulips grow, elsewhere much grass and tall grass; sunflowers in their own plains. */
+    @Override
+    public void decorate(World worldIn, Random rand, BlockPos pos) {
+        boolean tulips = GRASS_COLOR_NOISE.getValue((pos.getX() + 8) / 200.0D, (pos.getZ() + 8) / 200.0D) < -0.8D;
+        this.decorator.flowersPerChunk = tulips ? 15 : 4;
+        this.decorator.grassPerChunk = tulips ? 5 : 10;
+        if (!tulips) {
+            DOUBLE_PLANT_GENERATOR.setPlantType(BlockDoublePlant.EnumPlantType.GRASS);
+            if (TerrainGen.decorate(worldIn, rand, new ChunkPos(pos), Decorate.EventType.GRASS)) mcc$doublePlants(worldIn, rand, pos, 7);
+        }
+        if (sunflowers && TerrainGen.decorate(worldIn, rand, new ChunkPos(pos), Decorate.EventType.FLOWERS)) {
             DOUBLE_PLANT_GENERATOR.setPlantType(BlockDoublePlant.EnumPlantType.SUNFLOWER);
-            for (int i = 0; i < 10; ++i) {
-                int x = rand.nextInt(16) + 8;
-                int z = rand.nextInt(16) + 8;
-                int y = rand.nextInt(worldIn.getHeight(pos.add(x, 0, z)).getY() + 32);
-                DOUBLE_PLANT_GENERATOR.generate(worldIn, rand, pos.add(x, y, z));
-            }
+            mcc$doublePlants(worldIn, rand, pos, 10);
         }
         super.decorate(worldIn, rand, pos);
     }

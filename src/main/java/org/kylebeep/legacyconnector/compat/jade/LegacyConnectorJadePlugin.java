@@ -79,12 +79,20 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
                         .equals(block.getBlock().getName().getString());
                 if (!byPick && org.kylebeep.legacyconnector.v1_7_10.bridge.LegacyText.fontKeyText(name) == null) return;
             }
-            box.getTooltip().replace(snownee.jade.api.JadeIds.CORE_OBJECT_NAME, lines -> {
-                List<List<snownee.jade.api.ui.IElement>> out = new ArrayList<>();
-                out.add(new ArrayList<>(List.of(snownee.jade.api.ui.IElementHelper.get().text(snownee.jade.api.theme.IThemeHelper.get().title(name))
-                        .tag(snownee.jade.api.JadeIds.CORE_OBJECT_NAME))));
-                return out;
-            });
+            setName(box, name);
+        });
+        // Waila of 1.12.2 named every block by the stack it took it for. Beta had no Waila: its blocks of many kinds are named by the kind picked. Jade
+        // asks the block first, which knows one name for all its kinds. A name something else gave the block stays.
+        registration.addTooltipCollectedCallback((box, accessor) -> {
+            if (!(accessor instanceof BlockAccessor block)) return;
+            net.minecraft.world.item.ItemStack picked = block.getPickedResult();
+            boolean pickedOne = picked != null && !picked.isEmpty();
+            Component name = LegacyJade1122.blockName(block);
+            if (name == null && pickedOne && block.getBlock() instanceof org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Block
+                    && picked.is(block.getBlock().asItem())) name = picked.getHoverName();
+            if (name == null) return;
+            String shown = box.getTooltip().getMessage(snownee.jade.api.JadeIds.CORE_OBJECT_NAME);
+            if (shown.equals(block.getBlock().getName().getString()) || pickedOne && shown.equals(picked.getHoverName().getString())) setName(box, name);
         });
         // Waila of 1.7.10/1.12 named what the crosshair hit (objectMouseOver), and that skipped entities whose canBeCollidedWith is false:
         // arrows stuck in the ground, visual effects (iChunUtil's trails). Jade picks entities without asking isPickable, so a stuck arrow
@@ -126,6 +134,15 @@ public final class LegacyConnectorJadePlugin implements IWailaPlugin {
             var parent = org.kylebeep.legacyconnector.v1_7_10.entity.EntityParts1710.parentOf(ea.getEntity());
             if (parent == null) return accessor;
             return looksAt(registration, ea, parent, hit);
+        });
+    }
+
+    private static void setName(snownee.jade.api.ui.IBoxElement box, Component name) {
+        box.getTooltip().replace(snownee.jade.api.JadeIds.CORE_OBJECT_NAME, lines -> {
+            List<List<snownee.jade.api.ui.IElement>> out = new ArrayList<>();
+            out.add(new ArrayList<>(List.of(snownee.jade.api.ui.IElementHelper.get().text(snownee.jade.api.theme.IThemeHelper.get().title(name))
+                    .tag(snownee.jade.api.JadeIds.CORE_OBJECT_NAME))));
+            return out;
         });
     }
 

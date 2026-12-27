@@ -72,8 +72,8 @@ public final class Network164 {
             return;
         }
         var payload = new Packet250CustomPayload(PACKET_CHANNEL, bytes.toByteArray());
-        if (to == null) payload.mcc$sendToServer();
-        else payload.mcc$send(to);
+        if (to != null) payload.mcc$send(to);
+        else if (!org.kylebeep.legacyconnector.core.AfterClick.later(payload::mcc$sendToServer)) payload.mcc$sendToServer();
     }
 
     private static void receiveRegistered(String channel, byte[] data, Side side, Object netHandler) {

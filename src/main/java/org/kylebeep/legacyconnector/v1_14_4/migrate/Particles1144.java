@@ -49,7 +49,7 @@ public final class Particles1144 {
     }
 
     /** The engine's builder in 1.14's shape; a consumer that is no builder (another mod's) stays out of reach: the particle gets the tesselator's builder. */
-    private static CompatBufferBuilder wrap(VertexConsumer consumer) {
+    public static CompatBufferBuilder wrap(VertexConsumer consumer) {
         if (consumer instanceof CompatBufferBuilder already) return already;
         if (!(consumer instanceof BufferBuilder builder)) return CompatBufferBuilder.of(com.mojang.blaze3d.vertex.Tesselator.getInstance());
         CompatBufferBuilder wrapper = CompatBufferBuilder.over(null);

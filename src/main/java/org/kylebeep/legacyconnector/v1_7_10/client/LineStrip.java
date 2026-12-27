@@ -7,29 +7,48 @@ import org.joml.Vector4f;
 /**
  * A line as the rectangle GL rasterised for it: facing the camera, {@code glLineWidth} window pixels wide at each end, whatever the model-view scales.
  * Textured lines in the world (the line pipeline knows a colour only, while GL drew a line like any other primitive, with the bound texture along
- * it) and every line of a screen, where a mod's block or model is often drawn many times enlarged.
+ * it) and every line of a screen, where a mod's block or model is often drawn many times enlarged: also of an item icon there, which is drawn without
+ * the screen at hand (the line pipeline's own width and its shift towards the camera smeared the wire frame of a machine's ball over the whole ball).
  */
 final class LineStrip {
     /** Nearer to the eye than this a line is cut off, as the near plane did (0.05 in the old game). */
     private static final float NEAR = 0.05F;
 
+    /**
+     * The width where the mod set none. GL began with 1, but the old game set 2 for the outline of the block aimed at and never put it back
+     * ({@code RenderGlobal.drawSelectionBox}), so 2 is what its lines were drawn with in play.
+     */
+    static final float LEFT_BY_THE_GAME = 2.0F;
+
     private final Matrix4f modelView, projection, inverse;
     private final float width;
     private final int windowWidth, windowHeight;
 
-    /** {@code width}: pixels, 0 where the mod set none (GL began with 1). */
+    /** {@code width}: pixels, 0 where the mod set none ({@link #LEFT_BY_THE_GAME}). */
     LineStrip(Matrix4f modelView, Matrix4f projection, float width, int windowWidth, int windowHeight) {
         this.modelView = modelView;
         this.projection = projection;
         this.inverse = modelView.invert(new Matrix4f());
-        this.width = width <= 0.0F ? 1.0F : width;
+        this.width = width <= 0.0F ? LEFT_BY_THE_GAME : width;
         this.windowWidth = windowWidth;
         this.windowHeight = windowHeight;
     }
 
     /** The camera of the running draw, or null where a line is not drawn as it is (a chunk being built) or the line pipeline draws it. */
     static LineStrip current(RenderContext.State st) {
-        return !st.texture2d && RenderContext.gui(st) == null ? null : camera(st);
+        return !st.texture2d && !inScreen(st) ? null : camera(st);
+    }
+
+    /** Whether this is drawn in a screen or on the HUD: with the screen at hand, or as an item icon there (an item's frame under a flat projection). */
+    static boolean inScreen(RenderContext.State st) {
+        if (RenderContext.gui(st) != null) return true;
+        return !st.itemBrightness.isEmpty() && st.capture == null && flat(st.projection != null ? st.projection
+                : com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread() ? com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix() : null);
+    }
+
+    /** A projection without perspective: a screen's. */
+    static boolean flat(Matrix4f projection) {
+        return projection != null && !SlotLight.perspective(projection);
     }
 
     /** The camera of the running draw, or null where there is none. */

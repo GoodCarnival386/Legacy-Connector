@@ -43,6 +43,7 @@ public final class LegacyBiomeClimate {
         var special = special(CoremodSitesGen::specialBiome);
         Set<String> added = new HashSet<>();
         for (BiomeGenBase b : LegacyBiomes.modBiomes()) {
+            if (org.kylebeep.legacyconnector.core.worldgen.LateBiomes.isLate(b.mcc$modernId())) continue; // in its own world only
             try {
                 Set<BiomeManager.BiomeType> lists = EnumSet.noneOf(BiomeManager.BiomeType.class);
                 int weight = 0;
@@ -120,6 +121,7 @@ public final class LegacyBiomeClimate {
         for (BiomeManager.BiomeType list : BiomeManager.BiomeType.values()) {
             for (BiomeManager.BiomeEntry e : BiomeManager.getBiomes(list)) java.util.Collections.addAll(madeOf, list, e.biome, e.itemWeight);
         }
+        for (BiomeManager.BiomeEntry e : BiomeManager.mcc$gameDesert()) madeOf.add(e.biome);
         return new BiomeMapReader.Map(before::getInts, after::getInts, madeOf);
     }
 
@@ -156,6 +158,7 @@ public final class LegacyBiomeClimate {
     private static void special(java.util.Map<Integer, Special> out, SpecialBiomes chosen, int place, int vanilla, BiomeManager.BiomeType type, double share) {
         int total = 0;
         for (BiomeManager.BiomeEntry e : BiomeManager.getBiomes(type)) total += Math.max(0, e.itemWeight);
+        if (type == BiomeManager.BiomeType.DESERT) for (BiomeManager.BiomeEntry e : BiomeManager.mcc$gameDesert()) total += e.itemWeight;
         for (int number = 1; number <= 15; number++) {
             int id = chosen.biome(place, vanilla, number);
             if (id == vanilla) continue;

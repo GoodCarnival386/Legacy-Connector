@@ -13,7 +13,7 @@ import legacyconnector.v1_12_2.net.minecraft.util.NonNullList;
  * is seen through a view over its slots and animation.
  */
 public class TileEntityShulkerBox extends TileEntityLockableLoot implements org.kylebeep.legacyconnector.v1_12_2.bridge.TileViews1122.Refreshable,
-        legacyconnector.v1_12_2.net.minecraft.inventory.ISidedInventory {
+        legacyconnector.v1_12_2.net.minecraft.inventory.ISidedInventory, legacyconnector.v1_12_2.net.minecraft.util.ITickable {
     private static final int[] SLOTS = java.util.stream.IntStream.range(0, 27).toArray();
 
     private NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
@@ -50,6 +50,64 @@ public class TileEntityShulkerBox extends TileEntityLockableLoot implements org.
         animationStatus = AnimationStatus.valueOf(mcc$box.getAnimationStatus().name());
         progressOld = progress;
         progress = mcc$box.getProgress(1.0F);
+    }
+
+    /** Moves the lid, and whoever stands in its way. The game moves the lid of its own box. */
+    @Override
+    public void update() {
+        if (mcc$box != null) return;
+        updateAnimation();
+        if (animationStatus == AnimationStatus.OPENING || animationStatus == AnimationStatus.CLOSING) moveCollidedEntities();
+    }
+
+    protected void updateAnimation() {
+        progressOld = progress;
+        switch (animationStatus) {
+            case CLOSED -> progress = 0.0F;
+            case OPENING -> {
+                progress += 0.1F;
+                if (progress >= 1.0F) {
+                    moveCollidedEntities();
+                    animationStatus = AnimationStatus.OPENED;
+                    progress = 1.0F;
+                }
+            }
+            case CLOSING -> {
+                progress -= 0.1F;
+                if (progress <= 0.0F) {
+                    animationStatus = AnimationStatus.CLOSED;
+                    progress = 0.0F;
+                }
+            }
+            case OPENED -> progress = 1.0F;
+        }
+    }
+
+    private void moveCollidedEntities() {
+        if (world == null) return;
+        var state = world.getBlockState(getPos());
+        if (!(state.getBlock() instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockShulkerBox)) return;
+        legacyconnector.v1_12_2.net.minecraft.util.EnumFacing facing = state.getValue(legacyconnector.v1_12_2.net.minecraft.block.BlockShulkerBox.FACING);
+        var back = facing.getOpposite();
+        var lid = getBoundingBox(facing).contract(back.getXOffset(), back.getYOffset(), back.getZOffset()).offset(pos); // what the lid reaches beyond the block
+        boolean positive = facing.getAxisDirection() == legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.AxisDirection.POSITIVE;
+        for (Object found : world.getEntitiesWithinAABBExcludingEntity(null, lid)) {
+            var entity = (legacyconnector.v1_12_2.net.minecraft.entity.Entity) found;
+            if (entity.getPushReaction() == legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction.IGNORE) continue;
+            var box = entity.getEntityBoundingBox();
+            double way = 0.01D + switch (facing.getAxis()) {
+                case X -> positive ? lid.maxX - box.minX : box.maxX - lid.minX;
+                case Y -> positive ? lid.maxY - box.minY : box.maxY - lid.minY;
+                case Z -> positive ? lid.maxZ - box.minZ : box.maxZ - lid.minZ;
+            };
+            entity.move(legacyconnector.v1_12_2.net.minecraft.entity.MoverType.SHULKER_BOX, way * facing.getXOffset(), way * facing.getYOffset(), way * facing.getZOffset());
+        }
+    }
+
+    /** The colour it was made with, else its block's. */
+    public legacyconnector.v1_12_2.net.minecraft.item.EnumDyeColor getColor() {
+        if (mcc$color == null) mcc$color = legacyconnector.v1_12_2.net.minecraft.block.BlockShulkerBox.getColorFromBlock(getBlockType());
+        return mcc$color;
     }
 
     @Override
@@ -211,5 +269,15 @@ public class TileEntityShulkerBox extends TileEntityLockableLoot implements org.
         OPENING,
         OPENED,
         CLOSING
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity getUpdatePacket() {
+        return new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketUpdateTileEntity(pos, 10, getUpdateTag());
+    }
+
+    @Override
+    public boolean mcc$loadsPacket(int type) {
+        return type == 10;
     }
 }

@@ -39,6 +39,11 @@ public abstract class SynchedEntityDataBuilderMixin implements org.kylebeep.lega
         itemsById = java.util.Arrays.copyOf(itemsById, id + 1);
     }
 
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "define", at = @At("HEAD"), argsOnly = true, require = 0)
+    private Object legacyconnector$emptyNotNull(Object value, net.minecraft.network.syncher.EntityDataAccessor<?> accessor) {
+        return org.kylebeep.legacyconnector.core.EntityDataGuard.defaultValue(accessor.serializer(), value);
+    }
+
     @Inject(method = "build", at = @At("HEAD"), require = 0)
     private void legacyconnector$fillHoles(CallbackInfoReturnable<SynchedEntityData> cir) {
         LegacyEntityData.fillHoles(entity, itemsById, (SynchedEntityData.Builder) (Object) this,

@@ -27,7 +27,7 @@ class ZeroSizeStacks1102Test {
             ItemStack one = ZeroSizeStacks1102.ingredient(none, v);
             assertFalse(one.isEmpty(), v);
             assertEquals(1, one.getCount());
-            assertSame(none.getItem(), one.getItem());
+            assertSame(none.mcc$item(), one.getItem());
             assertEquals(7, one.getMetadata());
             assertEquals("v", one.getTagCompound().getString("k"));
         }

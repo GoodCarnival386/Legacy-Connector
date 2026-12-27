@@ -39,6 +39,17 @@ public final class LegacyToastSheet {
         }
     }
 
+    /** Today's GUI sprite of that name, or null when this version of the game has none. */
+    static NativeImage read(String sprite) {
+        var resource = Minecraft.getInstance().getResourceManager().getResource(ResourceLocation.withDefaultNamespace("textures/gui/sprites/" + sprite + ".png"));
+        if (resource.isEmpty()) return null;
+        try (InputStream in = resource.get().open()) {
+            return NativeImage.read(in);
+        } catch (java.io.IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
     static void put(NativeImage sheet, String sprite, int x, int y) {
         ResourceLocation file = ResourceLocation.withDefaultNamespace("textures/gui/sprites/" + sprite + ".png");
         var resource = Minecraft.getInstance().getResourceManager().getResource(file);

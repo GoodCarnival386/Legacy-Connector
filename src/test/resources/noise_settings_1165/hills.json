@@ -1,0 +1,185 @@
+{
+ "type": "m:hills",
+ "generator": {
+  "type": "minecraft:noise",
+  "seed": 6035425823323022223,
+  "biome_source": {
+   "type": "minecraft:multi_noise",
+   "seed": 6035425823323022223,
+   "temperature_noise": {
+    "firstOctave": -7,
+    "amplitudes": [
+     2,
+     2
+    ]
+   },
+   "humidity_noise": {
+    "firstOctave": -7,
+    "amplitudes": [
+     2,
+     2
+    ]
+   },
+   "altitude_noise": {
+    "firstOctave": -7,
+    "amplitudes": [
+     2,
+     2
+    ]
+   },
+   "weirdness_noise": {
+    "firstOctave": -7,
+    "amplitudes": [
+     2,
+     2
+    ]
+   },
+   "biomes": [
+    {
+     "biome": "m:b0",
+     "parameters": {
+      "temperature": 1,
+      "humidity": -1,
+      "altitude": 0.75,
+      "weirdness": -1.5,
+      "offset": 0
+     }
+    },
+    {
+     "biome": "m:b1",
+     "parameters": {
+      "temperature": 0.777777777778,
+      "humidity": -0.777777777778,
+      "altitude": -0.75,
+      "weirdness": 1.5,
+      "offset": 0
+     }
+    },
+    {
+     "biome": "m:b2",
+     "parameters": {
+      "temperature": 0.555555555556,
+      "humidity": -0.555555555556,
+      "altitude": 0.75,
+      "weirdness": -1.5,
+      "offset": 0
+     }
+    },
+    {
+     "biome": "m:b3",
+     "parameters": {
+      "temperature": 0.333333333334,
+      "humidity": -0.333333333334,
+      "altitude": -0.75,
+      "weirdness": 1.5,
+      "offset": 0
+     }
+    },
+    {
+     "biome": "m:b4",
+     "parameters": {
+      "temperature": 0.111111111112,
+      "humidity": -0.111111111112,
+      "altitude": 0.75,
+      "weirdness": -1.5,
+      "offset": 0
+     }
+    },
+    {
+     "biome": "m:b5",
+     "parameters": {
+      "temperature": -0.111111111112,
+      "humidity": 0.111111111112,
+      "altitude": -0.75,
+      "weirdness": 1.5,
+      "offset": 0
+     }
+    },
+    {
+     "biome": "m:b6",
+     "parameters": {
+      "temperature": -0.333333333334,
+      "humidity": 0.333333333334,
+      "altitude": 0.75,
+      "weirdness": -1.5,
+      "offset": 0
+     }
+    },
+    {
+     "biome": "m:b7",
+     "parameters": {
+      "temperature": -0.555555555556,
+      "humidity": 0.555555555556,
+      "altitude": -0.75,
+      "weirdness": 1.5,
+      "offset": 0
+     }
+    },
+    {
+     "biome": "m:b8",
+     "parameters": {
+      "temperature": -0.777777777778,
+      "humidity": 0.777777777778,
+      "altitude": 0.75,
+      "weirdness": -1.5,
+      "offset": 0
+     }
+    },
+    {
+     "biome": "m:b9",
+     "parameters": {
+      "temperature": -1,
+      "humidity": 1,
+      "altitude": -0.75,
+      "weirdness": 1.5,
+      "offset": 0
+     }
+    }
+   ]
+  },
+  "settings": {
+   "name": "m:hills",
+   "bedrock_roof_position": -10,
+   "bedrock_floor_position": 0,
+   "sea_level": 63,
+   "disable_mob_generation": false,
+   "default_block": {
+    "Name": "minecraft:stone"
+   },
+   "default_fluid": {
+    "Name": "minecraft:water"
+   },
+   "noise": {
+    "min_y": 0,
+    "height": 256,
+    "density_factor": 1,
+    "density_offset": -0.46875,
+    "size_horizontal": 1,
+    "size_vertical": 2,
+    "simplex_surface_noise": true,
+    "random_density_offset": true,
+    "island_noise_override": false,
+    "amplified": false,
+    "sampling": {
+     "xz_scale": 1,
+     "y_scale": 1,
+     "xz_factor": 80,
+     "y_factor": 160
+    },
+    "bottom_slide": {
+     "target": -30,
+     "size": 0,
+     "offset": 0
+    },
+    "top_slide": {
+     "target": -10,
+     "size": 3,
+     "offset": 0
+    }
+   },
+   "structures": {
+    "structures": {}
+   }
+  }
+ }
+}

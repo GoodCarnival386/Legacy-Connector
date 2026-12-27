@@ -17,7 +17,6 @@ public class BlockFire extends legacyconnector.v1_7_10.net.minecraft.block.Block
 
     protected BlockFire() {
         this(legacyconnector.v1_7_10.net.minecraft.block.material.Material.fire);
-        setTickRandomly(true);
     }
 
     /** Fire re-ticks every 30 ticks. */

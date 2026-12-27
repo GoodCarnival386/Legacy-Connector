@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
  * are legal.
  */
 public class LegacyWorldGenFeature extends Feature<NoneFeatureConfiguration> {
+    static final net.minecraft.resources.ResourceLocation ID = net.minecraft.resources.ResourceLocation.parse(LegacyGenerators.MODIFIER);
 
     /** Implemented by each legacy family's world generator bridge. */
     public interface Decorator {
@@ -58,13 +59,18 @@ public class LegacyWorldGenFeature extends Feature<NoneFeatureConfiguration> {
 
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        if (DECORATORS.isEmpty() || legacyGeneratorsOff()) return false;
+        // old land has nothing to wait for: its decorators do what is left at once, while the chunk still says that it is old
+        if (!RegionChunks.populatedBefore(ctx.level()) && LatePopulation.postpone(ctx.level(), ctx.origin(), ID)) return true;
+        return decorate(ctx.level(), ctx.origin().getX() >> 4, ctx.origin().getZ() >> 4);
+    }
+
+    /** Runs the decorators for one chunk. */
+    static boolean decorate(WorldGenLevel level, int chunkX, int chunkZ) {
         org.kylebeep.legacyconnector.core.ServerWork.enter(); // server work on a generation worker (see ServerWork)
         try {
             org.kylebeep.legacyconnector.core.SafeLog.repair(); // a thread whose log4j state broke (see SafeLog)
             if (DECORATORS.isEmpty() || legacyGeneratorsOff()) return false;
-            WorldGenLevel level = ctx.level();
-            int chunkX = ctx.origin().getX() >> 4;
-            int chunkZ = ctx.origin().getZ() >> 4;
             for (Decorator d : DECORATORS) {
                 try {
                     RegionChunks.previewing(level, () -> d.decorate(level, chunkX, chunkZ, level.getSeed()));

@@ -125,6 +125,7 @@ public final class LegacyStructurePiece extends StructurePiece {
         boolean keep;
         // placed from inside a legacy generator's run (the mod's call): its blocks belong to this structure, not to the generator's
         var observed = LegacyGeneratorStructures.suspend();
+        var scope = LegacyDimensionStructures.suspend();
         var file = LegacyStructureFiles.begin(level, source.id());
         try {
             // checked against the other modern structures like an in-place legacy generator (undone in this chunk when it builds into one)
@@ -136,6 +137,7 @@ public final class LegacyStructurePiece extends StructurePiece {
             keep = false;
         } finally {
             LegacyStructureFiles.end(file);
+            LegacyDimensionStructures.resume(scope);
             LegacyGeneratorStructures.resume(observed);
         }
         LegacyStructureFiles.keep(file, source.id(), level.getLevel().dimension().location() + " " + startX + " " + startZ);

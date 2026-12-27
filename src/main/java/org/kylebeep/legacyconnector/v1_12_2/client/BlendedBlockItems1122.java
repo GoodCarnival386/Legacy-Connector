@@ -71,6 +71,8 @@ public final class BlendedBlockItems1122 {
             if (model == null || model instanceof Blended || model.isCustomRenderer()) continue;
             try {
                 if (cutOut(model, new ItemStack(modern)) && showsBlendedTexel(model, sprites)) models.put(key, new Blended(model));
+            } catch (UnsupportedOperationException e) {
+                // a model that only picks another one for the stack (its overrides) and says that it has no faces: as it is
             } catch (RuntimeException | LinkageError e) {
                 RenderErrors1122.report("looking for see-through texels in the item model of " + key.id(), e);
             }

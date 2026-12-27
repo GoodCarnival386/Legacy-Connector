@@ -53,6 +53,8 @@ class ScopedCaptures1201Test {
             }
             assertEquals("-".equals(row[8]) ? 1 : calls.size(), calls.size(), at + " calls in " + name + " (no ordinal: exactly one)");
             int call = calls.get("-".equals(row[8]) || row[8].isBlank() ? 0 : Integer.parseInt(row[8]));
+            // the locals come from the parameters (as for HEAD): only the point itself is checked
+            if ("@params".equals(row[9].trim())) continue;
             int first = (m.access & Opcodes.ACC_STATIC) != 0 ? 0 : 1;
             for (Type t : Type.getArgumentTypes(m.desc)) first += t.getSize();
             List<LocalVariableNode> live = new ArrayList<>();

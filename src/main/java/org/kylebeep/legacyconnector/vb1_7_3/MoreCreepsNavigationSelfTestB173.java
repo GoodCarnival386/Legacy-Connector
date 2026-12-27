@@ -19,6 +19,8 @@ public final class MoreCreepsNavigationSelfTestB173 {
     private static void put(Object object,String name,Object value)throws ReflectiveOperationException {field(object,name).set(object,value);}
     private static Object get(Object object,String name)throws ReflectiveOperationException {return field(object,name).get(object);}
     private static Object call(Object object,String name,Class<?>[] signature,Object... args)throws ReflectiveOperationException {for(Class<?> type=object.getClass();type!=null;type=type.getSuperclass())try{var method=type.getDeclaredMethod(name,signature);method.setAccessible(true);return method.invoke(object,args);}catch(NoSuchMethodException ignored){}throw new NoSuchMethodException(name);}
+    /** As ZeroRandom, but the mob keeps the route it has: no new walk (1 in 80) and no giving up (1 in 100), which Beta rolls while it stands with speed zero too. */
+    private static final class KeepsRoute extends Random {@Override public int nextInt(int bound){return bound==80||bound==100?1:0;}@Override public float nextFloat(){return .5F;}}
     private static final class ZeroRandom extends Random {@Override public int nextInt(int bound){return 0;}@Override public float nextFloat(){return .5F;}}
     /** FakePlayer deliberately disables riding, menus and advancements; these proofs need normal native behavior. */
     private static net.minecraft.server.level.ServerPlayer actor(net.minecraft.server.level.ServerLevel level,int index){
@@ -51,7 +53,7 @@ public final class MoreCreepsNavigationSelfTestB173 {
     }
     private static void flower(Context c,LegacyB173Animal pig){EntityViewsB173.flush();c.player.setItemInHand(InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DANDELION,2));require(pig.mobInteract(c.player,InteractionHand.MAIN_HAND).consumesAction(),"actual original flower callback handles command");}
     private static void stay(Context c,boolean target)throws ReflectiveOperationException {
-        c.floor();c.player.setPos(c.origin.getX()+8.5,c.origin.getY(),c.origin.getZ()+.5);var pig=c.spawn("CREEPSEntityGuineaPig");put(pig.legacy(),"tamed",true);put(pig.legacy(),"wanderstate",0);put(pig.legacy(),"speedboost",1000);pig.setOnGround(true);pig.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        c.floor();c.player.setPos(c.origin.getX()+8.5,c.origin.getY(),c.origin.getZ()+.5);var pig=c.spawn("CREEPSEntityGuineaPig");put(pig.legacy(),"tamed",true);put(pig.legacy(),"wanderstate",0);put(pig.legacy(),"speedboost",1000);put(pig.legacy(),"random",new KeepsRoute());pig.setOnGround(true);pig.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         var creature=(legacyconnector.vb1_7_3.net.minecraft.entity.MobEntity)pig.legacy();
         try(var scope=EntityViewsB173.callbackScope()){var view=EntityViewsB173.wrap(c.player);if(target)creature.target=view;var path=c.world.findPath(creature,view,16F);require(path!=null&&path.mcc$modern()!=null,"controlled grounded original-to-native path exists");creature.setPath(path);}
         require(!pig.getNavigation().isDone(),"fixture starts with active path before stay command");

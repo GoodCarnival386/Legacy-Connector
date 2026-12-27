@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
@@ -30,6 +31,9 @@ import org.slf4j.LoggerFactory;
 public final class OriginalWorld {
     /** The data version of 1.12.2, the newest game that wrote FML's table. */
     private static final int LAST_WITH_TABLE = 1343;
+    /** The data version of 1.20.5: below it, items carried their data in the old form, and Minecraft asks nothing before it upgrades a world. */
+    private static final int FIRST_WITH_COMPONENTS = 3837;
+    private static final Set<String> NOT_MODS = Set.of("minecraft", "forge", "neoforge", "fml", "mcp", "legacyconnector");
 
     private OriginalWorld() {}
 
@@ -63,9 +67,28 @@ public final class OriginalWorld {
         try {
             Map<String, Integer> mods = contentByMod(root);
             if (!mods.isEmpty()) WorldQuestion.original(mods, losses(root, world), unreadable(world));
+            else {
+                String older = olderModded(root);
+                if (older != null) WorldQuestion.older(older);
+            }
         } catch (RuntimeException e) {
             LoggerFactory.getLogger("LegacyConnector/MissingMappings").error("Reading what the original game saved in level.dat failed", e);
         }
+    }
+
+    /** The Minecraft version of a world that Forge or NeoForge wrote with mods between 1.13 and 1.20.4, or null. */
+    static String olderModded(CompoundTag root) {
+        CompoundTag data = root.getCompound("Data");
+        int version = data.getInt("DataVersion");
+        if (version <= LAST_WITH_TABLE || version >= FIRST_WITH_COMPONENTS) return null;
+        ListTag mods = root.getCompound("fml").getList("LoadingModList", Tag.TAG_COMPOUND);
+        for (int i = 0; i < mods.size(); i++) {
+            if (!NOT_MODS.contains(mods.getCompound(i).getString("ModId"))) {
+                String name = data.getCompound("Version").getString("Name");
+                return name.isEmpty() ? "1.13 to 1.20.4" : name;
+            }
+        }
+        return null;
     }
 
     /** Mod id to the number of its blocks and items the table names; empty for a world that this layer or the modern game has written. */

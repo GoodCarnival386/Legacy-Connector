@@ -46,4 +46,35 @@ public class BlockColored extends Block {
         world.setBlockMetadataWithNotify(x, y, z, colour, 3);
         return true;
     }
+
+    // ------------------------------------------------------------------ what a mod's coloured block inherits
+    private legacyconnector.v1_7_10.net.minecraft.util.IIcon[] field_150033_a;
+
+    @Override
+    public void registerBlockIcons(legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.IIconRegister register) {
+        if (mcc$vanilla != null) {
+            super.registerBlockIcons(register);
+            return;
+        }
+        field_150033_a = new legacyconnector.v1_7_10.net.minecraft.util.IIcon[16];
+        for (int i = 0; i < field_150033_a.length; ++i) {
+            field_150033_a[i] = register.registerIcon(getTextureName() + "_" + legacyconnector.v1_7_10.net.minecraft.item.ItemDye.dyeIcons[func_150031_c(i)]);
+        }
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.IIcon getIcon(int side, int meta) {
+        return mcc$vanilla != null || blockIndexInTexture >= 0 || field_150033_a == null ? super.getIcon(side, meta) : field_150033_a[meta % field_150033_a.length];
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.block.material.MapColor getMapColor(int meta) {
+        return mcc$vanilla != null ? super.getMapColor(meta) : legacyconnector.v1_7_10.net.minecraft.block.material.MapColor.getMapColorForBlockColored(meta);
+    }
+
+    @Override
+    public void getSubBlocks(legacyconnector.v1_7_10.net.minecraft.item.Item item, legacyconnector.v1_7_10.net.minecraft.creativetab.CreativeTabs tab, java.util.List list) {
+        if (mcc$vanilla != null) super.getSubBlocks(item, tab, list);
+        else for (int meta = 0; meta < 16; ++meta) list.add(new legacyconnector.v1_7_10.net.minecraft.item.ItemStack(item, 1, meta));
+    }
 }

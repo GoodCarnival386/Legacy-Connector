@@ -31,6 +31,7 @@ class OptionalInjectorTargetsTest {
             "DataComponentHolderGuardMixin.legacyconnector$quietlyResolveItemStack", // Galacticraft's addition to the interface
             // the call as NeoForge 21.1.127 to 21.1.172 have it; the class hooks this build's beside it
             "LootPoolProvenanceMixin.legacyconnector$captureLootSourceOldBuild",
+            "ClientPayloadHandlerIdMapping1201Mixin.legacyconnector$idsChangedOldBuild",
             // the shapes of the hosted KubeJS 1802, 1902 and 2001; the class path has the native KubeJS 7, which these leave alone
             "KubeJSLegacyScriptSourceMixin.legacyconnector$translateForgeTags",
             "KubeJSLegacyScriptTagsMixin.legacyconnector$translateForgeTags1902",

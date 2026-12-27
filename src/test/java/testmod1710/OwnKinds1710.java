@@ -218,4 +218,55 @@ public final class OwnKinds1710 {
             return null;
         }
     }
+
+    /** Crops that remember the Fortune their drops are asked with. */
+    public static class AskedCrop extends BlockCrops {
+        private final List<Integer> asked;
+
+        public AskedCrop(List<Integer> asked) {
+            super();
+            this.asked = asked;
+        }
+
+        @Override
+        public ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int meta, int fortune) {
+            asked.add(fortune);
+            return new ArrayList<>();
+        }
+    }
+
+    /** The same with a plain block, which gives one apple. */
+    public static class AskedStone extends Block {
+        private final List<Integer> asked;
+
+        public AskedStone(List<Integer> asked) {
+            super(Material.rock);
+            this.asked = asked;
+        }
+
+        @Override
+        public ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int meta, int fortune) {
+            asked.add(fortune);
+            return new ArrayList<>(List.of(new ItemStack(Items.apple)));
+        }
+    }
+
+    /** Drops a stick beside what the game's own way gives. */
+    public static class SecondDrop extends Block {
+        public final List<String> asked = new ArrayList<>();
+
+        public SecondDrop() { super(Material.rock); }
+
+        @Override
+        public void dropBlockAsItemWithChance(World world, int x, int y, int z, int meta, float chance, int fortune) {
+            asked.add(meta + " " + chance + " " + fortune);
+            super.dropBlockAsItemWithChance(world, x, y, z, meta, chance, fortune);
+            dropBlockAsItem(world, x, y, z, new ItemStack(Items.stick));
+        }
+
+        @Override
+        public ArrayList<ItemStack> getDrops(World world, int x, int y, int z, int meta, int fortune) {
+            return new ArrayList<>(List.of(new ItemStack(Items.apple)));
+        }
+    }
 }

@@ -16,6 +16,11 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
     /** The villages asked for so far, by their bell. */
     private final java.util.Map<BlockPos, Village> mcc$known = new java.util.LinkedHashMap<>();
 
+    /** The villages made of doors alone, the villagers' places whose doors are still to be looked at, and the doors found there. */
+    private final List<Village> mcc$ofDoors = new ArrayList<>();
+    private final List<BlockPos> villagerPositionsList = new ArrayList<>();
+    private final List<VillageDoorInfo> newDoors = new ArrayList<>();
+
     public VillageCollection(String name) {
         super(name);
     }
@@ -28,6 +33,7 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
     public void setWorldsForAll(World world) {
         this.world = world;
         mcc$known.values().forEach(village -> village.setWorld(world));
+        mcc$ofDoors.forEach(village -> village.setWorld(world));
     }
 
     private Village mcc$village(BlockPos bell) {
@@ -42,13 +48,98 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
         return world != null && world.mcc$level() instanceof net.minecraft.server.level.ServerLevel s ? s : null;
     }
 
-    /** 1.12 collected villager positions to find doors; the modern game finds its own homes. */
+    /** A mod's villager is here: the wooden doors around it are looked at on a later tick, one position a tick (at most 65 wait). */
     public void addToVillagerPositionList(BlockPos pos) {
+        synchronized (villagerPositionsList) { // mods' structures may report from generation threads
+            if (villagerPositionsList.size() <= 64 && !villagerPositionsList.contains(pos)) villagerPositionsList.add(new BlockPos(pos));
+        }
+    }
+
+    private void dropOldestVillagerPosition() {
+        BlockPos at;
+        synchronized (villagerPositionsList) {
+            if (villagerPositionsList.isEmpty()) return;
+            at = villagerPositionsList.remove(0);
+        }
+        if (!world.isAreaLoaded(at, 16)) return;
+        for (int x = -16; x < 16; ++x) {
+            for (int y = -4; y < 4; ++y) {
+                for (int z = -16; z < 16; ++z) {
+                    BlockPos door = at.add(x, y, z);
+                    if (!mcc$woodenDoor(world, door)) continue;
+                    VillageDoorInfo known = checkDoorExistence(door);
+                    if (known == null) addToNewDoorsList(door);
+                    else known.setLastActivityTimestamp(tickCounter);
+                }
+            }
+        }
+    }
+
+    private void addNewDoorsToVillageOrCreateVillage() {
+        for (VillageDoorInfo door : newDoors) {
+            Village village = getNearestVillage(door.getDoorBlockPos(), 32);
+            if (village == null) {
+                village = new Village(world);
+                mcc$ofDoors.add(village);
+                markDirty();
+            }
+            village.addVillageDoorInfo(door);
+        }
+        newDoors.clear();
+    }
+
+    private VillageDoorInfo checkDoorExistence(BlockPos pos) {
+        for (VillageDoorInfo door : newDoors) {
+            BlockPos at = door.getDoorBlockPos();
+            if (at.getX() == pos.getX() && at.getZ() == pos.getZ() && Math.abs(at.getY() - pos.getY()) <= 1) return door;
+        }
+        for (Village village : mcc$ofDoors) {
+            VillageDoorInfo door = village.getExistedDoor(pos);
+            if (door != null) return door;
+        }
+        for (Village village : mcc$known.values()) {
+            VillageDoorInfo door = village.getExistedDoor(pos);
+            if (door != null) return door;
+        }
+        return null;
+    }
+
+    /** A door counts when more of the five blocks on one side of it see the sky than on the other; the side that sees less is the inside. */
+    private void addToNewDoorsList(BlockPos door) {
+        var ahead = legacyconnector.v1_12_2.net.minecraft.block.BlockDoor.getFacing(world, door);
+        var behind = ahead.getOpposite();
+        int open = countBlocksCanSeeSky(door, ahead, 5);
+        int openBehind = countBlocksCanSeeSky(door, behind, open + 1);
+        if (open != openBehind) newDoors.add(new VillageDoorInfo(door, open < openBehind ? ahead : behind, tickCounter));
+    }
+
+    private int countBlocksCanSeeSky(BlockPos from, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side, int limit) {
+        int seen = 0;
+        for (int i = 1; i <= 5; ++i) if (world.canSeeSky(from.offset(side, i)) && ++seen >= limit) return seen;
+        return seen;
+    }
+
+    /** A wooden door, the modern game's other woods too. */
+    static boolean mcc$woodenDoor(World world, BlockPos pos) {
+        var level = world.mcc$liveLevel();
+        if (level != null) {
+            var state = level.getBlockState(pos.mcc$modern());
+            if (state.isAir()) return false;
+            if (state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) return state.is(net.minecraft.tags.BlockTags.WOODEN_DOORS);
+        }
+        var state = world.getBlockState(pos);
+        return state.getBlock() instanceof legacyconnector.v1_12_2.net.minecraft.block.BlockDoor && state.getMaterial() == legacyconnector.v1_12_2.net.minecraft.block.material.Material.WOOD;
     }
 
     public void tick() {
         ++tickCounter;
         mcc$known.values().forEach(village -> village.tick(tickCounter));
+        for (Village village : mcc$ofDoors) village.tick(tickCounter);
+        if (mcc$ofDoors.removeIf(Village::isAnnihilated)) markDirty();
+        if (world != null) {
+            dropOldestVillagerPosition();
+            addNewDoorsToVillageOrCreateVillage();
+        }
         if (tickCounter % 400 != 0) return;
         var level = mcc$level();
         if (level != null) mcc$known.keySet().removeIf(bell -> level.isLoaded(bell.mcc$modern())
@@ -57,7 +148,7 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
     }
 
     public List<Village> getVillageList() {
-        List<Village> out = new ArrayList<>();
+        List<Village> out = new ArrayList<>(mcc$ofDoors);
         var level = mcc$level();
         if (level == null) return out;
         for (var player : level.players()) {
@@ -73,11 +164,22 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
 
     /** The village whose center is nearest {@code pos} within {@code radius} of its edge, or null. */
     public Village getNearestVillage(BlockPos pos, int radius) {
+        if (pos == null) return null;
+        Village best = null;
+        double nearest = Float.MAX_VALUE;
+        for (Village village : mcc$ofDoors) {
+            double distance = village.getCenter().distanceSq(pos);
+            float reach = radius + village.getVillageRadius();
+            if (distance < nearest && distance <= reach * reach) {
+                best = village;
+                nearest = distance;
+            }
+        }
         var level = mcc$level();
-        if (level == null || pos == null) return null;
+        if (level == null) return best;
         var found = level.getPoiManager().findClosest(h -> h.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.MEETING), pos.mcc$modern(), radius + 32,
                 net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY);
-        return found.map(p -> mcc$village(BlockPos.mcc$of(p))).orElse(null);
+        return found.isPresent() && found.get().distSqr(pos.mcc$modern()) < nearest ? mcc$village(BlockPos.mcc$of(found.get())) : best;
     }
 
     @Override
@@ -87,7 +189,8 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
         for (int i = 0; i < villages.tagCount(); ++i) {
             Village village = new Village();
             village.readVillageDataFromNBT(villages.getCompoundTagAt(i));
-            mcc$known.put(village.getCenter(), village);
+            if (village.mcc$isBell()) mcc$known.put(village.getCenter(), village);
+            else mcc$ofDoors.add(village);
         }
     }
 
@@ -95,7 +198,9 @@ public class VillageCollection extends legacyconnector.v1_12_2.net.minecraft.wor
     public legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound writeToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {
         tag.setInteger("Tick", tickCounter);
         var villages = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagList();
-        for (Village village : mcc$known.values()) {
+        List<Village> all = new ArrayList<>(mcc$known.values());
+        all.addAll(mcc$ofDoors);
+        for (Village village : all) {
             if (!village.mcc$hasState()) continue;
             var saved = new legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound();
             village.writeVillageDataToNBT(saved);

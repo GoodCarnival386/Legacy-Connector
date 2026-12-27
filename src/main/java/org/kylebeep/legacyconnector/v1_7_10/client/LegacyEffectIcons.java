@@ -30,8 +30,9 @@ public final class LegacyEffectIcons {
             @Override
             public boolean renderInventoryIcon(MobEffectInstance instance, EffectRenderingInventoryScreen<?> screen, GuiGraphics graphics, int x, int y,
                     int blitOffset) {
+                // x is where the game draws its icon: 1.7.10 drew it 6 right of the row's corner and gave the potion the corner
                 draw(instance, graphics, x, y + 7, 1.0F);
-                renderInventoryEffect(instance, graphics, x, y);
+                renderInventoryEffect(instance, graphics, x - 6, y);
                 return true; // the icon only: names and durations are drawn separately
             }
 
@@ -55,6 +56,36 @@ public final class LegacyEffectIcons {
                 return true;
             }
         }, effects.toArray(new MobEffect[0]));
+    }
+
+    /**
+     * The list 1.7.10's InventoryEffectRenderer drew beside a mod's inventory screen, by potion id: a panel each with the icon, the name with its level (II to
+     * IV) and the time left. More than five move closer together.
+     */
+    public static void list(int x, int y) {
+        GuiGraphics graphics = RenderContext.gui();
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (graphics == null || mc.player == null) return;
+        record Row(MobEffectInstance modern, legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect effect) {}
+        var rows = mc.player.getActiveEffects().stream().map(e -> new Row(e, legacyconnector.v1_7_10.net.minecraft.potion.PotionEffect.mcc$wrap(e)))
+                .filter(r -> r.effect != null).sorted(java.util.Comparator.comparingInt(r -> r.effect.getPotionID())).toList();
+        int step = rows.size() > 5 ? 132 / (rows.size() - 1) : 33;
+        for (Row row : rows) {
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            graphics.blitSprite(ResourceLocation.withDefaultNamespace("container/inventory/effect_background_large"), x, y, 120, 32);
+            Potion potion = PotionBridge.legacyOf(row.modern.getEffect().value());
+            if (potion == null) graphics.blit(x + 6, y + 7, 0, 18, 18, mc.getMobEffectTextures().get(row.modern.getEffect()));
+            else draw(row.modern, graphics, x + 6, y + 7, 1.0F);
+            renderInventoryEffect(row.modern, graphics, x, y);
+            if (potion == null || potion.shouldRenderInvText(row.effect)) {
+                var name = row.modern.getEffect().value().getDisplayName().copy();
+                int level = row.effect.getAmplifier();
+                if (level >= 1 && level <= 3) name.append(" ").append(net.minecraft.network.chat.Component.translatable("enchantment.level." + (level + 1)));
+                graphics.drawString(mc.font, name, x + 28, y + 6, 0xFFFFFF);
+                graphics.drawString(mc.font, Potion.getDurationString(row.effect), x + 28, y + 16, 0x7F7F7F);
+            }
+            y += step;
+        }
     }
 
     /** Forge 1.7.10's InventoryEffectRenderer called the potion's {@code renderInventoryEffect} for each row, at the row's corner (mods draw their icon there). */

@@ -177,6 +177,7 @@ public final class LevelRender1165 {
                     new java.util.HashMap<>(dispatcher.renderers);
             now.put(type, renderer);
             dispatcher.renderers = now;
+            org.kylebeep.legacyconnector.client.LiveRenderers.changed(type);
         }
     }
 

@@ -16,7 +16,8 @@ public class ItemFishingRod extends Item {
         setMaxStackSize(1);
         setCreativeTab(legacyconnector.v1_12_2.net.minecraft.creativetab.CreativeTabs.TOOLS);
         addPropertyOverride(new legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation("cast"), (stack, world, entity) -> {
-            if (entity == null || !(entity.mcc$entity instanceof net.minecraft.world.entity.player.Player p) || p.fishing == null) return 0.0F;
+            if (entity == null || !(entity.mcc$entity instanceof net.minecraft.world.entity.player.Player p) || !(entity instanceof EntityPlayer angler)
+                    || EntityPlayer.mcc$get$fishEntity(angler) == null) return 0.0F;
             boolean main = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(p.getMainHandItem()).getItem() == stack.getItem();
             boolean off = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.fromModern(p.getOffhandItem()).getItem() == stack.getItem();
             if (p.getMainHandItem().getItem() instanceof net.minecraft.world.item.FishingRodItem) off = false;
@@ -41,6 +42,14 @@ public class ItemFishingRod extends Item {
         var p = playerIn == null ? null : playerIn.mcc$player();
         var level = worldIn == null ? null : worldIn.mcc$level();
         if (p == null || level == null) return new ActionResult<>(EnumActionResult.PASS, held);
+        var own = EntityPlayer.mcc$get$fishEntity(playerIn);
+        if (own != null && own.mcc$hosted()) {
+            held.damageItem(own.handleHookRetraction(), playerIn);
+            playerIn.swingArm(handIn);
+            worldIn.playSound(null, playerIn.mcc$x(), playerIn.mcc$y(), playerIn.mcc$z(), legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_BOBBER_RETRIEVE,
+                    legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.NEUTRAL, 1.0F, 0.4F / (itemRand.nextFloat() * 0.4F + 0.8F));
+            return new ActionResult<>(EnumActionResult.SUCCESS, held);
+        }
         var hand = handIn == EnumHand.OFF_HAND ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
         net.minecraft.world.item.Items.FISHING_ROD.use(level, p, hand);
         return new ActionResult<>(EnumActionResult.SUCCESS, mcc$held(playerIn, handIn));

@@ -13,6 +13,7 @@ import legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import org.kylebeep.legacyconnector.core.EnchantmentIds;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,18 +31,132 @@ public final class Enchantments1122 {
 
     private Enchantments1122() {}
 
-    /** The modern id of a legacy enchantment's registry name (vanilla ones keep theirs). */
+    private static volatile EnchantmentIds.Ids ids = EnchantmentIds.Ids.NONE;
+    private static volatile int named;
+    private static boolean naming;
+
+    /** The game's enchantments since 1.13, and those with another name today. */
+    private static final Set<String> LATER = Set.of("sweeping_edge", "impaling", "riptide", "loyalty", "channeling", "multishot", "piercing", "quick_charge",
+            "soul_speed", "swift_sneak", "density", "breach", "wind_burst");
+
+    /**
+     * Whether a name is one of the game's own enchantments. A mod's registered as {@code new ResourceLocation("tb.tainted")} is in the game's namespace too
+     * (Thaumic Bases' three are): {@code minecraft:} alone does not tell.
+     */
+    static boolean ofGame(String namespace, String path) {
+        return "minecraft".equals(namespace) && (Registries1122.ENCHANTMENTS.mcc$gameHas(path) || LATER.contains(path));
+    }
+
+    /**
+     * The modern id of a legacy enchantment's registry name. The mod chose that name as an id, so it stays; only where it is a translation key
+     * ({@code setRegistryName(modid, getName())}: {@code enchantment.as.nightvision}) the enchantment is named by {@link EnchantmentIds}.
+     */
     public static ResourceLocation modernId(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
+        ResourceLocation former = formerId(name);
+        if (former == null || "minecraft".equals(former.getNamespace())) return former;
+        ResourceLocation id = ids.now().get(former);
+        if (id == null && Registries1122.ENCHANTMENTS.containsKey(name) && named != Registries1122.ENCHANTMENTS.getValues().size()) id = name(false).now().get(former);
+        return id == null ? former : id;
+    }
+
+    /** The enchantments by today's id and the ids by enchantment, as long as the registry and the given ids are the same. */
+    private record Index(java.util.List<Enchantment> registered, EnchantmentIds.Ids ids, Map<ResourceLocation, Enchantment> byId, Map<Enchantment, ResourceLocation> idOf) {}
+
+    private static volatile Index index;
+
+    /**
+     * Asked for every enchantment of every stack that comes over from the game (a recipe viewer makes tens of thousands of them for the anvil), so neither
+     * the names are translated nor the enchantments searched each time.
+     */
+    private static Index index() {
+        Enchantment.getEnchantmentByID(0); // the game's register when their holder class loads
+        Index known = index;
+        // the registry gives the same list until something changes in it
+        var registered = Registries1122.ENCHANTMENTS.getValues();
+        if (known != null && known.registered == registered && known.ids == ids) return known;
+        Map<ResourceLocation, Enchantment> byId = new java.util.HashMap<>();
+        Map<Enchantment, ResourceLocation> idOf = new java.util.IdentityHashMap<>();
+        for (boolean again = true; again;) {
+            EnchantmentIds.Ids before = ids;
+            byId.clear();
+            idOf.clear();
+            for (Enchantment e : registered) {
+                ResourceLocation id = todaysId(e);
+                if (id == null) continue;
+                byId.putIfAbsent(id, e);
+                idOf.put(e, id);
+            }
+            known = new Index(registered, before, byId, idOf);
+            again = before != ids; // asking gave the mods' enchantments their ids
+        }
+        return index = known;
+    }
+
+    private static ResourceLocation todaysId(Enchantment enchantment) {
+        var name = enchantment == null ? null : enchantment.getRegistryName();
         if (name == null) return null;
-        return ResourceLocation.tryBuild(Ids.modernModId(name.getNamespace()), Ids.normalizePath(name.getPath()));
+        if ("minecraft".equals(name.getNamespace()) && "sweeping".equals(name.getPath())) return ResourceLocation.withDefaultNamespace("sweeping_edge");
+        return modernId(name);
+    }
+
+    /** The id the game has a legacy enchantment under, or null. */
+    static ResourceLocation idOf(Enchantment enchantment) {
+        if (enchantment == null) return null;
+        ResourceLocation id = index().idOf.get(enchantment);
+        return id != null ? id : todaysId(enchantment); // one that is not registered
+    }
+
+    /** The legacy enchantment the game has under this id, or had under it earlier; null for none. */
+    static Enchantment byId(ResourceLocation id) {
+        if (id == null) return null;
+        Index index = index();
+        return index.byId.get(index.ids.current(id));
+    }
+
+    /** The ids of every mod enchantment there is now, with those they had. */
+    public static EnchantmentIds.Ids ids() {
+        return name(true);
+    }
+
+    /** The id earlier builds gave: the registry name as it is. */
+    private static ResourceLocation formerId(legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation name) {
+        return name == null ? null : ResourceLocation.tryBuild(Ids.modernModId(name.getNamespace()), Ids.normalizePath(name.getPath()));
+    }
+
+    private static synchronized EnchantmentIds.Ids name(boolean anew) {
+        var all = Registries1122.ENCHANTMENTS.getValues();
+        if (naming || !anew && named == all.size()) return ids;
+        naming = true;
+        try {
+            Map<ResourceLocation, EnchantmentIds.Unnamed> unnamed = new TreeMap<>();
+            for (Enchantment e : all) {
+                var name = e == null ? null : e.getRegistryName();
+                ResourceLocation former = formerId(name);
+                if (former == null || "minecraft".equals(former.getNamespace()) || unnamed.containsKey(former)) continue;
+                String key = null;
+                Map<String, String> english = Map.of();
+                if (name.getPath().indexOf('.') >= 0) {
+                    key = safe(e::getName, name.getPath());
+                    if (key.endsWith(".null")) key = name.getPath(); // it was given no name
+                    english = EnchantmentIds.english(org.kylebeep.legacyconnector.core.LegacyMods.byLegacyId(name.getNamespace(), "1.12.2"));
+                }
+                unnamed.put(former, new EnchantmentIds.Unnamed(former, name.getNamespace(), key, e.getClass().getSimpleName(), english));
+            }
+            ids = EnchantmentIds.assign(unnamed.values());
+            named = all.size();
+            return ids;
+        } finally {
+            naming = false;
+        }
     }
 
     public static void contribute(Map<String, Supplier<byte[]>> out) {
+        name(true);
         Map<String, Set<String>> tags = new TreeMap<>();
         int n = 0;
         for (Enchantment enchantment : Registries1122.ENCHANTMENTS.getValues()) {
             var name = enchantment == null ? null : enchantment.getRegistryName();
-            if (name == null || "minecraft".equals(name.getNamespace())) continue;
+            if (name == null || ofGame(name.getNamespace(), name.getPath())) continue;
             ResourceLocation id = modernId(name);
             if (id == null) continue;
             try {
@@ -200,7 +315,7 @@ public final class Enchantments1122 {
         legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureAttribute kind = null;
         for (var e : tool.getTagEnchantments().entrySet()) {
             var key = e.getKey().unwrapKey().orElse(null);
-            if (key == null || "minecraft".equals(key.location().getNamespace())) continue;
+            if (key == null || ofGame(key.location().getNamespace(), key.location().getPath())) continue;
             try {
                 Enchantment legacy = org.kylebeep.legacyconnector.v1_12_2.adapter.ItemCallbacks1122.legacyEnchantment(e.getKey());
                 if (legacy == null) continue;
@@ -264,7 +379,7 @@ public final class Enchantments1122 {
     /** One enchantment's hook in the engine's call: vanilla's have their data effects, and a failure is told once and stays with that enchantment. */
     public static void engineCall(Enchantment enchantment, Runnable hook) {
         var name = enchantment.getRegistryName();
-        if (name == null || "minecraft".equals(name.getNamespace())) return;
+        if (name == null || ofGame(name.getNamespace(), name.getPath())) return;
         try {
             hook.run();
         } catch (RuntimeException | LinkageError ex) {

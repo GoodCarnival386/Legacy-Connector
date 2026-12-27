@@ -10,12 +10,12 @@ public class ClippingHelper {
     public float[] modelviewMatrix = new float[16];
     public float[] clippingMatrix = new float[16];
 
-    /** Whether the box, in coordinates relative to the camera, is (partly) in view. */
+    /** Whether the box, relative to the origin of 1.12.2's world drawing, is (partly) in view. */
     public boolean isBoxInFrustum(double x1, double y1, double z1, double x2, double y2, double z2) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         var frustum = mc.levelRenderer == null ? null : mc.levelRenderer.getFrustum();
         if (frustum == null) return true;
-        var cam = mc.gameRenderer.getMainCamera().getPosition();
-        return frustum.isVisible(new net.minecraft.world.phys.AABB(x1 + cam.x, y1 + cam.y, z1 + cam.z, x2 + cam.x, y2 + cam.y, z2 + cam.z));
+        var origin = org.kylebeep.legacyconnector.v1_12_2.client.WorldFrame1122.origin(mc.getTimer().getGameTimeDeltaPartialTick(false));
+        return frustum.isVisible(new net.minecraft.world.phys.AABB(x1 + origin.x, y1 + origin.y, z1 + origin.z, x2 + origin.x, y2 + origin.y, z2 + origin.z));
     }
 }

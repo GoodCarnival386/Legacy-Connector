@@ -68,7 +68,8 @@ public abstract class WorldProvider {
                         ? terrainType.getBiomeProvider(world) : new BiomeProvider(world.getWorldInfo()); // 1.12's vanilla layers
                 if (own != null) this.biomeProvider = own;
             } catch (RuntimeException | LinkageError e) {
-                // the type's provider could not be built: the world's biomes stay
+                // the world's biomes stay
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/WorldTypes").error("The biome provider of world type {} could not be made: its world has the game's biomes", terrainType.getName(), e);
             }
         }
     }

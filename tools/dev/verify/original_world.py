@@ -10,6 +10,7 @@ Java 8 comes from JAVA8_HOME, or JAVA_HOME_8_X64 (GitHub's runners have it). The
 import collections
 import gzip
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -36,6 +37,24 @@ VERSIONS = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 # Forge 1.7.2 does not start on Java 8 without Forge's own fix for it
 JAVA_FIXER = "https://maven.minecraftforge.net/net/minecraftforge/lex/legacyjavafixer/1.0/legacyjavafixer-1.0.jar"
 PORT = int(os.environ.get("VERIFY_ORIGINAL_PORT", "25791"))
+TRIES, PAUSE = 3, 30  # the download mirrors of the original game and of Forge fail for minutes at a time
+CACHE_PREFIX = "original-server-"
+
+
+class Unavailable(Exception):
+    """The original server's files could not be downloaded: nothing was tested."""
+
+
+def retry(what, action, tries=TRIES, pause=PAUSE):
+    for attempt in range(1, tries + 1):
+        try:
+            return action()
+        except (OSError, ValueError, http.client.HTTPException, subprocess.SubprocessError, SystemExit) as e:
+            print("original_world: %s failed (try %d of %d): %s" % (what, attempt, tries, e), file=sys.stderr, flush=True)
+            error = e
+            if attempt < tries:
+                time.sleep(pause)
+    raise Unavailable("original server could not be downloaded: %s, %d tries, the last: %s" % (what, tries, error))
 
 
 def fetch(url):
@@ -105,8 +124,8 @@ def item_ids(world):
     return {e["K"][1:]: e["V"] for e in table if e["K"][:1] in ("\x01", "\x02")}
 
 
-def chunk_bytes(world, cx, cz):
-    path = os.path.join(world, "region", "r.%d.%d.mca" % (cx >> 5, cz >> 5))
+def chunk_bytes(world, cx, cz, folder="region"):
+    path = os.path.join(world, folder, "r.%d.%d.mca" % (cx >> 5, cz >> 5))
     with open(path, "rb") as f:
         region = f.read()
     at = 4 * ((cx & 31) + (cz & 31) * 32)
@@ -138,7 +157,8 @@ class Server:
     def __init__(self, java, jar, folder):
         self.lines = queue.Queue()
         self.log = []
-        self.process = subprocess.Popen([java, "-Xmx2G", "-Dlog4j2.formatMsgNoLookups=true", "-Dfml.queryResult=confirm", "-jar", jar, "nogui"],
+        launch = [jar] if jar.startswith("@") else ["-jar", jar]
+        self.process = subprocess.Popen([java, "-Xmx2G", "-Dlog4j2.formatMsgNoLookups=true", "-Dfml.queryResult=confirm"] + launch + ["nogui"],
                                         cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         threading.Thread(target=self.read, daemon=True).start()
 
@@ -193,28 +213,72 @@ def java8():
     raise SystemExit("original_world: set JAVA8_HOME to a Java 8 (the original servers need it)")
 
 
+def modern(mc):
+    """1.13 on: names in the chunks instead of numbers, and from 1.17 a newer Java."""
+    return int(mc.split(".")[1]) >= 13
+
+
+def java_for(mc):
+    if int(mc.split(".")[1]) < 17:
+        return java8()
+    home = os.environ.get("JAVA17_HOME") or os.environ.get("JAVA_HOME_17_X64")
+    if not home:
+        raise SystemExit("original_world: set JAVA17_HOME to a Java 17 (Forge %s needs it)" % mc)
+    return os.path.join(home, "bin", "java")
+
+
 def install(mc, forge):
     folder = os.path.join(CACHE, forge)
     jar_name = re.compile(r"forge-%s.*(universal)?\.jar$" % re.escape(mc))
+    # from 1.17 the installer leaves an argument file for Java instead of a jar
+    arguments = "libraries/net/minecraftforge/forge/%s/unix_args.txt" % forge
+    new = int(mc.split(".")[1]) >= 17
+    done = os.path.join(folder, "installed")  # written when the installer finished: a broken one leaves jars too
 
-    def server_jar():
+    def launch():
+        if new:
+            return "@" + arguments if os.path.isfile(os.path.join(folder, arguments)) else None
         found = [n for n in os.listdir(folder) if jar_name.match(n) and "installer" not in n] if os.path.isdir(folder) else []
         return os.path.join(folder, sorted(found)[0]) if found else None
 
-    if server_jar():
-        return folder, server_jar()
-    os.makedirs(folder, exist_ok=True)
-    url = FORGE % (forge, forge)
-    installer = download(url, os.path.join(CACHE, "forge-%s-installer.jar" % forge), fetch(url + ".sha1").decode().strip())
-    # the old installers fetch the game from an address that is gone; they keep a jar that is there already
-    versions = json.loads(fetch(VERSIONS))["versions"]
-    entry = next(v for v in versions if v["id"] == mc)
-    server = json.loads(fetch(entry["url"]))["downloads"]["server"]
-    download(server["url"], os.path.join(folder, "minecraft_server.%s.jar" % mc), server["sha1"])
-    subprocess.run([java8(), "-jar", os.path.abspath(installer), "--installServer"], cwd=folder, check=True, timeout=600)
-    if not server_jar():
-        raise SystemExit("original_world: the installer left no server jar: %s" % os.listdir(folder))
-    return folder, server_jar()
+    if os.path.isfile(done) and launch():
+        return folder, launch()
+    java = java_for(mc)
+
+    def once():
+        os.makedirs(folder, exist_ok=True)
+        url = FORGE % (forge, forge)
+        installer = download(url, os.path.join(CACHE, "forge-%s-installer.jar" % forge), fetch(url + ".sha1").decode().strip())
+        if not new:
+            # the old installers fetch the game from an address that is gone; they keep a jar that is there already
+            versions = json.loads(fetch(VERSIONS))["versions"]
+            entry = next(v for v in versions if v["id"] == mc)
+            server = json.loads(fetch(entry["url"]))["downloads"]["server"]
+            download(server["url"], os.path.join(folder, "minecraft_server.%s.jar" % mc), server["sha1"])
+        subprocess.run([java, "-jar", os.path.abspath(installer), "--installServer"], cwd=folder, check=True, timeout=900)
+        if not launch():
+            raise OSError("the installer left no server: %s" % os.listdir(folder))
+
+    retry("Forge %s" % forge, once)
+    open(done, "w").close()
+    return folder, launch()
+
+
+def plan_of(spec):
+    with open(os.path.join(SPECS, spec + ".json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def cache_key(specs):
+    """(key, prefix) of the Actions cache that holds these specs' installed servers: the Forge versions and their installers' hashes. When the
+    hashes cannot be asked for, the key matches nothing and the prefix restores what was saved before."""
+    forges = sorted({plan_of(spec)["forge"] for spec in specs})
+    prefix = CACHE_PREFIX + "_".join(forges) + "-"
+    try:
+        hashes = retry("the installers' hashes", lambda: [fetch(FORGE % (f, f) + ".sha1").decode().strip() for f in forges])
+    except Unavailable:
+        return prefix + "unknown", prefix
+    return prefix + hashlib.sha1(" ".join(hashes).encode()).hexdigest()[:12], prefix
 
 
 # 1.7.10 to 1.12.2 biome numbers, as the present game names them
@@ -362,9 +426,9 @@ def fill(command, ids, base):
     return re.sub(r"<([\w|]+:[\w.]+)>", number, command)
 
 
-def start(folder, jar, before):
+def start(folder, jar, before, java=None):
     """A started server; `before` is the one whose output it goes on with."""
-    server = Server(java8(), os.path.basename(jar), folder)
+    server = Server(java or java8(), jar if jar.startswith("@") else os.path.basename(jar), folder)
     if before is not None:
         server.log = before.log
     try:
@@ -495,8 +559,9 @@ def fresh(folder, jars, level_type, seed):
     for mod in jars:
         shutil.copy2(mod, os.path.join(folder, "mods"))
     if os.path.basename(folder).startswith("1.7.2-"):
-        shutil.copy2(download(JAVA_FIXER, os.path.join(CACHE, "legacyjavafixer-1.0.jar"), fetch(JAVA_FIXER + ".sha1").decode().strip()),
-                     os.path.join(folder, "mods"))
+        fixer = retry("the Java fix for Forge 1.7.2", lambda: download(JAVA_FIXER, os.path.join(CACHE, "legacyjavafixer-1.0.jar"),
+                                                                     fetch(JAVA_FIXER + ".sha1").decode().strip()))
+        shutil.copy2(fixer, os.path.join(folder, "mods"))
     with open(os.path.join(folder, "eula.txt"), "w") as f:
         f.write("eula=true\n")
     with open(os.path.join(folder, "server.properties"), "w") as f:
@@ -527,7 +592,8 @@ def build(spec, destination, jars):
     fresh(folder, jars, plan["level-type"], plan["seed"])
     write_config(spec, folder)
     world = os.path.join(folder, "world")
-    server = start(folder, jar, None)
+    java = java_for(plan["mc"])
+    server = start(folder, jar, None, java)
     try:
         if "spawn" in plan:
             # spawn chunks are what stays loaded without a player, and a new world's spawn can be anywhere: set it, and start again
@@ -535,7 +601,7 @@ def build(spec, destination, jars):
             time.sleep(2)
             server.save()
             stop(server)
-            server = start(folder, jar, server)
+            server = start(folder, jar, server, java)
         server.save()
         ids = item_ids(world) if plan["mc"].startswith("1.7") else {}
         data = level_dat(world)["Data"]
@@ -559,8 +625,25 @@ def build(spec, destination, jars):
         if server.process.poll() is None:
             server.process.kill()
     server.drain()
-    said = [line for line in server.log if re.search(r"Block placed|placed|summoned|Unable|Cannot|Invalid|Usage|[Ee]rror|Exception", line)]
+    said = [line for line in server.log if re.search(r"Block placed|placed|[Ss]ummoned|Changed the block|<--|Unknown|Incorrect argument|Unable|Cannot|Invalid|Usage|[Ee]rror|Exception", line)]
     print("original_world: the original server said:\n%s" % "\n".join(said[-60:]))
+    if modern(plan["mc"]):
+        for x, z in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            # from 1.17 entities have region files of their own
+            folder_of = "entities" if int(plan["mc"].split(".")[1]) >= 17 else "region"
+            try:
+                saved = read_nbt(chunk_bytes(world, x, z, folder_of))
+            except (OSError, SystemExit, KeyError, ValueError):
+                continue
+            for entity in saved.get("Entities", saved.get("Level", {}).get("Entities", [])):
+                print("original_world: the original saved %s %s" % (entity.get("id"), {k: v for k, v in entity.items()
+                                                                     if k in ("Item", "HandItems", "ForgeData", "ForgeCaps", "Attributes", "CustomName", "Pos")}))
+    if modern(plan["mc"]):
+        level = read_nbt(chunk_bytes(world, 0, 0))
+        level = level.get("Level", level)
+        for tile in level.get("TileEntities", level.get("block_entities", [])):
+            print("original_world: the original saved the block entity %s at %s,%s,%s %s" % (tile.get("id"), tile.get("x"), tile.get("y"), tile.get("z"),
+                  str({k: v for k, v in tile.items() if k not in ("id", "x", "y", "z")})[:600]))
     positions = [tuple(p) for p in plan.get("tiles", [])]
     try:
         tiles = saved_at(world, positions)
@@ -586,6 +669,23 @@ def build(spec, destination, jars):
     shutil.copytree(world, destination, ignore=shutil.ignore_patterns("session.lock"))
     # the chunks as the original server wrote them, for the scenario that compares them with what is made of them
     counted_chunks = {tuple(c) for key in ("with_entities", "loose_chunks") for c in extra.get("census", {}).get(key, [])}
+    if "nbt" in plan:
+        # places counted from the spawn chunk's corner, as <x+n> in the commands, whose whole tile entity the scenario compares (original/nbtdiff.js)
+        extra["nbt"] = [[base[0] + x, y, base[1] + z] for x, y, z in plan["nbt"]]
+        counted_chunks |= {(x >> 4, z >> 4) for x, _, z in extra["nbt"]}
+        for script in ("nbtdiff.js", "datacheck.js"):
+            shutil.copy2(os.path.join(SPECS, script), destination)
+        # what mods saved outside the chunks: the files of the world that are not the game's regions
+        files = sorted(os.path.relpath(os.path.join(at, name), world).replace(os.sep, "/")
+                       for at, _, names in os.walk(world) for name in names if not name.endswith((".mca", ".lock")))
+        print("original_world: files of the world: %s" % files)
+        for name in files:
+            if name.endswith(".dat") and not name.startswith(("level", "DIM")) and not name.lower().startswith(("data/village", "forcedchunks")):
+                try:
+                    with gzip.open(os.path.join(world, name)) as f:
+                        print("original_world: %s holds %s" % (name, str(read_nbt(f.read()))[:900]))
+                except Exception as e:  # not an NBT file: only its name is of interest
+                    print("original_world: %s is not read (%s)" % (name, e))
     for x, z in [] if "dimension" in plan else sorted(counted_chunks):
         with gzip.open(os.path.join(destination, "original-chunk-%d.%d.nbt" % (x, z)), "wb") as f:
             f.write(chunk_bytes(world, x, z))

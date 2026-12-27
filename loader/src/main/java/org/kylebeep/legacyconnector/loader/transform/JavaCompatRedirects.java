@@ -595,6 +595,12 @@ public final class JavaCompatRedirects {
                     continue;
                 }
                 if (insn instanceof MethodInsnNode call) {
+                    AbstractInsnNode scan = classScan(insns, call, node.name);
+                    if (scan != null) {
+                        insn = scan;
+                        count++;
+                        continue;
+                    }
                     MethodInsnNode target = INVOKES.get(call.owner + "." + call.name + call.desc);
                     // Only virtual call sites are rewritten for virtual methods; super calls stay intact.
                     if (target != null && (call.getOpcode() != Opcodes.INVOKESPECIAL || call.owner.equals("org/apache/logging/log4j/core/Logger"))) {
@@ -778,6 +784,27 @@ public final class JavaCompatRedirects {
      * which gives that type for every collection. The added array argument needs one more operand stack slot (the classes are written
      * without recomputing maxs: a getter {@code return (T[]) list.toArray();} with max stack 1 failed verification, #244).
      */
+    /**
+     * A bundled ClassGraph's {@code scan()} and the {@code close()} of its result go through compat/jdk/ClassScans, which hands the result of the same scan
+     * out again. The library's own classes stay as they are. Returns the last instruction written, or null for another call.
+     */
+    static AbstractInsnNode classScan(InsnList insns, MethodInsnNode call, String in) {
+        if (call.getOpcode() != Opcodes.INVOKEVIRTUAL || in.contains("classgraph/")) return null;
+        if (call.name.equals("scan") && call.owner.endsWith("classgraph/ClassGraph") && call.desc.startsWith("()L")) {
+            MethodInsnNode scan = new MethodInsnNode(Opcodes.INVOKESTATIC, COMPAT + "ClassScans", "scan", "(Ljava/lang/Object;)Ljava/lang/Object;", false);
+            TypeInsnNode cast = new TypeInsnNode(Opcodes.CHECKCAST, call.desc.substring(3, call.desc.length() - 1));
+            insns.set(call, scan);
+            insns.insert(scan, cast);
+            return cast;
+        }
+        if (call.name.equals("close") && call.owner.endsWith("classgraph/ScanResult") && call.desc.equals("()V")) {
+            MethodInsnNode close = new MethodInsnNode(Opcodes.INVOKESTATIC, COMPAT + "ClassScans", "close", "(Ljava/lang/Object;)V", false);
+            insns.set(call, close);
+            return close;
+        }
+        return null;
+    }
+
     private static boolean typedToArray(MethodNode method, MethodInsnNode call) {
         InsnList insns = method.instructions;
         // collections only: a stream's toArray() gave an Object[] on Java 8 too, and Stream has no toArray(Object[]) (Embers' CraftTweaker getters)

@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityMooshroom extends EntityCow implements legacyconnector.v1_12_2.net.minecraftforge.common.IShearable {
     public EntityMooshroom(World world) {
         super(world);
-        setSize(0.9F, 1.4F);
+        mcc$kindSize(0.9F, 1.4F);
         spawnableBlock = legacyconnector.v1_12_2.net.minecraft.init.Blocks.MYCELIUM;
     }
 

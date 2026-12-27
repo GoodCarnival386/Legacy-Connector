@@ -271,6 +271,8 @@ public final class RenderContext {
         final LegacyGlState gl = new LegacyGlState();
         /** What may stay batched over a change of the depth mask. */
         final HeldBatch held = new HeldBatch();
+        /** The buffer picked last for raw geometry takes texture coordinates though GL_TEXTURE_2D is off (see {@link #packItem}). */
+        boolean whiteTextured;
         /** The type picked last carries its masks, and batches of it can be one ({@link HeldBatch}). */
         boolean carriesMasks;
         /** glBlendColor: all zero, as GL starts. */
@@ -691,6 +693,11 @@ public final class RenderContext {
         st().defaultSheet = null;
         st().capture = null;
         end();
+    }
+
+    /** Whether this thread has the turn of the legacy renderers, which it can have without an open frame ({@link #holdItemLock}). */
+    public static boolean holdsTurn() {
+        return CAPTURE_LOCK.held();
     }
 
     public static boolean active() {
@@ -1674,7 +1681,7 @@ public final class RenderContext {
 
     public static float lineWidth() {
         float width = st().lineWidth;
-        return width <= 0.0F ? 1.0F : width;
+        return width <= 0.0F ? LineStrip.LEFT_BY_THE_GAME : width;
     }
 
     public static void setLineWidth(float width) {
@@ -1948,6 +1955,7 @@ public final class RenderContext {
 
     private static VertexConsumer geometryBuffer(State s) {
         s.carriesMasks = false;
+        s.whiteTextured = false;
         boolean gui = gui(s) != null;
         if (depthOnlyMask(s)) return buffers(s).getBuffer(texturedDepthMask(s)
                 ? stated(s, LegacyRenderTypes.guiDepthMask(s.texture), LegacyFixedFunction.Kind.LIT) : stated(s, RenderType.debugQuads()));
@@ -2023,6 +2031,11 @@ public final class RenderContext {
         if (kind == KIND_SKY) {
             return buffers.getBuffer(s.texture2d ? packStated(s, LegacyRenderTypes.skyTextured(texture, s.blend)) : stated(s, LegacyRenderTypes.skyUntextured()));
         }
+        if (s.additive && s.blend && packItem(s) && !IrisState.blockEntityPhase()) {
+            s.whiteTextured = !s.texture2d;
+            return itemGlow(s, buffers, statedState(s, LegacyRenderTypes.itemGlow(s.texture2d ? texture : WHITE_TEXTURE, s.additiveAlpha,
+                    !s.additiveAlpha || s.depthTest), true));
+        }
         if (s.texture2d && s.additive && s.blend) {
             boolean alphaWeighted = s.blend && s.additiveAlpha;
             // as the normal choice: GL_SRC_ALPHA, GL_ONE keeps the legacy depth test, GL_ONE, GL_ONE (the eyes type) always tests
@@ -2030,6 +2043,31 @@ public final class RenderContext {
         }
         if (kind == KIND_PARTICLES && s.texture2d && s.depthTest) return buffers.getBuffer(packStated(s, LegacyRenderTypes.particle(texture, s.blend)));
         return null;
+    }
+
+    /**
+     * What is drawn belongs to an item in the world (held, dropped, framed) and a shader pack draws it. Its light and its unlit parts then keep the look
+     * they have without a pack: additive light goes to the pack's program for glowing eyes, untextured parts drawn without GL lighting to its program for
+     * plain colours, model boxes and raw geometry alike. The beacon beam program, which other light uses, is made for a beam: Complementary's cuts light
+     * fainter than 0.2 alpha into a dither pattern (a lightsaber's glow was a few red dots), and the hand and entity programs shade both as a lit
+     * surface (its white blade was beige, with white patches where raw quads lay at the same depth). 1.7.10's shader mods sent all of an item to the
+     * hand or entity program and lost the glow; that is not followed on purpose.
+     */
+    private static boolean packItem(State s) {
+        Frame f = s.frames.peek();
+        return (f == null || f.kind == KIND_WORLD) && drawingItem() && gui(s) == null && IrisState.overridingShaders();
+    }
+
+    /** Light of an item in the world: with a mod's own program (its uniforms hold now) at once, otherwise after the pack's deferred passes. */
+    private static VertexConsumer itemGlow(State s, MultiBufferSource buffers, RenderType type) {
+        RenderType own = programmed(s, type);
+        if (own != type) return buffers.getBuffer(own);
+        return LateItemGlow.buffer(buffers, LegacyFixedFunction.packAlpha(type, s.alphaTest, s.alphaFunc, s.alphaRef));
+    }
+
+    /** Between {@link #beginItem} and {@link #endItem}. */
+    static boolean drawingItem() {
+        return !st().itemBrightness.isEmpty();
     }
 
     // Depth function, depth writes and colour writes. Batched legacy geometry draws through modern render types, which set
@@ -2302,10 +2340,11 @@ public final class RenderContext {
     /** {@code cullable}: legacy culling applies. */
     private static RenderType statedState(State s, RenderType base, boolean cullable) {
         Frame frame=s.frames.peek();boolean exactDepthState=frame!=null&&frame.exactDepthState;
-        // Blended geometry drawn with glDepthMask(false) must not hide what is drawn behind it later: the game's own blended entity types write depth
-        // (armour behind the see-through body of an invisible teammate, AM2's lectern rays).
+        // Geometry drawn with glDepthMask(false) must not hide what is drawn behind it later: the game's own entity types write depth
+        // (armour behind the see-through body of an invisible teammate, AM2's lectern rays). Opaque geometry too: a screen's black board
+        // is drawn so and the text a hundredth of a block behind its face, which the board hid.
         boolean depthState = (gui(s) != null || exactDepthState || itemMask(s, s.depthFunc)) && !(s.depthFunc == 515 && s.depthWrite && s.colorWrite == 0xF)
-                || s.blend && !s.depthWrite
+                || !s.depthWrite
                 // a colour mask is carried wherever it is set: a type that carries one puts the host's mask back to all channels after
                 // it draws, so the next draw of a type that carried none wrote the masked channels (glPopAttrib(GL_ENABLE_BIT) between)
                 || s.colorWrite != 0xF;
@@ -2380,7 +2419,11 @@ public final class RenderContext {
     /** Whether the current geometry buffer takes the full entity vertex format (uv, overlay, light, normal). */
     public static boolean geometryHasEntityFormat() {
         State s = st();
-        return s.texture2d && (!depthOnlyMask(s) || texturedDepthMask(s));
+        return entityFormat(s);
+    }
+
+    private static boolean entityFormat(State s) {
+        return s.texture2d ? !depthOnlyMask(s) || texturedDepthMask(s) : s.whiteTextured;
     }
 
     /** Quads handed to quad() on this thread so far (diagnostics: did a legacy renderer draw anything). */
@@ -2507,7 +2550,7 @@ public final class RenderContext {
             if (s.inDraw) s.drawBuffer = buffer;
         }
         PoseStack.Pose last = p.last();
-        boolean entity = s.texture2d && (!depthOnlyMask(s) || texturedDepthMask(s));
+        boolean entity = entityFormat(s);
         int overlay = overlay(s, s.frames.peek());
         emitCorner(s, buffer, last, entity, overlay, v0, nx, ny, nz);
         emitCorner(s, buffer, last, entity, overlay, v1, nx, ny, nz);
@@ -2585,8 +2628,8 @@ public final class RenderContext {
             }
         }
         var vc = buffer.addVertex(last, (float) x[0], (float) x[1], (float) x[2]).setColor(argb);
-        if (s.texture2d && (!depthOnlyMask(s) || texturedDepthMask(s))) vc.setUv((float) x[3], (float) x[4]);
         if (entity) {
+            vc.setUv((float) x[3], (float) x[4]);
             vc.setOverlay(overlay);
             vc.setLight(s.lightmap ? (int) x[6] : LightTexture.FULL_BRIGHT); // lightmap unit off: its brightness was not applied
             // GL lighting off in the world: no directional shading (the lit entity shader dimmed Thaumcraft's aspect icons above a node,
@@ -2948,12 +2991,19 @@ public final class RenderContext {
             return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.armorTranslucent(texture), cullable), LegacyFixedFunction.Kind.LIT));
         }
         if (s.armorLayering) return buffers.getBuffer(fixed(s, RenderType.armorCutoutNoCull(texture), LegacyFixedFunction.Kind.ARMOR));
+        // untextured and unlit under a shader pack: the program raw geometry of that state takes, or one white blade is lit in some places only
+        if (!s.texture2d && !s.lighting && !(s.blend && s.additive) && s.depthTest && packItem(s)) {
+            return buffers.getBuffer(stated(s, s.blend ? LegacyRenderTypes.untextured() : LegacyRenderTypes.untexturedSolid(), LegacyFixedFunction.Kind.COLOR));
+        }
         // blended models keep their blending, as raw geometry does: Thaumcraft's infusion matrix draws its glowing runes as
         // a second additive cube over the stone one, which drew opaque
         if (s.blend && (!s.texture2d || gui(s) == null)) {
             if (s.additive && IrisState.overridingShaders()) {
                 if (IrisState.compatShadowPass()) return DISCARD;
-                RenderType glow = statedState(s, LegacyRenderTypes.glow(texture, s.additiveAlpha, !s.additiveAlpha || s.depthTest), false), own = programmed(s, glow);
+                boolean depthTest = !s.additiveAlpha || s.depthTest;
+                if (packItem(s) && !IrisState.blockEntityPhase())
+                    return itemGlow(s, buffers, statedState(s, LegacyRenderTypes.itemGlow(texture, s.additiveAlpha, depthTest), false));
+                RenderType glow = statedState(s, LegacyRenderTypes.glow(texture, s.additiveAlpha, depthTest), false), own = programmed(s, glow);
                 return buffers.getBuffer(own != glow ? own : LegacyFixedFunction.packAlpha(glow, s.alphaTest, s.alphaFunc, s.alphaRef));
             }
             if (s.additiveAlpha) return buffers.getBuffer(fixed(s, statedState(s, LegacyRenderTypes.additiveAlpha(texture, s.depthTest), cullable), LegacyFixedFunction.Kind.EYES));
@@ -3005,7 +3055,8 @@ public final class RenderContext {
             boolean additiveAlpha, boolean lighting, boolean lightmap, boolean legacyDepthTest, boolean depthWrite, boolean lineMode,
             boolean armorLayering, boolean exactDepthState, boolean compatPack, int forcedLight, int blendSrc, int blendDst, int depthFunc,
             int colorWrite, int light, int overlay, int kind, float r, float g, float b, float a, boolean alphaTest, int alphaFunc, float alphaRef,
-            boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog) {}
+            boolean fog, boolean cull, boolean startCulled, int cullFace, int frontFace, boolean flat, LegacyFog.WorldFog worldFog,
+            LegacyFog.SkyFog skyFog) {}
 
     /** Calls that could not be baked by reason (1 no frame, 2 screen, 3 no buffers, 4 capture, 5 projection, 6 texture matrix, 7 texgen, 8 bounds, 9 matrix mode, 10 texture unit, 11 glBegin open, 12 item, 13 nested frames, 14 shadow pass); racy counts for logs. */
     static final int[] NOT_ELIGIBLE = new int[15];
@@ -3018,7 +3069,12 @@ public final class RenderContext {
         private final int glChanges, attribs;
         private final boolean cullSet;
 
+        private final org.joml.Matrix4f startPose;
+        private final org.joml.Matrix3f startNormal;
+
         private BakeRun(State s, PoseStack pose, Frame frame) {
+            this.startPose = new org.joml.Matrix4f(pose.last().pose());
+            this.startNormal = new org.joml.Matrix3f(pose.last().normal());
             this.s = s;
             this.pose = pose;
             this.frame = frame;
@@ -3030,6 +3086,11 @@ public final class RenderContext {
         /** Whether the list left the caller's GL as it found it: no real GL change, attribute stack balanced. */
         boolean clean() {
             return s.gl.changes == glChanges && s.attribs.size() == attribs;
+        }
+
+        /** Whether the list left the matrix as it found it. */
+        boolean poseBack() {
+            return pose.clear() && pose.last().pose().equals(startPose, 1.0E-5F) && pose.last().normal().equals(startNormal, 1.0E-5F);
         }
     }
 
@@ -3053,7 +3114,31 @@ public final class RenderContext {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f));
+    }
+
+    /** What an item in a slot is drawn under: the state, the slot's light and how the item is turned and sized (not where it is). */
+    record SlotState(BakeState state, SlotLight light, SlotLight.Lights old, boolean noOwnNormal, org.joml.Matrix3f turned, org.joml.Matrix3f normal,
+            org.joml.Matrix3f flat) {
+        boolean sameView(SlotState o) {
+            return SlotLight.same(light, o.light) && old.equals(o.old) && noOwnNormal == o.noOwnNormal && turned.equals(o.turned, 1.0E-4F)
+                    && normal.equals(o.normal, 1.0E-4F) && (flat == null ? o.flat == null : o.flat != null && flat.equals(o.flat, 1.0E-4F));
+        }
+    }
+
+    /** The state a slot item's list or kept draw would draw under, or null when it cannot be drawn from a copy: as {@link #bakeState}, and only to plain buffers. */
+    static SlotState slotState() {
+        if (!RenderSystem.isOnRenderThread()) return null;
+        State s = st();
+        Frame f = s.frames.peek();
+        if (f == null || f.gui != null || s.slotLight == null || s.capture != null || s.projection != null || s.textureMatrix != null || s.texGenMask != 0
+                || s.bounds != null || s.matrixMode != GL_MODELVIEW || s.activeUnit != 0 || s.immediate.isDrawing() || s.frames.size() > 4
+                || f.buffers == null || f.buffers.getClass() != MultiBufferSource.BufferSource.class) return null; // a subclass may draw later than it is told to
+        PoseStack.Pose p = f.pose.last();
+        org.joml.Matrix4f m = p.pose();
+        if (m.m03() != 0.0F || m.m13() != 0.0F || m.m23() != 0.0F || m.m33() != 1.0F) return null;
+        return new SlotState(bakeStateNow(s, f), s.slotLight, oldLights(s), s.noOwnNormal, new org.joml.Matrix3f(m), new org.joml.Matrix3f(p.normal()),
+                s.flatSlot == null ? null : new org.joml.Matrix3f(s.flatSlot.normal()));
     }
 
     /** Whether a legacy clip plane is on. */
@@ -3067,10 +3152,15 @@ public final class RenderContext {
         return p == null ? null : p.last();
     }
 
-    static BakeRun beginBake(MultiBufferSource recorder) {
+    /** {@code slot}: for an item in a slot, whose geometry is recorded turned and sized as there; else in the list's own space. */
+    static BakeRun beginBake(MultiBufferSource recorder, SlotState slot) {
         State s = st();
         Frame top = s.frames.peek();
         PoseStack pose = new PoseStack();
+        if (slot != null) {
+            pose.last().pose().set(slot.turned);
+            pose.last().normal().set(slot.normal);
+        }
         Frame f = new Frame(null, pose, recorder, top.light, overlay(s, top), pose.last(), false, top.kind, top.exactDepthState);
         BakeRun r = new BakeRun(s, pose, f);
         s.bakeLights = callerLights();
@@ -3106,7 +3196,7 @@ public final class RenderContext {
         return new BakeState(k.texture(), k.sheet(), k.texture2d(), k.blend(), k.depthTest(), k.additive(), k.additiveAlpha(), k.lighting(), k.lightmap(),
                 k.legacyDepthTest(), k.depthWrite(), k.lineMode(), k.armorLayering(), k.exactDepthState(), k.compatPack(), k.forcedLight(), k.blendSrc(),
                 k.blendDst(), k.depthFunc(), k.colorWrite(), k.light(), k.overlay(), k.kind(), 0, 0, 0, 0, k.alphaTest(), k.alphaFunc(), k.alphaRef(),
-                k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog());
+                k.fog(), k.cull(), k.startCulled(), k.cullFace(), k.frontFace(), k.flat(), k.worldFog(), k.skyFog());
     }
 
     /** Ends a baking run and puts the emulated state back as it was at the call (the list ran against it only to be recorded). */
@@ -3152,10 +3242,10 @@ public final class RenderContext {
     }
 
     /** Whether the emulated state is what {@code before} says (a list that changes the state for its caller cannot be baked). */
-    static boolean bakeStateIs(BakeState before, boolean ignoreColor) {
+    static boolean bakeStateIs(BakeState before, boolean ignoreColor, boolean inSlot) {
         State s = st();
         Frame f = s.frames.peek();
-        if (f == null || s.matrixMode != GL_MODELVIEW || s.activeUnit != 0 || !s.itemBrightness.isEmpty()) return false;
+        if (f == null || s.matrixMode != GL_MODELVIEW || s.activeUnit != 0 || !inSlot && !s.itemBrightness.isEmpty()) return false;
         // a list that only switches culling off leaves the state as it was: where the context started with it is no GL state
         boolean started = s.startCulled;
         s.startCulled = before.startCulled();
@@ -3188,11 +3278,16 @@ public final class RenderContext {
         return st().quadCount;
     }
 
+    /** The fog a sky renderer set, for the untextured sky geometry that is drawn with it (it is part of the render type). */
+    private static LegacyFog.SkyFog bakeSkyFog(State s, Frame f) {
+        return f.kind == KIND_SKY && s.fog && !s.texture2d ? LegacyFog.skyFog() : null;
+    }
+
     private static BakeState bakeStateNow(State s, Frame f) {
         return new BakeState(s.texture, s.sheet, s.texture2d, s.blend, s.depthTest, s.additive, s.additiveAlpha, s.lighting, s.lightmap,
                 s.legacyDepthTest, s.depthWrite, s.lineMode, s.armorLayering, f.exactDepthState, IrisState.overridingShaders(), s.forcedLight,
                 s.blendSrc, s.blendDst, s.depthFunc, s.colorWrite, f.light, overlay(s, f), f.kind, s.r, s.g, s.b, s.a, s.alphaTest, s.alphaFunc, s.alphaRef,
-                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog());
+                s.fog, s.cull, s.startCulled, s.cullFace, s.frontFace, s.flat, LegacyFog.worldFog(), bakeSkyFog(s, f));
     }
 
     // ------------------------------------------------------------------ matrix stack

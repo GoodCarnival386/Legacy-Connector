@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.neoforged.neoforge.registries.datamaps.builtin.Compostable;
 import net.neoforged.neoforge.registries.datamaps.builtin.RaidHeroGift;
-import net.neoforged.neoforge.registries.datamaps.builtin.Strippable;
 
 /**
  * Vanilla maps that legacy mods fill in code and that NeoForge 1.21.1 reads from data maps instead: a raid hero's gifts per profession
@@ -103,17 +102,29 @@ public final class DataMaps1165 {
             // a map changed while being read: the chances of the next reload
         }
         write(out, "item/compostables", compost);
-        // stripped forms of legacy mods' logs
+        // stripped forms of legacy mods' logs; before NeoForge had this data map the axe read AxeItem.STRIPPABLES itself, where the mods put them
+        if (!STRIPPED_FROM_DATA) return;
         Map<String, JsonElement> strip = new LinkedHashMap<>();
         try {
             for (var e : strippables().entrySet()) {
                 ResourceLocation id = BuiltInRegistries.BLOCK.getKey(e.getKey());
-                if (legacy(id) && e.getValue() != null) encode(strip, id, Strippable.CODEC, new Strippable(e.getValue()));
+                if (legacy(id) && e.getValue() != null) Stripped.encode(strip, id, e.getValue());
             }
         } catch (RuntimeException e) {
             // as above
         }
         write(out, "block/strippables", strip);
+    }
+
+    private static final boolean STRIPPED_FROM_DATA =
+            org.kylebeep.legacyconnector.core.HostHas.type("net.neoforged.neoforge.registries.datamaps.builtin.Strippable");
+
+    /** Apart, so that a NeoForge without {@code Strippable} never loads it. */
+    private static final class Stripped {
+        static void encode(Map<String, JsonElement> values, ResourceLocation id, Block stripped) {
+            DataMaps1165.encode(values, id, net.neoforged.neoforge.registries.datamaps.builtin.Strippable.CODEC,
+                    new net.neoforged.neoforge.registries.datamaps.builtin.Strippable(stripped));
+        }
     }
 
     private static <T> void encode(Map<String, JsonElement> values, ResourceLocation id, Codec<T> codec, T value) {

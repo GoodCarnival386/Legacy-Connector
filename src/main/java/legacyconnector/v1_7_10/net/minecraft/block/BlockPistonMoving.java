@@ -42,4 +42,78 @@ public class BlockPistonMoving extends legacyconnector.v1_7_10.net.minecraft.blo
             boolean renderHead) {
         return new legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston(block, meta, orientation, extending, renderHead);
     }
+
+    private static legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston mcc$moving(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
+        return world.getTileEntity(x, y, z) instanceof legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntityPiston piston ? piston : null;
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.tileentity.TileEntity createNewTileEntity(legacyconnector.v1_7_10.net.minecraft.world.World world, int meta) {
+        return mcc$vanilla != null ? super.createNewTileEntity(world, meta) : null;
+    }
+
+    /** The block it carries is set down before it goes. */
+    @Override
+    public void breakBlock(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, Block block, int meta) {
+        var moving = mcc$vanilla != null ? null : mcc$moving(world, x, y, z);
+        if (moving != null) moving.clearPistonTileEntity();
+        else super.breakBlock(world, x, y, z, block, meta);
+    }
+
+    @Override
+    public boolean canPlaceBlockAt(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        return mcc$vanilla != null && super.canPlaceBlockAt(world, x, y, z);
+    }
+
+    @Override
+    public boolean canPlaceBlockOnSide(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int side) {
+        return mcc$vanilla != null && super.canPlaceBlockOnSide(world, x, y, z, side);
+    }
+
+    @Override
+    public int getRenderType() {
+        return mcc$vanilla != null ? super.getRenderType() : -1;
+    }
+
+    @Override
+    public boolean isOpaqueCube() {
+        return false;
+    }
+
+    @Override
+    public boolean renderAsNormalBlock() {
+        return false;
+    }
+
+    /** One that carries nothing goes away at a click. */
+    @Override
+    public boolean onBlockActivated(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player,
+            int side, float hitX, float hitY, float hitZ) {
+        if (mcc$vanilla != null) return super.onBlockActivated(world, x, y, z, player, side, hitX, hitY, hitZ);
+        if (world.isRemote || world.getTileEntity(x, y, z) != null) return false;
+        world.setBlockToAir(x, y, z);
+        return true;
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
+        return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : null;
+    }
+
+    /** What the block it carries drops. */
+    @Override
+    public java.util.ArrayList<legacyconnector.v1_7_10.net.minecraft.item.ItemStack> getDrops(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z, int metadata, int fortune) {
+        if (mcc$vanilla != null) return super.getDrops(world, x, y, z, metadata, fortune);
+        var moving = mcc$moving(world, x, y, z);
+        return moving == null ? new java.util.ArrayList<>() : moving.getStoredBlockID().getDrops(world, x, y, z, moving.getBlockMetadata(), 0);
+    }
+
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB getCollisionBoundingBoxFromPool(legacyconnector.v1_7_10.net.minecraft.world.World world, int x, int y, int z) {
+        if (mcc$vanilla != null) return super.getCollisionBoundingBoxFromPool(world, x, y, z);
+        var moving = mcc$moving(world, x, y, z);
+        if (moving == null) return null;
+        float progress = moving.func_145860_a(0.0F);
+        return func_149964_a(world, x, y, z, moving.getStoredBlockID(), moving.isExtending() ? 1.0F - progress : progress, moving.getPistonOrientation());
+    }
 }
