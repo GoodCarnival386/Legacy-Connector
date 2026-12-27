@@ -786,7 +786,7 @@
     "MinecraftReloadFailureMixin",
     "MinecraftServerStartCrashMixin",
     "SheetsIds1201Mixin", "TextureAtlasMissingSurveyMixin", "TextureManagerMissingSurveyMixin",
-    "SimpleTextureFileFilterMixin",
+    "SimpleTextureFileFilterMixin", "SimpleTextureWindowSheetMixin",
     "AbstractTextureLegacyFilterMixin",
     "ChatComponentEarly1201Mixin",
     "ClientHooksArmorTextureMixin", "HumanoidArmorLayerResource1201Mixin", "HumanoidArmorLayerDyed1201Mixin", "ClientHooksLegacyPerspectiveMixin",
