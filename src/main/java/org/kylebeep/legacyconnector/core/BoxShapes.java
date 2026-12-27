@@ -39,15 +39,11 @@ public final class BoxShapes {
 
     private final DoubleArrayList boxes = new DoubleArrayList();
 
-    /** Adds a box, given relative to the block. One without an extent is no obstacle and is left out. */
+    /** Adds a box, given relative to the block. One that is flat in one axis holds as in the old game ({@link FlatBoxes}); one that encloses nothing is left out. */
     public BoxShapes add(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
-        if (!(maxX - minX >= SMALLEST && maxY - minY >= SMALLEST && maxZ - minZ >= SMALLEST)) return this;
-        boxes.add(even(minX));
-        boxes.add(even(minY));
-        boxes.add(even(minZ));
-        boxes.add(even(maxX));
-        boxes.add(even(maxY));
-        boxes.add(even(maxZ));
+        double[] b = FlatBoxes.thick(minX, minY, minZ, maxX, maxY, maxZ);
+        if (!(b[3] - b[0] >= SMALLEST && b[4] - b[1] >= SMALLEST && b[5] - b[2] >= SMALLEST)) return this;
+        for (double edge : b) boxes.add(even(edge));
         return this;
     }
 

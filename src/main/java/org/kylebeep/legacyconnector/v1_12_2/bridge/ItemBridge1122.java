@@ -168,12 +168,15 @@ public final class ItemBridge1122 {
 
     /** ItemBlocks whose block is not registered yet (a mod that registers its items before its blocks), by block: registered once the block is. */
     private static final Map<Object, List<Item>> PENDING_BLOCK_ITEMS = new java.util.IdentityHashMap<>();
+    /** The items ever put there, as they came (the map's own order is another one at every start). */
+    private static final List<Item> PENDING_ORDER = new ArrayList<>();
     private static boolean flushingPending;
 
     static synchronized void register(Item item) {
         if (!flushingPending && item instanceof ItemBlock ib && ib.getBlock() != null && BlockBridge1122.modern(ib.getBlock()) == null
                 && Registries1122.BLOCKS.getKey(ib.getBlock()) == null) {
             PENDING_BLOCK_ITEMS.computeIfAbsent(ib.getBlock(), k -> new java.util.ArrayList<>()).add(item);
+            PENDING_ORDER.add(item);
             return;
         }
         registerNow(item);
@@ -262,9 +265,13 @@ public final class ItemBridge1122 {
     public static synchronized void flushPendingBlockItems() {
         flushingPending = true;
         try {
-            var all = new java.util.ArrayList<>(PENDING_BLOCK_ITEMS.values());
+            java.util.Set<Item> waiting = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+            for (var l : PENDING_BLOCK_ITEMS.values()) waiting.addAll(l);
+            List<Item> all = new ArrayList<>();
+            for (Item i : PENDING_ORDER) if (waiting.remove(i)) all.add(i);
             PENDING_BLOCK_ITEMS.clear();
-            for (var l : all) org.kylebeep.legacyconnector.core.LoadSteps.each(l, "the item", i -> i, ItemBridge1122::registerNow);
+            PENDING_ORDER.clear();
+            org.kylebeep.legacyconnector.core.LoadSteps.each(all, "the item", i -> i, ItemBridge1122::registerNow);
         } finally {
             flushingPending = false;
         }

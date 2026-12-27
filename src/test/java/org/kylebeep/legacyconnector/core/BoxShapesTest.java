@@ -69,8 +69,19 @@ class BoxShapesTest {
     @Test
     void fewBoxesStayTheGamesOwnShape() {
         assertTrue(new BoxShapes().shape().isEmpty());
-        assertTrue(new BoxShapes().add(0, 0, 0, 1, 0, 1).shape().isEmpty(), "no extent");
+        assertTrue(new BoxShapes().add(0, 0, 0, 1, 0, 0).shape().isEmpty(), "a line");
+        assertTrue(new BoxShapes().add(0, 0.5, 0, 1, 0.4, 1).shape().isEmpty(), "turned over");
         VoxelShape slab = new BoxShapes().add(0, 0, 0, 1, 0.5, 1).shape();
         assertFalse(Shapes.joinIsNotEmpty(slab, Shapes.box(0, 0, 0, 1, 0.5, 1), BooleanOp.NOT_SAME));
+    }
+
+    @Test
+    void aFloorWithoutThicknessHoldsAmongFewAndMany() {
+        VoxelShape alone = new BoxShapes().add(0, 0.5, 0, 1, 0.5, 1).shape();
+        assertEquals(0.5, alone.max(net.minecraft.core.Direction.Axis.Y), 1.0E-9);
+        assertEquals(0.5, alone.collide(net.minecraft.core.Direction.Axis.Y, new AABB(0.2, 1, 0.2, 0.8, 2, 0.8), -1) + 1, 1.0E-6);
+        BoxShapes many = new BoxShapes().add(0, 0.95, 0, 1, 0.95, 1);
+        for (int i = 0; i < BoxShapes.FEW + 4; i++) many.add(i / 16.0, 0, 0, (i + 1) / 16.0, 0.25, 0.5);
+        assertEquals(0.95, many.shape().collide(net.minecraft.core.Direction.Axis.Y, new AABB(0.2, 1, 0.2, 0.8, 2, 0.8), -1) + 1, 1.0E-6);
     }
 }
