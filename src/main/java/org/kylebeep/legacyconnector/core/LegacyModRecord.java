@@ -15,13 +15,6 @@ public final class LegacyModRecord {
     public final String version;
     public final String legacyId;
     public final String modernId;
-    /** FML knows the mod by another id only because a modern mod's code asks about its own one. */
-    private final boolean keepsNamespace;
-
-    /** The namespace of the mod's dimensions: the id FML knows it by, or its own where saved worlds must not move for another mod's question. */
-    public String dimensionNamespace() {
-        return keepsNamespace && !LegacyMods.sharedWithModernMod(modernId) ? modernId : container.getModId();
-    }
     /**
      * The mod id in the legacy names of this mod's blocks and items ({@code <contentId>:<name>}): its own, except for a ModLoader mod beside an
      * {@code @Mod} in one jar, whose content is named after that {@code @Mod} as in the worlds made before both kinds loaded.
@@ -43,7 +36,6 @@ public final class LegacyModRecord {
         this.legacyId = legacyId;
         // the registry namespace; the FML id differs when a modern mod uses the same id (witchery -> witchery_legacy)
         this.modernId = metadata != null && metadata.has("modernId") ? metadata.get("modernId").getAsString() : container.getModId();
-        this.keepsNamespace = metadata != null && metadata.has("keepsNamespace");
         this.contentId = metadata != null && metadata.has("contentId") ? metadata.get("contentId").getAsString() : legacyId;
         this.mainClassName = mainClassName;
         this.container = container;
