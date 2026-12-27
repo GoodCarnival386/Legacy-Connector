@@ -884,6 +884,15 @@ public final class LegacyJarInspector {
                 evidence1201 = better.version() == LegacyVersion.V1_20_1 ? better.evidence() : null;
             }
         }
+        // a jar of 1.19.3 or 1.19.4 whose range also holds 1.19.2 or 1.20.1 ([1.19.3,), [1.19,)): its names or its file name say which release it is
+        String releaseEvidence = release != null ? "mods.toml names that release" : null;
+        if (release == null && evidence1132 == null && evidence1144 == null && evidence1152 == null && evidence1165 == null && evidence1171 == null && evidence1182 == null) {
+            release = SrgIdVersion.laterRelease(zip, path, evidence1192 != null ? LegacyVersion.V1_19_2 : LegacyVersion.V1_20_1, dependencyRange(text, "minecraft"), forgeMajor(text));
+            if (release != null) {
+                releaseEvidence = "its SRG ids, classes and file name fit that release";
+                evidence1192 = evidence1201 = null;
+            }
+        }
         // a data pack in a jar has no code to go by: its pack format names the version its files are written for. It also corrects a loaderVersion with no
         // dependency beside it, which is only a lower bound there (converters write [40,) into every jar)
         LegacyVersion packed = dependencyRange(text, "minecraft") != null ? null : DataPackJars.version(zip);
@@ -902,7 +911,7 @@ public final class LegacyJarInspector {
                 : evidence1182 != null ? "Minecraft 1.18.2, " + evidence1182 + " (hosted through the 1.20.1 chain after forward stages B and C)"
                 : evidence1192 != null ? "Minecraft 1.19.2, " + evidence1192 + " (hosted through the 1.20.1 chain after forward stage C)"
                 : evidence1201 != null ? "Minecraft 1.20.1, " + evidence1201
-                : release != null ? "Minecraft " + release + ", mods.toml names that release (hosted through the 1.20.1 chain after its own forward stage)"
+                : release != null ? "Minecraft " + release + ", " + releaseEvidence + " (hosted through the 1.20.1 chain after its own forward stage)"
                 : forge1201Evidence(zip, text, loader);
         if (evidence == null) evidence = fallbackEvidence;
         if (evidence == null) return null;

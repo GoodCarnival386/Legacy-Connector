@@ -151,6 +151,22 @@ public final class Mc1192Jars {
         return false;
     }
 
+    /** A class of the jar references API that 1.19.3 or 1.19.4 added, and none that 1.20 added. */
+    static boolean usesApiOf1193(ZipFile zip) throws IOException {
+        boolean added = false;
+        for (Enumeration<? extends ZipEntry> en = zip.entries(); en.hasMoreElements(); ) {
+            ZipEntry e = en.nextElement();
+            if (e.isDirectory() || !e.getName().endsWith(".class") || e.getName().startsWith("META-INF/")) continue;
+            String bytes;
+            try (InputStream in = zip.getInputStream(e)) {
+                bytes = new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
+            }
+            if (bytes.contains("net/minecraft/client/gui/GuiGraphics")) return false;
+            for (String marker : ADDED_IN_1193_OR_LATER) added |= bytes.contains(marker);
+        }
+        return added;
+    }
+
     /** Classes added in 1.19.3 or later: a jar that references one is not a 1.19.2 jar, whatever its metadata says. */
     private static final String[] ADDED_IN_1193_OR_LATER = {
             "net/minecraft/core/registries/BuiltInRegistries", "net/minecraft/core/registries/Registries", "net/minecraft/client/gui/GuiGraphics",
