@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import org.junit.jupiter.api.BeforeAll;
@@ -144,5 +145,22 @@ class OldGroundTest {
             assertTrue(density(shaped, -4000, 200) < 0, "air over the hills");
         }
         assertNull(OldGround.wire(noise.getOrThrow(NoiseGeneratorSettings.NETHER).value(), functions, ground(HILLS)));
+    }
+
+    /** Beside chunks from before 1.18 the game takes its own land back by blend_alpha, which each chunk puts in for the function of that name. */
+    @Test
+    void besideLandFromBefore118ItIsTheGamesOwn() {
+        var own = game.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD).value();
+        var shaped = OldGround.wire(own, game.lookupOrThrow(Registries.DENSITY_FUNCTION), ground(HILLS));
+        var noises = game.lookupOrThrow(Registries.NOISE);
+        for (double alpha : new double[] {0, 0.5, 1}) {
+            DensityFunction.Visitor chunk = f -> f == DensityFunctions.blendAlpha() ? DensityFunctions.constant(alpha) : f;
+            var before = RandomState.create(own, noises, 1).router().depth().mapAll(chunk);
+            var after = RandomState.create(shaped, noises, 1).router().depth().mapAll(chunk);
+            var at = new DensityFunction.SinglePointContext(-4000, 64, 0);
+            double apart = Math.abs(after.compute(at) - before.compute(at));
+            if (alpha == 0) assertEquals(0, apart, 1e-9);
+            else assertTrue(apart > 1e-3, "at " + alpha);
+        }
     }
 }

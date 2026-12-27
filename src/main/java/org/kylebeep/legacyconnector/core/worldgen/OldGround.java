@@ -146,7 +146,7 @@ public final class OldGround {
         var lone = depth.mapAll(f -> {
             if (!(f instanceof Mixed m)) return f;
             found[0] = true;
-            return new Mixed(m.own, m.offset, m.factor, m.part, m.ground, true);
+            return new Mixed(m.own, m.offset, m.factor, m.part, m.ground, true, m.blend);
         });
         return found[0] ? lone : depth;
     }
@@ -202,8 +202,11 @@ public final class OldGround {
 
     private enum Part { OFFSET, FACTOR, JAGGEDNESS }
 
-    /** One of the three functions the game's land is made of, with the old ground in it; {@code offset} and {@code factor}: the game's own; {@code alone}: {@link #forLookups}. */
-    private record Mixed(DensityFunction own, DensityFunction offset, DensityFunction factor, Part part, OldGround ground, boolean alone) implements DensityFunction {
+    /**
+     * One of the three functions the game's land is made of, with the old ground in it; {@code offset} and {@code factor}: the game's own; {@code alone}: {@link #forLookups};
+     * {@code blend}: the game's blend_alpha, which a chunk replaces by its own. The context cannot be asked for it: the flat cache fills itself without a blender.
+     */
+    private record Mixed(DensityFunction own, DensityFunction offset, DensityFunction factor, Part part, OldGround ground, boolean alone, DensityFunction blend) implements DensityFunction {
         @Override
         public double compute(FunctionContext at) {
             int x = at.blockX() >> 2, z = at.blockZ() >> 2;
@@ -213,7 +216,7 @@ public final class OldGround {
             Land land = cell.land != null ? cell.land : cell.with(offset.compute(at), factor.compute(at));
             double mine = own.compute(at);
             // beside chunks of a world from before 1.18 the game leads its land over to theirs
-            double alpha = at.getBlender().blendOffsetAndFactor(at.blockX(), at.blockZ()).alpha();
+            double alpha = blend.compute(at);
             return Mth.lerp(alpha * part, mine, switch (this.part) {
                 case OFFSET -> land.offset;
                 case FACTOR -> land.factor;
@@ -228,7 +231,7 @@ public final class OldGround {
 
         @Override
         public DensityFunction mapAll(Visitor visitor) {
-            return visitor.apply(new Mixed(own.mapAll(visitor), offset.mapAll(visitor), factor.mapAll(visitor), part, ground, alone));
+            return visitor.apply(new Mixed(own.mapAll(visitor), offset.mapAll(visitor), factor.mapAll(visitor), part, ground, alone, blend.mapAll(visitor)));
         }
 
         @Override
@@ -295,7 +298,8 @@ public final class OldGround {
             Part part = parts.get(holder.function().value());
             if (part == null) return f;
             found.add(part);
-            return ground == null ? f : DensityFunctions.flatCache(DensityFunctions.cache2d(new Mixed(holder.function().value(), of(Part.OFFSET), of(Part.FACTOR), part, ground, false)));
+            return ground == null ? f : DensityFunctions.flatCache(DensityFunctions.cache2d(new Mixed(holder.function().value(), of(Part.OFFSET), of(Part.FACTOR), part, ground, false,
+                    DensityFunctions.blendAlpha())));
         }
     }
 }
