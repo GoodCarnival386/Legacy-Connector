@@ -14,7 +14,9 @@ import org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122;
  * the same: modern menu code changes that stack in place and then calls {@link #setChanged}, which writes the change back.</p>
  */
 public final class LegacySlot1122 extends Slot {
-    private final legacyconnector.v1_12_2.net.minecraft.inventory.Slot legacy;
+    private final legacyconnector.v1_12_2.net.minecraft.inventory.Slot captured;
+    private final legacyconnector.v1_12_2.net.minecraft.inventory.Container container;
+    private final int place;
     private ItemStack cachedLegacy;
     private int cachedCount;
     private int cachedMeta;
@@ -25,18 +27,31 @@ public final class LegacySlot1122 extends Slot {
     private boolean logged;
 
     public LegacySlot1122(legacyconnector.v1_12_2.net.minecraft.inventory.Slot legacy) {
-        super(LegacyInventory1122.of(legacy.inventory), legacy.getSlotIndex(), legacy.xPos, legacy.yPos);
-        this.legacy = legacy;
+        this(null, -1, legacy);
     }
 
+    /** The slot at {@code place} of the container's {@code inventorySlots}. */
+    public LegacySlot1122(legacyconnector.v1_12_2.net.minecraft.inventory.Container container, int place,
+            legacyconnector.v1_12_2.net.minecraft.inventory.Slot legacy) {
+        super(LegacyInventory1122.of(legacy.inventory), legacy.getSlotIndex(), legacy.xPos, legacy.yPos);
+        this.captured = legacy;
+        this.container = container;
+        this.place = place;
+    }
+
+    /** The container's slot at this place now (a container that lays its slots out anew puts new slot objects there), as {@code LegacySlot}. */
     public legacyconnector.v1_12_2.net.minecraft.inventory.Slot legacy() {
-        return legacy;
+        if (container != null && place < container.inventorySlots.size()) {
+            var now = container.inventorySlots.get(place);
+            if (now != null) return now;
+        }
+        return captured;
     }
 
     /** 1.12 containers move slots after construction (xPos/yPos); the modern slot's position is what hit testing and drawing read. */
     public void syncPosition() {
-        if (x != legacy.xPos) x = legacy.xPos;
-        if (y != legacy.yPos) y = legacy.yPos;
+        if (x != legacy().xPos) x = legacy().xPos;
+        if (y != legacy().yPos) y = legacy().yPos;
     }
 
     private static EntityPlayer player(Player p) {
@@ -45,13 +60,13 @@ public final class LegacySlot1122 extends Slot {
 
     private ItemStack legacyStack() {
         try {
-            ItemStack s = legacy.getStack();
+            ItemStack s = legacy().getStack();
             return s == null ? ItemStack.EMPTY : s;
         } catch (RuntimeException | LinkageError e) {
             // a slot whose inventory is smaller than the container assumed (client/server mismatch) shows as empty
             if (!logged) {
                 logged = true;
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("Legacy slot {} of {} cannot be read: {}", legacy.slotNumber, legacy.getClass().getName(), e.toString());
+                org.slf4j.LoggerFactory.getLogger("LegacyConnector/Gui").warn("Legacy slot {} of {} cannot be read: {}", legacy().slotNumber, legacy().getClass().getName(), e.toString());
             }
             return ItemStack.EMPTY;
         }
@@ -83,7 +98,7 @@ public final class LegacySlot1122 extends Slot {
 
     @Override
     public void set(net.minecraft.world.item.ItemStack stack) {
-        legacy.putStack(Stacks1122.fromModern(stack));
+        legacy().putStack(Stacks1122.fromModern(stack));
         cachedLegacy = null;
     }
 
@@ -95,39 +110,39 @@ public final class LegacySlot1122 extends Slot {
     @Override
     public net.minecraft.world.item.ItemStack remove(int amount) {
         cachedLegacy = null;
-        return Stacks1122.toModern(legacy.decrStackSize(amount));
+        return Stacks1122.toModern(legacy().decrStackSize(amount));
     }
 
     @Override
     public boolean mayPlace(net.minecraft.world.item.ItemStack stack) {
-        return legacy.isItemValid(Stacks1122.fromModern(stack));
+        return legacy().isItemValid(Stacks1122.fromModern(stack));
     }
 
     @Override
     public int getMaxStackSize() {
-        return legacy.getSlotStackLimit();
+        return legacy().getSlotStackLimit();
     }
 
     @Override
     public int getMaxStackSize(net.minecraft.world.item.ItemStack stack) {
-        return Math.min(legacy.getItemStackLimit(Stacks1122.fromModern(stack)), stack.getMaxStackSize());
+        return Math.min(legacy().getItemStackLimit(Stacks1122.fromModern(stack)), stack.getMaxStackSize());
     }
 
     @Override
     public boolean mayPickup(Player player) {
         EntityPlayer p = player(player);
-        return p == null || legacy.canTakeStack(p);
+        return p == null || legacy().canTakeStack(p);
     }
 
     @Override
     public void onTake(Player player, net.minecraft.world.item.ItemStack stack) {
         EntityPlayer p = player(player);
-        if (p != null) legacy.onTake(p, Stacks1122.fromModern(stack));
+        if (p != null) legacy().onTake(p, Stacks1122.fromModern(stack));
     }
 
     @Override
     public void onQuickCraft(net.minecraft.world.item.ItemStack moved, net.minecraft.world.item.ItemStack original) {
-        legacy.onSlotChange(Stacks1122.fromModern(moved), Stacks1122.fromModern(original));
+        legacy().onSlotChange(Stacks1122.fromModern(moved), Stacks1122.fromModern(original));
     }
 
     /** Writes a stack the modern code changed in place back into the legacy inventory before telling the legacy slot. */
@@ -136,27 +151,27 @@ public final class LegacySlot1122 extends Slot {
         if (cachedLegacy != null && cachedLegacy == legacyStack() && cachedModern.getCount() != handedCount) {
             net.minecraft.world.item.ItemStack changed = cachedModern;
             cachedLegacy = null;
-            legacy.putStack(changed.isEmpty() ? ItemStack.EMPTY : Stacks1122.fromModern(changed));
+            legacy().putStack(changed.isEmpty() ? ItemStack.EMPTY : Stacks1122.fromModern(changed));
             return;
         }
-        legacy.onSlotChanged();
+        legacy().onSlotChanged();
     }
 
     @Override
     public boolean isActive() {
-        return legacy.isEnabled();
+        return legacy().isEnabled();
     }
 
     /** Forge's background sprite name ({@code modid:items/x}) on the block atlas: a mod's sprite keeps its name, vanilla's folders were renamed. */
     @Override
     public com.mojang.datafixers.util.Pair<net.minecraft.resources.ResourceLocation, net.minecraft.resources.ResourceLocation> getNoItemIcon() {
         if (mcc$ownSheet() != null) return null; // drawn by LegacyContainerScreen1122: the game only looks up its own atlases here
-        String name = legacy.getSlotTexture();
+        String name = legacy().getSlotTexture();
         // a mod that draws its own sprite (AE2's size-one slots, BuildCraft's filtered buffer) overrides this; the base's answer is
         // the name above, so only an override is asked
-        Class<?> type = legacy.getClass();
+        Class<?> type = legacy().getClass();
         if (org.kylebeep.legacyconnector.v1_12_2.entity.Hosts1122.overrides(type, "getBackgroundSprite")) {
-            var sprite = legacy.getBackgroundSprite();
+            var sprite = legacy().getBackgroundSprite();
             name = sprite == null ? null : sprite.getIconName();
         }
         if (name == null || name.isEmpty()) return null;
@@ -165,13 +180,13 @@ public final class LegacySlot1122 extends Slot {
 
     /** The mod's own texture the background sprite of this slot is a part of ({@code getBackgroundLocation}), null for the blocks atlas. */
     public legacyconnector.v1_12_2.net.minecraft.util.ResourceLocation mcc$ownSheet() {
-        var location = legacy.getBackgroundLocation();
+        var location = legacy().getBackgroundLocation();
         return location == null || location.mcc$modern().equals(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS) ? null : location;
     }
 
     /** Whether two slots share an inventory (a mod's slot may compare its own wrapper); the base answer is the same as the modern one. */
     @Override
     public boolean isSameInventory(Slot other) {
-        return other instanceof LegacySlot1122 o ? legacy.isSameInventory(o.legacy) : super.isSameInventory(other);
+        return other instanceof LegacySlot1122 o ? legacy().isSameInventory(o.legacy()) : super.isSameInventory(other);
     }
 }
