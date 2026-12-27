@@ -55,19 +55,22 @@ public class BlockFalling extends Block {
             var pos = VanillaOps.pos(x, y, z);
             var state = level.getBlockState(pos);
             if (org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter.sameFamily(state.getBlock(), org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge.modernBlock(self))) {
-                // 1.7.10 let the block's onStartFalling copy its tile entity into the falling block (removed only on the entity's first
-                // tick); the modern fall() removes it at once, so its data is carried here and lands with the block
+                // the block stands until the entity's first tick (core/FallingStart); its tile entity's data is carried and lands with it
                 var be = level.getBlockEntity(pos);
                 var data = be != null ? be.saveWithoutMetadata(level.registryAccess()) : null;
-                var falling = net.minecraft.world.entity.item.FallingBlockEntity.fall(level, pos, state);
-                if (data != null && falling.blockData == null) falling.blockData = data;
-                if (self instanceof BlockFalling own && org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(falling) instanceof legacyconnector.v1_7_10.net.minecraft.entity.item.EntityFallingBlock legacy) {
+                var legacy = new legacyconnector.v1_7_10.net.minecraft.entity.item.EntityFallingBlock(world, x + 0.5F, y + 0.5F, z + 0.5F, self, world.getBlockMetadata(x, y, z));
+                if (legacy.mcc$entity instanceof net.minecraft.world.entity.item.FallingBlockEntity falling) {
+                    org.kylebeep.legacyconnector.v1_7_10.entity.ModernAccess.setFallingBlockState(falling, state);
+                    if (data != null) falling.blockData = data;
+                }
+                if (self instanceof BlockFalling own) {
                     try {
                         own.onStartFalling(legacy);
                     } catch (RuntimeException | LinkageError e) {
                         org.kylebeep.legacyconnector.core.degraded.LegacyCall.failed("onStartFalling", self, e, null);
                     }
                 }
+                world.spawnEntityInWorld(legacy);
             }
             return;
         }

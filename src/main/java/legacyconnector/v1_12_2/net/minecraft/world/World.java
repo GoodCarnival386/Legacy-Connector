@@ -405,10 +405,31 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
     private record PlacedDeep(BlockState before, BlockState written) {}
 
     /**
+     * Runs a generator's own code. Many set {@link #scheduledUpdatesAreImmediate} while they let a liquid flow and clear it afterwards, which one that is
+     * stopped ({@link org.kylebeep.legacyconnector.core.worldgen.StoppedRun}) does not come to: this view goes on to the next generator of the chunk.
+     */
+    public boolean mcc$untilStopped(java.util.function.BooleanSupplier generate) {
+        boolean immediate = scheduledUpdatesAreImmediate;
+        try {
+            return generate.getAsBoolean();
+        } catch (org.kylebeep.legacyconnector.core.worldgen.StoppedRun stop) {
+            scheduledUpdatesAreImmediate = immediate;
+            throw stop;
+        }
+    }
+
+    /**
      * Runs a generator and then settles which of its untagged blocks were walls: the normal pass places those it left out, the shifted pass takes back
      * those it kept (the normal pass builds the structure, at its own height). As the 1.7.10 world does.
      */
     public void mcc$building(String owner, Runnable generate) {
+        mcc$untilStopped(() -> {
+            mcc$buildingWalls(owner, generate);
+            return true;
+        });
+    }
+
+    private void mcc$buildingWalls(String owner, Runnable generate) {
         int[] s = SHIFT.get();
         if (s[0] == 0 && s[1] == 0 || !(acc() instanceof net.minecraft.server.level.WorldGenRegion)) {
             generate.run();
@@ -426,14 +447,14 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
             int refuses = s[1];
             s[1] = 0;
             try {
-                walls.decide(k -> mcc$solidFar(net.minecraft.core.BlockPos.of(k)), false, (p, what, wall) -> {
+                org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.settling(() -> walls.decide(k -> mcc$solidFar(net.minecraft.core.BlockPos.of(k)), false, (p, what, wall) -> {
                     BlockState now = acc().getBlockState(p);
                     if (what instanceof LeftOut o) {
                         if (now.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) o.write().run();
                     } else if (what instanceof PlacedDeep d && now.is(d.written().getBlock())) { // the kind of block: a neighbour written since may have connected to it
                         acc().setBlock(p, d.before(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
                     }
-                });
+                }));
             } finally {
                 s[1] = refuses;
             }
@@ -2583,13 +2604,11 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         // a client level refuses addFreshEntity (the server sends entities), but 1.12's WorldClient.spawnEntity added client-side entities
         // (Techguns' flying gibs of its gore death effect)
         if (acc() instanceof Level l && l.isClientSide()) return org.kylebeep.legacyconnector.v1_12_2.bridge.WorldClient1122.spawnClientEntity(l, modern);
-        if (modern instanceof net.minecraft.world.entity.item.FallingBlockEntity falling && acc() instanceof net.minecraft.server.level.ServerLevel sl) {
-            // 1.12's EntityFallingBlock removed the block at its origin on its first tick and died at once when its state was air; the modern
-            // entity does neither (it turns air into sand)
-            var fallState = falling.getBlockState();
-            if (fallState.isAir()) return false;
-            var origin = falling.blockPosition();
-            if (sl.getBlockState(origin).is(fallState.getBlock())) sl.removeBlock(origin, false);
+        if (modern instanceof net.minecraft.world.entity.item.FallingBlockEntity falling) {
+            // 1.12's EntityFallingBlock took the block at its place on its first tick, or died when there was another one, and died at once when its
+            // state was air; the modern entity does none of it (it turns air into sand)
+            if (falling.getBlockState().isAir()) return false;
+            org.kylebeep.legacyconnector.core.FallingStart.takesItsBlock(falling);
         }
         org.kylebeep.legacyconnector.core.worldgen.GenerationTraders.deferTrades(acc(), modern);
         if (org.kylebeep.legacyconnector.core.worldgen.RegionChunks.spawnedInPreview(acc(), modern)) return true;

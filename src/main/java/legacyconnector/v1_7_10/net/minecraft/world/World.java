@@ -660,10 +660,31 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
     private record PlacedDeep(BlockState before, BlockState written) {}
 
     /**
+     * Runs a generator's own code. Many set {@link #scheduledUpdatesAreImmediate} while they let a liquid flow and clear it afterwards, which one that is
+     * stopped ({@link org.kylebeep.legacyconnector.core.worldgen.StoppedRun}) does not come to: this view goes on to the next generator of the chunk.
+     */
+    public boolean mcc$untilStopped(java.util.function.BooleanSupplier generate) {
+        boolean immediate = scheduledUpdatesAreImmediate;
+        try {
+            return generate.getAsBoolean();
+        } catch (org.kylebeep.legacyconnector.core.worldgen.StoppedRun stop) {
+            scheduledUpdatesAreImmediate = immediate;
+            throw stop;
+        }
+    }
+
+    /**
      * Runs a generator and then settles which of its untagged blocks were walls: the normal pass places those it left out, the deep pass takes back those it
      * kept (the normal pass builds the structure, at its own height). Before the call's end, so InPlaceStructureGuard and the deferred writes see it as the run's.
      */
     public void mcc$building(String owner, Runnable generate) {
+        mcc$untilStopped(() -> {
+            mcc$buildingWalls(owner, generate);
+            return true;
+        });
+    }
+
+    private void mcc$buildingWalls(String owner, Runnable generate) {
         boolean deep = inDeepPass();
         if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion) || !deep && MCC_ORE_SPLIT.get() == 0) {
             generate.run();
@@ -677,7 +698,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         } finally {
             if (outer == null) WALLS.remove();
             else WALLS.set(outer);
-            mcc$settleWalls(owner, walls, deep);
+            org.kylebeep.legacyconnector.core.worldgen.InPlaceStructureGuard.settling(() -> mcc$settleWalls(owner, walls, deep));
         }
     }
 

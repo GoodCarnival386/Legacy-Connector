@@ -25,22 +25,25 @@ class NoiseSettings1165DecodeTest {
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        // the layer's surface rule type, as its deferred register adds it in the game
-        var rules = (net.minecraft.core.MappedRegistry<?>) net.minecraft.core.registries.BuiltInRegistries.MATERIAL_RULE;
+        // the layer's surface rule type and its density functions for 1.16's terrain and climate
+        register(net.minecraft.core.registries.BuiltInRegistries.MATERIAL_RULE, "surface_builder_1165",
+                org.kylebeep.legacyconnector.v1_16_5.world.LegacySurfaceRule1165.CODEC);
+        register(net.minecraft.core.registries.BuiltInRegistries.DENSITY_FUNCTION_TYPE, "noise_terrain_1165",
+                org.kylebeep.legacyconnector.v1_16_5.world.TerrainFunction1165.CODEC);
+        register(net.minecraft.core.registries.BuiltInRegistries.DENSITY_FUNCTION_TYPE, "climate_noise_1165",
+                org.kylebeep.legacyconnector.v1_16_5.world.ClimateNoise1165.CODEC);
+    }
+
+    /** As the layer's deferred register adds a type in the game (another test of the same run may have added it already). */
+    private static <T> void register(net.minecraft.core.Registry<com.mojang.serialization.MapCodec<? extends T>> registry, String name,
+            com.mojang.serialization.MapCodec<? extends T> codec) throws Exception {
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", name);
+        if (registry.containsKey(id)) return;
         var frozen = net.minecraft.core.MappedRegistry.class.getDeclaredField("frozen");
         frozen.setAccessible(true);
-        frozen.set(rules, false);
-        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.MATERIAL_RULE,
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "surface_builder_1165"),
-                org.kylebeep.legacyconnector.v1_16_5.world.LegacySurfaceRule1165.CODEC);
-        rules.freeze();
-        // and its density function for 1.16's random density offset
-        var densities = (net.minecraft.core.MappedRegistry<?>) net.minecraft.core.registries.BuiltInRegistries.DENSITY_FUNCTION_TYPE;
-        frozen.set(densities, false);
-        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.DENSITY_FUNCTION_TYPE,
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("legacyconnector", "random_density_1165"),
-                org.kylebeep.legacyconnector.v1_16_5.world.RandomDensity1165.CODEC);
-        densities.freeze();
+        frozen.set(registry, false);
+        net.minecraft.core.Registry.register(registry, id, codec);
+        registry.freeze();
     }
 
     private static final String VOID_ISLANDS = """

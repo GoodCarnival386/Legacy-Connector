@@ -631,6 +631,8 @@ public final class ReflectiveEventBus {
                     LOG.info("[{}] Legacy handler {} cancels {} (reported once)", name, l.name, eventClass.getName());
                 }
             }
+        } catch (org.kylebeep.legacyconnector.core.worldgen.StoppedRun stop) {
+            throw stop; // a generator posted the event and its run ends here: no failure of the handler's
         } catch (Throwable t) {
             org.kylebeep.legacyconnector.core.SafeLog.repairAfter("legacy event handler " + l.name);
             org.kylebeep.legacyconnector.core.LegacyLifecycle.handlerFailed(l.ownerToken);
