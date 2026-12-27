@@ -50,6 +50,7 @@ final class Render {
         if (v == null || v instanceof String || v instanceof Number && v.getClass().getName().startsWith("java.lang.") || v instanceof Boolean || v instanceof Character) return plain(v);
         if (v instanceof Random r) return "Random->" + r.nextLong();
         if (v instanceof Class<?> c) return "class " + side.nameOf(c);
+        if (v instanceof io.netty.buffer.ByteBuf b) return "bytes" + java.util.Arrays.toString(io.netty.buffer.ByteBufUtil.getBytes(b)) + " read to " + b.readerIndex();
         String name = side.nameOf(v.getClass());
         if (v.getClass().isArray()) {
             StringBuilder b = new StringBuilder("[");
@@ -76,7 +77,8 @@ final class Render {
             Iterator<?> it = v instanceof Iterator<?> i ? i : ((Iterable<?>) v).iterator();
             List<String> out = new ArrayList<>();
             while (out.size() < LIST_LIMIT && it.hasNext()) out.add(text(side, it.next(), depth + 1));
-            if (v instanceof Set<?>) Collections.sort(out);
+            // a plain registry is a hash map in the original: its order means nothing
+            if (v instanceof Set<?> || name.endsWith(".RegistrySimple")) Collections.sort(out);
             return out + (v instanceof Collection<?> c ? "#" + c.size() : it.hasNext() ? "..." : "");
         }
         if (Side.isGame(name) || name.contains("$$Lambda")) {
@@ -163,16 +165,31 @@ final class Render {
                     g.setAccessible(true);
                     value = g.invoke(v);
                 } else {
-                    Field f = v.getClass().getField(m);
-                    f.setAccessible(true);
-                    value = f.get(v);
+                    value = field(v, m);
                 }
                 out.put(m, text(side, value, depth + 1));
             } catch (ReflectiveOperationException e) {
-                out.put(m, "throws " + (e.getCause() == null ? e : e.getCause()).getClass().getSimpleName());
+                Throwable t = e.getCause() == null ? e : e.getCause();
+                out.put(m, "throws " + (t instanceof IndexOutOfBoundsException ? "IndexOutOfBoundsException" : t.getClass().getSimpleName()));
             }
         }
         return Expr.simple(name) + out;
+    }
+
+    /** The shim keeps some old fields only as accessors, which the linker gives to mods in their place; the field itself is not kept up to date then. */
+    private static Object field(Object v, String name) throws ReflectiveOperationException {
+        for (Class<?> c = v.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                Method get = c.getDeclaredMethod("mcc$get$" + name, c);
+                get.setAccessible(true);
+                return get.invoke(null, v);
+            } catch (NoSuchMethodException e) {
+                // the next class up, or a field like any other
+            }
+        }
+        Field f = v.getClass().getField(name);
+        f.setAccessible(true);
+        return f.get(v);
     }
 
     private List<String> members(String name, Class<?> actual, Side side) {

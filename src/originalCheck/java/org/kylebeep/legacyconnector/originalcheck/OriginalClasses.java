@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
 import org.kylebeep.legacyconnector.loader.mapping.McpMappings;
 import org.kylebeep.legacyconnector.loader.transform.CoremodHookScan;
@@ -21,9 +23,11 @@ final class OriginalClasses extends ClassLoader {
     private final Map<String, byte[]> jar;
     private final Map<String, String> obfuscated = new HashMap<>();
     private final Remapper names;
+    private final Path file;
 
     OriginalClasses(Path clientJar, LegacyVersion version) throws IOException {
         super("original-" + version.id(), OriginalClasses.class.getClassLoader());
+        file = clientJar;
         CoremodHookScan.OldClasses old = CoremodHookScan.oldClasses(clientJar, version.id(), ForgeBinPatches.NONE);
         McpMappings mcp = McpMappings.forVersion(version);
         Remapper srg = old.srg();
@@ -53,6 +57,21 @@ final class OriginalClasses extends ClassLoader {
         synchronized (getClassLoadingLock(name)) {
             Class<?> c = findLoadedClass(name);
             return c != null ? c : findClass(name);
+        }
+    }
+
+    /** The game's own texts and tables come from its jar as well. */
+    @Override
+    public java.io.InputStream getResourceAsStream(String name) {
+        if (!name.startsWith("assets/minecraft/")) return super.getResourceAsStream(name);
+        try (ZipFile zip = new ZipFile(file.toFile())) {
+            ZipEntry e = zip.getEntry(name);
+            if (e == null) return null;
+            try (var in = zip.getInputStream(e)) {
+                return new java.io.ByteArrayInputStream(in.readAllBytes());
+            }
+        } catch (IOException e) {
+            return null;
         }
     }
 

@@ -46,8 +46,19 @@ final class Inputs {
         own.put("java.lang.Boolean", r -> make("boolean", r));
         own.put("com.mojang.authlib.GameProfile", r -> Expr.of(new com.mojang.authlib.GameProfile(new UUID(r.nextLong(), 5), "Player" + r.nextInt(9))));
         own.put("com.google.gson.JsonObject", r -> { String j = json(r); return Expr.expr(j, s -> com.google.gson.JsonParser.parseString(j).getAsJsonObject()); });
+        own.put("com.google.gson.JsonArray", r -> { String j = r.nextBoolean() ? "[]" : "[1,\"a\"]"; return Expr.expr(j, s -> com.google.gson.JsonParser.parseString(j).getAsJsonArray()); });
         own.put("com.google.gson.JsonElement", r -> { String j = r.nextInt(3) == 0 ? "[1,\"a\"]" : r.nextInt(3) == 0 ? "\"7\"" : json(r); return Expr.expr(j, s -> com.google.gson.JsonParser.parseString(j)); });
         for (String t : new String[] {"net.minecraft.util.text.ITextComponent", "net.minecraft.util.IChatComponent"}) own.put(t, r -> component(t, r));
+        // their constructors without a seed or an id draw one, another in each world
+        for (String t : new String[] {"Improved", "Simplex"}) {
+            String type = "net.minecraft.world.gen.NoiseGenerator" + t;
+            own.put(type, r -> Expr.create(type, new String[] {"java.util.Random"}, Expr.random(r.nextInt(1000))));
+        }
+        own.put("net.minecraft.entity.ai.attributes.AttributeModifier", r -> Expr.create("net.minecraft.entity.ai.attributes.AttributeModifier",
+                new String[] {"java.util.UUID", "java.lang.String", "double", "int"}, make("java.util.UUID", r), Expr.of(string(r)), make("double", r), Expr.of(r.nextInt(3))));
+        filled();
+        // one for no entry at all never ends or divides by zero, in the original
+        own.put("net.minecraft.util.IntIdentityHashBiMap", r -> Expr.create("net.minecraft.util.IntIdentityHashBiMap", new String[] {"int"}, Expr.of(2 + r.nextInt(40))));
         String properties = "net.minecraft.block.properties.Property";
         String[] name = {"java.lang.String"};
         own.put(properties + "Bool", r -> Expr.call(properties + "Bool", "create", name, Expr.of(string(r))));
@@ -64,6 +75,49 @@ final class Inputs {
                     .newInstance(io.netty.buffer.Unpooled.buffer().writeBytes(b)));
         });
     }
+
+    /** Objects with something in them; an empty map or style answers nothing. */
+    private void filled() {
+        String map = "net.minecraft.util.IntHashMap";
+        own.put(map, r -> {
+            Expr e = Expr.create(map, new String[0]);
+            for (int i = r.nextInt(30); i > 0; i--) e = e.then("addKey", new String[] {"int", "java.lang.Object"}, Expr.of(r.nextInt(3) == 0 ? r.nextInt() : r.nextInt(40)), Expr.of(string(r)));
+            return e;
+        });
+        String registry = "net.minecraft.util.registry.Registry";
+        String[] pair = {"java.lang.Object", "java.lang.Object"};
+        own.put(registry + "Simple", r -> {
+            Expr e = Expr.create(registry + "Simple", new String[0]);
+            for (int i = r.nextInt(5); i > 0; i--) e = e.then("putObject", pair, Expr.of(string(r)), Expr.of("value " + i));
+            return e;
+        });
+        own.put(registry + "Namespaced", r -> {
+            Expr e = Expr.create(registry + "Namespaced", new String[0]);
+            for (int i = r.nextInt(5); i > 0; i--) e = e.then("register", new String[] {"int", "java.lang.Object", "java.lang.Object"}, Expr.of(i * 3), Expr.of("key" + i), Expr.of(STRINGS[i]));
+            return e;
+        });
+        String list = "net.minecraft.util.NonNullList";
+        own.put(list, r -> Expr.call(list, "withSize", new String[] {"int", "java.lang.Object"}, Expr.of(r.nextInt(6)), Expr.of(string(r))));
+        for (String text : new String[] {"net.minecraft.util.text.", "net.minecraft.util."}) {
+            boolean old = text.endsWith("util.");
+            String style = text + (old ? "ChatStyle" : "Style"), colour = text + (old ? "EnumChatFormatting" : "TextFormatting");
+            own.put(style, r -> {
+                Expr e = Expr.create(style, new String[0]);
+                if (r.nextInt(4) == 0) return e;
+                if (r.nextBoolean()) e = e.then("setColor", new String[] {colour}, Expr.constant(colour, new String[] {"RED", "BLUE", "BLACK", "WHITE"}[r.nextInt(4)]));
+                for (String flag : new String[] {"setBold", "setItalic", "setStrikethrough", "setUnderlined", "setObfuscated"}) {
+                    if (r.nextInt(3) == 0) e = e.then(flag, new String[] {"java.lang.Boolean"}, Expr.of(r.nextBoolean()));
+                }
+                if (!old && r.nextInt(3) == 0) e = e.then("setInsertion", new String[] {"java.lang.String"}, Expr.of(string(r)));
+                return e;
+            });
+        }
+    }
+
+    /** NBT as text, right and wrong. */
+    private static final String[] TAGS = {"{}", "{a:1b}", "{a:1,b:2s,c:3L,d:1.5f,e:2.5d,f:0.5}", "{a:[1,2,3]}", "{a:[I;1,2,3]}", "{a:[B;1b,2b]}", "{a:[L;1L]}", "{a:{b:{c:\"x y\"}}}", "{\"a b\":1}", "{a:text}",
+            "{a:\"with \\\"quotes\\\"\"}", "{a:true,b:false}", "{a:[{b:1},{b:2}]}", "{a:-5,b:+7,c:1e3}", "{a:1", "a:1}", "{a}", "{a:}", "{a:[1,\"x\"]}", "{ a : 1 , b : 2 }", "{a:1}x", "{a:'x'}", "{a:128b}", "{a:[]}",
+            "{0:\"x\",1:\"y\"}", "{a:minecraft:stone}", "{id:\"minecraft:stone\",Count:1b,Damage:0s}", "{a:[0:1,1:2]}", "{a:\"\"}", "{a:99999999999}", "[1,2]", "{a:1,}", "{a:.5}", "{a:5.}", "{:1}"};
 
     void own(String type, Function<Random, Expr> maker) {
         own.put(type, maker);
@@ -82,6 +136,10 @@ final class Inputs {
         String text = type.endsWith("IChatComponent") ? "net.minecraft.util.ChatComponentText" : "net.minecraft.util.text.TextComponentString";
         String[] one = {"java.lang.String"};
         Expr e = Expr.create(text, one, Expr.of(string(r)));
+        if (r.nextInt(3) == 0) {
+            String style = type.endsWith("IChatComponent") ? "net.minecraft.util.ChatStyle" : "net.minecraft.util.text.Style";
+            e = e.then(type.endsWith("IChatComponent") ? "setChatStyle" : "setStyle", new String[] {style}, make(style, r));
+        }
         for (int i = r.nextInt(3); i > 0; i--) e = e.then("appendText", one, Expr.of(string(r)));
         return e;
     }
@@ -127,6 +185,18 @@ final class Inputs {
         small = SMALL.matcher(key).find();
         notNegative = NOT_NEGATIVE.matcher(key).find();
         noise = key.contains("NoiseGenerator");
+        own.put("java.lang.String", key.contains("JsonToNBT") ? r -> Expr.of(TAGS[r.nextInt(TAGS.length)]) : r -> Expr.of(string(r)));
+        // what the lists of this member hold
+        String element = key.contains("WeightedRandom") ? "net.minecraft.util.WeightedRandom$Item" : key.contains("NBTTagByteArray") ? "byte" : key.contains("NBTTagIntArray") ? "int"
+                : key.contains("PropertyDirection") ? "net.minecraft.util.EnumFacing" : null;
+        for (String t : new String[] {"java.util.List", "java.util.Collection"}) {
+            if (element == null) own.remove(t);
+            else own.put(t, r -> {
+                Expr[] e = new Expr[r.nextInt(5)];
+                for (int i = 0; i < e.length; i++) e[i] = element.endsWith("$Item") ? Expr.create(element, new String[] {"int"}, Expr.of(r.nextInt(20))) : make(element, r);
+                return Expr.list(e);
+            });
+        }
     }
 
     /** An input for a parameter of this type, or null when none can be made. */
@@ -155,12 +225,13 @@ final class Inputs {
             for (int i = 0; i < e.length; i++) if ((e[i] = make(type.substring(0, type.length() - 2), r, depth + 1)) == null) return null;
             return Expr.array(type.substring(0, type.length() - 2), e);
         }
-        if (!Side.isGame(type) || depth > 3) return null;
+        if (!Side.isGame(type) || depth > 5) return null;
         List<Expr> named = constants(type);
         if (!named.isEmpty()) return named.get(r.nextInt(named.size()));
         List<Object[]> all = constructors(type);
+        int start = all.isEmpty() ? 0 : r.nextInt(all.size());
         for (int attempt = 0; attempt < all.size(); attempt++) {
-            Object[] c = all.get((r.nextInt(all.size()) + attempt) % all.size());
+            Object[] c = all.get((start + attempt) % all.size());
             boolean outer = small;
             small |= SMALL.matcher(type + ".<init>").find();
             Expr[] args = arguments((String[]) c[0], r, depth + 1);

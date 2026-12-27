@@ -272,6 +272,8 @@ public final class OriginalCheck {
                 args[k] = peer && random.nextInt(3) == 0 ? target : inputs.make(peer ? receiver : parameters[k], same == 0 ? random : new Random(same));
                 ok = args[k] != null;
             }
+            if (!ok && i < calls - 1) continue; // some constructors take what cannot be made here
+            if (!ok && r.calls > 0) return;
             if (!ok) {
                 r.outcome = Outcome.NO_INPUT;
                 r.note = "no input for " + (target == null && receiver != null ? receiver : String.join(", ", parameters));
@@ -325,7 +327,8 @@ public final class OriginalCheck {
             out.put("unusable", e.toString());
             return out;
         } catch (Throwable e) {
-            out.put("throws", Expr.simple(side.nameOf(e.getClass())));
+            // which of the "outside" exceptions depends on whether an array or a list lies below
+            out.put("throws", e instanceof IndexOutOfBoundsException ? "IndexOutOfBoundsException" : Expr.simple(side.nameOf(e.getClass())));
         }
         // what the call did to its object and its arguments
         if (t != null) out.put("object after", render.text(side, t));
