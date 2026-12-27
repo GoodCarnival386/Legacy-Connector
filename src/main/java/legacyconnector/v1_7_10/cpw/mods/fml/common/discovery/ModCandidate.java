@@ -53,7 +53,9 @@ public class ModCandidate {
 
     /** Notes a class file of the candidate by its path ({@code a/b/C.class}). */
     public void addClassEntry(String name) {
-        mcc$addClass(name.substring(0, name.lastIndexOf('.')));
+        String internalName = name.substring(0, name.lastIndexOf('.'));
+        classList.add(internalName);
+        mcc$addPackage(internalName);
     }
 
     /** The classes of a scan (internal names): their packages now, the names when {@link #getClassList} asks. */
