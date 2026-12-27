@@ -85,7 +85,7 @@ public final class LegacyMovingPiston1122 extends HostedMovingPiston {
             var p = new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(at.getX(), at.getY(), at.getZ());
             piston.addCollissionAABBs(world, p, new AxisAlignedBB(p).grow(3.0D), boxes, null);
             VoxelShape shape = Shapes.empty();
-            for (AxisAlignedBB b : boxes) shape = Shapes.or(shape, Shapes.create(b.mcc$modern().move(-at.getX(), -at.getY(), -at.getZ())));
+            for (AxisAlignedBB b : boxes) shape = Shapes.or(shape, org.kylebeep.legacyconnector.core.FlatBoxes.collision(b.mcc$modern().move(-at.getX(), -at.getY(), -at.getZ())));
             return shape;
         } catch (RuntimeException | LinkageError failure) {
             return LegacyCall.failed("TileEntityPiston.addCollissionAABBs", legacy, failure, Shapes.empty());

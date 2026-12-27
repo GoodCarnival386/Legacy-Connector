@@ -1993,7 +1993,7 @@ public final class LegacyBlockCore {
             VoxelShape shape = Shapes.empty();
             for (Object o : boxes) {
                 if (!(o instanceof AxisAlignedBB b)) continue;
-                shape = Shapes.or(shape, Shapes.create(b.minX - pos.getX(), b.minY - pos.getY(), b.minZ - pos.getZ(),
+                shape = Shapes.or(shape, org.kylebeep.legacyconnector.core.FlatBoxes.collision(b.minX - pos.getX(), b.minY - pos.getY(), b.minZ - pos.getZ(),
                         b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ()));
             }
             return shape;

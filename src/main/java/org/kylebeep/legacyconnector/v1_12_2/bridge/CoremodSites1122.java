@@ -686,7 +686,7 @@ public final class CoremodSites1122 {
                 view)) return null;
         net.minecraft.world.phys.shapes.VoxelShape shape = net.minecraft.world.phys.shapes.Shapes.empty();
         for (legacyconnector.v1_12_2.net.minecraft.util.math.AxisAlignedBB box : boxes) {
-            shape = net.minecraft.world.phys.shapes.Shapes.or(shape, net.minecraft.world.phys.shapes.Shapes.create(box.minX - pos.getX(), box.minY - pos.getY(),
+            shape = net.minecraft.world.phys.shapes.Shapes.or(shape, org.kylebeep.legacyconnector.core.FlatBoxes.collision(box.minX - pos.getX(), box.minY - pos.getY(),
                     box.minZ - pos.getZ(), box.maxX - pos.getX(), box.maxY - pos.getY(), box.maxZ - pos.getZ()));
         }
         return shape;

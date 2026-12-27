@@ -1423,7 +1423,8 @@ public final class Legacy1122BlockCore {
             if (b.minX <= 0 && b.minY <= 0 && b.minZ <= 0 && b.maxX >= 1 && b.maxY >= 1 && b.maxZ >= 1 && b.maxX <= 1 && b.maxY <= 1 && b.maxZ <= 1) {
                 return net.minecraft.world.phys.shapes.Shapes.block();
             }
-            return net.minecraft.world.phys.shapes.Shapes.create(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
+            return collision ? org.kylebeep.legacyconnector.core.FlatBoxes.collision(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ)
+                    : net.minecraft.world.phys.shapes.Shapes.create(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("legacyBox", legacy, e, null);
             failure(collision ? "getCollisionBoundingBox" : "getBoundingBox", e);
@@ -1486,7 +1487,7 @@ public final class Legacy1122BlockCore {
         var shape = net.minecraft.world.phys.shapes.Shapes.empty();
         for (var b : boxes) {
             if (b == null) continue;
-            shape = net.minecraft.world.phys.shapes.Shapes.or(shape, net.minecraft.world.phys.shapes.Shapes.create(b.minX - pos.getX(), b.minY - pos.getY(),
+            shape = net.minecraft.world.phys.shapes.Shapes.or(shape, org.kylebeep.legacyconnector.core.FlatBoxes.collision(b.minX - pos.getX(), b.minY - pos.getY(),
                     b.minZ - pos.getZ(), b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ()));
         }
         return shape;

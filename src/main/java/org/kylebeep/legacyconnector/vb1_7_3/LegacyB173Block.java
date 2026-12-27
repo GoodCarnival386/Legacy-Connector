@@ -271,7 +271,7 @@ public class LegacyB173Block extends net.minecraft.world.level.block.Block imple
                 legacy.addIntersectingBoundingBox(world,pos.getX(),pos.getY(),pos.getZ(),
                         legacyconnector.vb1_7_3.net.minecraft.util.math.Box.create(pos.getX()-2,pos.getY()-2,pos.getZ()-2,pos.getX()+3,pos.getY()+3,pos.getZ()+3),boxes);
                 VoxelShape result=Shapes.empty();
-                for(var b:boxes)result=Shapes.or(result,Shapes.create(b.mcc$box().move(-pos.getX(),-pos.getY(),-pos.getZ())));
+                for(var b:boxes)result=Shapes.or(result,org.kylebeep.legacyconnector.core.FlatBoxes.collision(b.mcc$box().move(-pos.getX(),-pos.getY(),-pos.getZ())));
                 return result;
             } catch(RuntimeException | LinkageError e) { call("shape",()->{throw e;});return shape; }
             finally { legacy.minX=bounds[0];legacy.minY=bounds[1];legacy.minZ=bounds[2];legacy.maxX=bounds[3];legacy.maxY=bounds[4];legacy.maxZ=bounds[5]; }
