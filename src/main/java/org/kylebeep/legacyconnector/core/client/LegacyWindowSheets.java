@@ -25,8 +25,10 @@ import org.slf4j.LoggerFactory;
 public final class LegacyWindowSheets {
     private LegacyWindowSheets() {}
 
-    /** Every one of these sheets is 256 x 256, or a multiple of it. */
-    static final int SIZE = 256;
+    /** The width and height of a sheet in the game's own files; a pack's is a multiple of it. The game mode switcher's is the only small one. */
+    static int size(String sheet) {
+        return sheet.equals("gamemode_switcher") ? 128 : 256;
+    }
 
     /** A sprite (path under {@code textures/gui/sprites/}, without {@code .png}) and its place. */
     record Part(String sprite, int x, int y, int w, int h) {}
@@ -79,16 +81,21 @@ public final class LegacyWindowSheets {
 
     /** The parts missing on a sheet, or null for any other texture. */
     static List<Part> of(ResourceLocation texture) {
+        String sheet = name(texture);
+        return sheet == null ? null : SHEETS.get(sheet);
+    }
+
+    private static String name(ResourceLocation texture) {
         String path = texture.getPath(), folder = "textures/gui/container/";
         if (!texture.getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE) || !path.startsWith(folder) || !path.endsWith(".png")) return null;
-        return SHEETS.get(path.substring(folder.length(), path.length() - 4));
+        return path.substring(folder.length(), path.length() - 4);
     }
 
     /** Called with every texture file the game loads; changes the picture of a window's sheet while a mod of 1.13.2 to 1.20.1 is loaded. */
     public static void loaded(ResourceLocation texture, NativeImage image, ResourceManager resources) {
         List<Part> parts = of(texture);
         if (parts == null || image == null || org.kylebeep.legacyconnector.v1_20_1.Forge1201Runtime.modIds().isEmpty()) return;
-        restore(parts, image, sprite -> read(resources, sprite));
+        restore(parts, size(name(texture)), image, sprite -> read(resources, sprite));
     }
 
     private static NativeImage read(ResourceManager resources, String sprite) {
@@ -103,9 +110,9 @@ public final class LegacyWindowSheets {
     }
 
     /** Draws each part whose place is empty, at the sheet's resolution. The sprites are closed afterwards. */
-    static void restore(List<Part> parts, NativeImage sheet, Function<String, NativeImage> sprites) {
-        int scale = sheet.getWidth() / SIZE;
-        if (scale < 1 || sheet.getWidth() != scale * SIZE || sheet.getHeight() != sheet.getWidth() || !sheet.format().hasAlpha()) return;
+    static void restore(List<Part> parts, int size, NativeImage sheet, Function<String, NativeImage> sprites) {
+        int scale = sheet.getWidth() / size;
+        if (scale < 1 || sheet.getWidth() != scale * size || sheet.getHeight() != sheet.getWidth() || !sheet.format().hasAlpha()) return;
         for (Part part : parts) {
             int left = part.x() * scale, top = part.y() * scale, width = part.w() * scale, height = part.h() * scale;
             if (!empty(sheet, left, top, width, height)) continue;
