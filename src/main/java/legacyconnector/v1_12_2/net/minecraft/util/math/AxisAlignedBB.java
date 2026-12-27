@@ -171,9 +171,9 @@ public class AxisAlignedBB {
         return vec.x >= minX && vec.x <= maxX && vec.y >= minY && vec.y <= maxY;
     }
 
-    /** Whether the segment between the two points touches this box (the box of the two points overlaps it and the segment crosses it). */
+    /** Whether the box with these two corners overlaps this one (the segment between them need not cross it). */
     public boolean intersects(Vec3d min, Vec3d max) {
-        return calculateIntercept(min, max) != null || contains(min) || contains(max);
+        return intersects(Math.min(min.x, max.x), Math.min(min.y, max.y), Math.min(min.z, max.z), Math.max(min.x, max.x), Math.max(min.y, max.y), Math.max(min.z, max.z));
     }
 
     public boolean intersects(AxisAlignedBB o) {
@@ -185,7 +185,7 @@ public class AxisAlignedBB {
     }
 
     public boolean contains(Vec3d vec) {
-        return vec.x > minX && vec.x < maxX && vec.y > minY && vec.y < maxY && vec.z > minZ && vec.z < maxZ;
+        return !(vec.x <= minX || vec.x >= maxX || vec.y <= minY || vec.y >= maxY || vec.z <= minZ || vec.z >= maxZ);
     }
 
     public double getAverageEdgeLength() {
@@ -210,7 +210,9 @@ public class AxisAlignedBB {
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(minX, minY, minZ, maxX, maxY, maxZ);
+        int hash = 0;
+        for (double v : new double[] {minX, minY, minZ, maxX, maxY, maxZ}) hash = 31 * hash + Double.hashCode(v);
+        return hash;
     }
 
     @Override

@@ -15,7 +15,7 @@ public class ChunkCoordIntPair {
 
     /** MCP {@code func_151349_a}: the block position at height y inside this chunk (its center column). */
     public ChunkPosition func_151349_a(int y) {
-        return new ChunkPosition(chunkXPos << 4, y, chunkZPos << 4);
+        return new ChunkPosition(getCenterXPos(), y, getCenterZPosition());
     }
 
     public int getCenterXPos() {
