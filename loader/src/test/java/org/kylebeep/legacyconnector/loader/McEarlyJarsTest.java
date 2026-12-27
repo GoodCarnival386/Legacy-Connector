@@ -153,4 +153,16 @@ class McEarlyJarsTest {
         assertEquals(LegacyVersion.V1_1, jar.sourceVersion);
         assertEquals('c', jar.notchSide);
     }
+
+    /** A small add-on module of a server build names a handful of game members: its letters are still the server's. */
+    @Test
+    void theSideOfASmallServerJar(@TempDir Path dir) throws IOException {
+        Set<String> server = table("legacyconnector/detect/notch-1.0.0.txt.gz", "s");
+        server.removeAll(table("legacyconnector/detect/notch-1.0.0.txt.gz", "c"));
+        List<String[]> calls = new ArrayList<>();
+        server.stream().sorted().limit(6).forEach(m -> calls.add(m.split("\t")));
+        try (ZipFile z = new ZipFile(modJar(dir, "small.jar", calls).toFile())) {
+            assertEquals('s', McEarlyJars.sideOf(McEarlyJars.Era.V1_0, z));
+        }
+    }
 }

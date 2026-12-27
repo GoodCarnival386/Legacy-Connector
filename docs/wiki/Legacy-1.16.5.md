@@ -38,7 +38,8 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
 
 1.16.2 made biomes data and changed the registries and the text drawing, so 1.16 and 1.16.1 jars are a source version of their own
 (`LegacyVersion.V1_16_1`, `loader/.../Mc1161Jars`, switch `versions.minecraft1161`, system property `legacyconnector.mc1161`): a `minecraft` range that
-holds 1.16.1 and nothing newer, or Forge 32 with no 1.16.2 class. Their names are Mojang's 1.16.1 names (MCPConfig 1.16.1 and Mojang's 1.16.1
+holds 1.16.1 and nothing newer, Forge 32 with no 1.16.2 class, or, where the range is open and the Forge bound is older, a class name only
+1.16.1's MCP names have. Their names are Mojang's 1.16.1 names (MCPConfig 1.16.1 and Mojang's 1.16.1
 mappings, fetched at build time, never committed), and forward stage A01 (`forward/1.16.1/`, helpers `org/.../v1_16_1/migrate`) runs in front of A1:
 
 - the rows of stage A0 (1.15.2) whose key 1.16.1 has and 1.16.5 has not, and the renames between the two versions, written by
@@ -49,9 +50,6 @@ mappings, fetched at build time, never committed), and forward stage A01 (`forwa
 Limits:
 
 - `BiomeBuilder.optimalParameters` (the climate at which a mod's biome is chosen in the Nether) is accepted and not used.
-- A mod's own 1.16.1 `Feature.place` override (with a `StructureManager`) has no bridge, so the game may not call it.
-- Mekanism's recipes that name gas or infuse type tags do not load (47 in the test set, "Unknown gas tag"): its own tag manager is read after the
-  recipes.
 - Libraries are not translated twice: a mod that needs another mod (Cloth Config's API, a library of its own) needs it installed.
 
 Suite `mc1161` (server: 8 mods load, blocks placed), client scenario `mc1161-content` (Mekanism and Mystical Agriculture screens open).

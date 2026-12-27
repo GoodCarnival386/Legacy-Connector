@@ -105,6 +105,25 @@ class OpenedScreens1710Test {
         ModernViews1710.closed(modern);
     }
 
+    /** The world list without worlds opens world creation from its own init and ends that init last (#816). */
+    @Test
+    void aLateInitOfAnotherScreenDoesNotTakeThePlaceOfTheOneShown() {
+        Other list = new Other(), create = new Other();
+        var original = new legacyconnector.v1_7_10.net.minecraft.client.gui.GuiOptions(null, null);
+        OwnOptions shown = new OwnOptions();
+        assertTrue(ModernViews1710.dresses(shown, original, create));
+        var before = ModernViews1710.slot();
+        assertTrue(ModernViews1710.dresses(new OwnOptions(), original, list));
+        ModernViews1710.lateInit(before, list, create);
+        assertEquals(before, ModernViews1710.slot());
+        assertSame(shown, ModernViews1710.slot().view());
+
+        assertTrue(ModernViews1710.dresses(new OwnOptions(), original, list));
+        ModernViews1710.lateInit(before, list, list);
+        assertSame(list, ModernViews1710.slot().screen(), "the screen that is shown keeps its own");
+        ModernViews1710.closed(list);
+    }
+
     /** A mod's version that draws around the game's. */
     static class AroundOptions extends OwnOptions {
         final java.util.List<String> drawn = new java.util.ArrayList<>();

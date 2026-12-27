@@ -47,6 +47,11 @@ Measured offline over the 110 real jars (`gap1132`, 2026-12-22; no game was run 
 Members several mods call that 1.14 dropped (entity data, distances, explosions, block state questions, recipe queries, menu constructors, `IEntityOwnable`, model
 animation hooks) are in `Members1132`/`ClientMembers1132`; not run in a game.
 
+**Loot made in code (2026-12-26).** A mod's `new LootEntryItem(...)`, `new LootPool(...)`, `pool.addEntry`, `pool.getEntry(name)`, an entry's `weight`,
+`new SetCount(...)`, `new EnchantWithLevels(...)`, `context.getKiller()` and `withDamageSource` are answered by `LootCode1132`. An entry of the game
+has no name any more, so `getEntry` finds it by the item's id. A loot condition or function class of a mod's own with 1.13's serializer is not covered.
+Not run in a game.
+
 ## Link rate (2026-12-27, GitHub run 52041007998)
 
 26 of 41 sampled 1.13.2 jars have every reference (23 before; 20 more are engine or library mods). Added for it: `GameSettings.Options` with its buttons and sliders

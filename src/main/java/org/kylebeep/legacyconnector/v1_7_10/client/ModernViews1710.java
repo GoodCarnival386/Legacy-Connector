@@ -766,6 +766,24 @@ public final class ModernViews1710 {
         return slotView;
     }
 
+    /** What {@link #slotScreen} and its fields hold. */
+    record Slot(Screen screen, GuiScreen view, boolean draws) {}
+
+    static synchronized Slot slot() {
+        return new Slot(slotScreen, slotView, slotDraws);
+    }
+
+    /**
+     * After the init events of {@code initialised}. A screen can open another from its own init and then ends its init last (the world list without
+     * worlds opens world creation): the one {@code shown} keeps its stand-in, with the buttons mods know, and a mod's version of it.
+     */
+    static synchronized void lateInit(Slot before, Screen initialised, Screen shown) {
+        if (initialised == shown || before.screen() == null || before.screen() != shown || slotScreen == shown) return;
+        slotScreen = before.screen();
+        slotView = before.view();
+        slotDraws = before.draws();
+    }
+
     static synchronized void closed(Screen s) {
         if (slotScreen == s) {
             slotScreen = null;
@@ -806,7 +824,9 @@ public final class ModernViews1710 {
             return;
         }
         List<ButtonWidget> widgets = new ArrayList<>();
+        Slot before = slot();
         Placed placed = placeButtons(screen);
+        lateInit(before, screen, net.minecraft.client.Minecraft.getInstance().screen);
         for (GuiButton b : placed.added()) {
             ButtonWidget widget = new ButtonWidget(placed.view(), b);
             widgets.add(widget);

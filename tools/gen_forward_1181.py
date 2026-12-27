@@ -88,11 +88,27 @@ def main(old_path, new_path):
         out = [r for r in rows(os.path.join(SOURCE, name)) if test(r.split("\t"))]
         total = len(rows(os.path.join(SOURCE, name)))
         out += rows(os.path.join(OUT, name.replace(".tsv", ".hand.tsv")))
+        if name == "mc-fields.tsv":
+            out = list(dict.fromkeys(out + holder_fields(old, new)))
         write(name, out)
         print("%s: %d of %d rows of 1.17.1" % (name, len(out), total))
     write("stand-in-supers.tsv", rows(os.path.join(SOURCE, "stand-in-supers.tsv")) + rows(os.path.join(OUT, "stand-in-supers.hand.tsv")))
     for name in ("forge-classes.tsv", "forge-members.tsv"):
         write(name, rows(os.path.join(OUT, name.replace(".tsv", ".hand.tsv"))))
+
+
+def holder_fields(old, new):
+    """The vanilla features of 1.18.1's static fields: 1.18.2 wrapped each in a Holder and 1.19.3 made it a ResourceKey (stage C's rows name them)."""
+    out = []
+    for row in rows(os.path.join(FORWARD, "1.19.2", "mc-fields.tsv")):
+        f = row.split("\t")
+        if not f[0].startswith(("net/minecraft/data/worldgen/features/", "net/minecraft/data/worldgen/placement/")) or f[4] != "Lnet/minecraft/resources/ResourceKey;":
+            continue
+        for kind, helper in (("ConfiguredFeature", "configured"), ("PlacedFeature", "placed")):
+            desc = "Lnet/minecraft/world/level/levelgen/%s%s;" % ("feature/" if kind == "ConfiguredFeature" else "placement/", kind)
+            if (f[1], ":" + desc) in old.get(f[0], ()) and (f[1], ":Lnet/minecraft/core/Holder;") in new.get(f[0], ()):
+                out.append("\t".join((f[0], f[1], desc, "-", f[4], "org/kylebeep/legacyconnector/v1_18_1/migrate/Features1181." + helper)))
+    return out
 
 
 def write(name, out):

@@ -117,7 +117,7 @@ public class ItemBlock extends Item {
             blockInstance.onBlockAdded(world, x, y, z);
         }
         if (world.getBlock(x, y, z) == blockInstance) {
-            blockInstance.mcc125$updateMetadataOnPlaced(world, x, y, z, side);
+            blockInstance.mcc125$updateMetadataOnPlaced(world, x, y, z, side, hitX, hitY, hitZ);
             blockInstance.onBlockPlacedBy(world, x, y, z, player, stack);
             blockInstance.onPostBlockPlaced(world, x, y, z, metadata);
         }
