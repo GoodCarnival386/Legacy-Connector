@@ -24,6 +24,7 @@ public class ModelBox {
     private float[] mcc$recorded;
     private float mcc$recordedScale;
     private boolean mcc$immediate;
+    final float mcc$grow;
 
     public ModelBox(ModelRenderer renderer, int u, int v, float x, float y, float z, int w, int h, int d, float grow) {
         this.posX1 = x;
@@ -32,6 +33,7 @@ public class ModelBox {
         this.posX2 = x + w;
         this.posY2 = y + h;
         this.posZ2 = z + d;
+        this.mcc$grow = grow;
         this.mcc$flat = grow == 0.0F && (w == 0 || h == 0 || d == 0);
         // Models are built by common code too (entity constructors); only a client has the modern cube class.
         this.mcc$cube = net.neoforged.fml.loading.FMLLoader.getDist() == net.neoforged.api.distmarker.Dist.CLIENT

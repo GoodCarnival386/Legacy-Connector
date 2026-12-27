@@ -143,7 +143,7 @@ public final class CoremodSitesCollision {
         return withBoxes(shapes, boxes);
     }
 
-    /** {@code shapes} and the boxes (legacy boxes; flat or inverted ones have no volume and are left out, as the modern callers need bounds). */
+    /** {@code shapes} and the boxes (legacy boxes; one that encloses nothing is left out, as the modern callers need bounds, a flat floor or wall is not). */
     static Iterable<VoxelShape> withBoxes(Iterable<VoxelShape> shapes, List<?> boxes) {
         if (boxes.isEmpty()) return shapes;
         List<VoxelShape> out = new ArrayList<>();
@@ -151,7 +151,7 @@ public final class CoremodSitesCollision {
         int game = out.size();
         for (Object box : boxes) {
             if (box instanceof legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB b) {
-                VoxelShape shape = Shapes.create(b.mcc$modern());
+                VoxelShape shape = org.kylebeep.legacyconnector.core.FlatBoxes.collision(b.mcc$modern());
                 if (!shape.isEmpty()) out.add(shape);
             }
         }

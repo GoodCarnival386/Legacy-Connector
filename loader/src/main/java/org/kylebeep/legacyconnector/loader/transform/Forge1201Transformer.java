@@ -2210,6 +2210,7 @@ public final class Forge1201Transformer {
             if (org.kylebeep.legacyconnector.loader.transform.compat.FlywheelSodiumPredicate1201.apply(node, result.notes) > 0) migrated.merge(node, 1, Integer::sum);
             if (org.kylebeep.legacyconnector.loader.transform.compat.CraftTweakerNativeMethods1201.apply(node) > 0) crafttweakerNativeMethods++;
             org.kylebeep.legacyconnector.loader.transform.compat.BalmConfigAnnotation1201.apply(node);
+            if (org.kylebeep.legacyconnector.loader.transform.compat.EvilCraftJeiRegistrar1201.apply(node) > 0) migrated.merge(node, 1, Integer::sum);
             if (AlienEvoMolang1201.dropLegacyRollSinceClass(node.name)) {
                 result.notes.add("Replaced AlienEvo's obsolete McLib roll_since function class with the GeckoLib 4.9 MathFunction.Factory bridge");
                 continue;
@@ -3287,6 +3288,10 @@ public final class Forge1201Transformer {
             // a library nested in a 1.19.2 or 1.18.2 jar that names no version of its own was built with the mod around it
             if (nested.sourceVersion == null && olderSource() && !nested.versionEvidence.startsWith("mods.toml depends on minecraft")) {
                 for (LegacyVersion v : LegacyVersion.values()) if (v.forward() == LegacyVersion.V1_20_1 && v.id().equals(source)) nested.sourceVersion = v;
+                if (source.equals(ForwardStage.B0_1181.source())) { // a stage with no version of its own
+                    nested.sourceVersion = LegacyVersion.V1_18_2;
+                    nested.release = source;
+                }
             }
             if (!nestedCopies.contains(path) && providedNatively(nested)) {
                 // the native 1.21.1 build of the same mod is installed (a library a native mod nests, such as Create 6's Ponder): FML's JarJar would pick one
