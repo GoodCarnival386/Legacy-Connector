@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 /** The coremods' parent loader is asked for a class file only where it can have one; every answer stays what the parent would have said. */
 class HostClassFilesTest {
-    private final List<String> asked = new ArrayList<>(), askedClassPath = new ArrayList<>();
+    private final List<String> asked = new ArrayList<>(), askedJdk = new ArrayList<>();
 
     private ClassLoader answering(List<String> log, Set<String> has) {
         return new ClassLoader(null) {
@@ -31,13 +31,13 @@ class HostClassFilesTest {
     }
 
     private final ClassLoader loader = HostClassFiles.of(answering(asked, Set.of("game/pkg/A.class", "assets/x.png", "Default.class", "META-INF/versions/9/q/B.class")),
-            Set.of("game.pkg"), answering(askedClassPath, Set.of("only/classpath/C.class")));
+            Set.of("game.pkg"), answering(askedJdk, Set.of("only/jdk/C.class")));
 
     @Test
     void aModsClassIsNotLookedForInTheModules() {
         assertNull(loader.getResource("some/mod/Tile.class"));
         assertEquals(List.of(), asked);
-        assertEquals(List.of("some/mod/Tile.class"), askedClassPath);
+        assertEquals(List.of("some/mod/Tile.class"), askedJdk);
     }
 
     @Test
@@ -46,7 +46,16 @@ class HostClassFilesTest {
         assertNull(loader.getResource("game/pkg/Missing.class"));
         assertNull(loader.getResource("some/mod/lang.txt"));
         assertEquals(6, asked.size());
-        assertNotNull(loader.getResource("only/classpath/C.class"));
+        assertNotNull(loader.getResource("only/jdk/C.class"));
+    }
+
+    /** The launcher's class path can hold the unpatched game: its files were never the game loader's answer. */
+    @Test
+    void aFileOnlyOnTheClassPathStaysUnseen() {
+        String own = getClass().getName().replace('.', '/') + ".class";
+        assertNotNull(ClassLoader.getSystemClassLoader().getResource(own));
+        assertNull(HostClassFiles.of(answering(asked, Set.of()), ModuleLayer.empty()).getResource(own));
+        assertEquals(List.of(), asked);
     }
 
     @Test
