@@ -13,8 +13,9 @@ import java.util.zip.ZipFile;
 
 /**
  * Which of 1.8.9 to 1.12.2 a jar was built for when the versions it accepts span several of them ({@code [1.11.2,)}, {@code [1.9.4,1.10.2]}): such a range
- * says where the mod may start, not whose names and signatures its classes carry. The one version its {@code mcmod.info} names does, or the version
- * folder it lies in when that names none. Classes that use names of a later version contradict both, and the jar stays with the range's newest version.
+ * says where the mod may start, not whose names and signatures its classes carry. The version folder it lies in does (the user's own word), unless its
+ * {@code mcmod.info} names a later one, or else the one version {@code mcmod.info} names. Classes that use names or member ids of a later version
+ * contradict both (an {@code mcmod.info} nobody updated), and the jar stays with the range's newest version.
  */
 final class BuiltFor1122 {
     private BuiltFor1122() {}
@@ -44,19 +45,16 @@ final class BuiltFor1122 {
             }
             if (text.indexOf('[') >= 0 || text.indexOf('(') >= 0) return null; // a range again
         }
-        int minor;
-        String said;
-        if (named.isEmpty()) {
-            var folder = jar.path == null || jar.path.toAbsolutePath().getParent() == null ? null : jar.path.toAbsolutePath().getParent().getFileName();
-            minor = folder == null ? -1 : switch (folder.toString()) {
-                case Mc189Jars.FOLDER -> 8;
-                case Mc194Jars.FOLDER -> 9;
-                case Mc1102Jars.FOLDER -> 10;
-                case Mc1112Jars.FOLDER -> 11;
-                default -> -1;
-            };
-            said = "the file is in mods/" + folder + "/";
-        } else {
+        var folder = jar.path == null || jar.path.toAbsolutePath().getParent() == null ? null : jar.path.toAbsolutePath().getParent().getFileName();
+        int minor = folder == null ? -1 : switch (folder.toString()) {
+            case Mc189Jars.FOLDER -> 8;
+            case Mc194Jars.FOLDER -> 9;
+            case Mc1102Jars.FOLDER -> 10;
+            case Mc1112Jars.FOLDER -> 11;
+            default -> -1;
+        };
+        String said = "the file is in mods/" + folder + "/";
+        if (minor < 0 || !named.isEmpty() && named.last() > minor) {
             minor = named.size() == 1 ? named.first() : -1;
             said = "mcmod.info mcversion=" + mcversion;
         }
@@ -67,8 +65,33 @@ final class BuiltFor1122 {
             case 11 -> Mc1112Jars.enabled() ? LegacyVersion.V1_11_2 : null;
             default -> null;
         };
-        if (version == null || !covers(spec, minor) || usesNewerNames(zip, minor)) return null;
+        if (version == null || !covers(spec, minor) || usesNewerNames(zip, minor) || usesLaterIds(zip, version)) return null;
         return new Found(version, said + ", accepted versions " + spec);
+    }
+
+    private static final LegacyVersion[] OLDEST_FIRST = {LegacyVersion.V1_8_9, LegacyVersion.V1_9_4, LegacyVersion.V1_10_2, LegacyVersion.V1_11_2, LegacyVersion.V1_12_2};
+
+    private static boolean usesLaterIds(ZipFile zip, LegacyVersion version) {
+        try {
+            return hasLaterId(SrgIdVersion1122.usedIds(zip), version);
+        } catch (IOException | RuntimeException unreadable) {
+            return true; // nothing can be said
+        }
+    }
+
+    /** Whether one of the member ids is in the name table of a version after {@code version} and in none up to it. A build without the tables says no. */
+    static boolean hasLaterId(java.util.Set<String> used, LegacyVersion version) {
+        var known = new java.util.HashSet<String>();
+        var later = new java.util.HashSet<String>();
+        boolean after = false;
+        for (LegacyVersion v : OLDEST_FIRST) {
+            var ids = org.kylebeep.legacyconnector.loader.mapping.McpMappings.ids(v);
+            if (v == version && ids.isEmpty()) return false;
+            (after ? later : known).addAll(ids);
+            after |= v == version;
+        }
+        for (String id : used) if (later.contains(id) && !known.contains(id)) return true;
+        return false;
     }
 
     static boolean spansSeveral(String spec) {

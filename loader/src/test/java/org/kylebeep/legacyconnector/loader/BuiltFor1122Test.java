@@ -92,4 +92,30 @@ class BuiltFor1122Test {
         System.setProperty(Mc1112Jars.PROPERTY, "false");
         assertNull(source("mods", "[1.11.2,)", "1.11.2", null));
     }
+
+    @Test
+    void theFolderIsTheUsersWord() throws Exception {
+        assertEquals(V10, source("1.10.2", "[1.9.4,1.10.2]", "1.9.4", null));
+        assertEquals(V11, source("1.11.2", "[1.10,1.11.2]", "1.10.2", null));
+        assertEquals(V11, source("1.11.2", "[1.10.2,)", "1.10.2", null));
+        assertEquals(V9, source("1.9.4", "[1.9,)", "1.10.2", null));
+        assertEquals(V11, source("1.10.2", "[1.10,1.11.2]", "1.11.2", null), "as before this rule: a later declared version beats these folders");
+        assertNull(source("1.10.2", "[1.10,)", "1.12.2", null));
+    }
+
+    @Test
+    void aMemberIdOfALaterVersionContradicts() {
+        var tables = new java.util.ArrayList<java.util.Set<String>>();
+        for (LegacyVersion v : new LegacyVersion[] {V10, V11, LegacyVersion.V1_12_2}) tables.add(org.kylebeep.legacyconnector.loader.mapping.McpMappings.ids(v));
+        org.junit.jupiter.api.Assumptions.assumeFalse(tables.stream().anyMatch(java.util.Set::isEmpty), "a build without the names");
+        var of12 = new java.util.TreeSet<>(tables.get(2));
+        of12.removeAll(tables.get(0));
+        of12.removeAll(tables.get(1));
+        of12.removeAll(org.kylebeep.legacyconnector.loader.mapping.McpMappings.ids(V9));
+        of12.removeAll(org.kylebeep.legacyconnector.loader.mapping.McpMappings.ids(V8));
+        assertFalse(of12.isEmpty());
+        assertTrue(BuiltFor1122.hasLaterId(java.util.Set.of(of12.first()), V10));
+        assertFalse(BuiltFor1122.hasLaterId(java.util.Set.of(tables.get(0).iterator().next()), V10));
+        assertFalse(BuiltFor1122.hasLaterId(java.util.Set.of(tables.get(0).iterator().next(), "func_999999_a"), V11), "an id no table names says nothing");
+    }
 }
