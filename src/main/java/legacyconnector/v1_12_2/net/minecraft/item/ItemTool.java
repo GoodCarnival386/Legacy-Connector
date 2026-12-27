@@ -137,8 +137,8 @@ public class ItemTool extends Item {
             legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot equipmentSlot) {
         com.google.common.collect.Multimap<String, legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier> multimap = super.getItemAttributeModifiers(equipmentSlot);
         if (equipmentSlot == legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot.MAINHAND) {
-            multimap.put("generic.attackDamage", new legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier(ATTACK_DAMAGE_MODIFIER, "Weapon modifier", (double) attackDamage, 0));
-            multimap.put("generic.attackSpeed", new legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier(ATTACK_SPEED_MODIFIER, "Weapon modifier", (double) attackSpeed, 0));
+            multimap.put("generic.attackDamage", new legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier(ATTACK_DAMAGE_MODIFIER, "Tool modifier", (double) attackDamage, 0));
+            multimap.put("generic.attackSpeed", new legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier(ATTACK_SPEED_MODIFIER, "Tool modifier", (double) attackSpeed, 0));
         }
         return multimap;
     }
@@ -171,5 +171,10 @@ public class ItemTool extends Item {
     /** 1.8: no attack speed; a tool of 1.12's middle speed (its pickaxe's). */
     protected ItemTool(float attackDamage, ToolMaterial material, Set<Block> effectiveBlocks) {
         this(attackDamage, -2.8F, material, effectiveBlocks);
+    }
+
+    @Override
+    public boolean isFull3D() {
+        return true;
     }
 }

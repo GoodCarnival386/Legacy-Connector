@@ -104,7 +104,8 @@ public class PotionHelper {
             for (MixPredicate<PotionType> mix : POTION_TYPE_CONVERSIONS) if (mix.reagent.apply(stack)) return true;
         }
         // the game's own mixes are not in the list; these also make water into a potion without an effect
-        if (!stack.isEmpty() && (stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.BLAZE_POWDER || stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.RABBIT_FOOT)) return true;
+        if (!stack.isEmpty() && (stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.BLAZE_POWDER || stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.RABBIT_FOOT
+                || stack.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.FERMENTED_SPIDER_EYE)) return stack.getMetadata() == 0;
         return !isItemConversionReagent(stack) && new legacyconnector.v1_12_2.net.minecraftforge.common.brewing.VanillaBrewingRecipe().isIngredient(stack);
     }
 

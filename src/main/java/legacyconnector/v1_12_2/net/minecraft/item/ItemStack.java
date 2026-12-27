@@ -639,7 +639,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
 
     public void setRepairCost(int cost) {
         mcc$refreshTag();
-        if (stackTagCompound == null) stackTagCompound = new NBTTagCompound();
+        if (stackTagCompound == null || isEmpty()) stackTagCompound = new NBTTagCompound();
         stackTagCompound.setInteger("RepairCost", cost);
         if (mcc$backing != null) mcc$commit();
     }
@@ -1255,7 +1255,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public String getTranslationKey() {
-        return item == null ? "" : item.getTranslationKey(this);
+        return getItem().getTranslationKey(this);
     }
 
     public boolean getHasSubtypes() {
@@ -1363,7 +1363,13 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public legacyconnector.v1_12_2.net.minecraft.util.text.ITextComponent getTextComponent() {
         var name = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(getDisplayName());
         if (hasDisplayName()) name.getStyle().setItalic(true);
-        return new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString("[").appendSibling(name).appendText("]");
+        var text = new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString("[").appendSibling(name).appendText("]");
+        if (!isEmpty()) {
+            text.getStyle().setHoverEvent(new legacyconnector.v1_12_2.net.minecraft.util.text.event.HoverEvent(legacyconnector.v1_12_2.net.minecraft.util.text.event.HoverEvent.Action.SHOW_ITEM,
+                    new legacyconnector.v1_12_2.net.minecraft.util.text.TextComponentString(writeToNBT(new NBTTagCompound()).toString())));
+            text.getStyle().setColor(getRarity().color);
+        }
+        return text;
     }
 
     /** The item frame showing this stack (set by legacy frames; a view of a modern stack asks its modern frame). */

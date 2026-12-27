@@ -144,12 +144,40 @@ public final class BlockTable {
         if (x == null) return null;
         if (x instanceof Boolean b) return b ? "1" : "0";
         String type = o.nameOf(x.getClass());
+        if (type.endsWith(".AxisAlignedBB")) {
+            StringBuilder box = new StringBuilder();
+            for (String f : new String[] {"minX", "minY", "minZ", "maxX", "maxY", "maxZ"}) box.append(box.isEmpty() ? "" : ",").append(x.getClass().getField(f).get(x));
+            return box.toString();
+        }
         if (type.endsWith(".MapColor")) {
             Field f = x.getClass().getField("colorIndex");
             f.setAccessible(true);
             return f.get(x).toString();
         }
         return String.valueOf(x);
+    }
+
+    /** What it drops when that is the same every time: "=" its own item, "-" nothing. */
+    private static String drop(Object b, Object state) throws ReflectiveOperationException {
+        Class<?> item = o.type("net.minecraft.item.Item");
+        Object own = item.getMethod("getItemFromBlock", o.type(BLOCK)).invoke(null, b), air = o.type("net.minecraft.init.Items").getField("AIR").get(null);
+        java.util.Set<Object> seen = new java.util.HashSet<>();
+        for (int seed = 0; seed < 200; seed++) {
+            try {
+                Object x = call(b, "getItemDropped", new String[] {STATE, "java.util.Random", "int"}, state, new java.util.Random(seed * 7919L), seed % 4);
+                seen.add(x == null ? air : x);
+            } catch (ReflectiveOperationException e) {
+                return null;
+            }
+        }
+        if (seen.size() != 1) return null;
+        Object x = seen.iterator().next(), registry = item.getField("REGISTRY").get(null);
+        if (x == air) return "-";
+        return x == own ? "=" : registry.getClass().getMethod("getNameForObject", Object.class).invoke(registry, x).toString();
+    }
+
+    private static Object box(Object x) {
+        return x == null ? "-" : x;
     }
 
     private static Map<String, String> wide(Object b) {
@@ -167,6 +195,15 @@ public final class BlockTable {
         for (String[] m : new String[][] {{"transl", "isTranslucent"}, {"nb", "getUseNeighborBrightness"}, {"breaking", "hasCustomBreakingProgress"}}) {
             ask(v, m[0], () -> call(b, m[1], new String[] {STATE}, state));
         }
+        // boxes that need no world (those which ask it throw without one) and are the same everywhere (flowers stand off the middle)
+        Object elsewhere = o.type(POS).getConstructor(int.class, int.class, int.class).newInstance(23, 70, -41);
+        ask(v, "bb", () -> {
+            Object box = call(b, "getBoundingBox", new String[] {STATE, VIEW, POS}, state, null, at);
+            return box.equals(call(b, "getBoundingBox", new String[] {STATE, VIEW, POS}, state, null, elsewhere)) ? box : null;
+        });
+        if (v.containsKey("bb")) ask(v, "cbb", () -> box(call(b, "getCollisionBoundingBox", new String[] {STATE, VIEW, POS}, state, null, at)));
+        String drop = drop(b, state);
+        if (drop != null) v.put("drop", drop);
         ask(v, "collideLiquid", () -> call(b, "canCollideCheck", new String[] {STATE, "boolean"}, state, true));
         return v;
     }

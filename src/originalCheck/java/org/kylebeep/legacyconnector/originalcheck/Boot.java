@@ -34,6 +34,15 @@ final class Boot {
         var err = System.err;
         try {
             original.type("net.minecraft.init.Bootstrap").getMethod("register").invoke(null);
+            // the graphics the layer answers for are fancy, the original starts with the fast leaves
+            for (String leaves : new String[] {"LEAVES", "LEAVES2"}) {
+                try {
+                    Object block = original.type("net.minecraft.init.Blocks").getField(leaves).get(null);
+                    block.getClass().getMethod("setGraphicsLevel", boolean.class).invoke(block, true);
+                } catch (NoSuchFieldException e) {
+                    // 1.7.10 calls them otherwise
+                }
+            }
         } finally {
             System.setOut(out);
             System.setErr(err);

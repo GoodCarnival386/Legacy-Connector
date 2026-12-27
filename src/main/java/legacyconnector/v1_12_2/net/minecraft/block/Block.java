@@ -903,7 +903,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     // ------------------------------------------------------------------ drops
 
     public legacyconnector.v1_12_2.net.minecraft.item.Item getItemDropped(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, java.util.Random rand, int fortune) {
-        if (mcc$vanilla != null && fortune == 0) {
+        if (mcc$vanilla != null) {
             String d = mcc$vanilla.get(mcc$vmeta(state), "drop");
             if (d != null) {
                 if (d.equals("=")) return legacyconnector.v1_12_2.net.minecraft.item.Item.getItemFromBlock(this);
@@ -1674,6 +1674,8 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         if (mcc$vanilla != null) {
             var t = mcc$vanillaBox(state, "cbb");
             if (t != null) return t.orElse(NULL_AABB);
+            // these have no other box to run into here than the one that shows (the fence's height is in addCollisionBoxToList)
+            if (this instanceof BlockDoor || this instanceof BlockFence || this instanceof BlockPane) return getBoundingBox(state, world, pos);
             var v = org.kylebeep.legacyconnector.v1_12_2.bridge.VanillaGeometry1122.bounds(this, state, world, pos, true);
             if (v != null) return v.orElse(NULL_AABB);
         }

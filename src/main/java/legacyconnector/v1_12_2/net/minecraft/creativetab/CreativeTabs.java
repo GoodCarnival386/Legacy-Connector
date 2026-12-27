@@ -11,24 +11,34 @@ public class CreativeTabs {
     /** Phantom field: reads are redirected to {@code mcc$get$CREATIVE_TAB_ARRAY} (a snapshot of the tabs as 1.12's array). */
     @Deprecated
     public static CreativeTabs[] CREATIVE_TAB_ARRAY;
-    public static final CreativeTabs BUILDING_BLOCKS = new CreativeTabs("buildingBlocks");
-    public static final CreativeTabs DECORATIONS = new CreativeTabs("decorations");
-    public static final CreativeTabs REDSTONE = new CreativeTabs("redstone");
-    public static final CreativeTabs TRANSPORTATION = new CreativeTabs("transportation");
-    public static final CreativeTabs MISC = new CreativeTabs("misc");
-    public static final CreativeTabs FOOD = new CreativeTabs("food");
-    public static final CreativeTabs TOOLS = new CreativeTabs("tools");
-    public static final CreativeTabs COMBAT = new CreativeTabs("combat");
-    public static final CreativeTabs BREWING = new CreativeTabs("brewing");
+    // in 1.12.2's order, whose places are their numbers
+    public static final CreativeTabs BUILDING_BLOCKS = new CreativeTabs("buildingBlocks", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.BRICK_BLOCK));
+    public static final CreativeTabs DECORATIONS = new CreativeTabs("decorations", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.DOUBLE_PLANT, 1, 5));
+    public static final CreativeTabs REDSTONE = new CreativeTabs("redstone", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.REDSTONE));
+    public static final CreativeTabs TRANSPORTATION = new CreativeTabs("transportation", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.GOLDEN_RAIL));
+    /** The saved hotbars tab and (last) the survival inventory tab: the modern game's own, nothing is listed in them. */
+    public static final CreativeTabs HOTBAR = new CreativeTabs("hotbar", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.BOOKSHELF));
+    public static final CreativeTabs SEARCH = new CreativeTabs("search", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.COMPASS)).setBackgroundImageName("item_search.png");
+    public static final CreativeTabs MISC = new CreativeTabs("misc", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.LAVA_BUCKET));
+    public static final CreativeTabs FOOD = new CreativeTabs("food", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.APPLE));
+    public static final CreativeTabs TOOLS = new CreativeTabs("tools", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.IRON_AXE));
+    public static final CreativeTabs COMBAT = new CreativeTabs("combat", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.GOLDEN_SWORD));
+    public static final CreativeTabs BREWING = new CreativeTabs("brewing", () -> legacyconnector.v1_12_2.net.minecraft.potion.PotionUtils.addPotionToItemStack(new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.POTIONITEM),
+            legacyconnector.v1_12_2.net.minecraft.init.PotionTypes.WATER));
+    public static final CreativeTabs INVENTORY = new CreativeTabs("inventory", () -> new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Blocks.CHEST)).setBackgroundImageName("inventory.png").setNoScrollbar().setNoTitle();
     public static final CreativeTabs MATERIALS = MISC;
-    public static final CreativeTabs SEARCH = new CreativeTabs("search");
-    /** The saved hotbars tab and the survival inventory tab (the modern game's own; nothing is listed in them). */
-    public static final CreativeTabs HOTBAR = new CreativeTabs("hotbar");
-    public static final CreativeTabs INVENTORY = new CreativeTabs("inventory");
 
     private final int index;
     private final String tabLabel;
     private String backgroundTexture = "items.png";
+
+    /** The icon of the game's own tabs. */
+    private java.util.function.Supplier<ItemStack> mcc$icon;
+
+    private CreativeTabs(String label, java.util.function.Supplier<ItemStack> icon) {
+        this(label);
+        this.mcc$icon = icon;
+    }
 
     public CreativeTabs(String label) {
         this.tabLabel = label;
@@ -65,7 +75,7 @@ public class CreativeTabs {
 
     /** Icon item: mods override one of these. */
     public ItemStack getTabIconItem() {
-        return ItemStack.EMPTY;
+        return mcc$icon == null ? ItemStack.EMPTY : mcc$icon.get();
     }
 
     public ItemStack getIconItemStack() {
@@ -182,10 +192,15 @@ public class CreativeTabs {
         return getIconItemStack();
     }
 
-    private legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType[] mcc$enchantmentTypes =
-            new legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType[0];
+    /** Null until they are asked for or set: the game's own tools and combat tabs have some. */
+    private legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType[] mcc$enchantmentTypes;
 
     public legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType[] getRelevantEnchantmentTypes() {
+        if (mcc$enchantmentTypes == null) {
+            String own = this == TOOLS ? "ALL DIGGER FISHING_ROD BREAKABLE" : this == COMBAT ? "ALL ARMOR ARMOR_FEET ARMOR_HEAD ARMOR_LEGS ARMOR_CHEST BOW WEAPON WEARABLE BREAKABLE" : "";
+            mcc$enchantmentTypes = own.isEmpty() ? new legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType[0]
+                    : java.util.Arrays.stream(own.split(" ")).map(legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType::valueOf).toArray(legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType[]::new);
+        }
         return mcc$enchantmentTypes;
     }
 
@@ -196,7 +211,7 @@ public class CreativeTabs {
 
     public boolean hasRelevantEnchantmentType(legacyconnector.v1_12_2.net.minecraft.enchantment.EnumEnchantmentType type) {
         if (type == null) return false;
-        for (var t : mcc$enchantmentTypes) if (t == type) return true;
+        for (var t : getRelevantEnchantmentTypes()) if (t == type) return true;
         return false;
     }
 
@@ -215,7 +230,7 @@ public class CreativeTabs {
     }
 
     public boolean isAlignedRight() {
-        return getColumn() == 5;
+        return getColumn() == 5 || this == HOTBAR;
     }
 
     public boolean hasScrollbar() {
