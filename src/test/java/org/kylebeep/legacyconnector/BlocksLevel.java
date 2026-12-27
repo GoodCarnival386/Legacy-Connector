@@ -37,6 +37,7 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
         Allocated.set(level, net.minecraft.world.level.Level.class, "profiler",
                 (java.util.function.Supplier<net.minecraft.util.profiling.ProfilerFiller>) () -> net.minecraft.util.profiling.InactiveProfiler.INSTANCE);
         level.added = level.entities;
+        Allocated.set(level, net.minecraft.world.level.Level.class, "dimension", net.minecraft.world.level.Level.OVERWORLD);
         return level;
     }
 
@@ -235,9 +236,12 @@ public final class BlocksLevel extends ServerLevel implements org.kylebeep.legac
     public void playSeededSound(net.minecraft.world.entity.player.Player except, net.minecraft.world.entity.Entity at, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound,
             net.minecraft.sounds.SoundSource source, float volume, float pitch, long seed) {}
 
+    /** The players of the level; null: none. */
+    public java.util.List<net.minecraft.server.level.ServerPlayer> here;
+
     @Override
     public java.util.List<net.minecraft.server.level.ServerPlayer> players() {
-        return java.util.List.of();
+        return here == null ? java.util.List.of() : here;
     }
 
     @Override
