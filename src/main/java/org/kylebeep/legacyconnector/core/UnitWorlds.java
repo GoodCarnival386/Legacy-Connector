@@ -282,6 +282,7 @@ public final class UnitWorlds {
 
     /** The entries of the game now. The registries that come with a world are asked while a server has them. */
     private static Entries entries() {
+        Map<String, Map<String, String>> units = units();
         return new Entries() {
             @Override
             public boolean has(What what, String name) {
@@ -298,7 +299,9 @@ public final class UnitWorlds {
                 if (id == null) return true;
                 if (what == What.ADVANCEMENT) return advancement(id);
                 Registry<?> registry = registry(what);
-                return registry == null || registry.containsKey(registry.resolve(id));
+                if (registry == null) return true;
+                ResourceLocation found = registry.resolve(id);
+                return registry.containsKey(found) && !PlainNames.leads(id, found, units);
             }
         };
     }

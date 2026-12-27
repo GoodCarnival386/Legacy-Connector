@@ -69,6 +69,7 @@ public abstract class RegistryDataLoaderContainmentMixin {
             at = @At("RETURN"), require = 0)
     private static void legacyconnector$aliasesOfSyncedEnchantments(CallbackInfoReturnable<RegistryAccess.Frozen> cir) {
         org.kylebeep.legacyconnector.core.EnchantmentIds.addAliases(cir.getReturnValue());
+        org.kylebeep.legacyconnector.core.PlainNames.addAliases(cir.getReturnValue());
     }
 
     @Inject(method = "logErrors", at = @At("HEAD"), require = 0)
@@ -87,6 +88,7 @@ public abstract class RegistryDataLoaderContainmentMixin {
                 DataContainment1201.countUnresolvedOptionalTagEntries(rm, loaded, data);
                 org.kylebeep.legacyconnector.core.worldgen.LegacyStructureNames.addAliases(loaded);
                 org.kylebeep.legacyconnector.core.EnchantmentIds.addAliases(loaded);
+                org.kylebeep.legacyconnector.core.PlainNames.addAliases(loaded);
                 return loaded;
             } catch (IllegalStateException e) {
                 if (attempt >= 5 || !DataContainment1201.prepareRetry(rm, data)) throw e;
