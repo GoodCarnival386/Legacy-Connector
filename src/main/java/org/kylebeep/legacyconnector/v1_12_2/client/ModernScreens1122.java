@@ -319,7 +319,7 @@ public final class ModernScreens1122 {
 
         @Override
         public AbstractContainerScreen<?> mcc$containerScreen() {
-            return modern.get();
+            return modern;
         }
 
         @Override
