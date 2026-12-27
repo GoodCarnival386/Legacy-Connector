@@ -32,6 +32,7 @@ public final class FieldAccessRows1201 {
             new String[] {"fabric-1.16.5", "org.kylebeep.legacyconnector.fabric.v1_16_5."},
             new String[] {"1.16.5", "org.kylebeep.legacyconnector.v1_16_5.migrate."},
             new String[] {"1.17.1", "org.kylebeep.legacyconnector.v1_17_1.migrate."},
+            new String[] {"1.18.1", "org.kylebeep.legacyconnector.v1_18_1.migrate."},
             new String[] {"fabric-1.18.2", "org.kylebeep.legacyconnector.fabric.v1_18_2."},
             new String[] {"1.18.2", "org.kylebeep.legacyconnector.v1_18_2.migrate."},
             new String[] {"fabric-1.19.2", "org.kylebeep.legacyconnector.fabric.v1_19_2."},

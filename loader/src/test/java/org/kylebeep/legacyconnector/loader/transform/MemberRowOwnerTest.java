@@ -17,7 +17,8 @@ class MemberRowOwnerTest {
      * (a rename would hide it from that row); or the row renames nothing; or the old class never had the member (1.16's own UniformInt, the feature spread).
      */
     private static final Set<String> COVERED = Set.of("1.16.5 net/minecraft/core/RegistryAccess$RegistryHolder.registryOrThrow",
-            "1.17.1 net/minecraft/core/RegistryAccess$RegistryHolder.ownedRegistryOrThrow", "1.19.2 com/mojang/bridge/game/GameVersion.getWorldVersion",
+            "1.17.1 net/minecraft/core/RegistryAccess$RegistryHolder.ownedRegistryOrThrow",
+            "1.18.1 net/minecraft/core/RegistryAccess$RegistryHolder.ownedRegistryOrThrow", "1.19.2 com/mojang/bridge/game/GameVersion.getWorldVersion",
             "1.16.5 net/minecraft/util/UniformInt.getMinInclusive", "1.16.5 net/minecraft/util/UniformInt.getMaxInclusive");
 
     @Test
