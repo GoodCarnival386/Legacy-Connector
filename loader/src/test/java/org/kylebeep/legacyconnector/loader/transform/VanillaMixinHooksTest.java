@@ -183,17 +183,191 @@ class VanillaMixinHooksTest implements Opcodes {
     }
 
     @Test
-    void aHandlerThatNeedsThePatchedObjectIsReported() {
+    void aHandlerThatNeedsThePatchedObjectGetsItFirst() throws Exception {
         MethodNode h = handler("storm$self", "(FL" + CI + ";)V", inject("TAIL"));
         h.visitVarInsn(ALOAD, 0);
         h.visitMethodInsn(INVOKESTATIC, "mod/Storm", "keep", "(Ljava/lang/Object;)V", false);
         h.visitInsn(RETURN);
         h.visitMaxs(1, 3);
         var rows = extract();
-        assertEquals("", list(rows, Set.of(MIXIN)));
-        List<String> notes = VanillaMixinHooks.finish(rows, new HashMap<>(), Set.of(MIXIN), UnaryOperator.identity());
-        assertEquals(List.of("1 mixin handler(s) on Minecraft's own classes are not carried over: RainMixin.storm$self (the patched object)"), notes);
-        assertFalse(classes.keySet().stream().anyMatch(c -> c.startsWith(VanillaMixinHooks.PACKAGE)));
+        assertEquals(ER + ".func_78474_d(F)V#tail\t" + copied().name + "\tat$storm$self\t(L" + ER + ";F)V\t\n", list(rows, Set.of(MIXIN)));
+        assertEquals("(L" + ER + ";FL" + CI + ";)V", method("storm$self").desc);
+        assertEquals("", list(rows, Set.of()));
+    }
+
+    /** The object of which of the two classes? The place would have to say. */
+    @Test
+    void theObjectOfAMixinOnSeveralClassesIsReported() {
+        mixin.invisibleAnnotations = new ArrayList<>(List.of(annotation(M + "Mixin;", "value", List.of(Type.getObjectType(ER), Type.getObjectType(BIOME)))));
+        MethodNode h = handler("storm$self", "(FL" + CI + ";)V", inject("TAIL"));
+        h.visitVarInsn(ALOAD, 0);
+        h.visitInsn(POP);
+        h.visitInsn(RETURN);
+        h.visitMaxs(1, 3);
+        refused(extract(), "the patched object, of one of several classes");
+    }
+
+    private MethodNode method(String name) throws Exception {
+        return copied().methods.stream().filter(m -> m.name.equals(name)).findFirst().orElseThrow();
+    }
+
+    private MethodNode shadowed(String name, String desc) {
+        MethodNode m = new MethodNode(ACC_PROTECTED | ACC_ABSTRACT, name, desc, null, null);
+        m.visibleAnnotations = new ArrayList<>(List.of(annotation(M + "Shadow;")));
+        mixin.methods.add(m);
+        return m;
+    }
+
+    /** {@code if (this.func_1_()) { this.count++ (inherited); this.helper(partial); run(() -> this.helper(1)); }}: members of the class, of the mixin, a lambda. */
+    private void working(MethodNode h) {
+        shadowed("func_1_", "()Z");
+        var end = new org.objectweb.asm.Label();
+        h.visitVarInsn(ALOAD, 0);
+        h.visitMethodInsn(INVOKEVIRTUAL, MIXIN, "func_1_", "()Z", false);
+        h.visitJumpInsn(IFEQ, end);
+        h.visitVarInsn(ALOAD, 0);
+        h.visitInsn(DUP);
+        h.visitFieldInsn(GETFIELD, MIXIN, "field_2_", "I");
+        h.visitInsn(ICONST_1);
+        h.visitInsn(IADD);
+        h.visitFieldInsn(PUTFIELD, MIXIN, "field_2_", "I");
+        h.visitVarInsn(ALOAD, 0);
+        h.visitVarInsn(FLOAD, 1);
+        h.visitMethodInsn(INVOKESPECIAL, MIXIN, "helper", "(F)V", false);
+        h.visitVarInsn(ALOAD, 0);
+        h.visitInvokeDynamicInsn("run", "(L" + MIXIN + ";)Ljava/lang/Runnable;", new org.objectweb.asm.Handle(H_INVOKESTATIC, "java/lang/invoke/LambdaMetafactory", "metafactory",
+                "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;"
+                        + "Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;", false),
+                Type.getMethodType("()V"), new org.objectweb.asm.Handle(H_INVOKESPECIAL, MIXIN, "lambda$0", "()V", false), Type.getMethodType("()V"));
+        h.visitMethodInsn(INVOKEINTERFACE, "java/lang/Runnable", "run", "()V", true);
+        h.visitLabel(end);
+        h.visitFrame(F_FULL, 3, new Object[] {MIXIN, FLOAT, CI}, 0, new Object[0]);
+        h.visitInsn(RETURN);
+        h.visitMaxs(3, 3);
+        MethodNode helper = new MethodNode(ACC_PRIVATE, "helper", "(F)V", null, null);
+        helper.visitVarInsn(ALOAD, 0);
+        helper.visitTypeInsn(CHECKCAST, ER);
+        helper.visitMethodInsn(INVOKESTATIC, "mod/Storm", "keep", "(L" + ER + ";)V", false);
+        helper.visitInsn(RETURN);
+        helper.visitMaxs(1, 2);
+        mixin.methods.add(helper);
+        MethodNode lambda = new MethodNode(ACC_PRIVATE | ACC_SYNTHETIC, "lambda$0", "()V", null, null);
+        lambda.visitVarInsn(ALOAD, 0);
+        lambda.visitInsn(FCONST_1);
+        lambda.visitMethodInsn(INVOKESPECIAL, MIXIN, "helper", "(F)V", false);
+        lambda.visitInsn(RETURN);
+        lambda.visitMaxs(2, 1);
+        mixin.methods.add(lambda);
+    }
+
+    @Test
+    void theObjectsMembersAreThoseOfItsClass() throws Exception {
+        working(handler("storm$work", "(FL" + CI + ";)V", inject("HEAD")));
+        assertEquals(null, extract().get(0).reason());
+        ClassNode n = copied();
+        List<String> uses = new ArrayList<>();
+        for (MethodNode m : n.methods) for (var i : m.instructions) {
+            if (i instanceof org.objectweb.asm.tree.MethodInsnNode c && !c.owner.equals(CI)) uses.add(m.name + " " + c.getOpcode() + " " + c.owner.replace(n.name, "copy") + "." + c.name + c.desc);
+            if (i instanceof org.objectweb.asm.tree.FieldInsnNode f) uses.add(m.name + " " + f.owner + "." + f.name);
+            if (i instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode d) uses.add(m.name + " " + d.desc + " " + String.valueOf(d.bsmArgs[1]).replace(n.name, "copy"));
+            if (i instanceof org.objectweb.asm.tree.FrameNode f) assertEquals(ER, f.local.get(0));
+        }
+        String self = "(L" + ER + ";";
+        assertEquals(Set.of("storm$work " + INVOKEVIRTUAL + " " + ER + ".func_1_()Z", "storm$work " + ER + ".field_2_", "storm$work " + INVOKESTATIC + " copy.helper" + self + "F)V",
+                "storm$work " + self + ")Ljava/lang/Runnable; copy.lambda$0" + self + ")V (6)", "storm$work " + INVOKEINTERFACE + " java/lang/Runnable.run()V",
+                "helper " + INVOKESTATIC + " mod/Storm.keep" + self + ")V", "lambda$0 " + INVOKESTATIC + " copy.helper" + self + "F)V",
+                "at$storm$work " + INVOKESTATIC + " copy.storm$work" + self + "FL" + CI + ";)V"), Set.copyOf(uses));
+    }
+
+    @Test
+    void theObjectComesAfterTheValuesOfAReplacedCall() throws Exception {
+        MethodNode h = handler("storm$dry", "(L" + BIOME + ";)Z", annotation(M + "injection/Redirect;", "method", List.of("renderRainSnow(F)V"),
+                "at", annotation(M + "injection/At;", "value", "INVOKE", "target", "L" + BIOME + ";canRain()Z")));
+        h.visitVarInsn(ALOAD, 0);
+        h.visitVarInsn(ALOAD, 1);
+        h.visitMethodInsn(INVOKESTATIC, "mod/Storm", "dry", "(L" + ER + ";L" + BIOME + ";)Z", false);
+        h.visitInsn(IRETURN);
+        h.visitMaxs(2, 2);
+        var rows = extract();
+        assertEquals(ER + ".func_78474_d(F)V#replace:func_76738_d()Z\t" + copied().name + "\tat$storm$dry\t(L" + BIOME + ";L" + ER + ";)Z\t\n", list(rows, Set.of(MIXIN)));
+    }
+
+    /** The mixin's own state lives in the patched object, which has no such field here; and a super call has no place in a static copy. */
+    @Test
+    void whatOnlyTheMixinHasIsReported() {
+        mixin.fields.add(new org.objectweb.asm.tree.FieldNode(ACC_PRIVATE, "own", "I", null, null));
+        MethodNode h = handler("storm$own", "(FL" + CI + ";)V", inject("TAIL"));
+        h.visitVarInsn(ALOAD, 0);
+        h.visitFieldInsn(GETFIELD, MIXIN, "own", "I");
+        h.visitInsn(POP);
+        h.visitInsn(RETURN);
+        h.visitMaxs(1, 3);
+        refused(extract(), "a field of the mixin");
+        mixin.methods.clear();
+        h = handler("storm$up", "(FL" + CI + ";)V", inject("TAIL"));
+        h.visitVarInsn(ALOAD, 0);
+        h.visitMethodInsn(INVOKESPECIAL, "java/lang/Object", "hashCode", "()I", false);
+        h.visitInsn(POP);
+        h.visitInsn(RETURN);
+        h.visitMaxs(1, 3);
+        refused(extract(), "a call of the overridden method");
+    }
+
+    /** A handler that would run on a placeholder of the layer (a method that does nothing) is not run at all. */
+    @Test
+    void aMemberTheLayerDoesNotHaveKeepsTheHandlerOut() throws Exception {
+        working(handler("storm$work", "(FL" + CI + ";)V", inject("HEAD")));
+        var rows = extract();
+        String copy = copied().name;
+        LinkReport links = new LinkReport();
+        links.stubbed("legacyconnector/v1_7_10/" + ER, "shake()Z", copy);
+        Map<String, byte[]> out = new HashMap<>();
+        assertEquals(List.of("1 mixin handler(s) on Minecraft's own classes are not carried over: RainMixin.storm$work (it needs " + ER + ".shake()Z, which the layer does not have)"),
+                VanillaMixinHooks.finish(rows, out, Set.of(MIXIN), UnaryOperator.identity(), links));
+        assertEquals(Map.of(), out);
+        assertEquals(Map.of(), links.stubbedMembers);
+    }
+
+    private static final String EARLY = "com/gtnewhorizon/gtnhmixins/IEarlyMixinLoader";
+
+    /** A config without a list, and the coremod that has the list in code. */
+    private void listedInCode(String api, String extra) {
+        jar.version = LegacyVersion.V1_7_10;
+        other.put("storm.json", ("{" + extra + "\"package\":\"mod.mixins\"}").getBytes(StandardCharsets.UTF_8));
+        ClassNode n = new ClassNode();
+        n.version = V1_8;
+        n.name = "mod/Core";
+        n.superName = "java/lang/Object";
+        n.interfaces.add(api);
+        MethodNode m = new MethodNode(ACC_PUBLIC, "getMixinConfig", "()Ljava/lang/String;", null, null);
+        m.visitLabel(new org.objectweb.asm.Label());
+        m.visitLdcInsn("storm.json");
+        m.visitInsn(ARETURN);
+        m.visitMaxs(1, 1);
+        n.methods.add(m);
+        classes.put(n.name, bytes(n));
+    }
+
+    /** The run time asks the coremod at every start (side, config file, other coremods): the hook carries its mixin's name in that list. */
+    @Test
+    void aMixinTheCoremodListsInCodeWaitsForItsAnswer() throws Exception {
+        drawing("RETURN");
+        listedInCode(EARLY, "");
+        var rows = extract();
+        String line = ER + ".func_78474_d(F)V#tail\t" + copied().name + "\tat$storm$draw\t(F)V\t\t\t\tstorm.json RainMixin\n";
+        assertEquals(line, list(rows, Set.of()));
+        assertEquals(List.of("1 mixin handler(s) on Minecraft's own classes are offered to the same places of the modern game when the coremod's own list names their mixin: "
+                + "RainMixin.storm$draw"), VanillaMixinHooks.finish(rows, new HashMap<>(), Set.of(), UnaryOperator.identity()));
+    }
+
+    /** Nobody asks a late loader, and a config plugin decides on its own. */
+    @Test
+    void aListNobodyAsksForIsNotGuessed() {
+        drawing("RETURN");
+        listedInCode("com/gtnewhorizon/gtnhmixins/ILateMixinLoader", "");
+        assertEquals(List.of(), extract());
+        listedInCode(EARLY, "\"plugin\":\"mod.Plugin\",");
+        assertEquals(List.of(), extract());
     }
 
     /** A handler that calls {@code owner.open()}; the class and the method have the given access. */

@@ -41,6 +41,13 @@ public final class StoppedRun extends Error {
         }
     }
 
+    /** {@link #generating} for a call with an answer. */
+    public static boolean stoppable(Object generator, java.util.function.BooleanSupplier call) {
+        boolean[] answer = new boolean[1];
+        generating(generator, () -> answer[0] = call.getAsBoolean());
+        return answer[0];
+    }
+
     /**
      * The on/off fields of a generator before a run. One that sets a flag for the time of its run (Mariculture's coral reefs) does not come to clear it when
      * the run is stopped: {@link #restore} does.

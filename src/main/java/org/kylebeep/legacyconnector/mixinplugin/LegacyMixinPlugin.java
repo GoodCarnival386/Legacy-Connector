@@ -82,6 +82,7 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
                 return false;
             }
         }
+        if (simple.startsWith(NATIVE_KUBEJS_ONLY) && !classExists("dev.latvian.mods.kubejs.script.KubeJSContext")) return false; // the hosted old KubeJS runs its scripts itself
         if (sourceMissing(simple)) return false; // no mod of the versions it serves
         if (hookMissing(simple)) return false; // no coremod hooks that place: its per-face method is not wrapped for nothing
         String[] mods = onlyWithMod(mixinClassName);
@@ -252,6 +253,17 @@ public final class LegacyMixinPlugin implements IMixinConfigPlugin {
     static final String[][] REQUIRES_FIELD = {
         {"KubeJSLegacyScriptTagsMixin", "lines"},
     };
+
+    /** The mixins that let KubeJS for 1.21.1 run the scripts of older versions; a hosted KubeJS of an older version has the same class names and needs none. */
+    static final String NATIVE_KUBEJS_ONLY = "KubeJSOldScripts";
+
+    static boolean classExists(String className) {
+        try {
+            return org.spongepowered.asm.service.MixinService.getService().getBytecodeProvider().getClassNode(className.replace('.', '/')) != null;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 
     static boolean targetHasField(String className, String field) {
         try {

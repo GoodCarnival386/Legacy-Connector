@@ -91,6 +91,7 @@ final class Forge1201Client {
         // before every handler: 1.18.2 and 1.19.2 mods draw their own hearts from the sheet Forge left bound
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiLayerEvent.Pre e) -> org.kylebeep.legacyconnector.core.client.LegacyHudIcons.bind(e.getName()));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (RenderGuiLayerEvent.Post e) -> org.kylebeep.legacyconnector.core.client.LegacyHudIcons.bind(e.getName()));
+        org.kylebeep.legacyconnector.core.client.HudParts.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Forge1201Client::onLayerPre);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, Forge1201Client::onLayerPost);
         org.kylebeep.legacyconnector.v1_20_1.client.OverlayEvents1201.register(NeoForge.EVENT_BUS);
@@ -187,7 +188,11 @@ final class Forge1201Client {
         if (overlay == null || !org.kylebeep.legacyconnector.core.client.HudShown.now()) return;
         var window = Minecraft.getInstance().getWindow();
         var old = new RenderGuiOverlayEvent.Pre(window, e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false), overlay.type());
-        if (NeoForge.EVENT_BUS.post(old).isCanceled()) e.setCanceled(true);
+        if (NeoForge.EVENT_BUS.post(old).isCanceled()) {
+            e.setCanceled(true);
+            // Forge's experience bar overlay drew the level number too, a layer of its own now
+            if (overlay == VanillaGuiOverlay.EXPERIENCE_BAR) org.kylebeep.legacyconnector.core.client.HudParts.hideLevel();
+        }
         // a handler that moved the bars ((ForgeGui) mc.gui).leftHeight) moves them before the layer draws
         legacyconnector.v1_20_1.net.minecraftforge.client.gui.overlay.ForgeGui.mcc$flush();
         restoreBlendFunc();

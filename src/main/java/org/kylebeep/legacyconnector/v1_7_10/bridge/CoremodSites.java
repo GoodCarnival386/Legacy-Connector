@@ -1899,7 +1899,7 @@ public final class CoremodSites {
             for (Listed l : listed) {
                 // a hook this place has only by its earlier key runs at the place that asks for its real key, when there is one, never at both
                 // (the start report makes every place and resolves such places again)
-                if (!INDEX.usable(l, viaFallback)) continue;
+                if (!INDEX.usable(l, viaFallback) || !INDEX.applies(l, CoreModPlugins::listsMixin)) continue;
                 Class<?> joins = plain || l.op.startsWith(INSTANCE) ? null : combines(l.desc);
                 Bound b = joins != null ? bind(l, new Class<?>[] {joins, joins}, true, null, null) : bind(l, offered, false, result, constant);
                 if (b != null) out.add(b);
@@ -2104,6 +2104,7 @@ public final class CoremodSites {
         Map<String, Boolean> seen = new HashMap<>();
         for (List<Listed> list : LISTED.values()) {
             for (Listed l : list) {
+                if (!INDEX.applies(l, CoreModPlugins::listsMixin)) continue; // its coremod leaves that mixin out
                 String name = l.owner.replace('/', '.') + "." + l.name + l.desc;
                 if (seen.put(l.site + name, true) != null) continue;
                 total++;

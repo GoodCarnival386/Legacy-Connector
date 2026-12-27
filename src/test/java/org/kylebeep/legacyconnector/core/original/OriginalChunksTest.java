@@ -87,6 +87,11 @@ class OriginalChunksTest {
         }
 
         @Override
+        public boolean untouched(CompoundTag hosted, CompoundTag tile) {
+            return hosted.getCompound("legacy").getString("id").equals(tile.getString("id")) && hosted.getCompound("legacy").size() == 1;
+        }
+
+        @Override
         public String currentName(boolean block, String name) {
             return name.equalsIgnoreCase("SomeMod:Low") ? "somemod:low" : name;
         }
@@ -781,6 +786,52 @@ class OriginalChunksTest {
         assertTrue(!OriginalKept.settle(file));
     }
 
+    /** The block of a mod that had stopped while loading was placed, its block entity set aside (#770): later it comes back, unless something is in it now. */
+    @Test
+    void aBlockPlacedWithoutItsDataGetsItBack() throws Exception {
+        table();
+        Path kept = world.resolve("kept"), file = kept.resolve("c.2.-1.nbt");
+        OriginalChunks.lanes = () -> List.of((OriginalLane) java.lang.reflect.Proxy.newProxyInstance(OriginalLane.class.getClassLoader(), new Class<?>[] {OriginalLane.class},
+                (proxy, method, args) -> method.getName().equals("block") ? LANE.block((String) args[0], (int) args[1])
+                        : method.getName().equals("currentName") ? args[1] : method.getName().equals("reads") ? (Object) true : method.getReturnType() == boolean.class ? false : null));
+        CompoundTag old = chunk(), machine = new CompoundTag();
+        machine.putString("id", "SomeMachine");
+        machine.putInt("x", 2 * 16 + 1);
+        machine.putInt("y", 1);
+        machine.putInt("z", -16 + 2);
+        machine.putInt("Energy", 77);
+        ListTag tiles = new ListTag();
+        tiles.add(machine);
+        old.getCompound("Level").put("TileEntities", tiles);
+        CompoundTag saved = OriginalChunks.upgrade(old, GAME, kept, registries());
+        saved.putInt("DataVersion", net.minecraft.SharedConstants.getCurrentVersion().getDataVersion().getVersion());
+        saved.putString("Status", "minecraft:full");
+        assertEquals(LANE.block("somemod:low", 3), at(saved, 1, 1, 2));
+        assertEquals(1, NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap()).getList("blockEntities", Tag.TAG_COMPOUND).size());
+        // what the block made for itself since, as the chunk was saved
+        CompoundTag fresh = LANE.blockEntity(null, OriginalChunks.pos(machine), new CompoundTag() {{ putString("id", "SomeMachine"); }});
+        saved.put("block_entities", new ListTag());
+        saved.getList("block_entities", Tag.TAG_COMPOUND).add(fresh);
+
+        table();
+        CompoundTag used = saved.copy(), stack = new CompoundTag();
+        stack.putShort("id", (short) 4);
+        stack.putByte("Count", (byte) 1);
+        used.getList("block_entities", Tag.TAG_COMPOUND).getCompound(0).getCompound("legacy").put("Slot", stack);
+        assertEquals(used, OriginalChunks.upgrade(used, GAME, kept, registries()), "somebody put a stack into it");
+        CompoundTag filled = saved.copy(), tank = new CompoundTag();
+        tank.putString("FluidName", "water");
+        tank.putInt("Amount", 1000);
+        filled.getList("block_entities", Tag.TAG_COMPOUND).getCompound(0).getCompound("legacy").put("tank", tank);
+        assertEquals(filled, OriginalChunks.upgrade(filled, GAME, kept, registries()), "somebody filled it");
+
+        ListTag now = OriginalChunks.upgrade(saved, GAME, kept, registries()).getList("block_entities", Tag.TAG_COMPOUND);
+        assertEquals(1, now.size());
+        assertEquals(77, now.getCompound(0).getCompound("legacy").getInt("Energy"));
+        assertTrue(OriginalKept.settle(file));
+        assertEquals(saved, OriginalChunks.upgrade(saved, GAME, kept, registries()), "once");
+    }
+
     @Test
     void aKeptBlockDoesNotReplaceWhatIsThereNow() {
         table();
@@ -985,6 +1036,61 @@ class OriginalChunksTest {
         assertEquals(200, version.getCompound("block").getCompound("numbers").getInt("somemod:low"));
         assertEquals(4500, version.getCompound("item").getCompound("numbers").getInt("somemod:ingot"));
         assertTrue(!version.getCompound("block").getCompound("numbers").contains("minecraft:stone"));
+    }
+
+    /** A number that nobody has in the world's own list was air there; the game's upgrade reads 188 as a fence. */
+    @Test
+    void aNumberTheWorldDoesNotListIsNoBlock() {
+        table();
+        CompoundTag saved = chunk();
+        CompoundTag section = saved.getCompound("Level").getList("Sections", Tag.TAG_COMPOUND).getCompound(0);
+        put(section.getByteArray("Blocks"), section.getByteArray("Add"), section.getByteArray("Data"), 11, 1, 3, 188, 0);
+        CompoundTag[] given = new CompoundTag[1];
+        OriginalChunks.upgrade(saved, tag -> {
+            given[0] = tag.copy();
+            return GAME.apply(tag);
+        }, world.resolve("kept"), registries());
+        assertEquals(0, given[0].getCompound("Level").getList("Sections", Tag.TAG_COMPOUND).getCompound(0).getByteArray("Blocks")[1 << 8 | 3 << 4 | 11]);
+        assertEquals(1, given[0].getCompound("Level").getList("Sections", Tag.TAG_COMPOUND).getCompound(0).getByteArray("Blocks")[0], "the game's own stay");
+    }
+
+    /** 1.12.2 worlds name four kinds of things by number, and mods save such numbers as they are. */
+    @Test
+    void a1122WorldStartsWithItsNumbers() {
+        CompoundTag registries = new CompoundTag();
+        for (String[] e : new String[][] {{"blocks", "somemod:rock", "300"}, {"items", "somemod:ingot", "4500"}, {"potions", "somemod:sleep", "40"},
+                {"enchantments", "somemod:edge", "80"}}) {
+            CompoundTag one = new CompoundTag(), of = new CompoundTag();
+            one.putString("K", e[1]);
+            one.putInt("V", Integer.parseInt(e[2]));
+            ListTag list = new ListTag();
+            list.add(one);
+            of.put("ids", list);
+            registries.put("minecraft:" + e[0], of);
+        }
+        CompoundTag fml = new CompoundTag(), root = new CompoundTag(), data = new CompoundTag();
+        fml.put("Registries", registries);
+        data.putInt("DataVersion", 1343);
+        root.put("Data", data);
+        root.put("FML", fml);
+        OriginalIds.onLevelRead(root, world.resolve("level.dat"));
+        OriginalChunks.lanes = () -> List.of(LANE);
+        CompoundTag tables = OriginalNumbers.saved().getCompound("1.12.2");
+        assertEquals(300, tables.getCompound("block").getCompound("numbers").getInt("somemod:rock"));
+        assertEquals(4500, tables.getCompound("item").getCompound("numbers").getInt("somemod:ingot"));
+        assertEquals(40, tables.getCompound("potion").getCompound("numbers").getInt("somemod:sleep"));
+        assertEquals(80, tables.getCompound("enchantment").getCompound("numbers").getInt("somemod:edge"));
+        assertTrue(!OriginalNumbers.saved().contains("1.7.10"));
+        // and still after the game dropped FML's table with its first write
+        CompoundTag written = new CompoundTag();
+        written.put("Data", new CompoundTag());
+        OriginalIds.onLevelWrite(written, world.resolve("level.dat"));
+        OriginalIds.onLevelRead(written, world.resolve("level.dat"));
+        assertEquals(tables, OriginalNumbers.saved().getCompound("1.12.2"));
+        // 1.8 still wrote the one list of 1.7.10, and its mods run on 1.12.2's platform
+        written.getCompound("legacyconnector_original").putBoolean("numbered", true);
+        OriginalIds.onLevelRead(written, world.resolve("level.dat"));
+        assertEquals(tables, OriginalNumbers.saved().getCompound("1.12.2"));
     }
 
     /** The question of a world that is converted names only the mods that are not here, and its backup cannot be declined. */

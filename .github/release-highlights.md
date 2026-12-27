@@ -3,6 +3,14 @@
 
 - **Worlds of the original 1.7.10 and 1.12.2 Forge can be opened with their mods:** land, the mods' blocks and creatures, chests, machines, inventories and what mods saved on players (and, from 1.7.10, Baubles) come over, after a backup. Worlds made with an ID extender (NotEnoughIDs, EndlessIDs, JustEnoughIDs, RoughlyEnoughIDs) open too. The mods' dimensions and biomes come over too (copy their configs so they keep their numbers).
 - **1.7.10 and 1.12.2 biomes stand on the ground of their own version:** AbyssalCraft's swamp lies about half under water and its mountains are high again. Switch: `worldgen.oldBiomeGround`. New chunks only; next to land made before this there can be steps.
+- **Mods for the versions in between:** mods made only for Minecraft 1.20 load now, and jars are found in the folder of any release from 1.0 to 1.20.1, such as `mods/1.12.1/`. The page "Versions in between" in the wiki shows how well each release works.
+- **KubeJS scripts of 1.14 to 1.20.1 packs run in KubeJS for 1.21.1** without being edited.
+- **Land no longer goes missing when you walk away or restart** with 1.7.10 and 1.12.2 mods that still work on it while the game puts it away.
+- **Mobs of old mods can be carried and put down again with Carry On,** and old mods' mob lists recognise today's mobs and those of modern mods.
+- **Yttr (Fabric 1.20.1) runs.**
+- **Tools of Tinkers' Construct (1.16.5) can be made,** from the part to the finished pickaxe.
+- **Chests, beds and signs of 1.20.1 mods have their textures again,** and lights of Aperture Props (1.16.5) sit in the wall as they should (without Sodium).
+- **Falling blocks of 1.12.2 mods that build something where they land build it once,** not twice.
 - **Worlds with Recurrent Complex (1.7.10) no longer stop while they are created,** and when a mod's world generation does get stuck, the log says where.
 - **Hero packs of Fisk's Superheroes (1.7.10) keep their textures** when a world starts.
 - **Creatures and lit TNT that carry a mod's block no longer throw you out of the world** (1.13.2 to 1.19.2, XPlosives for example), and a world that could not be opened because of one can be opened again.
@@ -54,6 +62,18 @@
 - **Mods built for Minecraft 1.6.1, 1.6.2 and 1.5.1 are read by their own names:** they were taken for 1.6.4 or 1.5.2 mods and stopped with an error.
 - **Tinkers' Construct tables (1.16.5) work:** the crafting station, part builder and tinker station can be placed, opened and keep what lies on them.
 - **Creatures of old mods swim, float, drown and are pushed back as in their own version** (Beta 1.7.3 to 1.12.2), measured beside the original 1.7.10 and 1.12.2 servers.
+- **BuildCraft tanks (1.7.10) keep their fluid in single player:** looking at one emptied it. Other 1.7.10 mods that draw from the server's block are helped too.
+- **1.12.2 creatures, potions and enchantments that a mod registered without its own name exist** (GVC for example).
+- **Worlds of 1.13 to 1.20.4 with mods keep their creatures and item data:** upgrading them used to delete mods' creatures, or the names and enchantments of items. You are asked first, and a backup is made.
+- **Bags of 1.7.10 and older mods stay open** instead of closing by themselves (seen with RedPower's Canvas Bag).
+- **You can walk and jump on 1.12.2 space stations** (Galacticraft).
+- **Buildings of old mods stand whole in the rock,** with their walls and doors.
+- **Mods of 1.5.2 and older dress and repaint mobs again:** armor uses the mod's own picture, and a mod that brings a new skin for a zombie or pig gets it (`assets.oldTextureReplacements` turns the skins off).
+- **Blocks no longer disappear when you walk away:** a 1.7.10 mod's block that looks at its neighbor while its part of the world is being saved could be lost with everything in it (seen with the display stands of Fisk's Superheroes).
+- **Seats and other parts of a mod's vehicle can be right-clicked and ridden** (1.7.10 and 1.12.2).
+- **The light in dimensions of 1.7.10 and 1.12.2 mods follows the mod's own sun and brightness.**
+- **Fabric 1.20.1 mods are translated without a setting:** the support is on by default now, also in existing installations (needs Sinytra Connector and Forgified Fabric API; `versions.fabric1201=false` turns it off). Fabric mods that carry a placeholder for Forge players are recognised.
+- **Mods add their items to the game's chests again** (1.14.4 to 1.20.1), and commands of 1.13.2 to 1.15.2 mods survive `/reload`.
 - **Mobs of old mods act as they did** (1.7.10 and 1.12.2, by maxgamer134): their AI reaches as far and acts as often as in the original game, and splash potions, wither skulls and mods' own potion effects work.
 - **Biomes of 1.7.10 and 1.12.2 mods get their own ground,** also biomes that only a mod's own map layers place, and Witchery's town walls follow hills and cross cave mouths (by maxgamer134).
 - **Machine slots of 1.13.2 to 1.20.1 mods take full stacks again** instead of one item per click (by maxgamer134).

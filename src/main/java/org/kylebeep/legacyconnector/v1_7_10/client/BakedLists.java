@@ -8,7 +8,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,6 +40,9 @@ import org.slf4j.LoggerFactory;
  * the shadow pass, under a legacy projection or texture matrix, nested calls, lists with translucent (sorted) render types, and lists
  * over the memory cap.</p>
  *
+ * <p>One mesh is enough for most lists. A list called under several states in a frame (a sky dome drawn with one texture after the other) gets a copy
+ * per state, like a vertex buffer ({@link KeptDraw}).</p>
+ *
  * <p>Lit render types take their normals in the space the caller's pose leaves them (the CPU applied the normal matrix), the shaders'
  * light directions are fixed: the directions are moved into the list's space for the draw, which gives the same lighting.</p>
  */
@@ -56,7 +58,6 @@ final class BakedLists {
     private static final AtomicLong BAKED = new AtomicLong(), REFUSED = new AtomicLong(), DRAWS = new AtomicLong();
     private static final Map<String, Integer> REASONS = new ConcurrentHashMap<>();
     private static volatile boolean capNoted;
-    private static final Field LIGHTS = lightsField();
 
     private BakedLists() {}
 
@@ -94,16 +95,6 @@ final class BakedLists {
             if (litFor == null) return true;
             Vector3f[] lights = RenderContext.callerLights();
             return lights != null && litFor[0].distanceSquared(lights[0]) < 1.0E-4F && litFor[1].distanceSquared(lights[1]) < 1.0E-4F;
-        }
-    }
-
-    private static Field lightsField() {
-        try {
-            Field f = RenderSystem.class.getDeclaredField("shaderLightDirections");
-            f.setAccessible(true);
-            return f;
-        } catch (Throwable t) {
-            return null;
         }
     }
 
@@ -159,6 +150,7 @@ final class BakedLists {
     static boolean tryCall(DisplayLists.Entry e) {
         RenderContext.BakeState now = RenderContext.bakeState();
         if (now == null) {
+            if (!SLOT_COPIES) return false;
             KeptDraw.Store<RenderContext.SlotState, DisplayLists.Entry> slots = e.slots;
             if (slots == null) {
                 if (RenderContext.slotLight() == null || !RenderSystem.isOnRenderThread()) return false;
@@ -171,7 +163,10 @@ final class BakedLists {
         if (b == null || !b.matches(now)) {
             if (calls < 2) return false; // a list called once is not worth the second run
             if (e.bakes >= MAX_BAKES && (long) e.bakes * MAX_BAKES > calls) {
-                giveUp(e, "its calls keep arriving under other states");
+                // several states in turn, or one that never settles: the copies tell them apart
+                release(e);
+                e.off = true;
+                e.kept = new KeptDraw.Store<>(keeping(e.actions, false), KeptDraw.MAX_COPIES);
                 return false;
             }
             if (LIVE.size() >= MAX_LISTS && b == null) {
@@ -188,8 +183,8 @@ final class BakedLists {
         return true;
     }
 
-    /** The copies of a {@link KeptDraw}: a list of its one action, per state. */
-    static KeptDraw.Copies<RenderContext.BakeState, DisplayLists.Entry> keeping(Runnable[] actions) {
+    /** The copies of a {@link KeptDraw} (a list of its one action) or of a list, per state; {@code unsorted}: see {@link #bake}. */
+    static KeptDraw.Copies<RenderContext.BakeState, DisplayLists.Entry> keeping(Runnable[] actions, boolean unsorted) {
         return new KeptDraw.Copies<>() {
             @Override
             public boolean matches(DisplayLists.Entry copy, RenderContext.BakeState state) {
@@ -200,7 +195,7 @@ final class BakedLists {
             public DisplayLists.Entry make(RenderContext.BakeState state) {
                 if (LIVE.size() >= MAX_LISTS) return null;
                 DisplayLists.Entry e = new DisplayLists.Entry(actions);
-                return bake(e, state, true) == null ? null : e;
+                return bake(e, state, unsorted) == null ? null : e;
             }
 
             @Override
@@ -226,6 +221,12 @@ final class BakedLists {
         if (b.setsColor != null) RenderContext.setColorAfterBake(b.setsColor);
         return true;
     }
+
+    /**
+     * Copies for items in slots (#105) are off, every such item is written out: they were never run in a game. Before this becomes true, a client has to show
+     * inventory pictures equal to those without copies, for enchanted, damaged and animated items and after the resources were loaded again.
+     */
+    private static final boolean SLOT_COPIES = false;
 
     /** Geometry of a slot item below this many bytes (some 30 quads) is written out: a draw call of its own costs more. */
     private static final int MIN_SLOT_BYTES = 4096;
@@ -265,7 +266,7 @@ final class BakedLists {
      * of another kind (a mod that collects the whole hotbar and draws it later) the item would come before its background.
      */
     static boolean drawInSlot(KeptDraw.Store<RenderContext.SlotState, DisplayLists.Entry> store) {
-        if (!DisplayLists.baking() || RenderContext.slotLight() == null || RenderContext.clipped() || org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.anyCurrent()
+        if (!SLOT_COPIES || !DisplayLists.baking() || RenderContext.slotLight() == null || RenderContext.clipped() || org.kylebeep.legacyconnector.core.glsl.LegacyPrograms.anyCurrent()
                 || org.kylebeep.legacyconnector.compat.IrisState.overridingShaders()) return false;
         RenderContext.SlotState now = RenderContext.slotState();
         if (now == null) return false;
@@ -275,12 +276,6 @@ final class BakedLists {
         if (!draw(b, true)) return false;
         if (b.setsColor != null) RenderContext.setColorAfterBake(b.setsColor);
         return true;
-    }
-
-    private static void giveUp(DisplayLists.Entry e, String why) {
-        e.off = true;
-        REFUSED.incrementAndGet();
-        release(e);
     }
 
     /** {@code unsorted}: blended quads keep the order they were made in, whatever their texture. */
@@ -455,13 +450,8 @@ final class BakedLists {
 
     /** The light directions the lit shaders use now, or null when they cannot be read. */
     static Vector3f[] lights() {
-        if (LIGHTS == null) return null;
-        try {
-            Vector3f[] l = (Vector3f[]) LIGHTS.get(null);
-            return l != null && l.length >= 2 && l[0] != null && l[1] != null ? l : null;
-        } catch (Throwable t) {
-            return null;
-        }
+        Vector3f[] l = RenderSystem.shaderLightDirections; // asked for every vertex of an unlit draw
+        return l != null && l.length >= 2 && l[0] != null && l[1] != null ? l : null;
     }
 
     // ------------------------------------------------------------------ freeing
@@ -471,6 +461,14 @@ final class BakedLists {
         e.baked = null;
         LIVE.remove(e);
         if (old instanceof Baked b) free(b);
+    }
+
+    /** The list is gone: its copies go with it (they belong to the render thread). */
+    static void releaseKept(DisplayLists.Entry e) {
+        KeptDraw.Store<RenderContext.BakeState, DisplayLists.Entry> kept = e.kept;
+        e.kept = null;
+        if (RenderSystem.isOnRenderThread()) kept.release();
+        else RenderSystem.recordRenderCall(kept::release);
     }
 
     private static void free(Baked b) {

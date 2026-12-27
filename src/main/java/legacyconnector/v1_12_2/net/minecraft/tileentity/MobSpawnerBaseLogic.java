@@ -187,7 +187,7 @@ public abstract class MobSpawnerBaseLogic {
         if (maxSpawnDelay <= minSpawnDelay) {
             spawnDelay = minSpawnDelay;
         } else {
-            var level = mcc$level();
+            var level = mcc$spawnerLevel(); // the level's random numbers belong to its own thread
             java.util.Random r = new java.util.Random();
             spawnDelay = minSpawnDelay + (level == null ? r.nextInt(maxSpawnDelay - minSpawnDelay) : level.getRandom().nextInt(maxSpawnDelay - minSpawnDelay));
         }
@@ -234,8 +234,8 @@ public abstract class MobSpawnerBaseLogic {
 
     /** A block event of the spawner: 1 resets the delay to the minimum on the client. */
     public boolean setDelayToMin(int delay) {
-        var level = mcc$level();
-        if (delay == 1 && level != null && level.isClientSide) {
+        World world = getSpawnerWorld(); // its side only: a structure may be laid out on a thread that must not ask for the level
+        if (delay == 1 && world != null && world.isRemote) {
             spawnDelay = minSpawnDelay;
             mcc$push();
             return true;

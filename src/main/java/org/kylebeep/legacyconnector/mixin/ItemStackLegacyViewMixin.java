@@ -9,13 +9,25 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** The 1.12.2 view of the stack, kept in the stack (see {@link LegacyViewHolder}). A copy of the stack starts without one. */
+/** The legacy views of the stack, kept in the stack (see {@link LegacyViewHolder}). A copy of the stack starts without one. */
 @Mixin(ItemStack.class)
 public abstract class ItemStackLegacyViewMixin implements LegacyViewHolder {
     @Unique
     private volatile Object legacyconnector$legacyView;
     @Unique
     private volatile Object[] legacyconnector$legacyCaps;
+    @Unique
+    private volatile Object legacyconnector$view1710;
+
+    @Override
+    public Object legacyconnector$view1710() {
+        return legacyconnector$view1710;
+    }
+
+    @Override
+    public void legacyconnector$view1710(Object view) {
+        legacyconnector$view1710 = view;
+    }
 
     @Override
     public Object legacyconnector$legacyView() {

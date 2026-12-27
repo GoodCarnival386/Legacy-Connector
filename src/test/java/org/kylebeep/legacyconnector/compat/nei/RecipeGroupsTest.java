@@ -275,6 +275,17 @@ class RecipeGroupsTest {
         assertEquals("Boots", RecipeGroupName.spelled("armors/boots"));
     }
 
+    /** JEI names a tag only when the slot has its items in the tag's own order: the page's own line is there for all of a tag too. */
+    @Test
+    void theTooltipNamesTheGroupWithAllOrPartOfATag() {
+        var tag = net.minecraft.resources.ResourceLocation.withDefaultNamespace("foot_armor");
+        var title = net.minecraft.network.chat.Component.literal("Boots");
+        var whole = new RecipeGroupName(title, tag, true, 7, 7).lines();
+        assertEquals(java.util.List.of("Boots"), whole.stream().map(net.minecraft.network.chat.Component::getString).toList());
+        assertEquals(2, new RecipeGroupName(title, tag, false, 5, 7).lines().size());
+        assertEquals(1, new RecipeGroupName(title, null, false, 5, 0).lines().size());
+    }
+
     /** The game's tag of all boots is "foot_armor": players call them boots. */
     @Test
     void armourIsCalledWhatPlayersCallIt() throws Exception {

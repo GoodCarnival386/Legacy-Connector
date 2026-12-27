@@ -31,6 +31,11 @@ public interface OriginalLane {
      */
     CompoundTag blockEntity(BlockState state, BlockPos pos, CompoundTag tileEntity);
 
+    /** Whether the saved host block entity is of the same kind as the old tile entity and holds nothing but what a newly made one saves. */
+    default boolean untouched(CompoundTag hosted, CompoundTag tileEntity) {
+        return false;
+    }
+
     /**
      * The saved form of the host entity for a mod's old entity: the old tag, so the mod's own {@code readEntityFromNBT} reads it, with the host
      * type as its {@code id}; null when no installed mod has the entity. May change the tag given.

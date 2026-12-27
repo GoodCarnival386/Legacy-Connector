@@ -28,6 +28,24 @@ class LoadedTiles1710Test {
 
     static final class Tile extends TileEntity {}
 
+    static final class OldNamed extends TileEntity {}
+
+    /** A tile named like a class of the game's package is saved under the name the mod wrote; the name the translation made of it is still read (#770). */
+    @Test
+    void anIdThatLooksLikeAClassOfTheGameIsTheModsOwn() {
+        String written = "net.minecraft.src.lctest.factory.TilePump", moved = "legacyconnector_synth.v1_7_10." + written;
+        TileEntity.addMapping(OldNamed.class, moved);
+        TileEntityBridge.addAlias("legacyconnector_synth.v1_7_10.net.minecraft.src.lctest.Older", moved);
+        assertEquals(written, TileEntityBridge.idOf(OldNamed.class));
+        for (String id : List.of(written, moved, "net.minecraft.src.lctest.Older")) {
+            assertTrue(TileEntityBridge.knows(id), id);
+            assertTrue(TileEntityBridge.same(id, written), id);
+            assertTrue(TileEntityBridge.create(id) instanceof OldNamed, id);
+        }
+        assertEquals("Chest", TileEntityBridge.asWritten("Chest"));
+        assertEquals("cpw.mods.lctest.Tile", TileEntityBridge.asWritten("legacyconnector.v1_7_10.cpw.mods.lctest.Tile"));
+    }
+
     private static final class World implements LoadedTiles1710.Source {
         final List<TileEntity> tiles = new ArrayList<>();
         long version;

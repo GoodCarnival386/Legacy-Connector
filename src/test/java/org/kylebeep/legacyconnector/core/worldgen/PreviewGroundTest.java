@@ -29,7 +29,7 @@ class PreviewGroundTest {
         GameForTests.boot();
     }
 
-    private static PreviewGround ground() {
+    static PreviewGround ground() {
         var biomes = new net.minecraft.core.MappedRegistry<Biome>(Registries.BIOME, com.mojang.serialization.Lifecycle.stable());
         Biome plains = VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS).value();
         Holder<Biome> biome = biomes.register(Biomes.PLAINS, plains, net.minecraft.core.RegistrationInfo.BUILT_IN);

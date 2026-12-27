@@ -31,6 +31,7 @@ import org.kylebeep.legacyconnector.core.LegacyModRecord;
 import org.kylebeep.legacyconnector.core.LegacyMods;
 import org.kylebeep.legacyconnector.core.worldgen.LegacyStructureClasses;
 import org.kylebeep.legacyconnector.core.worldgen.LegacyStructureClasses.Kind;
+import static org.kylebeep.legacyconnector.core.worldgen.StoppedRun.stoppable;
 import org.kylebeep.legacyconnector.core.worldgen.StructurePreviews;
 import org.kylebeep.legacyconnector.util.Declared;
 import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
@@ -90,7 +91,7 @@ public final class StructureClasses1122 implements LegacyStructureClasses.Family
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
         if (kind == Kind.GENERATOR) {
             WorldGenerator generator = (WorldGenerator) construct(type, rand, x, y, z, true);
-            return generator != null && generator.generate(world, rand, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(x, y, z));
+            return generator != null && stoppable(generator, () -> generator.generate(world, rand, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(x, y, z)));
         }
         StructureComponent first = (StructureComponent) construct(type, rand, x, y, z, false);
         if (first == null || first.getBoundingBox() == null) return false;
@@ -107,7 +108,7 @@ public final class StructureClasses1122 implements LegacyStructureClasses.Family
             if (c == null || c.getBoundingBox() == null) continue;
             StructureBoundingBox b = c.getBoundingBox();
             // the whole footprint at once, every height
-            built |= c.addComponentParts(world, rand, new StructureBoundingBox(b.minX, 0, b.minZ, b.maxX, 511, b.maxZ));
+            built |= stoppable(c, () -> c.addComponentParts(world, rand, new StructureBoundingBox(b.minX, 0, b.minZ, b.maxX, 511, b.maxZ)));
         }
         return built;
     }

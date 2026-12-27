@@ -39,8 +39,9 @@ import org.slf4j.LoggerFactory;
  * <p>The ground is a flat piece of land of its own that never belongs to the world, far from where anyone plays: a preview region
  * ({@link RegionChunks#preview}), from which nothing reaches the level. Its top block is that of the mod's biomes first (many a structure stands on
  * nothing else), then the game's own. A structure that stands on none of them gets its file when one is built in the world, as before.
- * One thread works them off, one after the other, some time after the server started, while the game has memory and time to spare ({@link #waitForRoom}),
- * and rests longer than it works. Land no structure touched is used again ({@link PreviewGround}). Which ones stood on no ground is kept in the world
+ * One thread works them off, one after the other, while the game has memory and time to spare ({@link #waitForRoom}), and rests longer than it works.
+ * It has the mod's lock meanwhile, so it ends a building at its next block when the server thread wants that lock ({@link LegacyModLocks#inSpareTime}),
+ * and tries it again later, {@value #TRIES} times in all; and it ends one that has become too big for a file. Land no structure touched is used again ({@link PreviewGround}). Which ones stood on no ground is kept in the world
  * ({@link #NONE_FILE}): with the same mods and settings they do so again, and trying them at every start took half a minute of a processor core in a large pack.
  * Switch: {@code structures.previews}, off by default: the job builds under the mod's lock, and a server tick that needs the mod waits until a building
  * is done. Without {@code structures.files} it does nothing.
@@ -55,12 +56,18 @@ public final class StructurePreviews {
     /** In the world's data folder: a mark of the mods and settings it was written with, then the structures that stood on no ground, one per line. */
     static final String NONE_FILE = "legacyconnector_structures_without_file.txt";
     private static final long WAIT_MS = 30_000, PAUSE_MS = 50;
+    /** Nothing is built while a player has been in the game or a dimension for less than these ticks: the land around them is still being made. */
+    static final int ARRIVING_TICKS = 2400;
+    static final int TRIES = 3;
     /** It rests this many times as long as the last structure took: at most a quarter of a processor core. */
     private static final int REST = 3;
     /** Percent of the heap in use after a collection from which nothing is built: the game needs the rest itself. */
-    private static final int FULL = 75;
-    /** A server whose ticks take longer than this has no time to spare; it is waited for this long per structure, for memory without end. */
-    private static final long BUSY_NANOS = 40_000_000L, BUSY_WAIT_MS = 60_000;
+    static final int FULL = 60;
+    /** A server whose ticks take longer than this has no time to spare. */
+    static final long BUSY_NANOS = 40_000_000L;
+    /** The server is watched this long before each structure; one that keeps up ticks {@value #TICKS} times at least. */
+    private static final long WATCH_MS = 250;
+    static final int TICKS = 3;
     /** Pieces of land kept for the next structure, the last used ones: a mod's structures are tried on the same few. */
     private static final int GROUNDS = 16;
 
@@ -81,7 +88,7 @@ public final class StructurePreviews {
 
     private static void work(MinecraftServer server) {
         int made = 0;
-        List<String> none = new ArrayList<>(), big = new ArrayList<>();
+        List<String> none = new ArrayList<>(), big = new ArrayList<>(), stopped = new ArrayList<>();
         java.nio.file.Path file = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("data").resolve(NONE_FILE);
         String mods = mark(modFiles(), net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         Set<String> before = read(file, mods), tried = new LinkedHashSet<>(before);
@@ -94,7 +101,9 @@ public final class StructurePreviews {
         long worked = 0, allocated = allocated();
         try {
             if (!rest(server::isRunning, WAIT_MS)) return;
-            for (Map.Entry<ResourceLocation, String> e : LegacyStructureClasses.placeable().entrySet()) {
+            var todo = new java.util.ArrayDeque<>(LegacyStructureClasses.placeable().entrySet());
+            Map<ResourceLocation, Integer> tries = new java.util.HashMap<>();
+            for (Map.Entry<ResourceLocation, String> e; (e = todo.poll()) != null; ) {
                 if (!server.isRunning()) return;
                 ResourceLocation id = e.getKey();
                 if (before.contains(id.toString()) || LegacyStructureFiles.present(server, id)) continue;
@@ -111,6 +120,10 @@ public final class StructurePreviews {
                     if (result != Result.NOTHING) break;
                 }
                 if (result == Result.BUILT) made++;
+                else if (result == Result.STOPPED) {
+                    if (tries.merge(id, 1, Integer::sum) < TRIES) todo.add(e);
+                    else stopped.add(id.toString());
+                }
                 else if (result == Result.TOO_BIG) big.add(id.toString()); // as big on any other ground
                 else none.add(id.toString());
                 if (result == Result.TOO_BIG || result == Result.NOTHING && !failed[0]) tried.add(id.toString()); // after an error it is tried again
@@ -126,6 +139,7 @@ public final class StructurePreviews {
             if (!tried.equals(before)) write(file, mods, tried);
         }
         if (!big.isEmpty()) LOG.info("Structure files: {} too big for a file: {}", big.size(), big);
+        if (!stopped.isEmpty()) LOG.info("Structure files: {} given up, the game needed their mods' turn each time; they get theirs when one is built in the world: {}", stopped.size(), stopped);
         if (worked > 0) LOG.info("Structure files: {} ms of work, {} MB of memory asked for", worked / 1_000_000, allocated() - allocated >> 20);
         if (made > 0 || !none.isEmpty()) {
             LOG.info("Structure files: {} built on throwaway ground; {} stand on none of it and get theirs when one is built in the world: {}", made, none.size(), none);
@@ -140,13 +154,16 @@ public final class StructurePreviews {
     }
 
     /**
-     * Returns once the game has room for a structure: memory left after its collections, and a server that keeps up. False when the server stops meanwhile.
+     * Returns once the game has room for a structure: memory left after its collections, a server that keeps up, and nobody who just arrived. False when the
+     * server stops meanwhile.
      */
     private static boolean waitForRoom(MinecraftServer server) throws InterruptedException {
         boolean told = false;
-        for (long waited = 0; server.isRunning(); waited += 1000) {
+        while (server.isRunning()) {
+            int before = server.getTickCount();
+            Thread.sleep(WATCH_MS);
             int left = org.kylebeep.legacyconnector.core.HeapWatch.livePercent();
-            if (left < FULL && (server.getAverageTickTimeNanos() < BUSY_NANOS || waited >= BUSY_WAIT_MS)) return true;
+            if (room(left, server.getAverageTickTimeNanos(), server.getTickCount() - before, youngest(server))) return true;
             if (left >= FULL && !told) {
                 told = true;
                 LOG.info("Structure files: waiting, {}% of the game's memory is in use", left);
@@ -154,6 +171,26 @@ public final class StructurePreviews {
             Thread.sleep(1000);
         }
         return false;
+    }
+
+    /** {@code left}: percent of the heap in use after a collection; {@code ticks}: made while it was watched; {@code youngest}: see {@link #youngest}. */
+    static boolean room(int left, long tickNanos, int ticks, int youngest) {
+        return left < FULL && tickNanos < BUSY_NANOS && ticks >= TICKS && youngest >= ARRIVING_TICKS;
+    }
+
+    /** The ticks the player who came last has been where they are; without a player, those of the server. */
+    private static int youngest(MinecraftServer server) {
+        int out = server.getTickCount();
+        // the list is changed by the server thread only and read by index: a player who leaves meanwhile is no reason to fail
+        var players = server.getPlayerList().getPlayers();
+        for (int i = players.size() - 1; i >= 0; i--) {
+            try {
+                out = Math.min(out, players.get(i).tickCount);
+            } catch (IndexOutOfBoundsException e) {
+                return 0;
+            }
+        }
+        return out;
     }
 
     /** What this thread allocated so far, in bytes; 0 where Java does not count it. */
@@ -244,7 +281,7 @@ public final class StructurePreviews {
         return out;
     }
 
-    private enum Result { NOTHING, BUILT, TOO_BIG }
+    enum Result { NOTHING, BUILT, TOO_BIG, STOPPED }
 
     private record GroundKey(ServerLevel level, Ground ground) {}
 
@@ -258,15 +295,25 @@ public final class StructurePreviews {
     }
 
     private static Result build(PreviewGround ground, ServerLevel level, ResourceLocation id, String className, boolean[] failed) {
-        Land land = new Land(level, ground);
-        BlockPos at = land.getCenter().getBlockAt(8, SURFACE, 8);
+        BlockPos at = Land.CENTER.getBlockAt(8, SURFACE, 8);
+        return build(new Land(level, ground), id, land -> LegacyStructureClasses.place(land, className, at, id.hashCode(), failed), failed);
+    }
+
+    /** {@code place}: the mod's own call. */
+    static Result build(Land land, ResourceLocation id, java.util.function.Consumer<Land> place, boolean[] failed) {
         Result[] result = {Result.NOTHING};
         try {
             RegionChunks.previewing(land, () -> {
                 LegacyStructureFiles.Run run = LegacyStructureFiles.beginPreview(land);
+                land.run = run;
                 try {
-                    LegacyStructureClasses.place(land, className, at, id.hashCode(), failed);
+                    org.kylebeep.legacyconnector.core.LegacyModLocks.inSpareTime(() -> place.accept(land));
+                } catch (StoppedRun stop) {
+                    if (!stop.ends(land)) throw stop;
+                    result[0] = LegacyStructureFiles.tooBig(run) ? Result.TOO_BIG : Result.STOPPED;
+                    return;
                 } finally {
+                    land.run = null;
                     LegacyStructureFiles.end(run);
                 }
                 if (LegacyStructureFiles.isStructure(run)) {
@@ -278,7 +325,7 @@ public final class StructurePreviews {
             });
         } catch (RuntimeException | LinkageError e) {
             failed[0] = true;
-            LOG.debug("Preview of {} on {} failed: {}", id, ground, e.toString());
+            LOG.debug("Preview of {} failed: {}", id, e.toString());
         } finally {
             land.giveBack();
         }
@@ -286,7 +333,7 @@ public final class StructurePreviews {
     }
 
     /** The throwaway land: chunks of its own over holders without any, which is what makes it a preview. */
-    static final class Land extends WorldGenRegion {
+    public static final class Land extends WorldGenRegion {
         private static final ChunkPos CENTER = new ChunkPos(FAR, FAR);
         /** None of them ever has a chunk, so all lands share them. */
         private static final StaticCache2D<GenerationChunkHolder> HOLDERS = StaticCache2D.create(FAR, FAR, REACH, (x, z) -> new NoChunk(new ChunkPos(x, z)));
@@ -295,7 +342,11 @@ public final class StructurePreviews {
         /** The chunks this structure asked for; most ask for a few of them only. */
         private final Map<ChunkPos, ProtoChunk> chunks = new java.util.concurrent.ConcurrentHashMap<>();
 
-        private Land(ServerLevel level, PreviewGround ground) {
+        /** What is noted of the building while the mod's code runs. */
+        private LegacyStructureFiles.Run run;
+        private int steps;
+
+        Land(ServerLevel level, PreviewGround ground) {
             this(level, ground, ground.take(CENTER));
         }
 
@@ -312,6 +363,17 @@ public final class StructurePreviews {
             return new ChunkStep(ChunkStatus.FEATURES, all, all, REACH, (context, s, cache, chunk) -> java.util.concurrent.CompletableFuture.completedFuture(chunk));
         }
 
+        /** The block at that height past the chunks a generator may write in: the ground goes on. */
+        public BlockState beyond(int y) {
+            return ground.at(y);
+        }
+
+        /** Ends the mod's code when nothing comes of this building, or not now. Every block it reads or sets goes through here, those past the chunks too. */
+        public void goOn() {
+            if (run == null) return;
+            if (LegacyStructureFiles.tooBig(run) || (++steps & 15) == 0 && org.kylebeep.legacyconnector.core.LegacyModLocks.spareTimeOver()) throw new StoppedRun(this);
+        }
+
         /** The structure is done: the land it left alone is there for the next one. */
         void giveBack() {
             chunks.values().forEach(ground::giveBack);
@@ -319,6 +381,7 @@ public final class StructurePreviews {
 
         @Override
         public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean must) {
+            goOn();
             if (Math.abs(x - FAR) <= REACH && Math.abs(z - FAR) <= REACH) return chunks.computeIfAbsent(new ChunkPos(x, z), ground::take);
             return must ? super.getChunk(x, z, status, true) : null;
         }

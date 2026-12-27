@@ -144,6 +144,38 @@ public final class LegacyDimensionEffects extends DimensionSpecialEffects {
         }
     }
 
+    /**
+     * The brightness of a light level in the light map: from the provider's own table ({@code generateLightBrightnessTable}, which The Betweenlands also fills anew
+     * each tick by the player's height). The dimension type has only the brightness of level 0 of it.
+     */
+    public static float lightBrightness(int light, float current) {
+        WorldProvider p = provider();
+        float[] table = p == null ? null : p.lightBrightnessTable;
+        // a table nobody filled is all dark
+        if (table == null || light < 0 || light >= table.length || !(table[table.length - 1] > 0.0F)) return current;
+        return Float.isFinite(table[light]) ? table[light] : current;
+    }
+
+    /**
+     * How bright the light map takes the sky to be, from a provider that overrides {@code getSunBrightness} (The Betweenlands: nothing while its Rift is
+     * closed). The old versions' {@code EntityRenderer.updateLightmap} asked the world for it, and Forge's world its provider.
+     */
+    public static float sunBrightness(ClientLevel level, float current, float partialTick) {
+        if (IN_HOOK.get() || level != Minecraft.getInstance().level) return current;
+        WorldProvider p = provider();
+        if (p == null || FAILED.contains(p.getClass().getName() + ":sunBrightness") || !overridesCached(p, "getSunBrightness", float.class)) return current;
+        IN_HOOK.set(Boolean.TRUE);
+        try {
+            float sun = p.getSunBrightness(partialTick);
+            return Float.isFinite(sun) ? sun : current;
+        } catch (RuntimeException | LinkageError e) {
+            fail(p, "sunBrightness", e);
+            return current;
+        } finally {
+            IN_HOOK.set(Boolean.FALSE);
+        }
+    }
+
     /** The star brightness a provider overrides {@code getStarBrightness} with (a planet with always-visible stars), from the mixin. */
     public static float starBrightness(ClientLevel level, float current, float partialTick) {
         if (IN_HOOK.get() || level != Minecraft.getInstance().level) return current;
@@ -154,25 +186,6 @@ public final class LegacyDimensionEffects extends DimensionSpecialEffects {
             return p.getStarBrightness(partialTick);
         } catch (RuntimeException | LinkageError e) {
             fail(p, "starBrightness", e);
-            return current;
-        } finally {
-            IN_HOOK.set(Boolean.FALSE);
-        }
-    }
-
-    /**
-     * How bright the sky's part of the light map is, where a mod's provider says it itself ({@code getSunBrightness}, which the old light map asked through
-     * {@code World.getSunBrightness}); the game's brightness otherwise.
-     */
-    public static float sunBrightness(ClientLevel level, float current, float partialTick) {
-        if (IN_HOOK.get() || level != Minecraft.getInstance().level) return current;
-        WorldProvider p = provider();
-        if (p == null || FAILED.contains(p.getClass().getName() + ":sunBrightness") || !overridesCached(p, "getSunBrightness", float.class)) return current;
-        IN_HOOK.set(Boolean.TRUE);
-        try {
-            return p.getSunBrightness(partialTick);
-        } catch (RuntimeException | LinkageError e) {
-            fail(p, "sunBrightness", e);
             return current;
         } finally {
             IN_HOOK.set(Boolean.FALSE);

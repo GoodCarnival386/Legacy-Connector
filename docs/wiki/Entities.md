@@ -54,6 +54,12 @@ exception: when a mod gives one text to three or more of its types that are not 
 the readable name of their id ("Thunderbolt") there. This is decided per language (`LegacyLang.entityLabel`, both versions). The mod's own key, death messages and the entity's own
 name keep the mod's text, living mobs always do, and a resource pack that gives the description id another text wins.
 
+## Names without the mod's id
+
+A 1.12.2 mod that registers `new ResourceLocation("EntityB_Bullet")` names its entity `minecraft:entityb_bullet`. A name 1.12.2 itself did not have is the mod's: the
+entity becomes `<mod id>:entityb_bullet`, and the old name stays an alias for spawners, `/summon` and original worlds (`GameNamed1122`; potions the same way). A name
+1.12.2 did have (`minecraft:zombie`) stays the game's mob. When two mods use the same name, both entities exist and the name leads to the later one; the log says so.
+
 ## Hooks only a mod's own override answers
 
 The game asks some questions whose old name no longer exists. A host asks the legacy method instead, but only when the mod's class (or a library class under it)

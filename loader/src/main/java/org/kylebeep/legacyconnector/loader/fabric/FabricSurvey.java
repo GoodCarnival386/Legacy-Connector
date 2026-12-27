@@ -182,7 +182,7 @@ public final class FabricSurvey {
             }
             metas.put(jar, meta);
             String id = key(meta.id()), tooNew = FabricLibraryHints.tooNew(jar.file, meta, loader);
-            if (has(jar.file, "META-INF/neoforge.mods.toml") || has(jar.file, "META-INF/mods.toml")) jar.out(State.REFUSED, "it has a Forge or NeoForge part, which is loaded instead");
+            if ((has(jar.file, "META-INF/neoforge.mods.toml") || has(jar.file, "META-INF/mods.toml")) && !org.kylebeep.legacyconnector.loader.ConnectorPlaceholder.is(jar.file)) jar.out(State.REFUSED, "it has a Forge or NeoForge part, which is loaded instead");
             else if (id.equals("fabric_api") || id.equals("fabric")) jar.out(State.REFUSED, "Forgified Fabric API for 1.21.1 takes its place");
             else if (installed.keySet().stream().anyMatch(i -> key(i).equals(id))) jar.out(State.REFUSED, "its build for Minecraft 1.21.1 takes its place");
             else if (!meta.isFor(source, true)) jar.out(State.OTHER_VERSION, "its fabric.mod.json is for another Minecraft version than " + source.mc);

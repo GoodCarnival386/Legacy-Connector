@@ -131,3 +131,5 @@ swim1122-soldier
 original-mobs-forge1122
 original-mobs-forge1710
 mobrules-b173
+original-world-1710-low-numbers
+tanks1710-fluid

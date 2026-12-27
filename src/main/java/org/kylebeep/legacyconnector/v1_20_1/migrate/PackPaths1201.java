@@ -310,6 +310,24 @@ public final class PackPaths1201 {
         return bytes;
     }
 
+    /**
+     * A data or asset file somebody wrote for an older version ({@code data/x/recipes/a.json}), as the loader converts the same file of a jar: path to
+     * bytes, more than one entry when the converter splits it; the file itself without the loader or when it cannot be converted.
+     */
+    public static Map<String, byte[]> convertFile(String path, byte[] bytes) {
+        java.lang.invoke.MethodHandle h = converter();
+        if (h == null) return Map.of(path, bytes);
+        try {
+            Map<String, byte[]> out = new java.util.LinkedHashMap<>();
+            for (Object o : (List<?>) h.invoke(path, bytes)) {
+                out.put((String) Declared.publicMethod(o.getClass(), "path").invoke(o), (byte[]) Declared.publicMethod(o.getClass(), "data").invoke(o));
+            }
+            return out;
+        } catch (Throwable notConverted) {
+            return Map.of(path, bytes);
+        }
+    }
+
     /** {@code DataConverter1201.convert(path, data, new Stats())} of the loader (not on this side at compile time), or null without the loader. */
     private static java.lang.invoke.MethodHandle converter() {
         if (convertLooked) return convert;

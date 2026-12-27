@@ -1209,6 +1209,16 @@ public final class LegacyJarTransformer {
             }
         }
         outResources.putAll(resources.finish());
+        if ((version == LegacyVersion.V1_5_2 || version == LegacyVersion.VB1_7_3 || version.flatNames()) && org.kylebeep.legacyconnector.loader.resource.OldGameTextures.enabled()) {
+            // a jar of 1.5.2 or older replaced the game's textures with its own files of the same names
+            java.util.List<String> replaced = new java.util.ArrayList<>();
+            org.kylebeep.legacyconnector.loader.resource.OldGameTextures.replacements(other, replaced).forEach(outResources::putIfAbsent);
+            if (!replaced.isEmpty()) {
+                result.notes.add("Replaces " + replaced.size() + " texture file(s) of the game, as its files did in Minecraft " + version.id() + " and older ("
+                        + org.kylebeep.legacyconnector.loader.resource.OldGameTextures.CONFIG_KEY + "=false turns it off): "
+                        + String.join(", ", replaced.subList(0, Math.min(12, replaced.size()))) + (replaced.size() > 12 ? ", ..." : ""));
+            }
+        }
         if (LegacyMixinConfigs.handles(version) && jar.hasMods()) {
             jar.mixinConfigResources.clear();
             java.util.Set<String> droppedMixins = new java.util.HashSet<>(), reducedMixins = new java.util.HashSet<>();
@@ -1219,7 +1229,7 @@ public final class LegacyJarTransformer {
             for (String name : reducedMixins) outClasses.put(name + ".class", bytes(nodes.get(name)));
             java.util.Set<String> withoutHandlers = new java.util.HashSet<>(droppedMixins);
             withoutHandlers.addAll(reducedMixins);
-            result.notes.addAll(VanillaMixinHooks.finish(jar.mixinHooks, outResources, withoutHandlers, remapper::map));
+            result.notes.addAll(VanillaMixinHooks.finish(jar.mixinHooks, outResources, withoutHandlers, remapper::map, result.links));
             // a mixin that is not applied is never loaded: what it references of the legacy API is not a placeholder in use
             result.links.forgetReferencesFrom(droppedMixins);
         }

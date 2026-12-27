@@ -36,6 +36,11 @@ final class PreviewGround {
         this.biomes = biomes;
     }
 
+    /** The block at that height, everywhere. */
+    BlockState at(int y) {
+        return fill.apply(y & ~15);
+    }
+
     /** An untouched chunk, the caller's until {@link #giveBack}. */
     ProtoChunk take(ChunkPos pos) {
         ProtoChunk chunk = unused.remove(pos);

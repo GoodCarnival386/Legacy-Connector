@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class KeptDrawTest {
     private final List<String> made = new ArrayList<>(), released = new ArrayList<>();
     private boolean can = true;
-    private final KeptDraw.Store<String, String> store = new KeptDraw.Store<>(new KeptDraw.Copies<>() {
+    private final KeptDraw.Copies<String, String> copies = new KeptDraw.Copies<>() {
         @Override
         public boolean matches(String copy, String state) {
             return copy.equals(state);
@@ -28,7 +28,8 @@ class KeptDrawTest {
         public void release(String copy) {
             released.add(copy);
         }
-    });
+    };
+    private final KeptDraw.Store<String, String> store = new KeptDraw.Store<>(copies);
 
     @Test
     void aBufferDrawnOnceIsNeverCopied() {
@@ -106,5 +107,22 @@ class KeptDrawTest {
         can = false;
         for (int i = 0; i < 10; i++) assertNull(store.get("a"));
         assertEquals(1, made.size());
+    }
+
+    @Test
+    void statesThatSettleLaterGetCopies() {
+        aStateThatIsNewEveryTimeEndsTheCopies();
+        for (int i = 0; i < KeptDraw.RETRY_STATE; i++) store.get("settled");
+        assertEquals("settled", store.get("settled"));
+        assertEquals(KeptDraw.MIN_BAKES + 1, made.size());
+    }
+
+    /** The sky dome of The Betweenlands: one list, a dozen textures and colours in each frame. */
+    @Test
+    void aListWithManyStatesInAFrameKeepsThemAll() {
+        KeptDraw.Store<String, String> list = new KeptDraw.Store<>(copies, KeptDraw.MAX_COPIES);
+        for (int frame = 0; frame < 100; frame++) for (int n = 0; n < 12; n++) list.get("texture " + n);
+        assertEquals(12, made.size());
+        assertEquals(List.of(), released);
     }
 }

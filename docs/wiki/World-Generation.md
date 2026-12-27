@@ -142,6 +142,9 @@ Biome registry ids are unchanged (`thaumcraft:magical_forest`, ...), so existing
 New chunks of worlds made with older versions use the new placement, so biome borders can show where old and new chunks meet.
 "Biome sample around spawn (mode): N of M points are legacy biomes {...}" in the server log samples the overworld source.
 
+**Limit:** a 1.12.2 mod's biome registered without the mod's id (`new ResourceLocation("mybiome")`, which is `minecraft:mybiome`) counts as one of the game's and does
+not generate. Entities, potions and enchantments named that way do exist ([Entities](Entities.md#names-without-the-mods-id)).
+
 ### Vanilla biomes a legacy mod changes
 
 Mods of 1.12.2 and older change a vanilla biome's climate by writing its fields (`BiomeGenBase.birchForest.temperature = 0F`,
@@ -200,7 +203,8 @@ modern feature:
   them. So the features above are only noted when the game places them; they run, in the same order, in the features step that decorates the last of the four chunks
   (the chunk and those in +x, +z and both). No chunk gets its light before that, so none is seen without them. What waits is saved with the chunk
   (`legacyconnector:late_population`). Such a run writes into the chunks the running step holds; a block for the one or two columns of chunks on the far side
-  waits for its chunk, like one past the region. The deep passes, `/place`, previews other mods draw (Distant Horizons) and dimensions a legacy mod generates
+  waits for its chunk, like one past the region; if that chunk was finished before this one had its features (land of an existing world), the block is dropped, as it was in the
+  chunk's own step. The deep passes, `/place`, previews other mods draw (Distant Horizons) and dimensions a legacy mod generates
   itself are not affected. Switch: `worldgen.latePopulation`.
 - **Structure files of 1.12.2 mods** (`assets/<mod>/structures/**.nbt`) also lie where the game looks for them today, `data/<mod>/structure/`, with their
   subfolders, so `/place template`, the structure block and tools that list a pack's structures find them. The game reads them with the mod's blocks in
@@ -547,12 +551,13 @@ chunk, so the buildings have to be told apart:
 Mods of 1.7.10, and many of 1.12.2, build their towers and shrines in code and ship no structure files. What such a mod builds (in generation, or by `/place structure`)
 is written as `data/<mod>/structure/<name>.nbt` into the data pack `old_mod_structures` of the world (`LegacyStructureFiles`), under the id `/locate structure`
 completes. The largest of the first eight builds of a session is kept; a file the mod brings itself is never replaced.
-- With `structures.previews=true` (off by default: large buildings make the server wait) a structure whose class can be built by itself gets its file some seconds after the world opened: it is built once on a piece of throwaway ground
+- With `structures.previews=true` (off by default) a structure whose class can be built by itself gets its file some minutes after the world opened: it is built once on a piece of throwaway ground
   (`StructurePreviews`; the ground of the mod's own biomes first, then grass, sand, stone, netherrack, end stone), of which nothing reaches the world. So
   one that stands only in the mod's own dimension has a file before anyone goes there. One that stands on none of these grounds has its file once it was
   built in that world (`/place structure <id>` is the quick way); one of more than 400,000 blocks gets none. The log says how many there were of each.
-  This starts half a minute after the world opened, waits while more than 75% of the heap is in use after a collection or the ticks take over 40 ms, and rests
-  three times as long as it works. Land a structure left alone is used for the next one (`PreviewGround`).
+  This starts two minutes after a player arrived in the game or a dimension, waits while more than 60% of the heap is in use after a collection or the server
+  does not keep up, and rests three times as long as it works. A mod's lock is held for one building only, and given back at its next block when the server
+  thread wants it: the building is tried again later, three times in all, and the log names those given up. One too big for a file is not built to its end. Land a structure left alone is used for the next one (`PreviewGround`).
 - The game reads the pack from the next start of the world on (`/reload` does it at once), then `/place template <mod>:<name>` works.
 - Not in the file: natural blocks the builder set in place of others (stone, ores), and entities. A generator that builds several things in one run
   gets them in one file.

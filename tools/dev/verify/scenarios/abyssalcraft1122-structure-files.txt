@@ -7,6 +7,9 @@ cmd /gamemode creative @s
 wait 1000
 wait 1000
 wait 1000
+wait 1000
+wait 1000
+wait 1000
 expect within 58 ^FILES .*abyssalcraft/structure/ :: (function(){var J=Java.type,n=[],p=server.getWorldPath(J('net.minecraft.world.level.storage.LevelResource').DATAPACK_DIR).resolve('old_mod_structures');if(!J('java.nio.file.Files').exists(p))return 'FILES none';J('java.nio.file.Files').walk(p).forEach(function(x){if(/nbt$/.test(String(x)))n.push(String(p.relativize(x)));});return 'FILES '+n.length+' '+n.join(' ');})()
 wait 200
 expect ^FAR false :: 'FAR '+(server.overworld().getChunkSource().getChunkNow(60000,60000)!=null)
