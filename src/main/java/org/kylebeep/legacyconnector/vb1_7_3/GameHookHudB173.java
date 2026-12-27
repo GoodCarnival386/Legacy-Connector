@@ -30,6 +30,12 @@ public final class GameHookHudB173 {
         // A truncated command list could contain an unmatched pose push. Discard drawing as a whole, after gameplay completes.
         frame.put("commands",capture.overflow?new ListTag():capture.commands);return frame;
     }
+    /** {@code drawTexturedModalRect} as the quad it was, for the texture bound in the renderer context. */
+    public static List<RendererContextB173.Vertex> rectangle(int x,int y,int u,int v,int width,int height){
+        int color=RendererContextB173.argb();double s=1/256D;
+        return List.of(new RendererContextB173.Vertex(x,y+height,0,u*s,(v+height)*s,color,0,1,0),new RendererContextB173.Vertex(x+width,y+height,0,(u+width)*s,(v+height)*s,color,0,1,0),
+                new RendererContextB173.Vertex(x+width,y,0,(u+width)*s,v*s,color,0,1,0),new RendererContextB173.Vertex(x,y,0,u*s,v*s,color,0,1,0));
+    }
     private static String bounded(String text){return text.substring(0,Math.min(4096,text.length()));}
     private static CompoundTag style(RendererContextB173.Style style){
         var tag=new CompoundTag();tag.putBoolean("blend",style.blend());tag.putInt("src",style.blendSrc());tag.putInt("dst",style.blendDst());
@@ -41,7 +47,7 @@ public final class GameHookHudB173 {
         final ListTag commands=new ListTag();final int[] metrics;final Map<Integer,String> paths=new HashMap<>();boolean overflow;
         Capture(int[] metrics){this.metrics=metrics;}
         CompoundTag op(String name,int... values){if(commands.size()>=MAX_COMMANDS){overflow=true;return null;}var tag=new CompoundTag();tag.putString("op",name);tag.putIntArray("values",values);commands.add(tag);return tag;}
-        public void blit(int x,int y,int u,int v,int width,int height){op("blit",x,y,u,v,width,height);}
+        public void blit(int x,int y,int u,int v,int width,int height){if(RendererContextB173.active())RendererContextB173.quad(rectangle(x,y,u,v,width,height));else op("blit",x,y,u,v,width,height);}
         public void fill(int a,int b,int c,int d,int color){op("fill",a,b,c,d,color);}
         public void fillGradient(int a,int b,int c,int d,int top,int bottom){op("gradient",a,b,c,d,top,bottom);}
         public void text(String text,int x,int y,int color,boolean shadow){var tag=op("text",x,y,color,shadow?1:0);if(tag!=null)tag.putString("text",bounded(text));}

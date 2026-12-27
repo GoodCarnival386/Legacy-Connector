@@ -192,7 +192,13 @@ modern feature:
 - **Structure files of 1.12.2 mods** (`assets/<mod>/structures/**.nbt`) also lie where the game looks for them today, `data/<mod>/structure/`, with their
   subfolders, so `/place template`, the structure block and tools that list a pack's structures find them. The game reads them with the mod's blocks in
   the state the old file gives them; pots, note blocks, skulls, beds and banners, which 1.12.2 told apart by their tile entity, become the matching modern block.
+  A name no block has (`UNKNOWN_NAME`, or a block the mod dropped) is air that is placed, as in 1.12.2; it no longer stops the whole file.
   Not read: the upper halves of vanilla doors (their old state lies in the lower half) and formats of a 1.7.10 mod's own.
+  Files under `assets/minecraft/structures/` stay where they are: as mod data they would replace the game's own templates, which 1.12.2 found first.
+- **Falling marker blocks** (1.7.10 to 1.12.2): a falling block stays where it is until its entity's first tick, which takes it, or ends the entity when
+  another block stands there by then (`core/FallingStart`). Mods use such blocks as markers that place a structure or move themselves in the same update.
+  1.12.2's own `BlockFalling` takes the block at once instead, and ends the entity when legacy code writes to its place in the same update tick.
+  One of a 1.7.10 mod comes down where the middle of its box is, as it did then, so it stacks on blocks a little lower than a whole one (soul sand).
 - Blocks a generator writes past the region (the chunk and its eight neighbours; legacy Minecraft generated any chunk a
   generator touched) are kept and placed when that chunk is loaded (`DeferredGenWrites`), in every dimension and both versions,
   so a template wider than three chunks (a 1.12.2 city) is placed whole. In a legacy mod dimension the waiting blocks of a chunk go in at the start of that chunk's own decoration, and the ones still waiting are saved with the dimension (`data/legacyconnector_deferred.nbt`, plain block and metadata writes) and restored when it loads, so a tree or building that reached into a chunk nobody had generated yet survives a restart. The shifted deep-layer pass defers nothing.
@@ -268,7 +274,7 @@ The probe `tools/dev/ore-probe.sh` (with `tools/dev/server-scripts/ore-connectiv
 measures vein connectivity over 11x11 chunks of one seed, for before/after comparisons.
 
 **Deepslate ore variants.** A legacy ore written into deepslate during generation becomes a deepslate variant, `<modid>:<ore>_deepslate`, the same
-legacy block (and metadata) with deepslate textures. Variants (1.12.2 `TwinOres1122`, 1.7.10 and older `TwinOreItems1710`: ore-named or
+legacy block (and metadata) with deepslate textures. A dimension or flat world without deepslate gets none, also below y=0: its ores keep their stone form. Variants (1.12.2 `TwinOres1122`, 1.7.10 and older `TwinOreItems1710`: ore-named or
 ore-dictionary rock blocks) have one item per ore metadata, listed after the ore in creative tabs, in the ore's recipes and `c:ores` tags; legacy
 code sees the ore's own item, but the two do not stack. The game's own deepslate ores are read the same way, as the stone ore. Only newly generated
 chunks have mod variants. Subtypes that sit in sand, gravel, netherrack or end stone (told by their names and harvest tool, `OreHost`) get none.
@@ -425,8 +431,12 @@ structures without that knowledge, and without changing their chance per chunk:
   with fewer refused writes stays minus those blocks (a flower or some leaves inside a house's box).
 - Mods also note what they build in lists of their own, which no undo reaches (ChromatiCraft's list of pylons, read by its finder). So
   a generator's run ends at the write that settles that its build is undone (`StoppedRun`), before it can note a structure that never
-  stands; its on/off fields go back to what they were before the run. The deep-layer pass ends the same way at the first refused block
-  with a block entity, unless the generator is known to place ores. Listeners of the populate events are never stopped.
+  stands; its on/off fields go back to what they were before the run, and so do the static fields its code sets for the time of a run, in
+  other classes of its mod too, the lists it clears itself, if they were empty, and `World.scheduledUpdatesAreImmediate` (`GeneratorCode` reads
+  this from the generator's code, once per class; fields of helper objects are not covered). The deep-layer pass ends the same way at the first refused block
+  with a block entity, unless the generator is known to place ores or its code names `WorldGenMinable`. It is given up for a generator that was
+  stopped four times and also came to its end four times without an ore. Listeners of the populate events are never stopped.
+- Bare sandstone is no open natural ground, and terracotta only in the badlands: a desert pyramid's roof is part of the pyramid.
 - Pieces of legacy structures made modern go through the same check against the other structures (undone per chunk).
 - Land another mod generates only to draw it from afar (Distant Horizons, `RegionChunks.preview`) must not reach those lists either. A generator whose
   class has a list or map of its own does not run for it; any other ends at its first block with a tile entity. So some old buildings appear

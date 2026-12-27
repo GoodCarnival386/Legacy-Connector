@@ -111,7 +111,11 @@ public final class LegacyConnector {
     static {
         DENSITY_FUNCTION_TYPES.register("terrain_1165", () -> org.kylebeep.legacyconnector.v1_16_5.world.Terrain1165.CODEC);
         /** {@code legacyconnector:random_density_1165}: 1.16's random density offset of noise settings the loader approximated (RandomDensity1165). */
+        // (terrain_1165 and random_density_1165: no longer written; worlds saved with settings that hold them still load)
         DENSITY_FUNCTION_TYPES.register("random_density_1165", () -> org.kylebeep.legacyconnector.v1_16_5.world.RandomDensity1165.CODEC);
+        /** {@code legacyconnector:noise_terrain_1165} and {@code climate_noise_1165}: a 1.16 dimension's terrain and climate noises. */
+        DENSITY_FUNCTION_TYPES.register("noise_terrain_1165", () -> org.kylebeep.legacyconnector.v1_16_5.world.TerrainFunction1165.CODEC);
+        DENSITY_FUNCTION_TYPES.register("climate_noise_1165", () -> org.kylebeep.legacyconnector.v1_16_5.world.ClimateNoise1165.CODEC);
         BLOCK_STATE_PROVIDER_TYPES.register("forest_flower_provider_1165", () -> org.kylebeep.legacyconnector.v1_16_5.world.ForestFlowerProvider1165.TYPE);
         BLOCK_STATE_PROVIDER_TYPES.register("plain_flower_provider_1165", () -> org.kylebeep.legacyconnector.v1_16_5.world.PlainFlowers1165.TYPE);
         MATERIAL_RULES.register("surface_builder_1165", () -> org.kylebeep.legacyconnector.v1_16_5.world.LegacySurfaceRule1165.CODEC);
@@ -384,6 +388,7 @@ public final class LegacyConnector {
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.pack.ModernizedTextures.register();
         // the old GUI icon sheet (textures/gui/icons.png, split into sprites in 1.20.2) that legacy mods still bind
         if (FMLEnvironment.dist.isClient()) {
+            org.kylebeep.legacyconnector.core.client.ModGuiSheets.register();
             org.kylebeep.legacyconnector.core.client.LegacyGuiIcons.register();
             org.kylebeep.legacyconnector.core.client.LegacySplitSheets.register();
             org.kylebeep.legacyconnector.core.client.LegacySoundFileNames.register();
@@ -462,6 +467,8 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.v1_7_10.bridge.RecipeBridge::changedSinceGenerate);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.v1_12_2.bridge.RecipeBridge1122::changedSinceGenerate);
         org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.add(org.kylebeep.legacyconnector.vb1_7_3.RecipesB173::removedSmelting);
+        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.add(() -> legacyconnector.v1_12_2.net.minecraft.item.crafting.FurnaceRecipes.instance().mcc$removedVanillaInputs());
+        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.addChanged(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals::changed1122);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.vb1_7_3.RecipesB173::changedSinceGenerate);
         GeneratedPack.addRecipeContributor((type, out) -> {
             if (type == net.minecraft.server.packs.PackType.SERVER_DATA) org.kylebeep.legacyconnector.vb1_7_3.RecipesB173.generate(out);
@@ -480,6 +487,7 @@ public final class LegacyConnector {
             org.kylebeep.legacyconnector.v1_20_1.migrate.MiddleCompat.invalidateAll();
         });
         org.kylebeep.legacyconnector.core.LevelReleases.register(game);
+        org.kylebeep.legacyconnector.core.FallingStart.register(game);
         org.kylebeep.legacyconnector.core.WorldStateReset.register(game);
         org.kylebeep.legacyconnector.core.LevelUnloads.register(game);
         org.kylebeep.legacyconnector.core.DimensionWeather.register(game);

@@ -60,6 +60,12 @@ public final class EntityIds189 {
         return entry == null ? null : entry.getEntityClass();
     }
 
+    /** The registry key of the entity 1.8 itself had under a number, null for any other number. */
+    public static ResourceLocation gameKey(int id) {
+        String path = PATHS.get(id);
+        return path == null || path.equals("-") ? null : new ResourceLocation("minecraft", path);
+    }
+
     /** The number packets name an entity by: the game's own for its entities, else the registry's (-1 for a class that is not registered). */
     public static int number(Class<? extends Entity> cls) {
         ResourceLocation key = EntityList.getKey(cls);

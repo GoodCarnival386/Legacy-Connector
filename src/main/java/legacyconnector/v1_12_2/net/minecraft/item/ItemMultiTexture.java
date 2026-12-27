@@ -30,6 +30,8 @@ public class ItemMultiTexture extends ItemBlock {
 
     @Override
     protected String defaultKey(ItemStack stack) {
+        String games = mcc$gamesKey(stack);
+        if (games != null) return games;
         return super.getUnlocalizedName() + "." + nameFunction.apply(stack);
     }
 

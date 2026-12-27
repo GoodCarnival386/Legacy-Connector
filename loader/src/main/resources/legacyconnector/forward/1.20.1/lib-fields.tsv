@@ -390,3 +390,5 @@ io/redspace/ironsspellbooks/api/registry/SpellRegistry	REGISTRY	Ljava/util/funct
 io/redspace/ironsspellbooks/api/registry/SchoolRegistry	REGISTRY	Ljava/util/function/Supplier;	-	Lnet/minecraft/core/Registry;	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/IronsSpellsCompat.registry
 io/redspace/ironsspellbooks/registries/SoundRegistry	TRIAL_SPAWNER_SPAWN_MOB	Lnet/neoforged/neoforge/registries/DeferredHolder;	-	none	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/IronsSpellsCompat.trialSpawnerSpawnMob
 io/redspace/ironsspellbooks/render/CinderousRarity	CINDEROUS_RARITY	Lnet/minecraft/world/item/Rarity;	-	none	org/kylebeep/legacyconnector/v1_20_1/compat/ironsspells/IronsSpellsCompat.cinderousRarity
+# Framework 0.13: renamed
+com/mrcrayfish/framework/api/sync/Serializers	TAG_COMPOUND	Lcom/mrcrayfish/framework/api/sync/DataSerializer;	COMPOUND_TAG	-	-

@@ -77,7 +77,7 @@ class OwnSurface1710Test {
                 double sum = 0;
                 for (int i = 0; i < 4; i++) {
                     double wide = 0.0625 / (1 << i);
-                    sum += octaves[i].func_151605_a((32 + dx) * wide + octaves[i].xo, (-16 + dz) * wide + octaves[i].yo) * 0.55 * (1 << i);
+                    sum += octaves[i].func_151605_a((32 + dx) * wide + octaves[i].field_151612_b, (-16 + dz) * wide + octaves[i].field_151613_c) * 0.55 * (1 << i);
                 }
                 assertEquals(sum, area[dz * 3 + dx], 1e-9);
             }

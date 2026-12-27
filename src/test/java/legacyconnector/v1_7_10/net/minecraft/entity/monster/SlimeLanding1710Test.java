@@ -52,10 +52,10 @@ class SlimeLanding1710Test {
         slime.mcc$moved(air, false, true);
         assertEquals(java.util.Collections.nCopies(32, "pink"), air.particles);
         assertEquals(List.of("mob.slime.big 1.6"), slime.sounds);
-        assertEquals(-0.3F, slime.squishAmount, 1e-6F);
+        assertEquals(-0.3F, EntitySlime.mcc$get$squishAmount(slime), 1e-6F);
         slime.mcc$moved(air, true, true);
         assertEquals(32, air.particles.size());
         slime.mcc$moved(air, true, false);
-        assertEquals(0.6F, slime.squishAmount, 1e-6F);
+        assertEquals(0.6F, EntitySlime.mcc$get$squishAmount(slime), 1e-6F);
     }
 }

@@ -129,4 +129,34 @@ class ReflectiveEventBusTickTest {
         chunk.finish();
         ReflectiveEventBus.dropWaitingTicks();
     }
+
+    /** A chunk of the client is unloaded while the mod's world generator is at work: the picture stood still until the generator was through (#151). */
+    @Test
+    void theClientsChunkEventsDoNotWaitForTheServersGenerators() throws Exception {
+        Handler handler = new Handler();
+        ReflectiveEventBus bus = new ReflectiveEventBus("test-client-chunks", ADAPTER);
+        bus.register(handler);
+        CountDownLatch generating = new CountDownLatch(1), through = new CountDownLatch(1);
+        Thread worker = new Thread(() -> LegacyModLocks.generation(LegacyModLocks.of(Handler.class), () -> {
+            generating.countDown();
+            try {
+                through.await(20, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }), "generator");
+        worker.setDaemon(true);
+        worker.start();
+        assertTrue(generating.await(10, TimeUnit.SECONDS));
+        try {
+            Thread client = new Thread(() -> ReflectiveEventBus.withModLocks(true, () -> bus.post(new Tick(1))), "client");
+            client.setDaemon(true);
+            client.start();
+            client.join(2_000);
+            assertEquals(List.of(1), handler.seen);
+        } finally {
+            through.countDown();
+            worker.join(10_000);
+        }
+    }
 }

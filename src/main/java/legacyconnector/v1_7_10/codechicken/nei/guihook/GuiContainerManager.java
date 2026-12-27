@@ -137,7 +137,7 @@ public class GuiContainerManager {
         List<String> lines = null;
         try {
             var mc = net.minecraft.client.Minecraft.getInstance() == null ? null : Minecraft.getMinecraft();
-            boolean advanced = includeHandlers && mc != null && Minecraft.mcc$get$gameSettings(mc).advancedItemTooltips;
+            boolean advanced = includeHandlers && mc != null && legacyconnector.v1_7_10.net.minecraft.client.settings.GameSettings.mcc$get$advancedItemTooltips(Minecraft.mcc$get$gameSettings(mc));
             lines = stack.getTooltip(mc == null ? null : Minecraft.mcc$get$thePlayer(mc), advanced);
         } catch (Throwable e) {
             // stays unnamed

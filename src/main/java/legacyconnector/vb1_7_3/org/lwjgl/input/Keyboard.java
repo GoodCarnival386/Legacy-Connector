@@ -47,7 +47,14 @@ public final class Keyboard {
     public static void mcc$setEvent(int key,boolean state,char character){var e=EVENT.get();e[0]=key;e[1]=state?1:0;e[2]=character;}
     /** Queues an event for {@link #next()}: a mod loop {@code while(Keyboard.next())} then reads exactly the events fed to it. */
     public static void mcc$queueEvent(int key,boolean state,char character){QUEUE.get().add(new int[]{key,state?1:0,character});}
-    public static boolean next(){var event=QUEUE.get().poll();if(event==null)return false;System.arraycopy(event,0,EVENT.get(),0,3);return true;}
+    private static final ThreadLocal<boolean[]> POLLED=new ThreadLocal<>();
+    /** Runs a mod's per-frame hook over the queued events; true when it polled ({@code HookInputB173}). What it leaves is dropped. */
+    public static boolean mcc$turn(Runnable hook){
+        boolean[] before=POLLED.get(),polled={false};POLLED.set(polled);
+        try{hook.run();}finally{QUEUE.get().clear();if(before==null)POLLED.remove();else POLLED.set(before);}
+        return polled[0];
+    }
+    public static boolean next(){var turn=POLLED.get();if(turn!=null)turn[0]=true;var event=QUEUE.get().poll();if(event==null)return false;System.arraycopy(event,0,EVENT.get(),0,3);return true;}
     public static int getNumKeyboardEvents(){return QUEUE.get().size();}
     public static int getEventKey(){return EVENT.get()[0];}
     public static boolean getEventKeyState(){return EVENT.get()[1]!=0;}

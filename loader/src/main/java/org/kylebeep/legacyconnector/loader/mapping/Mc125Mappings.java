@@ -183,6 +183,9 @@ public final class Mc125Mappings {
             if (source.equals("1.2.5")) Files.deleteIfExists(tableFile(Path.of(args[1]), "1.3.2")); // written by the same run
             return;
         }
+        // 1.3.1, like 1.3.2, is one merged jar: <calamus> <feather> <calamus147> <feather147> <outDir>
+        boolean mergedSource = args.length == 5;
+        if (mergedSource) args = new String[] {args[0], args[1], args[0], args[1], args[2], args[3], args[4]};
         if (args.length != 7 && args.length != 9) throw new IllegalArgumentException("usage: <calamus125c> <feather125c> <calamus125s> <feather125s> <calamus147> <feather147> <outDir> [<calamus132> <feather132>]");
         Names v147 = load(Path.of(args[4]), Path.of(args[5]));
         Map<String, String> readableTo147 = new HashMap<>();
@@ -230,12 +233,12 @@ public final class Mc125Mappings {
         List<String> versions = new ArrayList<>(List.of(source));
         if (args.length == 9) versions.add("1.3.2");
         for (String sourceVersion : versions) {
-        boolean merged = sourceVersion.equals("1.3.2");
+        boolean merged = mergedSource || sourceVersion.equals("1.3.2");
         report.append(sourceVersion.equals(source) ? "" : "\n######## " + sourceVersion + " to 1.4.7\n");
         try (BufferedWriter table = Files.newBufferedWriter(tableFile(out, sourceVersion), StandardCharsets.UTF_8)) {
             String[] sides = merged ? new String[] {"c"} : new String[] {"c", "s"};
             for (int s = 0; s < sides.length; s++) {
-                Names v125 = merged ? load(Path.of(args[7]), Path.of(args[8])) : load(Path.of(args[s * 2]), Path.of(args[s * 2 + 1]));
+                Names v125 = merged && !mergedSource ? load(Path.of(args[7]), Path.of(args[8])) : load(Path.of(args[s * 2]), Path.of(args[s * 2 + 1]));
                 int classesJoined = 0, membersJoined = 0, membersTotal = 0, joinedByErasure = 0, joinedByName = 0, joinedByInter = 0, joinedByAlias = 0;
                 Map<String, int[]> areaClasses = new TreeMap<>(); // area -> {classes, joined, members, joined members}
                 Map<String, List<String>> lostClasses = new TreeMap<>();

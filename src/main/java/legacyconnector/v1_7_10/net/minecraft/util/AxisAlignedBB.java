@@ -77,7 +77,8 @@ public class AxisAlignedBB {
     }
 
     public boolean intersectsWith(AxisAlignedBB o) {
-        return o.maxX > minX && o.minX < maxX && o.maxY > minY && o.minY < maxY && o.maxZ > minZ && o.minZ < maxZ;
+        // asked the other way round for a bound that is no number: such a box touches
+        return !(o.maxX <= minX || o.minX >= maxX || o.maxY <= minY || o.minY >= maxY || o.maxZ <= minZ || o.minZ >= maxZ);
     }
 
     public boolean isVecInside(Vec3 v) {

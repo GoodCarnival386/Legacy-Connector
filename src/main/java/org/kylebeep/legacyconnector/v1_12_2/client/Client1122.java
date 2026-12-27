@@ -247,6 +247,7 @@ public final class Client1122 {
             RenderErrors1122.report("the models of deepslate ores", e);
         }
         BakedRegistry1122 registry = new BakedRegistry1122(event.getModels());
+        Models1122.setBakedLooks(java.util.Map.of(), java.util.Map.of()); // those of the last bake
         var meshesBefore = DynamicItemMeshes1122.registered();
         try {
             // Forge 1.12.2 posted it from the resource reload on the game's thread; handlers make GL objects there (HBM's Nuclear Tech Mod its models')
@@ -258,6 +259,7 @@ public final class Client1122 {
         }
         if (twinOres != null) twinOres.shareBlocks();
         CustomModels1122.setBaking(null);
+        Models1122.setBakedLooks(registry.stateModels, registry.keptLooks());
         try {
             ActualStateModels1122.wrap(event.getModels(), registry.stateModels);
         } catch (RuntimeException | LinkageError e) {

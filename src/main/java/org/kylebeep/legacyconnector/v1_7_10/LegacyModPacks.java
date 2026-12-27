@@ -36,7 +36,7 @@ import org.slf4j.LoggerFactory;
  * class instead of a plain one over its jar; mods use it to serve assets that are not in the jar (Fisk's Heroes serves the
  * sound files and sounds.json it downloads). The jar's own assets are already in the game, translated, so this pack serves
  * only what a custom pack has beyond them. It cannot list folders (legacy packs cannot either), so it serves files by name:
- * sounds.json, sounds and textures that are asked for by name. Packs mods add while running (see
+ * sounds.json, sounds and textures that are asked for by name. The archives and folders of containers mods add (content packs) are listed. Packs mods add while running (see
  * {@code LegacyResourcePacks}) are served whole, by packs of their own: they win over the mods' files (order: {@code GeneratedPackOrder}).
  */
 public final class LegacyModPacks extends AbstractPackResources {
@@ -50,6 +50,57 @@ public final class LegacyModPacks extends AbstractPackResources {
     /** Serves the assets of {@code container}'s source (a jar or folder), as FML's {@code addModToResourcePack} did. */
     public static void mcc$addContainer(ModContainer container) {
         if (container != null && !ADDED.contains(container)) ADDED.add(container);
+    }
+
+    /** The files of the containers mods added, by the names the modern game asks for (lower case, {@code lang/*.json}); empty when it has no assets. */
+    private static final Map<ModContainer, Optional<PackResources>> FILES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The packs of the containers mods added, in their order. */
+    private static List<PackResources> addedFiles() {
+        if (ADDED.isEmpty()) return List.of();
+        List<PackResources> out = new ArrayList<>();
+        for (ModContainer container : ADDED) FILES.computeIfAbsent(container, c -> Optional.ofNullable(files(c.getSource()))).ifPresent(out::add);
+        return out;
+    }
+
+    static PackResources files(java.io.File source) {
+        if (source == null) return null;
+        try {
+            java.nio.file.Path root = source.isDirectory() ? source.toPath().resolve("assets")
+                    : java.nio.file.FileSystems.newFileSystem(source.toPath(), (ClassLoader) null).getPath("/assets"); // open as long as the game runs
+            return org.kylebeep.legacyconnector.core.pack.GameResourcesFolderPack.of(source.getName(), root);
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("The pack {} a mod added could not be opened: {}", source.getName(), e.toString());
+            return null;
+        }
+    }
+
+    /**
+     * What the packs mods added have under {@code location}: the newest one's file, as in 1.7.10. A sounds.json or a language file adds to those of the
+     * other packs; the game reads one per pack, and all of these are one pack to it.
+     */
+    static IoSupplier<InputStream> added(List<PackResources> packs, ResourceLocation location) {
+        boolean sounds = location.getPath().equals("sounds.json");
+        List<IoSupplier<InputStream>> found = new ArrayList<>();
+        for (PackResources pack : packs) {
+            IoSupplier<InputStream> file = pack.getResource(PackType.CLIENT_RESOURCES, location);
+            if (file != null) found.add(file);
+        }
+        if (found.isEmpty()) return null;
+        if (!sounds && !location.getPath().startsWith("lang/")) return found.get(found.size() - 1);
+        return () -> {
+            var all = new com.google.gson.JsonObject();
+            for (IoSupplier<InputStream> file : found) {
+                try (InputStream in = file.get()) {
+                    byte[] data = in.readAllBytes();
+                    if (sounds) data = convertSounds(data, location.getNamespace());
+                    com.google.gson.JsonParser.parseString(new String(data, StandardCharsets.UTF_8)).getAsJsonObject().entrySet().forEach(e -> all.add(e.getKey(), e.getValue()));
+                } catch (IOException | RuntimeException e) {
+                    LOG.warn("{} of a pack a mod added could not be read: {}", location, e.toString());
+                }
+            }
+            return new ByteArrayInputStream(all.toString().getBytes(StandardCharsets.UTF_8));
+        };
     }
 
     /** The id of the game's pack that serves the custom packs of mod containers. */
@@ -239,6 +290,8 @@ public final class LegacyModPacks extends AbstractPackResources {
             }
         }
         if (kind != Kind.CONTAINERS) return null;
+        IoSupplier<InputStream> file = added(addedFiles(), location);
+        if (file != null) return file;
         for (IResourcePack[] pair : packs()) {
             try {
                 if (!serves(pair, legacy)) continue;
@@ -264,7 +317,7 @@ public final class LegacyModPacks extends AbstractPackResources {
 
     /**
      * As the loader converts the sounds.json in mod jars: a sound named without a domain was the file's own domain's in
-     * 1.7.10 (the modern game reads it as minecraft's), and "category" is gone.
+     * 1.7.10 (the modern game reads it as minecraft's), and "category" is gone. Names had capitals, which the modern game refuses.
      */
     static byte[] convertSounds(byte[] data, String namespace) {
         try {
@@ -283,14 +336,18 @@ public final class LegacyModPacks extends AbstractPackResources {
                     }
                 }
             }
-            return root.toString().getBytes(StandardCharsets.UTF_8);
+            var named = new com.google.gson.JsonObject();
+            for (var e : root.entrySet()) named.add(org.kylebeep.legacyconnector.core.Ids.normalizePath(e.getKey()), e.getValue());
+            return named.toString().getBytes(StandardCharsets.UTF_8);
         } catch (RuntimeException e) {
             return data;
         }
     }
 
     private static String withDomain(String name, String namespace) {
-        return name.indexOf(':') < 0 ? namespace + ":" + name : name;
+        int colon = name.indexOf(':');
+        String path = org.kylebeep.legacyconnector.core.Ids.normalizePath(name.substring(colon + 1));
+        return (colon < 0 ? namespace : org.kylebeep.legacyconnector.core.Ids.normalizePath(name.substring(0, colon))) + ":" + path;
     }
 
     /**
@@ -301,6 +358,12 @@ public final class LegacyModPacks extends AbstractPackResources {
     @Override
     public void listResources(PackType type, String namespace, String path, ResourceOutput output) {
         if (type != PackType.CLIENT_RESOURCES) return;
+        if (kind == Kind.CONTAINERS) for (PackResources pack : addedFiles()) {
+            pack.listResources(type, namespace, path, (file, data) -> {
+                IoSupplier<InputStream> newest = getResource(type, file);
+                output.accept(file, newest == null ? data : newest);
+            });
+        }
         if (path.equals("textures") || path.startsWith("textures/")) {
             listIcons(type, namespace, path, output);
             return;
@@ -365,6 +428,7 @@ public final class LegacyModPacks extends AbstractPackResources {
                 // a broken pack serves nothing
             }
         }
+        for (PackResources pack : addedFiles()) out.addAll(pack.getNamespaces(type));
         return out;
     }
 

@@ -294,6 +294,37 @@ class LegacyMixinConfigsTest implements Opcodes {
         assertEquals("Ok", out.getAsJsonArray("mixins").get(0).getAsString());
     }
 
+    /** Serene Seasons 1.7.10: its winter is an @Overwrite of World's rule for snow. */
+    @Test
+    void a1710MixinThatOnlyReplacesARuleOfTheWorldIsApplied() {
+        String world = "legacyconnector/v1_7_10/net/minecraft/world/World";
+        ClassInfo info = new ClassInfo(world, "java/lang/Object", List.of(), ACC_PUBLIC);
+        for (String m : List.of("canSnowAtBody(IIIZ)Z", "isRaining()Z", "setBlock(IIIZ)Z")) info.methods.put(m, ACC_PUBLIC);
+        Hierarchy h = new Hierarchy(new ShimIndex(new HashMap<>(Map.of(world, info, "java/lang/Object", new ClassInfo("java/lang/Object", null, List.of(), ACC_PUBLIC)))), null, Map.of(),
+                org.kylebeep.legacyconnector.loader.LegacyVersion.V1_7_10);
+        ClassNode rule = mixin("mod/mixin/Rule", "java/lang/Object", world), body = mixin("mod/mixin/Body", "java/lang/Object", world), more = mixin("mod/mixin/More", "java/lang/Object", world);
+        method(rule, "canSnowAtBody", "(IIIZ)Z", "Overwrite");
+        method(rule, "isRaining", "()Z", "Shadow");
+        method(body, "setBlock", "(IIIZ)Z", "Overwrite"); // the layer's own body stays
+        method(more, "canSnowAtBody", "(IIIZ)Z", "Overwrite");
+        inject(more, "h", "isRaining");
+        LegacyJar jar = new LegacyJar(Path.of("m.jar"));
+        jar.version = org.kylebeep.legacyconnector.loader.LegacyVersion.V1_7_10;
+        Map<String, byte[]> other = files("m.json", config("mod.mixin", List.of("Rule", "Body", "More"), null, null));
+        LegacyMixinConfigs.apply(jar, other, Map.of(rule.name, rule, body.name, body, more.name, more), h);
+        JsonObject out = GSON.fromJson(new String(other.get(jar.mixinConfigResources.get(0)), StandardCharsets.UTF_8), JsonObject.class);
+        assertEquals("[\"Rule\"]", out.getAsJsonArray("mixins").toString());
+    }
+
+    private static void method(ClassNode n, String name, String desc, String annotation) {
+        MethodNode m = new MethodNode(ACC_PUBLIC, name, desc, null, null);
+        m.visitAnnotation("Lorg/spongepowered/asm/mixin/" + annotation + ";", true).visitEnd();
+        m.visitInsn(ICONST_1);
+        m.visitInsn(IRETURN);
+        m.visitMaxs(1, 5);
+        n.methods.add(m);
+    }
+
     @Test
     void onlyLocalCapturingInjectionsOnShimTargetsMaySkipAnIncompatibleLayout() {
         var h = hierarchy();

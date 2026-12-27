@@ -191,7 +191,7 @@ public final class Textures152 {
     /** {@link #namesOwnSkin(Class)} by the version the class's jar was written for ({@code LegacyCallers.writtenFor}; empty: no translated jar). */
     static boolean namesOwnSkin(String writtenFor) {
         return switch (writtenFor == null ? "" : writtenFor) {
-            case "1.5.2", "1.4.7", "1.2.5" -> true; // the ids the loader writes for them (1.2.5 is hosted as 1.4.7)
+            case "1.5.2", "1.4.7", "1.3.2", "1.2.5", "1.1", "1.0" -> true; // the ids the loader writes for them (the last four are hosted as 1.4.7)
             default -> false;
         };
     }

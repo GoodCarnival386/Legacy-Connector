@@ -215,6 +215,13 @@ public class LegacyMobHost extends PathfinderMob implements LegacyLivingHost, or
         super.remove(reason);
     }
 
+    /** The server took the entity away: the game's client sets it removed without {@link #remove}, where the old one called {@code setDead()}. */
+    @Override
+    public void onClientRemoval() {
+        super.onClientRemoval();
+        if (legacy != null) LegacyHosts.killedSetDead(legacy);
+    }
+
     private final org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Parts parts = new org.kylebeep.legacyconnector.core.host.LegacyPartEntity.Parts();
 
     @Override

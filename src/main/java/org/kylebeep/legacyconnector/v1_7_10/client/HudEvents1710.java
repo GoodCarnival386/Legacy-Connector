@@ -393,6 +393,11 @@ public final class HudEvents1710 {
 
     /** Posts one element's event; whether a Pre listener cancelled it. */
     private static boolean post(GuiGraphics graphics, float partial, ElementType type, boolean after) {
+        return org.kylebeep.legacyconnector.core.client.ModRows.post(type.name(), () -> GuiIngameForge.left_height, () -> GuiIngameForge.right_height,
+                () -> send(graphics, partial, type, after));
+    }
+
+    private static boolean send(GuiGraphics graphics, float partial, ElementType type, boolean after) {
         RenderGameOverlayEvent root = root(partial);
         RenderContext.beginGui(graphics);
         try {

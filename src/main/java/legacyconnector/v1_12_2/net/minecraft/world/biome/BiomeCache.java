@@ -6,20 +6,36 @@ package legacyconnector.v1_12_2.net.minecraft.world.biome;
  */
 public class BiomeCache {
     private final BiomeProvider provider;
-    private final java.util.Map<Long, Block> cache = new java.util.concurrent.ConcurrentHashMap<>();
-    private volatile long lastCleanupTime;
+    // the two containers 1.12.2 kept, under its names: a mod puts its own map in by reflection and empties the list to forget the biomes
+    private it.unimi.dsi.fastutil.longs.Long2ObjectMap<Block> cacheMap = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>(4096);
+    private final java.util.List<Block> cache = new java.util.ArrayList<>();
+    private long lastCleanupTime;
 
     public BiomeCache(BiomeProvider provider) {
         this.provider = provider;
     }
 
+    private static long key(int cx, int cz) {
+        return (long) cx & 4294967295L | ((long) cz & 4294967295L) << 32;
+    }
+
     private Block entry(int x, int z) {
         int cx = x >> 4, cz = z >> 4;
-        long key = (long) cx & 4294967295L | ((long) cz & 4294967295L) << 32;
-        Block b = cache.get(key);
+        long key = key(cx, cz);
+        Block b;
+        synchronized (cache) {
+            b = cacheMap.get(key);
+        }
         if (b == null) {
-            b = new Block(cx, cz);
-            cache.put(key, b);
+            Block made = new Block(cx, cz); // generated outside the lock: the provider runs the mod's layers
+            synchronized (cache) {
+                b = cacheMap.get(key);
+                if (b == null) {
+                    b = made;
+                    cacheMap.put(key, b);
+                    cache.add(b);
+                }
+            }
         }
         b.lastAccessTime = System.currentTimeMillis();
         return b;
@@ -32,9 +48,15 @@ public class BiomeCache {
 
     public void cleanupCache() {
         long now = System.currentTimeMillis();
-        if (now - lastCleanupTime < 7500L) return;
-        lastCleanupTime = now;
-        cache.values().removeIf(b -> now - b.lastAccessTime > 30000L);
+        synchronized (cache) {
+            if (now - lastCleanupTime < 7500L) return;
+            lastCleanupTime = now;
+            cache.removeIf(b -> {
+                if (now - b.lastAccessTime <= 30000L) return false;
+                cacheMap.remove(key(b.x, b.z));
+                return true;
+            });
+        }
     }
 
     public Biome[] getCachedBiomes(int x, int z) {

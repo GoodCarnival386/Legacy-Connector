@@ -1608,13 +1608,13 @@ public final class LegacyBlockCore {
     }
 
     /**
-     * 1.7.10 dimmed light passing through a block by its light opacity (0 for every non-opaque block unless the mod set
-     * one) and shaded neighbours by its ambient occlusion value; the modern defaults derive both from the block's shape,
-     * so full-sized non-opaque blocks (Thaumcraft's crystals and banners) cast shadows.
+     * 1.7.10 dimmed light passing through a block by its light opacity alone ({@code World.computeLightValue}, {@code Chunk.generateSkylightMap}).
+     * {@code isOpaqueCube} only gave the number Block's constructor starts with, 255 or 0: an opaque cube with a smaller one (a generator drawn
+     * inside a full cube, a goblet that never said it is no cube) lets light in. Neighbours were shaded by its ambient
+     * occlusion value; the modern defaults derive both from the block's shape, so full-sized non-opaque blocks (Thaumcraft's crystals and banners) cast shadows.
      */
     @HostOverride
     protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
-        if (legacy.isOpaqueCube()) return host.mcc$super$getLightBlock(state, level, pos);
         // 1.7.10 stairs and half slabs are opaque to light yet lit by their neighbours (useNeighborBrightness); the modern way is light that
         // passes the empty part of the cell, as vanilla's do: left opaque, the cell stayed dark and so did the step faces inside it
         if (neighborLit()) return 0;
@@ -1625,10 +1625,12 @@ public final class LegacyBlockCore {
                 // the state asked about is what the legacy code reads back.
                 BlockGetter view = org.kylebeep.legacyconnector.core.LightViews.forQuery(state, level, pos);
                 if (view != null) {
-                    return Math.min(15, Math.max(0, legacy.getLightOpacity(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ())));
+                    int there = legacy.getLightOpacity(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ());
+                    return keepsGameLight(there) ? host.mcc$super$getLightBlock(state, level, pos) : Math.min(15, Math.max(0, there));
                 }
             }
-            return Math.min(15, Math.max(0, legacy.getLightOpacity()));
+            int own = legacy.getLightOpacity();
+            return keepsGameLight(own) ? host.mcc$super$getLightBlock(state, level, pos) : Math.min(15, Math.max(0, own));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getLightBlock", legacy, e, null);
             return host.mcc$super$getLightBlock(state, level, pos);
@@ -1664,13 +1666,19 @@ public final class LegacyBlockCore {
 
     @HostOverride
     protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
-        if (legacy.isOpaqueCube() || !state.getFluidState().isEmpty()) return host.mcc$super$propagatesSkylightDown(state, level, pos);
+        if (!state.getFluidState().isEmpty()) return host.mcc$super$propagatesSkylightDown(state, level, pos);
         try {
-            return legacy.getLightOpacity() == 0;
+            int own = legacy.getLightOpacity();
+            return keepsGameLight(own) ? host.mcc$super$propagatesSkylightDown(state, level, pos) : own == 0;
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("propagatesSkylightDown", legacy, e, null);
             return host.mcc$super$propagatesSkylightDown(state, level, pos);
         }
+    }
+
+    /** An opaque cube that takes all light, as almost every one does: the game's answer goes by its shape. */
+    private boolean keepsGameLight(int opacity) {
+        return opacity >= 15 && legacy.isOpaqueCube();
     }
 
     private boolean neighborLit() {

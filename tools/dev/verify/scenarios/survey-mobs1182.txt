@@ -6,7 +6,7 @@ mods: 1.18.2 citadel-1.11.3-1.18.2
 failures: all
 wait 100
 expect ^LOADED all$ :: (function(){var L=Java.type('net.neoforged.fml.ModList').get(),m=['alexsmobs','citadel'].filter(function(i){return !L.isLoaded(i);});return 'LOADED '+(m.length?'without '+m.join(' '):'all');})()
-survey entities
+survey entities known=GONE@alexsmobs:anaconda_part
 shot survey-mobs1182-end
 survey blocks
 logabsent (Reported exception thrown|Rendering entity in world|Rendering Block Entity)

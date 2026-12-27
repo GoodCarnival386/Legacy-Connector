@@ -133,6 +133,41 @@ class RetypedShadows1201Test {
         }
     }
 
+    /** What reads {@code this.name} and then runs {@code after}; the field takes the game's type when all of it holds for the wider class. */
+    private static boolean widened(String target, String name, String was, String now, org.objectweb.asm.tree.AbstractInsnNode... after) {
+        ClassNode n = new ClassNode();
+        n.name = "mod/WidenedMixin";
+        FieldNode f = new FieldNode(Opcodes.ACC_PRIVATE, name, "L" + was + ";", null, null);
+        n.fields.add(f);
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "hook", "()V", null, null);
+        m.maxLocals = 1;
+        m.maxStack = 2;
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        FieldInsnNode read = new FieldInsnNode(Opcodes.GETFIELD, n.name, name, f.desc);
+        m.instructions.add(read);
+        for (var in : after) m.instructions.add(in);
+        m.instructions.add(new InsnNode(Opcodes.POP));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        boolean done = Mixin1201.shadowOfReplacedClass(n, f, NM + target, new Mc1201Hierarchy());
+        assertEquals("L" + (done ? now : was) + ";", f.desc);
+        assertEquals(f.desc, read.desc);
+        return done;
+    }
+
+    /** RangedCrossbowAttackGoal.mob was a Monster and is a Mob, ChorusFlowerBlock.plant was a ChorusPlantBlock and is a Block. */
+    @Test
+    void aShadowOfAFieldWithAWiderTypeNowReadsItWhenTheHookNeedsNoMore() {
+        String goal = "world/entity/ai/goal/RangedCrossbowAttackGoal", monster = NM + "world/entity/monster/Monster", mob = NM + "world/entity/Mob";
+        assertTrue(widened(goal, "mob", monster, mob, new org.objectweb.asm.tree.TypeInsnNode(Opcodes.CHECKCAST, "mod/StandUser")));
+        assertTrue(widened(goal, "mob", monster, mob, new MethodInsnNode(Opcodes.INVOKESTATIC, "mod/Powers", "of", "(L" + mob + ";)Ljava/lang/Object;", false)));
+        assertTrue(!widened(goal, "mob", monster, mob, new MethodInsnNode(Opcodes.INVOKESTATIC, "mod/Powers", "of", "(L" + monster + ";)Ljava/lang/Object;", false)));
+        String plant = NM + "world/level/block/ChorusPlantBlock", block = NM + "world/level/block/Block";
+        MethodInsnNode state = new MethodInsnNode(Opcodes.INVOKEVIRTUAL, plant, "defaultBlockState", "()L" + NM + "world/level/block/state/BlockState;", false);
+        assertTrue(widened("world/level/block/ChorusFlowerBlock", "plant", plant, block, state));
+        assertEquals(block, state.owner);
+    }
+
     private static MethodNode shadow(ClassNode n, String name, String desc) {
         MethodNode s = new MethodNode(Opcodes.ACC_PROTECTED | Opcodes.ACC_ABSTRACT, name, desc, null, null);
         s.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
@@ -166,5 +201,47 @@ class RetypedShadows1201Test {
         assertTrue(calls.contains("handleRecipeClicked(" + HOLDER + "Z)V"), calls.toString());
         assertTrue(calls.contains("clearGrid()V"), calls.toString());
         assertTrue(n.methods.containsAll(List.of(clicked, clear)), "the shadows stay, in their new form");
+    }
+
+    /** The same for a private static one: ClientRecipeBook.getCategory takes the holder (a mod sorting its own recipes into the book's tabs). */
+    @Test
+    void aStaticShadowTakesTheHolderToo() {
+        ClassNode n = new ClassNode();
+        n.name = "mod/BookMixin";
+        n.superName = "java/lang/Object";
+        String tabs = "Lnet/minecraft/client/RecipeBookCategories;";
+        MethodNode category = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "getCategory", "(" + RECIPE + ")" + tabs, null, null);
+        category.visibleAnnotations = new ArrayList<>(List.of(new AnnotationNode("Lorg/spongepowered/asm/mixin/Shadow;")));
+        n.methods.add(category);
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC, "tab", "(" + RECIPE + ")" + tabs, null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKESTATIC, n.name, "getCategory", "(" + RECIPE + ")" + tabs, false));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        n.methods.add(m);
+        Mixin1201.rerouteShadowedCalls(n, List.of(NM + "client/ClientRecipeBook"), new Mc1201Hierarchy(), Mc1201Tables.get());
+        assertEquals("(" + HOLDER + ")" + tabs, category.desc);
+        List<String> calls = new ArrayList<>();
+        for (var in : m.instructions) if (in instanceof MethodInsnNode mi) calls.add(mi.name + mi.desc);
+        assertEquals("getCategory(" + HOLDER + ")" + tabs, calls.get(calls.size() - 1));
+        assertTrue(calls.get(0).startsWith("recipeHolder("), calls.toString());
+    }
+
+    /** ServerGamePacketListenerImpl.updateBookPages is gone: a mod writing its own paper like a book keeps its hook, the helper writes the pages. */
+    @Test
+    void aGoneShadowMethodGoesToItsHelper() {
+        ClassNode n = new ClassNode();
+        n.name = "mod/PaperMixin";
+        n.superName = "java/lang/Object";
+        String desc = "(Ljava/util/List;Ljava/util/function/UnaryOperator;L" + NM + "world/item/ItemStack;)V";
+        shadow(n, "updateBookPages", desc);
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "hook", "()V", null, null);
+        m.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        for (int i = 0; i < 3; i++) m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        m.instructions.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, n.name, "updateBookPages", desc, false));
+        m.instructions.add(new InsnNode(Opcodes.RETURN));
+        n.methods.add(m);
+        assertEquals(1, Mixin1201.rerouteShadowedCalls(n, List.of(NM + "server/network/ServerGamePacketListenerImpl"), new Mc1201Hierarchy(), Mc1201Tables.get()));
+        MethodInsnNode call = (MethodInsnNode) m.instructions.get(4);
+        assertEquals("BookPages1201.updateBookPages", call.owner.substring(call.owner.lastIndexOf('/') + 1) + "." + call.name);
     }
 }

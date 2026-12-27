@@ -260,7 +260,7 @@ public class OreDictionary {
     }
 
     public static void registerOre(String name, ItemStack ore) {
-        if (name != null && !name.isEmpty() && ore != null && ore.getItem() == null && ore.mcc$pendingBlock() != null) {
+        if (name != null && !name.isEmpty() && ore != null && ore.mcc$pending()) {
             synchronized (OreDictionary.class) {
                 PENDING.add(new Object[] {name, ore});
             }

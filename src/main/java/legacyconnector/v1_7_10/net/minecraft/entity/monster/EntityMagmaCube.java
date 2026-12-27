@@ -107,7 +107,7 @@ public class EntityMagmaCube extends EntitySlime {
     /** The body settles slower than a slime's (it keeps 90% of the squash each tick). */
     @Override
     protected void alterSquishAmount() {
-        this.squishAmount *= 0.9F;
+        mcc$set$squishAmount(this, mcc$get$squishAmount(this) * 0.9F);
     }
 
     /** Magma cubes wait four times as long as slimes between two jumps. */

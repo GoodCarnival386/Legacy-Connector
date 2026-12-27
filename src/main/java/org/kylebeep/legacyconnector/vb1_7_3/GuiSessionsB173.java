@@ -185,6 +185,7 @@ public final class GuiSessionsB173 {
         public void scale(float x,float y,float z){CompoundTag tag=op("scale");tag.putFloat("x",x);tag.putFloat("y",y);tag.putFloat("z",z);}
         public void click(){op("click");}
         public void depthTest(boolean enabled){op("depth",enabled?1:0);}
+        public void slotsNext(){op("slots");}
         public void item(net.minecraft.world.item.ItemStack stack,int x,int y,boolean decorations){
             var saved=stack.saveOptional(session.player.registryAccess());
             op("item",x,y,decorations?1:0).put("stack",saved);

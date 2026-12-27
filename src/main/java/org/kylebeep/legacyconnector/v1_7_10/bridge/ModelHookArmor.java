@@ -5,9 +5,10 @@ import legacyconnector.v1_7_10.net.minecraft.item.Item;
 import legacyconnector.v1_7_10.net.minecraft.item.ItemStack;
 
 /**
- * What a coremod's hook in the biped model reads as worn armor. Such hooks tell the armor they can pose and draw over from the rest by name (the five
+ * What a coremod's hook in the biped model or the first person arm reads as worn armor. Such hooks tell the armor they can pose and draw over from the rest by name (the five
  * vanilla materials, the mod's own suits), and leave the whole player alone in anything else. A piece 1.7.10 did not have (netherite, an elytra, armor of a
- * modern or 1.12.2 mod) is on nobody's list, so wearing one switched the mod's poses off. While a model hook runs, it reads as the diamond piece of its
+ * modern or 1.12.2 mod) is on nobody's list, so wearing one switched the mod's poses off, and an arm hook
+ * that says it draws the arm itself drew none. While such a hook runs, it reads as the diamond piece of its
  * slot. Pieces of other 1.7.10 mods stay what they are: 1.7.10 had them, and the mod's own answer for them counts.
  */
 public final class ModelHookArmor {
@@ -16,7 +17,7 @@ public final class ModelHookArmor {
 
     private ModelHookArmor() {}
 
-    /** Runs the hooks of a place in the biped model. */
+    /** Runs a hook that poses or draws the player. */
     static void during(Runnable hooks) {
         Thread before = running;
         running = Thread.currentThread();

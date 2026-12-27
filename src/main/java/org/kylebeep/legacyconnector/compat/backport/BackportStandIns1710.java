@@ -38,6 +38,20 @@ public final class BackportStandIns1710 {
         return true;
     }
 
+    /** Whether a stack the mod lists in a creative tab is one of its copies: it is the game's item, which the game's own tabs list. */
+    public static boolean copy(legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack) {
+        if (!BackportSwitches.any()) return false;
+        String name = ItemBridge.nameOf(stack.getItem());
+        int colon = name == null ? -1 : name.indexOf(':');
+        return colon > 0 && listedAgain(name.substring(0, colon), stack.mcc$modern());
+    }
+
+    /** Whether a tab of {@code mod} lists an item of the game: a copy, or what 1.7.10's own tabs did not have yet (rockets of each flight time, the spawner). */
+    public static boolean listedAgain(String mod, net.minecraft.world.item.ItemStack modern) {
+        return mod != null && BackportSwitches.any(mod)
+                && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(modern.getItem()).getNamespace().equals("minecraft");
+    }
+
     /** The block a mod left out under {@code legacyName} ("mod:name"), or null when it is none of the copies. */
     public static synchronized Block block(String legacyName) {
         BackportIds.Entry e = BackportIds.block(legacyName);

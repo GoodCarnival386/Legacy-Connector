@@ -111,9 +111,7 @@ public final class ItemBridge1122 {
         }
         // an ItemBlock a mod already created (IC2 Classic's ItemBlockFluid for Blocks.WATER) is known before the registry event adds it
         if (item == null && block != null) {
-            synchronized (legacyconnector.v1_12_2.net.minecraftforge.registries.GameData.getBlockItemMap()) {
-                item = legacyconnector.v1_12_2.net.minecraftforge.registries.GameData.getBlockItemMap().get(block);
-            }
+            item = legacyconnector.v1_12_2.net.minecraftforge.registries.GameData.mcc$plainBlockItemMap().get(block);
         }
         return item;
     }

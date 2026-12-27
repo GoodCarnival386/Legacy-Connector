@@ -38,7 +38,7 @@ public final class ForgeBinPatches {
         this.bySource = bySource;
     }
 
-    static final ForgeBinPatches NONE = new ForgeBinPatches(Map.of());
+    public static final ForgeBinPatches NONE = new ForgeBinPatches(Map.of());
 
     /** The patches of a Forge universal jar; {@link #NONE} when it cannot be read (the scan then sees vanilla classes, as before). */
     public static ForgeBinPatches read(Path forgeJar, Path cache) {

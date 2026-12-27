@@ -43,3 +43,4 @@ VideoSettingsLegacy1182Mixin	hook-point	mouseReleased
 WalkNodeCacheLegacy1201Mixin	hook-point	getBlockPathType
 WorldListEntryLoadWorldLegacy1201Mixin	hook-point	loadWorld
 WorldOpenFlowsLoadLegacy1201Mixin	hook-point	doLoadLevel
+ContainerOpenCountLegacy1201Mixin	hook-point	getOpenCount

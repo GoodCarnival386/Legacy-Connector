@@ -76,6 +76,17 @@ class Data1192Test {
     }
 
     @Test
+    void aBiomesSoundsAreSoundsOfTheLocationAsTheirCodecReadThem() {
+        same("""
+                {"has_precipitation":false,"effects":{"sky_color":1,"ambient_sound":{"sound_id":"m:wind"},
+                 "music":{"sound":{"sound_id":"m:grass_land"},"min_delay":1,"max_delay":2,"replace_current_music":false}}}
+                """, convert("data/m/worldgen/biome/grass_lands.json", """
+                {"precipitation":"none","effects":{"sky_color":1,"ambient_sound":"m:wind",
+                 "music":{"sound":"m:grass_land","min_delay":1,"max_delay":2,"replace_current_music":false}}}
+                """));
+    }
+
+    @Test
     void otherRecipesAreLeftAlone() {
         String json = "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"#\"],\"key\":{\"#\":{\"item\":\"minecraft:stick\"}},\"result\":{\"item\":\"m:a\"}}";
         byte[] in = json.getBytes(StandardCharsets.UTF_8);

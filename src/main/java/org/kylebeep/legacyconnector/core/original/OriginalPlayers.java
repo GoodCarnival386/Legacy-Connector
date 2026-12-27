@@ -79,6 +79,23 @@ public final class OriginalPlayers {
      */
     public static void load(CompoundTag player, HolderLookup.Provider registries) {
         OriginalIds ids = OriginalIds.current();
-        if (ids != null) OriginalStacks.unwrap(player, ids, stack -> OriginalStacks.host(stack, ids, registries));
+        if (ids != null) {
+            equipment(player);
+            OriginalStacks.unwrap(player, ids, stack -> OriginalStacks.host(stack, ids, registries));
+        }
+    }
+
+    /**
+     * The game's upgrade of what a creature of 1.8 or earlier held and wore ({@code Equipment}) writes the two lists the wrong way round: the held
+     * item arrives among the armour, as boots, and the armour in the hands. The old list is still there beside them; swapped back once.
+     */
+    static void equipment(CompoundTag entity) {
+        if (!entity.contains("Equipment", Tag.TAG_LIST)) return;
+        ListTag hands = entity.getList("ArmorItems", Tag.TAG_COMPOUND), armour = entity.getList("HandItems", Tag.TAG_COMPOUND);
+        if (hands.size() != 2 || !armour.isEmpty() && armour.size() != 4) return;
+        entity.put("HandItems", hands);
+        if (armour.isEmpty()) entity.remove("ArmorItems");
+        else entity.put("ArmorItems", armour);
+        entity.remove("Equipment");
     }
 }
