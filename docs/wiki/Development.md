@@ -146,6 +146,9 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   an empty cache gives, byte for byte. The shared cache (`LEGACYCONNECTOR_SHARED_CACHE`) carries the dependency file; `tools/dev/corpus_run_1201.py` points
   every start and shard at one shared cache (`--shared-cache`, default `legacyconnector-corpus-cache` in the temp folder), since its run folders are wiped
   per start.
+  That file and `<entry>.synth.txt` are removed before a jar is written over an older translation and written again last, so a start that is broken off half way
+  leaves an entry that is translated again. `coremod-lists-<mc>.txt` names the mod set the coremod lists beside it belong to (`CoremodLists`); for another set they
+  are written again, also when every translation is there.
 - **1.7.10 and 1.12.2 translations are cached per jar too** (with the versions hosted as those; 1.4.7 to 1.6.4 stay tied to the whole set, their name
   tables walk it). The difference to 1.20.1 is where the answers come from: legacy coremods change the classes of every jar and may look at anything, the
   list of installed files included, so nothing is assumed about them. The second line of the dependency file (`set`) names the mod set and the runtime
