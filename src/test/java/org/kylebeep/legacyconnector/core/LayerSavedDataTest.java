@@ -192,6 +192,31 @@ class LayerSavedDataTest {
         assertEquals(5, new legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage(storage()).getUniqueDataId("backpack"));
     }
 
+    /** A file is taken for the original game's only when it has no {@code DataVersion}: every way this layer writes one gives it that. */
+    @Test
+    void whatTheLayerWritesIsNeverTakenForAnOriginalFile() throws Exception {
+        LayerSavedData.installed = v -> true;
+        var s = storage();
+        create(s, 7, 12);
+        var old = new legacyconnector.v1_7_10.net.minecraft.world.storage.MapStorage(s);
+        old.getUniqueDataId("backpack");
+        Old direct = new Old("direct");
+        direct.day = 4;
+        old.saveData(direct);
+        var later = new legacyconnector.v1_12_2.net.minecraft.world.storage.MapStorage(s);
+        New atOnce = new New("atonce");
+        atOnce.day = 6;
+        later.saveData(atOnce);
+        save(s);
+        for (String name : new String[] {"seasons", "legacy_idcounts", "direct", "atonce"}) {
+            CompoundTag root = NbtIo.readCompressed(dir.resolve(name + ".dat"), net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            assertTrue(root.contains("DataVersion"), name);
+        }
+        var again = storage();
+        assertEquals(7, old(again).day);
+        assertEquals(12, later(again).day);
+    }
+
     @Test
     void aModReplacedByItsBuildForAnotherVersionTakesTheDataOver() {
         LayerSavedData.installed = Set.of("1.7.10")::contains;
