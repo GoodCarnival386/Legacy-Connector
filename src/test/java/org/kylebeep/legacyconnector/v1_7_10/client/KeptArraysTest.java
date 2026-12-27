@@ -98,6 +98,15 @@ class KeptArraysTest {
     }
 
     @Test
+    void callsOverTheSameCornersShareTheirPasses() {
+        KeptArrays.Call plain = call();
+        KeptArrays.Call bare = new KeptArrays.Call(plain.mode(), plain.first(), plain.count(), plain.elements(), plain.type(), plain.offset(), plain.vertex(), null, null, null, null);
+        assertTrue(KeptArrays.kept(plain, 1) != KeptArrays.kept(bare, 1));
+        KeptArrays.passes(bare).over(5000, 1);
+        assertTrue(KeptArrays.passes(plain).writeOut(5001, true, () -> 2));
+    }
+
+    @Test
     void otherIndicesEndTheCopiesOfADrawWithIndices() {
         KeptArrays.Call indexed = ClientArrays.call(TRIANGLES, 0, 300, indices, UINT, 0);
         KeptArrays.Kept kept = KeptArrays.kept(indexed, 1);
