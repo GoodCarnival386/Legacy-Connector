@@ -1712,10 +1712,8 @@ public final class MiscCompat {
                 CritCompat.CURRENT.set(ops);
                 try {
                     com.google.gson.JsonObject json = CritCompat.asObject(ops.convertTo(com.mojang.serialization.JsonOps.INSTANCE, input));
-                    net.minecraft.advancements.critereon.ContextAwarePredicate player = json.has("player")
-                            ? CritCompat.decode(net.minecraft.advancements.critereon.ContextAwarePredicate.CODEC, json.get("player")) : null;
-                    if (player == null) player = CritCompat.anyPlayer();
-                    Object instance = createFinal.invoke(trigger, json, player, new LegacyDeserializationContext(id));
+                    LegacyDeserializationContext context = new LegacyDeserializationContext(id);
+                    Object instance = createFinal.invoke(trigger, json, CritCompat.entityFromJson(json, "player", context), context);
                     return com.mojang.serialization.DataResult.success(com.mojang.datafixers.util.Pair.of(instance, ops.empty()));
                 } catch (ReflectiveOperationException | RuntimeException e) {
                     Throwable cause = e instanceof java.lang.reflect.InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
