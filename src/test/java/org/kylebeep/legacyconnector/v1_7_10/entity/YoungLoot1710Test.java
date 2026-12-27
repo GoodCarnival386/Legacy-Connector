@@ -9,6 +9,7 @@ import legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityAnimal;
 import legacyconnector.v1_7_10.net.minecraft.world.World;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.Allocated;
 import org.kylebeep.legacyconnector.GameForTests;
 
 /** 1.7.10's {@code func_146066_aG}: a young animal drops nothing, a young monster does, and a mod's own answer counts. */
@@ -55,8 +56,8 @@ class YoungLoot1710Test {
     /** MineFactory Reloaded's breeder writes the number itself; the cow in the world has to be in love then (#766). */
     @Test
     void theLoveAModWritesIsTheVanillaAnimals() throws Exception {
-        var cow = Allocated.of(net.minecraft.world.entity.animal.Cow.class).reset();
-        var view = Allocated.of(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityCow.class).reset();
+        var cow = Allocated.of(net.minecraft.world.entity.animal.Cow.class);
+        var view = Allocated.of(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityCow.class);
         view.mcc$entity = cow;
         EntityAnimal.mcc$set$inLove(view, 600);
         org.junit.jupiter.api.Assertions.assertEquals(600, cow.getInLoveTime());
