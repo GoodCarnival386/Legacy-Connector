@@ -43,3 +43,13 @@ org/kylebeep/legacyconnector/v1_14_4/client/DefaultRenderer1144	net/minecraft/cl
 # a quad with another sprite
 org/kylebeep/legacyconnector/v1_14_4/client/BreakingQuad1144	net/minecraft/client/renderer/block/model/BakedQuad
 org/kylebeep/legacyconnector/v1_14_4/client/model/Attributes1144	java/lang/Object
+org/kylebeep/legacyconnector/v1_14_4/migrate/GameRules1143$Definition	java/lang/Object
+org/kylebeep/legacyconnector/v1_14_4/migrate/GameRules1143$ValueType	java/lang/Enum
+org/kylebeep/legacyconnector/v1_14_4/migrate/SignModel1144	net/minecraft/client/model/Model
+# Forge 25 to 27 fluids
+org/kylebeep/legacyconnector/v1_14_4/migrate/Fluid1143	java/lang/Object
+org/kylebeep/legacyconnector/v1_14_4/migrate/Fluids1143$Registry	java/lang/Object
+org/kylebeep/legacyconnector/v1_14_4/migrate/FluidTank1143	net/neoforged/neoforge/fluids/capability/templates/FluidTank
+org/kylebeep/legacyconnector/v1_14_4/migrate/TankProperties1143	java/lang/Object
+org/kylebeep/legacyconnector/v1_14_4/client/Realms1143	java/lang/Object
+org/kylebeep/legacyconnector/v1_14_4/client/model/ObjModel1144	net/minecraft/client/renderer/block/model/BlockModel
