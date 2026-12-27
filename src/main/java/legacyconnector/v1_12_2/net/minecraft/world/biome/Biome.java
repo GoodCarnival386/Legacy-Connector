@@ -391,7 +391,7 @@ public class Biome extends IForgeRegistryEntry.Impl<Biome> {
     }
 
     public boolean canRain() {
-        return enableRain;
+        return !enableSnow && enableRain;
     }
 
     public boolean isSnowyBiome() {

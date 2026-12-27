@@ -669,6 +669,10 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
 
     /** Whether the block draws its own breaking cracks (beds, chests in a TESR). */
     public boolean hasCustomBreakingProgress(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        if (mcc$vanilla != null) {
+            var v = mcc$vanilla.bool(mcc$vmeta(state), "breaking");
+            if (v != null) return v;
+        }
         return false;
     }
 
@@ -1212,9 +1216,14 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
         return true;
     }
 
+    @Override
+    public String toString() {
+        return "Block{" + REGISTRY.getNameForObject(this) + "}";
+    }
+
     public boolean canCollideCheck(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, boolean hitIfLiquid) {
-        if (mcc$vanilla != null && !hitIfLiquid) {
-            var v = mcc$vanilla.bool(mcc$vmeta(state), "collide");
+        if (mcc$vanilla != null) {
+            var v = mcc$vanilla.bool(mcc$vmeta(state), hitIfLiquid ? "collideLiquid" : "collide");
             if (v != null) return v;
         }
         return isCollidable();

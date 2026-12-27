@@ -57,7 +57,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     public ItemStack(Item item, int amount, int meta) {
         this.item = item;
         this.stackSize = item == null ? 0 : amount;
-        this.itemDamage = meta;
+        this.itemDamage = Math.max(0, meta);
         if (meta > 0 && meta != 32767 && item != null && item.mcc$vanillaModern == net.minecraft.world.item.Items.POTION) mcc$potion18(meta);
     }
 
@@ -531,7 +531,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public int getMaxDamage() {
-        return item == null ? 0 : item.getMaxDamage(this);
+        return getItem().getMaxDamage(this);
     }
 
     public boolean isItemStackDamageable() {
@@ -617,6 +617,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
             display.removeTag("Name");
             if (display.isEmpty()) removeSubCompound("display");
         }
+        if (stackTagCompound != null && stackTagCompound.isEmpty()) stackTagCompound = null;
         if (mcc$backing != null) {
             mcc$backing.remove(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
             mcc$commit();
@@ -1250,7 +1251,7 @@ public final class ItemStack implements legacyconnector.v1_12_2.net.minecraftfor
     }
 
     public String getUnlocalizedName() {
-        return item == null ? "" : item.getUnlocalizedName(this);
+        return getItem().getUnlocalizedName(this);
     }
 
     public String getTranslationKey() {
