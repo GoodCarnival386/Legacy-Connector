@@ -268,6 +268,8 @@ net/minecraft/client/resources/model/ModelBakery	defaultModelGetter	()Ljava/util
 # what a mob's task may not share with another one: bits, flags since 1.14; paths end on the block itself (a tolerance since 1.14)
 net/minecraft/world/entity/ai/goal/Goal	func_75248_a	(I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	setMutexBits	-
 net/minecraft/world/entity/ai/goal/Goal	func_75247_h	()I	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	getMutexBits	-
+net/minecraft/world/entity/ai/navigation/PathNavigation	moveTo	(DDDD)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	moveTo	-
+net/minecraft/world/entity/ai/navigation/PathNavigation	moveTo	(Lnet/minecraft/world/entity/Entity;D)Z	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	moveTo	-
 # members several mods use that 1.14 dropped (Members1132)
 net/minecraft/world/entity/Entity	func_70011_f	(DDD)D	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	distance	-
 net/minecraft/client/Camera	func_178806_a	(Lnet/minecraft/world/entity/Entity;D)Lnet/minecraft/world/phys/Vec3;	org/kylebeep/legacyconnector/v1_13_2/migrate/Members1132	position	-
