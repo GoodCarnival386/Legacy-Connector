@@ -124,10 +124,22 @@ public final class SavedDataFiles {
         try {
             var root = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
             var data = root.getCompound("data");
-            return data.contains(LayerSavedData.OWNER) || data.contains(LayerSavedData.OTHERS) || !root.contains("DataVersion") && root.contains("data", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            return data.contains(LayerSavedData.OWNER) || data.contains(LayerSavedData.OTHERS) || !root.contains("DataVersion") && root.contains("data", net.minecraft.nbt.Tag.TAG_COMPOUND)
+                    || unmarked(file.getFileName().toString(), data);
         } catch (java.io.IOException | RuntimeException e) {
             return false;
         }
+    }
+
+    /**
+     * A file of a build up to 0.6.2, which put the legacy data under {@code data} alone and no mark beside it. Only for a name whose mod id is not in lower
+     * case: those builds did not see that a modern mod has the same id and gave the legacy mod the plain name; for the others it was {@code legacy_} already.
+     */
+    private static boolean unmarked(String name, net.minecraft.nbt.CompoundTag data) {
+        int end = 0;
+        while (end < name.length() && name.charAt(end) != '_' && name.charAt(end) != '.' && name.charAt(end) != '-') end++;
+        String token = name.substring(0, end);
+        return !token.equals(token.toLowerCase(java.util.Locale.ROOT)) && data.size() == 1 && data.contains("data", net.minecraft.nbt.Tag.TAG_COMPOUND);
     }
 
     /** The folder a storage keeps its files in, or null. */

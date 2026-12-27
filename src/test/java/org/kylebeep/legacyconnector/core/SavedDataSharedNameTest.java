@@ -73,6 +73,18 @@ class SavedDataSharedNameTest {
     }
 
     @Test
+    void aFileOfABuildWithoutTheMarkIsTheLegacyMods() throws Exception {
+        save("data", NAME + ".dat", "{DataVersion:3955,data:{data:{networkData:[{lp:5}]}}}");
+        save("DIM1/data", NAME + ".dat", "{DataVersion:3955,data:{data:{lp:5},more:1}}"); // a modern mod's
+        save("DIM-1/data", "twomagics-Networks.dat", "{DataVersion:3955,data:{data:{lp:5}}}"); // those builds called the legacy one legacy_twomagics-Networks
+        SavedDataFiles.adoptShared(world);
+        assertTrue(there("data/legacy_" + NAME + ".dat"));
+        assertFalse(there("data/" + NAME + ".dat"));
+        assertTrue(there("DIM1/data/" + NAME + ".dat"));
+        assertTrue(there("DIM-1/data/twomagics-Networks.dat"));
+    }
+
+    @Test
     void aFileOfTheOriginalGameIsReadUnderTheNewName() throws Exception {
         save("data", NAME + ".dat", "{data:{networkData:[{lp:6}]}}");
         SavedDataFiles.adoptShared(world);
