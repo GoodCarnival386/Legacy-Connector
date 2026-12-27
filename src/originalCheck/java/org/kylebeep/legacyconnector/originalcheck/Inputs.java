@@ -33,14 +33,16 @@ final class Inputs {
     /** Members that write into the list they are given. */
     private static final java.util.regex.Pattern FILLED = java.util.regex.Pattern.compile("\\.(addCollisionBox|getSub|addInformation|displayAll|addPotionTooltip|addCustomPotionEffectToList|addEnchantmentBooks)");
     /** Members that change their object: a registered one would stay changed for all later calls. */
-    private static final java.util.regex.Pattern CHANGES = java.util.regex.Pattern.compile("\\.(set(?!BlockBounds(BasedOnState|ForItemRender))|disable|enable|add|register)\\w*\\(");
+    private static final java.util.regex.Pattern CHANGES = java.util.regex.Pattern.compile("\\.(set(?!BlockBounds(BasedOnState|ForItemRender))|disable|enable|add|register|genTerrainBlocks|genBiomeTerrain)\\w*\\(");
 
     private final Side original;
     final Registered registered;
     /** Set when null was given for something that needs a world. */
     boolean worldly;
-    private boolean changes, subject;
+    private boolean changes, subject, filled;
     private int turn;
+    /** The item a member is called on. */
+    private Expr holder;
     private boolean small, notNegative, noise;
     private final Map<String, Function<Random, Expr>> own = new HashMap<>();
     private final Map<String, List<Object[]>> constructors = new HashMap<>();
@@ -108,7 +110,9 @@ final class Inputs {
         own.put("net.minecraft.world.IBlockAccess", r -> registered.view(r.nextInt(50)));
         String stack = "net.minecraft.item.ItemStack", item = "net.minecraft.item.Item";
         own.put(stack, r -> {
-            Expr i = registered.pickHeld(item, r.nextInt(3) == 0 ? turn++ : r.nextInt(1 << 20));
+            // an item is asked about its own stacks
+            Expr i = holder != null && r.nextInt(8) > 0 ? registered.held(holder) : null;
+            if (i == null) i = registered.pickHeld(item, r.nextInt(3) == 0 ? turn++ : r.nextInt(1 << 20));
             // the layer turns a potion's number (1.8.9) into the tag 1.12.2 has for it, so none is asked for here
             int meta = r.nextInt(3) > 0 || i.show().endsWith(":potion") ? 0 : r.nextInt(16);
             Expr e = Expr.create(stack, new String[] {item, "int", "int"}, i, Expr.of(r.nextInt(6) == 0 ? r.nextInt(70) : 1 + r.nextInt(3)), Expr.of(meta));
@@ -226,7 +230,7 @@ final class Inputs {
             return e;
         });
         String list = "net.minecraft.util.NonNullList";
-        own.put(list, r -> Expr.call(list, "withSize", new String[] {"int", "java.lang.Object"}, Expr.of(r.nextInt(6)), Expr.of(string(r))));
+        own.put(list, r -> filled ? Expr.call(list, "create", new String[0]) : Expr.call(list, "withSize", new String[] {"int", "java.lang.Object"}, Expr.of(r.nextInt(6)), Expr.of(string(r))));
         for (String text : new String[] {"net.minecraft.util.text.", "net.minecraft.util."}) {
             boolean old = text.endsWith("util.");
             String style = text + (old ? "ChatStyle" : "Style"), colour = text + (old ? "EnumChatFormatting" : "TextFormatting");
@@ -312,6 +316,7 @@ final class Inputs {
     /** The next inputs are for this member. */
     void member(String key) {
         turn = 0;
+        holder = null;
         changes = CHANGES.matcher(key).find();
         small = SMALL.matcher(key).find();
         notNegative = NOT_NEGATIVE.matcher(key).find();
@@ -321,7 +326,7 @@ final class Inputs {
         String element = key.contains("WeightedRandom") ? "net.minecraft.util.WeightedRandom$Item" : key.contains("NBTTagByteArray") ? "byte" : key.contains("NBTTagIntArray") ? "int"
                 : key.contains("PropertyDirection") || key.contains("PropertyEnum") ? "net.minecraft.util.EnumFacing" : key.contains("ShapelessRecipes") ? "net.minecraft.item.ItemStack"
                 : key.contains("PotionUtils.") || key.contains("PotionHelper.") ? "net.minecraft.potion.PotionEffect" : null;
-        boolean filled = FILLED.matcher(key).find();
+        filled = FILLED.matcher(key).find();
         for (String t : new String[] {"java.util.List", "java.util.Collection"}) {
             if (filled) own.put(t, r -> Expr.list());
             else if (element == null) own.remove(t);
@@ -336,10 +341,15 @@ final class Inputs {
     /** The object a member is called on, or null when none can be made: a new one for a member that changes it. */
     Expr receiver(String type, Random r) {
         subject = changes;
+        holder = null;
         try {
             // nothing but the fixed sources is public
             if (changes && type.equals("net.minecraft.util.DamageSource")) return Expr.create(type, new String[] {"java.lang.String"}, Expr.of(string(r)));
-            return make(type, r);
+            // one for the whole game; the tables of a new one are the game's own again
+            if (changes && type.equals("net.minecraft.item.crafting.FurnaceRecipes")) return Expr.create(type, new String[0]);
+            Expr out = make(type, r);
+            if (out != null && registered.kind(type).equals("net.minecraft.item.Item")) holder = out;
+            return out;
         } finally {
             subject = false;
         }

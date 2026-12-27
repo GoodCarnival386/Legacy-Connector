@@ -121,6 +121,12 @@ final class Registered {
         return of(kind(type), key);
     }
 
+    /** The item of a stack this item is asked about: itself, or null when it is not held. */
+    Expr held(Expr item) {
+        Object key = made.get(item);
+        return key == null || is1710(original) && NOT_HELD.contains(key) ? null : item;
+    }
+
     Expr of(String kind, Object key) {
         Expr e = find(kind, key);
         made.put(e, key);

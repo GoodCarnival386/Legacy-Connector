@@ -53,7 +53,7 @@ public final class OriginalCheck {
     }
 
     /** A difference that is meant to be: the member, a pattern every difference of it has to match, and why. */
-    record Known(String member, Pattern only, String reason) {}
+    record Known(String member, Pattern only, String reason, int most) {}
 
     private interface Subject {
         Object call(Side side, Object target, Object[] args) throws Throwable;
@@ -118,8 +118,8 @@ public final class OriginalCheck {
         Map<String, Known> out = new LinkedHashMap<>();
         for (String line : lines(file)) {
             String[] p = line.split("\t");
-            if (p.length != 4) throw new IOException("version, member, pattern, reason expected: " + line);
-            if (p[0].equals(version) || p[0].equals("*")) out.put(p[1], new Known(p[1], Pattern.compile(p[2], Pattern.DOTALL), p[3]));
+            if (p.length != 4 && p.length != 5) throw new IOException("version, member, pattern, reason expected: " + line);
+            if (p[0].equals(version) || p[0].equals("*")) out.put(p[1], new Known(p[1], Pattern.compile(p[2], Pattern.DOTALL), p[3], p.length > 4 ? Integer.parseInt(p[4].trim()) : Integer.MAX_VALUE));
         }
         return out;
     }
@@ -384,6 +384,12 @@ public final class OriginalCheck {
     }
 
     private void finish(String key, Result r) {
+        Known k = known.get(key);
+        // the inputs are the same in every run, so more differences than the line was written for are new ones
+        if (k != null && r.unexplained == 0 && r.different > k.most()) {
+            r.unexplained = r.different - k.most();
+            r.examples.add(r.different + " calls differ, and the line in known.tsv is for " + k.most());
+        }
         if (r.outcome == Outcome.SAME && r.different > 0) r.outcome = r.unexplained > 0 ? Outcome.DIFFERS : Outcome.KNOWN;
         results.put(key, r);
     }
