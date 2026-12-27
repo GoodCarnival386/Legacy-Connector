@@ -264,17 +264,6 @@ public final class Members1132 {
         org.kylebeep.legacyconnector.v1_20_1.migrate.MiscCompat.registerLate(registry, id, value);
     }
 
-    /** {@code category.setDetail(name, detail)} answered nothing. */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static void setDetail(net.minecraft.CrashReportCategory category, String name, net.minecraft.CrashReportDetail detail) {
-        category.setDetail(name, detail);
-    }
-
-    /** Forge 25's {@code stack.getLocalizedName()}. */
-    public static String localizedName(net.neoforged.neoforge.fluids.FluidStack stack) {
-        return stack.getHoverName().getString();
-    }
-
     private static final java.util.Map<net.minecraft.core.particles.ParticleType<?>, net.minecraft.resources.ResourceLocation> PARTICLE_IDS =
             java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
 
