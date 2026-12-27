@@ -76,6 +76,17 @@ public final class LegacyModDecl {
         return fmlIds;
     }
 
+    /** Of the renamed ids, those only a modern mod's code asks about: their worlds' dimensions keep the mod's own namespace. */
+    private static volatile java.util.Set<String> onlyAsked = java.util.Set.of();
+
+    public static void setOnlyAsked(java.util.Set<String> modernIds) {
+        onlyAsked = java.util.Set.copyOf(modernIds);
+    }
+
+    public static java.util.Set<String> onlyAsked() {
+        return onlyAsked;
+    }
+
     /** The mod id FML knows this mod by (its modern id unless a modern mod uses that id). */
     public String fmlId() {
         return fmlIdOverride != null ? fmlIdOverride : toFmlId(modernId());

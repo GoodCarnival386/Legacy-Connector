@@ -1909,6 +1909,10 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             legacyPaths.add(j.existing().toAbsolutePath().normalize());
         }
         Set<String> mentioned = new HashSet<>();
+        Set<String> asked = new HashSet<>();
+        // a mod translated in place is a modern mod itself: only the ids of the mods hosted on a shim are looked for in modern code
+        Set<String> hosted = new HashSet<>();
+        for (LegacyJar j : loading) if (j.version != null && j.version.family() != LegacyVersion.V1_20_1) for (LegacyModDecl m : j.mods) hosted.add(m.modernId());
         for (Path dir : dirs) {
             if (!Files.isDirectory(dir)) continue;
             try (Stream<Path> files = Files.list(dir)) {
@@ -1922,6 +1926,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         ids.addAll(ModsToml.allModIds(toml));
                         if (ids.contains(org.kylebeep.legacyconnector.loader.meta.ModMetadataGenerator.RUNTIME_MOD_ID)) continue;
                         mentioned.addAll(ids);
+                        asked.addAll(askedIds(zip, hosted));
                     } catch (IOException | RuntimeException e) {
                         LOG.debug("Legacy Connector: could not read the mod ids of {}", p, e);
                     }
@@ -1930,14 +1935,38 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 LOG.debug("Legacy Connector: could not list {}", dir, e);
             }
         }
+        asked.removeAll(mentioned);
+        LegacyModDecl.setOnlyAsked(asked);
         Map<String, String> out = new java.util.TreeMap<>();
         for (String id : legacyIds) {
-            if (!mentioned.contains(id)) continue;
+            if (!mentioned.contains(id) && !asked.contains(id)) continue;
             String fml = id + "_legacy";
             for (int n = 2; legacyIds.contains(fml) || mentioned.contains(fml); n++) fml = id + "_legacy" + n;
             out.put(id, fml);
         }
         return out;
+    }
+
+    /**
+     * The ids of {@code legacyIds} a modern jar's code asks the mod list about without its mods.toml naming them: a class that uses {@code ModList},
+     * {@code isModLoaded} or {@code isLoaded} and holds the id as a constant. Such a mod would take the legacy build for the modern one it knows and
+     * reach for its classes.
+     */
+    static Set<String> askedIds(java.util.zip.ZipFile zip, Set<String> legacyIds) {
+        if (legacyIds.isEmpty()) return Set.of();
+        Map<String, String> constants = new HashMap<>();
+        // a CONSTANT_Utf8 entry: tag 1, two bytes of length, the text
+        for (String id : legacyIds) constants.put(id, "" + (char) 1 + (char) (id.length() >> 8) + (char) (id.length() & 255) + id);
+        return zip.stream().parallel().filter(e -> e.getName().endsWith(".class")).flatMap(e -> {
+            String text;
+            try (var in = zip.getInputStream(e)) {
+                text = new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
+            } catch (IOException ex) {
+                return Stream.<String>empty();
+            }
+            if (!text.contains("ModList") && !text.contains("isModLoaded") && !text.contains("isLoaded")) return Stream.<String>empty();
+            return constants.entrySet().stream().filter(c -> text.contains(c.getValue())).map(Map.Entry::getKey);
+        }).collect(java.util.stream.Collectors.toSet());
     }
 
     /**
@@ -2105,7 +2134,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
         jars.forEach((v, of) -> digests.computeIfAbsent(v, k -> SplitPackageResolver.sha256()).update(inFixedOrder(of)));
         // the relocations depend on the other versions' jars, the FML ids on the modern mods
-        byte[] shared = (crossVersion.fingerprint() + "|fmlIds=" + new java.util.TreeMap<>(LegacyModDecl.fmlIds()) + "|" + SideBySide.current().fingerprint()
+        byte[] shared = (crossVersion.fingerprint() + "|fmlIds=" + new java.util.TreeMap<>(LegacyModDecl.fmlIds()) + new java.util.TreeSet<>(LegacyModDecl.onlyAsked()) + "|" + SideBySide.current().fingerprint()
                 + "|fallbackLibs=" + org.kylebeep.legacyconnector.loader.transform.Mc1201Tables.fallbackRootsKey() + "|modernLibs=" + modernLibs.fingerprint() + "|hostedRoots=" + LegacyVersion.hostedRootsKey()
                 + "|oldTextures=" + org.kylebeep.legacyconnector.loader.resource.OldGameTextures.enabled()).getBytes(StandardCharsets.UTF_8);
         digests.forEach((v, md) -> md.update(shared));

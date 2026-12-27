@@ -136,6 +136,7 @@ public final class ModMetadataGenerator {
             o.addProperty("legacyId", mod.legacyId);
             // the registry namespace at runtime (a 1.7.10-family copy next to another legacy version's copy has its own, see LegacyModDecl)
             o.addProperty("modernId", mod.contentNamespace());
+            if (LegacyModDecl.onlyAsked().contains(mod.modernId())) o.addProperty("keepsNamespace", true);
             if (mod.beside != null) o.addProperty("contentId", mod.beside.legacyId);
             o.addProperty("mainClass", mod.mainClass.replace('/', '.'));
             o.addProperty("name", mod.name);
