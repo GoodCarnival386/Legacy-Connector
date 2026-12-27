@@ -42,10 +42,10 @@ class TurnedPiece1122Test {
         }
 
         @Override
-        protected void writeStructureToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {}
+        public void writeStructureToNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag) {}
 
         @Override
-        protected void readStructureFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag,
+        public void readStructureFromNBT(legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound tag,
                 legacyconnector.v1_12_2.net.minecraft.world.gen.structure.template.TemplateManager templates) {}
     }
 
