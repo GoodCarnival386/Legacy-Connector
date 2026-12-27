@@ -41,7 +41,6 @@ legacyconnector/v1_12_2/net/minecraft/client/renderer/block/model/FaceBakery	net
 legacyconnector/v1_12_2/net/minecraft/client/renderer/entity/RenderFish	net/minecraft/client/Minecraft
 legacyconnector/v1_12_2/net/minecraft/client/renderer/entity/RenderItemFrame	net/minecraft/client/multiplayer/ClientLevel
 legacyconnector/v1_12_2/net/minecraft/client/renderer/texture/TextureManager	net/minecraft/client/renderer/texture/AbstractTexture
-legacyconnector/v1_12_2/net/minecraft/client/renderer/texture/TextureManager	net/minecraft/client/renderer/texture/DynamicTexture
 legacyconnector/v1_12_2/net/minecraft/client/resources/SkinManager	net/minecraft/client/renderer/texture/AbstractTexture
 legacyconnector/v1_12_2/net/minecraft/client/settings/GameSettings	net/minecraft/client/Options
 legacyconnector/v1_12_2/net/minecraft/client/settings/GameSettings$Opt	net/minecraft/client/OptionInstance

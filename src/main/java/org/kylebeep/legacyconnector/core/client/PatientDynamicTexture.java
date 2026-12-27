@@ -45,8 +45,11 @@ public class PatientDynamicTexture extends DynamicTexture {
         return new PatientDynamicTexture(new NativeImage(width, height, true));
     }
 
-    /** An empty one for a legacy texture that draws into {@code source}. */
-    public static PatientDynamicTexture of(int width, int height, int[] source) {
+    /**
+     * An empty one for a legacy texture that draws into {@code source}. Declared as the game's type, that of the field it goes into: a dedicated server
+     * refuses that class, and would load it to check an assignment between two types.
+     */
+    public static DynamicTexture of(int width, int height, int[] source) {
         var texture = new PatientDynamicTexture(new NativeImage(width, height, true));
         texture.drawFrom(source);
         return texture;
