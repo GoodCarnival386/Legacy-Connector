@@ -29,6 +29,12 @@ public class Locale {
 
     String mcc$fallbackTranslation(String key) { return mcc$fallback.properties.get(key); }
 
+    /** 1.12.2: the translation of a key, or the key itself; mods reach it by reflection. */
+    private String translateKeyPrivate(String key) {
+        String own = mcc$fallbackTranslation(key);
+        return own != null ? own : net.minecraft.locale.Language.getInstance().getOrDefault(key);
+    }
+
     @SuppressWarnings("unchecked")
     public static Map<String, String> mcc$translationTable(Locale l) {
         var language = net.minecraft.locale.Language.getInstance();

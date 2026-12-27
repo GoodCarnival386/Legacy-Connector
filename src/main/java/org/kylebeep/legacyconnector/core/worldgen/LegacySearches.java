@@ -129,7 +129,9 @@ public final class LegacySearches {
         /** A click with an item or on a block: common, and mostly near the player; a teleporting item looks at its few destination chunks. */
         CLICK(16, 2_000),
         /** A teleporter placing a traveller: the old game's portal search looked 128 blocks around (17 by 17 chunks), mods' own up to 200 (26 by 26). */
-        ARRIVAL(700, 30_000);
+        ARRIVAL(700, 30_000),
+        /** A mod reading back what it saved by position ({@link ReloadWindow}): every loader of a world at once. */
+        RELOAD(700, 30_000);
 
         final int chunks;
         final long millis;
@@ -155,6 +157,9 @@ public final class LegacySearches {
         } finally {
             if (outer == null) ACTION.remove();
             else ACTION.set(outer);
+            if (kind == Action.RELOAD && budget.loaded > 0) {
+                LOG.info("Legacy code read back what it saved by position: {} chunk(s) loaded in {} ms", budget.loaded, budget.millis());
+            }
             if (budget.refused && REPORTED.add("action:" + kind)) {
                 LOG.warn("Legacy code run for one {} read more unloaded chunks than it may load ({} loaded, {} ms); the others read as empty",
                         kind.name().toLowerCase(java.util.Locale.ROOT), budget.loaded, budget.millis());

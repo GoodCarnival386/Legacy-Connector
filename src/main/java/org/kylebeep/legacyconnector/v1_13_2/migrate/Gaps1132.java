@@ -17,6 +17,7 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import org.kylebeep.legacyconnector.v1_20_1.ClientSpawnFactories1201;
@@ -48,6 +49,13 @@ public final class Gaps1132 {
     /** A jar locator's {@code new ModFile(path, locator)}. FML finds jars itself and runs no locator of a mod's. */
     public static net.neoforged.fml.loading.moddiscovery.ModFile locatorModFile(java.nio.file.Path path, ModLocator1132 locator) {
         throw new UnsupportedOperationException("a 1.13 jar locator: FML finds jars itself");
+    }
+
+    // ---- recipes, light -----------------------------------------------------------------------------------------------------------------------
+
+    /** {@code world.setLightFor(type, pos, value)}: the game works light out itself now, from what the blocks there give. */
+    public static void setLight(Level level, LightLayer type, BlockPos pos, int value) {
+        level.getLightEngine().checkBlock(pos);
     }
 
     // ---- members ------------------------------------------------------------------------------------------------------------------------------
