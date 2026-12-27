@@ -119,4 +119,22 @@ class LandBreathTest {
         LandBreath.put(player, 40, () -> false);
         assertEquals(40, player.air);
     }
+
+    @Test
+    void theWatcherAndEntityShareTheSameBreathAndWaterCheck() throws ReflectiveOperationException {
+        var old = Allocated.of(Old1710.class);
+        old.mcc$entity = player;
+        var watcher = new legacyconnector.v1_7_10.net.minecraft.entity.DataWatcher(old);
+        old.setAir(280);
+        assertEquals(280, watcher.getWatchableObjectShort(1));
+        watcher.updateObject(1, (short) 240);
+        assertEquals(240, old.getAir());
+        assertEquals(300, player.air);
+        player.tickCount++;
+        assertEquals(300, watcher.getWatchableObjectShort(1));
+        old.water = true;
+        watcher.updateObject(1, (short) 120);
+        assertEquals(120, player.air);
+        assertEquals(120, old.getAir());
+    }
 }

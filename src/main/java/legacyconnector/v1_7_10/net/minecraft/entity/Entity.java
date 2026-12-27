@@ -2538,10 +2538,18 @@ public abstract class Entity implements ICommandSender {
     private org.kylebeep.legacyconnector.core.LandBreath mcc$landBreath;
 
     public int getAir() {
+        return mcc$readAir();
+    }
+
+    final int mcc$readAir() {
         return mcc$entity != null ? org.kylebeep.legacyconnector.core.LandBreath.read(mcc$landBreath, mcc$entity) : 300;
     }
 
     public void setAir(int air) {
+        mcc$writeAir(air);
+    }
+
+    final void mcc$writeAir(int air) {
         if (mcc$entity != null) mcc$landBreath = org.kylebeep.legacyconnector.core.LandBreath.put(mcc$entity, air, () -> isInsideOfMaterial(legacyconnector.v1_7_10.net.minecraft.block.material.Material.water));
     }
 
