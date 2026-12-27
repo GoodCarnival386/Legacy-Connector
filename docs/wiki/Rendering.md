@@ -435,6 +435,26 @@ section compiler; quads without a cull face are never culled. The `LevelSlice` c
 it only until the next draw: Iris binds its gbuffers when it applies a program. Iris's `block.properties` ids do not know legacy blocks, so a
 pack treats them as plain blocks (no waving leaves, no emissive ores).
 
+## OpenGL calls of old mods
+
+Every call LWJGL 2 offered up to OpenGL 1.4 (with the ARB and EXT forms mods use) does what it did, although the game's core profile
+lost most of them. `LegacyGlCallsTest` compares the list of LWJGL 2's methods (`lwjgl2-gl-calls.tsv`) with the shim and fails when a call is
+missing or does nothing; the few that may do nothing stand with their reason in `gl-calls-without-effect.tsv`.
+
+| Calls | How |
+|---|---|
+| `glTexCoord4*`, `glMultiTexCoord*`, `glTexGen*`, `glTexEnv*`, `glInterleavedArrays`, ARB/EXT names of the same | the emulated state and arrays; q is interpolated, not divided at the corners |
+| `glSecondaryColor*` with `GL_COLOR_SUM`, `glPolygonStipple`, `glFogCoord*` | the fixed-function programs (`LegacyExtra`, `LegacyStipple0..3`, `LegacyFogDistance`) |
+| `glRenderMode`, `glFeedbackBuffer`, `glSelectBuffer`, names | `core/glsl/RenderModes` takes each mesh before it is drawn, cuts it to the view and writes the corners or the hit |
+| `glRasterPos*`, `glWindowPos*`, `glDrawPixels`, `glCopyPixels`, `glBitmap`, `glPixelZoom` | `PixelDraws`, a texture on a rectangle of the window |
+| `glPixelTransfer*`, `glPixelMap*`, `GL_COLOR_INDEX` | `PixelTransfer`, on the processor, only while one of them is set |
+| `glMap*`, `glMapGrid*`, `glEval*` | `Evaluators`, into the immediate mode |
+| `glEdgeFlag*`, `glPolygonMode(GL_LINE)` | `LegacyVertices` leaves the marked edges out; a polygon is its outline |
+
+Limits: the secondary colour and the fog coordinate are one value for a draw, not one per corner. Pixels at the raster position are drawn
+without fog and texture. `glPolygonMode(GL_POINT)` still fills. Extensions of one maker (NV, ATI, APPLE) are reported as not there, as on a card
+of another maker; a mod asks for them before it uses them.
+
 ## Colored block light (RPLE colors for Colorful Lighting)
 
 1.7.10 packs colored their lights with RPLE. It patches the old engine and is not hosted, but its colors are kept: with the modern Colorful
