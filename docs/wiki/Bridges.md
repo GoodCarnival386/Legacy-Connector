@@ -1291,6 +1291,15 @@ never registered, after postInit: a vanilla block lends it its name, id and worl
 (`adoptModBlock`, as above). A block constructed on an id that is taken without being cleared is no replacement (1.6.4 threw; here it moves to a
 free id and the conflict is logged) (`NumericIdBlockSwapTest`).
 
+**Block numbers by id (1.0 to 1.6.4).** Before 1.7 a block's light opacity, light value and three flags were static arrays by block id (`Block.lightOpacity`,
+`lightValue`, `opaqueCubeLookup`, `canBlockGrass`, `useNeighborBrightness`), which mods read and wrote directly. Here the block's own field counts, and the arrays
+(`v1_6_4 BlockTables`, one set per id space, made when a mod first asks) show it. The loader's `NumberTables` makes the array stores of a method that reads one of
+them a call, which hands the value to the block with that id; the block's setters and the id claims write into the arrays, so a read stays a plain array read. A
+store in a block's constructor goes to that block even when it got another id than it asked for. What a mod writes before it makes the block stays for the light value
+and `useNeighborBrightness`, which the original constructor left alone. Once the game has loaded, a light value written outside the server's thread counts for
+that thread only: mods set it, draw and put it back, and chunks are drawn by several threads here. Not covered: an array handed to another method and written there, and a
+light opacity written while a world runs (the game keeps it per block state).
+
 **Item swaps.** Items are swapped the same way in every version. Each modern item of a legacy item (a variant, an item block, a deepslate ore's
 item) forwards through a `LegacyItemBinding`: the legacy item and what its class overrides (name, rarity, book enchanting, record use), replaced in
 one write. A 1.7.10 write of another item object over a mod's item (the same registry tables and calls as for blocks) and, in 1.2.5 to 1.6.4, an

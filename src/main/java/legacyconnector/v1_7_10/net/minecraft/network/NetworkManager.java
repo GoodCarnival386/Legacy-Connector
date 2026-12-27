@@ -134,8 +134,10 @@ public class NetworkManager {
         }
     }
 
+    /** The reason the connection ended; null while it is open. */
     public legacyconnector.v1_7_10.net.minecraft.util.IChatComponent getExitMessage() {
-        return null;
+        var ended = mcc$connection == null ? null : mcc$connection.getDisconnectionDetails();
+        return ended == null ? null : legacyconnector.v1_7_10.net.minecraft.util.IChatComponent.mcc$fromModern(ended.reason());
     }
 
     public void disableAutoRead() {

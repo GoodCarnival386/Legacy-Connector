@@ -2,7 +2,12 @@ package org.kylebeep.legacyconnector.v1_19_2.migrate;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.Connection;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 
 /**
@@ -20,5 +25,15 @@ public final class Stage1Commands {
     /** {@code ServerGamePacketListenerImpl.connection} (a public field in 1.19.2, protected in the common listener since 1.20.2). */
     public static Connection connection(ServerGamePacketListenerImpl listener) {
         return listener.getConnection();
+    }
+
+    /** 1.19.0's {@code ChatType.SYSTEM}. */
+    public static ResourceKey<ChatType> systemChatType() {
+        return ResourceKey.create(Registries.CHAT_TYPE, ResourceLocation.withDefaultNamespace("system"));
+    }
+
+    /** 1.19.0's {@code ServerPlayer.sendSystemMessage(Component, ResourceKey<ChatType>)}: the "game info" type was the line above the hotbar. */
+    public static void sendSystemMessage(ServerPlayer player, Component message, ResourceKey<ChatType> type) {
+        player.sendSystemMessage(message, type != null && type.location().getPath().equals("game_info"));
     }
 }

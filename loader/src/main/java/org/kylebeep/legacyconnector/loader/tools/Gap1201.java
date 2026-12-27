@@ -1297,6 +1297,9 @@ public final class Gap1201 {
      */
     private static final Map<Path, org.kylebeep.legacyconnector.loader.LegacyVersion> SOURCES = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** The {@code LegacyJar.release} of a jar with a stage of its own (1.19.3, 1.19.4), filled with {@link #SOURCES}. */
+    private static final Map<Path, String> RELEASES = new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
      * The source version the game would give the jar (the inspector's {@code sourceVersion}: 1.19.2 for a Forge 43 jar), so a mixed set is translated as in
      * the game; null for a 1.20.1 jar. An explicit {@code -Dgap.source} wins (every jar is then translated from that version).
@@ -1306,7 +1309,9 @@ public final class Gap1201 {
         return SOURCES.computeIfAbsent(m, p -> {
             try {
                 var j = org.kylebeep.legacyconnector.loader.LegacyJarInspector.inspect(p);
-                return j != null && j.version == org.kylebeep.legacyconnector.loader.LegacyVersion.V1_20_1 ? j.sourceVersion : null;
+                if (j == null || j.version != org.kylebeep.legacyconnector.loader.LegacyVersion.V1_20_1) return null;
+                if (j.release != null) RELEASES.put(p, j.release);
+                return j.sourceVersion;
             } catch (IOException | RuntimeException e) {
                 return null;
             }
@@ -1340,6 +1345,7 @@ public final class Gap1201 {
                 var lj = new org.kylebeep.legacyconnector.loader.LegacyJar(m);
                 lj.version = org.kylebeep.legacyconnector.loader.LegacyVersion.V1_20_1;
                 lj.sourceVersion = detectedSource(m);
+                lj.release = RELEASES.get(m);
                 peerSet.add(transformer.scan(lj));
             } catch (RuntimeException | IOException e) {
                 System.out.println("scan failed for " + m.getFileName() + ": " + e);
@@ -1355,6 +1361,7 @@ public final class Gap1201 {
                 var lj = new org.kylebeep.legacyconnector.loader.LegacyJar(m);
                 lj.version = org.kylebeep.legacyconnector.loader.LegacyVersion.V1_20_1;
                 lj.sourceVersion = detectedSource(m);
+                lj.release = RELEASES.get(m);
                 runtimeFacts.add(transformer.runtimeProviderFacts(lj));
             } catch (RuntimeException | IOException e) {
                 System.out.println("run-time data generation facts unreadable for " + m.getFileName() + ": " + e);
@@ -1407,6 +1414,7 @@ public final class Gap1201 {
                 var lj = new org.kylebeep.legacyconnector.loader.LegacyJar(m);
                 lj.version = org.kylebeep.legacyconnector.loader.LegacyVersion.V1_20_1;
                 lj.sourceVersion = detectedSource(m);
+                lj.release = RELEASES.get(m);
                 var res = transformer.transform(lj, t, peers);
                 ACCESS_PENDING.add(new Path[] {m, t});
                 if (each != null) {

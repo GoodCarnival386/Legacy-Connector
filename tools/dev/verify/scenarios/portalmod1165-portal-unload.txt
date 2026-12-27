@@ -13,16 +13,18 @@ wait 40
 expect ^tags true true$ :: (function(){var T=Java.type('net.minecraft.tags.TagKey'),R=Java.type('net.minecraft.core.registries.Registries').BLOCK,L=Java.type('net.minecraft.resources.ResourceLocation');var P=Java.type('net.minecraft.core.BlockPos');var w=server.overworld().getBlockState(new P(0,-58,8));var a=server.overworld().getBlockState(new P(0,-58,4));return 'tags '+w.is(T.create(R,L.parse('portalmod:portal/portalable')))+' '+a.is(T.create(R,L.parse('portalmod:portal/portal_nonblocking')));})()
 js mc.player.setYRot(20);mc.player.setXRot(0);"aim left"
 wait 10
-js (function(){var m=mc.mouseHandler.getClass().getDeclaredMethod('onPress',java.lang.Long.TYPE,java.lang.Integer.TYPE,java.lang.Integer.TYPE,java.lang.Integer.TYPE);m.setAccessible(true);var w=mc.getWindow().getWindow();mc.execute(function(){mc.mouseHandler.grabMouse();m.invoke(mc.mouseHandler,w,0,1,0);m.invoke(mc.mouseHandler,w,0,0,0);});return 'primary shot';})()
+button 0
 wait 40
 js mc.player.setYRot(-20);"aim right"
 wait 10
-js (function(){var m=mc.mouseHandler.getClass().getDeclaredMethod('onPress',java.lang.Long.TYPE,java.lang.Integer.TYPE,java.lang.Integer.TYPE,java.lang.Integer.TYPE);m.setAccessible(true);var w=mc.getWindow().getWindow();mc.execute(function(){m.invoke(mc.mouseHandler,w,1,1,0);m.invoke(mc.mouseHandler,w,1,0,0);});return 'secondary shot';})()
+button 1
 wait 40
 js mc.player.setYRot(0);"look ahead"
 wait 20
 expect ^server portals 2$ :: (function(){var n=0,it=server.overworld().getAllEntities().iterator();while(it.hasNext())if(''+it.next().getType()=='entity.portalmod.portal')n++;return 'server portals '+n;})()
 expect ^kept portals 2$ :: (function(){var P=Java.type('net.portalmod.common.sorted.portal.PortalManager').getInstance().getPortalMap().values().iterator(),n=0,E=Java.type('net.portalmod.common.sorted.portal.PortalEnd');while(P.hasNext()){var p=P.next();if(p.has(E.PRIMARY))n++;if(p.has(E.SECONDARY))n++;}return 'kept portals '+n;})()
+# the portals stand in the spawn chunks, which stay loaded otherwise
+cmd /gamerule spawnChunkRadius 0
 cmd /tp @s 3000 -50 3000
 expect within 90 ^far portals 0$ :: (function(){var n=0,it=server.overworld().getAllEntities().iterator();while(it.hasNext())if(''+it.next().getType()=='entity.portalmod.portal')n++;return 'far portals '+n;})()
 expect ^kept portals 2$ :: (function(){var P=Java.type('net.portalmod.common.sorted.portal.PortalManager').getInstance().getPortalMap().values().iterator(),n=0,E=Java.type('net.portalmod.common.sorted.portal.PortalEnd');while(P.hasNext()){var p=P.next();if(p.has(E.PRIMARY))n++;if(p.has(E.SECONDARY))n++;}return 'kept portals '+n;})()

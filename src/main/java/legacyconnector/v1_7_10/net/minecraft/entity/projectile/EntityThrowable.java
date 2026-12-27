@@ -119,6 +119,10 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
 
     @Override
     public void onUpdate() {
+        if (mcc$standsForGames()) { // the game flies its own
+            super.onUpdate();
+            return;
+        }
         mcc$set$lastTickPosX(this, mcc$get$posX(this));
         mcc$set$lastTickPosY(this, mcc$get$posY(this));
         mcc$set$lastTickPosZ(this, mcc$get$posZ(this));
@@ -219,12 +223,14 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
 
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
+        if (mcc$keepsOwn(tag)) return;
         tag.setShort("xTile", (short) xTile);
         tag.setShort("yTile", (short) yTile);
         tag.setShort("zTile", (short) zTile);
         tag.setByte("inTile", (byte) Block.getIdFromBlock(inTile));
         tag.setByte("shake", (byte) throwableShake);
         tag.setByte("inGround", (byte) (inGround ? 1 : 0));
+        EntityLivingBase thrower = getThrower();
         if ((throwerName == null || throwerName.length() == 0) && thrower instanceof legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer) {
             throwerName = thrower.getCommandSenderName();
         }
@@ -233,6 +239,7 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
+        if (mcc$keepsOwn(tag)) return;
         xTile = tag.getShort("xTile");
         yTile = tag.getShort("yTile");
         zTile = tag.getShort("zTile");
@@ -251,9 +258,15 @@ public abstract class EntityThrowable extends Entity implements IProjectile {
     /** Layer: the thrower the client learned from the spawn data. */
     public void mcc$setThrower(EntityLivingBase thrower) {
         this.thrower = thrower;
+        if (mcc$standsForGames() && mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p) {
+            org.kylebeep.legacyconnector.core.entity.ProjectileOwner.set(p, thrower == null ? null : thrower.mcc$entity);
+        }
     }
 
     public EntityLivingBase getThrower() {
+        if (mcc$standsForGames() && mcc$entity instanceof net.minecraft.world.entity.projectile.Projectile p) {
+            return org.kylebeep.legacyconnector.v1_7_10.bridge.EntityBridge.wrap(p.getOwner()) instanceof EntityLivingBase living ? living : null;
+        }
         if (thrower == null && throwerName != null && throwerName.length() > 0) {
             thrower = mcc$get$worldObj(this).getPlayerEntityByName(throwerName);
         }

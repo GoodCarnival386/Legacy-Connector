@@ -512,6 +512,29 @@ public final class ApiCompat {
         }
     };
 
+    /** The options class's own 1.20.1 {@code writeToString()}, or null. */
+    private static final ClassValue<java.lang.invoke.MethodHandle> PARTICLE_TEXT = new ClassValue<>() {
+        @Override
+        protected java.lang.invoke.MethodHandle computeValue(Class<?> type) {
+            OwnMethods1201.Own own = OwnMethods1201.nearest(type, c -> true, "writeToString", String.class);
+            return own == null ? null : own.handle();
+        }
+    };
+
+    /** Runs the options' own {@code writeToNetwork(buf)}; false when their class declares none. */
+    static boolean writeOwn(net.minecraft.core.particles.ParticleOptions options, net.minecraft.network.FriendlyByteBuf buf) {
+        java.lang.invoke.MethodHandle write = PARTICLE_WRITE.get(options.getClass());
+        if (write == null) return false;
+        OwnMethods1201.invoke(write, options, buf);
+        return true;
+    }
+
+    /** What the options' own {@code writeToString()} answers, or null when their class declares none. */
+    static String ownText(net.minecraft.core.particles.ParticleOptions options) {
+        java.lang.invoke.MethodHandle text = PARTICLE_TEXT.get(options.getClass());
+        return text == null ? null : (String) OwnMethods1201.invoke(text, options);
+    }
+
     /**
      * {@code streamCodec()} of a mod's 1.20.1 particle type ({@code self:} row): 1.20.1 sent particle options with the options' own
      * {@code writeToNetwork} and read them with the type's deserializer ({@code fromNetwork}); the codec served commands and saved data only, and some
