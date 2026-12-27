@@ -36,6 +36,17 @@ class GuiApiB173Test {
         try{control.b.getModel().fireActionCallback();assertFalse(flag.get(""));assertEquals("Enabled: false",control.b.getText());}
         finally{WidgetSetting.all.remove(control);}
     }
+    @Test void aSettingsControlTellsTheModAfterTheChange(){
+        var flag=new SettingBoolean("enabled",true);var control=new WidgetBoolean(flag,"Enabled");
+        var number=new SettingInt("number",4,0,2,20);var numeric=new WidgetInt(number,"Number");
+        var seen=new java.util.ArrayList<Object>();Runnable told=()->seen.add(flag.get(""));
+        try{
+            control.addCallback(told);numeric.addCallback(()->seen.add(number.get("")));
+            control.b.getModel().fireActionCallback();numeric.s.setValue(10);
+            assertEquals(java.util.List.of(false,10),seen);
+            control.removeCallback(told);control.b.getModel().fireActionCallback();assertEquals(2,seen.size());
+        }finally{WidgetSetting.all.remove(control);WidgetSetting.all.remove(numeric);}
+    }
     @Test void nativeWidgetScreenDrawsAndDispatchesOriginalInput(){
         var drawn=new java.util.ArrayList<String>();
         var sink=(GuiDrawB173.Sink)java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),new Class<?>[]{GuiDrawB173.Sink.class},(proxy,method,args)->{

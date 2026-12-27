@@ -6,4 +6,5 @@ public class WidgetMulti extends WidgetSetting implements Runnable {
     public WidgetMulti(SettingMulti value,String name){super(name);this.value=value;value.gui=this;b=new Button();b.addCallback(this);add(b);update();}
     public String userString(){return nicename+": "+value.getLabel(ModSettingScreen.guicontext);}
     public void update(){b.setText(userString());}public void run(){value.next(ModSettingScreen.guicontext);}
+    @Override public void addCallback(Runnable callback){b.addCallback(callback);}@Override public void removeCallback(Runnable callback){b.removeCallback(callback);}
 }
