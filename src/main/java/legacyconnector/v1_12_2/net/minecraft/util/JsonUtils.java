@@ -58,7 +58,7 @@ public class JsonUtils {
     public static Item getItem(JsonElement json, String memberName) {
         if (json.isJsonPrimitive()) {
             String s = json.getAsString();
-            Item item = Item.REGISTRY.getObject(new ResourceLocation(s));
+            Item item = Item.getByNameOrId(s);
             if (item == null) throw new JsonSyntaxException("Expected " + memberName + " to be an item, was unknown string '" + s + "'");
             return item;
         }

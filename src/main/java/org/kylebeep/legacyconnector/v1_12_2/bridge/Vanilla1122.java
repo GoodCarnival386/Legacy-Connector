@@ -798,13 +798,87 @@ public final class Vanilla1122 {
 
     /** A vanilla potion effect as a legacy object. */
     public static final class VanillaPotion extends legacyconnector.v1_12_2.net.minecraft.potion.Potion {
+        /** 1.12.2's own values: the colour, the cell of the icon (-1 none), and the attribute change (its amount per level where the modifier says 0). */
+        private record Own(int color, int icon, legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.IAttribute attribute, String id, double amount, int operation, double perLevel) {
+            Own(int color, int icon) {
+                this(color, icon, null, null, 0, 0, 0);
+            }
+        }
+
+        private static Own own(String name) {
+            return switch (name) {
+                case "effect.moveSpeed" -> new Own(8171462, 0, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.MOVEMENT_SPEED, "91AEAA56-376B-4498-935B-2F7F68070635", 0.20000000298023224D, 2, 0);
+                case "effect.moveSlowdown" -> new Own(5926017, 1, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.MOVEMENT_SPEED, "7107DE5E-7CE8-4030-940E-514C1F160890", -0.15000000596046448D, 2, 0);
+                case "effect.digSpeed" -> new Own(14270531, 2, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.ATTACK_SPEED, "AF8B6E3F-3328-4C0A-AA36-5BA2BB9DBEF3", 0.10000000149011612D, 2, 0);
+                case "effect.digSlowDown" -> new Own(4866583, 3, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.ATTACK_SPEED, "55FCED67-E92A-486E-9800-B47F202C4386", -0.10000000149011612D, 2, 0);
+                case "effect.damageBoost" -> new Own(9643043, 4, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.ATTACK_DAMAGE, "648D7064-6A60-4F59-8ABE-C2C23A6DD7A9", 0, 0, 3);
+                case "effect.heal", "effect.saturation" -> new Own(16262179, -1);
+                case "effect.harm" -> new Own(4393481, -1);
+                case "effect.jump" -> new Own(2293580, 10);
+                case "effect.confusion" -> new Own(5578058, 11);
+                case "effect.regeneration" -> new Own(13458603, 7);
+                case "effect.resistance" -> new Own(10044730, 14);
+                case "effect.fireResistance" -> new Own(14981690, 15);
+                case "effect.waterBreathing" -> new Own(3035801, 16);
+                case "effect.invisibility" -> new Own(8356754, 8);
+                case "effect.blindness" -> new Own(2039587, 13);
+                case "effect.nightVision" -> new Own(2039713, 12);
+                case "effect.hunger" -> new Own(5797459, 9);
+                case "effect.weakness" -> new Own(4738376, 5, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.ATTACK_DAMAGE, "22653B89-116E-49DC-9B6B-9971489B5BE5", 0, 0, -4);
+                case "effect.poison" -> new Own(5149489, 6);
+                case "effect.wither" -> new Own(3484199, 17);
+                case "effect.healthBoost" -> new Own(16284963, 23, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.MAX_HEALTH, "5D6F0BA2-1186-46AC-B896-C61C5CEE99CC", 4, 0, 0);
+                case "effect.absorption" -> new Own(2445989, 18);
+                case "effect.glowing" -> new Own(9740385, 20);
+                case "effect.levitation" -> new Own(13565951, 19);
+                case "effect.luck" -> new Own(3381504, 21, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.LUCK, "03C3C89D-7037-4B42-869F-B146BCB64D2E", 1, 0, 0);
+                case "effect.unluck" -> new Own(12624973, 22, legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes.LUCK, "CC5AF142-2BD2-4215-B636-2605AED11727", -1, 0, 0);
+                default -> null; // a native mod's effect
+            };
+        }
+
+        private final Own own;
+
         VanillaPotion(String name) {
             super(false, 0);
             setPotionName(name);
+            own = own(name);
+            if (own != null && own.attribute != null) registerPotionAttributeModifier(own.attribute, own.id, own.amount, own.operation);
+        }
+
+        @Override
+        public int getStatusIconIndex() {
+            return own == null ? super.getStatusIconIndex() : own.icon;
+        }
+
+        @Override
+        public boolean hasStatusIcon() {
+            return getStatusIconIndex() >= 0;
+        }
+
+        /** The game's own objects put their attribute changes on a living entity themselves; this list is for those who read it (tooltips). */
+        @Override
+        public double getAttributeModifierAmount(int amplifier, legacyconnector.v1_12_2.net.minecraft.entity.ai.attributes.AttributeModifier modifier) {
+            return own != null && own.perLevel != 0 ? own.perLevel * (amplifier + 1) : super.getAttributeModifierAmount(amplifier, modifier);
+        }
+
+        @Override
+        public boolean isReady(int duration, int amplifier) {
+            if (own == null) return super.isReady(duration, amplifier);
+            int every;
+            switch (getName()) {
+                case "effect.regeneration": every = 50 >> amplifier; break;
+                case "effect.poison": every = 25 >> amplifier; break;
+                case "effect.wither": every = 40 >> amplifier; break;
+                case "effect.hunger": return true;
+                default: return isInstant() && duration >= 1;
+            }
+            return every <= 0 || duration % every == 0;
         }
 
         @Override
         public int getLiquidColor() {
+            if (own != null) return own.color;
             var modern = mcc$modern();
             return modern == null ? 0 : modern.value().getColor();
         }
@@ -817,6 +891,7 @@ public final class Vanilla1122 {
 
         @Override
         public boolean isBeneficial() {
+            if (getName().equals("effect.harm")) return true; // as 1.12.2 had it
             var modern = mcc$modern();
             return modern != null && modern.value().isBeneficial();
         }

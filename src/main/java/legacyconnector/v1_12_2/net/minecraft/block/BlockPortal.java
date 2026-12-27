@@ -322,7 +322,6 @@ public class BlockPortal extends BlockBreakable {
     /** Only the two broad faces of the sheet, not the seams between its blocks. */
     @Override
     public boolean shouldSideBeRendered(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state, legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, legacyconnector.v1_12_2.net.minecraft.util.EnumFacing side) {
-        if (mcc$vanilla != null) return super.shouldSideBeRendered(state, world, pos, side);
         pos = pos.offset(side);
         legacyconnector.v1_12_2.net.minecraft.util.EnumFacing.Axis axis = null;
         if (state.getBlock() == this) {

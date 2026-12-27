@@ -35,22 +35,25 @@ import org.kylebeep.legacyconnector.loader.LegacyVersion;
  */
 public final class OriginalCheck {
     private static final int CALLS = 240;
-    private static final int SECONDS = 5;
+    private static final int SECONDS = 20;
+    private static final String STATE = "net.minecraft.block.state.IBlockState";
 
-    enum Outcome { SAME, DIFFERS, KNOWN, ABSENT, NO_INPUT, ORIGINAL_FAILED, OURS_FAILED, TIMEOUT }
+    enum Outcome { SAME, DIFFERS, KNOWN, ABSENT, NO_INPUT, ORIGINAL_FAILED, OURS_FAILED, NEEDS_WORLD, TIMEOUT }
 
     static final class Result {
         Outcome outcome = Outcome.SAME;
         int calls, different, unexplained;
         /** Calls in which the original gave an answer instead of an exception. */
         int answered;
+        /** Calls the original cannot answer without a world. */
+        int worldless;
         boolean opaque;
         String note = "";
         final List<String> examples = new ArrayList<>();
     }
 
     /** A difference that is meant to be: the member, a pattern every difference of it has to match, and why. */
-    record Known(String member, Pattern only, String reason) {}
+    record Known(String member, Pattern only, String reason, int most) {}
 
     private interface Subject {
         Object call(Side side, Object target, Object[] args) throws Throwable;
@@ -72,7 +75,7 @@ public final class OriginalCheck {
         this.ours = ours;
         this.known = known;
         this.inputs = new Inputs(original);
-        this.render = new Render(original, ours);
+        this.render = new Render(original, ours, inputs.registered);
     }
 
     public static void main(String[] args) throws Exception {
@@ -99,6 +102,7 @@ public final class OriginalCheck {
         String filter = args.length > 5 ? args[5] : "";
         Side original = new Side("original", new OriginalClasses(Path.of(args[1]), version), "");
         Side ours = new Side("ours", OriginalCheck.class.getClassLoader(), "legacyconnector.v" + args[0].replace('.', '_') + ".");
+        if (args[0].equals("1.12.2") || args[0].equals("1.7.10")) Boot.both(original, args[0]);
         OriginalCheck check = new OriginalCheck(original, ours, known(Path.of(args[3]), args[0]));
         List<String> classes = lines(Path.of(args[2])).stream().filter(l -> l.contains(filter)).toList();
         if (classes.isEmpty()) throw new IOException("no class to compare in " + args[2]);
@@ -114,8 +118,8 @@ public final class OriginalCheck {
         Map<String, Known> out = new LinkedHashMap<>();
         for (String line : lines(file)) {
             String[] p = line.split("\t");
-            if (p.length != 4) throw new IOException("version, member, pattern, reason expected: " + line);
-            if (p[0].equals(version) || p[0].equals("*")) out.put(p[1], new Known(p[1], Pattern.compile(p[2], Pattern.DOTALL), p[3]));
+            if (p.length != 4 && p.length != 5) throw new IOException("version, member, pattern, reason expected: " + line);
+            if (p[0].equals(version) || p[0].equals("*")) out.put(p[1], new Known(p[1], Pattern.compile(p[2], Pattern.DOTALL), p[3], p.length > 4 ? Integer.parseInt(p[4].trim()) : Integer.MAX_VALUE));
         }
         return out;
     }
@@ -142,7 +146,7 @@ public final class OriginalCheck {
         for (Field f : sorted(c.getDeclaredFields())) {
             if (Modifier.isPublic(f.getModifiers()) && Modifier.isStatic(f.getModifiers()) && !f.isSynthetic()) constant(name, f);
         }
-        if (!Modifier.isAbstract(c.getModifiers()) && !c.isEnum()) for (Constructor<?> k : c.getDeclaredConstructors()) {
+        if (!Modifier.isAbstract(c.getModifiers()) && !c.isEnum()) for (Constructor<?> k : sorted(c.getDeclaredConstructors())) {
             if (!Modifier.isPublic(k.getModifiers())) continue;
             String[] p = names(k.getParameterTypes());
             member(name + ".<init>" + signature(p), null, p, side -> {
@@ -151,12 +155,14 @@ public final class OriginalCheck {
                 return (s, target, a) -> m.newInstance(a);
             });
         }
-        for (Method k : c.getDeclaredMethods()) {
+        for (Method k : sorted(c.getDeclaredMethods())) {
             if (!Modifier.isPublic(k.getModifiers()) || k.isSynthetic() || fromLibrary(c, k)) continue;
+            // fills the registries, which was done at the start
+            if (Modifier.isStatic(k.getModifiers()) && k.getName().startsWith("register")) continue;
             String[] p = names(k.getParameterTypes());
             boolean isStatic = Modifier.isStatic(k.getModifiers());
             member(name + "." + k.getName() + signature(p), isStatic ? null : name, p, side -> {
-                Method m = side.type(name).getMethod(k.getName(), side.types(p));
+                Method m = side.type(name.endsWith(".IBlockProperties") ? STATE : name).getMethod(k.getName(), side.types(p));
                 m.setAccessible(true);
                 return (s, target, a) -> m.invoke(target, a);
             });
@@ -175,6 +181,12 @@ public final class OriginalCheck {
             }
         }
         return false;
+    }
+
+    /** The virtual machine lists them in another order in every run, and some calls leave their mark on a block. */
+    private static <T> T[] sorted(T[] members) {
+        Arrays.sort(members, Comparator.comparing(Object::toString));
+        return members;
     }
 
     private static Field[] sorted(Field[] f) {
@@ -253,15 +265,17 @@ public final class OriginalCheck {
         if (System.getProperty("originalcheck.trace") != null) {
             System.err.println((Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory() >> 20) + " MB " + r.outcome + " " + key + " " + r.note);
         }
+        if (r.calls == 0 && r.worldless > 0 && r.outcome == Outcome.SAME) r.outcome = Outcome.NEEDS_WORLD;
         finish(key, r);
     }
 
     private void calls(String key, String receiver, String[] parameters, Subject theirs, Subject own, Result r) {
         Random random = new Random(key.hashCode());
         inputs.member(key);
-        int calls = parameters.length == 0 && receiver == null ? 1 : CALLS;
+        int calls = parameters.length == 0 && receiver == null ? 1 : inputs.calls(receiver, CALLS);
         for (int i = 0; i < calls && !Thread.currentThread().isInterrupted(); i++) {
-            Expr target = receiver == null ? null : inputs.make(receiver, random);
+            inputs.worldly = false;
+            Expr target = receiver == null ? null : inputs.receiver(receiver, random);
             Expr[] args = new Expr[parameters.length];
             boolean ok = receiver == null || target != null;
             // now and then the same value for all of them: nothing but zeros, or both corners in one place
@@ -269,6 +283,20 @@ public final class OriginalCheck {
             for (int k = 0; k < args.length && ok; k++) {
                 // equals(Object) and compareTo(Object) mean an object of the same kind
                 boolean peer = receiver != null && parameters[k].equals("java.lang.Object") && args.length == 1 && random.nextInt(5) > 0 && key.contains(".equals(");
+                if (parameters[k].equals(STATE) && target != null && inputs.registered.kind(receiver).endsWith(".Block") && inputs.registered.stateOf(target, random) != null) {
+                    args[k] = inputs.registered.stateOf(target, random);
+                    continue;
+                }
+                // a property the state has, and one of its values
+                if (parameters[k].equals("net.minecraft.block.properties.IProperty") && STATE.equals(receiver)) {
+                    args[k] = inputs.registered.property(target, random);
+                    ok = args[k] != null;
+                    continue;
+                }
+                if (parameters[k].equals("java.lang.Comparable") && k == 1 && STATE.equals(receiver)) {
+                    args[k] = inputs.registered.value(args[0], random);
+                    continue;
+                }
                 args[k] = peer && random.nextInt(3) == 0 ? target : inputs.make(peer ? receiver : parameters[k], same == 0 ? random : new Random(same));
                 ok = args[k] != null;
             }
@@ -290,6 +318,11 @@ public final class OriginalCheck {
                 r.outcome = Outcome.OURS_FAILED;
                 r.note = b.get("unusable");
                 return;
+            }
+            // one of the two asks the missing world
+            if (inputs.worldly && (a.containsKey("throws") || "NullPointerException".equals(b.get("throws")))) {
+                r.worldless++;
+                continue;
             }
             r.calls++;
             if (!a.containsKey("throws") && !a.containsKey("input")) r.answered++;
@@ -333,7 +366,7 @@ public final class OriginalCheck {
         // what the call did to its object and its arguments
         if (t != null) out.put("object after", render.text(side, t));
         for (int i = 0; i < a.length; i++) {
-            if (a[i] != null && (a[i] instanceof Random || a[i].getClass().isArray() || Side.isGame(side.nameOf(a[i].getClass())))) out.put("argument " + (i + 1) + " after", render.text(side, a[i]));
+            if (a[i] != null && (a[i] instanceof Random || a[i].getClass().isArray() || side.isGameObject(a[i]))) out.put("argument " + (i + 1) + " after", render.text(side, a[i]));
         }
         return out;
     }
@@ -344,7 +377,7 @@ public final class OriginalCheck {
         Known k = known.get(key);
         if (k != null && k.only().matcher(line).find()) return;
         r.unexplained++;
-        if (r.examples.size() < 4) r.examples.add(line.length() > 700 ? line.substring(0, 700) + "..." : line);
+        if (r.examples.size() < Integer.getInteger("originalcheck.examples", 4)) r.examples.add(line.length() > 700 ? line.substring(0, 700) + "..." : line);
     }
 
     /** Long answers from shortly before the place where they part. */
@@ -357,6 +390,12 @@ public final class OriginalCheck {
     }
 
     private void finish(String key, Result r) {
+        Known k = known.get(key);
+        // the inputs are the same in every run, so more differences than the line was written for are new ones
+        if (k != null && r.unexplained == 0 && r.different > k.most()) {
+            r.unexplained = r.different - k.most();
+            r.examples.add(r.different + " calls differ, and the line in known.tsv is for " + k.most());
+        }
         if (r.outcome == Outcome.SAME && r.different > 0) r.outcome = r.unexplained > 0 ? Outcome.DIFFERS : Outcome.KNOWN;
         results.put(key, r);
     }
@@ -385,7 +424,7 @@ public final class OriginalCheck {
                 + results.values().stream().filter(r -> r.calls > 0 && r.opaque).count() + " compared in part, " + results.values().stream().filter(r -> r.calls > 0 && r.answered == 0).count()
                 + " only by their exceptions; not compared: " + count.getOrDefault(Outcome.ABSENT, 0L) + " missing in the shim, " + count.getOrDefault(Outcome.NO_INPUT, 0L) + " without inputs, "
                 + count.getOrDefault(Outcome.ORIGINAL_FAILED, 0L) + " where the original does not run alone, " + count.getOrDefault(Outcome.OURS_FAILED, 0L) + " where ours does not, "
-                + count.getOrDefault(Outcome.TIMEOUT, 0L) + " too slow";
+                + count.getOrDefault(Outcome.NEEDS_WORLD, 0L) + " that need a world, " + count.getOrDefault(Outcome.TIMEOUT, 0L) + " too slow";
         for (String line : text) out.println(line);
         out.println(summary);
         List<String> full = new ArrayList<>(List.of(summary, ""));

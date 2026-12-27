@@ -42,7 +42,7 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
 
     @Override
     public int colorMultiplier(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
-        if (mcc$vanilla == null && world.getBlockMetadata(x, y, z) == 0) return 0xFFFFFF;
+        if (world.getBlockMetadata(x, y, z) == 0) return 0xFFFFFF; // the dead shrub
         return world.mcc$blockTint(x, y, z, 0);
     }
 
@@ -89,12 +89,12 @@ public class BlockTallGrass extends legacyconnector.v1_7_10.net.minecraft.block.
 
     @Override
     public legacyconnector.v1_7_10.net.minecraft.item.Item getItemDropped(int meta, java.util.Random random, int fortune) {
-        return mcc$vanilla != null ? super.getItemDropped(meta, random, fortune) : null;
+        return random.nextInt(8) == 0 ? legacyconnector.v1_7_10.net.minecraft.init.Items.wheat_seeds : null;
     }
 
     @Override
     public int quantityDroppedWithBonus(int fortune, java.util.Random random) {
-        return mcc$vanilla != null ? super.quantityDroppedWithBonus(fortune, random) : 1 + random.nextInt(fortune * 2 + 1);
+        return 1 + random.nextInt(fortune * 2 + 1);
     }
 
     @Override

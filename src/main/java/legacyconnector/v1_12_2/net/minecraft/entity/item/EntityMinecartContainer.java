@@ -74,7 +74,7 @@ public abstract class EntityMinecartContainer extends EntityMinecart implements 
         mcc$seed = seed;
         var c = mcc$container();
         if (c != null) c.setLootTable(table == null ? null : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
-                table.mcc$modern()), seed);
+                legacyconnector.v1_12_2.net.minecraft.world.storage.loot.LootTableList.mcc$game(table)), seed);
     }
 
     @Override

@@ -49,7 +49,7 @@ public enum EnumEnchantmentType {
             case "FISHING_ROD" -> path.equals("fishing_rod") || mcc$isa(item, "ItemFishingRod");
             case "BREAKABLE" -> item.isDamageable();
             case "BOW" -> path.equals("bow") || mcc$isa(item, "ItemBow");
-            case "WEARABLE" -> armor != null || path.equals("elytra") || path.equals("pumpkin") || path.equals("skull") || mcc$isa(item, "ItemElytra");
+            case "WEARABLE" -> armor != null || path.equals("elytra") || path.equals("pumpkin") || path.equals("lit_pumpkin") || path.equals("skull") || mcc$isa(item, "ItemElytra");
             default -> true;
         };
     }
