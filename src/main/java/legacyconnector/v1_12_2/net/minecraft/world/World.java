@@ -498,9 +498,18 @@ public class World implements IBlockAccess, legacyconnector.v1_12_2.net.minecraf
         return there != null && there.blocksMotion();
     }
 
+    /**
+     * Whether an ore written into this block takes its deepslate form: in deepslate and, as the game's own ores, in tuff. A patch of tuff that a neighbour chunk
+     * brings lies there before the ore or after it, as the chunks happen to be made: with the stone form for tuff one seed gave other blocks in every world.
+     */
+    static boolean mcc$deepslateHost(BlockState there) {
+        return there.is(net.minecraft.world.level.block.Blocks.DEEPSLATE) || there.is(net.minecraft.world.level.block.Blocks.TUFF)
+                || there.is(net.minecraft.tags.BlockTags.DEEPSLATE_ORE_REPLACEABLES);
+    }
+
     /** An ore a legacy generator put into deepslate becomes its deepslate variant (vanilla's, or the one made for the mod's ore). */
     private BlockState deepslateVariant(net.minecraft.core.BlockPos p, BlockState state) {
-        if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion region) || !region.getBlockState(p).is(net.minecraft.world.level.block.Blocks.DEEPSLATE)) return state;
+        if (!(acc() instanceof net.minecraft.server.level.WorldGenRegion region) || !mcc$deepslateHost(region.getBlockState(p))) return state;
         if (state.getBlock() instanceof org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block) {
             return org.kylebeep.legacyconnector.v1_12_2.bridge.TwinOres1122.inDeepslate(state);
         }
