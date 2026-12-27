@@ -16,8 +16,7 @@ import org.objectweb.asm.Type;
  */
 class Rows1132Test {
     private static final java.util.Set<String> HELPERS = java.util.Set.of("Members1132", "ClientMembers1132", "Saved1132", "Entity1132", "Travel1132", "Villages1132",
-            "Loot1132", "Food1132", "BlockQueries1132", "Blocks1132", "SpawnRules1132", "Conditions1132", "Features1132", "Draw1144", "RecipeCompat", "LegacySearchRegistry", "Items1132",
-            "WorldCarver1165");
+            "Loot1132", "Food1132", "BlockQueries1132", "Blocks1132", "SpawnRules1132", "Conditions1132", "Features1132", "Draw1144", "RecipeCompat", "LegacySearchRegistry", "Items1132");
 
     @Test
     void everyMemberHelperExists() throws Exception {
@@ -39,5 +38,15 @@ class Rows1132Test {
     private static boolean matches(Method m, String name, String[] wanted) {
         return m.getName().equals(name) && Modifier.isStatic(m.getModifiers()) && Modifier.isPublic(m.getModifiers())
                 && Arrays.asList(wanted).contains(Type.getMethodDescriptor(m));
+    }
+
+    /** 1.13.2's makeCarver took any feature config; the row for a carver's config is 1.14.4's. */
+    @Test
+    void aBiomesCarverTakesAnyFeatureConfig() throws Exception {
+        var row = Files.readAllLines(Path.of("loader/src/main/resources/legacyconnector/forward/1.13.2/mc-calls.tsv")).stream()
+                .filter(l -> l.contains("\tmakeCarver\t")).map(l -> l.split("\t", -1)).findFirst().orElseThrow();
+        assertTrue(row[2].contains("/FeatureConfiguration;)"), row[2]);
+        var helper = Class.forName(row[3].replace('/', '.'), false, getClass().getClassLoader());
+        assertTrue(Arrays.stream(helper.getDeclaredMethods()).anyMatch(m -> matches(m, row[4], new String[] {row[5]})), "no helper");
     }
 }
