@@ -179,6 +179,13 @@ public final class StacksB173 {
             // Preserve the original item identity before considering block-item aliases.
             addVanillaReverse(r,256,Math.min(Item.ITEMS.length,2300));
             addVanillaReverse(r,1,Math.min(Item.ITEMS.length,256));
+            // the number belongs to a mod's own item now: the vanilla one has none, like any item Beta did not know
+            r.entrySet().removeIf(e -> {
+                int id = e.getValue()[0];
+                Item holder = id >= 256 && VanillaB173.isVanillaId(id) ? Item.ITEMS[id] : null;
+                return holder != null && holder.mcc$owner != null && holder.mcc$modern != null && holder.mcc$modern != e.getKey()
+                        && VanillaB173.modernItem(id, e.getValue()[1]) == e.getKey();
+            });
             return reverse = r;
         }
     }
