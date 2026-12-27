@@ -139,3 +139,4 @@
 - **Structures of MCreator mods (1.12.2) stand where the original puts them,** without a second one on the ground below, and buildings whose file names a block the mod dropped are complete (Exploration Expansion).
 - **Buttons work again on Create New World** with 1.12.2 mods that watch for opened screens, such as iChunUtil: labels no longer lie on top of each other, and Game Mode can be changed back from Hardcore.
 - **Chunk loaders in worlds of the original 1.7.10 and 1.12.2 keep running** after the world is opened with their mods.
+- **Icons of 1.12.2 items with 3D models** such as Blood Magic's altar sit in the middle of their slot again.
