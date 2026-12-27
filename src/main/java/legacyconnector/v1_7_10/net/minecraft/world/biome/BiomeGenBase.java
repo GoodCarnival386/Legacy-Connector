@@ -692,7 +692,7 @@ public class BiomeGenBase {
     public int getSkyColorByTemp(float temp) {
         temp /= 3.0F;
         temp = Math.max(-1.0F, Math.min(1.0F, temp));
-        return java.awt.Color.HSBtoRGB(0.62222224F - temp * 0.05F, 0.5F + temp * 0.1F, 1.0F) & 0xFFFFFF;
+        return java.awt.Color.HSBtoRGB(0.62222224F - temp * 0.05F, 0.5F + temp * 0.1F, 1.0F);
     }
 
     public boolean isEqualTo(BiomeGenBase other) {

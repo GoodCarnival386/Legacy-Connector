@@ -815,7 +815,7 @@ public class Block {
 
     public float getAmbientOcclusionLightValue() {
         if (mcc$row != null && mcc$vanillaShell() && mcc$row.more().get("shade") != null) return Float.parseFloat(mcc$row.more().get("shade"));
-        return isNormalCube() ? 0.2F : 1.0F;
+        return isBlockNormalCube() ? 0.2F : 1.0F;
     }
 
     public legacyconnector.v1_7_10.net.minecraft.item.ItemStack getPickBlock(legacyconnector.v1_7_10.net.minecraft.util.MovingObjectPosition target,

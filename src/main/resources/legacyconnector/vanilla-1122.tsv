@@ -1339,10 +1339,10 @@ I	minecraft:birch_stairs	*	effect=0	ench=0	enchantable=0	full3d=0	key=tile.stair
 I	minecraft:jungle_stairs	*	effect=0	ench=0	enchantable=0	full3d=0	key=tile.stairsWoodJungle	maxDamage=0	name=tile.stairsWoodJungle	rarity=COMMON	stack=64	subs=0	subtypes=0	tab=buildingBlocks	use=NONE	useTicks=0
 I	minecraft:command_block	*	effect=0	ench=0	enchantable=0	full3d=0	key=tile.commandBlock	maxDamage=0	name=tile.commandBlock	rarity=COMMON	stack=64	subs=	subtypes=0	tab=-	use=NONE	useTicks=0
 I	minecraft:beacon	*	effect=0	ench=0	enchantable=0	full3d=0	key=tile.beacon	maxDamage=0	name=tile.beacon	rarity=COMMON	stack=64	subs=0	subtypes=0	tab=misc	use=NONE	useTicks=0
-I	minecraft:cobblestone_wall	*	effect=0	ench=0	enchantable=0	full3d=0	key=tile.cobbleWall	maxDamage=0	name=tile.cobbleWall.normal	rarity=COMMON	stack=64	subs=0	subtypes=1	tab=decorations	use=NONE	useTicks=0
+I	minecraft:cobblestone_wall	*	effect=0	ench=0	enchantable=0	full3d=0	key=tile.cobbleWall	maxDamage=0	name=tile.cobbleWall.normal	rarity=COMMON	stack=64	subs=0,1	subtypes=1	tab=decorations	use=NONE	useTicks=0
 I	minecraft:cobblestone_wall	1	name=tile.cobbleWall.mossy
 I	minecraft:wooden_button	*	effect=0	ench=0	enchantable=0	full3d=0	key=tile.button	maxDamage=0	name=tile.button	rarity=COMMON	stack=64	subs=0	subtypes=0	tab=redstone	use=NONE	useTicks=0
-I	minecraft:anvil	*	effect=0	ench=0	enchantable=0	full3d=0	key=tile.anvil	maxDamage=0	name=tile.anvil.intact	rarity=COMMON	stack=64	subs=0	subtypes=1	tab=decorations	use=NONE	useTicks=0
+I	minecraft:anvil	*	effect=0	ench=0	enchantable=0	full3d=0	key=tile.anvil	maxDamage=0	name=tile.anvil.intact	rarity=COMMON	stack=64	subs=0,1,2	subtypes=1	tab=decorations	use=NONE	useTicks=0
 I	minecraft:anvil	1	name=tile.anvil.slightlyDamaged
 I	minecraft:anvil	2	name=tile.anvil.veryDamaged
 I	minecraft:trapped_chest	*	effect=0	ench=0	enchantable=0	full3d=0	key=tile.chestTrap	maxDamage=0	name=tile.chestTrap	rarity=COMMON	stack=64	subs=0	subtypes=0	tab=redstone	use=NONE	useTicks=0
@@ -1630,7 +1630,11 @@ I	minecraft:fishing_rod	*	effect=0	ench=1	enchantable=1	full3d=1	key=item.fishin
 I	minecraft:clock	*	effect=0	ench=0	enchantable=0	full3d=0	key=item.clock	maxDamage=0	name=item.clock	rarity=COMMON	stack=64	subs=0	subtypes=0	tab=tools	use=NONE	useTicks=0
 I	minecraft:glowstone_dust	*	effect=0	ench=0	enchantable=0	full3d=0	key=item.yellowDust	maxDamage=0	name=item.yellowDust	rarity=COMMON	stack=64	subs=0	subtypes=0	tab=misc	use=NONE	useTicks=0
 I	minecraft:fish	*	effect=0	ench=0	enchantable=0	full3d=0	key=item.fish	maxDamage=0	name=item.fish.cod.raw	rarity=COMMON	stack=64	subs=0,1,2,3	subtypes=1	tab=food	use=EAT	useTicks=32
+I	minecraft:fish	1	name=item.fish.salmon.raw
+I	minecraft:fish	2	name=item.fish.clownfish.raw
+I	minecraft:fish	3	name=item.fish.pufferfish.raw
 I	minecraft:cooked_fish	*	effect=0	ench=0	enchantable=0	full3d=0	key=item.fish	maxDamage=0	name=item.fish.cod.cooked	rarity=COMMON	stack=64	subs=0,1	subtypes=1	tab=food	use=EAT	useTicks=32
+I	minecraft:cooked_fish	1	name=item.fish.salmon.cooked
 I	minecraft:dye	*	effect=0	ench=0	enchantable=0	full3d=0	key=item.dyePowder	maxDamage=0	name=item.dyePowder.black	rarity=COMMON	stack=64	subs=0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15	subtypes=1	tab=misc	use=NONE	useTicks=0
 I	minecraft:dye	1	name=item.dyePowder.red
 I	minecraft:dye	2	name=item.dyePowder.green

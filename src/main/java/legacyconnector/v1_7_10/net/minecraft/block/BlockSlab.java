@@ -101,7 +101,7 @@ public class BlockSlab extends legacyconnector.v1_7_10.net.minecraft.block.Block
             int meta) {
         if (!mcc$slab && mcc$vanilla == null) return super.onBlockPlaced(world, x, y, z, side, hitX, hitY, hitZ, meta);
         if (isFullBlock) return meta;
-        return side != 0 && (side == 1 || hitY <= 0.5D) ? meta : meta | 8;
+        return side != 0 && (side == 1 || !(hitY > 0.5D)) ? meta : meta | 8;
     }
 
     /** The double slab drops two half slabs. */
