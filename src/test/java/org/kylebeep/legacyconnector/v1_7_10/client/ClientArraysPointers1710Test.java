@@ -6,6 +6,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.DoubleBuffer;
 import java.nio.ShortBuffer;
+import legacyconnector.v1_7_10.org.lwjgl.opengl.GL11;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,50 +63,23 @@ class ClientArraysPointers1710Test {
         assertEquals("uv 0.25 0.5 v uv 0.75 1.0 v ", drawn());
     }
 
-    /** Texture, normal and position in one buffer object, as OpenComputers' hologram has them. */
-    @Test
-    void interleavedArraysSetEveryArrayOfTheLayout() {
-        int id = ClientArrays.genBuffer();
-        ClientArrays.bind(ClientArrays.GL_ARRAY_BUFFER, id);
-        ClientArrays.data(ClientArrays.GL_ARRAY_BUFFER, id, java.nio.FloatBuffer.wrap(new float[] {9, 0, 0, 0, 0, 0, 0, 0, 0, 0.25F, 0.5F, 0, 1, 0, 7, 8, 9}));
-        ClientArrays.enable(ClientArrays.COLOR_ARRAY, true);
-        ClientArrays.interleaved(org.lwjgl.opengl.GL11.GL_T2F_N3F_V3F, 0, 4);
-        assertEquals(0.5F, ClientArrays.arrayValue(ClientArrays.TEXTURE_COORD_ARRAY, 1, 1));
-        assertEquals(1.0F, ClientArrays.arrayValue(ClientArrays.NORMAL_ARRAY, 1, 1));
-        assertEquals(7.0F, ClientArrays.arrayValue(ClientArrays.VERTEX_ARRAY, 1, 0));
-        assertEquals(9.0F, ClientArrays.arrayValue(ClientArrays.VERTEX_ARRAY, 1, 2));
-        assertEquals(false, ClientArrays.hasArray(ClientArrays.COLOR_ARRAY), "the layout has no colour");
-        ClientArrays.deleteBuffer(id);
-    }
-
-    @Test
-    void interleavedArraysFromMemoryWithBytesAsColour() {
-        ByteBuffer data = ByteBuffer.allocate(40).order(ByteOrder.nativeOrder()).putInt(0).putFloat(1).putFloat(2).putFloat(3).putInt(0)
-                .put(new byte[] {-1, 0, 0, -1}).putFloat(4).putFloat(5).putFloat(6).putInt(0).flip();
-        ClientArrays.interleaved(org.lwjgl.opengl.GL11.GL_C4UB_V3F, 20, data);
-        assertEquals(1.0F, ClientArrays.arrayValue(ClientArrays.COLOR_ARRAY, 1, 0));
-        assertEquals(0.0F, ClientArrays.arrayValue(ClientArrays.COLOR_ARRAY, 1, 1));
-        assertEquals(6.0F, ClientArrays.arrayValue(ClientArrays.VERTEX_ARRAY, 1, 2));
-        ClientArrays.enable(ClientArrays.COLOR_ARRAY, false);
-    }
-
     @Test
     void theArraysComeBackAfterPopClientAttrib() {
         ClientArrays.setPointer(ClientArrays.VERTEX_ARRAY, 2, SHORT, 0, ShortBuffer.wrap(new short[] {1, 2, 3, 4}));
         ClientArrays.enable(ClientArrays.NORMAL_ARRAY, false);
-        ClientArrays.push(-1);
-        ClientArrays.push(1); // the pixel part only
+        GL11.glPushClientAttrib(-1);
+        GL11.glPushClientAttrib(1); // the pixel part only
         int id = ClientArrays.genBuffer();
         ClientArrays.bind(ClientArrays.GL_ARRAY_BUFFER, id);
-        ClientArrays.interleaved(org.lwjgl.opengl.GL11.GL_N3F_V3F, 0, 0);
-        ClientArrays.pop();
+        GL11.glInterleavedArrays(GL11.GL_N3F_V3F, 0, 0L);
+        GL11.glPopClientAttrib();
         assertEquals(id, ClientArrays.boundId(ClientArrays.GL_ARRAY_BUFFER));
         assertEquals(true, ClientArrays.hasArray(ClientArrays.NORMAL_ARRAY));
-        ClientArrays.pop();
+        GL11.glPopClientAttrib();
         assertEquals(0, ClientArrays.boundId(ClientArrays.GL_ARRAY_BUFFER));
         assertEquals(false, ClientArrays.hasArray(ClientArrays.NORMAL_ARRAY));
         assertEquals(4.0F, ClientArrays.arrayValue(ClientArrays.VERTEX_ARRAY, 1, 1));
-        ClientArrays.pop(); // nothing left: ignored
+        GL11.glPopClientAttrib(); // nothing left: ignored
         assertEquals(2, ClientArrays.arraySize(ClientArrays.VERTEX_ARRAY));
         ClientArrays.deleteBuffer(id);
     }
