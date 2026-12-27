@@ -2,6 +2,7 @@ package legacyconnector.v1_6_4.net.minecraft.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -98,6 +99,33 @@ class IdsTest {
         assertTrue(moved > 0 && moved != 600, "a free id was chosen: " + moved);
         assertSame(second, Ids.block(moved));
         assertFalse(log.isEmpty(), "the conflict is reported");
+    }
+
+    /** 1.4.7 ended at 145 and 403: a mod for it may have the numbers 1.5 and 1.6 gave to the comparator and the horse armour. */
+    @Test
+    void whatTheGameGotLaterMakesRoomForAnOldMod() {
+        String before = Ids.enter("1.4.7", null);
+        try {
+            assertTrue(Ids.blockIdFree(151));
+            assertFalse(Ids.blockIdFree(145));
+            assertTrue(Ids.itemIdFree(417));
+            assertFalse(Ids.itemIdFree(403));
+            assertFalse(Ids.itemIdFree(2267), "records are counted on their own");
+            TestBlock still = new TestBlock(), moving = new TestBlock(), late = new TestBlock();
+            Ids.claimBlock(still, 151);
+            Ids.claimBlock(moving, 150);
+            Item armour = new Item();
+            Ids.claimItem(armour, 417 - 256);
+            assertEquals(151, Ids.blockId(still));
+            assertEquals(150, Ids.blockId(moving));
+            assertEquals(417, Ids.itemId(armour));
+            Ids.claimBlock(late, 150);
+            assertNotEquals(150, Ids.blockId(late), "another mod's number stays that mod's");
+        } finally {
+            Ids.leave(before);
+        }
+        freshTables();
+        assertFalse(Ids.blockIdFree(151), "1.6.4 had it");
     }
 
     @Test
