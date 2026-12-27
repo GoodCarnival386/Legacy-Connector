@@ -428,6 +428,13 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         }
     }
 
+    /** {@code OreDictionary.itemMatches} without the ore dictionary, whose first use lets the game's items join the registry. */
+    static boolean mcc$repairs(ItemStack material, ItemStack with) {
+        if (material.isEmpty() || with.isEmpty() || material.getItem() != with.getItem()) return false;
+        int wanted = material.getMetadata(), given = with.getMetadata();
+        return wanted == 32767 || given == 32767 || wanted == given;
+    }
+
     public static Item getItemFromBlock(legacyconnector.v1_12_2.net.minecraft.block.Block block) {
         if (org.kylebeep.legacyconnector.v1_12_2.OracleRegistry1122.active) {
             // the dev-only vanilla oracle's blocks (OracleSelfTest1122) reach here through the base methods they inherit
