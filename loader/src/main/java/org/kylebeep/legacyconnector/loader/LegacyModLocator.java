@@ -1077,6 +1077,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Map<String, Path> coremodHooks = new LinkedHashMap<>();
             for (String mc : List.of("1.7.10", "1.6.4", "1.5.2", "1.4.7", "1.12.2")) coremodHooks.put(mc, cacheDir.resolve("coremod-hooks-" + mc + ".txt"));
             var scanNotes = new org.kylebeep.legacyconnector.loader.transform.CoremodScanNotes(cacheDir);
+            var listsOf = new org.kylebeep.legacyconnector.loader.transform.CoremodLists(cacheDir);
             // and the handlers of mixins on those classes, one list for all jars (VanillaMixinHooks)
             Path mixinHooks = cacheDir.resolve("mixin-hooks.txt");
             // only the lists of the versions this launch has a coremod of: a list an earlier mod set left in the cache is neither counted nor replayed
@@ -1108,12 +1109,13 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     coremods.put(api, transformers);
                     phases.part("loading the " + api.id() + " coremods", partStart, partCpu);
                     // Coremods' hooks in Minecraft's own classes: listed once per translation for the run time (CoremodSites)
+                    Set<String> versions = new java.util.TreeSet<>();
+                    for (LegacyJar j : loading) {
+                        if (j.coreModClass != null && !j.coreModClass.isBlank() && org.kylebeep.legacyconnector.loader.transform.LegacyCoreModTransformers.supports(j.version)
+                                && org.kylebeep.legacyconnector.loader.transform.LegacyCoreModTransformers.apiFor(j.version) == api) versions.add(j.version.id());
+                    }
+                    for (String mc : versions) beginLists(listsOf, mc);
                     if (!transformers.isEmpty()) {
-                        Set<String> versions = new java.util.TreeSet<>();
-                        for (LegacyJar j : loading) {
-                            if (j.coreModClass != null && !j.coreModClass.isBlank() && org.kylebeep.legacyconnector.loader.transform.LegacyCoreModTransformers.supports(j.version)
-                                    && org.kylebeep.legacyconnector.loader.transform.LegacyCoreModTransformers.apiFor(j.version) == api) versions.add(j.version.id());
-                        }
                         for (String mc : versions) {
                             Path list = coremodHooks.get(mc);
                             if (list == null) continue;
@@ -1125,7 +1127,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                             phases.part("coremod hooks in Minecraft " + mc + (vanilla == null ? ", no original jar" : ""), hooksStart, hooksCpu);
                             scanNotes.scanned(mc, org.kylebeep.legacyconnector.loader.transform.CoremodScanNotes.missing(vanilla, forge, mc));
                         }
+                    } else {
+                        // coremods without a transformer have no hooks: what is there is another set's
+                        for (String mc : versions) if (coremodHooks.containsKey(mc)) removeLists(coremodHooks.get(mc));
                     }
+                    for (String mc : versions) listsOf.done(mc);
                     // ready (the patcher's lock-free path) only once the lists above are written: a coremod jar translated through that path publishes
                     // them with its shared cache entry (sharedCoremodParts), so they must be complete before its translation ends
                     coremodsReady.put(api, transformers);
@@ -1202,6 +1208,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             Set<Path> keep = new HashSet<>(libraryKeep);
             if (runtimeJar != null) keep.add(runtimeJar);
             keep.addAll(coremodHooks.values());
+            for (String mc : coremodHooks.keySet()) keep.add(listsOf.note(mc));
             keep.add(mixinHooks);
             keep.add(cacheDir.resolve(org.kylebeep.legacyconnector.loader.transform.CoremodScanNotes.FILE));
             for (Path list : coremodHooks.values()) keep.add(list.resolveSibling(list.getFileName().toString().replace("coremod-hooks-", "coremod-structure-")));
@@ -1271,6 +1278,7 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
             MixinOnlyJars.adopt(legacy, List.of(modsDir, modsDir.resolve(Mc172Jars.FOLDER), modsDir.resolve("1.7.10"), modsDir.resolve("1.12.2")));
             phases.end("links between versions");
             Map<LegacyVersion, byte[]> fullSet = modSetDigests(legacy, bridges, crossVersion, bundledElsewhere, modernLibs, fit.fingerprint());
+            listsOf.sets(fullSet);
             // 1.20.1 translations are keyed on the jar and the launch-wide inputs only; what each asked about the other jars is in its dependency file
             // (TranslationDeps), so a changed mod set re-translates the jars whose answers changed, not all of them
             Map<LegacyVersion, byte[]> modSet = new EnumMap<>(fullSet);
@@ -1411,7 +1419,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         overlayChecked.remove(cached);
                         Map<String, Path> parts = sharedParts(cached);
                         parts.putAll(coremodParts);
-                        if (shared.fetch(key, parts)) LOG.info("Legacy Connector: {} taken from the shared cache ({})", jar.fileName(), key.substring(key.length() - 12));
+                        if (!coremodParts.isEmpty()) beginLists(listsOf, jar.version.id());
+                        if (shared.fetch(key, parts)) {
+                            if (!coremodParts.isEmpty()) listsOf.done(jar.version.id());
+                            LOG.info("Legacy Connector: {} taken from the shared cache ({})", jar.fileName(), key.substring(key.length() - 12));
+                        }
                     }
                 }
                 if (proofTarget != null && proofTarget.equals(jar.path) && Files.exists(cached)
@@ -1429,6 +1441,21 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                 if (!cachedOk.test(jar, selected)) uncached++;
             }
             translatedThisLaunch = uncached > 0;
+            // every translation of this set is there, but the lists beside them are not its own: a start with another set wrote them and was broken off
+            for (LegacyJar jar : loading) {
+                if (jar.coreModClass == null || jar.coreModClass.isBlank() || !org.kylebeep.legacyconnector.loader.transform.LegacyCoreModTransformers.supports(jar.version)
+                        || listsOf.current(jar.version.id())) continue;
+                LegacyVersion api = org.kylebeep.legacyconnector.loader.transform.LegacyCoreModTransformers.apiFor(jar.version);
+                if (coremodsReady.containsKey(api)) continue;
+                LOG.info("Legacy Connector: the coremod lists of Minecraft {} are not those of this mod set; they are written again", jar.version.id());
+                try {
+                    synchronized (coremods) {
+                        coremodsFor.apply(api);
+                    }
+                } catch (RuntimeException e) {
+                    LOG.warn("Legacy Connector: the coremod lists of Minecraft {} could not be written again", jar.version.id(), e);
+                }
+            }
             notUsable.forEach((out, why) -> {
                 if (!why.isEmpty()) LOG.info("Legacy Connector: {} is translated again: what it used of the mod set changed ({})", out.getFileName(), why);
             });
@@ -1505,9 +1532,6 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         overlayChecked.remove(out);
                         notUsable.remove(out);
                         result.demand.write(demandFile);
-                        if (deps != null && perJar(jar.version)) deps.write(depsFile(out), fullSetKey(fullSet.get(jar.version)), true);
-                        else if (deps != null) deps.write(depsFile(out), fullSet.get(jar.version));
-                        else Files.deleteIfExists(depsFile(out));
                         rebuiltCoremodTargets.add(jar.path);
                         LOG.info("Legacy Connector: translated {} ({} classes, {} JDK fixes, {} virtual fields, {} synthesized API classes) in {} ms",
                                 jar.fileName(), result.classes, result.compatRedirects, result.virtualFieldRedirects,
@@ -1523,6 +1547,9 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                         } catch (IOException | RuntimeException e) {
                             LOG.debug("Legacy Connector: could not write the risk summary of {}", jar.fileName(), e);
                         }
+                        // last: with this file the translation counts as whole (forget)
+                        if (deps != null && perJar(jar.version)) deps.write(depsFile(out), fullSetKey(fullSet.get(jar.version)), true);
+                        else if (deps != null) deps.write(depsFile(out), fullSet.get(jar.version));
                         if (result.links.errorCount() > 0) {
                             LOG.warn("Legacy Connector: {} has {} reference(s) that cannot be linked; see logs/legacyconnector-report.txt",
                                     jar.fileName(), result.links.errorCount());
@@ -2934,6 +2961,33 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
     }
 
+    /**
+     * Before a translation is written over the one in {@code out}: the files that say the old one is whole go first and are written last. A name stands for every mod
+     * set, so an old dependency file beside a new jar would vouch for it after a start that was broken off.
+     */
+    static void forget(Path out) throws IOException {
+        Files.deleteIfExists(depsFile(out));
+        Files.deleteIfExists(out.resolveSibling(out.getFileName() + ".synth.txt"));
+    }
+
+    private static void beginLists(org.kylebeep.legacyconnector.loader.transform.CoremodLists lists, String mc) {
+        try {
+            lists.begin(mc);
+        } catch (IOException e) {
+            LOG.warn("Legacy Connector: {} could not be removed: {}", lists.note(mc).getFileName(), e.toString());
+        }
+    }
+
+    private static void removeLists(Path hooks) {
+        for (String list : COREMOD_LISTS) {
+            try {
+                Files.deleteIfExists(hooks.resolveSibling(hooks.getFileName().toString().replace("coremod-hooks-", list + "-")));
+            } catch (IOException e) {
+                LOG.warn("Legacy Connector: the {} list of another mod set could not be removed: {}", list, e.toString());
+            }
+        }
+    }
+
     /** What the translation in {@code out} asked about the mod set ({@link org.kylebeep.legacyconnector.loader.transform.TranslationDeps}). */
     static Path depsFile(Path out) {
         return out.resolveSibling(out.getFileName() + ".deps.txt");
@@ -3113,6 +3167,11 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
                     runtimeDigest = next;
                     Path to = cacheDir.resolve(cacheName(jar, modSet.get(jar.version)));
                     Map<String, Path> a = sharedParts(from), b = sharedParts(to);
+                    // a broken-off translation under the new key: its jar must not get the answers of this one
+                    if (Files.exists(to) && (!Files.exists(b.get("synth")) || Files.exists(a.get("deps")) && !Files.exists(b.get("deps")))) {
+                        forget(to);
+                        Files.delete(to);
+                    }
                     for (String part : a.keySet()) if (Files.isRegularFile(a.get(part))) moves.put(a.get(part), b.get(part));
                 } catch (IOException | RuntimeException e) {
                     LOG.debug("Legacy Connector: cannot carry {} over to the new runtime key", jar.fileName(), e);

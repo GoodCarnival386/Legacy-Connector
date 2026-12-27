@@ -1626,9 +1626,9 @@ public final class LegacyJarTransformer {
     /**
      * Windows refuses the rename while another process holds the target or the new file (an antivirus scanning the fresh
      * jar, a second game instance writing the same cache entry): retry for a few seconds; if another writer already put
-     * the same jar in place, keep theirs (the cache name is a content hash).
+     * the same jar in place, keep theirs. The name does not say for which mod set a jar was translated, so its entries are compared.
      */
-    private static void moveIntoPlace(Path tmp, Path output) throws IOException {
+    static void moveIntoPlace(Path tmp, Path output) throws IOException {
         IOException last = null;
         for (int attempt = 0; attempt < 20; attempt++) {
             try {
@@ -1644,11 +1644,25 @@ public final class LegacyJarTransformer {
                 }
             }
         }
-        if (Files.isRegularFile(output) && Files.size(output) > 0) {
+        if (sameEntries(tmp, output)) {
             Files.deleteIfExists(tmp);
             return;
         }
         throw last;
+    }
+
+    /** Whether two jars hold the same entries with the same contents (their manifests' times differ). */
+    static boolean sameEntries(Path a, Path b) {
+        try (var one = new java.util.zip.ZipFile(a.toFile()); var two = new java.util.zip.ZipFile(b.toFile())) {
+            if (one.size() != two.size()) return false;
+            for (var it = one.entries().asIterator(); it.hasNext();) {
+                ZipEntry x = it.next(), y = two.getEntry(x.getName());
+                if (y == null || x.getCrc() != y.getCrc() || x.getSize() != y.getSize()) return false;
+            }
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
     }
 
     private static void put(JarOutputStream jos, String name, byte[] data) throws IOException {
