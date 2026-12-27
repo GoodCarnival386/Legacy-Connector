@@ -75,4 +75,28 @@ class ChangedDimensions1165Test {
         assertSame(end, settings.dimensions().dimensions().get(LevelStem.END));
         assertEquals(3, settings.dimensions().dimensions().size());
     }
+
+    /** On the screen that creates a world no server runs yet; a type saved in full could not be sent to a client when the world is opened again. */
+    @Test
+    void aDimensionOfTheCreateScreenIsSavedWithTheNameOfItsType() throws Exception {
+        var types = new MappedRegistry<net.minecraft.world.level.dimension.DimensionType>(Registries.DIMENSION_TYPE, Lifecycle.stable());
+        var overworld = vanilla.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD).value();
+        types.register(BuiltinDimensionTypes.OVERWORLD, overworld, net.minecraft.core.RegistrationInfo.BUILT_IN);
+        var noise = new MappedRegistry<net.minecraft.world.level.levelgen.NoiseGeneratorSettings>(Registries.NOISE_SETTINGS, Lifecycle.stable());
+        var access = new net.minecraft.core.RegistryAccess.ImmutableRegistryAccess(List.of(types.freeze(), noise.freeze()));
+        var field = Generators1165.class.getDeclaredField("loadingRegistries");
+        field.setAccessible(true);
+        Object before = field.get(null);
+        try {
+            field.set(null, null);
+            Generators1165.registriesLoading(access);
+            var holder = Generators1165.dimensionType(() -> overworld);
+            assertEquals(Optional.of(BuiltinDimensionTypes.OVERWORLD), holder.unwrapKey());
+            var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, access);
+            assertEquals("\"minecraft:overworld\"",
+                    net.minecraft.world.level.dimension.DimensionType.CODEC.encodeStart(ops, holder).getOrThrow().toString());
+        } finally {
+            field.set(null, before);
+        }
+    }
 }

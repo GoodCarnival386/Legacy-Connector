@@ -146,14 +146,7 @@ public final class Generators1165 {
     /** The dimension type a 1.16 {@code LevelStem} was given as a supplier, as a holder. */
     public static Holder<DimensionType> dimensionType(Supplier<DimensionType> type) {
         if (type instanceof RegistrySuppliers1165.HolderSupplier<DimensionType> h) return h.holder();
-        DimensionType value = type.get();
-        MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server != null) {
-            Registry<DimensionType> registry = server.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE);
-            var key = registry.getResourceKey(value);
-            if (key.isPresent()) return registry.getHolderOrThrow(key.get());
-        }
-        return Holder.direct(value);
+        return DimensionTypes1165.holder(null, type.get());
     }
 
     /**
