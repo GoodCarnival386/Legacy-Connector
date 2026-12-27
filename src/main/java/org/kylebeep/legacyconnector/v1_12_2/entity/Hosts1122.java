@@ -25,6 +25,7 @@ import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.registry.LegacyRegistrar;
 import org.kylebeep.legacyconnector.util.Declared;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.WorldBridge1122;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -133,9 +134,10 @@ public final class Hosts1122 {
         // (a namespace of its own stays as it is written: the language keys have it so)
         if ("minecraft".equals(ns)) ns = org.kylebeep.legacyconnector.v1_12_2.bridge.GameNamed1122.owner(ns,
                 legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId());
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Ids.modernModId(ns), modernPath);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(UnitIds1122.modernModId(ns), modernPath);
+        String second = modernPath + "_" + Integer.toHexString(cls.getName().hashCode()); // the name while another entity has the first
         if (BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
-            id = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "_" + Integer.toHexString(cls.getName().hashCode()));
+            id = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), second);
         }
         EntityType.Builder<?> builder = builder(kind, categoryOf(cls))
                 .clientTrackingRange(Math.max(4, (entry.trackingRange + 15) / 16))
@@ -161,6 +163,8 @@ public final class Hosts1122 {
         BY_CLASS.put(cls, info);
         BY_TYPE.put(type, info);
         LegacyRegistrar.register(BuiltInRegistries.ENTITY_TYPE, id, type);
+        // a world saved while a newer version of the mod had the first name (UnitIds1122)
+        org.kylebeep.legacyconnector.core.MissingContent.alias(BuiltInRegistries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(Ids.modernModId(ns), second), id);
         String regName = entry.getRegistryName().getNamespace() + ":" + entry.getRegistryName().getPath();
         EGG_TARGETS.put(regName, new Object[] {id, type, kind});
         registerSpawnEgg(entry.getEgg() != null ? entry.getEgg() : legacyconnector.v1_12_2.net.minecraft.entity.EntityList.ENTITY_EGGS.get(entry.getRegistryName()),
@@ -477,6 +481,27 @@ public final class Hosts1122 {
     // ------------------------------------------------------------------ overrides
 
     private static final Map<Class<?>, Map<String, Boolean>> OVERRIDES = new ConcurrentHashMap<>();
+
+    /** The /kill command on something that is no living entity; false when there is no legacy entity or its code failed. */
+    static boolean killCommand(Entity legacy) {
+        if (legacy == null) return false;
+        try {
+            legacy.onKillCommand();
+            return true;
+        } catch (RuntimeException | LinkageError t) {
+            failed(legacy.getClass(), "onKillCommand", t);
+            return false;
+        }
+    }
+
+    /** {@code setDead()} of an entity the modern game removes; a failure does not stop the removal. */
+    static void setDead(Entity legacy) {
+        try {
+            legacy.setDead();
+        } catch (RuntimeException | LinkageError t) {
+            failed(legacy.getClass(), "setDead", t);
+        }
+    }
 
     /**
      * Whether a mod class (not the shim's own legacy classes) declares the method somewhere between itself and the shim: hosts only

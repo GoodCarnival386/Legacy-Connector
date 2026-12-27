@@ -16,6 +16,7 @@ public enum LoaderFlags {
     /** Set by the loader: ids of the legacy mods and APIs present in the pack. */
     LEGACY_SPLASH("legacyconnector.legacySplash", Type.FLAG, "false", Category.INTERNAL, "Set by the loader: the legacy-style early loading screen is showing (the runtime's model loading progress follows it)."),
     SPLASH_SHOTS("legacyconnector.splashShots", Type.PATH, "unset", Category.TEST, "Directory the legacy-style early loading screen saves its frames to (screenshots of the splash)."),
+    UNIT_NAMESPACES_1122("legacyconnector.unitNamespaces1122", Type.STRING, "", Category.INTERNAL, "Set by the loader: mod id=unit id pairs, 1.12.2 mods next to a newer hosted copy of the same mod, whose blocks, items and files are named after the unit id."),
     CROSS_VERSION_MODS("legacyconnector.crossVersionMods", Type.STRING, "", Category.INTERNAL, "Set by the loader: family:modId pairs, mods of another legacy version whose API the family's mods link to (they count as loaded for them)."),
     AUDIT("legacyconnector.audit", Type.TOGGLE, "true", Category.DEBUG, "Toggle: the translation-time audit of each legacy jar against the shim's liveness index (report section and logs/legacyconnector-audit.json); false skips it."),
     CROSS_VERSION("legacyconnector.crossVersion", Type.TOGGLE, "true", Category.COMPAT, "false turns off the bridge between legacy versions: calls from one version's mods into another version's classes (game objects converted), the shared ore dictionary and inter-mod messages, and other-version mods whose API links counting as loaded."),
@@ -37,6 +38,7 @@ public enum LoaderFlags {
     FABRIC1201_MODS("legacyconnector.fabric1201.mods", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the Fabric 1.20.1, 1.19.2, 1.18.2 and 1.16.5 mods translated for Sinytra Connector (they start the 1.20.1 runtime, but are no Forge mods)."),
     FORGE1201_SOURCES("legacyconnector.forge1201.sources", Type.STRING, "", Category.INTERNAL, "Set by the loader: id=version of the translated mods of an older version hosted through the 1.20.1 pipeline (1.16.5 to 1.19.2)."),
     FORGE1201_LEFT_OUT("legacyconnector.forge1201.leftOut", Type.STRING, "", Category.INTERNAL, "Set by the loader: ids of the translated mods left out because they broke an earlier launch (quarantine)."),
+    CONTENT_PACKS("legacyconnector.contentPacks", Type.STRING, "", Category.INTERNAL, "Set by the loader: the content packs, one path per line, whose classes were translated with the mod that adds them to the class path."),
     FORGE1201_SERVICES("legacyconnector.forge1201.services", Type.STRING, "", Category.INTERNAL, "Set by the loader: ModLauncher transformation service classes of 1.20.1 service jars, run by the runtime before the game reads its options."),
     NATIVE_CALLED("legacyconnector.nativeCalled", Type.STRING, "", Category.INTERNAL, "Set by the loader: the legacy ids of hosted mods whose classes native 1.21.1 mods call; their postInit and loadComplete run after the native mods' common setup."),
     /** Set by the loader: mods with missing dependencies (shown in the load report). */
@@ -66,6 +68,7 @@ public enum LoaderFlags {
     MC1144("legacyconnector.mc1144", Type.STRING, "unset", Category.COMPAT, "true or false: 1.14.4 source-version handling on or off (off: Forge 1.14 jars are hosted as 1.16.5 jars again), wins over the config key."),
     MC1132("legacyconnector.mc1132", Type.STRING, "unset", Category.COMPAT, "true or false: 1.13.2 source-version handling on or off (off: Forge 25 jars go to the later versions' rules again), wins over the config key."),
     MC1165("legacyconnector.mc1165", Type.STRING, "unset", Category.COMPAT, "true or false: 1.16.5 source-version handling on or off (off: Forge 1.16.5 jars are not taken), wins over the config key."),
+    MC1161("legacyconnector.mc1161", Type.STRING, "unset", Category.COMPAT, "true or false: 1.16.1 source-version handling on or off (off: Forge 1.16.1 jars are taken as 1.16.5 jars), wins over the config key."),
     MC1152("legacyconnector.mc1152", Type.STRING, "unset", Category.COMPAT, "true or false: 1.15.2 source-version handling on or off (off: Forge 1.15.2 jars are not taken as 1.15.2; those with MCP names fall to 1.16.5), wins over the config key."),
     MC1171("legacyconnector.mc1171", Type.STRING, "unset", Category.COMPAT, "true or false: 1.17.1 source-version handling on or off (off: such jars are translated as if they were 1.18.2 jars), wins over the config key."),
     MC1182("legacyconnector.mc1182", Type.STRING, "unset", Category.COMPAT, "true or false: 1.18.2 source-version handling on or off (off: such jars are translated as if they were 1.20.1 or 1.19.2 jars), wins over the config key."),

@@ -70,6 +70,41 @@
     each(B.ENTITY_TYPE, function (t) { if (t.getCategory() !== MISC) mobs.add(B.ENTITY_TYPE.getKey(t)); });
     report('mob_natural_spawn', mobs, mobOk);
   });
+  // what old mods asked for: a mob on a biome's list (addSpawn, or the list itself) that no biome of the world holds is a fault of the layer or a biome nobody reaches
+  part('spawn_asked', function () {
+    var asked = {}, ids = new (J('java.util.ArrayList'))();
+    function ask(type, biome) {
+      if (type === null) return;
+      var id = String(B.ENTITY_TYPE.getKey(type));
+      if (!asked[id]) { asked[id] = {}; ids.add(id); }
+      asked[id][biome] = true;
+    }
+    function lists(biome, name, types, info) {
+      types.forEach(function (t) {
+        var l = null;
+        try { l = biome.getSpawnableList(t); } catch (e) {}
+        if (l !== null) each(l, function (s) { if (s !== null && s.itemWeight > 0 && s.entityClass !== null) { var i = info(s.entityClass); if (i !== null) ask(i.type(), name); } });
+      });
+    }
+    part('spawn_asked 1.7.10', function () {
+      var P = 'org.kylebeep.legacyconnector.v1_7_10.', L = 'legacyconnector.v1_7_10.', H = J(P + 'entity.LegacyHosts'), info = function (c) { return H.info(c); };
+      each(J(L + 'cpw.mods.fml.common.registry.EntityRegistry')['mcc$spawns'](), function (s) {
+        var i = info(s.entityClass());
+        if (i !== null && s.weight() > 0) each(s.biomes(), function (b) { if (b !== null) ask(i.type(), String(b.biomeName)); });
+      });
+      Java.from(J(L + 'net.minecraft.world.biome.BiomeGenBase').getBiomeGenArray()).forEach(function (b) {
+        if (b !== null) lists(b, String(b.biomeName), Java.from(J(L + 'net.minecraft.entity.EnumCreatureType').values()), info);
+      });
+    });
+    part('spawn_asked 1.12.2', function () {
+      var P = 'org.kylebeep.legacyconnector.v1_12_2.', H = J(P + 'entity.Hosts1122');
+      each(J(P + 'bridge.Registries1122').BIOMES.getValues(), function (b) {
+        lists(b, String(b.getRegistryName()), Java.from(J('legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType').values()), function (c) { return H.info(c); });
+      });
+    });
+    report('spawn_asked', ids, mobOk);
+    Object.keys(asked).sort().forEach(function (id) { if (!mobOk[id]) out.push('REACH-ASKED ' + id + ' for ' + Object.keys(asked[id]).slice(0, 12).join(', ')); });
+  });
   part('enchantment', function () {
     var T = J('net.minecraft.tags.EnchantmentTags'), tags = [T.IN_ENCHANTING_TABLE, T.ON_RANDOM_LOOT, T.TRADEABLE, T.TREASURE, T.NON_TREASURE], ok = {}, reg = access.registryOrThrow(R.ENCHANTMENT);
     each(reg.holders(), function (h) { tags.forEach(function (t) { if (h.is(t)) ok[key(h)] = true; }); });

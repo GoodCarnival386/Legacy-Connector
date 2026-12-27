@@ -1,8 +1,6 @@
 package legacyconnector.v1_7_10.net.minecraft.client.model;
 
-import java.util.EnumSet;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.core.Direction;
 
 /** A textured box; becomes a modern {@link ModelPart.Cube}, which uses the identical UV unwrapping. */
 public class ModelBox {
@@ -26,6 +24,7 @@ public class ModelBox {
     private float[] mcc$recorded;
     private float mcc$recordedScale;
     private boolean mcc$immediate;
+    final float mcc$grow;
 
     public ModelBox(ModelRenderer renderer, int u, int v, float x, float y, float z, int w, int h, int d, float grow) {
         this.posX1 = x;
@@ -34,11 +33,11 @@ public class ModelBox {
         this.posX2 = x + w;
         this.posY2 = y + h;
         this.posZ2 = z + d;
+        this.mcc$grow = grow;
         this.mcc$flat = grow == 0.0F && (w == 0 || h == 0 || d == 0);
         // Models are built by common code too (entity constructors); only a client has the modern cube class.
         this.mcc$cube = net.neoforged.fml.loading.FMLLoader.getDist() == net.neoforged.api.distmarker.Dist.CLIENT
-                ? new ModelPart.Cube(u, v, x, y, z, w, h, d, grow, grow, grow, renderer.mirror, renderer.textureWidth, renderer.textureHeight,
-                        EnumSet.allOf(Direction.class))
+                ? org.kylebeep.legacyconnector.client.FlatBoxes.cube(u, v, x, y, z, w, h, d, grow, renderer.mirror, renderer.textureWidth, renderer.textureHeight)
                 : null;
         // vanilla 1.7.10's unwrapping (a mirrored box flips x), so code reading or drawing the quads sees the real UVs
         float x1 = x - grow, y1 = y - grow, z1 = z - grow;

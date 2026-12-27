@@ -52,9 +52,9 @@ public class MapColor {
     public int func_151643_b(int brightness) {
         int scale = switch (brightness) {
             case 0 -> 180;
-            case 1 -> 220;
+            case 2 -> 255;
             case 3 -> 135;
-            default -> 255;
+            default -> 220;
         };
         int r = (colorValue >> 16 & 255) * scale / 255;
         int g = (colorValue >> 8 & 255) * scale / 255;

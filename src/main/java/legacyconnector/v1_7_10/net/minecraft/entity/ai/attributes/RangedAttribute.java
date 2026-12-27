@@ -25,6 +25,6 @@ public class RangedAttribute extends BaseAttribute {
 
     @Override
     public double clampValue(double value) {
-        return Math.max(minimumValue, Math.min(maximumValue, value));
+        return value < minimumValue ? minimumValue : value > maximumValue ? maximumValue : value;
     }
 }

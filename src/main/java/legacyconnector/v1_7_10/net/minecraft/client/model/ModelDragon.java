@@ -107,7 +107,7 @@ public class ModelDragon extends ModelBase {
     public void render(Entity entity, float f13, float f14, float f15, float f16, float f17, float f) {
         GL11.glPushMatrix();
         EntityDragon entitydragon = (EntityDragon)entity;
-        float f1 = entitydragon.prevAnimTime + (entitydragon.animTime - entitydragon.prevAnimTime) * this.partialTicks;
+        float f1 = net.minecraft.util.Mth.lerp(this.partialTicks, legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon.mcc$get$prevAnimTime(entitydragon), legacyconnector.v1_7_10.net.minecraft.entity.boss.EntityDragon.mcc$get$animTime(entitydragon));
         this.jaw.rotateAngleX = (float)(Math.sin((double)(f1 * (float) Math.PI * 2.0F)) + 1.0) * 0.2F;
         float f2 = (float)(Math.sin((double)(f1 * (float) Math.PI * 2.0F - 1.0F)) + 1.0);
         f2 = (f2 * f2 * 1.0F + f2 * 2.0F) * 0.05F;

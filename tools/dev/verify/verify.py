@@ -178,6 +178,16 @@ STAND_IN = re.compile(r"Legacy Connector: (\S+) entry (\S+) could not be created
 CONTAINED_1201 = re.compile(r"Legacy \S+ mod '?([\w.\-]+)'? cannot run here")
 
 
+SUPPORTED = ("1.2.5", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.8.9", "1.9.4", "1.10.2", "1.11.2", "1.12.2", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1",
+             "1.18.2", "1.19.2", "1.20.1")
+
+
+def supported_release(version):
+    """The supported release of a version's line, whose folder a jar for one of its neighbours is sorted into (1.4.5 -> 1.4.7); the version itself without one."""
+    line = version.split(".")[:2]
+    return next((s for s in SUPPORTED if s.split(".")[:2] == line), version)
+
+
 PLACED_JAR = re.compile(r"^\s*jar \[\w+\] (\S+) .*? -> (.+?)(?:\s+NOTE: .*)?$")
 
 
@@ -350,7 +360,7 @@ def launch_metrics(launches, jars_text="", mods_dir=None, place=""):
             hit = PLACED_JAR.match(line)
             if hit and hit.group(1) != "lib" and hit.group(2) != "<none>":
                 name = re.split(r"[\\/]", hit.group(2).strip())[-1]
-                if not os.path.isfile(os.path.join(mods_dir, hit.group(1), name)):
+                if not any(os.path.isfile(os.path.join(mods_dir, ver, name)) for ver in (hit.group(1), supported_release(hit.group(1)))):
                     problems.append("not sorted into mods/%s/: %s" % (hit.group(1), name))
     out["launches"] = len(launches)
     out["launch_problems"] = problems

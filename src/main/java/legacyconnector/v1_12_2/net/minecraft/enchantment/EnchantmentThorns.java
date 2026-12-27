@@ -35,9 +35,34 @@ public class EnchantmentThorns extends Enchantment {
 
     @Override
     public void onUserHurt(EntityLivingBase user, Entity attacker, int level) {
+        mcc$answer(user, attacker, level);
+    }
+
+    /** The game's own thorns answer when a mod asks the enchantments itself ({@code EnchantmentHelper.applyThornEnchantments} in its own attack code). */
+    public static void mcc$answer(EntityLivingBase user, Entity attacker, int level) {
         Random random = user.getRNG();
-        if (attacker != null && shouldHit(level, random)) {
+        ItemStack piece = EnchantmentHelper.getEnchantedItem(legacyconnector.v1_12_2.net.minecraft.init.Enchantments.THORNS, user);
+        boolean hit = shouldHit(level, random);
+        if (hit && attacker != null) {
             attacker.attackEntityFrom(legacyconnector.v1_12_2.net.minecraft.util.DamageSource.causeThornsDamage(user), getDamage(level, random));
+        }
+        if (!piece.isEmpty()) mcc$damageArmor(piece, hit ? 3 : 1, user);
+    }
+
+    /** Forge's rule: armour with rules of its own ({@code ISpecialArmor}) is told the amount, any other piece loses one point. */
+    private static void mcc$damageArmor(ItemStack stack, int amount, EntityLivingBase user) {
+        int slot = -1, i = 0;
+        for (ItemStack worn : user.getArmorInventoryList()) {
+            if (worn == stack) {
+                slot = i;
+                break;
+            }
+            i++;
+        }
+        if (slot != -1 && stack.getItem() instanceof legacyconnector.v1_12_2.net.minecraftforge.common.ISpecialArmor armor) {
+            armor.damageArmor(user, stack, legacyconnector.v1_12_2.net.minecraft.util.DamageSource.causeThornsDamage(user), amount, slot);
+        } else {
+            stack.damageItem(1, user);
         }
     }
 

@@ -388,6 +388,7 @@ public final class LegacyConnector {
         if (FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.pack.ModernizedTextures.register();
         // the old GUI icon sheet (textures/gui/icons.png, split into sprites in 1.20.2) that legacy mods still bind
         if (FMLEnvironment.dist.isClient()) {
+            org.kylebeep.legacyconnector.core.client.ModGuiSheets.register();
             org.kylebeep.legacyconnector.core.client.LegacyGuiIcons.register();
             org.kylebeep.legacyconnector.core.client.LegacySplitSheets.register();
             org.kylebeep.legacyconnector.core.client.LegacySoundFileNames.register();
@@ -466,6 +467,8 @@ public final class LegacyConnector {
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.v1_7_10.bridge.RecipeBridge::changedSinceGenerate);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.v1_12_2.bridge.RecipeBridge1122::changedSinceGenerate);
         org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.add(org.kylebeep.legacyconnector.vb1_7_3.RecipesB173::removedSmelting);
+        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.add(() -> legacyconnector.v1_12_2.net.minecraft.item.crafting.FurnaceRecipes.instance().mcc$removedVanillaInputs());
+        org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals.addChanged(org.kylebeep.legacyconnector.v1_7_10.bridge.VanillaSmeltingRemovals::changed1122);
         org.kylebeep.legacyconnector.core.pack.LegacyRecipeSync.watch(org.kylebeep.legacyconnector.vb1_7_3.RecipesB173::changedSinceGenerate);
         GeneratedPack.addRecipeContributor((type, out) -> {
             if (type == net.minecraft.server.packs.PackType.SERVER_DATA) org.kylebeep.legacyconnector.vb1_7_3.RecipesB173.generate(out);
@@ -506,6 +509,12 @@ public final class LegacyConnector {
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylebeep.legacyconnector.core.StackHolders.clearEncoderCache());
         // legacy commands and 1.12.2 permission nodes as NeoForge permission nodes (core/permission)
         org.kylebeep.legacyconnector.core.permission.NativePermissions.listen();
+        // a second version of a mod came to the world (core/UnitWorlds), or a modern mod took the name of an old one's saved data: before any level reads its files
+        game.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> {
+            org.kylebeep.legacyconnector.core.UnitWorlds.onServerStarting();
+            if (!org.kylebeep.legacyconnector.core.LegacyMods.isEmpty()) org.kylebeep.legacyconnector.core.SavedDataFiles.adoptShared(e.getServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT));
+        });
+        game.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> org.kylebeep.legacyconnector.core.UnitWorlds.onServerStopped());
         // renamed legacy biomes (core/NameMappings): their old ids resolve in the server's biome registry before any level reads a chunk
         game.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> org.kylebeep.legacyconnector.core.NameMappings.addAliases(
                 org.kylebeep.legacyconnector.core.NameMappings.Kind.BIOME, e.getServer().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)));

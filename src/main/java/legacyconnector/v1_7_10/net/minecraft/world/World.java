@@ -2403,7 +2403,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
         if (drawOnly) mcc$tell(l -> l.markBlockForRenderUpdate(x, y, z));
         else mcc$tell(l -> l.markBlockForUpdate(x, y, z));
         BlockState s = level.getBlockState(p);
-        org.kylebeep.legacyconnector.core.BlockChangeTells.told(() -> level.sendBlockUpdated(p, s, s, 3));
+        org.kylebeep.legacyconnector.core.BlockChangeTells.told(drawOnly ? null : MCC_BLOCK_CHANGES, () -> level.sendBlockUpdated(p, s, s, 3));
         // an unchanged state brings no light check to the client, where 1.7.10 re-checked the light of every updated block
         if (!level.isClientSide() && s.getBlock() instanceof org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter adapter
                 && adapter.dynamicLight()) org.kylebeep.legacyconnector.core.network.LightRecheck.check(level, p);
@@ -2903,7 +2903,9 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             // with a system report (CustomOreGen samples biomes far around each chunk: generation took an hour)
             // (inside it, the chunk's own biome: getBiome's zoom samples neighbours, which may lie outside the region)
             // (the exact 4x4x4 cell, not getBiome's fuzzy zoom: a column a mod set (Thaumcraft's taint spread) must read back as set)
-            if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion)) holder = lvl().getNoiseBiome(x >> 2, y >> 2, z >> 2);
+            // (a chunk still being made would be waited for until it has its biomes: not under a monitor its generation may need. The generator's is the same biome)
+            if (!present && lvl() instanceof ServerLevel && org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere()) holder = generatorBiome(x, y, z);
+            else if (!(lvl() instanceof net.minecraft.server.level.WorldGenRegion)) holder = lvl().getNoiseBiome(x >> 2, y >> 2, z >> 2);
             // only the centre chunk is safe to read: hasChunk covers the whole cache, getChunk only the step's radius
             else holder = present ? lvl().getNoiseBiome(x >> 2, y >> 2, z >> 2) : generatorBiome(x, y, z);
         } catch (RuntimeException e) {
@@ -2924,7 +2926,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             // only the generator's biome source and sampler are read, no chunk
             if (mcc$levelObject() instanceof net.minecraft.server.level.ServerLevel sl) {
                 // remembered per cell, as 1.7.10's BiomeCache answered repeated reads (see GeneratorBiomeCache)
-                return org.kylebeep.legacyconnector.core.worldgen.GeneratorBiomeCache.biome(sl, x >> 2, y >> 2, z >> 2);
+                return org.kylebeep.legacyconnector.core.worldgen.GeneratorBiomeCache.biome(sl, x >> 2, org.kylebeep.legacyconnector.core.worldgen.ColumnBiome.height(sl, y) >> 2, z >> 2);
             }
         } catch (RuntimeException e) {
             // fall through
@@ -3865,20 +3867,18 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     // ------------------------------------------------------------------ weather, snow and ice
 
-    /** Weather runs in the modern level; a provider's {@code updateWeather} reaches this and leaves it to the level. */
+    /** One step of the game's own weather. */
     public void updateWeatherBody() {
+        org.kylebeep.legacyconnector.core.WeatherStep.run(mcc$fullLevel());
     }
 
     public void updateWeather() {
         mcc$get$provider(this).updateWeather();
     }
 
-    /** The rain and thunder strength start at the saved weather (the modern level does this when it loads). */
+    /** The rain and thunder strength start at the saved weather. */
     public void calculateInitialWeatherBody() {
-        Level level = mcc$fullLevel();
-        if (level == null) return;
-        level.setRainLevel(level.getLevelData().isRaining() ? 1.0F : 0.0F);
-        level.setThunderLevel(level.getLevelData().isThundering() ? 1.0F : 0.0F);
+        org.kylebeep.legacyconnector.core.WeatherStep.startFromData(mcc$fullLevel());
     }
 
     public void calculateInitialWeather() {
@@ -4363,10 +4363,8 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
 
     /** Lightning a mod creates strikes as a modern lightning bolt (fire, damage, sound and flash included). */
     public boolean addWeatherEffect(Entity entity) {
-        if (!(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt)
-                || !(mcc$liveLevel() instanceof net.minecraft.server.level.ServerLevel level)) {
-            return false;
-        }
+        Level level = mcc$liveLevel();
+        if (!(entity instanceof legacyconnector.v1_7_10.net.minecraft.entity.effect.EntityLightningBolt) || level == null) return false;
         var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
         if (bolt == null) return false;
         bolt.moveTo(Entity.mcc$get$posX(entity), Entity.mcc$get$posY(entity), Entity.mcc$get$posZ(entity));
@@ -4375,7 +4373,7 @@ public class World implements IBlockAccess, org.kylebeep.legacyconnector.core.St
             bolt.setVisualOnly(true);
             org.kylebeep.legacyconnector.v1_7_10.bridge.WeatherEffects1710.add(level, entity);
         }
-        return level.addFreshEntity(bolt);
+        return level.isClientSide() ? EntityBridge.addOnClient(level, bolt) : level.addFreshEntity(bolt); // a client's own bolt is its own
     }
 
     /** The legacy entity update; see {@link org.kylebeep.legacyconnector.core.EntityUpdates}. */

@@ -24,6 +24,6 @@ public class ItemSoup extends ItemFood {
     }
 
     private static ItemStack mcc$bowl(ItemStack left) {
-        return left.isEmpty() ? new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.BOWL) : left;
+        return new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.BOWL); // whatever is left: 1.12.2 stacks no soup
     }
 }

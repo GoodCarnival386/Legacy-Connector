@@ -14,7 +14,8 @@ public class Biome {
     public static final Biome ICE_DESERT=new Biome("Ice Desert","snowy_plains");
     public static final Biome TUNDRA=new Biome("Tundra","snowy_plains");
     public static final Biome HELL=new Biome("Hell","nether_wastes");
-    public static final Biome SKY=new Biome("Sky","the_end");
+    /** No biome of today: the End's would bring its obsidian towers, crystals and endermen. A dimension that has it gets a native biome of its own. */
+    public static final Biome SKY=new Biome("Sky",null);
     public java.util.List<EntitySpawnGroup> spawnableMonsters=new java.util.ArrayList<>();
     public java.util.List<EntitySpawnGroup> spawnablePassive=new java.util.ArrayList<>();
     public java.util.List<EntitySpawnGroup> spawnableWaterCreatures=new java.util.ArrayList<>();
@@ -23,9 +24,11 @@ public class Biome {
     public byte topBlockId=2,soilBlockId=3;
     private boolean snow;
     private final String modern;
-    protected Biome(){modern=null;}
+    /** One of the game's own, not a mod's. */
+    private final boolean game;
+    protected Biome(){modern=null;game=false;}
     private Biome(String name,String modern){
-        this.name=name;this.modern=modern;
+        this.name=name;this.modern=modern;game=true;
         for(var group:legacyconnector.vb1_7_3.net.minecraft.entity.SpawnGroup.values())getSpawnableEntities(group).addAll(mcc$gameSpawns(group));
         if(name.equals("Desert")||name.equals("Ice Desert"))topBlockId=soilBlockId=12;
         snow=name.equals("Taiga")||name.equals("Ice Desert")||name.equals("Tundra");
@@ -37,7 +40,7 @@ public class Biome {
      */
     public final java.util.List<EntitySpawnGroup> mcc$gameSpawns(legacyconnector.vb1_7_3.net.minecraft.entity.SpawnGroup group){
         var out=new java.util.ArrayList<EntitySpawnGroup>();
-        if(modern==null)return out;
+        if(!game)return out;
         boolean hell=name.equals("Hell"),sky=name.equals("Sky");
         switch(group){
             case MONSTER->{
@@ -63,7 +66,13 @@ public class Biome {
     protected Biome setGrassColor(int color){grassColor=color;return this;}
     protected Biome setFoliageColor(int color){foliageColor=color;return this;}
     public java.util.List<EntitySpawnGroup> getSpawnableEntities(legacyconnector.vb1_7_3.net.minecraft.entity.SpawnGroup group){return switch(group){case MONSTER->spawnableMonsters;case CREATURE->spawnablePassive;case WATER_CREATURE->spawnableWaterCreatures;};}
-    public legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.Feature getRandomTreeFeature(java.util.Random random){return new legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.TreeFeature();}
+    /** MCP {@code getRandomWorldGenForTrees}: rainforest, forest and taiga have trees of their own, every other biome a large oak now and then. */
+    public legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.Feature getRandomTreeFeature(java.util.Random random){
+        if(modern!=null&&name.equals("Taiga"))return random.nextInt(3)==0?new legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.PineTreeFeature():new legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.SpruceTreeFeature();
+        if(modern!=null&&name.equals("Forest")&&random.nextInt(5)==0)return new legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.BirchTreeFeature();
+        int large=modern!=null&&(name.equals("Forest")||name.equals("Rainforest"))?3:10;
+        return random.nextInt(large)==0?new legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.LargeOakTreeFeature():new legacyconnector.vb1_7_3.net.minecraft.world.gen.feature.OakTreeFeature();
+    }
     protected Biome enableSnow(){snow=true;return this;}
     public boolean canSnow(){return snow;}
     /** Beta's {@code enableRain} flag (obf {@code w}): a mod clears it, through reflection, for a biome where it never rains. */
@@ -81,6 +90,7 @@ public class Biome {
         if(downfall<.45)return PLAINS;
         return downfall<.9?SEASONAL_FOREST:RAINFOREST;
     }
+    public final boolean mcc$ofGame(){return game;}
     public final String mcc$modernBiome(){return modern==null?null:"minecraft:"+modern;}
     public static java.util.List<Biome> mcc$standardBiomes(){return java.util.List.of(RAINFOREST,SWAMPLAND,SEASONAL_FOREST,FOREST,SAVANNA,SHRUBLAND,TAIGA,DESERT,PLAINS,ICE_DESERT,TUNDRA);}
 }

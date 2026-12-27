@@ -208,6 +208,7 @@ public final class Forge1201Transformer {
 
     /** The stage chain of a jar: its {@link LegacyJar#sourceVersion} when that is a version with a forward stage of its own, else {@code gap.source}. */
     static String sourceOf(LegacyJar jar) {
+        if (jar.release != null) return jar.release;
         LegacyVersion v = jar.sourceVersion;
         return v != null && v.forward() == LegacyVersion.V1_20_1 && ForwardStage.chainFrom(v.id()).size() > 1 ? v.id() : ForwardStage.sourceVersion();
     }
@@ -229,7 +230,7 @@ public final class Forge1201Transformer {
     private Mcp1165Names mcpNames() {
         // a Fabric jar has Mojang's names of its version already (FabricNames)
         if (source.startsWith("fabric-") || !ForwardStage.chainFrom(source).contains(ForwardStage.A1_1165)) return null;
-        String v = ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132) ? "1.13.2" : ForwardStage.chainFrom(source).contains(ForwardStage.Z0_1144) ? "1.14.4" : ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152) ? "1.15.2" : "1.16.5";
+        String v = ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132) ? "1.13.2" : ForwardStage.chainFrom(source).contains(ForwardStage.Z0_1144) ? "1.14.4" : ForwardStage.chainFrom(source).contains(ForwardStage.A0_1152) ? "1.15.2" : ForwardStage.chainFrom(source).contains(ForwardStage.A01_1161) ? "1.16.1" : "1.16.5";
         Mcp1165Names names = Mcp1165Names.get(v);
         if (!names.available()) throw new IllegalStateException("This build has no " + v + " name tables (legacyconnector/mappings/" + v + "): Forge " + v + " jars cannot be translated");
         return names;
@@ -1442,7 +1443,7 @@ public final class Forge1201Transformer {
                 }
                 ClassVisitor renamed = new ForeignLoaderAnnotations1201(new CollapsedTypeTests1201(new ClassRemapper(node, mapper), collapsedTypeTests, reader));
                 // an event whose class stands for more than it did (up to 1.19.2), judged by the name the mod wrote
-                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) renamed = new NarrowedEvents(renamed);
+                if (ForwardStage.reads1192(ForwardStage.chainFrom(source))) renamed = new NarrowedEvents(renamed);
                 reader.accept(SerialUids.head(serializable, e.getValue(), renamed), 0);
             } catch (RuntimeException ex) {
                 result.notes.add("Skipped unreadable class " + e.getKey() + ": " + ex);
@@ -1480,7 +1481,7 @@ public final class Forge1201Transformer {
         mixinStats.refmaps = org.kylebeep.legacyconnector.loader.transform.mixin1201.Refmaps.parse(other);
         mixinStats.refmapNames = org.kylebeep.legacyconnector.loader.transform.mixin1201.Refmaps.parseNames(other);
         // 1.18.2 / 1.19.2: a jar's own frame blending of an animated sprite (the class is final since 1.19.3)
-        if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) rewrites += OldSprite1192Pass.ownInterpolation(nodes);
+        if (ForwardStage.reads1192(ForwardStage.chainFrom(source))) rewrites += OldSprite1192Pass.ownInterpolation(nodes);
         Set<String> jarClasses = new HashSet<>();
         Set<String> compoundSubclasses = new HashSet<>();
         // casts to the jar's accessor-only mixins, for objects of layer stand-ins that are not the mixin's target (AccessorCasts1201)
@@ -1685,19 +1686,19 @@ public final class Forge1201Transformer {
                 // 1.18.2: java.util.Random where 1.19 takes RandomSource (calls, fields, overrides)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += Random1182Pass.apply(node, hierarchy, Mc1201Tables.forSource(source).calls.keySet(), Mc1201Tables.forSource(source));
                 // 1.18.2 / 1.19.2: a biome source handing its biomes to BiomeSource's old constructor (collectPossibleBiomes since 1.19.3)
-                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += BiomeSourceSuper1192Pass.apply(node);
+                if (ForwardStage.reads1192(ForwardStage.chainFrom(source))) viaCalls += BiomeSourceSuper1192Pass.apply(node);
                 // 1.18.2 / 1.19.2: method names of stack frames as 1.19.2 showed them (SRG ids of Minecraft methods), picked with the jar's own constants
-                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += FrameNames1192Pass.apply(node, hierarchy);
+                if (ForwardStage.reads1192(ForwardStage.chainFrom(source))) viaCalls += FrameNames1192Pass.apply(node, hierarchy);
                 // 1.18.2 / 1.19.2: a sprite class built with 1.19.2's constructor (sprite contents were split off in 1.19.3)
-                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += OldSprite1192Pass.apply(node);
+                if (ForwardStage.reads1192(ForwardStage.chainFrom(source))) viaCalls += OldSprite1192Pass.apply(node);
                 // 1.18.2 / 1.19.2: a value type 1.19.4 widened to an interface (Behavior -> BehaviorControl: gates and BehaviorBuilder tasks are no Behavior)
-                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += WidenedTypes.apply(node, source, hierarchy);
+                if (ForwardStage.reads1192(ForwardStage.chainFrom(source))) viaCalls += WidenedTypes.apply(node, source, hierarchy);
                 // 1.18.2: a WorldgenRandom (a Random in 1.18.2) where the mod's own code takes a Random
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += WorldgenRandom1182Pass.apply(node);
                 // 1.18.2: ((ConfiguredStructureFeature) structure).feature, where the structure may be vanilla's (a Structure since 1.19.3)
                 if (ForwardStage.chainFrom(source).contains(ForwardStage.B_1182)) viaCalls += StructureFeatureRead1182Pass.apply(node);
                 // 1.18.2 / 1.19.2: NeoForge reads every declared method of a subscriber class; a private client helper must not load on a server
-                if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) viaCalls += SubscriberClientMethods.apply(node);
+                if (ForwardStage.reads1192(ForwardStage.chainFrom(source))) viaCalls += SubscriberClientMethods.apply(node);
                 // a legacy mod's "are OptiFine shaders on?" probe is answered from Iris (only classes that ask it)
                 viaCalls += OptiFineShaderProbes.apply(node);
                 // 1.18.2: a mod's own IModelData class (ModelData is one final class since Forge 41)
@@ -2207,6 +2208,7 @@ public final class Forge1201Transformer {
             if (org.kylebeep.legacyconnector.loader.transform.compat.FlywheelSodiumPredicate1201.apply(node, result.notes) > 0) migrated.merge(node, 1, Integer::sum);
             if (org.kylebeep.legacyconnector.loader.transform.compat.CraftTweakerNativeMethods1201.apply(node) > 0) crafttweakerNativeMethods++;
             org.kylebeep.legacyconnector.loader.transform.compat.BalmConfigAnnotation1201.apply(node);
+            if (org.kylebeep.legacyconnector.loader.transform.compat.EvilCraftJeiRegistrar1201.apply(node) > 0) migrated.merge(node, 1, Integer::sum);
             if (AlienEvoMolang1201.dropLegacyRollSinceClass(node.name)) {
                 result.notes.add("Replaced AlienEvo's obsolete McLib roll_since function class with the GeckoLib 4.9 MathFunction.Factory bridge");
                 continue;
@@ -2656,7 +2658,7 @@ public final class Forge1201Transformer {
             if (stats1144.total() > 0) result.notes.add("1.14.4 blockstates converted: " + stats1144);
         }
         // a 1.19.2 or older jar (forward stage C): model files that name the options of Forge's model loaders as those did up to 1.18.2
-        if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) {
+        if (ForwardStage.reads1192(ForwardStage.chainFrom(source))) {
             DataConverter1201.Stats options = new DataConverter1201.Stats();
             outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.ForgeModelOptions.convertAll(m, options,
                     ForwardStage.chainFrom(source).contains(ForwardStage.B_1182))));
@@ -2693,7 +2695,7 @@ public final class Forge1201Transformer {
         java.util.List<String> shapeGuarded = ShapeGuard1201.apply(outClasses);
         if (!shapeGuarded.isEmpty()) result.notes.add("Shape guard: " + shapeGuarded.size() + " class(es) answer an unloaded block's shape when a shape method fails without a level");
         // a 1.19.2 jar (forward stage C; per jar, sourceOf/useSourceOf): its data and resource formats to 1.20.1's first (Data1192), then the 1.20.1 conversion below
-        if (ForwardStage.chainFrom(source).contains(ForwardStage.C_1192)) {
+        if (ForwardStage.reads1192(ForwardStage.chainFrom(source))) {
             DataConverter1201.Stats stats1192 = new DataConverter1201.Stats();
             outResources = new LinkedHashMap<>(org.kylebeep.legacyconnector.loader.resource.JarPacks.convertEach(outResources, m -> org.kylebeep.legacyconnector.loader.resource.Data1192.convertAll(m, outClasses.values(), stats1192)));
             if (stats1192.total() > 0) result.notes.add("1.19.2 data and resources converted to the 1.20.1 formats: " + stats1192);
@@ -3284,6 +3286,10 @@ public final class Forge1201Transformer {
             // a library nested in a 1.19.2 or 1.18.2 jar that names no version of its own was built with the mod around it
             if (nested.sourceVersion == null && olderSource() && !nested.versionEvidence.startsWith("mods.toml depends on minecraft")) {
                 for (LegacyVersion v : LegacyVersion.values()) if (v.forward() == LegacyVersion.V1_20_1 && v.id().equals(source)) nested.sourceVersion = v;
+                if (source.equals(ForwardStage.B0_1181.source())) { // a stage with no version of its own
+                    nested.sourceVersion = LegacyVersion.V1_18_2;
+                    nested.release = source;
+                }
             }
             if (!nestedCopies.contains(path) && providedNatively(nested)) {
                 // the native 1.21.1 build of the same mod is installed (a library a native mod nests, such as Create 6's Ponder): FML's JarJar would pick one

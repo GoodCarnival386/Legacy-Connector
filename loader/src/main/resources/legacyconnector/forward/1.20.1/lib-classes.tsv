@@ -1027,3 +1027,20 @@ io/redspace/ironsspellbooks/network/ClientboundSyncMana	io/redspace/ironsspellbo
 # MavAPI 1.0 had its API below fabric/, 1.3.0 for 1.21.1 has not
 fabric/io/github/akashiikun/mavapi/v1/api/ModdedAxolotlVariant	io/github/akashiikun/mavapi/v1/api/ModdedAxolotlVariant
 fabric/io/github/akashiikun/mavapi/v1/api/ModdedAxolotlVariant$Builder	io/github/akashiikun/mavapi/v1/api/ModdedAxolotlVariant$Builder
+# Framework 0.7/0.8 (1.19.2, 1.20.1) on 0.13 (1.21.1): a message was a class extending PlayMessage; the new PlayMessage is another thing (FrameworkCompat)
+com/mrcrayfish/framework/api/network/message/PlayMessage	org/kylebeep/legacyconnector/v1_20_1/compat/framework/PlayMessage
+com/mrcrayfish/framework/network/message/IMessage	org/kylebeep/legacyconnector/v1_20_1/compat/framework/IMessage
+com/mrcrayfish/framework/api/network/MessageDirection	org/kylebeep/legacyconnector/v1_20_1/compat/framework/MessageDirection
+com/mrcrayfish/framework/api/data/login/ILoginData	org/kylebeep/legacyconnector/v1_20_1/compat/framework/ILoginData
+com/mrcrayfish/framework/api/sync/IDataSerializer	com/mrcrayfish/framework/api/sync/DataSerializer
+# Mekanism 10.4 (1.20.1) to 10.7 (1.21.1): the four chemical types (gas, infusion, pigment, slurry) merged into one Chemical registry and
+# type, so the old type and builder classes are the merged ones (hand written). Builder factories that only set a texture (infuseType,
+# pigment) read as builder(); attribute builder methods that became data maps are not bridged.
+mekanism/api/chemical/gas/Gas	mekanism/api/chemical/Chemical
+mekanism/api/chemical/gas/GasBuilder	mekanism/api/chemical/ChemicalBuilder
+mekanism/api/chemical/infuse/InfuseType	mekanism/api/chemical/Chemical
+mekanism/api/chemical/infuse/InfuseTypeBuilder	mekanism/api/chemical/ChemicalBuilder
+mekanism/api/chemical/pigment/Pigment	mekanism/api/chemical/Chemical
+mekanism/api/chemical/pigment/PigmentBuilder	mekanism/api/chemical/ChemicalBuilder
+mekanism/api/chemical/slurry/Slurry	mekanism/api/chemical/Chemical
+mekanism/api/chemical/slurry/SlurryBuilder	mekanism/api/chemical/ChemicalBuilder

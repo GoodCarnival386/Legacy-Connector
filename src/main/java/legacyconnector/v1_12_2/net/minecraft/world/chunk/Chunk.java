@@ -21,7 +21,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     public final int z;
     private final World world;
     private final net.minecraft.world.level.chunk.ChunkAccess access;
-    private final ChunkPrimer primer;
+    /** The blocks of a chunk without a modern one. Null in a chunk made without them until something is written: a buffer is 0.8 MB, and stand-ins stay empty. */
+    private volatile ChunkPrimer primer;
     private byte[] blockBiomeArray;
     private boolean terrainPopulated;
     private boolean loaded;
@@ -38,7 +39,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     private static int standInGenerations;
 
     public Chunk(World world, int x, int z) {
-        this(world, new ChunkPrimer(), x, z);
+        this(world, (ChunkPrimer) null, x, z);
         this.unloadedStandIn = true;
     }
 
@@ -80,8 +81,13 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return primerCapabilities;
     }
 
-    /** The blocks a mod's generator put into this chunk, or null for a view of a modern chunk. */
+    /** The blocks a mod's generator put into this chunk (made on first use), or null for a view of a modern chunk. */
     public ChunkPrimer mcc$primer() {
+        if (primer == null && access == null) {
+            synchronized (this) {
+                if (primer == null) primer = new ChunkPrimer();
+            }
+        }
         return primer;
     }
 
@@ -124,14 +130,47 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
                 standInTick = now;
                 standInGenerations = 0;
             }
-            if (standInGenerations++ < STAND_IN_GENERATIONS_PER_TICK)
+            // (never under a monitor the chunk's own generation may need)
+            if (!org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.heldHere() && standInGenerations++ < STAND_IN_GENERATIONS_PER_TICK)
                 return mcc$lightHeight(sl.getChunk(x, z), bx, bz);
         }
         if (access != null) return mcc$lightHeight(access, bx, bz); // in a shifted pass too, see World#surface
-        int y = primer.findGroundBlockIdx(bx & 15, bz & 15) + 1;
-        // the height map 1.12 made of a generator's blocks; the empty stand-in keeps its answer
-        while (!unloadedStandIn && y > 0 && primer.getBlockState(bx & 15, y - 1, bz & 15).getLightOpacity() == 0) y--;
-        return y;
+        if (!unloadedStandIn) return mcc$built().height(bx & 15, bz & 15);
+        ChunkPrimer primer = this.primer;
+        return primer == null ? 1 : primer.findGroundBlockIdx(bx & 15, bz & 15) + 1; // the empty stand-in keeps its answer, written to or not
+    }
+
+    /** For a chunk a mod's generator built: its height fields are its own, as in 1.12. */
+    private org.kylebeep.legacyconnector.core.worldgen.OwnHeights mcc$built;
+
+    private boolean mcc$isBuilt() {
+        return access == null && !unloadedStandIn;
+    }
+
+    private org.kylebeep.legacyconnector.core.worldgen.OwnHeights mcc$built() {
+        if (mcc$built != null) return mcc$built;
+        return mcc$built = new org.kylebeep.legacyconnector.core.worldgen.OwnHeights(new org.kylebeep.legacyconnector.core.worldgen.OwnHeights.Blocks() {
+            @Override
+            public int height() {
+                return 256;
+            }
+
+            @Override
+            public boolean isAir(int bx, int by, int bz) {
+                return !mcc$primer().mcc$isSet(bx, by, bz);
+            }
+
+            @Override
+            public boolean dimsLight(int bx, int by, int bz) {
+                return mcc$primer().getBlockState(bx, by, bz).getLightOpacity() != 0;
+            }
+
+            @Override
+            public boolean stopsRain(int bx, int by, int bz) {
+                var material = mcc$primer().getBlockState(bx, by, bz).getMaterial();
+                return material.blocksMovement() || material.isLiquid();
+            }
+        }, 0);
     }
 
     /**
@@ -171,6 +210,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public int getLowestHeight() {
+        if (mcc$isBuilt()) return mcc$built().lowest();
         int low = Integer.MAX_VALUE;
         for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) low = Math.min(low, getHeightValue(i, j));
         return low;
@@ -179,6 +219,8 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     /** The y of the bottom of the highest section holding blocks (-1 for an empty chunk, as 1.12 answered 0 for its lowest). */
     public int getTopFilledSegment() {
         if (access == null) {
+            ChunkPrimer primer = this.primer;
+            if (primer == null) return 0;
             for (int sy = 15; sy >= 0; sy--) for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) for (int y = 15; y >= 0; y--) {
                 if (primer.mcc$isSet(i, (sy << 4) + y, j)) return sy << 4;
             }
@@ -205,20 +247,40 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
         return c.getLowestHeight();
     }
 
+    /** The three fields are written in a mod's own chunk only: in one of the world the game keeps the heights itself. */
+    public static void mcc$set$heightMap(Chunk c, int[] heights) {
+        if (c.mcc$isBuilt()) c.mcc$built().heights(heights);
+    }
+
+    public static void mcc$set$heightMapMinimum(Chunk c, int lowest) {
+        if (c.mcc$isBuilt()) c.mcc$built().lowest(lowest);
+    }
+
+    public static void mcc$set$precipitationHeightMap(Chunk c, int[] heights) {
+        if (c.mcc$isBuilt()) c.mcc$built().rain(heights);
+    }
+
     public int[] getHeightMap() {
+        if (mcc$isBuilt()) return mcc$built().heights();
         int[] out = new int[256];
         for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) out[j << 4 | i] = getHeightValue(i, j);
         return out;
     }
 
     public void setHeightMap(int[] map) {
+        if (mcc$isBuilt()) mcc$built().copy(map);
     }
 
     public void generateHeightMap() {
+        if (mcc$isBuilt()) mcc$built().generate();
     }
 
-    /** Nothing to compute: every write into the chunk (its sections too) already updates heights, sky light sources and light of the modern chunk. */
+    /**
+     * In a chunk of the world nothing to compute: every write into it (its sections too) already updates heights, sky light sources and light of the
+     * modern chunk. A generator's own chunk gets its heights.
+     */
     public void generateSkylightMap() {
+        if (mcc$isBuilt()) mcc$built().generate();
     }
 
     public void resetRelightChecks() {
@@ -247,7 +309,10 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public IBlockState getBlockState(int bx, int by, int bz) {
-        if (access == null) return primer.getBlockState(bx & 15, by, bz & 15);
+        if (access == null) {
+            ChunkPrimer primer = this.primer;
+            return primer == null ? org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.airState() : primer.getBlockState(bx & 15, by, bz & 15);
+        }
         if (world != null && World.mcc$oreViewActive()) return world.mcc$chunkReadState(legacyAbsolute(bx, by, bz));
         IBlockState s = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(access.getBlockState(absolute(bx, by, bz)));
         return s == null ? org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.airState() : s;
@@ -257,7 +322,11 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     public IBlockState setBlockState(BlockPos pos, IBlockState state) {
         IBlockState old = getBlockState(pos);
         if (access == null) {
-            primer.setBlockState(pos.getX() & 15, pos.getY(), pos.getZ() & 15, state);
+            int bx = pos.getX() & 15, by = pos.getY(), bz = pos.getZ() & 15;
+            var change = unloadedStandIn || by < 0 || by > 255 ? null
+                    : mcc$built().placing(bx, by, bz, state == null || state.getBlock() == legacyconnector.v1_12_2.net.minecraft.init.Blocks.AIR, old == state);
+            mcc$primer().setBlockState(bx, by, bz, state);
+            if (change != null) mcc$built().placed(bx, by, bz, change);
             return old;
         }
         if (world != null && World.mcc$oreViewActive()) {
@@ -442,8 +511,11 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     public BlockPos getPrecipitationHeight(BlockPos pos) {
         // 1.12.2 went down to the first block that blocks movement or is a liquid; light has no part in it
         int bx = pos.getX() & 15, bz = pos.getZ() & 15, top = 0;
-        if (access == null) {
-            for (int y = primer.findGroundBlockIdx(bx, bz); y >= 0 && top == 0; y--) {
+        if (mcc$isBuilt()) {
+            top = mcc$built().rain(bx, bz);
+        } else if (access == null) {
+            ChunkPrimer primer = this.primer;
+            for (int y = primer == null ? -1 : primer.findGroundBlockIdx(bx, bz); y >= 0 && top == 0; y--) {
                 var material = primer.getBlockState(bx, y, bz).getMaterial();
                 if (material.blocksMovement() || material.isLiquid()) top = y + 1;
             }
@@ -757,6 +829,7 @@ public class Chunk implements legacyconnector.v1_12_2.net.minecraftforge.common.
     }
 
     public static int[] mcc$get$precipitationHeightMap(Chunk c) {
+        if (c.mcc$isBuilt()) return c.mcc$built().rain();
         int[] out = new int[256];
         for (int i = 0; i < 16; i++) {
             for (int j = 0; j < 16; j++) {

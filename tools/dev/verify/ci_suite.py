@@ -39,7 +39,8 @@ DUMP_FRAMES = 60  # of each thread of a hang report (StuckThreads): the frames t
 THREAD = re.compile(r"^  \S.* \[(?:NEW|RUNNABLE|BLOCKED|WAITING|TIMED_WAITING|TERMINATED)\]$")
 STAMPED = re.compile(r"^\[[^\]]{4,40}\] \[")
 WANTED = re.compile(r"/(?:ERROR|FATAL)\]|Legacy ?Connector|Legacy mods|Legacy content|Legacy \d|\d content registered|SELF TEST|SUMMARY|SILENT FAILURE|"
-                    r"SERVERSCRIPT|SOLIDITY|BEHAVIOUR TEST|REAL LEVEL GUARD|item placement|Loading \d+ legacy|\bDone \(|Test autostop|All dimensions are saved")
+                    r"SERVERSCRIPT|SOLIDITY|BEHAVIOUR TEST|REAL LEVEL GUARD|item placement|Loading \d+ legacy|\bDone \(|Test autostop|All dimensions are saved|"
+                    r"marked as removed already|UUID of added entity already exists")
 SCRIPT_LOG = re.compile(r"^\[\d\d:\d\d:\d\d\] \[[A-Z]+ *\]")
 TRACE = re.compile(r"^(?:Caused by: |\s*Suppressed: |Exception in thread |[\w.$]+(?:Exception|Error)\b)")
 

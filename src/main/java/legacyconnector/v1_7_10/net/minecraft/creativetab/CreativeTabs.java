@@ -54,7 +54,7 @@ public abstract class CreativeTabs {
         }
     }
 
-    private legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType[] relevantEnchantmentTypes = new legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType[0];
+    private legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType[] relevantEnchantmentTypes;
 
     public CreativeTabs setRelevantEnchantmentTypes(legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType... types) {
         relevantEnchantmentTypes = types;
@@ -225,11 +225,27 @@ public abstract class CreativeTabs {
         Vanilla(int index, String label, java.util.function.Supplier<String> modern) {
             super(index, label);
             this.modern = modern;
+            // the books of these kinds are listed in the tab
+            switch (index) {
+                case 4 -> setRelevantEnchantmentTypes(legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType.all);
+                case 7 -> setRelevantEnchantmentTypes(legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType.digger, legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType.fishing_rod, legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType.breakable);
+                case 8 -> setRelevantEnchantmentTypes(legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType.armor, legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType.armor_feet, legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType.armor_head, legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType.armor_legs, legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType.armor_torso, legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType.bow, legacyconnector.v1_7_10.net.minecraft.enchantment.EnumEnchantmentType.weapon);
+                default -> { }
+            }
         }
+
+        /** By name: the tabs are made before the items. */
+        private static final String[] ICONS = {"brick_block", "double_plant", "redstone", "golden_rail", "lava_bucket", "compass", "apple", "iron_axe", "golden_sword", "potion", "stick", "chest"};
 
         @Override
         public Item getTabIconItem() {
-            return null;
+            return org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.byName("minecraft:" + ICONS[getTabIndex()]);
+        }
+
+        /** The peony. */
+        @Override
+        public int getIconItemDamage() {
+            return getTabIndex() == 1 ? 5 : 0;
         }
 
         @Override

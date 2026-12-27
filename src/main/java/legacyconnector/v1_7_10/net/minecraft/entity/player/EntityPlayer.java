@@ -130,6 +130,15 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
      */
     public EntityPlayer(World world, GameProfile profile) {
         this(mcc$fakeFor(world, profile));
+        mcc$madeByMod();
+    }
+
+    /**
+     * A stand-in player a mod constructs itself: the original's Entity constructor posted EntityConstructing for it, where mods attach their data
+     * to every player. The view of a player that exists already (a coremod's class swap) gets the event from the bridge.
+     */
+    protected final void mcc$madeByMod() {
+        if (mcc$entity instanceof net.neoforged.neoforge.common.util.FakePlayer) mcc$fireConstructing();
     }
 
     private static Player mcc$fakeFor(World world, GameProfile profile) {
@@ -1430,5 +1439,50 @@ public abstract class EntityPlayer extends EntityLivingBase implements legacycon
         if (!(mcc$player() instanceof net.minecraft.server.level.ServerPlayer sp) || sp.getRespawnPosition() == null) return 0;
         var home = sp.server.getLevel(sp.getRespawnDimension());
         return home == null ? 0 : legacyconnector.v1_7_10.net.minecraft.world.WorldProvider.dimensionId(home.dimension());
+    }
+
+    /** How far a sleeping player's model moves along the bed, from the pillow to the feet; 0 awake. */
+    private static float mcc$bedOffset(EntityPlayer e, boolean alongX) {
+        var m = e.mcc$entity instanceof Player p && p.isSleeping() ? p.getBedOrientation() : null;
+        return m == null ? 0.0F : -1.8F * (alongX ? m.getStepX() : m.getStepZ());
+    }
+
+    private float mcc$local_field_71079_bU;
+
+    /** Phantom: where a sleeping player is drawn, seen from the bed's pillow (no name in MCP). */
+    @Deprecated
+    public float field_71079_bU;
+
+    public static float mcc$get$field_71079_bU(EntityPlayer e) {
+        float bed = mcc$bedOffset(e, true);
+        return bed != 0.0F ? bed : e.mcc$local_field_71079_bU;
+    }
+
+    public static void mcc$set$field_71079_bU(EntityPlayer e, float v) {
+        e.mcc$local_field_71079_bU = v;
+    }
+
+    private float mcc$local_field_71089_bV;
+
+    /** Phantom: where a sleeping player is drawn, seen from the bed's pillow (no name in MCP). */
+    @Deprecated
+    public float field_71089_bV;
+
+    public static float mcc$get$field_71089_bV(EntityPlayer e) {
+        float bed = mcc$bedOffset(e, false);
+        return bed != 0.0F ? bed : e.mcc$local_field_71089_bV;
+    }
+
+    public static void mcc$set$field_71089_bV(EntityPlayer e, float v) {
+        e.mcc$local_field_71089_bV = v;
+    }
+
+    /** Phantom: {@link #getItemInUse}. */
+    @Deprecated
+    public ItemStack itemInUse;
+
+    public static ItemStack mcc$get$itemInUse(EntityPlayer e) {
+        var m = e.mcc$player();
+        return m != null && m.isUsingItem() ? ItemStack.mcc$wrap(m.getUseItem()) : null;
     }
 }

@@ -446,6 +446,11 @@ public class GuiScreen extends Gui implements GuiYesNoCallback {
         }
     }
 
+    /** For the stand-in of a game screen: that screen's own buttons as its init events showed them ({@code ScreenEvents1122}). */
+    public List<?> mcc$gameButtons = List.of();
+    /** For the stand-in of a game screen: InitGuiEvent.Pre was posted before the screen's own init, which is not done yet. */
+    public boolean mcc$preInit;
+
     public List<GuiButton> mcc$buttons() {
         return buttonList;
     }

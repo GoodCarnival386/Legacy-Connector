@@ -515,6 +515,8 @@ committed baseline (no argument runs every suite; about 2 to 5 minutes per suite
   `python -m unittest discover -s tools/dev/verify`): failed mods, block self test (placed, still there, with problems), entity self test, silent
   failure checks, 1.12.2 item placement, legacy content counts, crash reports, `VerifyError` count and whether the block self test was reached. The placement test puts the level back after
   each item, stops an item after 50,000 blocks (listed as "wrote more than"), and names an item that has not returned after 30 s (`has not returned`). A block that builds something and removes itself counts as placed and is listed apart.
+  What stone, soil, ice, water, a wall and a ceiling refuse is tried on, under and beside the full blocks of the item's own mod; the log lists it with the block that took it
+  (`placed on its own mod's ground only`).
   Mods hosted in place (1.13.2 to 1.20.1) have a test of their own (`SelfTest1201`, same parts `blocks` and `entities`): one at a time, each block is placed on a spot of its own,
   saved, loaded, ticked, right-clicked and broken, each entity made, saved, loaded, spawned and ticked 20 times, with the test calling the ticks, so an
   exception is listed under the block or entity (`IN-PLACE BLOCKS:`, `IN-PLACE ENTITIES:`; metrics `inplace_blocks_*`, `inplace_entities_*`) instead of
@@ -701,11 +703,13 @@ possible and prints PASS, FAIL, INVALID (a control failed), NOT RUN or MANUAL (f
 The scenario step `survey entities` (or `survey blocks`) puts every living entity type (every block with a block entity renderer) of the installed
 mods in front of the camera, one after the other, and compares the picture with the one without it. It needs no list of names, so it works for any
 lane. A finding is a type that changes nothing (`INVISIBLE`), whose translated renderer throws (`THREW`), that cannot be made (`SPAWN-FAILED`), or
-during which an error is logged (`ERRORS`); the step fails and names them, every type is also a `[survey]` line of the log, and
+during which an error is logged (`ERRORS`), or that asks for a texture or a sprite that is not there (`MISSING-TEXTURE`, with its name; for blocks
+the models of all the mods' blocks are searched too); the step fails and names them, every type is also a `[survey]` line of the log, and
 `survey-entities.png` / `survey-blocks.png` show all of them (uploaded with `screenshots` ticked). "Adds nothing" notes are renderers that draw
 nothing beyond the block's model in its default state, which can be right. A new set is a scenario of `mods:` lines, one `expect` that they loaded,
 and the two steps (`tools/dev/verify/scenarios/survey-mobs1152.txt`). Options: `mods=a,b`, `only=ns:id`, `skip=ns:id` (after a type that ends the
-game: the log's last `[survey]` line is the one before it), `max=n`. Open the sheet: a picture can change without looking right.
+game: the log's last `[survey]` line is the one before it), `known=STATUS@ns:id` (a finding the mod brings itself: listed, but no failure; write
+the reason above the step), `max=n`. Open the sheet: a picture can change without looking right.
 
 ## Re-rating stale rows (`tools/compat/rerate.py`)
 
@@ -724,7 +728,8 @@ dependency missing) and starts nothing; `--dry-run` runs but rates into a scratc
 `tools/dev/verify/reach.sh <suite ...>` starts the server of each named suite once, without the self tests, and lists per mod the biomes, dimension types, structures, placed
 features, naturally spawning mobs and items that nothing in the world places, spawns, crafts or lists (`verify/reach/reach.js`). Results: `build/devtools/reach/<suite>.txt`, one
 `REACH <kind> <mod> <reachable> of <all> | <names>` line each. A name in the list is a question, not a fault: look in the original mod first. Mods that spawn from
-their own spawner, list a mob without any biome, or keep things for commands are the same there.
+their own spawner, list a mob without any biome, or keep things for commands are the same there. The kind `spawn_asked` names the mobs a 1.7.10 or 1.12.2 mod did put on a
+biome's spawn list and no biome of the running world has: those are the ones to look at first.
 
 ## Practices learned on 2026-11-16
 
@@ -749,7 +754,7 @@ time; no argument runs every scenario). Scenarios are `tools/dev/verify/scenario
 ```
 mods: 1.7.10 Thaumcraft-1.7.10        one line per jar: <version-folder> <jar fragment>, looked up in SEARCH (verify/client.py) for that version (below); folder . = mods/ itself
 world: minecraft:flat                 optional (default flat)
-script: 1.12.2 zen-client-forms.zs    a legacy script beside the scenario, copied to legacy-scripts/<version>/ (with KubeJS among the mods)
+script: 1.12.2 zen-client-forms.zs    a legacy script beside the scenario, copied to legacy-scripts/<version>/ (with KubeJS among the mods; version `.`: to scripts/, where the original CraftTweaker reads without a native one beside it)
 kubejs: old1201                       the folder tools/dev/verify/scenarios/kubejs/old1201 is the game's kubejs/ folder from the start (startup scripts included)
 data: Millenaire_0.9_data_b173        a zip found like the jars, extracted into the game directory (a mod's "put in the minecraft folder" part; empty folders kept)
 server: [port]                        optional: a dedicated server with the same jars (port VERIFY_SERVER_PORT, default 25760) for the scenario to join
@@ -757,6 +762,7 @@ steps: smartmoving1710                the steps of another scenario run here, wi
 connect                               joins it (connect host:port joins another server); the step waits until the player is in the server's world
 cmd /give @s thaumcraft:itemthaumonomicon   any RemoteControl verb as is (cmd, wait n, slot n, look yaw pitch, use, useitem, holduse n, button 0|1|2 [n] (a real mouse click, input events included), forcekey/forcebutton n on|off, ...)
 open <folder>                             opens that world of saves/ (one the scenario wrote), answering yes to the layer's question; waits until the player is in it
+restart [+<jar fragment>|-<jar fragment> ...]   saves and quits, puts jars of the mods: lines in the mods folder (+) or takes them out (-), starts the game again and opens the same world, the player where it was; `later: <jar fragment>` in the header leaves a jar out of the first start (twoversions1122-world: a second version of a mod comes and goes). The logs of the earlier starts are start<n>-latest.log beside the pictures
 reload                                    saves, closes and opens the singleplayer world again (what quit and rejoin does to chunks, entities and block entities); the step waits until the player is back
 expect LegacyScreen :: mc.screen == null ? "none" : mc.screen.getClass().getName()
 shot tc4-book                         screenshot
@@ -853,6 +859,55 @@ What is asserted:
 - Registries: every host entity type is registered under its host id; every non-vanilla block has a default state, every non-vanilla item is not air and has a non-empty default stack, block items place registered blocks, and every non-vanilla sound event resolves to its own location.
 
 Not covered: music and sound playback (client only; a global hook that cancels or swallows sound events cannot be seen on a dedicated server), proxy login (Velocity modern forwarding needs a real proxy), client rendering (missing models, renderers, textures; see the screenshot tests).
+
+## Original against ours (pure members, values only)
+
+Many functions of the old game need no world: `MathHelper`, `BlockPos`, `Vec3`, NBT, texts, noise, and, once the original's own `Bootstrap` has filled the
+registries, the values of blocks, items, stacks, enchantments, effects, tabs, biomes and recipes. The check
+"original against ours" calls each of them in the official client jar and in the shim with the same generated inputs (fixed seed, edge cases first) and
+lists every answer that differs: member, input, the original's answer, ours. Nothing of the jar's code is written or printed.
+
+```
+bash tools/dev/original-check/run.sh                # fetches both official jars from Mojang, compares 1.12.2 and 1.7.10, deletes the jars
+bash tools/dev/original-check/run.sh 1.7.10
+./gradlew originalCheck -PoriginalVersion=1.12.2 -PoriginalJar=/path/to/client.jar -PoriginalFilter=MathHelper    # a jar of your own, one class
+```
+
+On GitHub it is a step of the Check workflow, after the gate. The jars are checked by their SHA-1 and are in no cache and no artifact.
+
+**The last line is the result.**
+
+| Line | Exit code | Meaning |
+|---|---|---|
+| `original check 1.12.2: ok` | 0 | every compared member answers as the original, or differs in the way `known.tsv` says |
+| `original check 1.12.2: FAILED` | 1 | a difference nobody has explained (`DIFFERS`), or a line of `known.tsv` whose difference is gone (`GONE`: delete it) |
+| `original check 1.12.2: NOT RUN (...)` | 3 | nothing was compared: no jar, another SHA-1, or the check found no difference between two classes made to differ |
+
+The line before it counts what was compared **and what was not**. The full list is `build/devtools/original-check/<version>.tsv`: `ABSENT` (the shim has
+no such member), `NO_INPUT` (nobody makes such an argument yet), `ORIGINAL_FAILED` / `OURS_FAILED` (needs the running game), `TIMEOUT`. "Compared in part": an
+object in the answer shows something that cannot be read on both sides. "Only by their exceptions": no input got an answer from the original, so the
+member is as good as untested.
+
+**A difference** is a defect of the shim: fix it there from the values (never by copying the game's code) and put the value into a unit test
+(`OriginalValues1710Test`, `OriginalValues1122Test`). If it is meant to be, add a line to `tools/dev/original-check/known.tsv` (tab separated: version, member,
+a pattern that every difference of the member has to match, the reason, and if the pattern is `.` the number of calls that differ: more than that fails). Keep the pattern narrow: it is what still finds a new difference in that member.
+
+**The jar is the game without Forge.** Where Forge changed the answer, mods got Forge's: such a difference is a line in `known.tsv` with that reason, never a "fix".
+
+**What cannot run alone** and is not in the lists: worlds, chunks, entities, containers, tile entities in a world, loot tables with a manager, rendering. A call that
+gets `null` for its world counts only if the original answers all the same; a member without one such call is `NEEDS_WORLD`. Icons, language keys and biome colours
+are there, but the original has no textures, today's language file and no colour map in this check.
+
+**Which class next:** `python3 tools/dev/original-check/rank.py <version> <mappings folder> <report of the check> <folder with mod jars>` ranks the members by the number of mods that call them. **The value tables:** `BlockTable` (1.12.2,
+`vanilla-1122.tsv`) and `BlockTable1710` (`v1_7_10/vanilla-objects.tsv`) in `src/originalCheck` write the table columns anew from the official jar: numbers and flags only.
+
+**Mojang cannot be reached:** `run.sh` asks four times, with pauses of 20, 60 and 120 seconds, before it says `NOT RUN`.
+
+**More classes:** add the name to `tools/dev/original-check/classes-<version>.txt`. If its members end as `NO_INPUT`, teach `Inputs` (in `src/originalCheck`) to make
+the type. For whole blocks and items in a world see the vanilla oracle below.
+
+**A shim filled with original bodies:** `-PoriginalOurs=<folder or jar>` puts those classes in front of the built shim. A body that runs inside the shim is then
+compared with the same body in its own world.
 
 ## Vanilla oracle (1.7.10's own classes against the shim)
 
@@ -1207,6 +1262,8 @@ object lacks or never fills), `CLIENT`, `REGISTERS`, `CALLBACK` (only called as 
 `GAME_OBJECT` (blocks, items, entities, packets ... need a bridge), `CONSTRUCTOR`, `NO_INSTANCE`, `LOCKS`, `TOO_LARGE` (`--limit`, in methods). `STUB_RIGHT` means the
 old code does what the stub does, `ANSWERED` that a runtime resolver already answers, `FORGE` that the member is Forge's own. The records and the report hold names
 and counts only; never commit a Minecraft, Forge or mod jar, or code taken from one.
+`--stubs <shim-liveness.txt>` judges the hand-written shim methods with a stub for a body that mods call (the audit's `call-to-stub` and `call-to-constant-stub`) in place of the
+missing members; there `STUB_RIGHT` means that the old body returns the same constant. Results of both: `docs/agent-notes/worker-ncopy-2026-12-21n.md`.
 
 ## Translated gap surveys (1.16.5 to 1.20.1 jars)
 

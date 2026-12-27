@@ -34,6 +34,12 @@ public class EntityIllusionIllager extends EntitySpellcasterIllager implements l
         super(modern);
     }
 
+    @Override
+    public IllagerArmPose getArmPose() {
+        if (isSpellcasting()) return IllagerArmPose.SPELLCASTING;
+        return isAggressive(1) ? IllagerArmPose.BOW_AND_ARROW : IllagerArmPose.CROSSED;
+    }
+
     protected net.minecraft.world.entity.monster.Illusioner mcc$self() {
         return mcc$entity instanceof net.minecraft.world.entity.monster.Illusioner m ? m : null;
     }

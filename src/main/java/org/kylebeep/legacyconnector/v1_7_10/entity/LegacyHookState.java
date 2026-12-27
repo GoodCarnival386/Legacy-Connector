@@ -140,7 +140,7 @@ final class LegacyHookState {
 
     /** A legacy fishing hook on the server with no angler (reloaded from a save, or spawned without a cast): it can never reel in, so it goes. */
     static boolean anglerless(Entity legacy) {
-        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFishHook h && h.angler == null;
+        return legacy instanceof legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFishHook h && legacyconnector.v1_7_10.net.minecraft.entity.projectile.EntityFishHook.mcc$get$angler(h) == null;
     }
 
     static boolean customWalking(Entity legacy) {

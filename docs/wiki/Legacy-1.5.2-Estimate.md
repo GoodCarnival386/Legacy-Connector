@@ -1,4 +1,4 @@
-# Estimate: legacy 1.5.2 Forge mods on NeoForge 1.21.1
+# Estimate: legacy 1.5.x Forge mods on NeoForge 1.21.1
 
 Written 2026-11-06 after the first day of 1.5.2 work. A delta over the 1.6.4 layer ([estimate](Legacy-1.6.4-Estimate.md)): `LegacyVersion.V1_5_2` links against the 1.7.10 shim, shares the 1.6.4 id facade and
 network/tick adapters, and chains its forward tables (`loader/.../forward/1.5.2`) over the 1.6.4 ones. Measured API usage: [Legacy-1.5.2-Corpus](Legacy-1.5.2-Corpus.md). Back to [Home](Home.md).

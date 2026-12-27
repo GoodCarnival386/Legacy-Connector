@@ -109,8 +109,10 @@ class Mc1192JarsTest {
         assertEquals(LegacyVersion.V1_20_1, j.version);
         assertNull(j.sourceVersion);
         assertNull(inspect(jar("g.jar", toml("[46,)", null, null), null)).sourceVersion);
-        // 1.19.3 and 1.19.4 (Forge 44, 45) are closer to 1.20.1: not stage C's
-        assertNull(inspect(jar("h.jar", toml("[45,)", null, null), null)).sourceVersion);
+        // 1.19.3 and 1.19.4 (Forge 44, 45): stage C's tables, entered at their own stage
+        LegacyJar later = inspect(jar("h.jar", toml("[45,)", null, null), null));
+        assertEquals(LegacyVersion.V1_19_2, later.sourceVersion);
+        assertEquals("1.19.4", later.release);
     }
 
     @Test

@@ -1,13 +1,13 @@
 package legacyconnector.v1_12_2.net.minecraft.client.model;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.Entity;
+import legacyconnector.v1_12_2.net.minecraft.entity.monster.AbstractIllager.IllagerArmPose;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumHandSide;
 import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
 
 /**
  * 1.12.2 illager model (vindicators, evokers and mods' illager-like mobs): robed body, head with nose and hat, and either crossed arms
- * or free arms. The free arms are used while the mob is aggressive (raised to attack, as the attacking pose did); otherwise the arms
- * stay crossed.
+ * or free arms, as the illager says ({@code getArmPose}): attacking, casting a spell or drawing a bow.
  */
 public class ModelIllager extends ModelBase {
     public ModelRenderer head;
@@ -60,8 +60,10 @@ public class ModelIllager extends ModelBase {
         leftArm.setRotationPoint(5.0F, 2.0F + yOffset, 0.0F);
     }
 
-    private static boolean freeArms(Entity entity) {
-        return entity != null && entity.mcc$entity instanceof net.minecraft.world.entity.Mob mob && mob.isAggressive();
+    /** The original casts to its illager; the pose of any other mob follows from its attack. */
+    private static IllagerArmPose pose(Entity entity) {
+        if (entity instanceof legacyconnector.v1_12_2.net.minecraft.entity.monster.AbstractIllager illager) return illager.getArmPose();
+        return entity != null && entity.mcc$entity instanceof net.minecraft.world.entity.Mob mob && mob.isAggressive() ? IllagerArmPose.ATTACKING : IllagerArmPose.CROSSED;
     }
 
     @Override
@@ -71,11 +73,11 @@ public class ModelIllager extends ModelBase {
         body.render(scale);
         leg0.render(scale);
         leg1.render(scale);
-        if (freeArms(entityIn)) {
+        if (pose(entityIn) == IllagerArmPose.CROSSED) {
+            arms.render(scale);
+        } else {
             rightArm.render(scale);
             leftArm.render(scale);
-        } else {
-            arms.render(scale);
         }
     }
 
@@ -90,22 +92,41 @@ public class ModelIllager extends ModelBase {
         leg1.rotateAngleX = MathHelper.cos(limbSwing * 0.6662F + (float) Math.PI) * 1.4F * limbSwingAmount * 0.5F;
         leg0.rotateAngleY = 0.0F;
         leg1.rotateAngleY = 0.0F;
-        if (freeArms(entityIn)) {
-            // the attacking pose: arms raised toward the target, swinging with the attack
+        IllagerArmPose pose = pose(entityIn);
+        if (pose == IllagerArmPose.ATTACKING) {
             float f = MathHelper.sin(swingProgress * (float) Math.PI);
             float f1 = MathHelper.sin((1.0F - (1.0F - swingProgress) * (1.0F - swingProgress)) * (float) Math.PI);
+            boolean left = entityIn instanceof legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase living && living.getPrimaryHand() == EnumHandSide.LEFT;
+            ModelRenderer main = left ? leftArm : rightArm, off = left ? rightArm : leftArm;
             rightArm.rotateAngleZ = 0.0F;
             leftArm.rotateAngleZ = 0.0F;
             rightArm.rotateAngleY = 0.15707964F;
             leftArm.rotateAngleY = -0.15707964F;
-            rightArm.rotateAngleX = -1.8849558F + MathHelper.cos(ageInTicks * 0.09F) * 0.15F;
-            leftArm.rotateAngleX = -0.0F + MathHelper.cos(ageInTicks * 0.19F) * 0.5F;
-            rightArm.rotateAngleX += f * 2.2F - f1 * 0.4F;
-            leftArm.rotateAngleX += f * 1.2F - f1 * 0.4F;
+            main.rotateAngleX = -1.8849558F + MathHelper.cos(ageInTicks * 0.09F) * 0.15F;
+            off.rotateAngleX = -0.0F + MathHelper.cos(ageInTicks * 0.19F) * 0.5F;
+            main.rotateAngleX += f * 2.2F - f1 * 0.4F;
+            off.rotateAngleX += f * 1.2F - f1 * 0.4F;
             rightArm.rotateAngleZ += MathHelper.cos(ageInTicks * 0.09F) * 0.05F + 0.05F;
             leftArm.rotateAngleZ -= MathHelper.cos(ageInTicks * 0.09F) * 0.05F + 0.05F;
             rightArm.rotateAngleX += MathHelper.sin(ageInTicks * 0.067F) * 0.05F;
             leftArm.rotateAngleX -= MathHelper.sin(ageInTicks * 0.067F) * 0.05F;
+        } else if (pose == IllagerArmPose.SPELLCASTING) {
+            rightArm.rotationPointZ = 0.0F;
+            rightArm.rotationPointX = -5.0F;
+            leftArm.rotationPointZ = 0.0F;
+            leftArm.rotationPointX = 5.0F;
+            rightArm.rotateAngleX = MathHelper.cos(ageInTicks * 0.6662F) * 0.25F;
+            leftArm.rotateAngleX = MathHelper.cos(ageInTicks * 0.6662F) * 0.25F;
+            rightArm.rotateAngleZ = 2.3561945F;
+            leftArm.rotateAngleZ = -2.3561945F;
+            rightArm.rotateAngleY = 0.0F;
+            leftArm.rotateAngleY = 0.0F;
+        } else if (pose == IllagerArmPose.BOW_AND_ARROW) {
+            rightArm.rotateAngleY = -0.1F + head.rotateAngleY;
+            rightArm.rotateAngleX = -1.5707964F + head.rotateAngleX;
+            leftArm.rotateAngleX = -0.9424779F + head.rotateAngleX;
+            leftArm.rotateAngleY = head.rotateAngleY - 0.4F;
+            leftArm.rotateAngleZ = 1.5707964F;
         }
     }
 

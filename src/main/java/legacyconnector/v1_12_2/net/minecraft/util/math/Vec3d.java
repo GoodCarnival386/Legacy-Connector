@@ -90,21 +90,21 @@ public class Vec3d {
         double dx = vec.x - x, dy = vec.y - y, dz = vec.z - z;
         if (dx * dx < 1.0000000116860974E-7D) return null;
         double d = (xv - x) / dx;
-        return d >= 0.0D && d <= 1.0D ? new Vec3d(x + dx * d, y + dy * d, z + dz * d) : null;
+        return d < 0.0D || d > 1.0D ? null : new Vec3d(x + dx * d, y + dy * d, z + dz * d);
     }
 
     public Vec3d getIntermediateWithYValue(Vec3d vec, double yv) {
         double dx = vec.x - x, dy = vec.y - y, dz = vec.z - z;
         if (dy * dy < 1.0000000116860974E-7D) return null;
         double d = (yv - y) / dy;
-        return d >= 0.0D && d <= 1.0D ? new Vec3d(x + dx * d, y + dy * d, z + dz * d) : null;
+        return d < 0.0D || d > 1.0D ? null : new Vec3d(x + dx * d, y + dy * d, z + dz * d);
     }
 
     public Vec3d getIntermediateWithZValue(Vec3d vec, double zv) {
         double dx = vec.x - x, dy = vec.y - y, dz = vec.z - z;
         if (dz * dz < 1.0000000116860974E-7D) return null;
         double d = (zv - z) / dz;
-        return d >= 0.0D && d <= 1.0D ? new Vec3d(x + dx * d, y + dy * d, z + dz * d) : null;
+        return d < 0.0D || d > 1.0D ? null : new Vec3d(x + dx * d, y + dy * d, z + dz * d);
     }
 
     public static Vec3d fromPitchYaw(Vec2f rotation) {

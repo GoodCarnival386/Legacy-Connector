@@ -358,6 +358,7 @@ public final class AssetsB173 implements GeneratedPack.Contributor {
             variant.addProperty("model", name);
             if(renderType==10)variant.addProperty("y",new int[]{0,180,90,270}[meta&3]);
             if(renderType==2 && meta>=1 && meta<=4)variant.addProperty("y",new int[]{0,0,180,90,270}[meta]);
+            if(renderType==9)variant.addProperty("y",new int[]{0,90,90,90,0,0,0,90,180,270}[railShape(block,meta)]);
             variants.add("meta=" + meta, variant);
         }
         JsonObject state = new JsonObject();
@@ -606,6 +607,11 @@ public final class AssetsB173 implements GeneratedPack.Contributor {
             } finally { block.minX=bounds[0];block.minY=bounds[1];block.minZ=bounds[2];block.maxX=bounds[3];block.maxY=bounds[4];block.maxZ=bounds[5]; }
         }
     }
+    /** Beta's rail shape 0 to 9 of a metadata: an always straight rail has its state in bit 8. */
+    private static int railShape(Block block,int meta) {
+        int shape=block instanceof legacyconnector.vb1_7_3.net.minecraft.block.RailBlock rail&&rail.isAlwaysStraight()?meta&7:meta;
+        return shape>9?0:shape;
+    }
     private static JsonObject boundedBlockModel(Block block, int renderType, String[] tex, boolean opaque, int layer,int meta) {
         JsonObject model = new JsonObject();
         JsonObject textures = new JsonObject();
@@ -629,6 +635,14 @@ public final class AssetsB173 implements GeneratedPack.Contributor {
                 textures.addProperty("torch", tex[0]);
                 textures.addProperty("particle", tex[0]);
                 model.addProperty("render_type", "minecraft:cutout");
+            }
+            case 9 -> { // rails: straight and curved lie flat, the four rising ones lean
+                int shape=railShape(block,meta);
+                model.addProperty("parent",shape==2||shape==4?"minecraft:block/template_rail_raised_ne":shape==3||shape==5?"minecraft:block/template_rail_raised_sw"
+                        :"minecraft:block/rail_flat");
+                textures.addProperty("rail",tex[1]);
+                textures.addProperty("particle",tex[1]);
+                model.addProperty("render_type","minecraft:cutout");
             }
             case 10 -> {
                 model.addProperty("parent","minecraft:block/stairs");

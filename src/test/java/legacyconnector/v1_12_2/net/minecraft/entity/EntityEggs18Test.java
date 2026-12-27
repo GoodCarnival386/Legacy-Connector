@@ -78,11 +78,30 @@ class EntityEggs18Test {
         int id = EntityRegistry.findGlobalUniqueEntityId();
         EntityRegistry.registerGlobalEntityID(pig.getEntityClass(), "Pig", id);
         var egg = new EntityList.EntityEggInfo(id, 1, 2);
+        var before = EntityList.ENTITY_EGGS.get(pig.getRegistryName());
         raw().put(id, egg);
         var stored = EntityList.ENTITY_EGGS.get(pig.getRegistryName());
         assertNotNull(stored, "read by the ResourceLocation");
         assertEquals(pig.getRegistryName(), stored.spawnedID);
-        EntityList.ENTITY_EGGS.remove(pig.getRegistryName());
+        EntityList.ENTITY_EGGS.put(pig.getRegistryName(), before);
+    }
+
+    /** Colours read from 1.12.2's EntityList.init. */
+    @Test
+    void theGamesOwnMobsHaveTheirEggs() {
+        var creeper = EntityList.ENTITY_EGGS.get(new ResourceLocation("creeper"));
+        assertEquals(894731, creeper.primaryColor);
+        assertEquals(0, creeper.secondaryColor);
+        assertEquals(new ResourceLocation("creeper"), creeper.spawnedID);
+        assertNotNull(creeper.killEntityStat);
+        assertSame(creeper, raw().get(50), "1.8: by number");
+        assertSame(creeper, raw().get("Creeper"), "1.9 and 1.10: by name");
+        assertSame(EntityList.ENTITY_EGGS.get(new ResourceLocation("zombie_pigman")), raw().get("PigZombie"));
+        assertNull(raw().get(53), "the giant had none");
+        assertFalse(EntityList.ENTITY_EGGS.containsKey(new ResourceLocation("bat_king")));
+        long own = EntityList.ENTITY_EGGS.keySet().stream().filter(k -> "minecraft".equals(k.getNamespace())).count();
+        assertEquals(43, own);
+        assertSame(creeper, ForgeRegistries.ENTITIES.getValue(new ResourceLocation("creeper")).getEgg());
     }
 
     @Test

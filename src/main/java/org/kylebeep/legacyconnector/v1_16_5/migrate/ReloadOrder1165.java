@@ -58,7 +58,9 @@ public final class ReloadOrder1165 {
             var r = event.getServerResources();
             games = r.listeners();
             PreparableReloadListener tags = games.stream().filter(net.minecraft.tags.TagManager.class::isInstance).findFirst().orElseGet(Listeners::nothing);
-            for (PreparableReloadListener l : List.of(tags, nothing(), r.getRecipeManager(), nothing(), r.getAdvancements(), r.getFunctionLibrary())) super.add(size(), l);
+            // the second place is the tag manager as a 1.16.1 jar knows it (its class is the tag container there): such a mod asks for
+            // "instanceof NetworkTagManager" to put its own tags behind the game's and before the recipes
+            for (PreparableReloadListener l : List.of(tags, new TagManagerOf1161(), r.getRecipeManager(), nothing(), r.getAdvancements(), r.getFunctionLibrary())) super.add(size(), l);
         }
 
         private static PreparableReloadListener nothing() {
@@ -70,6 +72,18 @@ public final class ReloadOrder1165 {
                     return barrier.wait(net.minecraft.util.Unit.INSTANCE).thenRun(() -> {});
                 }
             };
+        }
+
+        /** Does nothing in a load: a mark in the list, which {@link #add(int, PreparableReloadListener)} passes over. */
+        private static final class TagManagerOf1161 extends org.kylebeep.legacyconnector.v1_17_1.migrate.TagContainer1171 implements PreparableReloadListener {
+            private final PreparableReloadListener nothing = nothing();
+
+            @Override
+            public CompletableFuture<Void> reload(PreparationBarrier barrier, net.minecraft.server.packs.resources.ResourceManager resources,
+                    net.minecraft.util.profiling.ProfilerFiller prepare, net.minecraft.util.profiling.ProfilerFiller apply,
+                    java.util.concurrent.Executor background, java.util.concurrent.Executor game) {
+                return nothing.reload(barrier, resources, prepare, apply, background, game);
+            }
         }
 
         @Override

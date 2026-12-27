@@ -180,21 +180,23 @@ public class Loader {
 
     private static ModContainer pseudo(String id) {
         return PSEUDO.computeIfAbsent(id, k -> {
+            // as in the game: id "minecraft" with a file (mods walk the list, pass "minecraft" over by its id and open every other entry's file)
+            if (k.equals("Minecraft")) return MCC$MINECRAFT;
             ModMetadata md = new ModMetadata();
             md.modId = k;
             md.name = org.kylebeep.legacyconnector.core.ForgeContainers.name(k);
             md.version = switch (k) {
-                case "Forge" -> "14.23.5.2860";
+                case "forge" -> "14.23.5.2860";
                 case "FML" -> "8.0.99.99";
                 case "mcp" -> "9.42";
-                case "Minecraft" -> "1.12.2";
+                case "minecraft" -> "1.12.2";
                 default -> {
                     var record = LegacyMods.byLegacyId(k);
                     yield record == null || record.modVersion() == null || record.modVersion().isBlank() ? "1.0.0" : record.modVersion();
                 }
             };
             DummyModContainer c = new DummyModContainer(md);
-            c.mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.source(k);
+            c.mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.forge(); // the Coder Pack's had a file here as well
             return c;
         });
     }
@@ -277,7 +279,7 @@ public class Loader {
         }
         for (ModContainer c : MCC$CORE_CONTAINERS) out.putIfAbsent(c.getModId(), c);
         // Forge itself and the libraries bridged to modern mods are "mods" too (mods read their versions).
-        for (String id : new String[] {"Forge", "FML", "mcp", "Minecraft"}) out.computeIfAbsent(id, Loader::pseudo);
+        for (String id : new String[] {"minecraft", "mcp", "FML", "forge"}) out.computeIfAbsent(id, Loader::pseudo);
         for (String bridged : LegacyMods.bridgedIds("1.12.2")) {
             if (!bridged.isEmpty()) out.computeIfAbsent(bridged, Loader::pseudo);
         }
@@ -303,7 +305,9 @@ public class Loader {
         } catch (RuntimeException e) {
             md.version = "";
         }
-        return new DummyModContainer(md);
+        var container = new DummyModContainer(md);
+        container.mcc$source = r.container == null ? org.kylebeep.legacyconnector.core.ForgeContainers.forge() : r.sourceFile().toFile();
+        return container;
     }
 
     private static final MinecraftDummyContainer MCC$MINECRAFT = new MinecraftDummyContainer(MC_VERSION);

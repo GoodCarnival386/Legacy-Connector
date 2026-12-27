@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import org.kylebeep.legacyconnector.loader.BetaJars;
 import org.kylebeep.legacyconnector.loader.LegacyVersion;
 import org.kylebeep.legacyconnector.loader.shim.ClassInfo;
 import org.kylebeep.legacyconnector.loader.shim.ShimIndex;
@@ -191,11 +192,15 @@ public final class SynthJarBuilder {
     // ------------------------------------------------------------------ synthesized classes
 
     /**
-     * Whether no game this API hosts had the class. 1.4.7's API also hosts 1.0-1.3.2 jars and Beta's table lists the game alone, so nothing is claimed
-     * there. 1.12.2's also hosts 1.8.9 jars, whose own table is asked too; it lists Forge's classes only, so nothing is
+     * Whether no game this API hosts had the class. 1.4.7's API also hosts 1.0-1.3.2 jars, so nothing is claimed there. Beta's game classes have
+     * packages of their own here; what is synthesized in the old default package and is not ModLoader's or Forge's is another mod's class that is not installed. 1.12.2's also hosts 1.8.9 jars, whose own table is asked too; it lists Forge's classes only, so nothing is
      * claimed for Minecraft's (1.9.4-1.11.2 have no table). 1.5.2 and 1.6.4 classes may carry their 1.7.10 name.
      */
     private boolean neverInGame(String name) {
+        if (version == LegacyVersion.VB1_7_3) {
+            String beta = name.substring(version.synthPrefix().length());
+            return beta.startsWith(BetaJars.API_PACKAGE) && BetaJars.apiName(beta.substring(BetaJars.API_PACKAGE.length())) == null;
+        }
         LegacyVersion other = switch (version) {
             case V1_7_10 -> version;
             case V1_5_2, V1_6_4 -> LegacyVersion.V1_7_10;

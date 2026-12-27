@@ -259,10 +259,16 @@ public final class CoremodAdditionMixins {
         // code inserted at the end of a constructor runs at the end of the shim class's own (CoremodConstructorTails)
         List<String> ctorLeftAlone = new ArrayList<>();
         int tails = 0;
-        for (CoremodConstructorTails.Tail tail : CoremodConstructorTails.find(before, after, constructors, ctorLeftAlone)) {
+        for (CoremodConstructorTails.Tail tail : CoremodConstructorTails.find(before, after, constructors, jarClasses::contains, ctorLeftAlone)) {
             if (!done.add(before.name + " ctor " + tail.desc())) continue;
             CoremodConstructorTails.apply(mixin, before.name, tail, tails++, code -> state(code, before.name, added));
         }
+        int builds = 0;
+        for (CoremodConstructorTails.Built b : CoremodConstructorTails.built(before, after, constructors, jarClasses::contains)) {
+            if (!done.add(before.name + " ctor " + b.constructor() + " new " + b.was() + b.desc() + "@" + b.ordinal())) continue;
+            CoremodConstructorTails.apply(mixin, b, builds++, constructors.apply(b.constructor()), selector);
+        }
+        if (builds > 0) LOG.info("Legacy Connector: coremod transformer {}: {} object(s) the constructors of {} make are the mod's own", transformer.isEmpty() ? "?" : transformer, builds, before.name);
         if (tails > 0 || !ctorLeftAlone.isEmpty()) {
             LOG.info("Legacy Connector: coremod transformer {} added code at the end of {} constructor(s) of {}{}", transformer.isEmpty() ? "?" : transformer, tails,
                     before.name, ctorLeftAlone.isEmpty() ? "" : "; left alone: " + ctorLeftAlone);

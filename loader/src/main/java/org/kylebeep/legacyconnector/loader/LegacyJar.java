@@ -24,6 +24,11 @@ public final class LegacyJar {
      * {@link LegacyVersion#V1_2_5} and {@link #notchSide} the 1.2.5 obfuscation the jar uses ('c' client, 's' server). Null otherwise.
      */
     public LegacyVersion sourceVersion;
+    /**
+     * A release between two versions the layer hosts that has a stage of its own in front of 1.20.1 ("1.19.3", "1.19.4"; {@code transform.ForwardStage});
+     * {@link #sourceVersion} is {@link LegacyVersion#V1_19_2} for it, whose data and runtime handling it shares. Null otherwise.
+     */
+    public String release;
     /** The release next to {@link #version} whose obfuscation the jar uses ("1.4.5", "1.5.1"; {@code transform.NeighbourNames}), or null. */
     public String neighbour;
     /** Declared minimum source release for versions sharing one shim generation (e.g. 1.18.0/1.18.1/1.18.2). */
@@ -101,7 +106,7 @@ public final class LegacyJar {
         if (dir == null) return p;
         String name = p.getFileName().toString();
         List<Path> candidates = new ArrayList<>();
-        for (String v : new String[] {"1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.13.2", "1.14.4", "1.15.2", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3"}) candidates.add(dir.resolve(v).resolve(name));
+        for (String v : new String[] {"1.4.7", "1.5.2", "1.6.4", "1.7.10", "1.12.2", "1.11.2", "1.10.2", "1.9.4", "1.8.9", "1.13.2", "1.14.4", "1.15.2", "1.16.1", "1.16.5", "1.17.1", "1.18.2", "1.19.2", "1.20.1", "b1.7.3"}) candidates.add(dir.resolve(v).resolve(name));
         if (dir.getParent() != null) candidates.add(dir.getParent().resolve(name));
         for (Path c : candidates) {
             if (Files.exists(c)) {

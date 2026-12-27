@@ -2,10 +2,15 @@ package org.kylebeep.legacyconnector.mixin;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.kylebeep.legacyconnector.mixinplugin.LegacyHookTargets;
 import org.kylebeep.legacyconnector.v1_16_5.migrate.EntityRemoved1165;
+import org.kylebeep.legacyconnector.v1_16_5.migrate.UnsavedEntities1165;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** 1.16.5's {@code ServerLevel.onEntityRemoved(entity)} and the call of it for the entities of an unloaded chunk ({@link EntityRemoved1165}). */
 @Mixin(value = ServerLevel.class, priority = 100)
@@ -35,6 +40,12 @@ public abstract class ServerLevelEntityRemovedLegacy1165Mixin implements EntityR
         } finally {
             this.legacyconnector$rest = outer;
         }
+    }
+
+    /** The entities no chunk file holds leave with their chunk ({@link UnsavedEntities1165}). */
+    @Inject(method = "unload", at = @At("HEAD"))
+    private void legacyconnector$unsavedLeave(LevelChunk chunk, CallbackInfo ci) {
+        ((UnsavedEntities1165.Sections) ((ServerLevel) (Object) this).entityManager).legacyconnector$chunkGone(chunk.getPos().toLong());
     }
 
     /** The call {@code unload(chunk)} made for each of its entities. */

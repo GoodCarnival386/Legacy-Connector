@@ -58,7 +58,7 @@ public class JsonUtils {
     public static Item getItem(JsonElement json, String memberName) {
         if (json.isJsonPrimitive()) {
             String s = json.getAsString();
-            Item item = Item.REGISTRY.getObject(new ResourceLocation(s));
+            Item item = Item.getByNameOrId(s);
             if (item == null) throw new JsonSyntaxException("Expected " + memberName + " to be an item, was unknown string '" + s + "'");
             return item;
         }
@@ -187,8 +187,15 @@ public class JsonUtils {
     }
 
     public static String toString(JsonElement json) {
-        String s = String.valueOf(json);
-        return s.length() > 10 ? s.substring(0, 10) + "..." : s;
+        // what the messages of the getters above say of a value of the wrong kind
+        String s = org.apache.commons.lang3.StringUtils.abbreviateMiddle(String.valueOf(json), "...", 10);
+        if (json == null) return "null (missing)";
+        if (json.isJsonNull()) return "null (json)";
+        if (json.isJsonArray()) return "an array (" + s + ")";
+        if (json.isJsonObject()) return "an object (" + s + ")";
+        if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isNumber()) return "a number (" + s + ")";
+        if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isBoolean()) return "a boolean (" + s + ")";
+        return s;
     }
 
     // ---- area F

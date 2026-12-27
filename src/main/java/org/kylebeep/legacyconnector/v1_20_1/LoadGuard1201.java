@@ -155,12 +155,7 @@ public final class LoadGuard1201 {
                 throw e;
             } catch (Throwable t) {
                 if (contain && dropsHandler(modId, event, t, dropped)) return;
-                // a missing API (soft link, missing class or member) fails every time and is the layer's gap, not a state the game could be left corrupt by:
-                // contained after loading too, so a handler of an unrelated screen or tick cannot crash the client (logged once per mod and event)
-                // a mod already left out for a missing API: what fails later (its static init never finished: "Could not initialize class")
-                // follows from that gap, and its handlers must not take the world load down with them
-                boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass()) || LEFT_OUT.contains(modId)
-                        || org.kylebeep.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t) || sharedStateRace(t));
+                boolean contained = contain && (!loaded.getAsBoolean() || containedGameEvent(event.getClass()) || containedInGame(modId, t));
                 failGame(modId, event.getClass().getSimpleName(), t, contained);
                 if (!contained) sneaky(t);
                 skipAsForgeDid(event);
@@ -201,6 +196,40 @@ public final class LoadGuard1201 {
         return false;
     }
 
+    /**
+     * Whether a game-bus failure of this kind is contained after loading too, whatever the event and however the handler was registered (an annotated
+     * method or {@code addListener}). A missing API (soft link, missing class or member) fails every time and is the layer's gap, not a state the game
+     * could be left corrupt by: a handler of an unrelated screen or tick must not end the game (logged once per mod and event). The same for a mod
+     * already left out for a missing API: what fails later ("Could not initialize class") follows from that gap.
+     */
+    static boolean containedInGame(String modId, Throwable t) {
+        return LEFT_OUT.contains(modId) || org.kylebeep.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t) || sharedStateRace(t)
+                || onlyOnClient(t);
+    }
+
+    /**
+     * A handler of both sides that uses a client class (the keys of the player, #724): on a dedicated server it can never get past that line, and rethrown
+     * from an entity's tick it stops the server as often as the player does it again.
+     */
+    static boolean onlyOnClient(Throwable t) {
+        return refusedClass(t) != null;
+    }
+
+    private static String refusedClass(Throwable t) {
+        for (int i = 0; t != null && i < 16; i++, t = t.getCause()) {
+            String name = clientClassOnServer(t);
+            if (name != null) return name;
+        }
+        return null;
+    }
+
+    /** What the log says about a failure in a game event. */
+    static String gameReason(Throwable t) {
+        if (onlyOnClient(t)) return "it uses a class of the client, which a dedicated server does not have; the mod does not check the side";
+        if (org.kylebeep.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t)) return "it uses something 1.21.1 lacks";
+        return sharedStateRace(t) ? "a race between threads on the mod's own state" : "not a missing API";
+    }
+
     static boolean containedGameEvent(Class<?> type) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) if (CONTAINED_GAME_EVENTS.contains(c.getName())) return true;
         return false;
@@ -233,11 +262,12 @@ public final class LoadGuard1201 {
         boolean link = org.kylebeep.legacyconnector.v1_20_1.migrate.FailureAttribution1201.isLinkFailure(t);
         LegacyProblems.record(link ? LegacyProblems.Kind.LOAD_FAILURE : LegacyProblems.Kind.RUNTIME_ERROR, modId, eventName, root.toString());
         if (!GAME_REPORTED.add(modId + "|" + eventName)) return;
+        String refused = contained ? refusedClass(t) : null;
+        if (refused != null) org.kylebeep.legacyconnector.core.LegacyLogFilter.explained(refused);
         String version = Forge1201Runtime.sourceVersion(modId);
         if (contained) LOG.error("Legacy {} mod {} threw in its {} handler ({}); the failure is contained, so this mod's part of it is missing. If it repeats, "
-                + "report it with latest.log", version, modId, eventName, link ? "it uses something 1.21.1 lacks" : sharedStateRace(t) ? "a race between threads on the mod's own state" : "not a missing API", t);
-        else LOG.error("Legacy {} mod {} threw in its {} handler ({}); the event continues to fail as it would have", version, modId, eventName,
-                link ? "it uses something 1.21.1 lacks" : "not a missing API", t);
+                + "report it with latest.log", version, modId, eventName, gameReason(t), t);
+        else LOG.error("Legacy {} mod {} threw in its {} handler ({}); the event continues to fail as it would have", version, modId, eventName, gameReason(t), t);
     }
 
     /** The parallel setup event a legacy handler is running in on this thread (Forge 36's {@code DeferredWorkQueue.runLater} queues onto it). */
@@ -346,7 +376,7 @@ public final class LoadGuard1201 {
                     containedOnce(modId, event.getClass().getSimpleName(), t);
                     return;
                 }
-                if (!(event instanceof IModBusEvent) && containedGameEvent(event.getClass())) {
+                if (!(event instanceof IModBusEvent) && (containedGameEvent(event.getClass()) || containLoadFailures && loaded.getAsBoolean() && containedInGame(modId, t))) {
                     failGame(modId, event.getClass().getSimpleName(), t, true);
                     skipAsForgeDid(event);
                     return;

@@ -21,6 +21,8 @@ public class ItemSnow extends ItemBlock {
 
     @Override
     public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
+        var games = mcc$placeGames(player, worldIn, pos, hand, facing, hitX, hitY, hitZ);
+        if (games != null) return games;
         ItemStack itemstack = player.getHeldItem(hand);
         if (itemstack.isEmpty() || !player.canPlayerEdit(pos, facing, itemstack)) return EnumActionResult.FAIL;
         IBlockState state = worldIn.getBlockState(pos);

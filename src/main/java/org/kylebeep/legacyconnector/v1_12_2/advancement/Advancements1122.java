@@ -30,6 +30,7 @@ import org.kylebeep.legacyconnector.core.Ids;
 import org.kylebeep.legacyconnector.core.LegacyModRecord;
 import org.kylebeep.legacyconnector.core.LegacyMods;
 import org.kylebeep.legacyconnector.core.pack.GeneratedPack;
+import org.kylebeep.legacyconnector.v1_12_2.UnitIds1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.BiomeBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.ItemBridge1122;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.Registries1122;
@@ -109,7 +110,7 @@ public final class Advancements1122 {
         @Override
         public String effect(String id) {
             var loc = Ids.location(id, "minecraft");
-            String modern = Ids.modernModId(loc.getNamespace()) + ":" + loc.getPath().replace('/', '_');
+            String modern = UnitIds1122.modernModId(loc.getNamespace()) + ":" + loc.getPath().replace('/', '_');
             var rl = net.minecraft.resources.ResourceLocation.tryParse(modern);
             return rl != null && BuiltInRegistries.MOB_EFFECT.containsKey(rl) ? modern : null;
         }
@@ -123,7 +124,7 @@ public final class Advancements1122 {
                 String renamed = org.kylebeep.legacyconnector.v1_12_2.bridge.GameRecipe1122.renamedVanilla(path);
                 return renamed != null ? renamed : "minecraft:" + Ids.normalizePath(path);
             }
-            return Ids.modernModId(ns) + ":" + Ids.normalizePath(path).replace('/', '_') + "_code";
+            return UnitIds1122.modernModId(ns) + ":" + Ids.normalizePath(path).replace('/', '_') + "_code";
         }
 
         @Override
@@ -423,7 +424,7 @@ public final class Advancements1122 {
                     String[] parts = n.split("/", 5);
                     String name = Ids.normalizePath(parts[4].substring(0, parts[4].length() - ".json".length()));
                     if (name.startsWith("_") || name.contains("/_")) continue;
-                    String key = Ids.normalizePath(parts[2]) + ":" + name;
+                    String key = UnitIds1122.own(Ids.normalizePath(parts[2])) + ":" + name;
                     if (out.stream().noneMatch(e -> e.key.equals(key))) out.add(new Entry(key, org.kylebeep.legacyconnector.core.TranslatedJars.entryPath(file.toPath(), n)));
                 }
             } catch (IOException | RuntimeException e) {

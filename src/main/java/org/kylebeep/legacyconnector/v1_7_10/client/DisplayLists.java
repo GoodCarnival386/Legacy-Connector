@@ -154,6 +154,18 @@ public final class DisplayLists {
         }
     }
 
+    /**
+     * The list of a model part ({@code ModelRenderer.compileDisplayList}), for mods that place the part themselves and call its list. {@code draw} writes the
+     * boxes with the light, colour and texture of the moment, so it is run with every call and never baked.
+     */
+    public static int part(Runnable draw) {
+        int id = generate(1);
+        Entry entry = new Entry(new Runnable[] {draw});
+        entry.off = true;
+        release(put(id, entry));
+        return id;
+    }
+
     /** {@code glIsList}: a list that was compiled (or is being compiled) under this id and not deleted since. */
     public static boolean exists(int list) {
         if (get(list) != null) return true;

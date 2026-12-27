@@ -1608,13 +1608,13 @@ public final class LegacyBlockCore {
     }
 
     /**
-     * 1.7.10 dimmed light passing through a block by its light opacity (0 for every non-opaque block unless the mod set
-     * one) and shaded neighbours by its ambient occlusion value; the modern defaults derive both from the block's shape,
-     * so full-sized non-opaque blocks (Thaumcraft's crystals and banners) cast shadows.
+     * 1.7.10 dimmed light passing through a block by its light opacity alone ({@code World.computeLightValue}, {@code Chunk.generateSkylightMap}).
+     * {@code isOpaqueCube} only gave the number Block's constructor starts with, 255 or 0: an opaque cube with a smaller one (a generator drawn
+     * inside a full cube, a goblet that never said it is no cube) lets light in. Neighbours were shaded by its ambient
+     * occlusion value; the modern defaults derive both from the block's shape, so full-sized non-opaque blocks (Thaumcraft's crystals and banners) cast shadows.
      */
     @HostOverride
     protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
-        if (legacy.isOpaqueCube()) return host.mcc$super$getLightBlock(state, level, pos);
         // 1.7.10 stairs and half slabs are opaque to light yet lit by their neighbours (useNeighborBrightness); the modern way is light that
         // passes the empty part of the cell, as vanilla's do: left opaque, the cell stayed dark and so did the step faces inside it
         if (neighborLit()) return 0;
@@ -1625,10 +1625,12 @@ public final class LegacyBlockCore {
                 // the state asked about is what the legacy code reads back.
                 BlockGetter view = org.kylebeep.legacyconnector.core.LightViews.forQuery(state, level, pos);
                 if (view != null) {
-                    return Math.min(15, Math.max(0, legacy.getLightOpacity(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ())));
+                    int there = legacy.getLightOpacity(BlockAccessView.of(view), pos.getX(), pos.getY(), pos.getZ());
+                    return keepsGameLight(there) ? host.mcc$super$getLightBlock(state, level, pos) : Math.min(15, Math.max(0, there));
                 }
             }
-            return Math.min(15, Math.max(0, legacy.getLightOpacity()));
+            int own = legacy.getLightOpacity();
+            return keepsGameLight(own) ? host.mcc$super$getLightBlock(state, level, pos) : Math.min(15, Math.max(0, own));
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("getLightBlock", legacy, e, null);
             return host.mcc$super$getLightBlock(state, level, pos);
@@ -1664,13 +1666,19 @@ public final class LegacyBlockCore {
 
     @HostOverride
     protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
-        if (legacy.isOpaqueCube() || !state.getFluidState().isEmpty()) return host.mcc$super$propagatesSkylightDown(state, level, pos);
+        if (!state.getFluidState().isEmpty()) return host.mcc$super$propagatesSkylightDown(state, level, pos);
         try {
-            return legacy.getLightOpacity() == 0;
+            int own = legacy.getLightOpacity();
+            return keepsGameLight(own) ? host.mcc$super$propagatesSkylightDown(state, level, pos) : own == 0;
         } catch (RuntimeException | LinkageError e) {
             LegacyCall.failed("propagatesSkylightDown", legacy, e, null);
             return host.mcc$super$propagatesSkylightDown(state, level, pos);
         }
+    }
+
+    /** An opaque cube that takes all light, as almost every one does: the game's answer goes by its shape. */
+    private boolean keepsGameLight(int opacity) {
+        return opacity >= 15 && legacy.isOpaqueCube();
     }
 
     private boolean neighborLit() {
@@ -1751,6 +1759,7 @@ public final class LegacyBlockCore {
             // IndustrialCraft 2's cables never set their block bounds (full blocks) and answer the selection box from their tile entity:
             // 1.7.10 outlined and ray traced that box (collisionRayTrace aside), here it is the shape.
             synchronized (legacy) {
+                int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
                 try {
                     AxisAlignedBB box = selectionBox(legacy, world(acc), pos.getX(), pos.getY(), pos.getZ());
                     if (box != null) {
@@ -1762,6 +1771,8 @@ public final class LegacyBlockCore {
                     }
                 } catch (RuntimeException | LinkageError e) {
                     shapeFailure(e);
+                } finally {
+                    org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
                 }
             }
         }
@@ -1776,6 +1787,7 @@ public final class LegacyBlockCore {
         // No world at all (a state cache built at resource load, e.g. MoreCulling's): legacy code that walks neighbours (Booze's grape vine) can loop forever on it
         if (!(level instanceof net.minecraft.world.level.LevelReader)) return Shapes.block();
         synchronized (legacy) {
+            int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
             try {
                 legacy.setBlockBoundsBasedOnState(BlockAccessView.of(level), pos.getX(), pos.getY(), pos.getZ());
                 return boundsShape();
@@ -1784,6 +1796,8 @@ public final class LegacyBlockCore {
                 // tile entity; a full block is the safe answer there.
                 shapeFailure(e);
                 return Shapes.block();
+            } finally {
+                org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
             }
         }
     }
@@ -1806,6 +1820,7 @@ public final class LegacyBlockCore {
         synchronized (legacy) {
             double x1 = legacy.getBlockBoundsMinX(), y1 = legacy.getBlockBoundsMinY(), z1 = legacy.getBlockBoundsMinZ();
             double x2 = legacy.getBlockBoundsMaxX(), y2 = legacy.getBlockBoundsMaxY(), z2 = legacy.getBlockBoundsMaxZ();
+            int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
             try {
                 var hit = legacy.collisionRayTrace(world(level), pos.getX(), pos.getY(), pos.getZ(), from, to);
                 if (hit == null) return Shapes.empty();
@@ -1838,6 +1853,7 @@ public final class LegacyBlockCore {
                 shapeFailure(e);
                 return null;
             } finally {
+                org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
                 legacy.setBlockBounds((float) x1, (float) y1, (float) z1, (float) x2, (float) y2, (float) z2);
             }
         }
@@ -1887,6 +1903,7 @@ public final class LegacyBlockCore {
     public boolean hidesOutline(BlockGetter level, BlockPos pos) {
         if (!bound.selectedBox || !(level instanceof LevelAccessor acc)) return false;
         synchronized (legacy) {
+            int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
             try {
                 AxisAlignedBB box = selectionBox(legacy, world(acc), pos.getX(), pos.getY(), pos.getZ());
                 if (box != null && bound.ownRaycast && reachable(box.minX - pos.getX(), box.minY - pos.getY(), box.minZ - pos.getZ(),
@@ -1897,6 +1914,8 @@ public final class LegacyBlockCore {
             } catch (RuntimeException | LinkageError e) {
                 LegacyCall.failed("hidesOutline", legacy, e, null);
                 return false;
+            } finally {
+                org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
             }
         }
     }
@@ -1982,33 +2001,38 @@ public final class LegacyBlockCore {
             java.util.List<Object> boxes = new java.util.ArrayList<>();
             AxisAlignedBB mask = AxisAlignedBB.getBoundingBox(pos.getX() - 1, pos.getY() - 1, pos.getZ() - 1, pos.getX() + 2, pos.getY() + 2, pos.getZ() + 2);
             synchronized (legacy) {
+                int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
                 try {
                     updateBounds(acc, pos);
                     legacy.addCollisionBoxesToList(world(acc), pos.getX(), pos.getY(), pos.getZ(), mask, boxes, collidingEntity(context));
                 } catch (RuntimeException | LinkageError e) {
                     shapeFailure(e);
                     return Shapes.block();
+                } finally {
+                    org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
                 }
             }
-            VoxelShape shape = Shapes.empty();
+            var shape = new org.kylebeep.legacyconnector.core.BoxShapes();
             for (Object o : boxes) {
                 if (!(o instanceof AxisAlignedBB b)) continue;
-                shape = Shapes.or(shape, Shapes.create(b.minX - pos.getX(), b.minY - pos.getY(), b.minZ - pos.getZ(),
-                        b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ()));
+                shape.add(b.minX - pos.getX(), b.minY - pos.getY(), b.minZ - pos.getZ(), b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ());
             }
-            return shape;
+            return shape.shape();
         }
         Settled settled = bound.settled;
         if (settled != null && !bound.customCollisionBox) return settled.shape; // the default box is made of the bounds, which a draw may be changing now
         if (viewed instanceof LevelAccessor acc) {
             AxisAlignedBB box;
             synchronized (legacy) {
+                int[] here = org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.enter();
                 try {
                     updateBounds(acc, pos);
                     box = legacy.getCollisionBoundingBoxFromPool(world(acc), pos.getX(), pos.getY(), pos.getZ());
                 } catch (RuntimeException | LinkageError e) {
                     shapeFailure(e);
                     return Shapes.block();
+                } finally {
+                    org.kylebeep.legacyconnector.core.worldgen.GenerationMonitors.leave(here);
                 }
             }
             if (box == null) return Shapes.empty();

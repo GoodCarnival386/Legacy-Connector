@@ -6,6 +6,8 @@
 mods: 1.7.10 CoFHCore-[1.7.10]3.1.4
 mods: 1.7.10 ThermalFoundation-[1.7.10]1.2.6
 mods: 1.7.10 ThermalExpansion-[1.7.10]4.1.5
+# the reporter's pack has the real library: Thermal's handler then asks its GuiDraw for the mouse, not the layer's
+mods: 1.7.10 CodeChickenLib-1.7.10-1.1.3.1
 mods: . jei-1.21.1-neoforge-19.76
 mods: . mezz_config-1.21.1-neoforge-0.7.5
 cmd /fill -6 148 -4 6 148 8 minecraft:stone

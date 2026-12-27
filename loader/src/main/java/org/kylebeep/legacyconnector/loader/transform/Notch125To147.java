@@ -250,8 +250,8 @@ public final class Notch125To147 {
         return t == null ? null : t[0];
     }
 
-    /** Local view of a class of the jar: supertypes. */
-    private record Local(String superName, String[] interfaces, Set<String> methods) {}
+    /** Local view of a class of the jar: supertypes, declared methods (name and descriptor) and fields (name). */
+    private record Local(String superName, String[] interfaces, Set<String> methods, Set<String> fields) {}
 
     /** Per source version (each has an obfuscation of its own): the classes of the OTHER jars of that version in the mod set (a mod class extending a class of another jar: BuildCraft's tile entities in the addons), see {@link #registerSet}. */
     private static volatile Map<String, Map<String, Map<String, Local>>> setClasses = Map.of();
@@ -274,15 +274,21 @@ public final class Notch125To147 {
                     if (jar.droppedClasses.contains(cn)) continue;
                     try (InputStream in = zip.getInputStream(e)) {
                         ClassReader r = new ClassReader(in);
-                        Set<String> declared = new HashSet<>();
+                        Set<String> declared = new HashSet<>(), fields = new HashSet<>();
                         r.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                            @Override
+                            public org.objectweb.asm.FieldVisitor visitField(int access, String fname, String fdesc, String sig, Object value) {
+                                fields.add(fname);
+                                return null;
+                            }
+
                             @Override
                             public org.objectweb.asm.MethodVisitor visitMethod(int access, String mname, String mdesc, String sig, String[] ex) {
                                 declared.add(mname + mdesc);
                                 return null;
                             }
                         }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-                        mine.put(cn, new Local(r.getSuperName(), r.getInterfaces(), declared));
+                        mine.put(cn, new Local(r.getSuperName(), r.getInterfaces(), declared, fields));
                     }
                 }
             } catch (IOException | RuntimeException e) {
@@ -398,15 +404,21 @@ public final class Notch125To147 {
                 continue;
             }
             ClassReader r = new ClassReader(classes.get(name));
-            Set<String> declared = new HashSet<>();
+            Set<String> declared = new HashSet<>(), fields = new HashSet<>();
             r.accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                @Override
+                public org.objectweb.asm.FieldVisitor visitField(int access, String fname, String fdesc, String sig, Object value) {
+                    fields.add(fname);
+                    return null;
+                }
+
                 @Override
                 public org.objectweb.asm.MethodVisitor visitMethod(int access, String mname, String mdesc, String sig, String[] ex) {
                     declared.add(mname + mdesc);
                     return null;
                 }
             }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            local.put(name, new Local(r.getSuperName(), r.getInterfaces(), declared));
+            local.put(name, new Local(r.getSuperName(), r.getInterfaces(), declared, fields));
         }
         Map<String, Local> own = local;
         Map<String, Local> localAll = withPeers(jar, own, table);
@@ -442,7 +454,8 @@ public final class Notch125To147 {
                                 unbridged.add(name + "." + mname + mdesc + ": API return kind not bridgeable");
                             } else {
                                 counts[1]++;
-                                bridges.add(new Bridge(resolver.mapMethodName(name, mname, mdesc), oldD, newD, rp));
+                                String own = resolver.mapMethodName(name, mname, mdesc);
+                                bridges.add(new Bridge(own, own, oldD, newD, rp));
                             }
                             return null;
                         }
@@ -477,7 +490,7 @@ public final class Notch125To147 {
                         unbridged.add(name + "." + hit[1] + oldDesc + " -> " + hit[2] + ": " + reason[0]);
                     } else {
                         counts[1]++;
-                        bridges.add(new Bridge(hit[1], oldDesc, hit[2], plan));
+                        bridges.add(new Bridge(hit[1], resolver.mapMethodName(name, mname, mdesc), oldDesc, hit[2], plan));
                     }
                     return null;
                 }
@@ -649,7 +662,19 @@ public final class Notch125To147 {
 
         @Override
         public String mapFieldName(String owner, String name, String descriptor) {
-            return resolve("F", owner, name, descriptor);
+            return ownField(owner, name) ? name : resolve("F", owner, name, descriptor);
+        }
+
+        /** Whether a class of the mods, {@code owner} or one it extends, declares the field itself: it hides the game's of the same letters. */
+        private boolean ownField(String owner, String name) {
+            String c = owner;
+            for (int i = 0; i < 64 && c != null && !table.classes.containsKey(c); i++) {
+                Local l = local.get(c);
+                if (l == null) return false;
+                if (l.fields().contains(name)) return true;
+                c = l.superName();
+            }
+            return false;
         }
 
         private static boolean isModLoader(String owner) {
@@ -675,8 +700,11 @@ public final class Notch125To147 {
             if (name.startsWith(Notch132View.UNJOINED)) return name.substring(Notch132View.UNJOINED.length());
             if (name.length() > 3 && !table.classes.containsKey(owner)) return name; // readable name of a mod member: nothing to rename
             String[] hit = lookup(kind, owner, name, desc);
-            if (hit == null && kind.equals("M")) hit = lookup("B", owner, name, desc); // same name, other signature in 1.4.7: an override gets a bridge (OverrideBridges)
             if (hit != null) return hit[1];
+            if (kind.equals("M")) {
+                hit = lookup("B", owner, name, desc); // same name, other signature in 1.4.7: an override gets a bridge (OverrideBridges)
+                if (hit != null) return taken(hit, desc) ? UNJOINED_PREFIX + "was$" + hit[1] + "$" + name : hit[1];
+            }
             if (name.length() <= 3 && !table.classes.containsKey(owner) && local.containsKey(owner)) {
                 String[] named = lookup("U", owner, name, desc);
                 if (named != null) return UNJOINED_PREFIX + named[1];
@@ -691,6 +719,16 @@ public final class Notch125To147 {
                 return UNJOINED_PREFIX + name;
             }
             return name;
+        }
+
+        /**
+         * Whether 1.4.7 has another method under the new letter with the old signature. 1.3.2's {@code Item.getColorFromDamage(II)I} became
+         * {@code a(ItemStack, int)}, and {@code a(II)I} is the icon of a render pass: an item with a colour of its own answered it as its icon as well, and
+         * one that has both methods (an overlay item) was not a valid class.
+         */
+        private boolean taken(String[] hit, String desc) {
+            String old = mapMethodDesc(desc);
+            return !old.equals(hit[2]) && n147.method(hit[0], hit[1], old, null) != null;
         }
 
         /** Queues a 1.4.7 class name as its 1.2.5 name, or (a class 1.2.5 does not have) as a 1.4.7-only entry whose supertypes are walked without member rows. */
@@ -791,8 +829,8 @@ public final class Notch125To147 {
         return l == null ? API_SUPERS.get(cls) : l.superName();
     }
 
-    /** A bridge method to add to a mod class: {@code name} with the 1.4.7 signature {@code newDesc}, calling the class's own {@code name oldDesc}. */
-    private record Bridge(String name, String oldDesc, String newDesc, OverrideBridges.Plan plan) {}
+    /** A bridge method to add to a mod class: {@code name} with the 1.4.7 signature {@code newDesc}, calling the class's own {@code own oldDesc}. */
+    private record Bridge(String name, String own, String oldDesc, String newDesc, OverrideBridges.Plan plan) {}
 
     /** Adds the bridge methods of a class when it has been written. */
     private static final class BridgeAdder extends org.objectweb.asm.ClassVisitor {
@@ -814,7 +852,7 @@ public final class Notch125To147 {
 
         @Override
         public void visitEnd() {
-            for (Bridge b : bridges) OverrideBridges.emit(cv, owner, b.name(), b.oldDesc(), b.newDesc(), b.plan());
+            for (Bridge b : bridges) OverrideBridges.emit(cv, owner, b.name(), b.own(), b.oldDesc(), b.newDesc(), b.plan());
             for (var r : adapters) r.accept(cv);
             super.visitEnd();
         }

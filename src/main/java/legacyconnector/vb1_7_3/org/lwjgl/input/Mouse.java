@@ -102,12 +102,41 @@ public class Mouse {
         }
     }
 
+    /** The events a mod's per-frame hook may poll ({@code HookInputB173}): x, y, button, pressed, wheel each. */
+    private static final class Turn {
+        final java.util.ArrayDeque<int[]> waiting;
+        int[] now;
+        boolean polled;
+
+        Turn(java.util.List<int[]> events) { waiting = new java.util.ArrayDeque<>(events); }
+    }
+
+    private static final ThreadLocal<Turn> TURN = new ThreadLocal<>();
+
+    /** Runs a hook with these events waiting for {@link #next()}; true when it polled. What it leaves is dropped. */
+    public static boolean mcc$turn(java.util.List<int[]> events, Runnable hook) {
+        Turn before = TURN.get(), turn = new Turn(events);
+        TURN.set(turn);
+        try {
+            hook.run();
+        } finally {
+            if (before == null) TURN.remove(); else TURN.set(before);
+        }
+        return turn.polled;
+    }
+
+    /** One number of the event the hook on this thread polled last, or the answer without one. */
+    private static int event(int index, java.util.function.IntSupplier otherwise) {
+        Turn turn = TURN.get();
+        return turn != null && turn.now != null ? turn.now[index] : otherwise.getAsInt();
+    }
+
     public static int getEventX() {
-        return getX();
+        return event(0, Mouse::getX);
     }
 
     public static int getEventY() {
-        return getY();
+        return event(1, Mouse::getY);
     }
 
     public static int getEventDX() {
@@ -152,7 +181,11 @@ public class Mouse {
     }
 
     public static boolean next() {
-        return false;
+        Turn turn = TURN.get();
+        if (turn == null) return false;
+        turn.polled = true;
+        turn.now = turn.waiting.poll();
+        return turn.now != null;
     }
 
     /** The button event being handled (FML's MouseInputEvent and Forge's MouseEvent handlers read it); -1 for none. */
@@ -165,11 +198,11 @@ public class Mouse {
     }
 
     public static int getEventButton() {
-        return eventButton;
+        return event(2, () -> eventButton);
     }
 
     public static boolean getEventButtonState() {
-        return eventButtonState;
+        return event(3, () -> eventButtonState ? 1 : 0) != 0;
     }
 
     /** While a legacy screen handles one mouse event ({@code GuiScreen.handleMouseInput}), its own wheel movement (0 for clicks). */
@@ -182,7 +215,7 @@ public class Mouse {
     }
 
     public static int getEventDWheel() {
-        return inScreenEvent ? eventWheel : wheel;
+        return event(4, () -> inScreenEvent ? eventWheel : wheel);
     }
 
     /** Moves the pointer to (x, y) in window pixels, y from the bottom (LWJGL 2's origin). */

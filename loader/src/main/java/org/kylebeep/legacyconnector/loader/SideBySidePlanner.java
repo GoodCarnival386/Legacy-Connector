@@ -83,7 +83,7 @@ public final class SideBySidePlanner {
                 SideBySide.Unit u = byKey.get(SideBySide.unitVersion(jar).id() + ":" + m.modernId());
                 if (u == null || SideBySide.reserved(u) || !u.roots().isEmpty() && !isolated.contains(jar) || u.roots().isEmpty() && !crossVersion.contains(u)) continue;
                 m.fmlIdOverride = u.newId();
-                // two legacy versions of one mod, both hosted in full: the older 1.7.10-family copy registers under its own namespace
+                // two legacy versions of one mod, both hosted in full: the older copy registers under its own namespace
                 boolean ownNamespace = crossVersion.contains(u) && ownNamespace(jar.version);
                 if (ownNamespace) m.namespaceOverride = u.newId();
                 notes.put(jar, "  side-by-side: " + m.modernId() + " loads as " + u.newId() + " next to its other copy (" + u.reason() + ")"
@@ -167,12 +167,13 @@ public final class SideBySidePlanner {
     }
 
     /**
-     * Whether a copy of this version isolated next to another legacy version's copy takes its unit id as registry namespace: the 1.7.10 family only
-     * (1.2.5 to 1.7.10), whose model and blockstate files are generated from the registered names. A 1.12.2 or 1.20.1 copy names its own asset files
-     * after its registry ids, so moving its namespace would leave them behind.
+     * Whether a copy of this version isolated next to another legacy version's copy takes its unit id as registry namespace. The 1.7.10 family (1.2.5 to
+     * 1.7.10) has no files named after registry ids: the layer generates them from what is registered. A 1.12.2 copy (1.8.9 to 1.11.2 sources included) has,
+     * and they move with it ({@link org.kylebeep.legacyconnector.loader.resource.UnitNamespaces1122}). A 1.20.1 copy is the newest there is and keeps
+     * the mod's namespace.
      */
     static boolean ownNamespace(LegacyVersion version) {
-        return version.family() == LegacyVersion.V1_7_10;
+        return version.family() == LegacyVersion.V1_7_10 || version == LegacyVersion.V1_12_2;
     }
 
     /**
@@ -259,6 +260,13 @@ public final class SideBySidePlanner {
             // only the libraries whose package the references name: a screen helper of one library says nothing about the others the mod depends on
             List<String> named = new ArrayList<>();
             for (String lib : libIds) if (un.stream().anyMatch(u -> packageNames(ownerOf(u), Set.of(lib)))) named.add(libNames.get(lib));
+            // the library is none the mod declares (an add-on names only the mod it extends, which brings the library): found by its package, not blamed on the others
+            if (named.isEmpty()) {
+                for (NativeLibraries1201.Library lib : NativeLibraries1201.table().values()) {
+                    String id = lib.modId().replace("_", "");
+                    if (modernIds.contains(lib.modId()) && un.stream().anyMatch(u -> packageNames(ownerOf(u), Set.of(id)))) named.add(lib.name());
+                }
+            }
             notes.merge(dep, "  note: references into the installed native build of " + String.join(", ", named.isEmpty() ? libs : named) + " do not link (e.g. " + un.iterator().next()
                     + "); installing the 1.20.1 copy of the library lets this mod load: in place of the 1.21.1 build, which is used when both are installed"
                     + " (only a library that is code only runs side by side next to it)\n", (a, b) -> a + b);

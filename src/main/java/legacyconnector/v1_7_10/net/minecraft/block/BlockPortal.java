@@ -240,7 +240,6 @@ public class BlockPortal extends legacyconnector.v1_7_10.net.minecraft.block.Blo
     /** Only the two broad faces of the sheet, not the seams between its blocks. */
     @Override
     public boolean shouldSideBeRendered(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z, int side) {
-        if (mcc$vanilla != null) return super.shouldSideBeRendered(world, x, y, z, side);
         int axis = 0;
         if (world.getBlock(x, y, z) == this) {
             axis = func_149999_b(world.getBlockMetadata(x, y, z));

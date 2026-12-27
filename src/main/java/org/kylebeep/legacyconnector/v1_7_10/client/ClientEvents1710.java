@@ -67,6 +67,7 @@ public final class ClientEvents1710 {
                 legacyconnector.v1_7_10.net.minecraft.entity.boss.BossStatus.statusBarTime = time;
             }
         });
+        SectionEvents1710.register(bus);
         bus.addListener(ClientEvents1710::onFog);
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.compat.nei.NeiBridge.nameTooltip(e.getItemStack(), e.getToolTip()));
         bus.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> org.kylebeep.legacyconnector.v1_7_10.bridge.ItemBridge.hideNoCooldownLine(e));
@@ -77,7 +78,9 @@ public final class ClientEvents1710 {
         bus.addListener(ClientEvents1710::onHand);
         bus.addListener(ClientEvents1710::onArm);
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, (net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) -> {
-            if (net.minecraft.client.Minecraft.getInstance().player != null && org.kylebeep.legacyconnector.core.LegacyMods.hasFamily("1.7.10")) syncEquipped();
+            if (!org.kylebeep.legacyconnector.core.LegacyMods.hasFamily("1.7.10")) return;
+            org.kylebeep.legacyconnector.core.client.ReplacedInput.drain(legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft().mcc$replacedTasks());
+            if (net.minecraft.client.Minecraft.getInstance().player != null) syncEquipped();
         });
         bus.addListener(ClientEvents1710::onItemInFrame);
         bus.addListener(ClientEvents1710::onChat);

@@ -18,14 +18,15 @@ public class ResourceLocation {
     public int mcc$textureGeneration;
 
     public ResourceLocation(String domain, String path) {
-        this.resourceDomain = domain;
+        this.resourceDomain = domain == null || domain.isEmpty() ? "minecraft" : domain;
         this.resourcePath = path;
     }
 
     public ResourceLocation(String location) {
         int colon = location.indexOf(':');
         if (colon >= 0) {
-            this.resourceDomain = colon == 0 ? "minecraft" : location.substring(0, colon);
+            // 1.7.10 takes a domain of one letter for none, and writes it in small letters here (not in the constructor of two parts)
+            this.resourceDomain = colon <= 1 ? "minecraft" : location.substring(0, colon).toLowerCase(java.util.Locale.ROOT);
             this.resourcePath = location.substring(colon + 1);
         } else {
             this.resourceDomain = "minecraft";

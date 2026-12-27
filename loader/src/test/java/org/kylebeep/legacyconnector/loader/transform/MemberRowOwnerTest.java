@@ -17,7 +17,8 @@ class MemberRowOwnerTest {
      * (a rename would hide it from that row); or the row renames nothing; or the old class never had the member (1.16's own UniformInt, the feature spread).
      */
     private static final Set<String> COVERED = Set.of("1.16.5 net/minecraft/core/RegistryAccess$RegistryHolder.registryOrThrow",
-            "1.17.1 net/minecraft/core/RegistryAccess$RegistryHolder.ownedRegistryOrThrow", "1.19.2 com/mojang/bridge/game/GameVersion.getWorldVersion",
+            "1.17.1 net/minecraft/core/RegistryAccess$RegistryHolder.ownedRegistryOrThrow",
+            "1.18.1 net/minecraft/core/RegistryAccess$RegistryHolder.ownedRegistryOrThrow", "1.19.2 com/mojang/bridge/game/GameVersion.getWorldVersion",
             "1.16.5 net/minecraft/util/UniformInt.getMinInclusive", "1.16.5 net/minecraft/util/UniformInt.getMaxInclusive");
 
     @Test
@@ -33,7 +34,10 @@ class MemberRowOwnerTest {
                     int end = 1;
                     while (end < rest.length() && "(:*".indexOf(rest.charAt(end)) < 0) end++;
                     String old = stage.dir() + " " + c.getKey() + rest.substring(0, end);
-                    if (!t.members.containsKey(c.getKey() + rest) && !COVERED.contains(old)) bad.add(old + rest.substring(end));
+                    // a row from the tables a stage shares is covered where it is covered for the stage that owns them
+                    boolean covered = COVERED.contains(old)
+                            || stage.shared() != null && COVERED.contains(stage.shared() + " " + c.getKey() + rest.substring(0, end));
+                    if (!t.members.containsKey(c.getKey() + rest) && !covered) bad.add(old + rest.substring(end));
                 }
             }
         }

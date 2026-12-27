@@ -108,3 +108,4 @@ org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$NoiseHeightmap
 org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyDecorators1152$ChancePassthrough	org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyDecorator1152
 org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyProjectile1152	java/lang/Object
 org/kylebeep/legacyconnector/v1_15_2/migrate/LegacyProjectileDispense1152	net/minecraft/core/dispenser/DefaultDispenseItemBehavior
+org/kylebeep/legacyconnector/v1_15_2/migrate/LegacySlotList1152	net/minecraft/client/gui/components/events/AbstractContainerEventHandler
