@@ -1,7 +1,8 @@
 # Mars Mod 1.2 (Beta 1.7.3): on Mars its own player class writes what is left in the air tanks into the player's breath every tick (EntityPlayerMars.onLivingUpdate:
 # air = 300 / 100 * marsAir; marsAir counts down from 100 to -5, then it is 0 again and the player is hurt), on dry land. Beta filled the breath up at the start of every tick with the head out of water
 # and drew the bubbles under water only (its in-game screen asks for the water first), so on Mars no bubbles stand over the food bar. (Other mods can show their number in water: b173-quantum-breath.)
-# The mod's class is the player's only with something in all four armor slots; with other armor than the mod's suit the air runs out within 105 ticks. The scene fills the tanks
+# The mod's class is the player's only with something in all four armor slots; with all four pieces of the mod's suit the tanks are filled every tick (99 after
+# the tick's own breath), with other armor the air runs out within 105 ticks. The first part wears iron, the second the suit. The scene fills the tanks
 # (marsAir = 100) before it looks, so that the whole way down is seen.
 # judge: -land no bubbles (Beta drew the bar in water only, and there is no water on Mars); -home none.
 #   NOPERF=1 SEARCH_EXTRA=<test jars> tools/dev/verify-client.sh b173-mars-breath
@@ -29,6 +30,13 @@ shot b173-mars-land
 expect ^server 300\.\.300 client 300\.\.300 mod -\d+\.\.(9\d|100) ticks true$ :: SAY()
 # Mars has no water: the mod's block intercept handler (mod_Mars.canIntercept/intercept) answers air for both water ids there, as for wood and leaves
 expect ^water 0 stone [1-9]\d*$ :: (function(){var o=["none"];server.executeBlocking(function(){var l=SP().serverLevel(),B=T("net.minecraft.world.level.block.Blocks"),w=0,s=0;for(var x=6;x<=11;x++)for(var y=99;y<=105;y++)for(var z=-3;z<=3;z++){var b=l.getBlockState(new (T("net.minecraft.core.BlockPos"))(x,y,z)).getBlock();if(b===B.WATER)w++;if(b===B.STONE)s++;}o[0]="water "+w+" stone "+s;});return o[0];})()
+# the suit: the tanks stay full for as long as it is worn
+expect ^suit 4$ :: (function(){var o=[0];server.executeBlocking(function(){var p=SP(),S=T("net.minecraft.world.item.ItemStack"),R=T("net.minecraft.core.registries.BuiltInRegistries").ITEM,L=T("net.minecraft.resources.ResourceLocation"),E=T("net.minecraft.world.entity.EquipmentSlot"),l=[[E.HEAD,"helmet"],[E.CHEST,"suit"],[E.LEGS,"pants"],[E.FEET,"boots"]];for(var x of l){p.setItemSlot(x[0],new S(R.get(L.parse(ID(new RegExp("space_?"+x[1]+"$","i"))))));if(!p.getItemBySlot(x[0]).isEmpty())o[0]++;}});return "suit "+o[0];})()
+wait 20
+js START()
+wait 150
+expect ^server 300\.\.300 client 300\.\.300 mod 99\.\.(99|100) ticks true$ :: SAY()
+shot b173-mars-suit-air
 # home again
 cmd /execute in minecraft:overworld run tp @s 0.5 -60 0.5 0 0
 wait 100
