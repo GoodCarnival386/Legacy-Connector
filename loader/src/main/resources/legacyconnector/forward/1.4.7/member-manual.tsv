@@ -79,6 +79,9 @@ R	net/minecraft/entity/player/EntityPlayer	mcc125$swingArm	()V	static	org/kylebe
 R	net/minecraft/client/gui/GuiIngame	mcc125$addChatMessage	(Ljava/lang/String;)V	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects125	addChatMessage	(Lnet/minecraft/client/gui/GuiIngame;Ljava/lang/String;)V
 R	net/minecraft/client/gui/GuiIngame	mcc125$clearChat	()V	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects125	clearChat	(Lnet/minecraft/client/gui/GuiIngame;)V
 R	net/minecraft/client/gui/GuiIngame	mcc125$translate	(Ljava/lang/String;)V	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects125	translate	(Lnet/minecraft/client/gui/GuiIngame;Ljava/lang/String;)V
+# the world's height (ComputerCraft's turtles ask it for the top): 1.7.10 has it under the plain name
+M	net/minecraft/world/World	mcc125$getHeight	()I	getHeight
+M	net/minecraft/world/IBlockAccess	mcc125$getHeight	()I	getHeight
 R	net/minecraft/world/World	mcc125$canPlace	(IIIIZI)Z	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects125	canPlace	(Lnet/minecraft/world/World;IIIIZI)Z
 R	net/minecraft/world/World	mcc125$explode	(Lnet/minecraft/entity/Entity;DDDF)Lnet/minecraft/world/Explosion;	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects125	explode	(Lnet/minecraft/world/World;Lnet/minecraft/entity/Entity;DDDF)Lnet/minecraft/world/Explosion;
 R	net/minecraft/world/World	isBlockSolidOnSide	(IIII)Z	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects125	isBlockSolidOnSide	(Lnet/minecraft/world/World;IIII)Z
@@ -112,6 +115,8 @@ S	net/minecraft/world/storage/MapData	dimension	B	org/kylebeep/legacyconnector/v
 C	net/minecraft/world/gen/feature/WorldGenMinable	(III)V	(IIII)V	args	0	1	2	-1:legacyconnector/v1_6_4/forward/Forward152#stoneId#()I
 # the heuristic pairs it with 1.5's setHasDisplayTile; it is the powered cart's own flag (kept by the shim)
 M	net/minecraft/entity/item/EntityMinecart	setMinecartPowered	(Z)V	setMinecartPowered
+# up to 1.4.5 the shaped addRecipe returned nothing and had another id (1.4.6: it returns the recipe)
+R	net/minecraft/item/crafting/CraftingManager	func_77595_a	(Lnet/minecraft/item/ItemStack;[Ljava/lang/Object;)V	call-pop	addRecipe	(Lnet/minecraft/item/ItemStack;[Ljava/lang/Object;)Lnet/minecraft/item/crafting/ShapedRecipes;
 # 1.4.7 returned nothing from a command block's run (1.5: the number of successes)
 R	net/minecraft/tileentity/TileEntityCommandBlock	executeCommandOnPowered	(Lnet/minecraft/world/World;)V	call-pop	executeCommandOnPowered	(Lnet/minecraft/world/World;)I
 R	net/minecraft/world/IBlockAccess	isBlockProvidingPowerTo	(IIII)Z	static	org/kylebeep/legacyconnector/v1_6_4/bridge/Redirects147	isBlockProvidingPowerTo	(Lnet/minecraft/world/IBlockAccess;IIII)Z
