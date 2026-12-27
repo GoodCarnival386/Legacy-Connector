@@ -1748,6 +1748,8 @@ public final class Forge1201Transformer {
             viaCalls += ForcerTeleporter1201Pass.apply(node);
             // command lines the code runs are in the version's dialect, as its functions are
             viaCalls += CommandLines1201Pass.apply(node);
+            // 1.13.2: a recipe class that names no type is a crafting recipe
+            if (olderSource() && ForwardStage.chainFrom(source).contains(ForwardStage.Y0_1132)) viaCalls += CraftingRecipe1132Pass.apply(node, hierarchy);
             Mc1201Migration.Counts changed = Mc1201Migration.apply(node, hierarchy, tables());
             mc.add(changed);
             // level events: numbers and data are those of the mod's version in its code, 1.21.1's outside it
