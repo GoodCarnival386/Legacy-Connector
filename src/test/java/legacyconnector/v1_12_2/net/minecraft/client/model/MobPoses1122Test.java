@@ -14,6 +14,7 @@ import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityParrot;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityRabbit;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntitySheep;
 import legacyconnector.v1_12_2.net.minecraft.entity.passive.EntityWolf;
+import legacyconnector.v1_12_2.net.minecraft.world.World;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -31,7 +32,7 @@ class MobPoses1122Test {
     }
 
     static class Wolf extends EntityWolf {
-        Wolf() { super(null); }
+        Wolf() { super((World) null); }
         @Override public boolean isSitting() { return true; }
         @Override public boolean isAngry() { return true; }
         @Override public float getInterestedAngle(float partial) { return 0.25F; }
@@ -40,41 +41,41 @@ class MobPoses1122Test {
 
     static class Golem extends EntityIronGolem {
         int attack, rose;
-        Golem() { super(null); }
+        Golem() { super((World) null); }
         @Override public int getAttackTimer() { return attack; }
         @Override public int getHoldRoseTick() { return rose; }
     }
 
     static class Bear extends EntityPolarBear {
-        Bear() { super(null); }
+        Bear() { super((World) null); }
         @Override public float getStandingAnimationScale(float partial) { return 1.0F; }
     }
 
     static class Sheep extends EntitySheep {
-        Sheep() { super(null); }
+        Sheep() { super((World) null); }
         @Override public float getHeadRotationPointY(float partial) { return 1.0F; }
         @Override public float getHeadRotationAngleX(float partial) { return 0.5F; }
     }
 
     static class Rabbit extends EntityRabbit {
-        Rabbit() { super(null); }
+        Rabbit() { super((World) null); }
         @Override public float getJumpCompletion(float partial) { return 0.5F; }
     }
 
     static class Ocelot extends EntityOcelot {
-        Ocelot() { super(null); }
+        Ocelot() { super((World) null); }
         @Override public boolean isSitting() { return true; }
     }
 
     static class Zombie extends EntityZombie {
         boolean raised;
-        Zombie() { super(null); }
+        Zombie() { super((World) null); }
         @Override public boolean isArmsRaised() { return raised; }
     }
 
     static class Parrot extends EntityParrot {
         boolean party, sits, flies;
-        Parrot() { super(null); }
+        Parrot() { super((World) null); }
         @Override public boolean isPartying() { return party; }
         @Override public boolean isSitting() { return sits; }
         @Override public boolean isFlying() { return flies; }
@@ -82,12 +83,12 @@ class MobPoses1122Test {
 
     static class Shulker extends EntityShulker {
         float peek;
-        Shulker() { super(null); }
+        Shulker() { super((World) null); }
         @Override public float getClientPeekAmount(float partial) { return peek; }
     }
 
     static class Witch extends EntityWitch {
-        Witch() { super(null); }
+        Witch() { super((World) null); }
         @Override public int getEntityId() { return 7; }
     }
 
