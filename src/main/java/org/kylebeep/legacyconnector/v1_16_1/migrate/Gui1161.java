@@ -49,13 +49,22 @@ public final class Gui1161 {
         return font.getSplitter().splitLines(text, width, Style.EMPTY);
     }
 
-    public static void drawString(PoseStack pose, Font font, FormattedText text, int x, int y, int color) {
+    // 1.16.1's GuiComponent.drawString and drawCenteredString were instance methods (1.16.2 made them static): the receiver comes first and is not used
+    public static void drawStringFrom(Object self, PoseStack pose, Font font, FormattedText text, int x, int y, int color) {
         Gui1192.drawString(pose, font, ordered(text), x, y, color);
     }
 
-    public static void drawCenteredString(PoseStack pose, Font font, FormattedText text, int x, int y, int color) {
+    public static void drawStringFrom(Object self, PoseStack pose, Font font, String text, int x, int y, int color) {
+        Gui1192.drawString(pose, font, text, x, y, color);
+    }
+
+    public static void drawCenteredStringFrom(Object self, PoseStack pose, Font font, FormattedText text, int x, int y, int color) {
         FormattedCharSequence line = ordered(text);
         Gui1192.drawString(pose, font, line, x - font.width(line) / 2, y, color);
+    }
+
+    public static void drawCenteredStringFrom(Object self, PoseStack pose, Font font, String text, int x, int y, int color) {
+        Gui1192.drawCenteredString(pose, font, text, x, y, color);
     }
 
     public static void renderTooltip(Screen screen, PoseStack pose, FormattedText text, int x, int y) {
