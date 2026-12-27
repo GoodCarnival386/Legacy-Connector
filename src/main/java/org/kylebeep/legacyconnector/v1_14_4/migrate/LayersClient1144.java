@@ -77,7 +77,7 @@ public final class LayersClient1144 {
 
     /** A 1.14.4 or 1.13.2 block without a layer of its own takes the one its vanilla class answered, when that is not solid. The game asks leaves itself. */
     private static boolean inheritVanilla(Block block) {
-        if (!Occlusion1144.oldBlock(block.getClass()) || block instanceof net.minecraft.world.level.block.LeavesBlock) return false;
+        if (!Occlusion1144.oldBlock(block) || block instanceof net.minecraft.world.level.block.LeavesBlock) return false;
         BlockLayer1144 layer = Layers1144.vanillaLayer(block);
         if (layer == BlockLayer1144.SOLID) return false;
         synchronized (net.minecraft.client.renderer.ItemBlockRenderTypes.class) {
