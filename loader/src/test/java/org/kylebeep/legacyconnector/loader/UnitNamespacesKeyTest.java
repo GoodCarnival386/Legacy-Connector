@@ -48,8 +48,41 @@ class UnitNamespacesKeyTest {
     }
 
     private static String key(LegacyJar of, List<LegacyJar> all) throws IOException {
-        Map<LegacyVersion, byte[]> set = LegacyModLocator.modSetDigests(all, List.of(), CrossVersionPackages.NONE, Map.of(), ModernLibraries.NONE, "");
+        Map<LegacyVersion, byte[]> set = LegacyModLocator.modSetDigests(all, all, List.of(), CrossVersionPackages.NONE, Map.of(), ModernLibraries.NONE, "");
         return LegacyModLocator.sharedKey(of, set.get(of.version));
+    }
+
+    @Test
+    void changingForeignCoremodInputsInvalidatesTheWholeSetKey() throws IOException {
+        LegacyJar target = jar(LegacyVersion.V1_7_10, "target");
+        LegacyJar plugin = jar(LegacyVersion.V1_12_2, "plugin");
+        LegacyJar addon = jar(LegacyVersion.V1_12_2, "addon");
+        List<LegacyJar> all = List.of(target, plugin, addon);
+        String noPlugin = key(target, all);
+        Files.writeString(plugin.path, "new plugin bytes without a changed class list");
+        assertEquals(noPlugin, key(target, all), "the other version has no active transformer");
+
+        plugin.coreModClass = "org.example.Plugin";
+        String before = key(target, all);
+        assertNotEquals(noPlugin, before);
+        Files.writeString(plugin.path, "another implementation of the same plugin class");
+        String after = key(target, all);
+        assertNotEquals(before, after, "a warm cache must not bypass running the updated plugin");
+
+        Files.writeString(addon.path, "the same add-on class now refers to the target");
+        assertNotEquals(after, key(target, all), "other jars of the plugin API decide which targets its transformer sees");
+        plugin.coreModClass = null;
+        assertEquals(noPlugin, key(target, all), "dropping the transformer returns to the ordinary key");
+    }
+
+    @Test
+    void anotherVersionSharingTheCoremodLoaderAlsoInvalidatesTheKey() throws IOException {
+        LegacyJar target = jar(LegacyVersion.V1_6_4, "target"), plugin = jar(LegacyVersion.V1_5_2, "plugin");
+        plugin.coreModClass = "org.example.Plugin";
+        List<LegacyJar> all = List.of(target, plugin);
+        String before = key(target, all);
+        Files.writeString(plugin.path, "changed implementation in a sibling version");
+        assertNotEquals(before, key(target, all));
     }
 
     @Test
