@@ -20,6 +20,7 @@ class VanillaPayloads1710Test {
     @BeforeAll
     static void game() {
         GameForTests.boot();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
     }
 
     @Test
