@@ -129,7 +129,7 @@ public class EntityGhast extends EntityFlying implements IMob {
                 if (attackCounter == 20) {
                     world.playAuxSFXAtEntity(null, 1008, bx, by, bz, 0);
                     EntityLargeFireball fireball = new EntityLargeFireball(world, this, tx, ty, tz);
-                    fireball.field_92057_e = explosionStrength;
+                    EntityLargeFireball.mcc$set$field_92057_e(fireball, explosionStrength);
                     Vec3 look = getLook(1.0F);
                     fireball.setPosition(x + look.xCoord * 4.0D, y + mcc$get$height(this) / 2.0F + 0.5D, z + look.zCoord * 4.0D);
                     world.spawnEntityInWorld(fireball);

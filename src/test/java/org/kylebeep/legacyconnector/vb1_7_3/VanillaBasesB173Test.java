@@ -54,6 +54,17 @@ class VanillaBasesB173Test {
         try { Block.BLOCKS[slot] = null; return body.get(); } finally { Block.BLOCKS[slot] = old; }
     }
 
+    /** The layer has only a generated body of some game classes; a mod's block over one (a rail) still has the class's material, as other mods read it. */
+    @Test void aBlockOverAGameClassHasThatClassesMaterial() {
+        assertSame(Material.PISTON_BREAKABLE, VanillaB173.materialOfType("net.minecraft.block.RailBlock"));
+        assertSame(Material.METAL, VanillaB173.materialOfType("net.minecraft.block.OreStorageBlock"));
+        assertNull(VanillaB173.materialOfType("net.minecraft.block.NoSuchBlock"));
+        class ModStone extends StoneBlock { ModStone() { super(230, 1); } }
+        assertSame(Material.STONE, VanillaB173.materialOfBase(ModStone.class));
+        class Own extends Block { Own() { super(230, (Material) null); } }
+        assertNull(withFreeSlot(230, Own::new).material, "no game class but Block itself: nothing to go by");
+    }
+
     @Test void aModStoneDropsCobblestone() {
         assertEquals(4, withFreeSlot(230, () -> new StoneBlock(230, 1)).getDroppedItemId(0, new Random(1)));
     }

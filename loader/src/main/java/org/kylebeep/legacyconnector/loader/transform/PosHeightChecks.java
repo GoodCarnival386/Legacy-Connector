@@ -29,8 +29,8 @@ import org.objectweb.asm.tree.analysis.SourceValue;
  * y=0 of a modern overworld (-64 to 319), so on a flat world (surface at -60) nothing could be placed. {@link BuildHeightRewriter} is the same for
  * the {@code (world, x, y, z)} methods of 1.7.10.
  *
- * <p>{@code pos.getY()} directly followed by a comparison with 0 asks the caller's level for its lowest height instead, and one with 255 or 256 for
- * its highest. The runtime helper answers the old range for a world generation view, for a level that has it, and when no level is found.</p>
+ * <p>{@code pos.getY()} directly followed by a comparison with 0, or one of less than 1 (the original falling block's), asks the caller's level for its
+ * lowest height instead, and one with 255 or 256 for its highest. The runtime helper answers the old range for a world generation view, for a level that has it, and when no level is found.</p>
  *
  * <p>A {@code BlockPos} may be an offset (a multi-block's relative position, the difference of two positions), whose sign must not change meaning.
  * So the comparison is rewritten only when the method shows that this position is a place in a level, and that level is the one asked:</p>
@@ -182,6 +182,10 @@ final class PosHeightChecks {
         AbstractInsnNode n = next(getY);
         if (n == null) return null;
         if (n.getOpcode() >= Opcodes.IFLT && n.getOpcode() <= Opcodes.IFLE) return n;
+        if (n.getOpcode() == Opcodes.ICONST_1) {
+            AbstractInsnNode jump = next(n);
+            return jump != null && (jump.getOpcode() == Opcodes.IF_ICMPLT || jump.getOpcode() == Opcodes.IF_ICMPGE) ? n : null;
+        }
         if (n.getOpcode() != Opcodes.SIPUSH || (((IntInsnNode) n).operand != 255 && ((IntInsnNode) n).operand != 256)) return null;
         AbstractInsnNode jump = next(n);
         return jump != null && jump.getOpcode() >= Opcodes.IF_ICMPLT && jump.getOpcode() <= Opcodes.IF_ICMPLE ? n : null;
@@ -223,6 +227,12 @@ final class PosHeightChecks {
             if (load == null || (names.ticks.contains(m.name) && method.isSearch(i))) continue;
             edits.add(() -> {
                 String helper = "bottom";
+                if (check.getOpcode() == Opcodes.ICONST_1) {
+                    load.add(new MethodInsnNode(Opcodes.INVOKESTATIC, names.helper, helper, "(Ljava/lang/Object;)I", false));
+                    load.add(new org.objectweb.asm.tree.InsnNode(Opcodes.IADD));
+                    m.instructions.insert(check, load);
+                    return;
+                }
                 if (check instanceof JumpInsnNode jump) {
                     jump.setOpcode(jump.getOpcode() - Opcodes.IFLT + Opcodes.IF_ICMPLT);
                 } else {
@@ -234,7 +244,7 @@ final class PosHeightChecks {
             });
         }
         edits.forEach(Runnable::run);
-        if (!edits.isEmpty()) m.maxStack += 1;
+        if (!edits.isEmpty()) m.maxStack += 2;
         return edits.size();
     }
 

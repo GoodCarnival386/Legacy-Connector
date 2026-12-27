@@ -71,9 +71,11 @@ public final class DeepLayer1710 {
     private static final Set<String> UNKNOWN = ConcurrentHashMap.newKeySet();
     /** By class: how many deep runs were stopped at a structure ({@link #structure}), while no ore of the generator was seen. */
     private static final Map<String, Integer> STOPPED = new ConcurrentHashMap<>();
+    /** By class: how many deep runs came to their end and left nothing, neither an ore nor a structure. */
+    private static final Map<String, Integer> QUIET = new ConcurrentHashMap<>();
     /**
-     * So many stopped runs settle that a generator builds structures only. One that places ores too shows them in any chunk it builds nothing in, and is
-     * known by then ({@link #KEEPS_ORES}).
+     * So many stopped runs, and as many that came to their end without an ore, settle that a generator builds structures only. A stopped run proves
+     * nothing about ores: what it would have placed behind the structure was not seen, and a generator that builds in every chunk is stopped in every one.
      */
     static final int STOPS = 4;
     /** The deep run on this thread that may be stopped, null for none. */
@@ -175,25 +177,30 @@ public final class DeepLayer1710 {
      */
     static boolean learn(String className, Boolean keptOre, boolean structure) {
         if (keptOre != null && (keptOre || !structure)) KEEPS_ORES.add(className);
+        if (keptOre == null && !structure && !KEEPS_ORES.contains(className)) QUIET.merge(className, 1, Integer::sum);
         return structure && keptOre == null && !KEEPS_ORES.contains(className) && BUILDS_STRUCTURES.add(className);
     }
 
     /** As {@link #learn} for a run that was stopped at a structure: what it would have placed after it was not seen. */
     static boolean learnStopped(String className, Boolean keptOre) {
         if (keptOre != null && keptOre) KEEPS_ORES.add(className);
-        return STOPPED.merge(className, 1, Integer::sum) >= STOPS && learn(className, null, true);
+        return STOPPED.merge(className, 1, Integer::sum) >= STOPS && QUIET.getOrDefault(className, 0) >= STOPS && learn(className, null, true);
     }
 
     /**
      * A deep run placed a block with a tile entity that is no ore, which the deep pass refuses: a structure, built by the normal pass at its own height.
      * The run ends here ({@link org.kylebeep.legacyconnector.core.worldgen.StoppedRun}), before the mod notes the structure down at this height; the run of
-     * a generator known to place ores goes on for them.
+     * a generator known to place ores goes on for them, from its first chunk on when its code names the game's class for veins.
      */
     public static void structure() {
         Generator g = STOPPABLE.get();
-        if (g == null || KEEPS_ORES.contains(g.className())) return;
+        if (g == null || KEEPS_ORES.contains(g.className()) || veins(g)) return;
         STOPPABLE.remove(); // once: a mod may catch it
         throw new org.kylebeep.legacyconnector.core.worldgen.StoppedRun(g);
+    }
+
+    private static boolean veins(Generator g) {
+        return org.kylebeep.legacyconnector.core.worldgen.StoppedRun.placesVeins(g.generator);
     }
 
     // ------------------------------------------------------------------ data
@@ -306,7 +313,9 @@ public final class DeepLayer1710 {
             STOPPABLE.remove();
             Boolean kept = World.mcc$takeDeepKept();
             boolean structure = World.mcc$takeDeepStructure();
-            if (stopped ? learnStopped(g.className(), kept) : learn(g.className(), kept, structure)) {
+            // one with veins that had none in this chunk is no builder of structures only
+            boolean builder = stopped ? learnStopped(g.className(), kept) : (kept != null || !structure || !veins(g)) && learn(g.className(), kept, structure);
+            if (builder) {
                 LOG.info("Legacy world generator {} builds structures with tile entities: its deep layer pass stops (the deep layer keeps ores only)", g.className());
             }
         }

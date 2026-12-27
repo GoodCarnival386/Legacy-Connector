@@ -134,7 +134,8 @@ public final class WorldEvents1122 {
                 var chunk = legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk());
                 ChunkCapabilities1122.attach(chunk);
                 // posted early, before this chunk's decoration (see earlyLoad): not twice
-                if (listens(ChunkEvent.Load.class) && !EARLY.consume(l, e.getChunk().getPos().toLong())) TerrainEvents1122.exclusive(() -> post(new ChunkEvent.Load(chunk)));
+                if (listens(ChunkEvent.Load.class) && !EARLY.consume(l, e.getChunk().getPos().toLong()))
+                    org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.withModLocks(l.isClientSide(), () -> post(new ChunkEvent.Load(chunk)));
             } finally {
                 legacyconnector.v1_12_2.net.minecraft.world.World.mcc$inChunkLoad.remove();
             }
@@ -143,7 +144,8 @@ public final class WorldEvents1122 {
             if (e.getLevel() instanceof Level ul) EARLY.consume(ul, e.getChunk().getPos().toLong());
             if (!listens(ChunkEvent.Unload.class) || !(e.getLevel() instanceof Level l)) return;
             var chunk = legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk.mcc$of(world(l), e.getChunk());
-            org.kylebeep.legacyconnector.core.UnloadingChunk.during(l, e.getChunk(), false, () -> TerrainEvents1122.exclusive(() -> post(new ChunkEvent.Unload(chunk))));
+            org.kylebeep.legacyconnector.core.UnloadingChunk.during(l, e.getChunk(), false,
+                    () -> org.kylebeep.legacyconnector.core.event.ReflectiveEventBus.withModLocks(l.isClientSide(), () -> post(new ChunkEvent.Unload(chunk))));
         });
         // the colours of biomes: a lookup asks the legacy mods only once one of them listens
         bus().mcc$whenListened(legacyconnector.v1_12_2.net.minecraftforge.event.terraingen.BiomeEvent.GetGrassColor.class,

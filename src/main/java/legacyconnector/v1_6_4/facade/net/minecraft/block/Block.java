@@ -1,5 +1,6 @@
 package legacyconnector.v1_6_4.facade.net.minecraft.block;
 
+import legacyconnector.v1_6_4.net.minecraft.util.BlockTables;
 import legacyconnector.v1_6_4.net.minecraft.util.Ids;
 import legacyconnector.v1_7_10.net.minecraft.init.Blocks;
 
@@ -44,6 +45,11 @@ public final class Block {
     /** Block.blocksList (live mirror of the id table) */
     public static legacyconnector.v1_7_10.net.minecraft.block.Block[] mcc$get$blocksList() {
         return Ids.blocksList();
+    }
+
+    /** The same for a mod of a known version (the loader's {@code NumberTables}). */
+    public static legacyconnector.v1_7_10.net.minecraft.block.Block[] mcc$table$blocksList(String version) {
+        return Ids.blocksList(version);
     }
 
     /** 1.4.7 and 1.5.2 {@code getBlockBrightness(world, x, y, z)}: the light brightness (0.05 to 1.0) at the block. */
@@ -223,32 +229,65 @@ public final class Block {
         return Ids.block(constructorId + 256);
     }
 
-    // The per-id property tables of 1.6.4. Mods write them for their blocks ({@code Block.opaqueCubeLookup[blockID] = true}) in the
-    // constructor; the shim keeps these properties in the blocks, so the arrays only absorb the writes.
-    private static final boolean[] OPAQUE_CUBE_LOOKUP = new boolean[4096];
-    private static final boolean[] USE_NEIGHBOR_BRIGHTNESS = new boolean[4096];
-    private static final boolean[] CAN_BLOCK_GRASS = new boolean[4096];
-    private static final int[] LIGHT_OPACITY = new int[4096];
-    private static final int[] LIGHT_VALUE = new int[4096];
-
+    // The numbers 1.6.4 and older kept in arrays by block id (BlockTables). The loader's NumberTables asks mcc$table$ with the version of the mod and makes the
+    // stores of such a method calls of mcc$store; mcc$get$ is the plain read.
     public static boolean[] mcc$get$opaqueCubeLookup() {
-        return OPAQUE_CUBE_LOOKUP;
+        return BlockTables.opaqueCubeLookup(null);
+    }
+
+    public static boolean[] mcc$table$opaqueCubeLookup(String version) {
+        return BlockTables.opaqueCubeLookup(version);
     }
 
     public static boolean[] mcc$get$useNeighborBrightness() {
-        return USE_NEIGHBOR_BRIGHTNESS;
+        return BlockTables.useNeighborBrightness(null);
+    }
+
+    public static boolean[] mcc$table$useNeighborBrightness(String version) {
+        return BlockTables.useNeighborBrightness(version);
     }
 
     public static boolean[] mcc$get$canBlockGrass() {
-        return CAN_BLOCK_GRASS;
+        return BlockTables.canBlockGrass(null);
+    }
+
+    public static boolean[] mcc$table$canBlockGrass(String version) {
+        return BlockTables.canBlockGrass(version);
     }
 
     public static int[] mcc$get$lightOpacity() {
-        return LIGHT_OPACITY;
+        return BlockTables.lightOpacity(null);
+    }
+
+    public static int[] mcc$table$lightOpacity(String version) {
+        return BlockTables.lightOpacity(version);
     }
 
     public static int[] mcc$get$lightValue() {
-        return LIGHT_VALUE;
+        return BlockTables.lightValue(null);
+    }
+
+    public static int[] mcc$table$lightValue(String version) {
+        return BlockTables.lightValue(version);
+    }
+
+    /** 1.4.7 only. */
+    public static boolean[] mcc$get$requiresSelfNotify() {
+        return BlockTables.requiresSelfNotify(null);
+    }
+
+    public static boolean[] mcc$table$requiresSelfNotify(String version) {
+        return BlockTables.requiresSelfNotify(version);
+    }
+
+    /** {@code array[index] = value} in a method that reads one of the tables. */
+    public static void mcc$store(Object array, int index, int value) {
+        BlockTables.store(array, index, value);
+    }
+
+    /** The same in the constructor of {@code self}. */
+    public static void mcc$store(Object array, int index, int value, legacyconnector.v1_7_10.net.minecraft.block.Block self) {
+        BlockTables.store(array, index, value, self);
     }
 
     // BEGIN GENERATED (tools/gen_statics_164.py): vanilla statics of Block in 1.6.4

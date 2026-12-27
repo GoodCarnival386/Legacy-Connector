@@ -49,7 +49,7 @@ expect ^DRAWN .* ALL$ :: L751.drawn()
 close
 cmd /gamemode creative @s
 cmd /clear @s
-expect ^PLACED 6 OF 6 :: L751.row("industrialforegoing", [/:conveyor[|_]/, /:conveyor[|_]/, /:conveyor[|_]/, /:conveyor[|_]/, /:conveyor[|_]/, /:conveyor[|_]/], -3, 149, 1, 1, 0)
+expect ^PLACED 6 OF 6 :: L751.row("industrialforegoing", [/:conveyor(_[0-9]+)?[|]/, /:conveyor(_[0-9]+)?[|]/, /:conveyor(_[0-9]+)?[|]/, /:conveyor(_[0-9]+)?[|]/, /:conveyor(_[0-9]+)?[|]/, /:conveyor(_[0-9]+)?[|]/], -3, 149, 1, 1, 0)
 expect ^PLACED 8 OF 8 :: L751.row("industrialforegoing", [/:petrified_fuel_generator/, /:crop_sower/, /:laser_base/, /:laser_drill/, /:black_hole_unit/, /:black_hole_tank/, /:mob_crusher|:mob_relocator/, /:tree_fluid_extractor/], -7, 149, 4, 2, 0)
 cmd /tp @s 0.5 151.5 -3.5 0 32
 wait 80

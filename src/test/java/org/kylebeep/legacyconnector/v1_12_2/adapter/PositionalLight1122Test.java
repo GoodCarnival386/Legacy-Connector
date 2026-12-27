@@ -76,7 +76,8 @@ class PositionalLight1122Test {
         assertEquals(1, Legacy1122BlockCore.ownLightBlock(0, 1), "setLightOpacity(1) on a shape that is not full");
         assertEquals(15, Legacy1122BlockCore.ownLightBlock(1, 255), "a full see-through block set to 255");
         assertEquals(0, Legacy1122BlockCore.ownLightBlock(0, 255), "stairs and half slabs");
-        assertEquals(15, Legacy1122BlockCore.ownLightBlock(15, 0), "an opaque cube");
+        assertEquals(15, Legacy1122BlockCore.ownLightBlock(15, 255), "an opaque cube");
+        assertEquals(0, Legacy1122BlockCore.ownLightBlock(15, 0), "an opaque cube set to 0: World.getRawLight asks the opacity only");
     }
 
     private static int ask(Block block, BlockPos pos) {

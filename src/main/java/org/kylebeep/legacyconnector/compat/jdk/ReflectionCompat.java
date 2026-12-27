@@ -99,6 +99,7 @@ public final class ReflectionCompat {
         // the stand-in for LaunchWrapper's runTransformers handed out by getDeclaredMethod: nothing is left to transform
         if (method.equals(RUN_TRANSFORMERS) && !(method.getDeclaringClass().isInstance(target))) return args[2];
         if (method.equals(NOTHING)) return null;
+        if (GameClassPath.added(method, target, args)) return null;
         if (isFacadeInstanceCall(method, args)) {
             Object[] withReceiver = new Object[method.getParameterCount()];
             withReceiver[0] = java.util.Objects.requireNonNull(target, "instance method called without an object");
@@ -242,10 +243,34 @@ public final class ReflectionCompat {
             if (forward != null) return forward;
             java.lang.reflect.Method facade = facadeMethod(owner, name, true, types);
             if (facade != null) return facade;
+            Class<?> lower = lowerHalf(owner);
+            if (lower != null) {
+                try {
+                    return getDeclaredMethod(lower, name, types);
+                } catch (NoSuchMethodException neither) {
+                    // the search goes on with the class the mod named
+                }
+            }
+            java.lang.reflect.Method beta = betaMethod(owner, name, types);
+            if (beta != null) return beta;
             java.lang.reflect.Method near = shimNear(owner, name, true, types);
             if (near != null) return near;
             throw e;
         }
+    }
+
+    /**
+     * Up to 1.5.2 {@code EntityLiving} was one class; 1.6 took the upper half out as {@code EntityLivingBase}, which is what such a mod's class constant names
+     * today. The members that stayed below (the move helper, the tasks, the senses) are in the class returned here. Null for every other class and mod.
+     */
+    private static Class<?> lowerHalf(Class<?> owner) {
+        if (owner != legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase.class) return null;
+        org.kylebeep.legacyconnector.core.LegacyModRecord caller = callerRecord();
+        return caller != null && lowerHalfFor(caller.version) ? legacyconnector.v1_7_10.net.minecraft.entity.EntityLiving.class : null;
+    }
+
+    static boolean lowerHalfFor(String version) {
+        return version.equals("1.5.2") || version.equals("1.4.7");
     }
 
     /**
@@ -333,7 +358,7 @@ public final class ReflectionCompat {
     }
 
     /** A class synthesized only so that another loader's or version's code links ({@code NeverInGame}) was not there to be found by name. */
-    static Class<?> inGame(String name, Class<?> found) throws ClassNotFoundException {
+    public static Class<?> inGame(String name, Class<?> found) throws ClassNotFoundException {
         if (found.getName().startsWith("legacyconnector_synth.")
                 && found.isAnnotationPresent(org.kylebeep.legacyconnector.core.synth.NeverInGame.class)) throw new ClassNotFoundException(name);
         return found;
@@ -420,13 +445,27 @@ public final class ReflectionCompat {
      * instance), through Beta's own field list.
      */
     private static Field betaField(Class<?> owner, String name) {
-        String type = owner.getName();
-        if (!type.startsWith("legacyconnector.vb1_7_3.") && !type.startsWith("legacyconnector_synth.vb1_7_3.")) return null;
+        if (!isBeta(owner)) return null;
         try {
             return org.kylebeep.legacyconnector.vb1_7_3.ReflectionB173.field(owner, name);
         } catch (NoSuchFieldException e) {
             return null;
         }
+    }
+
+    private static boolean isBeta(Class<?> owner) {
+        String type = owner.getName();
+        return type.startsWith("legacyconnector.vb1_7_3.") || type.startsWith("legacyconnector_synth.vb1_7_3.");
+    }
+
+    /** The same for a method ({@code GuiContainer.class.getDeclaredMethod("a", int.class, int.class)}, the slot under the mouse). */
+    private static java.lang.reflect.Method betaMethod(Class<?> owner, String name, Class<?>[] types) {
+        return isBeta(owner) ? org.kylebeep.legacyconnector.vb1_7_3.ReflectionB173.method(owner, name, types) : null;
+    }
+
+    /** {@code Field.getName()}: a Beta mod walks the fields of a game class for their obfuscated names. */
+    public static String getName(Field field) {
+        return isBeta(field.getDeclaringClass()) ? org.kylebeep.legacyconnector.vb1_7_3.ReflectionB173.name(field) : field.getName();
     }
 
     private static Field notchField(Class<?> owner, String name, boolean declared) {
@@ -566,6 +605,14 @@ public final class ReflectionCompat {
             if (facade != null) return facade;
             Field beta = betaField(owner, name);
             if (beta != null) return beta;
+            Class<?> lower = lowerHalf(owner);
+            if (lower != null) {
+                try {
+                    return getDeclaredField(lower, name);
+                } catch (NoSuchFieldException neither) {
+                    // the search goes on with the class the mod named
+                }
+            }
             // a field a legacy coremod's transformer added to this game class: a stand-in over the per-object coremod state
             Field added = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodFields.reflect(owner, name, true);
             if (added != null) return added;
@@ -686,6 +733,8 @@ public final class ReflectionCompat {
             if (forward != null) return forward;
             java.lang.reflect.Method facade = facadeMethod(owner, name, false, types);
             if (facade != null) return facade;
+            java.lang.reflect.Method beta = betaMethod(owner, name, types);
+            if (beta != null && java.lang.reflect.Modifier.isPublic(beta.getModifiers())) return beta;
             java.lang.reflect.Method near = shimNear(owner, name, false, types);
             if (near != null) return near;
             throw e;

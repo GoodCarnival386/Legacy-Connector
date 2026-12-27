@@ -17,6 +17,8 @@ For worlds of **1.7.10** and **1.12.2** Forge, checked against worlds saved by t
 - items in containers, frames, dropped items and on mobs, and in each player's inventory, armour and ender chest (every player's own file, also of
   players who were offline, and the single player in `level.dat`);
 - the mods' creatures and other entities, with their data (checked for one kind per version so far);
+- what creatures held and wore. Builds before this one put what a creature of a 1.7.10 or 1.8 world held on its feet, and its armour in its
+  hands; a creature such a build has saved stays so (convert the backup zip anew to get it right);
 - the Nether and the End;
 - the dimensions of installed mods that register the same number as then (copy the configs), and the players standing in them;
 - the biomes of installed mods (in 1.7.10 worlds by the same number, copy the configs).
@@ -29,13 +31,14 @@ The numbers are read from the world itself, so it does not matter that a server 
 - biomes of mods that are missing, or (1.7.10, which saved no names) have another number now: their places get one of the game's biomes;
 - block updates that were still waiting;
 - what mods kept about players in files of their own (such as some research);
-- what mods saved for the whole world (networks, teams, quests); not checked mod by mod, some may be read;
 - a mod's plant in one of the game's flower pots;
 - items that a mod keeps in its own data and that belong to a mod that is not installed.
 
 Maps and the game's own saved data are upgraded by the game; this has not been checked here. Land that nobody has visited is made by today's game
 with the world's seed and the mods' generators, so its edges need not fit the old land. Below the old bedrock (y 0) today's game adds the
 new deep underground, ores of the mods included.
+The mods' generators leave finished chunks beside new land alone. Minecraft's own ore veins (also dirt, gravel, granite) can reach a few blocks from a
+new chunk into the old one beside it and replace stone there: the game does that in every world that is continued, with or without mods.
 
 **ID extenders:** the chunks of NotEnoughIDs and EndlessIDs (1.7.10) and of JustEnoughIDs and RoughlyEnoughIDs (1.12.2) are read, and such a
 world opens like any other (NotEnoughIDs, EndlessIDs and RoughlyEnoughIDs are tested with worlds of the original server running them; JustEnoughIDs
@@ -61,6 +64,8 @@ into the mod's items then.
 - A `level.dat` with FML's table and no `DataVersion`, or one up to 1343 (1.12.2). `core/OriginalWorld` puts such a world to the player before
   anything is written ([Configuration](Configuration.md), "Worlds with missing mods"), and a backup is made on a yes. Other worlds pay one null check.
 - **1.6.4 and older cannot be converted**: their `level.dat` lists item numbers by mod without the blocks' or items' names.
+  They open as the game upgrades them: mods' content is missing, and what a creature held arrives on its feet (the game's own upgrade; only
+  converted worlds are put right).
 - A world already opened by an earlier version of the layer has lost FML's table and been rewritten; only its backup can still be converted.
 
 ## Id tables
@@ -179,6 +184,20 @@ open; a tile that writes its own `id` in another spelling, or leaves it to its h
 Not covered: capabilities of items and tiles (`ForgeCaps`), IC2 machines on 1.7.10, multiparts and engines on 1.7.10 (a command places no tile for
 them), mods that are not on Modrinth, and numbers inside NBT that only mean something once a mod resolves them.
 
+### World data and entities
+
+Files a mod keeps itself (per-player files in `playerdata/`, folders in the world's folder or a dimension's) are used where they lie: a mod dimension's
+folder is `DIM<n>` for the mod as well as for the game. Chunk loaders' tickets (`forcedchunks.dat`) are not read, so a chunk loader may stay off until it is
+placed again.
+
+The world is opened where it lies, so what mods keep in folders and files of their own in it stays there. What a mod saved for the whole world in the game's way
+(`data/<name>.dat`: networks, teams, quests) is read, and so are the game's counters mods number their own data files with (`idcounts.dat`); not checked
+mod by mod. A world converted with an earlier build lost that data: the mods started empty and the first save replaced the files. The zip file made
+before the conversion still holds them. `data/<name>.dat` with a name the layer spells
+another way (a space, or a name a modern mod shares) is copied to that spelling once (not seen in a game). `original-data-forge1710` checks Blood Magic's soul network and the map counter the same way. `original-data-forge1122` checks Immersive Engineering's mineral veins (that kind of data) before and after a save, and compared Ender
+Storage's storage (a file of its own) and the entities an original server saved: minecarts with chests, a donkey with a chest, an armour stand, a
+dropped item and a zombie kept their stacks, the items' capabilities and `ForgeData`.
+
 ### Biome maps
 
 `original-biomes-forge1710`, `-forge1122`, `-forge189` and `-forge1102` compare the biome layers (`GenLayer`) with what the original server without mods puts into its region files
@@ -196,6 +215,6 @@ passed in a game, as have `original-server-forge1710` and `-forge1122`. The terr
 | Content | What it would take | How hard |
 |---|---|---|
 | Scheduled ticks of mod blocks | `TileTicks` entries, same id table. | Easy to medium |
-| `WorldSavedData` in `data/` | Same files; check that each name loads. | Unknown |
+| `WorldSavedData` in `data/` whose mod reads it too early or by another route | The files stay; each mod has to be checked. | Unknown |
 | Extended properties (1.7.10), capabilities (1.12.2) of players | Keep the old tags and hand them to the mod on first load. | Hard |
 | Mods renaming blocks between the world's version and the installed one | Forge's missing-mappings event with the world's table. | Medium |

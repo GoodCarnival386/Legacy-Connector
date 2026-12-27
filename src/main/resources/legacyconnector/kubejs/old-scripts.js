@@ -173,6 +173,7 @@
     withNBT: function (nbt) { return sameButNbt(this, nbt) },
     withName: function (name) { return this.withCustomName(name) },
     ignoreNBT: function () { return LC.itemOnly(this) },
+    chance: function (chance) { return chanced(this, chance) },  // 1.16.5
     weakNBT: function () { return LC.nbtIngredient(this, false) },
     strongNBT: function () { return LC.nbtIngredient(this, true) },
     getNbtString: function () { let n = LC.nbt(this); return n === null ? 'null' : String(n) },

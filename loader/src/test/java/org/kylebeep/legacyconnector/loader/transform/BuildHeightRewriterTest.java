@@ -149,6 +149,49 @@ class BuildHeightRewriterTest implements Opcodes {
         assertEquals(INVOKESTATIC + " floor(D)I", ops(m).get(2));
     }
 
+    private static MethodNode blockOfEntity(ClassNode n, String floorOwner, String floorName, boolean storedTwice) {
+        MethodNode m = method(n, ACC_PUBLIC, "()V");
+        m.visitVarInsn(ALOAD, 0);
+        m.visitFieldInsn(GETFIELD, "mod/Placer", "posY", "D");
+        m.visitMethodInsn(INVOKESTATIC, floorOwner, floorName, "(D)I", false);
+        m.visitVarInsn(org.objectweb.asm.Opcodes.ISTORE, 2);
+        m.visitIincInsn(2, -1); // the enderman's teleport counts it down to the ground
+        if (storedTwice) {
+            m.visitInsn(org.objectweb.asm.Opcodes.ICONST_3);
+            m.visitVarInsn(org.objectweb.asm.Opcodes.ISTORE, 2);
+        }
+        Label l = new Label();
+        m.visitVarInsn(ILOAD, 2);
+        m.visitJumpInsn(IFGE, l);
+        m.visitVarInsn(ILOAD, 2);
+        m.visitInsn(org.objectweb.asm.Opcodes.ICONST_1);
+        m.visitJumpInsn(IF_ICMPLT, l);
+        m.visitVarInsn(ILOAD, 2);
+        m.visitIntInsn(SIPUSH, 256);
+        m.visitJumpInsn(org.objectweb.asm.Opcodes.IF_ICMPGT, l);
+        m.visitLabel(l);
+        m.visitInsn(RETURN);
+        return m;
+    }
+
+    /** #680: {@code int y = floor(posY); if (!onGround && y < 0) setDead();} and the original falling block's {@code y < 1 || y > 256}. */
+    @Test
+    void theBlockAnEntityIsInIsComparedWithItsWorldsRange() {
+        for (LegacyVersion version : new LegacyVersion[] {LegacyVersion.V1_7_10, LegacyVersion.V1_12_2}) {
+            ClassNode n = node();
+            MethodNode m = blockOfEntity(n, "mod/MathHelper", version == LegacyVersion.V1_7_10 ? "floor_double" : "floor", false);
+            assertEquals(3, BuildHeightRewriter.apply(n, hierarchy(), version));
+            String arg = version == LegacyVersion.V1_7_10 ? "(L" + LegacyVersion.V1_7_10.linkPrefix() + "net/minecraft/entity/Entity;)I" : "(Ljava/lang/Object;)I";
+            List<String> after = ops(m).subList(5, 19);
+            assertEquals(List.of(ILOAD + " 2", ALOAD + " 0", INVOKESTATIC + " bottom" + arg, String.valueOf(IF_ICMPGE),
+                    ILOAD + " 2", String.valueOf(org.objectweb.asm.Opcodes.ICONST_1), ALOAD + " 0", INVOKESTATIC + " bottom" + arg, String.valueOf(org.objectweb.asm.Opcodes.IADD), String.valueOf(IF_ICMPLT),
+                    ILOAD + " 2", ALOAD + " 0", INVOKESTATIC + " top" + arg, String.valueOf(org.objectweb.asm.Opcodes.IF_ICMPGT)), after);
+        }
+        ClassNode n = node();
+        blockOfEntity(n, "mod/MathHelper", "floor_double", true);
+        assertEquals(0, BuildHeightRewriter.apply(n, hierarchy(), LegacyVersion.V1_7_10), "the local holds something else too");
+    }
+
     @Test
     void equalityWithZeroIsLeftAlone() {
         ClassNode n = node();

@@ -27,7 +27,15 @@ public class PlantBlock extends Block {
         return 1;
     }
 
-    protected boolean canPlantOnTop(int blockId){return blockId==2||blockId==3||blockId==60;}
+    protected boolean canPlantOnTop(int blockId){
+        if(mcc$owner==null)switch(id){ // the game's plants with a ground of their own
+            case 32:return blockId==12;
+            case 39:case 40:return blockId>=0&&blockId<BLOCKS_OPAQUE.length&&BLOCKS_OPAQUE[blockId];
+            case 59:return blockId==60;
+            default:
+        }
+        return blockId==2||blockId==3||blockId==60;
+    }
 
     @Override public boolean canGrow(legacyconnector.vb1_7_3.net.minecraft.world.World world,int x,int y,int z){
         // Native vanilla plant views retain their specialized survival rules during ordinary gameplay.

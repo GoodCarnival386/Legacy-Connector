@@ -158,13 +158,13 @@ public final class Render1182 {
         return data;
     }
 
-    /** After {@link #layered}: the redirect's answer as it is, no layer current any more. */
+    /** After {@link #layered}: the redirect's answer as it is (kept for a chunk builder that asks, {@link HookedQuads1182}), no layer current any more. */
     public static java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> unlayer(
             java.util.List<net.minecraft.client.renderer.block.model.BakedQuad> quads, net.minecraft.client.resources.model.BakedModel model,
             net.minecraft.world.level.block.state.BlockState state, net.minecraft.core.Direction side, net.minecraft.util.RandomSource random,
             net.neoforged.neoforge.client.model.data.ModelData data, net.minecraft.client.renderer.RenderType layer) {
         setLayer(null);
-        return quads;
+        return HookedQuads1182.answered(side, quads);
     }
 
     /** A call of the old {@code model.getQuads(state, side, rand, data)}: the layer is the current one, as in Forge 40. */

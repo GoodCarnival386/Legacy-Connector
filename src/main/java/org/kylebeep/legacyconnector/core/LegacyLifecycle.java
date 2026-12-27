@@ -289,6 +289,7 @@ public final class LegacyLifecycle {
         eachPlatform("the preparation of preInit", LegacyPlatform::beforePreInit);
         eachPlatform("the coremods' preInit", p -> p.coreModPhase("preInit"));
         phase(mods, "preInit", m -> LegacyMods.platform(m.version).preInit(m));
+        eachPlatform("the coremods' preInit after the mods", p -> p.coreModPhase("preInitDone"));
         LoadSteps.step("1.7.10", "reading the blocks' properties again", org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter::refreshAll);
         registryEvents(LegacyMods.platforms());
         eachPlatform("the coremods' init", p -> p.coreModPhase("init"));
@@ -303,6 +304,7 @@ public final class LegacyLifecycle {
         for (LegacyModRecord m : mods) (m.legacyId != null && called.contains(m.legacyId.toLowerCase(java.util.Locale.ROOT)) ? DEFERRED : now).add(m);
         if (!DEFERRED.isEmpty()) LOG.info("postInit of {} waits for the native mods' common setup (native mods call them)", DEFERRED);
         phase(now, "postInit", m -> LegacyMods.platform(m.version).postInit(m));
+        eachPlatform("the coremods' postInit after the mods", p -> p.coreModPhase("postInitDone"));
         eachPlatform("the work after postInit", LegacyPlatform::afterPostInit);
         LoadSteps.step("1.7.10", "reading the blocks' properties again", org.kylebeep.legacyconnector.v1_7_10.adapter.LegacyBlockAdapter::refreshAll);
         LoadSteps.step("1.7.10", "the deepslate ores", org.kylebeep.legacyconnector.v1_7_10.bridge.BlockBridge::flushPendingOreTwins);

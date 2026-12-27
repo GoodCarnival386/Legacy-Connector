@@ -319,10 +319,10 @@ def format_result(name, status, detail=""):
 # ("forestry_1.12.2-5.8.2" is 1.12.2, "Baubles-1.12-1.5.2" is 1.12.x, "citadel-1.8.1-1.16.5" is 1.16.5: 1.8.1 is Citadel's own version,
 # and "alexsmobs-1.12.1" names none). A two-part number names the family (1.12 -> 1.12.x), only from 1.12 on, where mods name their family
 # that way; an older two-part number ("1.7", "1.10") is far more often a mod's own version.
-MC_VERSIONS = ("b1.7.3", "1.2.5", "1.4.7", "1.5.2", "1.6.4", "1.7.2", "1.7.10", "1.8", "1.8.8", "1.8.9", "1.9", "1.9.4", "1.10.2",
+MC_VERSIONS = ("b1.7.3", "1.2.5", "1.3.1", "1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.2", "1.7.10", "1.8", "1.8.8", "1.8.9", "1.9", "1.9.4", "1.10.2",
                "1.11.2", "1.12", "1.12.2", "1.13.2", "1.14.4", "1.15.2", "1.16", "1.16.5", "1.17", "1.17.1", "1.18", "1.18.2", "1.19", "1.19.2", "1.20", "1.20.1",
                "1.21", "1.21.1")
-_FILE_VERSIONS = set(MC_VERSIONS) - {"1.8", "1.9", "1.17"}
+_FILE_VERSIONS = set(MC_VERSIONS) - {"1.3.1", "1.3.2", "1.8", "1.9", "1.17"}  # those are as often a mod's own version
 _DOTTED = re.compile(r"(?<![\d.])b?\d+(?:\.\d+)+")
 
 
@@ -979,6 +979,8 @@ def run_scenarios(scs, out_root, without=()):
                 shutil.copytree(os.path.join(made, first.original), saves)
             else:
                 original_world.build(first.original, saves, [j for line, j in jars if line != "."])
+        except original_world.Unavailable as e:
+            return [("NO-SERVER", str(e))]
         except (Exception, SystemExit) as e:  # whatever goes wrong there is this scenario's failure
             return [("FAIL", "the original world was not made: %s" % e)]
     server = None
@@ -1444,7 +1446,7 @@ def run_named(n, out_root):
         for ref in sc.steps_from:
             print("steps from %s" % ref, file=sys.stderr, flush=True)
         status, detail = run_scenario(sc, out_root)
-        return format_result(n, status, detail), status == "FAIL"
+        return format_result(n, status, detail), status in ("FAIL", "NO-SERVER")
     except ScenarioError as e:
         return format_result(n, "FAIL", str(e)), True
 
@@ -1487,7 +1489,7 @@ def run_unit(unit, out_root):
     print("=== scenario %s (group of %d in one client: %s)" % (unit[0], len(unit), ", ".join(unit)), file=sys.stderr, flush=True)
     for ref in scs[0].steps_from:
         print("steps from %s" % ref, file=sys.stderr, flush=True)
-    return {sc.name: (format_result(sc.name, st, detail), st == "FAIL") for sc, (st, detail) in zip(scs, run_group(scs, out_root))}
+    return {sc.name: (format_result(sc.name, st, detail), st in ("FAIL", "NO-SERVER")) for sc, (st, detail) in zip(scs, run_group(scs, out_root))}
 
 
 def has_server(n):

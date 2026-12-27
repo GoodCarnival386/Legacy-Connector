@@ -160,6 +160,9 @@ public final class GuiDrawB173 {
         var modern=StacksB173.toModern(stack);if(!modern.isEmpty())s.item(modern,x,y,decorations);
     }
 
+    /** A native stack where a recorded {@link #item} is drawn. */
+    public static void nativeItem(net.minecraft.world.item.ItemStack stack,int x,int y,boolean decorations) {Sink s=sink();if(s!=null)s.item(stack,x,y,decorations);}
+
     public static void click() {
         Sink s = sink();
         if (s != null) s.click();

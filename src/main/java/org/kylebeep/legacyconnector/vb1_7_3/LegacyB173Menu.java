@@ -45,6 +45,8 @@ public class LegacyB173Menu extends AbstractContainerMenu {
     private final int backgroundWidth;
     private final int backgroundHeight;
     private final boolean playerInventoryMenu;
+    /** Client only: the slots the GUI's container had when this menu was made. */
+    private final List<Slot> openedSlots;
     private final legacyconnector.vb1_7_3.net.minecraft.entity.player.PlayerEntity transactionActor;
     public boolean isPlayerInventoryMenu() { return playerInventoryMenu; }
     /** Server only: the original screen of this menu, kept for a remote client that cannot make it (it then draws the server's). */
@@ -63,6 +65,7 @@ public class LegacyB173Menu extends AbstractContainerMenu {
         this.player = player;
         this.handoff = handoff;
         this.gui = null;
+        this.openedSlots = List.of();
         this.forwardData = false;
         this.backgroundWidth = 176;
         this.backgroundHeight = 166;
@@ -86,6 +89,7 @@ public class LegacyB173Menu extends AbstractContainerMenu {
         this.player = inventory.player;
         this.handoff = 0;
         this.gui = gui;
+        this.openedSlots = gui instanceof HandledScreen hs && hs.container != null ? List.copyOf(hs.container.slots) : List.of();
         this.forwardData = forwardData;
         this.backgroundWidth = width;
         this.backgroundHeight = height;
@@ -174,6 +178,27 @@ public class LegacyB173Menu extends AbstractContainerMenu {
 
     public Object gui() {
         return gui;
+    }
+
+    /**
+     * The slots the GUI's container got after it was opened. Beta drew whatever the list held in each frame, so a screen may fill it while it
+     * draws (a recipe viewer lays its slots out for the recipe shown). This menu's own slots were fixed when it opened: the screen draws
+     * these beside them, and a click on one is the GUI's own business.
+     */
+    public List<Slot> lateSlots() {
+        if (!(gui instanceof HandledScreen hs) || hs.container == null) return List.of();
+        return lateSlots(openedSlots, hs.container.slots);
+    }
+
+    static List<Slot> lateSlots(List<Slot> opened, List<Slot> now) {
+        List<Slot> late = new java.util.ArrayList<>();
+        for (Slot s : now) {
+            boolean known = false;
+            // the same place again (a container that lays its slots out anew) is still this menu's slot
+            for (Slot o : opened) if (o == s || o.x == s.x && o.y == s.y) { known = true; break; }
+            if (!known) late.add(s);
+        }
+        return late;
     }
 
     public int backgroundWidth() {

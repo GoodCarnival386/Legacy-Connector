@@ -2369,6 +2369,8 @@ net/minecraft/world/entity/Mob	$set$lootTable	(Lnet/minecraft/resources/Resource
 net/minecraft/world/level/block/AbstractCauldronBlock	$get$interactions	()Ljava/util/Map;	Members1201Compat	cauldronInteractions	(Lnet/minecraft/world/level/block/AbstractCauldronBlock;)Ljava/util/Map;
 # 1.20.1 ServerPlaceRecipe.handleRecipeClicked/recipeClicked with a recipe: 1.21.1 takes its holder (AbstractGaps1201.recipeHolder)
 net/minecraft/recipebook/ServerPlaceRecipe	handleRecipeClicked	(Lnet/minecraft/world/item/crafting/Recipe;Z)V	=args	AbstractGaps1201.recipeHolder@0,1	(Lnet/minecraft/world/item/crafting/RecipeHolder;Z)V
+# (private static, reached by a shadow: the recipe book tab of a recipe)
+net/minecraft/client/ClientRecipeBook	getCategory	(Lnet/minecraft/world/item/crafting/Recipe;)Lnet/minecraft/client/RecipeBookCategories;	=args	AbstractGaps1201.recipeHolder@0	(Lnet/minecraft/world/item/crafting/RecipeHolder;)Lnet/minecraft/client/RecipeBookCategories;
 net/minecraft/recipebook/ServerPlaceRecipe	recipeClicked	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/Recipe;Z)V	=args	0,AbstractGaps1201.recipeHolder@1,2	(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/item/crafting/RecipeHolder;Z)V
 # Entity.getPortalWaitTime() (1.21 moved the wait to NetherPortalBlock.getPortalTransitionTime; not getDimensionChangingDelay, the cooldown): put back on
 # Entity and Player (EntityPortalWaitMixin, PlayerPortalWaitMixin), called through its interface; a mod's super call answers Minecraft's own value
@@ -2744,6 +2746,7 @@ net/minecraft/client/renderer/blockentity/BannerRenderer	renderPatterns	(Lcom/mo
 net/minecraft/world/entity/player/Player	awardRecipesByKey	([Lnet/minecraft/resources/ResourceLocation;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	awardRecipesByKey	-
 net/minecraft/world/entity/decoration/HangingEntity	getWidth	()I	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	hangingWidth	-
 net/minecraft/world/entity/decoration/HangingEntity	getHeight	()I	org/kylebeep/legacyconnector/v1_16_5/migrate/EntityAi1165	hangingHeight	-
+net/minecraft/server/network/ServerGamePacketListenerImpl	updateBookPages	(Ljava/util/List;Ljava/util/function/UnaryOperator;Lnet/minecraft/world/item/ItemStack;)V	BookPages1201	updateBookPages	-
 net/minecraft/server/network/ServerGamePacketListenerImpl	onDisconnect	(Lnet/minecraft/network/chat/Component;)V	org/kylebeep/legacyconnector/v1_16_5/migrate/Misc1165	onDisconnect
 net/minecraft/client/gui/screens/ReceivingLevelScreen	<init>	()V	=args	org/kylebeep/legacyconnector/v1_16_5/client/Screens1165.levelReceived@,org/kylebeep/legacyconnector/v1_16_5/client/Screens1165.otherReason@	(Ljava/util/function/BooleanSupplier;Lnet/minecraft/client/gui/screens/ReceivingLevelScreen$Reason;)V
 net/minecraft/server/level/progress/StoringChunkProgressListener	<init>	(I)V	net/minecraft/server/level/progress/StoringChunkProgressListener	create	-

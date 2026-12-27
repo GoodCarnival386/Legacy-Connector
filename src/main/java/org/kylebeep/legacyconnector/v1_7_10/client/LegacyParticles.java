@@ -26,28 +26,11 @@ public final class LegacyParticles {
             effects().clearEffects(null);
             return;
         }
-        if (PARTICLE_SETTING) syncParticleSetting(mc);
         if (!mc.isPaused()) effects().updateEffects();
     }
 
     private static final boolean CULL_BUILT_IN = org.kylebeep.legacyconnector.core.LegacyConfig.perfCullLegacyParticles();
     private static final boolean CULL_MODS = org.kylebeep.legacyconnector.core.LegacyConfig.perfCullModParticles();
-    private static final boolean PARTICLE_SETTING = org.kylebeep.legacyconnector.core.LegacyConfig.perfParticleSetting();
-
-    /**
-     * 1.7.10's particleSetting (0 all, 1 decreased, 2 minimal: the same order as the modern option) as the player set it: mods
-     * read it to spawn fewer of their own particles (Thaumcraft, Reika's mods), which 1.7.10 left to them.
-     */
-    private static void syncParticleSetting(Minecraft mc) {
-        var settings = legacyconnector.v1_7_10.net.minecraft.client.Minecraft.mcc$get$gameSettings(null);
-        if (settings == null) return;
-        int value = switch (mc.options.particles().get()) {
-            case ALL -> 0;
-            case DECREASED -> 1;
-            case MINIMAL -> 2;
-        };
-        if (settings.particleSetting != value) settings.particleSetting = value;
-    }
 
     private static void onRender(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
@@ -87,7 +70,9 @@ public final class LegacyParticles {
                         legacyconnector.v1_7_10.net.minecraft.client.Minecraft.getMinecraft());
                 EffectRenderer.mcc$beginFrame(event.getFrustum(), CULL_BUILT_IN, CULL_MODS);
                 try {
+                    RenderContext.setLighting(false); // as before 1.7.10's renderParticles; the lit layer has it on
                     effects.renderParticles(viewer, partialTicks);
+                    RenderContext.setLighting(true);
                     effects.renderLitParticles(viewer, partialTicks);
                 } catch (RuntimeException | LinkageError e) {
                     org.slf4j.LoggerFactory.getLogger("LegacyConnector/Particles").debug("Legacy particle renderer {} failed: {}",

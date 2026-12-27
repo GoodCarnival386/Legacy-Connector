@@ -735,17 +735,25 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
     /** Whether the stats count this block (set by disableStats). */
     protected boolean enableStats = true;
 
-    /** Every block state by its numeric id ({@link #getStateId}), as 1.12's identity map answered it. */
+    /**
+     * Every block state by the number Forge's registry gave it: {@code id << 4 | meta}, what {@code ChunkPrimer.data} holds (generators look their blocks up
+     * here and write the numbers into it). {@link #getStateId} packs the other way round, {@code id + (meta << 12)}.
+     */
     public static final legacyconnector.v1_12_2.net.minecraft.util.ObjectIntIdentityMap<legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState> BLOCK_STATE_IDS =
             new legacyconnector.v1_12_2.net.minecraft.util.ObjectIntIdentityMap<>() {
                 @Override
                 public int get(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState key) {
-                    return key == null ? -1 : getStateId(key);
+                    if (key == null) return -1;
+                    int block = getIdFromBlock(key.getBlock());
+                    return block < 0 ? -1 : block << 4 | key.getBlock().getMetaFromState(key) & 15;
                 }
 
                 @Override
                 public legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState getByValue(int value) {
-                    return getStateById(value);
+                    if (value < 0) return null;
+                    Block block = getBlockById(value >> 4);
+                    // air stands for a number nobody has; the map had nothing there
+                    return block == null || getIdFromBlock(block) != value >> 4 ? null : block.getStateFromMeta(value & 15);
                 }
 
                 @Override
@@ -753,12 +761,12 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
                     return mcc$stateSnapshot().iterator();
                 }
 
-                /** One above the highest state id (mods size arrays indexed by state id with it; NTM's radiation scan). */
+                /** One above the highest number (mods size arrays indexed by state id with it; NTM's radiation scan). */
                 @Override
                 public int size() {
                     int blocks = 0;
                     for (Block b : REGISTRY) blocks = Math.max(blocks, getIdFromBlock(b) + 1);
-                    return blocks <= 4096 ? MCC$WIDE_STATE_IDS : MCC$WIDE_STATE_IDS + (blocks << 4);
+                    return blocks << 4;
                 }
             };
 
@@ -773,7 +781,7 @@ public class Block extends IForgeRegistryEntry.Impl<Block> {
                 for (int meta = 0; meta < used.length; meta++) {
                     if (!used[meta]) continue;
                     var state = block.getStateFromMeta(meta);
-                    int id = blockId < 4096 ? blockId + (meta << 12) : MCC$WIDE_STATE_IDS + (blockId << 4 | meta);
+                    int id = blockId << 4 | meta;
                     if (state != null && state.getBlock() == block) states.put(id, state);
                 }
             } catch (RuntimeException | LinkageError e) {

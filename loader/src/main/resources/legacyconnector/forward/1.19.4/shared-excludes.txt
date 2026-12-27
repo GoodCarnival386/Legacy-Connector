@@ -1,0 +1,13 @@
+# Rows of forward/1.19.2 keyed by these classes do not apply to 1.19.3 and 1.19.4 jars: 1.19.3 gave each the shape it still has (or nearly), so a stand-in
+# written for the 1.19.2 shape would break the jar's own calls. Found by comparing the members in Mojang's 1.19.2, 1.19.3 and 1.19.4 names.
+net/minecraft/world/item/CreativeModeTab
+net/minecraft/world/level/gameevent/GameEventDispatcher
+net/minecraft/client/resources/TextureAtlasHolder
+net/minecraft/server/packs/repository/RepositorySource
+net/minecraft/server/packs/AbstractPackResources
+net/minecraft/world/level/gameevent/vibrations/VibrationListener
+net/minecraft/world/level/gameevent/vibrations/VibrationListener$VibrationListenerConfig
+net/minecraft/world/entity/ai/behavior/ResetProfession
+net/minecraft/world/entity/ai/behavior/BackUpIfTooClose
+net/minecraft/network/chat/LastSeenMessages$Update
+net/minecraft/client/renderer/texture/Stitcher$SpriteLoader

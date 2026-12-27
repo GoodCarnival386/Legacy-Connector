@@ -70,6 +70,48 @@ class CodeNamesTest {
         assertEquals("Crystal Tile Non-Cube", CodeNames.words("tile.CrystalTileNon-Cube.name"));
     }
 
+    /** A name asked for while mods load, before any lang file is read. */
+    @Test
+    void whatWasNamelessBeforeTheLanguagesHasItsTextAfterwards() {
+        String[] name = {null};
+        var plain = new NamedItem("early", () -> null);
+        var built = new NamedItem("early_built", () -> name[0]);
+        assertEquals("item.codenames.early", CodeNames.itemKey(plain, new ItemStack(plain), "tile.early.name"));
+        assertEquals("Early", CodeNames.text("item.codenames.early"));
+        assertEquals("item.codenames.early_built", key(built));
+        assertEquals("Shared", CodeNames.text("item.codenames.early_built"));
+        var before = net.minecraft.locale.Language.getInstance();
+        net.minecraft.locale.Language.inject(new net.minecraft.locale.Language() {
+            @Override
+            public String getOrDefault(String key, String or) {
+                return key.equals("tile.early.name") ? "Early Bird" : before.getOrDefault(key, or);
+            }
+
+            @Override
+            public boolean has(String key) {
+                return key.equals("tile.early.name") || before.has(key);
+            }
+
+            @Override
+            public boolean isDefaultRightToLeft() {
+                return false;
+            }
+
+            @Override
+            public net.minecraft.util.FormattedCharSequence getVisualOrder(net.minecraft.network.chat.FormattedText text) {
+                return before.getVisualOrder(text);
+            }
+        });
+        try {
+            name[0] = "Red Lamp";
+            assertEquals("Early Bird", CodeNames.text("item.codenames.early"));
+            assertEquals("Red Lamp", CodeNames.text("item.codenames.early_built"));
+            assertEquals("tile.early.name", CodeNames.itemKey(plain, new ItemStack(plain), "tile.early.name"));
+        } finally {
+            net.minecraft.locale.Language.inject(before);
+        }
+    }
+
     /** As Thermal Dynamics' cover: the raw name the mod gave its item looks like a key made here. */
     @Test
     void anItemWhoseRawNameIsSuchAKeyDoesNotAskForItForEver() {
