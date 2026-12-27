@@ -357,7 +357,7 @@ public final class ReflectionCompat {
     }
 
     /** A class synthesized only so that another loader's or version's code links ({@code NeverInGame}) was not there to be found by name. */
-    static Class<?> inGame(String name, Class<?> found) throws ClassNotFoundException {
+    public static Class<?> inGame(String name, Class<?> found) throws ClassNotFoundException {
         if (found.getName().startsWith("legacyconnector_synth.")
                 && found.isAnnotationPresent(org.kylebeep.legacyconnector.core.synth.NeverInGame.class)) throw new ClassNotFoundException(name);
         return found;

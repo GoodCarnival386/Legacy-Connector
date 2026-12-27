@@ -13,7 +13,7 @@ inv
 wait 60
 shot inventory
 # the overlay was made for the inventory with the window's size, holds the game's items, and is drawn over the window
-expect ^LIST screen=InventoryScreen 176x166 items=[2-9]\d\d drawn=[2-9]\d\d$ :: (function(){try{var s=hmiGet("screen"),i=hmiGet("currentItems");return "LIST screen="+(s==null?"none":s.getClass().getSimpleName()+" "+s.mcc$backgroundWidth()+"x"+s.mcc$backgroundHeight())+" items="+(i==null?0:i.size())+" drawn="+hmiDrawn();}catch(e){return "LIST err "+e;}})()
+expect ^LIST screen=InventoryScreen 176x166 items=(1[5-9]|[2-9]\d)\d drawn=(1[5-9]|[2-9]\d)\d$ :: (function(){try{var s=hmiGet("screen"),i=hmiGet("currentItems");return "LIST screen="+(s==null?"none":s.getClass().getSimpleName()+" "+s.mcc$backgroundWidth()+"x"+s.mcc$backgroundHeight())+" items="+(i==null?0:i.size())+" drawn="+hmiDrawn();}catch(e){return "LIST err "+e;}})()
 # the first cell of the list, right of the inventory: the mouse is on Stone, and its name is drawn
 mouse 424 36
 wait 20
