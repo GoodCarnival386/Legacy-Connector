@@ -81,6 +81,15 @@ class CornerLight1122Test {
     }
 
     @Test
+    void theFacesOfAModelOfSeveralPartsCanBeTakenApart() {
+        BakedQuad a = face(Direction.UP, UP), b = face(Direction.UP, RAMP), c = face(Direction.DOWN, UP);
+        List<BakedQuad> parts = net.neoforged.neoforge.common.util.ConcatenatedListView.of(List.of(List.of(a, b), List.of(c)));
+        assertEquals(List.of(), CornerLight1122.firstOf(parts, 0));
+        assertEquals(List.of(a, b, c), CornerLight1122.firstOf(parts, 3));
+        CornerLight1122.firstOf(parts, 1).add(c); // the faces left to the game are added to it
+    }
+
+    @Test
     void aFaceWithoutAreaIsLeftAlone() {
         assertTrue(CornerLight1122.cornersInOrder(face(Direction.UP, new float[4][3])));
         assertFalse(CornerLight1122.slanted(face(Direction.UP, new float[4][3])));

@@ -66,7 +66,7 @@ public final class CornerLight1122 {
         int first = 0;
         while (first < quads.size() && !differs(quads.get(first), smooth)) first++;
         if (first == quads.size()) return quads;
-        List<BakedQuad> rest = new ArrayList<>(quads.subList(0, first));
+        List<BakedQuad> rest = firstOf(quads, first);
         QuadLighter even = null, flat = null;
         try {
             for (int i = first; i < quads.size(); i++) {
@@ -86,6 +86,13 @@ public final class CornerLight1122 {
             if (flat != null) flat.reset();
         }
         return rest;
+    }
+
+    /** The first faces of the list, one by one: a model of several parts gives a list of NeoForge's that throws on {@code subList}. */
+    static List<BakedQuad> firstOf(List<BakedQuad> quads, int count) {
+        List<BakedQuad> out = new ArrayList<>(quads.size());
+        for (int i = 0; i < count; i++) out.add(quads.get(i));
+        return out;
     }
 
     private static boolean differs(BakedQuad quad, boolean smooth) {
