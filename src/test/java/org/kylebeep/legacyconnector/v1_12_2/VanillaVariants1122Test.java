@@ -6,10 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
+import legacyconnector.v1_12_2.net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import legacyconnector.v1_12_2.net.minecraft.util.EnumBlockRenderType;
+import legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.state.properties.AttachFace;
@@ -99,6 +102,27 @@ class VanillaVariants1122Test {
 
     private static class Stone extends Block {
         Stone() { super(Material.ROCK); }
+    }
+
+    @Test
+    void assetTranslationUsesOneSnapshotOfTheStateMapper() throws ReflectiveOperationException {
+        var block = new Stone();
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        ModelLoader.setCustomStateMapper(block, b -> {
+            calls.incrementAndGet();
+            return Map.of(b.getDefaultState(), new ModelResourceLocation("testmod:no_blockstate_file", "normal"));
+        });
+        try {
+            var statsType = Class.forName(Assets1122.class.getName() + "$Stats");
+            var constructor = statsType.getDeclaredConstructor();
+            constructor.setAccessible(true);
+            var translate = Assets1122.class.getDeclaredMethod("translate", Block.class, ResourceLocation.class, Map.class, statsType);
+            translate.setAccessible(true);
+            translate.invoke(null, block, ResourceLocation.fromNamespaceAndPath("testmod", "mapper_snapshot"), new java.util.HashMap<>(), constructor.newInstance());
+            assertEquals(1, calls.get(), "the fallback and model generation must use the same answer");
+        } finally {
+            ModelLoader.setCustomStateMapper(block, null);
+        }
     }
 
     @Test
