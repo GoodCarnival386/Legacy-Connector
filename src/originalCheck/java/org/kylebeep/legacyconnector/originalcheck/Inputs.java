@@ -57,6 +57,18 @@ final class Inputs {
         own.put("net.minecraft.entity.ai.attributes.AttributeModifier", r -> Expr.create("net.minecraft.entity.ai.attributes.AttributeModifier",
                 new String[] {"java.util.UUID", "java.lang.String", "double", "int"}, make("java.util.UUID", r), Expr.of(string(r)), make("double", r), Expr.of(r.nextInt(3))));
         filled();
+        String vector = "net.minecraft.util.Vec3", box = "net.minecraft.util.AxisAlignedBB"; // 1.7.10 makes them through a factory
+        String[] three = {"double", "double", "double"}, six = {"double", "double", "double", "double", "double", "double"};
+        own.put(vector, r -> Expr.call(vector, "createVectorHelper", three, make("double", r), make("double", r), make("double", r)));
+        own.put(box, r -> Expr.call(box, "getBoundingBox", six, make("double", r), make("double", r), make("double", r), make("double", r), make("double", r), make("double", r)));
+        String hit = "net.minecraft.util.MovingObjectPosition";
+        own.put(hit, r -> Expr.create(hit, new String[] {"int", "int", "int", "int", vector}, make("int", r), make("int", r), make("int", r), make("int", r), make(vector, r)));
+        String names = "net.minecraft.util.RegistryNamespaced";
+        own.put(names, r -> {
+            Expr e = Expr.create(names, new String[0]);
+            for (int i = r.nextInt(5); i > 0; i--) e = e.then("addObject", new String[] {"int", "java.lang.String", "java.lang.Object"}, Expr.of(i * 3), Expr.of("key" + i), Expr.of(STRINGS[i]));
+            return e;
+        });
         // one for no entry at all never ends or divides by zero, in the original
         own.put("net.minecraft.util.IntIdentityHashBiMap", r -> Expr.create("net.minecraft.util.IntIdentityHashBiMap", new String[] {"int"}, Expr.of(2 + r.nextInt(40))));
         String properties = "net.minecraft.block.properties.Property";
