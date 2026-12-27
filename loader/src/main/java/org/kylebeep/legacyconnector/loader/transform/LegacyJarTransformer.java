@@ -202,6 +202,13 @@ public final class LegacyJarTransformer {
 
     /** {@code others}: original class names of the other jars of the set; {@code peers}: their classes (empty while the jars are only scanned). */
     private Contents readPatched(LegacyJar jar, java.util.Set<String> others, Map<String, ClassInfo> peers) throws IOException {
+        Contents c = readBeforeCoremods(jar, others);
+        patch(jar, c, c.classes.keySet());
+        return afterCoremods(jar, c, peers);
+    }
+
+    /** The jar as the legacy coremods get to see it. */
+    private Contents readBeforeCoremods(LegacyJar jar, java.util.Set<String> others) throws IOException {
         Contents c = read(jar);
         // Forge gave obfuscated names their SRG names before any coremod or access transformer saw the class
         c.notes.addAll(ObfuscatedNames.apply(jar, c.classes, others, () -> c.foreignLetters[0] = true));
@@ -218,9 +225,20 @@ public final class LegacyJarTransformer {
                 && org.kylebeep.legacyconnector.loader.transform.compat.LateMixinBootstrap1122.adapt(jar, c.classes, c.other)) {
             c.notes.add("The early mixin calls its bootstrap completion callback on mod construction; NeoForge registers the late config");
         }
-        if (patcher != null) {
+        return c;
+    }
+
+    /** Shows the jar's classes to the legacy coremods, in the order of {@code names}. */
+    private void patch(LegacyJar jar, Contents c, java.util.Collection<String> names) {
+        if (patcher == null) return;
+        for (String name : names) {
             // multi-release copies (META-INF/versions/N/...) never reached LaunchWrapper's coremods, and the translated jar is not multi-release
-            c.classes.replaceAll((name, bytes) -> name.startsWith("META-INF/") ? bytes : patcher.patch(jar, name, bytes));
+            if (!name.startsWith("META-INF/")) c.classes.computeIfPresent(name, (n, bytes) -> patcher.patch(jar, n, bytes));
+        }
+    }
+
+    private Contents afterCoremods(LegacyJar jar, Contents c, Map<String, ClassInfo> peers) throws IOException {
+        if (patcher != null) {
             // what coremods added to Minecraft's classes (interfaces and their accessors) becomes mixins on the shim classes, translated with the jar
             CoremodAdditionMixins.addTo(jar, c.classes, shim);
             // direct reads and writes of the fields coremods added to Minecraft's classes (hook classes, rewritten bodies) go to the same per-object state
@@ -691,8 +709,44 @@ public final class LegacyJarTransformer {
     }
 
     public List<ClassInfo> scan(LegacyJar jar, java.util.Set<String> ownedClasses) throws IOException {
-        if (jar.version == LegacyVersion.V1_20_1) return new Forge1201Transformer(shim).scan(jar);
-        Contents c = readPatched(jar, ownedClasses, Map.of());
+        Scan scan = open(jar, ownedClasses);
+        scan.patch();
+        return scan.finish();
+    }
+
+    /**
+     * {@link #scan} in three steps: opening and finishing may run on any thread, {@link Scan#patch} runs the legacy coremods and is called for one jar
+     * after the other, in the order of {@link CoremodOrder#jars}.
+     */
+    public Scan open(LegacyJar jar, java.util.Set<String> ownedClasses) throws IOException {
+        if (jar.version == LegacyVersion.V1_20_1) return new Scan(jar, ownedClasses, null, List.of());
+        Contents c = readBeforeCoremods(jar, ownedClasses);
+        return new Scan(jar, ownedClasses, c, patcher == null ? List.of() : CoremodOrder.classes(c.classes));
+    }
+
+    public final class Scan {
+        private final LegacyJar jar;
+        private final java.util.Set<String> ownedClasses;
+        private final Contents contents;
+        private final List<String> order;
+
+        private Scan(LegacyJar jar, java.util.Set<String> ownedClasses, Contents contents, List<String> order) {
+            this.jar = jar;
+            this.ownedClasses = ownedClasses;
+            this.contents = contents;
+            this.order = order;
+        }
+
+        public void patch() {
+            if (contents != null) LegacyJarTransformer.this.patch(jar, contents, order);
+        }
+
+        public List<ClassInfo> finish() throws IOException {
+            return contents == null ? new Forge1201Transformer(shim).scan(jar) : scanned(jar, ownedClasses, afterCoremods(jar, contents, Map.of()));
+        }
+    }
+
+    private List<ClassInfo> scanned(LegacyJar jar, java.util.Set<String> ownedClasses, Contents c) {
         // the added fields are asked for apart: only the translation itself follows a class into the other jars to see whether one is meant
         if (SetAnswersHosted.covers(jar.version)) scanned.put(jar, digest(c) + "/" + TranslationDeps.digest(CoremodAddedFields.mentioned(jar.version, c.classes.values()).toString()));
         LegacyRemapper remapper = remapperFor(jar.version, jar.sourceVersion, null);

@@ -1716,7 +1716,7 @@ public final class LegacyCoreModTransformers {
      * target, reaches into game classes): {@code Method.invoke} answers a SecureJar module reader's null {@code list()}
      * ({@link org.kylebeep.legacyconnector.compat.jdk.ModuleReaders}: ClassGraph scans that Solaris's bootstrap runs failed the
      * whole scan), and a Java agent transformer is scoped to legacy class loaders (InstrumentationCompat: Solaris's agent attached in this
-     * pass hooked every class of the JVM). A ByteBuddy agent installer is left alone: the system class loader runs it.
+     * pass hooked every class of the JVM). The methods of a class are listed in one order ({@link org.kylebeep.legacyconnector.compat.jdk.MethodOrder}). A ByteBuddy agent installer is left alone: the system class loader runs it.
      */
     static byte[] coremodPassRedirects(byte[] bytes) {
         try {
@@ -1724,7 +1724,8 @@ public final class LegacyCoreModTransformers {
             boolean reflect = text.contains("java/lang/reflect/Method");
             boolean instrument = text.contains("java/lang/instrument/Instrumentation");
             boolean scan = text.contains("classgraph/ScanResult");
-            if (!reflect && !instrument && !scan) return bytes;
+            boolean methods = text.contains("getDeclaredMethods") || text.contains("getMethods");
+            if (!reflect && !instrument && !scan && !methods) return bytes;
             org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
             new ClassReader(bytes).accept(node, 0);
             if (JavaCompatRedirects.runsOutsideTheGame(node.name) || node.name.startsWith(COMPAT_JDK)) return bytes;
@@ -1746,6 +1747,8 @@ public final class LegacyCoreModTransformers {
                     } else if (call.owner.equals("java/lang/instrument/Instrumentation")
                             && (call.name.equals("addTransformer") || call.name.equals("removeTransformer"))) {
                         target = COMPAT_JDK + "InstrumentationCompat";
+                    } else if (call.owner.equals("java/lang/Class") && (call.name.equals("getDeclaredMethods") || call.name.equals("getMethods"))) {
+                        target = COMPAT_JDK + "MethodOrder";
                     }
                     if (target == null) continue;
                     var replacement = new org.objectweb.asm.tree.MethodInsnNode(org.objectweb.asm.Opcodes.INVOKESTATIC, target, call.name,

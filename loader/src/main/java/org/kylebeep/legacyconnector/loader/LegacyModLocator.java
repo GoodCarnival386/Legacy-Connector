@@ -1889,6 +1889,33 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
     }
 
+    /** One step of a jar's scan; null when it fails (the jar is then left out, and reported when it is translated itself). */
+    private static <T> T scanStep(LegacyJar jar, java.util.concurrent.Callable<T> step) {
+        try {
+            return step.call();
+        } catch (Exception e) {
+            LOG.debug("Legacy Connector: could not scan {}", jar.fileName(), e);
+            return null;
+        }
+    }
+
+    /** The result of a step on another thread; keeps the early loading window alive while it waits. */
+    private static <T> T joined(java.util.concurrent.CompletableFuture<T> step) {
+        while (true) {
+            try {
+                return step.get(40, java.util.concurrent.TimeUnit.MILLISECONDS);
+            } catch (java.util.concurrent.TimeoutException waiting) {
+                TranslationPool.heartbeat();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return step.join();
+            } catch (java.util.concurrent.ExecutionException e) {
+                if (e.getCause() instanceof Error error) throw error;
+                throw new IllegalStateException(e.getCause());
+            }
+        }
+    }
+
     static Map<String, ClassInfo> scanPeers(LegacyJarTransformer transformer, List<LegacyJar> legacy, LegacyVersion version, List<LibraryBridges.Bridge> bridges) {
         org.kylebeep.legacyconnector.loader.transform.PeerClasses out = new org.kylebeep.legacyconnector.loader.transform.PeerClasses();
         // Scan member signatures using original names of all available providers; otherwise a
@@ -1904,7 +1931,8 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         }
         TranslationPool.heartbeat();
         long started = System.nanoTime();
-        // the jars are read in parallel (each scan reads its own jar); the results are added in the jars' order, as one after the other did
+        // the jars are read in parallel (each scan reads its own jar); the results are added in the jars' order, as one after the other did. The legacy
+        // coremods see the classes on this thread, one jar after the other: what they do to a class can depend on those they saw before (CoremodOrder)
         Set<String> owned = java.util.concurrent.ConcurrentHashMap.newKeySet();
         providers.parallelStream().forEach(jar -> {
             try {
@@ -1915,16 +1943,25 @@ public final class LegacyModLocator implements IModFileCandidateLocator {
         });
         TranslationPool.heartbeat();
         Set<String> ownedView = java.util.Collections.unmodifiableSet(owned);
-        List<List<ClassInfo>> scanned = providers.parallelStream().map(jar -> {
-            try {
-                return transformer.scan(jar, ownedView);
-            } catch (IOException | RuntimeException e) {
-                LOG.debug("Legacy Connector: could not scan {}", jar.fileName(), e);
-                return null;
+        List<LegacyJar> order = org.kylebeep.legacyconnector.loader.transform.CoremodOrder.jars(providers);
+        int ahead = Math.max(2, Runtime.getRuntime().availableProcessors()); // as many jars in memory as the parallel read held
+        List<java.util.concurrent.CompletableFuture<LegacyJarTransformer.Scan>> opened = new ArrayList<>();
+        Map<LegacyJar, java.util.concurrent.CompletableFuture<List<ClassInfo>>> scanned = new java.util.IdentityHashMap<>();
+        for (int i = 0; i < order.size(); i++) {
+            while (opened.size() < order.size() && opened.size() < i + ahead) {
+                LegacyJar next = order.get(opened.size());
+                opened.add(java.util.concurrent.CompletableFuture.supplyAsync(() -> scanStep(next, () -> transformer.open(next, ownedView))));
             }
-        }).toList();
-        TranslationPool.heartbeat();
-        for (List<ClassInfo> s : scanned) {
+            LegacyJar jar = order.get(i);
+            LegacyJarTransformer.Scan scan = joined(opened.set(i, null));
+            boolean patched = scan != null && scanStep(jar, () -> {
+                scan.patch();
+                return true;
+            }) != null;
+            if (patched) scanned.put(jar, java.util.concurrent.CompletableFuture.supplyAsync(() -> scanStep(jar, scan::finish)));
+        }
+        for (LegacyJar jar : providers) {
+            List<ClassInfo> s = scanned.containsKey(jar) ? joined(scanned.remove(jar)) : null;
             if (s != null) out.add(s);
         }
         LOG.info("Legacy Connector: read the classes of {} {} jar(s) for the translation in {} ms", providers.size(), version.id(), (System.nanoTime() - started) / 1_000_000);
