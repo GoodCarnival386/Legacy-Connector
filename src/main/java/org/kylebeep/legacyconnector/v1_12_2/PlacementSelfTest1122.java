@@ -26,7 +26,8 @@ import org.slf4j.LoggerFactory;
  * Development check ({@code -Dlegacyconnector.entitySelfTest=true}): a fake player places every item of the 1.12.2 mods that is an ItemBlock on a
  * stone block with {@code useOn} (the way a right click does) and the result is logged as "1.12.2 item placement: N of M placed, failing: ...".
  * What refuses the stone is tried where plants grow, then in deep water, on a wall and under a ceiling: a block that asks for such a place in 1.12.2 is no
- * fault there, and one that is refused everywhere is.
+ * fault there, and one that is refused everywhere is. Last come the full blocks of the item's own mod, below, above and beside: some plants grow on
+ * nothing else. The log names the ground that took such an item, so one that suddenly needs it shows.
  * What an item built is put back before the next one, over several ticks: a mod with sixty blocks that build a city each used to place them all in one
  * tick at one spot, and ran out of memory. An item that writes more than {@link #MAX_WRITES} blocks is stopped there and listed; one that does not
  * return is named in the log while it hangs.
@@ -41,11 +42,14 @@ public final class PlacementSelfTest1122 {
     private static final int LIGHT_WRITES = 2_000;
     private static final long TICK_NANOS = 1_000_000_000L, LIGHT_WAIT_NANOS = 10_000_000_000L, SLOW_NANOS = 5_000_000_000L, HANG_MILLIS = 30_000L;
 
-    /** What plants and reeds are placed on after the stone floor refused them (water is set beside the position for reeds). */
-    private static final net.minecraft.world.level.block.Block[] SOILS = {Blocks.GRASS_BLOCK, Blocks.SAND, Blocks.MYCELIUM, Blocks.SOUL_SAND, Blocks.FARMLAND};
+    /** What plants and reeds are placed on after the stone floor refused them (water is set beside the position for reeds; lily pads take ice). */
+    private static final net.minecraft.world.level.block.Block[] SOILS = {Blocks.GRASS_BLOCK, Blocks.SAND, Blocks.MYCELIUM, Blocks.SOUL_SAND, Blocks.FARMLAND, Blocks.ICE};
 
     /** Floors under water, and what a wall or ceiling is made of, for the items no floor in the air took. */
     private static final net.minecraft.world.level.block.Block[] BEDS = {Blocks.STONE, Blocks.SAND, Blocks.DIRT}, HOLDS = {Blocks.STONE, Blocks.OAK_LOG};
+
+    /** States of its own mod an item is tried on at most: enough for a large mod, and the same ones in every run. */
+    private static final int MAX_GROUNDS = 2_000;
 
     /** Setting the surroundings asks no neighbour: a vine would fall as its wall goes, before it is looked at. */
     private static final int QUIET = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
@@ -79,6 +83,29 @@ public final class PlacementSelfTest1122 {
         });
     }
 
+    /**
+     * The states of a mod's blocks a plant could stand on, hang from or cling to: blocks with the outline of a whole block (a cloud nobody can stand on
+     * holds a plant too) and without a block entity, first the default state of each, then the others (one legacy block has several materials in its
+     * metadata). The item's own block is left out.
+     */
+    static List<net.minecraft.world.level.block.state.BlockState> grounds(String namespace, net.minecraft.world.level.block.Block own,
+            net.minecraft.world.level.BlockGetter level, int max) {
+        List<net.minecraft.world.level.block.state.BlockState> first = new ArrayList<>(), others = new ArrayList<>();
+        for (var block : BuiltInRegistries.BLOCK) {
+            if (block == own || !BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(namespace)) continue;
+            for (var state : block.getStateDefinition().getPossibleStates()) {
+                try {
+                    if (state.hasBlockEntity() || !net.minecraft.world.level.block.Block.isShapeFullBlock(state.getShape(level, BlockPos.ZERO))) continue;
+                } catch (RuntimeException | LinkageError e) {
+                    continue; // a block that cannot tell its shape is no ground
+                }
+                (state == block.defaultBlockState() ? first : others).add(state);
+            }
+        }
+        first.addAll(others);
+        return first.size() > max ? first.subList(0, max) : first;
+    }
+
     private static void end() {
         ticks = -1;
         run = null;
@@ -103,6 +130,9 @@ public final class PlacementSelfTest1122 {
                 var s = b.getStateForPlacement(ctx);
                 if (s == null) return ": the block gave no placement state";
                 if (!s.canSurvive(level, ctx.getClickedPos())) return ": the state cannot survive (canBlockStay/canPlaceBlockAt)";
+                if (item instanceof Legacy1122BlockItem legacy && !legacy.blockAgrees(level, ctx.getClickedPos(), ctx.getClickedFace())) {
+                    return ": the block refuses the place (its canPlaceBlockOnSide/canPlaceBlockAt)";
+                }
                 // name what is in the way: an entity in the block's space (a player-type one is not cleared), or the block's own shape
                 var space = s.getCollisionShape(level, ctx.getClickedPos()).isEmpty() ? null
                         : s.getCollisionShape(level, ctx.getClickedPos()).bounds().move(ctx.getClickedPos());
@@ -156,7 +186,7 @@ public final class PlacementSelfTest1122 {
         final net.minecraft.server.level.ServerPlayer player;
         final BlockPos ground;
         final List<net.minecraft.world.item.Item> items = new ArrayList<>();
-        final List<String> failing = new ArrayList<>(), sneaking = new ArrayList<>(), onSoil = new ArrayList<>(), elsewhere = new ArrayList<>(), heavy = new ArrayList<>(), slow = new ArrayList<>(), replaced = new ArrayList<>();
+        final List<String> failing = new ArrayList<>(), sneaking = new ArrayList<>(), onSoil = new ArrayList<>(), elsewhere = new ArrayList<>(), onOwn = new ArrayList<>(), heavy = new ArrayList<>(), slow = new ArrayList<>(), replaced = new ArrayList<>();
         // the light of what was placed, asked the way the light engine asks it (state and position), beside what the block declared with setLightLevel
         final List<String> emitting = new ArrayList<>();
         int next, placed, lightTimeouts;
@@ -227,6 +257,7 @@ public final class PlacementSelfTest1122 {
                     sneaking, onSoil.size(), onSoil, failing);
             for (String one : failing) LOG.info("1.12.2 item not placed: {}", one);
             if (!elsewhere.isEmpty()) LOG.info("1.12.2 item placement: {} of the placed item(s) only in water, on a wall or under a ceiling: {}", elsewhere.size(), elsewhere);
+            if (!onOwn.isEmpty()) LOG.info("1.12.2 item placement: {} of the placed item(s) placed on its own mod's ground only: {}", onOwn.size(), onOwn);
             if (!replaced.isEmpty()) LOG.info("1.12.2 item placement: {} of the placed item(s) built something and removed their own block: {}", replaced.size(), replaced);
             if (!heavy.isEmpty()) LOG.info("1.12.2 item placement: {} item(s) wrote more than {} blocks and were stopped there: {}", heavy.size(), MAX_WRITES, heavy);
             if (!slow.isEmpty()) LOG.warn("1.12.2 item placement: {} item(s) took longer than {} s: {}", slow.size(), SLOW_NANOS / 1_000_000_000L, slow);
@@ -286,6 +317,11 @@ public final class PlacementSelfTest1122 {
                     there = where != null;
                     if (there) elsewhere.add(id + " " + where);
                 }
+                if (!there) {
+                    String where = onOwnGround(item, id);
+                    there = where != null;
+                    if (there) onOwn.add(id + " " + where);
+                }
                 String result = there ? null : "result " + r + why(item, level, player, stack, hit);
                 if (there) {
                     var state = level.getBlockState(ground.above());
@@ -330,6 +366,31 @@ public final class PlacementSelfTest1122 {
                         if (there) return (water ? "in water, " : "") + (face == Direction.UP ? "floor" : face == Direction.DOWN ? "ceiling" : "wall");
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), QUIET);
                     }
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Which full block of the item's own mod takes the item, and where, or null: below it, above it with nothing below, or beside it over the stone
+         * floor. The floor is stone again afterwards.
+         */
+        private String onOwnGround(net.minecraft.world.item.Item item, String id) {
+            var at = ground.above();
+            for (var full : grounds(id.substring(0, id.indexOf(':')), ((net.minecraft.world.item.BlockItem) item).getBlock(), level, MAX_GROUNDS)) {
+                for (Direction face : new Direction[] {Direction.UP, Direction.DOWN, Direction.NORTH}) {
+                    var clicked = at.relative(face.getOpposite());
+                    level.setBlock(ground, (face == Direction.DOWN ? Blocks.AIR : Blocks.STONE).defaultBlockState(), QUIET);
+                    level.setBlock(clicked, full, QUIET);
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), QUIET); // what the ground built there is not the item's block
+                    ItemStack stack = new ItemStack(item);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                    var hit = new BlockHitResult(Vec3.atCenterOf(clicked).relative(face, 0.5), face, clicked, false);
+                    item.useOn(new UseOnContext(level, player, InteractionHand.MAIN_HAND, stack, hit));
+                    boolean there = !level.getBlockState(at).isAir();
+                    if (!clicked.equals(ground)) level.setBlock(clicked, Blocks.AIR.defaultBlockState(), QUIET);
+                    level.setBlock(ground, Blocks.STONE.defaultBlockState(), QUIET);
+                    if (there) return (face == Direction.UP ? "on " : face == Direction.DOWN ? "under " : "beside ") + full;
                 }
             }
             return null;

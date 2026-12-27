@@ -139,4 +139,6 @@ public class SaveHandler implements ISaveHandler, IPlayerFileData {
         for (int i = 0; i < files.length; i++) files[i] = files[i].substring(0, files[i].length() - 4);
         return files;
     }
+
+    private static final org.apache.logging.log4j.Logger logger = org.apache.logging.log4j.LogManager.getLogger();
 }

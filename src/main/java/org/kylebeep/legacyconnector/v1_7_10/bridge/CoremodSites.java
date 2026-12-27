@@ -1490,14 +1490,9 @@ public final class CoremodSites {
     }
 
     private static net.minecraft.world.phys.shapes.VoxelShape shapeOf(List<?> boxes, net.minecraft.core.BlockPos pos) {
-        net.minecraft.world.phys.shapes.VoxelShape shape = net.minecraft.world.phys.shapes.Shapes.empty();
-        for (Object o : boxes) {
-            if (o instanceof legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB box) {
-                shape = net.minecraft.world.phys.shapes.Shapes.or(shape,
-                        net.minecraft.world.phys.shapes.Shapes.create(box.mcc$modern().move(-pos.getX(), -pos.getY(), -pos.getZ())));
-            }
-        }
-        return shape;
+        org.kylebeep.legacyconnector.core.BoxShapes shape = new org.kylebeep.legacyconnector.core.BoxShapes();
+        for (Object o : boxes) if (o instanceof legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB box) shape.add(box.mcc$modern(), pos);
+        return shape.shape();
     }
 
     /**

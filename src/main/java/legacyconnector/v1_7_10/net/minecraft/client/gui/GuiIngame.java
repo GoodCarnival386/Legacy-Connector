@@ -10,7 +10,7 @@ import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
  * modern one; mods that subclass this to draw their own overlays (Witchery) get the hotbar slot helper below.
  */
 public class GuiIngame extends Gui {
-    private final GuiNewChat chat = new GuiNewChat();
+    private final GuiNewChat persistantChatGUI = new GuiNewChat();
     protected final Minecraft mc;
     protected final java.util.Random rand = new java.util.Random();
 
@@ -23,7 +23,7 @@ public class GuiIngame extends Gui {
     }
 
     public GuiNewChat getChatGUI() {
-        return chat;
+        return persistantChatGUI;
     }
 
     public int getUpdateCounter() {
@@ -142,5 +142,13 @@ public class GuiIngame extends Gui {
     /** 1.2.5 {@code GuiIngame.clearChat()}: removes every chat line. */
     public void mcc125$clearChat() {
         getChatGUI().clearChatMessages();
+    }
+
+    /** Phantom: the item renderer of the HUD ({@link #mcc$get$itemRenderer}); made when it is asked for, a dedicated server loads this class too. */
+    @Deprecated
+    protected static legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderItem itemRenderer;
+
+    public static legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderItem mcc$get$itemRenderer() {
+        return legacyconnector.v1_7_10.net.minecraft.client.renderer.entity.RenderItem.getInstance();
     }
 }

@@ -1483,13 +1483,11 @@ public final class Legacy1122BlockCore {
         } finally {
             guard[0] = false;
         }
-        var shape = net.minecraft.world.phys.shapes.Shapes.empty();
+        var shape = new org.kylebeep.legacyconnector.core.BoxShapes();
         for (var b : boxes) {
-            if (b == null) continue;
-            shape = net.minecraft.world.phys.shapes.Shapes.or(shape, net.minecraft.world.phys.shapes.Shapes.create(b.minX - pos.getX(), b.minY - pos.getY(),
-                    b.minZ - pos.getZ(), b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ()));
+            if (b != null) shape.add(b.minX - pos.getX(), b.minY - pos.getY(), b.minZ - pos.getZ(), b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ());
         }
-        return shape;
+        return shape.shape();
     }
 
     @HostOverride

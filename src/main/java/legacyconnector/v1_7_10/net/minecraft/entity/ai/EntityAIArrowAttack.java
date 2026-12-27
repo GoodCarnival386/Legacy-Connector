@@ -18,10 +18,31 @@ public class EntityAIArrowAttack extends GoalTask {
 
     public EntityAIArrowAttack(IRangedAttackMob attacker, float speed, int minInterval, int maxInterval, float range) {
         super((EntityLiving) attacker, 3, m -> m instanceof RangedAttackMob r ? new RangedAttackGoal(r, mcc$multiplier(m, speed), minInterval, maxInterval, range) : null);
+        mcc$values(attacker, speed, minInterval, maxInterval, range);
     }
 
     public EntityAIArrowAttack(IRangedAttackMob attacker, double speed, int minInterval, int maxInterval, float range) {
         super((EntityLiving) attacker, 3, m -> m instanceof RangedAttackMob r ? new RangedAttackGoal(r, speed, minInterval, maxInterval, range) : null);
+        mcc$values(attacker, speed, minInterval, maxInterval, range);
+    }
+
+    // What the task was made with, for mods that read it; the modern goal has its own copy.
+    private EntityLiving entityHost;
+    private IRangedAttackMob rangedAttackEntityHost;
+    private double entityMoveSpeed;
+    private int field_96561_g;
+    private int maxRangedAttackTime;
+    private float field_96562_i;
+    private float maxAttackDistance;
+
+    private void mcc$values(IRangedAttackMob attacker, double speed, int minInterval, int maxInterval, float range) {
+        entityHost = (EntityLiving) attacker;
+        rangedAttackEntityHost = attacker;
+        entityMoveSpeed = speed;
+        field_96561_g = minInterval;
+        maxRangedAttackTime = maxInterval;
+        field_96562_i = range;
+        maxAttackDistance = range * range;
     }
 
     // ------------------------------------------------------------------ the 1.2.5 task

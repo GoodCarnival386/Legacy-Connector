@@ -7,15 +7,15 @@ import legacyconnector.v1_7_10.net.minecraft.util.AxisAlignedBB;
  * planes were relative to the viewer, the modern frustum knows where its camera is.
  */
 public class Frustrum implements ICamera {
-    private double x;
-    private double y;
-    private double z;
+    public double xPosition;
+    public double yPosition;
+    public double zPosition;
 
     @Override
     public void setPosition(double x, double y, double z) {
-        this.x = x;
-        this.y = y;
-        this.z = z;
+        this.xPosition = x;
+        this.yPosition = y;
+        this.zPosition = z;
     }
 
     @Override

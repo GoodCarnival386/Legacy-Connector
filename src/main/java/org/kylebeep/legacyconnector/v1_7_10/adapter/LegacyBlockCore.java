@@ -1998,13 +1998,12 @@ public final class LegacyBlockCore {
                     return Shapes.block();
                 }
             }
-            VoxelShape shape = Shapes.empty();
+            var shape = new org.kylebeep.legacyconnector.core.BoxShapes();
             for (Object o : boxes) {
                 if (!(o instanceof AxisAlignedBB b)) continue;
-                shape = Shapes.or(shape, Shapes.create(b.minX - pos.getX(), b.minY - pos.getY(), b.minZ - pos.getZ(),
-                        b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ()));
+                shape.add(b.minX - pos.getX(), b.minY - pos.getY(), b.minZ - pos.getZ(), b.maxX - pos.getX(), b.maxY - pos.getY(), b.maxZ - pos.getZ());
             }
-            return shape;
+            return shape.shape();
         }
         Settled settled = bound.settled;
         if (settled != null && !bound.customCollisionBox) return settled.shape; // the default box is made of the bounds, which a draw may be changing now

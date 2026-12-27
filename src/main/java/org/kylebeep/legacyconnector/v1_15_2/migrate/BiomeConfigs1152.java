@@ -142,7 +142,8 @@ public final class BiomeConfigs1152 {
             case "FOREST_FLOWER_CONFIG" -> plants(ForestFlowers1165.INSTANCE, 64).build();
             case "MELON_CONFIG" -> plants(simple(Blocks.MELON), 64).whitelist(Set.of(Blocks.GRASS_BLOCK)).canReplace().noProjection().build();
             case "PUMPKIN_CONFIG" -> plants(simple(Blocks.PUMPKIN), 64).whitelist(Set.of(Blocks.GRASS_BLOCK)).noProjection().build();
-            case "HELL_FIRE_CONFIG" -> plants(simple(Blocks.FIRE), 64).whitelist(Set.of(Blocks.NETHERRACK)).noProjection().build();
+            case "HELL_FIRE_CONFIG", "FIRE_CONFIG" -> plants(simple(Blocks.FIRE), 64).whitelist(Set.of(Blocks.NETHERRACK)).noProjection().build();
+            case "SOUL_FIRE_CONFIG" -> plants(simple(Blocks.SOUL_FIRE), 64).whitelist(Set.of(Blocks.SOUL_SOIL)).noProjection().build();
             case "WATERLILLY_CONFIG" -> plants(simple(Blocks.LILY_PAD), 10).build();
             case "RED_MUSHROOM_CONFIG" -> plants(simple(Blocks.RED_MUSHROOM), 64).noProjection().build();
             case "BROWN_MUSHROOM_CONFIG" -> plants(simple(Blocks.BROWN_MUSHROOM), 64).noProjection().build();

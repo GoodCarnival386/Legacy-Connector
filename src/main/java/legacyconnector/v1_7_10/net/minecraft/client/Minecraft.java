@@ -681,4 +681,26 @@ public class Minecraft {
     public static String mcc125$m_5378799() {
         return "1.2.5";
     }
+
+    /** Phantom: the ticks a click into the air blocks the next one. */
+    @Deprecated
+    public int leftClickCounter;
+
+    public static int mcc$get$leftClickCounter(Minecraft e) {
+        return org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.getInt(net.minecraft.client.Minecraft.class, mc(), "missTime");
+    }
+
+    public static void mcc$set$leftClickCounter(Minecraft e, int v) {
+        org.kylebeep.legacyconnector.v1_12_2.client.Fields1122.set(net.minecraft.client.Minecraft.class, mc(), "missTime", v);
+    }
+
+    /** Phantom: {@link #getIntegratedServer}. */
+    @Deprecated
+    public legacyconnector.v1_7_10.net.minecraft.server.integrated.IntegratedServer theIntegratedServer;
+
+    public static legacyconnector.v1_7_10.net.minecraft.server.integrated.IntegratedServer mcc$get$theIntegratedServer(Minecraft e) {
+        return e.getIntegratedServer();
+    }
+
+    private static final org.apache.logging.log4j.Logger logger = org.apache.logging.log4j.LogManager.getLogger();
 }

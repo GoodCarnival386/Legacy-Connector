@@ -447,4 +447,11 @@ public class RenderGlobal implements legacyconnector.v1_7_10.net.minecraft.world
             return null;
         }
     }
+
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation locationMoonPhasesPng = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/environment/moon_phases.png");
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation locationSunPng = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/environment/sun.png");
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation locationCloudsPng = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/environment/clouds.png");
+    private static final legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation locationEndSkyPng = new legacyconnector.v1_7_10.net.minecraft.util.ResourceLocation("textures/environment/end_sky.png");
+
+    private legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager renderEngine = legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager.INSTANCE;
 }

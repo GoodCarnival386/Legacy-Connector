@@ -256,6 +256,7 @@ net/minecraft/client/Options	$get$fancyGraphics	()Z	org/kylebeep/legacyconnector
 net/minecraft/client/Options	$set$fancyGraphics	(Z)V	org/kylebeep/legacyconnector/v1_15_2/migrate/Gui1152	setFancyGraphics	-
 net/minecraft/network/protocol/game/ClientboundGameEventPacket	<init>	(IF)V	=args	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152.gameEventType@0,1	(Lnet/minecraft/network/protocol/game/ClientboundGameEventPacket$Type;F)V
 net/minecraft/world/level/storage/LevelData	getLevelName	()Ljava/lang/String;	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	levelName	-
+net/minecraft/server/MinecraftServer	getLevelName	()Ljava/lang/String;	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	serverLevelName	-
 net/minecraft/client/server/IntegratedServer	getLevelName	()Ljava/lang/String;	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	serverLevelName	(Lnet/minecraft/server/MinecraftServer;)Ljava/lang/String;
 net/minecraft/world/damagesource/DamageSource	netherBedExplosion	()Lnet/minecraft/world/damagesource/DamageSource;	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	netherBedExplosion	()Lnet/minecraft/world/damagesource/DamageSource;
 net/minecraft/world/entity/projectile/AbstractArrow	$get$ownerUUID	()Ljava/util/UUID;	org/kylebeep/legacyconnector/v1_15_2/migrate/Misc1152	arrowOwnerUuid	-

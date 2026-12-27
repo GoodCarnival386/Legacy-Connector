@@ -445,14 +445,15 @@ public final class FoundryTinkers1122 {
                 }
                 boolean consumes = (boolean) recipe.getClass().getMethod("consumesCast").invoke(recipe);
                 int time = (int) recipe.getClass().getMethod("getTime").invoke(recipe);
+                JsonObject made = Tinkers1122On1710.castShape(result) != null ? FoundryData1122.item(outputId) : FoundryOut.output(Stacks1122.toModern(result));
                 if (shape != null) { // the original's ingot, nugget or gem cast: the native casts of the shape
                     for (String use : new String[] {"multi_use", "single_use"}) {
                         w.recipe(kind, FoundryData1122.casting(w.recipeId(kind), basin, FoundryData1122.tag(FoundryData1710.NS + ":casts/" + use + "/" + shape),
-                                use.equals("single_use"), fluidId, fluid.amount, FoundryData1122.item(outputId), time));
+                                use.equals("single_use"), fluidId, fluid.amount, made, time));
                     }
                     continue;
                 }
-                w.recipe(kind, FoundryData1122.casting(w.recipeId(kind), basin, cast, consumes, fluidId, fluid.amount, FoundryData1122.item(outputId), time));
+                w.recipe(kind, FoundryData1122.casting(w.recipeId(kind), basin, cast, consumes, fluidId, fluid.amount, made, time));
             } catch (NoSuchMethodException e) {
                 w.skipped(kind + " (not a plain casting recipe)");
             }
