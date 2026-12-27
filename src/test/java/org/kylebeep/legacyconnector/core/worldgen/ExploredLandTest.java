@@ -120,4 +120,24 @@ class ExploredLandTest {
     private static DensityFunction.FunctionContext at(int x) {
         return new DensityFunction.SinglePointContext(x, 64, 0);
     }
+
+    /** The mark of a world created with the old biomes' land stays, whatever is noted beside it; a world without one never gets it later. */
+    @Test
+    void theMarkIsWrittenOnceAndStays(@TempDir Path world, @TempDir Path old) throws Exception {
+        assertFalse(ExploredLand.begunWithIt(old, false));
+        assertFalse(Files.exists(old.resolve("data")), "nothing is written into a world from before");
+        region(old, 0, 0, new int[] {3, 4});
+        ExploredLand.enter(old, LAND, old);
+        assertFalse(ExploredLand.begunWithIt(old, false), "on for a while (all) is not created with it");
+
+        assertTrue(ExploredLand.begunWithIt(world, true));
+        assertEquals(0, ExploredLand.enter(world, LAND, world).size());
+        region(world, 0, 0, new int[] {3, 4});
+        ExploredLand.leave(world, LAND, world);
+        region(world, 0, 0, new int[] {3, 4}, new int[] {5, 5});
+        assertTrue(ExploredLand.begunWithIt(world, false), "the setting was off meanwhile");
+        var land = ExploredLand.enter(world, LAND, world);
+        assertTrue(land.has(5, 5) && !land.has(3, 4), "made while it was off");
+        assertTrue(ExploredLand.begunWithIt(world, false));
+    }
 }

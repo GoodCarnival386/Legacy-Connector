@@ -70,7 +70,7 @@ of the multi-noise biome source (`core/worldgen/BiomePlacement`, data from `v1_7
     shore between it and the sea, a biome of its own (rainbow streams, the shore of the luminous cliffs). Where a coremod lets no
     river through a biome (the luminous cliffs), the biome lies over the modern river too. A biome without relief needs flat ground (#339), a swamp lies wherever the old map puts it, also on higher ground (no layer of 1.7.10 or 1.12.2 asks for a biome's height); steep slopes only get mountainous biomes, and a biome does not stand
     where the place's own temperature is two steps from the cell's.
-  - **They bring their ground along** (`core/worldgen/OldGround`, `worldgen.oldBiomeGround`). The old game made a biome's land of its `rootHeight` and
+  - **They bring their ground along** (`core/worldgen/OldGround`, `worldgen.oldBiomeGround`), in worlds created with it; this point and the next two do not hold in [a world from before](#the-old-ground-in-an-existing-world). The old game made a biome's land of its `rootHeight` and
     `heightVariation`; the game's density still has that shape, so the two numbers become its `offset` and `factor` where the biome lies, with the old mean over the
     neighbours, and in that mean the game's own land, rivers and seas count with the height and relief they have. So the two lands meet as two biomes did in the old game, over two quarts (8 blocks) to each side; further out the game's land stays as it is. A single biome lookup (`/locate`, a structure's biome check) goes by the ground of its own place's biome alone (`OldGround.forLookups`): within those 8 blocks it can name a cave biome a little higher or lower than the chunk has it. A biome with its own ground needs no land that is like it. A high one also takes the summits in its area.
   - A biome with a shore of its own has it wherever it meets an ocean, 16 blocks wide as one cell of the old shore layer, also on the many modern coasts
@@ -144,6 +144,32 @@ New chunks of worlds made with older versions use the new placement, so biome bo
 
 **Limit:** a 1.12.2 mod's biome registered without the mod's id (`new ResourceLocation("mybiome")`, which is `minecraft:mybiome`) counts as one of the game's and does
 not generate. Entities, potions and enchantments named that way do exist ([Entities](Entities.md#names-without-the-mods-id)).
+
+### The old ground in an existing world
+
+`worldgen.oldBiomeGround` in `config/legacyconnector.properties` says in which worlds 1.7.10 and 1.12.2 biomes stand on their old ground:
+
+| Value | Worlds |
+| --- | --- |
+| `new` (default) | Those created with the setting on `new` or `all` |
+| `all` (`true` is read the same) | Every world, existing ones too |
+| `false` | None |
+
+A world gets its mark when it is created, before its first chunk, and keeps it whatever the setting is later (`begunWithIt` in `data/legacyconnector_explored_land.dat`
+in the world folder). A world without the mark is one from before: worlds of older releases of this mod, converted original worlds, and worlds created on `false`. On `new`
+such a world keeps its ground **and** its biome map (`OldBiomeMap.Overlay.before`): summits stay the game's, a swamp needs low land, no shores by the sea and nothing made
+up for, so new chunks go on with the explored land as before. A world without a biome on the old map is the game's with every value.
+
+**To turn it on for an existing world**, make a backup, set `worldgen.oldBiomeGround = all` and restart. This counts for every world opened with that setting. Then:
+
+- Explored chunks stay as they are; only new ones change.
+- Beside explored land the ground goes over from the game's land to the biome's own within 7 chunks. A step can still remain at the edge where the two differ much
+  (up to 29 blocks were measured).
+- The biome map changes with it, so a biome can end or begin in a straight line at the edge of the explored land.
+- The world keeps the list of the chunks from before, in the same file. Chunks deleted with a tool are made anew, with the old ground.
+
+Set back to `new`, such a world goes on without the old ground, as it has no mark; to `false`, a marked one does too. Beside chunks that were made with the old ground there is
+no transition then: steps stay at their edge.
 
 ### Vanilla biomes a legacy mod changes
 

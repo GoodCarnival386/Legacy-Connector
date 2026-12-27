@@ -258,11 +258,11 @@ public final class OldBiomeMap {
      * @param ownGround whether old biomes bring their ground along in this world
      */
     static ResourceKey<Biome> choose(List<Laid> maps, Kind kind, Climate.TargetPoint climate, int x, int z, boolean ownGround) {
-        return choose(maps, kind, climate, x, z, ownGround, d -> true);
+        return choose(maps, kind, climate, x, z, d -> true, d -> stands(d, kind, climate, ownGround));
     }
 
-    private static ResourceKey<Biome> choose(List<Laid> maps, Kind kind, Climate.TargetPoint climate, int x, int z, boolean ownGround,
-            java.util.function.Predicate<Drawn> taken) {
+    private static ResourceKey<Biome> choose(List<Laid> maps, Kind kind, Climate.TargetPoint climate, int x, int z,
+            java.util.function.Predicate<Drawn> taken, java.util.function.Predicate<Drawn> suits) {
         if (kind == Kind.STAYS) return null;
         for (Laid map : maps) {
             Drawn d = map.at(x, z);
@@ -272,7 +272,7 @@ public final class OldBiomeMap {
             // a cell has one climate, the modern one changes inside it: next to each other yes, a snowy biome in the desert no
             if (Math.abs(climate(climate.temperature()) - map.climate(x, z)) > 1) continue;
             // the modern terrain does not follow the biome: a flat biome only where it is flat (#339), and the steep slopes for high ones
-            if (stands(d, kind, climate, ownGround)) return d.biome;
+            if (suits.test(d)) return d.biome;
         }
         return null;
     }
@@ -290,6 +290,28 @@ public final class OldBiomeMap {
         };
     }
 
+    /** The rule for worlds from before old biomes had their ground ({@link Overlay#before}): a swamp only on low land. */
+    static boolean stoodBefore(Drawn d, Kind kind, Climate.TargetPoint climate) {
+        return switch (d.relief) {
+            case FLAT -> kind != Kind.SLOPE && flat(climate);
+            case LOW -> kind != Kind.SLOPE && low(climate);
+            case ROLLING -> kind != Kind.SLOPE;
+            case HIGH -> true;
+        };
+    }
+
+    /**
+     * Low ground for a swamp: flat land also near the coast, where the modern swamps are too (OverworldBiomeBuilder: near inland to far inland), and short of
+     * the far inland the next erosion band as well.
+     */
+    private static boolean low(Climate.TargetPoint c) {
+        return c.continentalness() >= NEAR_INLAND
+                && c.erosion() >= (c.continentalness() < FAR_INLAND ? ROLLING_EROSION_MIN : BiomePlacement.FLAT_EROSION_MIN);
+    }
+
+    /** Where 1.21's near inland begins, -0.11, its far inland, 0.3, and the erosion band below the flat one, -0.2225. */
+    private static final long NEAR_INLAND = -1100, FAR_INLAND = 3000, ROLLING_EROSION_MIN = -2225;
+
     /** The old maps of one world, first the one that counts, then those that make up for what the modern land takes from it. */
     static final class Overlay {
         private final List<List<Laid>> rounds = new ArrayList<>();
@@ -299,8 +321,20 @@ public final class OldBiomeMap {
         private final boolean ownGround;
         /** What part of the land a map is asked for, in small areas for a frequency below 1; the further maps in wide ones, which cut few of their biomes' areas. */
         private final BiomeAreas areas, wide;
+        /** A world from before old biomes had their ground: every place gets the biome it got then, so that new land goes on with the explored. */
+        private final boolean before;
+
+        /** The maps of a world from before. */
+        static Overlay before(List<Source> sources, long seed, double frequency, Climate.Sampler sampler) {
+            return new Overlay(sources, seed, frequency, sampler, OldBiomeShares.NONE, false, true);
+        }
 
         Overlay(List<Source> sources, long seed, double frequency, Climate.Sampler sampler, OldBiomeShares shares, boolean ownGround) {
+            this(sources, seed, frequency, sampler, shares, ownGround, false);
+        }
+
+        private Overlay(List<Source> sources, long seed, double frequency, Climate.Sampler sampler, OldBiomeShares shares, boolean ownGround, boolean before) {
+            this.before = before;
             this.ownGround = ownGround;
             this.frequency = frequency;
             this.shares = shares;
@@ -323,6 +357,7 @@ public final class OldBiomeMap {
         /** {@code game}: the place has one of the game's own biomes, which alone give land away beyond the first map. */
         ResourceKey<Biome> at(Kind kind, boolean game, int x, int z, java.util.function.Supplier<Climate.TargetPoint> climates) {
             if (kind == Kind.STAYS) return null;
+            if (before) return before(kind, x, z, climates);
             Climate.TargetPoint climate = null;
             for (int i = 0; i < rounds.size(); i++) {
                 List<Laid> maps = rounds.get(i);
@@ -335,7 +370,8 @@ public final class OldBiomeMap {
                     if (roll < most) {
                         if (climate == null) climate = climates.get();
                         int round = i;
-                        ResourceKey<Biome> biome = choose(maps, kind, climate, x, z, ownGround, d -> roll < all || game && roll < frequency * (1 + shares.maps(d.biome)) - round);
+                        ResourceKey<Biome> biome = choose(maps, kind, climate, x, z,
+                                d -> roll < all || game && roll < frequency * (1 + shares.maps(d.biome)) - round, stands(kind, climate));
                         if (biome != null) return biome;
                     }
                 }
@@ -346,6 +382,28 @@ public final class OldBiomeMap {
                     Drawn d = map.swamp(OldBiomeMap.climate(climate.temperature()), x, z, shares, frequency);
                     if (d != null) return d.biome;
                 }
+            }
+            return null;
+        }
+
+        private java.util.function.Predicate<Drawn> stands(Kind kind, Climate.TargetPoint climate) {
+            return d -> OldBiomeMap.stands(d, kind, climate, ownGround);
+        }
+
+        private ResourceKey<Biome> before(Kind kind, int x, int z, java.util.function.Supplier<Climate.TargetPoint> climates) {
+            if (kind == Kind.PEAK) return null;
+            Climate.TargetPoint climate = null;
+            for (int i = 0; i < rounds.size(); i++) {
+                double chance = frequency - i;
+                if (chance < 1 && BiomeAreas.fraction(BiomeAreas.mix(areas.at(x, z) ^ i)) >= chance) continue;
+                List<Laid> maps = rounds.get(i);
+                boolean any = false;
+                for (Laid map : maps) any |= map.at(x, z) != null;
+                if (!any) continue;
+                if (climate == null) climate = climates.get();
+                Climate.TargetPoint there = climate;
+                ResourceKey<Biome> biome = choose(maps, kind, there, x, z, d -> true, d -> stoodBefore(d, kind, there));
+                if (biome != null) return biome;
             }
             return null;
         }
@@ -476,6 +534,26 @@ public final class OldBiomeMap {
         }
     }
 
+    /** Whether old biomes have their ground and their share of the land in a world. {@code begunWithIt}: it was created with them. */
+    static boolean oldLand(LegacyConfig.OldBiomeGround setting, boolean begunWithIt) {
+        return setting == LegacyConfig.OldBiomeGround.ALL || setting == LegacyConfig.OldBiomeGround.NEW && begunWithIt;
+    }
+
+    /** {@link #oldLand(LegacyConfig.OldBiomeGround, boolean)} for the world that opens; one that is being created gets its mark here. */
+    private static boolean oldLand(MinecraftServer server) {
+        var setting = LegacyConfig.oldBiomeGround();
+        boolean begun = false;
+        try {
+            // a new world has no spawn yet; a lost level.dat over land that is there does not make one
+            boolean created = setting != LegacyConfig.OldBiomeGround.OFF && !server.getWorldData().overworldData().isInitialized()
+                    && ExploredLand.scan(net.minecraft.world.level.dimension.DimensionType.getStorageFolder(net.minecraft.world.level.Level.OVERWORLD, world(server))).isEmpty();
+            begun = ExploredLand.begunWithIt(world(server), created);
+        } catch (java.io.IOException | RuntimeException e) {
+            LOG.error("Whether the world was created with the old biomes' ground could not be read or noted; it counts as one from before", e);
+        }
+        return oldLand(setting, begun);
+    }
+
     private static void leaveGround(MinecraftServer server) {
         for (LevelStem stem : server.registryAccess().registryOrThrow(Registries.LEVEL_STEM)) leaveGround(server, stem);
     }
@@ -492,6 +570,7 @@ public final class OldBiomeMap {
     /** Before the server's worlds are made, after TerraBlender has set up its regions. */
     static void bind(MinecraftServer server) {
         clear();
+        boolean oldLand = oldLand(server);
         double frequency = LegacyConfig.legacyBiomeFrequency();
         if (SOURCES.isEmpty() || frequency <= 0) {
             leaveGround(server);
@@ -526,7 +605,7 @@ public final class OldBiomeMap {
                 Climate.Sampler sampler = RandomState.create(settings, server.registryAccess().lookupOrThrow(Registries.NOISE), seed).sampler();
                 NoiseGeneratorSettings shaped = null;
                 java.util.function.UnaryOperator<NoiseGeneratorSettings> wire = s -> null;
-                if (LegacyConfig.oldBiomeGround()) {
+                if (oldLand) {
                     var functions = server.registryAccess().lookupOrThrow(Registries.DENSITY_FUNCTION);
                     double high = sampler.depth().compute(new DensityFunction.SinglePointContext(0, 128, 0)), low = sampler.depth().compute(new DensityFunction.SinglePointContext(0, 0, 0));
                     // a height of 128 blocks is 1 in the game's land; a pack that measures it otherwise keeps its own
@@ -538,22 +617,28 @@ public final class OldBiomeMap {
                     if (shaped == null) LOG.info("Legacy biomes: the land of {} is a data pack's own; old biomes lie on it as it is", stem.type().unwrapKey().map(k -> k.location().toString()).orElse("?"));
                 }
                 if (shaped == null) leaveGround(server, stem);
-                // the biome of the ground, high enough to be in no cave; its climate at the sea's level, as the maps' cells
-                OldBiomeShares shares = OldBiomeShares.measure(sources, (x, z) -> {
-                    Holder<Biome> own = source.getNoiseBiome(x, 64, z, sampler);
-                    return new OldBiomeShares.Ground(kindOf(own), sampler.sample(x, 16, z), !own.is(BiomeTags.IS_OCEAN) && !own.is(Biomes.MUSHROOM_FIELDS));
-                }, (x, z) -> climate(sampler.sample(x, 16, z).temperature()), shaped != null);
-                LOG.info("Legacy biomes: what the land of {} takes from them is made up for on the game's own land: {}", stem.type().unwrapKey().map(k -> k.location().toString()).orElse("?"), shares);
-                Overlay maps = new Overlay(sources, seed, frequency, sampler, shares, shaped != null);
+                Overlay maps;
+                if (oldLand) {
+                    // the biome of the ground, high enough to be in no cave; its climate at the sea's level, as the maps' cells
+                    OldBiomeShares shares = OldBiomeShares.measure(sources, (x, z) -> {
+                        Holder<Biome> own = source.getNoiseBiome(x, 64, z, sampler);
+                        return new OldBiomeShares.Ground(kindOf(own), sampler.sample(x, 16, z), !own.is(BiomeTags.IS_OCEAN) && !own.is(Biomes.MUSHROOM_FIELDS));
+                    }, (x, z) -> climate(sampler.sample(x, 16, z).temperature()), shaped != null);
+                    LOG.info("Legacy biomes: what the land of {} takes from them is made up for on the game's own land: {}", stem.type().unwrapKey().map(k -> k.location().toString()).orElse("?"), shares);
+                    maps = new Overlay(sources, seed, frequency, sampler, shares, shaped != null);
+                } else {
+                    maps = Overlay.before(sources, seed, frequency, sampler);
+                }
                 Set<Holder<Biome>> all = new LinkedHashSet<>(source.possibleBiomes());
                 all.addAll(holders.values());
                 Set<Holder<Biome>> fixed = java.util.Collections.unmodifiableSet(all);
                 // trees, ores and structures only generate in biomes the source lists
                 ((BiomeSourcePossibleBiomesAccessor) source).legacyconnector$setPossibleBiomes(() -> fixed);
                 generator.refreshFeaturesPerStep();
-                made.add(new World(source, maps, holders, new ConcurrentHashMap<>(), shaped, shores(sources, holders::containsKey), nearSea(source, sampler), wire));
+                made.add(new World(source, maps, holders, new ConcurrentHashMap<>(), shaped, oldLand ? shores(sources, holders::containsKey) : Map.of(), nearSea(source, sampler), wire));
             }
             worlds = List.copyOf(made);
+            if (!oldLand) LOG.info("Legacy biomes: this world's new land has the ground and the biome map it had before worldgen.oldBiomeGround ({})", LegacyConfig.oldBiomeGround());
             LOG.info("Legacy biomes: {} biome(s) placed by the biome map of {} in {} dimension(s)", holders.size(), sources.stream().map(Source::version).toList(), made.size());
         } catch (RuntimeException | LinkageError e) {
             LOG.error("The old biome map could not be laid over the overworld; its mods' biomes do not generate in new land", e);

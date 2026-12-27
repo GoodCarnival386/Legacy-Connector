@@ -82,10 +82,12 @@ public final class LegacyConfig {
             # ask for the height of the ground early. false: they are told the height of the game's own land there. The land itself is the same.
             worldgen.oldLandAhead = true
 
-            # The ground under a legacy biome has the height and the relief the biome had in its own version (a swamp half under water, high hills), and passes
-            # into the game's land at the border. false: the biome lies on the land the game makes there. Only new chunks: in a world begun without this,
-            # the land goes over from the explored chunks to the biome's own ground within 7 chunks.
-            worldgen.oldBiomeGround = true
+            # The ground under a legacy biome has the height and the relief the biome had in its own version (a swamp half under water, high hills), passes
+            # into the game's land at the border, and the biomes get back the share of the land that modern rivers, shores and slopes take from them.
+            # new: in worlds created with this only; a world from before keeps its ground and its biome map. all: in every world; in one from before, new chunks
+            # go over from the explored land to the biome's own ground within 7 chunks, steps can remain there, and biomes can end at the edge of the explored land.
+            # false: in none. (true is read as all.) Only new chunks change.
+            worldgen.oldBiomeGround = new
 
             # A legacy mod's generators run once the trees and plants of all four chunks they build in stand, as up to 1.12 (the generators look for
             # trees, or for open ground). false: they run at the end of their own chunk's features, when three quarters of that land may still be bare.
@@ -700,9 +702,23 @@ public final class LegacyConfig {
         return bool("worldgen.deniedKinds", true);
     }
 
-    /** {@code worldgen.oldBiomeGround} (on): old biomes lie on ground of their own height and relief (OldGround). */
-    public static boolean oldBiomeGround() {
-        return bool("worldgen.oldBiomeGround", true);
+    /** The worlds in which old biomes have their old ground and their old share of the land. */
+    public enum OldBiomeGround { NEW, ALL, OFF }
+
+    /** {@code worldgen.oldBiomeGround} (new): old biomes lie on ground of their own height and relief (OldGround), in which worlds. */
+    public static OldBiomeGround oldBiomeGround() {
+        return oldBiomeGround(string("worldgen.oldBiomeGround", "new"));
+    }
+
+    static OldBiomeGround oldBiomeGround(String v) {
+        switch (v.toLowerCase(java.util.Locale.ROOT)) {
+            case "new": return OldBiomeGround.NEW;
+            case "all", "true": return OldBiomeGround.ALL;
+            case "false": return OldBiomeGround.OFF;
+            default:
+                LOG.warn("worldgen.oldBiomeGround: '{}' is not new, all or false; using new", v);
+                return OldBiomeGround.NEW;
+        }
     }
 
     /** {@code worldgen.oldLandAhead} (on): structures and maps are told the height of the land old mods shape, before its chunks exist (OldLand). */

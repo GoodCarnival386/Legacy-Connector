@@ -14,6 +14,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.Climate;
 import org.junit.jupiter.api.Test;
+import org.kylebeep.legacyconnector.core.LegacyConfig;
 import org.kylebeep.legacyconnector.core.worldgen.OldBiomeMap.Drawn;
 import org.kylebeep.legacyconnector.core.worldgen.OldBiomeMap.Kind;
 import org.kylebeep.legacyconnector.core.worldgen.OldBiomeMap.Relief;
@@ -321,5 +322,69 @@ class OldBiomeMapTest {
         var map = new OldBiomeMap.Laid(broken, 1, (x, z) -> OldBiomeMap.WARM);
         assertNull(map.at(1, 5));
         assertNull(map.at(900, 5));
+    }
+
+    /** A world from before the old biomes' ground goes on with the biome map it has: summits stay, a swamp lies on low land, the game's swamps are plain land. */
+    @Test
+    void aWorldFromBeforeKeepsItsMap() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.entities();
+        var sampler = new Climate.Sampler(zero(), zero(), zero(), zero(), zero(), zero(), List.of());
+        var before = OldBiomeMap.Overlay.before(List.of(SOURCE), 1, 1, sampler);
+        var now = new OldBiomeMap.Overlay(List.of(SOURCE), 1, 1, sampler, OldBiomeShares.NONE, true);
+        assertEquals(MARSH, before.at(Kind.LAND, true, 5, 5, () -> FLAT));
+        assertEquals(MARSH, before.at(Kind.SWAMP, true, 5, 5, () -> FLAT));
+        assertNull(before.at(Kind.LAND, true, 5, 5, () -> SLOPING));
+        assertEquals(MARSH, now.at(Kind.LAND, true, 5, 5, () -> SLOPING));
+        assertNull(before.at(Kind.LAND, true, 5, 5, () -> climate(0, -0.15F, 0.3F)), "the coast");
+        assertEquals(MARSH, before.at(Kind.LAND, true, 5, 5, () -> climate(0, 0, -0.1F)), "low land that rises a little");
+        assertNull(before.at(Kind.LAND, true, 5, 5, () -> climate(0, 0.4F, -0.1F)), "hills far inland");
+        assertNull(before.at(Kind.PEAK, true, 3, 5, () -> SLOPING));
+        assertEquals(PEAKS, before.at(Kind.SLOPE, true, 3, 5, () -> SLOPING));
+        assertNull(before.at(Kind.SLOPE, true, 1, 5, () -> SLOPING));
+        assertNull(before.at(Kind.LAND, true, 2, 5, () -> SLOPING));
+        assertEquals(STREAM, before.at(Kind.RIVER, true, 1, 5, () -> FLAT));
+        assertEquals(STREAM, before.at(Kind.SHORE, true, 2, 5, () -> FLAT));
+        for (int x = 0; x < 9; x++) assertNull(before.at(Kind.SWAMP, true, 7, x, () -> FLAT), "no further maps and no swamps by weight");
+    }
+
+    /** Where the old map names only the game's own biomes, every place keeps its biome, in a new world and in one from before. */
+    @Test
+    void aWorldWithNoOldBiomeStaysTheGames() throws Exception {
+        org.kylebeep.legacyconnector.GameForTests.entities();
+        var sampler = new Climate.Sampler(zero(), zero(), zero(), zero(), zero(), zero(), List.of());
+        var none = new OldBiomeMap.Source() {
+            @Override
+            public String version() {
+                return "test";
+            }
+
+            @Override
+            public int cell() {
+                return 256;
+            }
+
+            @Override
+            public List<Drawn> biomes() {
+                return List.of();
+            }
+
+            @Override
+            public OldBiomeMap.Layers open(long seed, OldBiomeMap.Cells cells) {
+                return SOURCE.open(seed, cells);
+            }
+        };
+        for (var setting : LegacyConfig.OldBiomeGround.values()) for (boolean begun : new boolean[] {true, false}) {
+            var maps = OldBiomeMap.oldLand(setting, begun) ? new OldBiomeMap.Overlay(List.of(none), 1, 1, sampler, OldBiomeShares.NONE, true)
+                    : OldBiomeMap.Overlay.before(List.of(none), 1, 1, sampler);
+            for (Kind kind : Kind.values()) for (int x = 0; x < 9; x++) assertNull(maps.at(kind, true, x, 5, () -> FLAT), setting + " " + kind);
+        }
+    }
+
+    @Test
+    void theSettingSaysInWhichWorlds() {
+        for (var setting : LegacyConfig.OldBiomeGround.values()) {
+            assertEquals(setting != LegacyConfig.OldBiomeGround.OFF, OldBiomeMap.oldLand(setting, true), setting + ", created with it");
+            assertEquals(setting == LegacyConfig.OldBiomeGround.ALL, OldBiomeMap.oldLand(setting, false), setting + ", from before");
+        }
     }
 }

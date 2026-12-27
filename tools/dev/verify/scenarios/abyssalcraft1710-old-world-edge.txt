@@ -1,11 +1,11 @@
-# A world begun without the old biomes' ground (worldgen.oldBiomeGround=false, as every world before it) goes on with it: AbyssalCraft's swamp and its mountains,
+# A world begun without the old biomes' ground (worldgen.oldBiomeGround=false, as every world before it) goes on with it once the setting is all: AbyssalCraft's swamp and its mountains,
 # half of each made before and half after. The numbers are the steps of the bare ground from one column to the next: across the edge of the old land, inside the new, inside the old. The land has to go over within 7 chunks (ExploredLand): without that the edge was a wall of 23 blocks in the middle and up to 55. The world is created with the ground off, so its spawn is land from before as well; two places lie far from it, one beside it.
 mods: 1.7.10 AbyssalCraft
 failures: all
 world: minecraft:normal
 cmd /gamemode spectator @s
 expect ^VIEW 5 :: (function(){mc.getWindow().setWindowed(1280,720);mc.options.renderDistance().set(Java.type('java.lang.Integer').valueOf(5));mc.options.broadcastOptions();mc.options.hideGui=true;return 'VIEW '+mc.options.renderDistance().get();})()
-expect ^GROUND false$ :: (function(){var m=Java.type('org.kylebeep.legacyconnector.core.LegacyConfig').class.getDeclaredMethod('values');m.setAccessible(true);m.invoke(null).setProperty('worldgen.oldBiomeGround','false');return 'GROUND '+Java.type('org.kylebeep.legacyconnector.core.LegacyConfig').oldBiomeGround();})()
+expect ^GROUND OFF$ :: (function(){var m=Java.type('org.kylebeep.legacyconnector.core.LegacyConfig').class.getDeclaredMethod('values');m.setAccessible(true);m.invoke(null).setProperty('worldgen.oldBiomeGround','false');return 'GROUND '+Java.type('org.kylebeep.legacyconnector.core.LegacyConfig').oldBiomeGround();})()
 expect ^SEED -?\d :: 'SEED '+(SEED=server.getWorldData().worldGenOptions().seed())
 js var G = Java.type("net.minecraft.client.gui.screens.GenericMessageScreen"); var C = Java.type("net.minecraft.network.chat.Component"); var T = Java.type("net.minecraft.client.gui.screens.TitleScreen"); mc.level.disconnect(); mc.disconnect(new G(C.translatable("menu.savingLevel"))); mc.setScreen(new T()); "left"
 expect true :: String(mc.level == null && mc.getSingleplayerServer() == null)
@@ -26,7 +26,7 @@ wait 700
 expect ^PLACE -?\d :: (function(){var out='PLACE none';server.executeBlocking(function(){var J=Java.type,l=server.overworld(),s=l.getChunkSource(),src=s.getGenerator().getBiomeSource(),smp=s.randomState().sampler(),best=null,is=function(x,z){return /abyssalcraft:.*darklands.*mountain/.test(String(src.getNoiseBiome(x,16,z,smp).unwrapKey().get().location()));};for(var r=0;r<=60&&best==null;r++)for(var x=-r;x<=r&&best==null;x++)for(var z=-r;z<=r;z+=(Math.abs(x)==r?1:Math.max(1,2*r))){var a=x*48,b=z*48;if(is(a,b)&&is(a+20,b)&&is(a-20,b)&&is(a,b+20)&&is(a,b-20)){best=[a*4,b*4];break;}}if(best==null)return;J('java.lang.System').setProperty('lc.place3',best[0]+','+best[1]);out='PLACE '+best[0]+' '+best[1];});return out;})()
 expect ^THERE :: (function(){var r='';server.executeBlocking(function(){try{var J=Java.type,l=server.overworld(),a=String(J('java.lang.System').getProperty('lc.place3')).split(','),cx=+a[0],cz=+a[1];server.getPlayerList().getPlayers().get(0).teleportTo(l,cx+(-128)+0.5,150,cz+(0)+0.5,0,90);r='THERE '+a;}catch(e){r='ERR '+e;}});return r;})()
 wait 700
-expect ^GROUND true$ :: (function(){var m=Java.type('org.kylebeep.legacyconnector.core.LegacyConfig').class.getDeclaredMethod('values');m.setAccessible(true);m.invoke(null).setProperty('worldgen.oldBiomeGround','true');return 'GROUND '+Java.type('org.kylebeep.legacyconnector.core.LegacyConfig').oldBiomeGround();})()
+expect ^GROUND ALL$ :: (function(){var m=Java.type('org.kylebeep.legacyconnector.core.LegacyConfig').class.getDeclaredMethod('values');m.setAccessible(true);m.invoke(null).setProperty('worldgen.oldBiomeGround','all');return 'GROUND '+Java.type('org.kylebeep.legacyconnector.core.LegacyConfig').oldBiomeGround();})()
 expect ^NAME . :: 'NAME '+(WORLD=String(server.getWorldPath(Java.type('net.minecraft.world.level.storage.LevelResource').ROOT).toAbsolutePath().normalize().getFileName()))
 js var G = Java.type("net.minecraft.client.gui.screens.GenericMessageScreen"); var C = Java.type("net.minecraft.network.chat.Component"); var T = Java.type("net.minecraft.client.gui.screens.TitleScreen"); mc.level.disconnect(); mc.disconnect(new G(C.translatable("menu.savingLevel"))); mc.setScreen(new T()); "left"
 expect true :: String(mc.level == null && mc.getSingleplayerServer() == null)

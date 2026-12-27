@@ -90,6 +90,19 @@ public final class ExploredLand {
 
     // ------------------------------------------------------------------ the world's file
 
+    /** In the world's file, beside the dimensions (whose names have a colon): the world was created with the old biomes' land. */
+    private static final String BEGUN = "begunWithIt";
+
+    /** Whether the world was created with the old biomes' land. {@code created}: it is being created with it now, which is noted for good. */
+    static boolean begunWithIt(Path world, boolean created) throws IOException {
+        CompoundTag all = read(world);
+        if (all.getBoolean(BEGUN)) return true;
+        if (!created) return false;
+        all.putBoolean(BEGUN, true);
+        write(world, all);
+        return true;
+    }
+
     /** The old ground is on in this dimension. {@code world}: the world's folder; {@code folder}: the dimension's. */
     static ExploredLand enter(Path world, String dimension, Path folder) throws IOException {
         CompoundTag all = read(world), own = all.getCompound(dimension);
