@@ -10,7 +10,8 @@ import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
 
 /**
  * {@code Block.useNeighborBrightness}: such a block has no light of its own to show, it is as bright as the brightest of the places above and beside it
- * ({@code World.getLightFromNeighborsFor}; the place below is not asked). A thin gauge that lets no light through is black without it.
+ * ({@code World.getLightFromNeighborsFor}; the place below is only asked while a chunk is built, {@code ChunkCache.getLightForExt}). A thin gauge that
+ * lets no light through is black without it.
  */
 public final class NeighborLight1122 {
     private static final Direction[] ASKED = {Direction.UP, Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH};
@@ -29,10 +30,17 @@ public final class NeighborLight1122 {
         return best;
     }
 
-    /** The packed light the block is drawn in ({@code World.getCombinedLight}): its neighbours', and at least the light it gives itself. */
-    public static int packed(BlockAndTintGetter level, BlockState state, BlockPos pos) {
+    /**
+     * The packed light ({@code getCombinedLight}): the neighbours', and at least {@code own}. A chunk being built asked the place below too
+     * ({@code ChunkCache}), the world did not.
+     */
+    public static int packed(BlockAndTintGetter level, int own, BlockPos pos, boolean below) {
         int sky = brightest(pos, p -> level.getBrightness(LightLayer.SKY, p));
-        int block = Math.max(state.getLightEmission(level, pos), brightest(pos, p -> level.getBrightness(LightLayer.BLOCK, p)));
+        int block = Math.max(own, brightest(pos, p -> level.getBrightness(LightLayer.BLOCK, p)));
+        if (below) {
+            sky = Math.max(sky, level.getBrightness(LightLayer.SKY, pos.below()));
+            block = Math.max(block, level.getBrightness(LightLayer.BLOCK, pos.below()));
+        }
         return sky << 20 | block << 4;
     }
 }

@@ -3,6 +3,7 @@ package org.kylebeep.legacyconnector.mixin;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.kylebeep.legacyconnector.v1_12_2.bridge.NeighborLight1122;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,6 +17,9 @@ public abstract class LevelRendererNeighborLight1122Mixin {
     @Inject(method = "getLightColor(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)I",
             at = @At("HEAD"), cancellable = true, require = 0)
     private static void legacyconnector$neighborLight(BlockAndTintGetter level, BlockState state, BlockPos pos, CallbackInfoReturnable<Integer> cir) {
-        if (NeighborLight1122.asks(state) && !state.emissiveRendering(level, pos)) cir.setReturnValue(NeighborLight1122.packed(level, state, pos));
+        if (NeighborLight1122.asks(state) && !state.emissiveRendering(level, pos)) {
+            // a chunk is built from a copy of the world (1.12.2's ChunkCache), everything else asks the world itself
+            cir.setReturnValue(NeighborLight1122.packed(level, state.getLightEmission(level, pos), pos, !(level instanceof Level)));
+        }
     }
 }

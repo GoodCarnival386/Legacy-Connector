@@ -72,16 +72,18 @@ class NeighborLight1122Test {
         var state = hosted(new Gauge(true));
         assertTrue(NeighborLight1122.asks(state));
         var view = lit(Map.of(AT.above(), 15, AT.north(), 13), Map.of(AT.west(), 7, AT.south(), 4));
-        assertEquals(15 << 20 | 7 << 4, NeighborLight1122.packed(view, state, AT));
+        assertEquals(15 << 20 | 7 << 4, NeighborLight1122.packed(view, 0, AT, false));
+        assertEquals(15 << 20 | 11 << 4, NeighborLight1122.packed(view, 11, AT, false), "the light it gives itself counts");
     }
 
     @Test
-    void theFiveSidesCountAndThePlaceBelowDoesNot() {
-        var state = hosted(new Gauge(true));
+    void theFiveSidesCountAndThePlaceBelowOnlyWhileAChunkIsBuilt() {
         for (BlockPos beside : new BlockPos[] {AT.above(), AT.east(), AT.west(), AT.south(), AT.north()}) {
-            assertEquals(9 << 20 | 9 << 4, NeighborLight1122.packed(lit(Map.of(beside, 9), Map.of(beside, 9)), state, AT), beside.toString());
+            assertEquals(9 << 20 | 9 << 4, NeighborLight1122.packed(lit(Map.of(beside, 9), Map.of(beside, 9)), 0, AT, false), beside.toString());
         }
-        assertEquals(0, NeighborLight1122.packed(lit(Map.of(AT.below(), 9), Map.of(AT.below(), 9)), state, AT));
+        var under = lit(Map.of(AT.below(), 9), Map.of(AT.below(), 8));
+        assertEquals(0, NeighborLight1122.packed(under, 0, AT, false));
+        assertEquals(9 << 20 | 8 << 4, NeighborLight1122.packed(under, 0, AT, true));
     }
 
     @Test
