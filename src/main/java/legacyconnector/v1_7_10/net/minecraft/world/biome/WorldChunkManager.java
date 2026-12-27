@@ -52,6 +52,7 @@ public class WorldChunkManager {
 
     public WorldChunkManager(long seed, WorldType worldType) {
         this();
+        if (worldType == null) worldType = WorldType.DEFAULT;
         GenLayer[] layers = getModdedBiomeGenerators(worldType, seed, GenLayer.initializeAllBiomeGenerators(seed, worldType));
         this.genBiomes = layers[0];
         this.biomeIndexLayer = layers[1];

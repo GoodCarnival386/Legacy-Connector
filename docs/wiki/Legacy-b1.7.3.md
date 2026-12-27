@@ -135,6 +135,9 @@ OpenAL: b1.7.3 mods call LWJGL's OpenAL directly (IndustrialCraft 2's audio). In
 engine made a context, the real AL classes fail for good and the client's first resource reload never finished (stuck loading screen).
 `org/lwjgl/openal/` of b1.7.3 jars goes to the synthesized API (silent) instead (`LegacyRemapper`).
 
+A mod's class that extends or calls the game's rail (`RailBlock`) or dust (`RedstoneWireBlock`) gets a hand-written base: the shape of the rail, and the power of the dust as Beta
+metadata both ways. A renderer that draws them is admitted (Better Than Wolves' block lifted by a platform). A mod's own block on the dust class has no flat model of its own (render type 5).
+
 ## AudioMod external sounds
 
 The shared AudioMod path now supports OGG and PCM WAV assets through the host sound engine. Install a mod's external

@@ -78,6 +78,39 @@ class JavaCompatRedirectsTest implements Opcodes {
         assertTrue(insns(m).contains(op(INVOKESTATIC, COMPAT + "GuavaCompat.closeQuietly(Ljava/io/Closeable;)V")), insns(m).toString());
     }
 
+    /** The game's sound engine starts after the mods: a call without a context breaks LWJGL's OpenAL for the whole session. */
+    @Test
+    void openAlCallsAskForAContextFirst() {
+        ClassNode n = node("t/Audio");
+        MethodNode m = method(n, "f", "(Ljava/nio/IntBuffer;)V");
+        m.visitVarInsn(ALOAD, 0);
+        m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/openal/AL10", "alGenSources", "(Ljava/nio/IntBuffer;)V", false);
+        m.visitVarInsn(ALOAD, 0);
+        m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/openal/AL10", "alSourcePlay", "(Ljava/nio/IntBuffer;)V", false);
+        m.visitMethodInsn(INVOKESTATIC, "legacyconnector_synth/vb1_7_3/org/lwjgl/openal/AL10", "alGetError", "()I", false);
+        m.visitInsn(POP);
+        m.visitMethodInsn(INVOKESTATIC, "org/lwjgl/openal/ALC", "destroy", "()V", false);
+        m.visitInsn(RETURN);
+        JavaCompatRedirects.apply(n);
+        JavaCompatRedirects.apply(n);
+        List<String> is = insns(m);
+        String ready = op(INVOKESTATIC, COMPAT + "OpenAlCompat.ready()V");
+        assertEquals(2, is.stream().filter(ready::equals).count(), is.toString());
+        assertEquals(ready, is.get(is.indexOf(op(INVOKESTATIC, "org/lwjgl/openal/AL10.alGenSources(Ljava/nio/IntBuffer;)V")) - 1));
+        assertEquals(ready, is.get(is.indexOf(op(INVOKESTATIC, "org/lwjgl/openal/AL10.alSourcePlayv(Ljava/nio/IntBuffer;)V")) - 1));
+    }
+
+    @Test
+    void theServerThreadsClassIsAQuestionForTheSide() {
+        ClassNode n = node("t/Side");
+        MethodNode m = method(n, "f", "()Z");
+        m.visitMethodInsn(INVOKESTATIC, "java/lang/Thread", "currentThread", "()Ljava/lang/Thread;", false);
+        m.visitTypeInsn(INSTANCEOF, "legacyconnector_synth/v1_4_7/net/minecraft/server/ThreadMinecraftServer");
+        m.visitInsn(IRETURN);
+        assertEquals(1, JavaCompatRedirects.apply(n));
+        assertTrue(insns(m).contains(op(INVOKESTATIC, "org/kylebeep/legacyconnector/v1_6_4/bridge/ServerThreads.isServerThread(Ljava/lang/Object;)Z")), insns(m).toString());
+    }
+
     @Test
     void redirectsUuidParsingForLegacyCode() {
         ClassNode n = node("t/Uuid");

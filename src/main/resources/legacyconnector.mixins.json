@@ -1024,6 +1024,7 @@
     "BlockExpressionModelMixin",
     "LegacyGameTestGeneratorGuardMixin",
     "SoundEngineWrappedSoundMixin",
+    "SoundLibraryStartMixin",
     "RenderChunkRegionHeldFluidHook1122r9DMixin",
     "SectionCompilerHeldFluidHook1122r9DMixin",
     "BlockModelShaperRebuild1201Mixin",

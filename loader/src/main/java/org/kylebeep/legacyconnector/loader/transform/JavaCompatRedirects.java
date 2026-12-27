@@ -542,6 +542,18 @@ public final class JavaCompatRedirects {
     }
 
     /** A JDK throwable, or a class named like one (a mod's own exception type): the static helper takes a Throwable. */
+    /** OpenAL classes whose calls need a context ({@code AL10}, {@code AL11}, the {@code AL_} extensions, effects), not {@code ALC10} and the like, which make one. */
+    private static boolean needsOpenAlContext(String owner) {
+        if (owner.startsWith("legacyconnector/")) return owner.contains("/org/lwjgl/openal/EFX");
+        if (!owner.startsWith("org/lwjgl/openal/")) return false;
+        String name = owner.substring("org/lwjgl/openal/".length());
+        return !name.startsWith("ALC") && !name.equals("AL");
+    }
+
+    private static boolean openAlReady(AbstractInsnNode before) {
+        return before instanceof MethodInsnNode m && m.name.equals("ready") && m.owner.equals(COMPAT + "OpenAlCompat");
+    }
+
     private static boolean isThrowableType(String owner) {
         if (owner.equals("java/lang/Thread")) return false;
         return owner.startsWith("java/") && (owner.endsWith("Exception") || owner.endsWith("Error") || owner.endsWith("Throwable"))
@@ -600,6 +612,10 @@ public final class JavaCompatRedirects {
                     insn = replacement;
                     count++;
                     continue;
+                }
+                if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKESTATIC && needsOpenAlContext(call.owner) && !openAlReady(call.getPrevious())) {
+                    insns.insertBefore(call, new MethodInsnNode(Opcodes.INVOKESTATIC, COMPAT + "OpenAlCompat", "ready", "()V", false));
+                    count++;
                 }
                 if (insn instanceof MethodInsnNode call) {
                     AbstractInsnNode scan = classScan(insns, call, node.name);
@@ -766,6 +782,14 @@ public final class JavaCompatRedirects {
                     // 1.12 code detects the game by its class loader (Cyclops Core: any other loader means "no game", and then every side
                     // counts as the client, so Integrated Dynamics failed on a dedicated server)
                     MethodInsnNode replacement = new MethodInsnNode(Opcodes.INVOKESTATIC, type.desc, "mcc$isInstance", "(Ljava/lang/Object;)Z", false);
+                    insns.set(type, replacement);
+                    insn = replacement;
+                    count++;
+                } else if (insn instanceof TypeInsnNode type && type.getOpcode() == Opcodes.INSTANCEOF
+                        && type.desc.startsWith("legacyconnector") && type.desc.endsWith("/net/minecraft/server/ThreadMinecraftServer")) {
+                    // Thread.currentThread() instanceof ThreadMinecraftServer: how 1.3 to 1.6.4 code asks for the server's side
+                    MethodInsnNode replacement = new MethodInsnNode(Opcodes.INVOKESTATIC, "org/kylebeep/legacyconnector/v1_6_4/bridge/ServerThreads", "isServerThread",
+                            "(Ljava/lang/Object;)Z", false);
                     insns.set(type, replacement);
                     insn = replacement;
                     count++;
