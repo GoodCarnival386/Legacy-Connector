@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.stream.Stream;
+import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.SessionSearchTrees;
@@ -94,31 +96,56 @@ public class LegacySearchRegistry {
 
     /**
      * The recipe book's tree as 1.13 to 1.18.2 gave it out: a mod that added recipes on the client cleared it, put the book's collections in again and
-     * refreshed it. 1.21.1 builds its tree from the book in one go, so the refresh has the game do that; a search is the game's.
+     * refreshed it. Keep those entries in the stand-in, separate from the modern book's own index. Until a legacy caller clears the tree, the
+     * game's entries also participate in the search.
      */
-    static final class RecipeTree extends org.kylebeep.legacyconnector.v1_18_2.client.ReloadableSearchTree1182<net.minecraft.client.gui.screens.recipebook.RecipeCollection> {
+    static final class RecipeTree extends org.kylebeep.legacyconnector.v1_18_2.client.ReloadableSearchTree1182<RecipeCollection> {
+        private boolean cleared;
+
         RecipeTree() {
-            super(collection -> java.util.stream.Stream.empty(), collection -> java.util.stream.Stream.empty());
+            super(collection -> results(collection).flatMap(LegacySearchRegistry::tooltipLines),
+                    collection -> results(collection).flatMap(stack -> stack.getItemHolder().unwrapKey().map(key -> key.location()).stream()));
+        }
+
+        private static Stream<ItemStack> results(RecipeCollection collection) {
+            return collection.getRecipes().stream().map(recipe -> recipe.value().getResultItem(collection.registryAccess()));
         }
 
         @Override
-        public void add(net.minecraft.client.gui.screens.recipebook.RecipeCollection collection) {}
+        public synchronized void clear() {
+            super.clear();
+            cleared = true;
+        }
 
         @Override
-        public void clear() {}
-
-        @Override
-        public void refresh() {
+        public synchronized void refresh() {
+            super.refresh();
             Minecraft mc = Minecraft.getInstance();
             ClientPacketListener connection = mc == null ? null : mc.getConnection();
             if (connection != null && mc.player != null) connection.searchTrees().updateRecipes(mc.player.getRecipeBook(), connection.registryAccess());
         }
 
         @Override
-        public List<net.minecraft.client.gui.screens.recipebook.RecipeCollection> search(String query) {
+        public synchronized List<RecipeCollection> search(String query) {
+            var added = super.search(query);
             SessionSearchTrees session = session();
-            return session == null ? List.of() : session.recipes().search(query);
+            if (cleared || session == null) return added;
+            var own = session.recipes().search(query);
+            if (added.isEmpty()) return own;
+            var merged = new java.util.LinkedHashSet<>(own);
+            merged.addAll(added);
+            return List.copyOf(merged);
         }
+    }
+
+    /** The lines of the stack's tooltip without their colours, as the old creative and recipe trees used them. */
+    private static Stream<String> tooltipLines(ItemStack stack) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null) return Stream.of(stack.getHoverName().getString());
+        net.minecraft.world.item.Item.TooltipContext context = mc.level == null ? net.minecraft.world.item.Item.TooltipContext.EMPTY
+                : net.minecraft.world.item.Item.TooltipContext.of(mc.level);
+        return stack.getTooltipLines(context, null, net.minecraft.world.item.TooltipFlag.NORMAL).stream()
+                .map(line -> net.minecraft.ChatFormatting.stripFormatting(line.getString()).trim()).filter(line -> !line.isEmpty());
     }
 
     private volatile CreativeTree names;
@@ -140,18 +167,8 @@ public class LegacySearchRegistry {
         private final boolean byTag;
 
         CreativeTree(boolean byTag) {
-            super(stack -> byTag ? idWords(stack) : lines(stack), stack -> stack.getItemHolder().unwrapKey().map(k -> k.location()).stream());
+            super(stack -> byTag ? idWords(stack) : tooltipLines(stack), stack -> stack.getItemHolder().unwrapKey().map(k -> k.location()).stream());
             this.byTag = byTag;
-        }
-
-        /** The lines of the stack's tooltip without their colours, as {@code Minecraft.createSearchTrees} of 1.14.4 and 1.18.2 took them. */
-        private static java.util.stream.Stream<String> lines(ItemStack stack) {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc == null) return java.util.stream.Stream.of(stack.getHoverName().getString()); // NeoForge's tooltip asks the running game for its world
-            net.minecraft.world.item.Item.TooltipContext context = mc.level == null ? net.minecraft.world.item.Item.TooltipContext.EMPTY
-                    : net.minecraft.world.item.Item.TooltipContext.of(mc.level);
-            return stack.getTooltipLines(context, null, net.minecraft.world.item.TooltipFlag.NORMAL).stream()
-                    .map(line -> net.minecraft.ChatFormatting.stripFormatting(line.getString()).trim()).filter(line -> !line.isEmpty());
         }
 
         /** The tree of tags searched the paths of ids for a query without a colon. */
