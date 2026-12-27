@@ -13,3 +13,6 @@ net/minecraft/world/item/CreativeModeTabs	INGREDIENTS	Lnet/minecraft/world/item/
 net/minecraft/world/item/CreativeModeTabs	SPAWN_EGGS	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
 net/minecraft/world/item/CreativeModeTabs	OP_BLOCKS	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
 net/minecraft/world/item/CreativeModeTabs	INVENTORY	Lnet/minecraft/world/item/CreativeModeTab;	-	none-name	org/kylebeep/legacyconnector/v1_19_2/migrate/TabRegisterEvent1194.vanillaTab
+# 1.19.4 split the jungle and forest music; its own flags are all vanilla by 1.21.1
+net/minecraft/sounds/SoundEvents	MUSIC_BIOME_JUNGLE_AND_FOREST	Lnet/minecraft/core/Holder$Reference;	MUSIC_BIOME_FOREST	-	-
+net/minecraft/world/flag/FeatureFlags	UPDATE_1_20	Lnet/minecraft/world/flag/FeatureFlag;	VANILLA	-	-
