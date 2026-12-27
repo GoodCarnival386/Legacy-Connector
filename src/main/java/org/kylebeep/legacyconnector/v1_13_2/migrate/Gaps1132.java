@@ -1,14 +1,11 @@
 package org.kylebeep.legacyconnector.v1_13_2.migrate;
 
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,15 +16,11 @@ import net.minecraft.world.entity.animal.Ocelot;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.vehicle.Boat;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import org.kylebeep.legacyconnector.v1_20_1.ClientSpawnFactories1201;
-import org.kylebeep.legacyconnector.v1_20_1.migrate.RecipeCompat;
 
 /** Single members of 1.13.2 that 1.14 and later dropped or changed, each answered from what the game still knows. */
 public final class Gaps1132 {
@@ -59,15 +52,6 @@ public final class Gaps1132 {
     }
 
     // ---- recipes, light -----------------------------------------------------------------------------------------------------------------------
-
-    /** {@code recipeManager.addRecipe(recipe)}: under the id the recipe names itself. */
-    public static void addRecipe(RecipeManager manager, Recipe<?> recipe) {
-        List<RecipeHolder<?>> all = new ArrayList<>(manager.getRecipes());
-        ResourceLocation id = RecipeCompat.getId(recipe);
-        all.removeIf(holder -> holder.id().equals(id));
-        all.add(new RecipeHolder<>(id, recipe));
-        manager.replaceRecipes(all);
-    }
 
     /** {@code world.setLightFor(type, pos, value)}: the game works light out itself now, from what the blocks there give. */
     public static void setLight(Level level, LightLayer type, BlockPos pos, int value) {

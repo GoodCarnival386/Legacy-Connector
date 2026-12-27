@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.TextureUtil;
 import java.util.ArrayDeque;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Options;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.util.Mth;
@@ -43,16 +42,6 @@ public final class ClientGaps1132 {
     /** {@code TextureUtil.allocateTexture(id, width, height)}. */
     public static void allocateTexture(int id, int width, int height) {
         TextureUtil.prepareImage(id, width, height);
-    }
-
-    /** {@code TextureUtil.allocateTextureImpl(id, mipmapLevels, width, height)}. */
-    public static void allocateTexture(int id, int mipmapLevels, int width, int height) {
-        TextureUtil.prepareImage(id, mipmapLevels, width, height);
-    }
-
-    /** {@code gameSettings.ambientOcclusion}: 1.13 had off (0), minimum (1) and maximum (2). */
-    public static int ambientOcclusion(Options options) {
-        return options.ambientOcclusion().get() ? 2 : 0;
     }
 
     /**

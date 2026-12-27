@@ -559,10 +559,7 @@ net/minecraft/client/Camera	func_178803_d	()F	org/kylebeep/legacyconnector/v1_13
 net/minecraft/client/Camera	func_178805_e	()F	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	rotationYZ	()F
 net/minecraft/client/Camera	func_178807_f	()F	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	rotationXY	()F
 com/mojang/blaze3d/platform/TextureUtil	func_110991_a	(III)V	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	allocateTexture	(III)V
-com/mojang/blaze3d/platform/TextureUtil	func_180600_a	(IIII)V	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	allocateTexture	(IIII)V
 com/mojang/blaze3d/platform/NativeImage	upload	(IIIIIIIZZZ)V	=args	0,1,2,3,4,5,6,7,8,9,false	(IIIIIIIZZZZ)V
-net/minecraft/client/Options	$get$ambientOcclusion	()I	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	ambientOcclusion	-
 net/minecraft/client/particle/ParticleEngine	$get$particles	()[[Ljava/util/ArrayDeque;	org/kylebeep/legacyconnector/v1_13_2/client/ClientGaps1132	particles	-
-net/minecraft/world/item/crafting/RecipeManager	func_199509_a	(Lnet/minecraft/world/item/crafting/Recipe;)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gaps1132	addRecipe	-
 net/minecraft/world/level/Level	func_175653_a	(Lnet/minecraft/world/level/LightLayer;Lnet/minecraft/core/BlockPos;I)V	org/kylebeep/legacyconnector/v1_13_2/migrate/Gaps1132	setLight	-
 net/neoforged/neoforgespi/language/ModFileScanData	getAnnotations	()Ljava/util/List;	org/kylebeep/legacyconnector/v1_13_2/migrate/ModScan1132	annotations	-
