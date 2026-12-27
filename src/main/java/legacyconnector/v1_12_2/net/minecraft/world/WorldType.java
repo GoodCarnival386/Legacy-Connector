@@ -243,7 +243,12 @@ public class WorldType {
 
     /** Forge: the biome provider of a world of this type (layer-based for the vanilla types, flat worlds one biome). */
     public legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeProvider getBiomeProvider(World world) {
-        if (this == FLAT) return new legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeProviderSingle(legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS);
+        if (this == FLAT) {
+            var flat = legacyconnector.v1_12_2.net.minecraft.world.gen.FlatGeneratorInfo.createFlatGeneratorFromString(world == null ? "" : world.getWorldInfo().getGeneratorOptions());
+            return new legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeProviderSingle(
+                    legacyconnector.v1_12_2.net.minecraft.world.biome.Biome.getBiome(flat.getBiome(), legacyconnector.v1_12_2.net.minecraft.init.Biomes.DEFAULT));
+        }
+        if (this == DEBUG_ALL_BLOCK_STATES) return new legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeProviderSingle(legacyconnector.v1_12_2.net.minecraft.init.Biomes.PLAINS);
         return world == null ? null : world.getBiomeProvider();
     }
 

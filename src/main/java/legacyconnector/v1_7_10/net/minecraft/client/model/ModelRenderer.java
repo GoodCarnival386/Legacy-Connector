@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
 import org.joml.Quaternionf;
+import org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists;
 import org.kylebeep.legacyconnector.v1_7_10.client.RenderContext;
 
 /**
@@ -36,6 +37,7 @@ public class ModelRenderer {
     public int displayList;
     /** The scale of the first render call: 1.7.10 baked the boxes into the display list at that scale and reused it for every later call. */
     private float compiledScale = 0.0625F;
+    private final org.kylebeep.legacyconnector.v1_7_10.client.PartLayers mcc$layers = new org.kylebeep.legacyconnector.v1_7_10.client.PartLayers(this::mcc$boxes);
 
     public ModelRenderer(ModelBase model, String name) {
         this.textureWidth = 64.0F;
@@ -98,11 +100,7 @@ public class ModelRenderer {
     public void render(float scale) {
         org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesNet.Client.modelPartDrawn(this);
         if (isHidden || !showModel) return;
-        if (!compiled) {
-            displayList = org.kylebeep.legacyconnector.v1_7_10.client.DisplayLists.generate(1);
-            compiled = true;
-            compiledScale = scale;
-        }
+        mcc$compile(scale);
         PoseStack pose = RenderContext.pose();
         if (pose == null) return;
         pose.pushPose();
@@ -113,25 +111,76 @@ public class ModelRenderer {
         pose.popPose();
     }
 
+    /**
+     * The boxes become a display list, at the scale of the first call for good. The part draws its boxes itself here; its list is only filled for those who
+     * call it: a kind of part of a mod's own, or a mod that asks for it (Forge mods reach this method and the two fields by reflection).
+     */
+    private void compileDisplayList(float scale) {
+        compiledScale = scale;
+        // the list goes on for good: a mod that makes its model anew for every frame must not keep them all through it
+        var self = new java.lang.ref.WeakReference<>(this);
+        displayList = DisplayLists.part(() -> {
+            PoseStack pose = RenderContext.pose();
+            ModelRenderer part = self.get();
+            if (pose != null && part != null) part.draw(pose, scale);
+        });
+        compiled = true;
+    }
+
+    private void mcc$compile(float scale) {
+        if (compiled) return;
+        if (getClass() != ModelRenderer.class) {
+            compileDisplayList(scale);
+            return;
+        }
+        compiledScale = scale;
+        displayList = DisplayLists.generate(1);
+        compiled = true;
+    }
+
+    /** The part alone, turned about Y, X and Z in this order; its offset and children are left out (the wolf's head and tail). */
     public void renderWithRotation(float scale) {
-        render(scale);
+        org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesNet.Client.modelPartDrawn(this);
+        if (isHidden || !showModel) return;
+        mcc$compile(scale);
+        PoseStack pose = RenderContext.pose();
+        if (pose == null) return;
+        pose.pushPose();
+        try {
+            if (!mcc$armorPose(pose, scale)) {
+                pose.translate(rotationPointX * scale, rotationPointY * scale, rotationPointZ * scale);
+                pose.mulPose(new Quaternionf().rotationYXZ(rotateAngleY, rotateAngleX, rotateAngleZ));
+            }
+            draw(pose, compiledScale);
+        } finally {
+            pose.popPose();
+        }
     }
 
     /** Applies this part's transform to the stack without drawing (used to attach other renders to a part). */
     public void postRender(float scale) {
         if (isHidden || !showModel) return;
+        mcc$compile(scale);
         PoseStack pose = RenderContext.pose();
         if (pose != null) transform(pose, scale);
     }
 
+    /** A legacy armor part takes the pose of the wearer's modern model (LegacyArmorPose). */
+    private boolean mcc$armorPose(PoseStack pose, float scale) {
+        return org.kylebeep.legacyconnector.client.LegacyArmorPose.transform(this, pose, scale, rotationPointX,
+                org.kylebeep.legacyconnector.client.LegacyArmorPose.atOrigin(rotationPointX, rotationPointY, rotationPointZ, rotateAngleX, rotateAngleY, rotateAngleZ));
+    }
+
     private void transform(PoseStack pose, float scale) {
-        // a legacy armor part takes the pose of the wearer's modern model (LegacyArmorPose)
-        if (org.kylebeep.legacyconnector.client.LegacyArmorPose.transform(this, pose, scale, rotationPointX,
-                org.kylebeep.legacyconnector.client.LegacyArmorPose.atOrigin(rotationPointX, rotationPointY, rotationPointZ, rotateAngleX, rotateAngleY, rotateAngleZ))) return;
+        if (mcc$armorPose(pose, scale)) return;
         pose.translate(rotationPointX * scale, rotationPointY * scale, rotationPointZ * scale);
         if (rotateAngleX != 0 || rotateAngleY != 0 || rotateAngleZ != 0) {
             pose.mulPose(new Quaternionf().rotationZYX(rotateAngleZ, rotateAngleY, rotateAngleX));
         }
+    }
+
+    private void mcc$boxes(org.kylebeep.legacyconnector.v1_7_10.client.PartLayers.Boxes to) {
+        for (Object o : cubeList) if (o instanceof ModelBox b) to.box(b.posX1, b.posY1, b.posZ1, b.posX2, b.posY2, b.posZ2, b.mcc$grow);
     }
 
     private void draw(PoseStack pose, float scale) {
@@ -142,7 +191,7 @@ public class ModelRenderer {
             pose.pushPose();
             pose.scale(scale * 16.0F, scale * 16.0F, scale * 16.0F);
         }
-        var buffer = RenderContext.modelBuffer();
+        var buffer = RenderContext.modelBuffer(mcc$layers, pose.last());
         int light = RenderContext.lightOrForced(), overlay = RenderContext.overlay(), color = RenderContext.argb();
         boolean own = false, apart = RenderContext.flatBoxesApart(), flat = false;
         for (Object o : cubeList) {
@@ -167,7 +216,7 @@ public class ModelRenderer {
                 pose.pushPose();
                 pose.scale(scale * 16.0F, scale * 16.0F, scale * 16.0F);
             }
-            var flats = RenderContext.flatModelBuffer();
+            var flats = RenderContext.flatModelBuffer(mcc$layers, pose.last());
             for (Object o : cubeList) {
                 ModelBox box = (ModelBox) o;
                 if (box.mcc$flat && !box.mcc$drawsItself()) box.mcc$cube.compile(pose.last(), flats, light, overlay, color);

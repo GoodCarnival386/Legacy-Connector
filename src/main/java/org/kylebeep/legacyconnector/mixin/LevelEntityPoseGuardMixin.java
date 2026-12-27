@@ -23,11 +23,11 @@ public abstract class LevelEntityPoseGuardMixin {
             require = 0)
     private void legacyconnector$balanceEntityPose(EntityRenderDispatcher dispatcher, Entity entity, double x, double y, double z, float yaw, float partialTick,
             PoseStack pose, MultiBufferSource buffers, int light, Operation<Void> original) {
-        PoseStack.Pose top = pose.last();
+        int depth = TranslatedRenderGuard.depth(pose);
         try {
             original.call(dispatcher, entity, x, y, z, yaw, partialTick, pose, buffers, light);
         } finally {
-            TranslatedRenderGuard.balance(pose, top, entity.getType());
+            TranslatedRenderGuard.balance(pose, depth, entity.getType());
         }
     }
 }
