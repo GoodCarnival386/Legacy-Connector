@@ -143,7 +143,7 @@ class Targeting1710Test {
         }
 
         @Override
-        protected double getTargetDistance() {
+        public double getTargetDistance() {
             return 16.0D;
         }
     }
