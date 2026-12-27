@@ -36,50 +36,70 @@ public final class KeptDraw {
     /**
      * The passes a mod draws over one another from the same corners. A copy's corners are turned by the graphics card, those of a draw that cannot be kept (a
      * glint with a texture matrix, texture coordinates from the position, a mod's own shader program) before they get there, and the two differ in the last bits:
-     * a glint over a copy came through in stripes. While a mesh has such a pass and writes depth itself, all its passes are written out, so they agree. The pass
-     * may come from another list or buffer with the same corners: it is then drawn under the very same pose in the same frame.
+     * a glint over a copy came through in stripes. While one pass of a mesh cannot be kept and one writes depth, all its passes are written out, so they agree,
+     * whichever comes first. The passes may come from several lists or buffers with the same corners: they are drawn under the very same pose in one frame.
+     *
+     * <p>Not noticed: a pass drawn without a list or a buffer object, and a list that cannot be copied at all.
      */
     static final class Layers {
         /** Frames without such a pass after which copies are used again. */
         static final int REMEMBERED_FRAMES = 200;
-        /** Draws that wrote depth last, looked through for the one under a pass. */
-        private static final int RECENT = 64;
-        private static final Layers[] MESHES = new Layers[RECENT];
-        private static final int[] POSES = new int[RECENT];
-        private static final long[] FRAMES = new long[RECENT];
-        private static int next;
-        private static long lastPass = Long.MIN_VALUE / 2;
+        private static final long NEVER = Long.MIN_VALUE / 2;
+
+        /** What was drawn under one pose in the frame. */
+        private static final class Pose {
+            long frame = NEVER;
+            int key;
+            boolean over, solid;
+            final List<Layers> meshes = new ArrayList<>();
+        }
+
+        /** By the last bits of the pose; the later of two poses that share them is remembered. */
+        private static final Pose[] POSES = new Pose[256];
+        private static long lastPass = NEVER;
         /** Draws written out for this reason, for the log. */
         static long writtenOut;
-        private long over = Long.MIN_VALUE / 2, solid = Long.MIN_VALUE / 2;
+        /** The last frame with a pass that cannot be kept, and with one that writes depth. */
+        private long over = NEVER, solid = NEVER;
 
         /** Whether such passes were drawn lately by any mesh; without them nothing is remembered about the others. */
         static boolean watching(long frame) {
             return frame - lastPass <= REMEMBERED_FRAMES;
         }
 
-        /** A pass that cannot be kept was drawn against the depth, under {@code pose}. */
-        void over(long frame, int pose) {
-            over = lastPass = frame;
-            for (int i = 0; i < RECENT; i++) {
-                if (MESHES[i] != null && FRAMES[i] == frame && POSES[i] == pose) MESHES[i].over = frame;
-            }
-        }
-
-        /** Whether a draw that could be kept is to be written out; {@code writesDepth}: other passes are held against it. */
-        boolean writeOut(long frame, boolean writesDepth, IntSupplier pose) {
-            if (writesDepth) {
-                solid = frame;
-                if (watching(frame)) {
-                    MESHES[next] = this;
-                    POSES[next] = pose.getAsInt();
-                    FRAMES[next] = frame;
-                    next = (next + 1) % RECENT;
-                }
-            }
-            if (frame - over > REMEMBERED_FRAMES || frame - solid > REMEMBERED_FRAMES) return false;
+        /**
+         * A pass held against the depth is drawn; {@code cannot}: no copy can draw it. Whether it is to be written out although it could be kept.
+         */
+        boolean pass(long frame, boolean cannot, boolean writesDepth, IntSupplier pose) {
+            if (cannot) over = lastPass = frame;
+            if (writesDepth) solid = frame;
+            if (watching(frame)) underPose(frame, cannot, writesDepth, pose.getAsInt());
+            if (cannot || frame - over > REMEMBERED_FRAMES || frame - solid > REMEMBERED_FRAMES) return false;
             writtenOut++;
             return true;
+        }
+
+        private void underPose(long frame, boolean cannot, boolean writesDepth, int key) {
+            int slot = (key ^ key >>> 16 ^ key >>> 8) & POSES.length - 1;
+            Pose p = POSES[slot];
+            if (p == null) p = POSES[slot] = new Pose();
+            if (p.frame != frame || p.key != key) {
+                p.frame = frame;
+                p.key = key;
+                p.over = p.solid = false;
+                p.meshes.clear();
+            }
+            if (cannot && !p.over) {
+                p.over = true;
+                for (Layers mesh : p.meshes) mesh.over = frame;
+            }
+            if (writesDepth && !p.solid) {
+                p.solid = true;
+                for (Layers mesh : p.meshes) mesh.solid = frame;
+            }
+            if (p.over) over = frame;
+            if (p.solid) solid = frame;
+            if (!(p.over && p.solid)) p.meshes.add(this); // later draws find both marks by themselves
         }
     }
 
