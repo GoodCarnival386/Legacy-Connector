@@ -3249,6 +3249,20 @@ public final class RenderContext {
                 s.flatSlot == null ? null : new org.joml.Matrix3f(s.flatSlot.normal()));
     }
 
+    /** Whether a draw now lies in the world and is held against the depth there, as a further pass over an earlier draw is. */
+    static boolean depthTestedPass() {
+        if (!RenderSystem.isOnRenderThread()) return false;
+        State s = st();
+        Frame f = s.frames.peek();
+        return f != null && f.gui == null && f.buffers != null && s.capture == null && s.projection == null && s.bakeColor == 0 && s.depthTest;
+    }
+
+    /** The caller's pose as a number: the same for two draws that put the same corners in the same places. */
+    static int poseKey() {
+        PoseStack.Pose pose = callerPose();
+        return pose == null ? 0 : pose.pose().hashCode();
+    }
+
     /** Whether a legacy clip plane is on. */
     static boolean clipped() {
         return st().clip != null;

@@ -54,6 +54,8 @@ public final class DisplayLists {
         RenderContext.SlotState slot;
         /** Copies per state of a list that is called under several, null until {@link BakedLists} finds that out; render thread only. */
         KeptDraw.Store<RenderContext.BakeState, Entry> kept;
+        /** The passes over it that no copy can draw, null until there was one. */
+        KeptDraw.Layers layers;
 
         Entry(Runnable[] actions) {
             this.actions = actions;
@@ -226,7 +228,7 @@ public final class DisplayLists {
 
     /** Baked list counts for logs and probes. */
     public static String bakeStats() {
-        return BakedLists.stats() + ", " + COMPILING.get() + " being compiled, " + KeptArrays.stats();
+        return BakedLists.stats() + ", " + COMPILING.get() + " being compiled, " + KeptArrays.stats() + ", " + KeptDraw.Layers.writtenOut + " written out for another pass";
     }
 
     /** Drops every baked mesh (the atlas was stitched again: the baked texture coordinates are stale). */
