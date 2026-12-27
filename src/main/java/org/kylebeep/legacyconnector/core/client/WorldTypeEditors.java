@@ -142,15 +142,21 @@ public final class WorldTypeEditors {
         return null;
     }
 
+    /** Whether a world whose type has this name may be of a mod's type, {@code known} when the game told a type of its own. */
+    static boolean namesModType(String name, boolean known) {
+        return !known || !"default".equals(name) && !"flat".equals(name);
+    }
+
     /**
      * "Re-Create" of a world of a mod's type. Up to 1.12.2 the new world started with the old one's type ({@code recreateFromExistingWorld} copies its
-     * index), so its settings could be opened; 1.21.1 knows only the flat and the debug world again and calls every other one "Custom", which has none.
+     * index), so its settings could be opened; 1.21.1 knows only the flat and the debug world again, calls every other one of its own noise generator "Default" and the
+     * rest "Custom", which has no settings.
      */
     private static void typeOfOldWorld(WorldCreationUiState state) {
-        if (state.getWorldType().preset() != null) return;
         try {
             ChunkGenerator old = state.getSettings().selectedDimensions().overworld();
             String name = GeneratorOptions1122.typeName(old);
+            if (!namesModType(name, state.getWorldType().preset() != null)) return;
             var presets = state.getSettings().worldgenLoadContext().registryOrThrow(Registries.WORLD_PRESET);
             for (Version version : VERSIONS) {
                 if (version.settings() == null) continue; // 1.16 called it "Custom" too

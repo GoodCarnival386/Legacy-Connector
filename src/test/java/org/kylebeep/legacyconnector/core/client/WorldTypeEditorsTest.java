@@ -47,6 +47,14 @@ class WorldTypeEditorsTest {
     }
 
     @Test
+    void aModTypeOnTheGamesNoiseGeneratorIsNotTakenForTheDefaultWorld() {
+        assertEquals(true, WorldTypeEditors.namesModType("BIOMESOP", true), "the game calls it Default");
+        assertFalse(WorldTypeEditors.namesModType("default", true));
+        assertFalse(WorldTypeEditors.namesModType("flat", true));
+        assertEquals(true, WorldTypeEditors.namesModType("default", false), "Custom: a mod may have named its type so");
+    }
+
+    @Test
     void theSettingsOfTheChosenTypesVersionCount() {
         assertEquals("new", WorldTypeEditors.chosen("new", List.of("old"), "old"), "changed after the world was made anew");
         assertEquals("", WorldTypeEditors.chosen("", List.of("old"), "old"), "emptied: what all started with does not come back");
