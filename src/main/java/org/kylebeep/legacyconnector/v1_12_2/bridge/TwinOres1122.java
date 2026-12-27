@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
 import legacyconnector.v1_12_2.net.minecraft.block.material.Material;
+import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.item.Item;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemBlock;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
@@ -77,12 +78,18 @@ public final class TwinOres1122 {
         Twin t = BY_BASE.get(state.getBlock());
         if (t == null) return state;
         int meta = state.getValue(Legacy1122Block.META);
-        try {
-            if (!t.metas().isEmpty() && !t.metas().contains(t.legacy().damageDropped(t.legacy().getStateFromMeta(meta)))) return state;
-        } catch (RuntimeException | LinkageError e) {
-            return state;
-        }
+        if (!canPlaceTwin(t.legacy(), meta, t.metas())) return state;
         return t.block().defaultBlockState().setValue(Legacy1122Block.META, meta);
+    }
+
+    /** A drop can have the same damage for ores in different rocks. Check the state being placed before consulting the drop metadata. */
+    static boolean canPlaceTwin(Block block, int blockMeta, Set<Integer> itemMetas) {
+        try {
+            IBlockState state = block.getStateFromMeta(blockMeta);
+            return !stateNamesRock(state) && (itemMetas.isEmpty() || itemMetas.contains(block.damageDropped(state)));
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
     }
 
     /** Variant blocks removed in the current tick, per level and position. */
@@ -240,13 +247,19 @@ public final class TwinOres1122 {
      * Whether the block state of a subtype names a rock of the mod's own. A mod that makes one ore block per mineral, with the rock as a property
      * ({@code type=limestone}), often leaves the rock out of every name a server can ask for: it stands in the state alone.
      */
-    static boolean stateNamesRock(Block block, int meta) {
+    static boolean stateNamesRock(Block block, Item item, int meta) {
         try {
-            for (var property : block.getStateFromMeta(meta).getProperties().entrySet()) {
-                if (rockValue(property.getKey(), property.getValue())) return true;
-            }
+            return stateNamesRock(block.getStateFromMeta(item.getMetadata(meta) & 15));
         } catch (RuntimeException | LinkageError e) {
             // no state for this metadata: the names tell
+            return false;
+        }
+    }
+
+    private static boolean stateNamesRock(IBlockState state) {
+        if (state == null) return false;
+        for (var property : state.getProperties().entrySet()) {
+            if (rockValue(property.getKey(), property.getValue())) return true;
         }
         return false;
     }
@@ -288,7 +301,7 @@ public final class TwinOres1122 {
             Set<Integer> stone = new LinkedHashSet<>();
             for (int meta : candidates) {
                 Set<String> names = namesOf(ores, meta);
-                if (ground(legacy, item, meta, names) != null || inOtherRock(item, meta, names) || stateNamesRock(legacy, item.getMetadata(meta) & 15)) continue;
+                if (ground(legacy, item, meta, names) != null || inOtherRock(item, meta, names) || stateNamesRock(legacy, item, meta)) continue;
                 stone.add(meta);
                 oreNames.addAll(names);
             }
