@@ -591,11 +591,9 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
             else hostedPending = tag.getCompound("hosted");
             return;
         }
-        CompoundTag flat = tag.contains("legacy") ? null : flatLegacyTag(tag);
-        if (tag.contains("legacy") || flat != null) {
-            // a tag in the 1.12 shape (fields of the tile entity at the top level: /setblock ...{color:5}, /data merge, a structure template, an item's
-            // BlockEntityTag) is the legacy tile entity's own data; the layer's saves keep it under "legacy"
-            pending = flat != null ? flat : tag.getCompound("legacy");
+        CompoundTag own = org.kylebeep.legacyconnector.core.data.TileFields.of(tag, legacy != null);
+        if (own != null) {
+            pending = own;
             // Saved at another position (Create contraptions and Sable/Create Aeronautics sub-levels load a moved block's tag into a new
             // block entity, fixing only the modern x/y/z): readFromNBT must see where the tile entity is now.
             if (pending.contains("x") && (pending.getInt("x") != worldPosition.getX() || pending.getInt("y") != worldPosition.getY()
@@ -616,17 +614,6 @@ public class Legacy1122BlockEntity extends net.minecraft.world.level.block.entit
             legacy = null;
             failed = false;
         }
-    }
-
-    /** The keys every modern block entity tag may carry; anything else at the top level is a 1.12 tile entity field. */
-    private static final java.util.Set<String> MODERN_KEYS = java.util.Set.of("x", "y", "z", "id", "components", "neoforge:attachments", "keepPacked");
-
-    /** The tag as the legacy tile entity's data when it holds fields of its own, else null. */
-    private static CompoundTag flatLegacyTag(CompoundTag tag) {
-        for (String key : tag.getAllKeys()) {
-            if (!MODERN_KEYS.contains(key)) return tag.copy();
-        }
-        return null;
     }
 
     /** The legacy NBT of the last successful save or load (see NbtSaveGuard). */

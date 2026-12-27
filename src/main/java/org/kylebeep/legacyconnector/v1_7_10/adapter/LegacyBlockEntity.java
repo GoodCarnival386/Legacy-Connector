@@ -504,8 +504,9 @@ public class LegacyBlockEntity extends BlockEntity implements org.kylebeep.legac
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.contains("legacy")) {
-            CompoundTag data = atThisPosition(tag.getCompound("legacy"));
+        CompoundTag own = org.kylebeep.legacyconnector.core.data.TileFields.of(tag, legacy != null);
+        if (own != null) {
+            CompoundTag data = atThisPosition(own);
             lastGood = data;
             if (legacy != null) {
                 try {
