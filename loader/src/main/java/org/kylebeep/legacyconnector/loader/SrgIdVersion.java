@@ -161,7 +161,8 @@ final class SrgIdVersion {
     /** {@link #laterRelease} on what was read from the jar; {@code tables}: the SRG ids of a release. */
     static String pick(Set<String> ids, LegacyVersion chosen, String mc, int forgeMajor, String named, String folder, boolean laterApi,
             java.util.function.Function<String, Set<String>> tables) {
-        if (forgeMajor > 45) return null;
+        // without a single id there is nothing a release would read differently
+        if (forgeMajor > 45 || ids.isEmpty()) return null;
         boolean wide = mc == null || mc.isBlank() || mc.strip().equals("*") || mc.contains("${");
         // the file name before the folder, as above; then the older of the two
         List<String> order = new ArrayList<>();
@@ -176,7 +177,7 @@ final class SrgIdVersion {
             if (r.equals(named) || r.equals(folder)) return r;
             if (laterApi) return r;
             // read as 1.20.1 and naming members 1.20.1 does not have: it was not compiled against 1.20.1
-            if (chosen == LegacyVersion.V1_20_1 && !ids.isEmpty()) {
+            if (chosen == LegacyVersion.V1_20_1) {
                 Set<String> newest = tables.apply(LegacyVersion.V1_20_1.id());
                 long lacked = ids.stream().filter(id -> !newest.contains(id)).count();
                 if (lacked >= 2 || lacked == 1 && ids.size() >= Mc1182Jars.SOLE_ID_CONTEXT) return r;
