@@ -12,7 +12,7 @@
   "name": "Alex",
   "commands": [
    "give Alex minecraft:filled_map 1 50",
-   "soulnetwork Alex add 5000"
+   "bm network set Alex 5000"
   ]
  },
  "commands": [
