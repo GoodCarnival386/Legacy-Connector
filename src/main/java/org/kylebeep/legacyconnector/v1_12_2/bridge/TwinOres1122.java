@@ -237,6 +237,26 @@ public final class TwinOres1122 {
     }
 
     /**
+     * Whether the block state of a subtype names a rock of the mod's own. A mod that makes one ore block per mineral, with the rock as a property
+     * ({@code type=limestone}), often leaves the rock out of every name a server can ask for: it stands in the state alone.
+     */
+    static boolean stateNamesRock(Block block, int meta) {
+        try {
+            for (var property : block.getStateFromMeta(meta).getProperties().entrySet()) {
+                if (rockValue(property.getKey(), property.getValue())) return true;
+            }
+        } catch (RuntimeException | LinkageError e) {
+            // no state for this metadata: the names tell
+        }
+        return false;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Comparable<T>> boolean rockValue(legacyconnector.v1_12_2.net.minecraft.block.properties.IProperty<T> property, Comparable<?> value) {
+        return OreHost.isRockAmong(property.getName((T) value), property.getAllowedValues().stream().map(property::getName).toList());
+    }
+
+    /**
      * The ground one ore subtype sits in when that is not stone ({@link OreHost#of}): one block often holds ores of several grounds
      * (sand, gravel, stone, netherrack and end stone), so the question is asked per metadata.
      */
@@ -268,9 +288,13 @@ public final class TwinOres1122 {
             Set<Integer> stone = new LinkedHashSet<>();
             for (int meta : candidates) {
                 Set<String> names = namesOf(ores, meta);
-                if (ground(legacy, item, meta, names) != null || inOtherRock(item, meta, names)) continue;
+                if (ground(legacy, item, meta, names) != null || inOtherRock(item, meta, names) || stateNamesRock(legacy, item.getMetadata(meta) & 15)) continue;
                 stone.add(meta);
                 oreNames.addAll(names);
+            }
+            // a subtype without a deepslate form: the deepslate item an earlier build gave it reads as the ore itself
+            for (var v : ItemBridge1122.variants(item).entrySet()) {
+                if (candidates.contains(v.getKey()) && !stone.contains(v.getKey())) skippedItem(BuiltInRegistries.ITEM.getKey(v.getValue()));
             }
             if (!candidates.isEmpty() && stone.isEmpty()) {
                 skipped(id);
@@ -340,9 +364,18 @@ public final class TwinOres1122 {
         try {
             ResourceLocation twin = id.withSuffix("_deepslate");
             if (!BuiltInRegistries.BLOCK.containsKey(twin)) BuiltInRegistries.BLOCK.addAlias(twin, id);
-            if (!BuiltInRegistries.ITEM.containsKey(twin) && BuiltInRegistries.ITEM.containsKey(id)) BuiltInRegistries.ITEM.addAlias(twin, id);
         } catch (RuntimeException e) {
             // an alias is a courtesy to old worlds, never a reason to fail a registration
+        }
+        skippedItem(id);
+    }
+
+    private static void skippedItem(ResourceLocation id) {
+        try {
+            ResourceLocation twin = id.withSuffix("_deepslate");
+            if (!BuiltInRegistries.ITEM.containsKey(twin) && BuiltInRegistries.ITEM.containsKey(id)) BuiltInRegistries.ITEM.addAlias(twin, id);
+        } catch (RuntimeException e) {
+            // as above
         }
     }
 

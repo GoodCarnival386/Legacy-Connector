@@ -1859,7 +1859,7 @@ public final class Assets1122 implements GeneratedPack.Contributor {
         if (mapper == null) return false;
         try {
             java.util.Set<String> asked = new java.util.HashSet<>();
-            for (var location : mapper.putStateModelLocations(block).values()) {
+            for (var location : legacyconnector.v1_12_2.net.minecraftforge.client.model.ModelLoader.mcc$ownStateModels(mapper, block).values()) {
                 if (location == null || !asked.add(location.getNamespace() + ":" + location.getPath())) continue;
                 if (readOriginal(ResourceLocation.fromNamespaceAndPath(UnitIds1122.namespace(location.getNamespace()), Ids.normalizePath(location.getPath()))) != null) return true;
             }
