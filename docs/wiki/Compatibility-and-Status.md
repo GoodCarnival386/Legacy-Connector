@@ -10,7 +10,7 @@ Per-mod results are on the [compatibility site](https://kylebeep.github.io/Legac
 | 1.5.x | **Alpha (2026-11-07).** All 55 corpus mods load on a server; 18 of 81 rated mods have working basics ([status](Legacy-1.5.2-Estimate.md)). Better Than Wolves cannot work (patched-game jar mod). |
 | 1.4.x | **Alpha (2026-11-07).** RedPower 2, BuildCraft, ComputerCraft, Applied Energistics, Forestry and Mystcraft run in a real client; 47 of 84 rated mods have working basics ([status](Legacy-1.4.7-Estimate.md)). |
 | 1.20.1 | **Alpha.** An ATM9 pack reached a world in a real client; the pinned migration set still needs a gameplay smoke test. See [the evidence below](#recent-evidence). |
-| 1.19.2 | **Alpha.** ATM8 has dedicated-server results ([status](Legacy-1.19.2.md)). |
+| 1.19.x | **Alpha.** ATM8 has dedicated-server results ([status](Legacy-1.19.2.md)). |
 | 1.18.2 | **Alpha.** ATM7 has server and client runs ([status](Legacy-1.18.2.md)). |
 | 1.16.5 | **Alpha.** A dedicated server with 133 ATM6 jars generated a world and reached its self test ([status](Legacy-1.16.5.md)). |
 | 1.2.x | **Alpha (on by default since 0.5.0; `versions.minecraft125=false` turns it off; developer builds use `-Pmappings125` to get the name table).** ModLoader / early Forge mods are translated to the 1.4.7 layer. About a dozen small mods register their content and draw it in a real client; six small mods (Obsidian Hilt, BucketCraft, Craftable Mob Spawners, Magic Wands, Elemental Creepers, Backpack) were played in survival and keep their items and blocks across a save and restart; the big Forge-era mods are only link-probed. See [Legacy 1.2.5](Legacy-1.2.5.md). |

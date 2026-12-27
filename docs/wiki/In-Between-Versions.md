@@ -11,6 +11,8 @@ This page says what happens with mods made for the other releases of a line, suc
   test in the game: a mod that fits can still have faults.
 - **Server test** means that a small set of mods made only for the releases in between also starts on a dedicated server and registers its content.
   So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. For 1.15.x, eight mods loaded and all 2045 blocks passed the check. For 1.20, eight mods loaded and all 495 blocks passed the check.
+  For 1.19, ten mods made only for 1.19, 1.19.1, 1.19.3 and 1.19.4 loaded and none failed (suite `mc119`); 17 candle cake blocks of one of them are
+  placeholders, because 1.21.1 takes only a candle as the candle of a cake.
   For 1.6 and older, one set per line: 1.6.1 and 1.6.2 with 14 mods (681 items, 88 blocks), 1.5 and 1.5.1 with 11 mods (164 items, 24 blocks), 1.4.4 to 1.4.6
   (501 items, 70 blocks), 1.4.2 with 6 mods (312 items, 51 blocks), 1.2.3 and 1.2.4 with 9 mods (173 items, 27 blocks); no mod failed.
   The sets for 1.2.3 to 1.6.2 are the suites `between12`, `between14`, `between142`, `between15` and `between16` in `tools/dev/verify/suites/`.
@@ -24,10 +26,10 @@ This page says what happens with mods made for the other releases of a line, suc
 | **1.12.x** | 1.12 | 1.12.2 | 58 of 59 | 52 of 53 | works like 1.12.2 (server test passed) |
 | | 1.12.1 | 1.12.2 | 34 of 35 | 52 of 53 | works like 1.12.2 |
 | **1.20** | 1.20 | 1.20.1 | 47 of 48 | 27 of 29 | works like 1.20.1 (server test passed) |
-| **1.19** | 1.19 | 1.19.2 | 38 of 47 | 27 of 28 | a bit behind 1.19.2, fixes in work |
-| | 1.19.1 | 1.19.2 | 51 of 56 | 27 of 28 | nearly like 1.19.2 |
-| | 1.19.3 | refused, or 1.20.1 when the mod allows it | 11 of 35 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
-| | 1.19.4 | refused, or 1.20.1 when the mod allows it | 13 of 58 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
+| **1.19.x** | 1.19 | 1.19.2 | 40 of 47 | 27 of 28 | a bit behind 1.19.2 (server test passed) |
+| | 1.19.1 | 1.19.2 | 53 of 56 | 27 of 28 | nearly like 1.19.2 (server test passed) |
+| | 1.19.3 | the 1.19.2 pipeline, after a stage of its own | 34 of 37 | 27 of 28 | nearly like 1.19.2 (server test passed) |
+| | 1.19.4 | the 1.19.2 pipeline, after a stage of its own | 55 of 58 | 27 of 28 | nearly like 1.19.2 (server test passed) |
 | **1.18** | 1.18 | 1.18.2 | 32 of 51 | 27 of 30 | partly: 1.18.2 changed tags and world generation; a step is in work |
 | | 1.18.1 | 1.18.2 | 28 of 46 | 27 of 30 | partly, same reason |
 | **1.17.x** | 1.17 | 1.17.1 | 5 of 5 | 36 of 37 | works like 1.17.1 (Forge was never made for 1.17 itself, so there are hardly any such mods) |
@@ -74,6 +76,10 @@ The figure for 1.2.5 is that of its larger archive corpus ([Legacy 1.2.5 corpus]
 
 ### Builds that do not link fully
 
+- **1.19.3:** Animatic Title uses a drawing method of text labels, Iceberg a tooltip painter and Distant Horizons the game's lighting and chunk internals
+  that the layer does not have.
+- **1.19.4:** two mods read fields their own classes do not have, so the fault is in the mod. Symlink Check creates a world storage object the layer
+  does not have.
 - **1.4.2:** Not Enough Items 1.4.2.1 uses two members (`ConfigFile.getSortedTagList`, `ServerUtils.getWorld`) that the CodeChickenCore build measured
   with it (0.6.12) does not have. MiscPeripherals 1.3b1 needs ComputerCraft and CCTurtle, which were not in the set; nothing else is missing.
 - **1.4.6:** ChickenChunks 1.3.1.2 and EnderStorage 1.4.1.5 both use `PacketCustom.sendToPlayer`, which the CodeChickenCore build measured with them

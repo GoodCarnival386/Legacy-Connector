@@ -12,6 +12,8 @@ cmd /gamerule doDaylightCycle false
 cmd /time set noon
 cmd /weather clear
 cmd /gamemode creative @s
+# the test world is peaceful, where no creeper stays
+cmd /difficulty easy
 cmd /fill -8 148 -8 8 148 12 minecraft:stone
 cmd /tp @s 0.5 149 0.5 0 5
 wait 20

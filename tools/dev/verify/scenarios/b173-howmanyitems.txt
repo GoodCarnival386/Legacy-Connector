@@ -24,3 +24,5 @@ click 424 36
 wait 30
 shot recipes
 expect ^RECIPES GuiRecipeViewer$ :: (function(){try{var s=hmiGet("screen");return "RECIPES "+(mc.screen==null?"closed":s==null?"none":s.getClass().getSimpleName());}catch(e){return "RECIPES err "+e;}})()
+# the recipe itself is drawn: the viewer lays its slots out while it draws, smooth stone comes from cobblestone (ids 1 and 4)
+expect ^SLOTS (?=.*\b1x)(?=.*\b4x) :: (function(){try{var o=[];mc.screen.getMenu().lateSlots().forEach(function(s){var t=s.getStack();o.push(t==null?"-":t.itemId+"x"+t.count);});return "SLOTS "+o.join(" ");}catch(e){return "SLOTS err "+e;}})()

@@ -8,4 +8,5 @@ public class WidgetInt extends WidgetSetting implements Runnable {
     public String userString(){return nicename+": "+value.get(ModSettingScreen.guicontext);}
     public void update(){updating=true;try{s.setValue(value.get(ModSettingScreen.guicontext));s.setFormat(userString());}finally{updating=false;}}
     public void run(){if(!updating)value.set(Math.round(s.getValue()),ModSettingScreen.guicontext);}
+    @Override public void addCallback(Runnable callback){s.addCallback(callback);}@Override public void removeCallback(Runnable callback){s.removeCallback(callback);}
 }
