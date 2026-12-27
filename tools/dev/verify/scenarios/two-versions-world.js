@@ -125,6 +125,14 @@
             mc.setScreen(new (J('net.minecraft.client.gui.screens.inventory.ContainerScreen'))(J('net.minecraft.world.inventory.ChestMenu').oneRow(1, i), i, J('net.minecraft.network.chat.Component').literal('inventory')));
             return 'open';
         },
+        /** Where the icons of the two items that are models of a loader (OBJ) sit in their slot (0 0: the middle), and whose model is drawn. */
+        icons: function (mc, ns) {
+            return ['altar', 'demon_pylon'].map(function (n) {
+                var m = mc.getItemRenderer().getModel(new IS(R.ITEM.get(RL.parse(ns + ':' + n))), null, null, 0), pose = new (J('com.mojang.blaze3d.vertex.PoseStack'))();
+                var drawn = m.applyTransform(J('net.minecraft.world.item.ItemDisplayContext').GUI, pose, false), at = pose.last().pose();
+                return n + ' ' + Math.abs(at.m30()).toFixed(2) + ' ' + Math.abs(at.m31()).toFixed(2) + ' ' + String(drawn.getClass().getSimpleName());
+            }).join(', ');
+        },
         data: function (server) {
             var out = [];
             Files.list(server.getWorldPath(ROOT).resolve('data').normalize()).forEach(function (p) { out.push(String(p.getFileName())); });

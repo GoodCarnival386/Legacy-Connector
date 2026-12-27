@@ -511,7 +511,9 @@ public final class CustomModels1122 {
         try {
             ModelResourceLocation mrl = new ModelResourceLocation(key);
             String name = mrl.getVariant();
-            var json = org.kylebeep.legacyconnector.v1_12_2.Assets1122.originalBlockstate(mrl.getNamespace(), mrl.getPath());
+            // the file is the mod's own, also beside a newer copy of it (whose file has the plain namespace)
+            var json = org.kylebeep.legacyconnector.v1_12_2.Assets1122.originalBlockstate(
+                    org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(mrl.getNamespace()), mrl.getPath());
             if (json == null) return null;
             var variants = json.has("variants") && json.get("variants").isJsonObject() ? json.getAsJsonObject("variants") : null;
             if (variants == null || !variants.has(name)) return null;

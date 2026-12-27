@@ -287,6 +287,14 @@ public final class MiddleCompat {
         return level(stack, Enchantments.LURE);
     }
 
+    /**
+     * The last argument of {@code new FishingHook(player, level, luck, lureLevel)}: up to 1.20.1 the bobber took the level and shortened the wait by
+     * 20 * 5 ticks for each; 1.21.1's takes those ticks.
+     */
+    public static int lureTicks(int lureLevel) {
+        return lureLevel * 20 * 5;
+    }
+
     /** {@code EnchantmentHelper.getTagEnchantmentLevel(Enchantment, ItemStack)}. */
     public static int getTagEnchantmentLevel(LegacyEnchantment e, ItemStack stack) {
         return EnchantmentHelper.getTagEnchantmentLevel(HolderCompat.holder(e), stack);

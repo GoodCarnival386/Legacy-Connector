@@ -140,7 +140,30 @@ final class Render {
         }
     }
 
+    private String betaNbt(Side side, Object v, String kind, int depth) {
+        try {
+            String key = plain(v.getClass().getMethod("getKey").invoke(v)) + "=";
+            if (depth > 24 || kind.equals("End")) return key + kind;
+            if (kind.equals("Compound")) {
+                List<String> out = new ArrayList<>();
+                for (Object e : (Collection<?>) v.getClass().getMethod("values").invoke(v)) out.add(text(side, e, depth + 1));
+                Collections.sort(out);
+                return key + "NBT" + out;
+            }
+            if (kind.equals("List")) {
+                List<String> out = new ArrayList<>();
+                int n = (int) v.getClass().getMethod("size").invoke(v);
+                for (int i = 0; i < n; i++) out.add(text(side, v.getClass().getMethod("get", int.class).invoke(v, i), depth + 1));
+                return key + "NBTList" + out;
+            }
+            return key + kind + ":" + text(side, v.getClass().getField("value").get(v), depth + 1);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
     private String nbt(Side side, Object v, String name, int depth) {
+        if (name.startsWith("net.minecraft.nbt.Nbt")) return betaNbt(side, v, name.substring("net.minecraft.nbt.Nbt".length()), depth);
         if (!name.startsWith("net.minecraft.nbt.NBTTag") || depth > 24) return null;
         String kind = name.substring("net.minecraft.nbt.NBTTag".length());
         try {

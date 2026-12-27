@@ -531,6 +531,18 @@ public final class Registries1122 {
             return type == Block.class || type == Item.class ? Vanilla1122.class : this;
         }
 
+        /** Names that were entries of their own in builds from before the tables and are none now, with the number of entries before them. */
+        private final Map<ResourceLocation, Integer> onlyCounted = new LinkedHashMap<>();
+
+        /** The number of such a name in the worlds of those builds, from now on. */
+        synchronized void mcc$onlyCounted(String path) {
+            ResourceLocation name = new ResourceLocation("minecraft", path);
+            if (byName.containsKey(name) || onlyCounted.containsKey(name)) return;
+            int entries = 0;
+            for (ResourceLocation known : byName.keySet()) if (!shared.contains(known) && !unasked.contains(known)) entries++;
+            onlyCounted.put(name, entries);
+        }
+
         /** Types a registry whose entry class is synthesized: the class is looked up by its legacy name once. */
         @SuppressWarnings("unchecked")
         public void mcc$type(String legacyClass) {
@@ -620,9 +632,19 @@ public final class Registries1122 {
             if (earlier != null) return earlier;
             ensureVanilla();
             Map<String, Integer> out = new LinkedHashMap<>();
-            int n = 0;
-            for (ResourceLocation name : byName.keySet()) if (!shared.contains(name) && !unasked.contains(name)) out.put(name.toString(), n++);
+            int n = 0, entries = 0;
+            for (ResourceLocation name : byName.keySet()) {
+                if (shared.contains(name) || unasked.contains(name)) continue;
+                n = onlyCounted(out, entries++, n);
+                out.put(name.toString(), n++);
+            }
+            onlyCounted(out, entries, n);
             return earlier = java.util.Collections.unmodifiableMap(out);
+        }
+
+        private int onlyCounted(Map<String, Integer> out, int entries, int n) {
+            for (var e : onlyCounted.entrySet()) if (e.getValue() == entries) out.put(e.getKey().toString(), n++);
+            return n;
         }
 
         /** Test hook: the next question takes the registry as it stands then. */

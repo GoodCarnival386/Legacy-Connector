@@ -1,16 +1,11 @@
 package org.kylebeep.legacyconnector.v1_13_2.migrate;
 
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,19 +16,11 @@ import net.minecraft.world.entity.animal.Ocelot;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.vehicle.Boat;
-import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.SimpleContainerData;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.phys.Vec3;
 import org.kylebeep.legacyconnector.v1_20_1.ClientSpawnFactories1201;
-import org.kylebeep.legacyconnector.v1_20_1.migrate.RecipeCompat;
 
 /** Single members of 1.13.2 that 1.14 and later dropped or changed, each answered from what the game still knows. */
 public final class Gaps1132 {
@@ -59,31 +46,12 @@ public final class Gaps1132 {
         return 0;
     }
 
-    /** A fireball's push, three numbers until 1.20.5. */
-    public static Vec3 vector(double x, double y, double z) {
-        return new Vec3(x, y, z);
-    }
-
-    /** The progress numbers of a furnace screen: the furnace's own when the inventory is one, else none. */
-    public static ContainerData furnaceData(Container container) {
-        return container instanceof AbstractFurnaceBlockEntity furnace ? furnace.dataAccess : new SimpleContainerData(4);
-    }
-
     /** A jar locator's {@code new ModFile(path, locator)}. FML finds jars itself and runs no locator of a mod's. */
     public static net.neoforged.fml.loading.moddiscovery.ModFile locatorModFile(java.nio.file.Path path, ModLocator1132 locator) {
         throw new UnsupportedOperationException("a 1.13 jar locator: FML finds jars itself");
     }
 
     // ---- recipes, light -----------------------------------------------------------------------------------------------------------------------
-
-    /** {@code recipeManager.addRecipe(recipe)}: under the id the recipe names itself. */
-    public static void addRecipe(RecipeManager manager, Recipe<?> recipe) {
-        List<RecipeHolder<?>> all = new ArrayList<>(manager.getRecipes());
-        ResourceLocation id = RecipeCompat.getId(recipe);
-        all.removeIf(holder -> holder.id().equals(id));
-        all.add(new RecipeHolder<>(id, recipe));
-        manager.replaceRecipes(all);
-    }
 
     /** {@code world.setLightFor(type, pos, value)}: the game works light out itself now, from what the blocks there give. */
     public static void setLight(Level level, LightLayer type, BlockPos pos, int value) {
@@ -100,9 +68,9 @@ public final class Gaps1132 {
         return builder;
     }
 
-    /** {@code world.isTopSolid(pos)}: something can stand on the block. */
+    /** {@code world.isTopSolid(pos)}: an opaque material in a full cube, false where the chunk is not loaded. */
     public static boolean topSolid(Level level, BlockPos pos) {
-        return level.getBlockState(pos).isFaceSturdy(level, pos, Direction.UP);
+        return level.isLoaded(pos) && Members1132.isTopSolid(level.getBlockState(pos));
     }
 
     /** An ocelot could be told to sit while it could still be tamed; it cannot now. */
@@ -124,10 +92,12 @@ public final class Gaps1132 {
         return (PathfinderMob) goal.mob;
     }
 
-    /** {@code nearestTargetGoal.targetEntitySelector}: what the goal's conditions select by, everything when they name nothing. */
+    /**
+     * {@code nearestTargetGoal.targetEntitySelector}: whom the goal may take. 1.13's held the mod's own rule, no spectators and what every target goal asks
+     * (sight, distance, teams); 1.14's conditions hold those.
+     */
     public static Predicate<LivingEntity> targetSelector(NearestAttackableTargetGoal<?> goal) {
-        Predicate<LivingEntity> selector = goal.targetConditions.selector;
-        return selector != null ? selector : entity -> true;
+        return target -> target != null && goal.targetConditions.test(goal.mob, target);
     }
 
     public static Sorter1132 targetSorter(NearestAttackableTargetGoal<?> goal) {

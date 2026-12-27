@@ -89,4 +89,13 @@ public final class BlockQueries1132 {
             return Optional.ofNullable(found == null ? null : found.handle());
         }).orElse(null);
     }
+
+    /** {@code WorldEntitySpawner.isValidEmptySpawnBlock(state, fluid)}: no full block, no redstone source, no fluid, no rail. */
+    public static boolean isEmptySpawnBlock(BlockState state, net.minecraft.world.level.material.FluidState fluid) {
+        return !isBlockNormalCube(state.getBlock(), state) && !state.isSignalSource() && fluid.isEmpty() && !state.is(net.minecraft.tags.BlockTags.RAILS);
+    }
+
+    public static net.minecraft.world.level.LevelReader reader(net.minecraft.world.level.BlockGetter level) {
+        return level instanceof net.minecraft.world.level.LevelReader reader ? reader : null;
+    }
 }

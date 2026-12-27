@@ -23,6 +23,8 @@ import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.DropExperienceBlock;
@@ -258,15 +260,23 @@ public final class Blocks1132 {
         Vec3 origin = params.getOptionalParameter(LootContextParams.ORIGIN);
         BlockPos pos = origin == null ? BlockPos.ZERO : BlockPos.containing(origin);
         ItemStack tool = params.getOptionalParameter(LootContextParams.TOOL);
-        // harvestBlock: silk touch gave the block itself for a full cube without a tile entity
-        if (enchantment(level, tool, Enchantments.SILK_TOUCH) > 0 && !state.hasBlockEntity() && isFullCube(state)) {
-            return new ArrayList<>(List.of(new ItemStack((Block) block)));
+        // harvestBlock: silk touch gave the block's silk touch item where the block allowed it
+        if (enchantment(level, tool, Enchantments.SILK_TOUCH) > 0 && silkHarvest(block)) {
+            ItemStack silk = BlockQueries1132.silkTouchDrop(block, state);
+            return silk == null || silk.isEmpty() ? new ArrayList<>() : new ArrayList<>(List.of(silk));
         }
         // shears took leaves whole (Forge's IShearable, asked when they start on the block)
         if (block instanceof LeavesBlock leaves && tool != null && tool.canPerformAction(net.neoforged.neoforge.common.ItemAbilities.SHEARS_DIG)) {
             return new ArrayList<>(List.of(new ItemStack(leaves)));
         }
         int fortune = enchantment(level, tool, Enchantments.FORTUNE);
+        var ownDrop = ownDrop(block);
+        if (ownDrop != null) {
+            // dropBlockAsItemWithChance of the mod: it puts its items into the world itself
+            Float blast = params.getOptionalParameter(LootContextParams.EXPLOSION_RADIUS);
+            org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(ownDrop, block, state, level, pos, blast == null ? 1.0F : 1.0F / blast, fortune);
+            return new ArrayList<>();
+        }
         NonNullList<ItemStack> drops = NonNullList.create();
         if (askTable) callDrops(block, state, drops, level, pos, fortune);
         else plainDrops(block, state, drops, level, pos, fortune);
@@ -302,11 +312,70 @@ public final class Blocks1132 {
             if (block instanceof AppleDrop a) a.func_196474_a(level, pos, state, withFortune(200, fortune, 10, 40));
             return;
         }
+        if (block instanceof NetherWartBlock && !(block instanceof DropItem) && !(block instanceof DropCount)) {
+            int warts = 1;
+            if (state.getValue(NetherWartBlock.AGE) >= 3) {
+                warts = 2 + random.nextInt(3);
+                if (fortune > 0) warts += random.nextInt(fortune + 1);
+            }
+            for (int i = 0; i < warts; i++) drops.add(new ItemStack(Items.NETHER_WART));
+            return;
+        }
         int count = dropBonus(block, state, fortune, level, pos, random);
         for (int i = 0; i < count; i++) {
             ItemLike item = block instanceof DropItem d ? d.func_199769_a(state, level, pos, fortune) : superDropItem(block, state, level, pos, fortune);
             if (item != null) drops.add(new ItemStack(item));
         }
+        if (block instanceof CropBlock crop && crop.getAge(state) >= crop.getMaxAge()) { // a ripe one: up to 3 seeds more, and one for each fortune level
+            for (int i = 0; i < 3 + fortune; i++) if (random.nextInt(2 * crop.getMaxAge()) <= crop.getAge(state)) drops.add(new ItemStack(seeds(crop)));
+            if (block instanceof net.minecraft.world.level.block.PotatoBlock && random.nextInt(50) == 0) drops.add(new ItemStack(Items.POISONOUS_POTATO));
+        }
+    }
+
+    // ------------------------------------------------------------------ crops
+
+    private static ItemLike seeds(CropBlock crop) {
+        var seeds = org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.resolved(CropBlock.class, "getBaseSeedId", java.lang.invoke.MethodType.methodType(ItemLike.class));
+        ItemLike item = (ItemLike) org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(seeds, crop);
+        return item == null ? Items.AIR : item;
+    }
+
+    /** {@code crop.getCropsItem()}: what a ripe crop gives. */
+    public static ItemLike cropItem(Object crop) {
+        var own = BlockQueries1132.own(crop, "func_199773_g", ItemLike.class);
+        return own != null ? (ItemLike) org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own, crop) : superCropItem(crop);
+    }
+
+    /** What the game's own class answers: carrots, potatoes and beetroots had a class each. */
+    public static ItemLike superCropItem(Object crop) {
+        if (crop instanceof net.minecraft.world.level.block.CarrotBlock) return Items.CARROT;
+        if (crop instanceof net.minecraft.world.level.block.PotatoBlock) return Items.POTATO;
+        if (crop instanceof net.minecraft.world.level.block.BeetrootBlock) return Items.BEETROOT;
+        return Items.WHEAT;
+    }
+
+    // ------------------------------------------------------------------ silk touch
+
+    /** {@code block.canSilkHarvest()}. */
+    public static boolean silkHarvest(Object block) {
+        var own = BlockQueries1132.own(block, "func_149700_E", boolean.class);
+        return own != null ? (Boolean) org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own, block) : superSilkHarvest(block);
+    }
+
+    /** Forge 25's {@code block.canSilkHarvest(state, level, pos, player)}, which asked the block's own. */
+    public static boolean silkHarvest(net.minecraft.world.level.block.Block block, BlockState state, net.minecraft.world.level.LevelReader level,
+            net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player) {
+        return silkHarvest(block);
+    }
+
+    /** The game's own: a full cube without a tile entity, no slab; glass, panes, webs, snow layers, turtle eggs, ender chests and corals too. */
+    public static boolean superSilkHarvest(Object block) {
+        if (block instanceof SlabBlock) return false;
+        if (block instanceof TransparentBlock || block instanceof net.minecraft.world.level.block.IronBarsBlock || block instanceof net.minecraft.world.level.block.WebBlock
+                || block instanceof net.minecraft.world.level.block.SnowLayerBlock || block instanceof net.minecraft.world.level.block.TurtleEggBlock
+                || block instanceof net.minecraft.world.level.block.EnderChestBlock || block instanceof net.minecraft.world.level.block.BaseCoralPlantTypeBlock) return true;
+        BlockState state = ((Block) block).defaultBlockState();
+        return !state.hasBlockEntity() && isFullCube(state);
     }
 
     /** A leaf's chance (one in so many) after fortune: lowered by {@code step << fortune}, down to {@code least}. */
@@ -330,6 +399,9 @@ public final class Blocks1132 {
         if (block instanceof DoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER) return Items.AIR;
         if (block instanceof DoublePlantBlock && state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) return Items.AIR;
         if (block instanceof BedBlock && state.getValue(BedBlock.PART) == BedPart.FOOT) return Items.AIR;
+        if (block instanceof CropBlock crop) return crop.getAge(state) >= crop.getMaxAge() ? cropItem(crop) : seeds(crop);
+        if (block instanceof net.minecraft.world.level.block.VineBlock || block instanceof net.minecraft.world.level.block.CakeBlock) return Items.AIR;
+        if (block instanceof net.minecraft.world.level.block.DeadBushBlock) return Items.STICK;
         return (Block) block;
     }
 
@@ -338,6 +410,7 @@ public final class Blocks1132 {
         if (block instanceof SlabBlock && state.getValue(SlabBlock.TYPE) == SlabType.DOUBLE) return 2;
         if (block instanceof TransparentBlock) return 0;
         if (block instanceof LeavesBlock) return random.nextInt(20) == 0 ? 1 : 0;
+        if (block instanceof net.minecraft.world.level.block.DeadBushBlock) return random.nextInt(3);
         return 1;
     }
 
@@ -364,9 +437,22 @@ public final class Blocks1132 {
 
     /** {@code block.dropBlockAsItemWithChance(state, world, pos, chance, fortune)}: its drops into the world, each with that chance. */
     public static void dropWithChance(Object block, BlockState state, Level level, BlockPos pos, float chance, int fortune) {
+        var own = ownDrop(block);
+        if (own != null) org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own, block, state, level, pos, chance, fortune);
+        else superDropWithChance(block, state, level, pos, chance, fortune);
+    }
+
+    private static java.lang.invoke.MethodHandle ownDrop(Object block) {
+        return BlockQueries1132.own(block, "func_196255_a", void.class, BlockState.class, Level.class, BlockPos.class, float.class, int.class);
+    }
+
+    /** The game's own. A block with a method of its own is asked by that name from the loot table's place too, so its super call must not go back there. */
+    public static void superDropWithChance(Object block, BlockState state, Level level, BlockPos pos, float chance, int fortune) {
         if (level.isClientSide) return;
         NonNullList<ItemStack> drops = NonNullList.create();
-        callDrops(block, state, drops, level, pos, fortune);
+        if (ownDrop(block) == null) callDrops(block, state, drops, level, pos, fortune);
+        else if (block instanceof DropList list) list.getDrops(state, drops, level, pos, fortune);
+        else plainDrops(block, state, drops, level, pos, fortune);
         for (ItemStack stack : drops) if (!stack.isEmpty() && level.random.nextFloat() <= chance) Block.popResource(level, pos, stack);
     }
 

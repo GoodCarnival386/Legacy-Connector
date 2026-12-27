@@ -34,4 +34,20 @@ public final class Features1132 {
     public static NoneFeatureConfiguration none(Object composite) {
         return NoneFeatureConfiguration.INSTANCE;
     }
+
+    /** What a tree of 1.13 is made with where 1.14 asked for the reader of its configuration: it had none. */
+    public static java.util.function.Function<Object, NoneFeatureConfiguration> noConfiguration() {
+        return dynamic -> NoneFeatureConfiguration.INSTANCE;
+    }
+
+    /** 1.13's tree set its blocks in the world it was handed; 1.14 only shows it as a thing to read and write. */
+    public static net.minecraft.world.level.LevelAccessor level(net.minecraft.world.level.LevelSimulatedRW level) {
+        return (net.minecraft.world.level.LevelAccessor) level;
+    }
+
+    /** {@code tree.setLogBlock(logs, level, pos, state)}: a log is remembered for the leaves. */
+    public static void setLog(org.kylebeep.legacyconnector.v1_14_4.migrate.TreeFeature1144<?> tree, java.util.Set<net.minecraft.core.BlockPos> logs,
+            net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        tree.setBlock(logs, level, pos, state, new net.minecraft.world.level.levelgen.structure.BoundingBox(pos));
+    }
 }

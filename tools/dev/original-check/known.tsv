@@ -312,3 +312,15 @@
 1.7.10	net.minecraft.world.biome.BiomeGenBase.getBiomeFoliageColor(int,int,int)	.	the colour map is loaded by the client only; the original answers 0 or fails without it	219
 1.7.10	net.minecraft.world.biome.BiomeGenBase.getBiomeGenArray()	.	the variants of some biomes are other classes in ours
 1.7.10	net.minecraft.world.biome.BiomeGenBase.getBiomeGrassColor(int,int,int)	.	the colour map is loaded by the client only; the original answers 0 or fails without it	222
+b1.7.3	net.minecraft.util.math.noise.PerlinNoiseSampler.<init>()	.	two draws from the clock	1
+b1.7.3	net.minecraft.util.math.noise.SimplexNoiseSampler.<init>()	.	two draws from the clock	1
+b1.7.3	net.minecraft.util.math.Box.raycast(Vec3d,Vec3d)	type=TILE.*type=BLOCK	the constant has the name mods are given for it here; only its name() was another	7
+b1.7.3	net.minecraft.util.hit.HitResult.<init>(int,int,int,int,Vec3d)	type=TILE.*type=BLOCK	the constant has the name mods are given for it here; only its name() was another	240
+b1.7.3	net.minecraft.world.biome.Biome.getSpawnableEntities(SpawnGroup)	argument 1 after	the constant has the name mods are given for it here; only its name() was another	240
+b1.7.3	net.minecraft.item.ToolMaterial.DIAMOND	EMERALD.*DIAMOND	the constant has the name mods are given for it here; only its name() was another	1
+b1.7.3	net.minecraft.item.ToolMaterial.getAttackDamage()	EMERALD.*DIAMOND	the constant has the name mods are given for it here; only its name() was another	46
+b1.7.3	net.minecraft.item.ToolMaterial.getDurability()	EMERALD.*DIAMOND	the constant has the name mods are given for it here; only its name() was another	44
+b1.7.3	net.minecraft.item.ToolMaterial.getMiningLevel()	EMERALD.*DIAMOND	the constant has the name mods are given for it here; only its name() was another	53
+b1.7.3	net.minecraft.item.ToolMaterial.getMiningSpeedMultiplier()	EMERALD.*DIAMOND	the constant has the name mods are given for it here; only its name() was another	45
+b1.7.3	net.minecraft.item.ToolMaterial.values()	EMERALD.*DIAMOND	the constant has the name mods are given for it here; only its name() was another	1
+b1.7.3	net.minecraft.util.math.ChunkPos.equals(Object)	ours returns false	another kind of object or none is not equal here, and an error in the original	42

@@ -34,7 +34,8 @@ public final class VanillaJar {
             "1.7.10", "e80d9b3bf5085002218d4be59e668bac718abbc6",
             "1.6.4", "1703704407101cf72bd88e68579e3696ce733ecd",
             "1.5.2", "465378c9dc2f779ae1d6e8046ebc46fb53a57968",
-            "1.4.7", "53ed4b9d5c358ecfff2d8b846b4427b888287028");
+            "1.4.7", "53ed4b9d5c358ecfff2d8b846b4427b888287028",
+            "b1.7.3", "43db9b498cb67058d2e12d394e6507722e71bb45");
 
     private VanillaJar() {}
 
