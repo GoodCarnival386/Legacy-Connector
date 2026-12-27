@@ -62,6 +62,12 @@ public class ItemBow extends Item {
         boolean creative = player.isCreative();
         boolean free = creative || mcc$level(legacyconnector.v1_12_2.net.minecraft.init.Enchantments.INFINITY, stack) > 0;
         ItemStack ammo = findAmmo(player);
+        // the arrow of a modern mod that has no 1.12.2 view: the game's bow shoots it, and asks the event itself
+        EntityArrow made = world.isRemote || ammo.isEmpty() || ammo.getItem() instanceof ItemArrow ? null : mcc$arrowOf(world, ammo, player);
+        if (made == null && !world.isRemote && !ammo.isEmpty() && !(ammo.getItem() instanceof ItemArrow)) {
+            mcc$shootAsTheGames(stack, world, entity, timeLeft);
+            return;
+        }
         int charge = legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory.onArrowLoose(stack, world, player,
                 getMaxItemUseDuration(stack) - timeLeft, !ammo.isEmpty() || free);
         if (charge < 0 || ammo.isEmpty() && !free) return;
@@ -70,12 +76,7 @@ public class ItemBow extends Item {
         if (power < 0.1D) return;
         boolean kept = creative || ammo.getItem() instanceof ItemArrow kind && kind.isInfinite(ammo, stack, player);
         if (!world.isRemote) {
-            EntityArrow arrow = mcc$arrowOf(world, ammo, player);
-            if (arrow == null) { // a modern mod's arrow that has no 1.12.2 view
-                mcc$shootAsTheGames(stack, world, entity, timeLeft);
-                return;
-            }
-            arrow = customizeArrow(arrow);
+            EntityArrow arrow = customizeArrow(made != null ? made : mcc$arrowOf(world, ammo, player));
             arrow.shoot(player, legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$rotationPitch(player),
                     legacyconnector.v1_12_2.net.minecraft.entity.Entity.mcc$get$rotationYaw(player), 0.0F, power * 3.0F, 1.0F);
             if (power == 1.0F) arrow.setIsCritical(true);
@@ -84,6 +85,7 @@ public class ItemBow extends Item {
             int punch = mcc$level(legacyconnector.v1_12_2.net.minecraft.init.Enchantments.PUNCH, stack);
             if (punch > 0) arrow.setKnockbackStrength(punch);
             if (mcc$level(legacyconnector.v1_12_2.net.minecraft.init.Enchantments.FLAME, stack) > 0) arrow.setFire(100);
+            mcc$otherEnchantments(stack, arrow);
             stack.damageItem(1, player);
             if (kept || creative && (ammo.getItem() instanceof ItemSpectralArrow || ammo.getItem() instanceof ItemTippedArrow)) {
                 EntityArrow.mcc$set$pickupStatus(arrow, EntityArrow.PickupStatus.CREATIVE_ONLY);
@@ -94,6 +96,29 @@ public class ItemBow extends Item {
                 legacyconnector.v1_12_2.net.minecraft.util.SoundCategory.PLAYERS, 1.0F, 1.0F / (itemRand.nextFloat() * 0.4F + 1.2F) + power * 0.5F);
         if (!kept && !creative) ammo.shrink(1);
         player.addStat(legacyconnector.v1_12_2.net.minecraft.stats.StatList.getObjectUseStats(this));
+    }
+
+    /** The enchantments this bow's code knows nothing of (a modern mod's) act through the arrow's weapon, as on the game's bow. */
+    private static void mcc$otherEnchantments(ItemStack stack, EntityArrow arrow) {
+        if (!(arrow.mcc$modern() instanceof net.minecraft.world.entity.projectile.AbstractArrow modern)
+                || !(modern.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        var weapon = org.kylebeep.legacyconnector.v1_12_2.bridge.Stacks1122.toModern(stack).copy();
+        if (!mcc$keepOthers(weapon)) return;
+        modern.firedFromWeapon = weapon;
+        int pierced = net.minecraft.world.item.enchantment.EnchantmentHelper.getPiercingCount(level, weapon, modern.pickupItemStack);
+        if (pierced > 0) modern.setPierceLevel((byte) pierced);
+        net.minecraft.world.item.enchantment.EnchantmentHelper.onProjectileSpawned(level, weapon, modern, item -> modern.firedFromWeapon = null);
+    }
+
+    /** Takes the four enchantments {@link #onPlayerStoppedUsing} applies itself off the stack; false when no other is left. */
+    static boolean mcc$keepOthers(net.minecraft.world.item.ItemStack weapon) {
+        var all = weapon.get(net.minecraft.core.component.DataComponents.ENCHANTMENTS);
+        if (all == null || all.isEmpty()) return false;
+        var rest = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(all);
+        rest.removeIf(e -> e.is(net.minecraft.world.item.enchantment.Enchantments.POWER) || e.is(net.minecraft.world.item.enchantment.Enchantments.PUNCH)
+                || e.is(net.minecraft.world.item.enchantment.Enchantments.FLAME) || e.is(net.minecraft.world.item.enchantment.Enchantments.INFINITY));
+        weapon.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS, rest.toImmutable());
+        return !rest.toImmutable().isEmpty();
     }
 
     private static int mcc$level(legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment enchantment, ItemStack stack) {

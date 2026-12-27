@@ -32,7 +32,13 @@ public class ItemHoe extends Item {
                 new net.minecraft.world.phys.Vec3(at.getX() + hitX, at.getY() + hitY, at.getZ() + hitZ), facing.mcc$modern(), at, false));
         var tilled = level.getBlockState(at).getToolModifiedState(context, net.neoforged.neoforge.common.ItemAbilities.HOE_TILL, false);
         if (tilled == null) return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.PASS;
-        setBlock(held, player, worldIn, pos, org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(tilled));
+        var legacy = org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toLegacy(tilled);
+        setBlock(held, player, worldIn, pos, legacy);
+        // what 1.12.2 has no word for (the properties of a modern mod's farmland) is put back, unless the hoe set something else
+        var set = level.getBlockState(at);
+        if (!level.isClientSide() && set != tilled && set.is(tilled.getBlock()) && set == org.kylebeep.legacyconnector.v1_12_2.bridge.StatesBridge1122.toModern(legacy)) {
+            level.setBlock(at, tilled, 11);
+        }
         return legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult.SUCCESS;
     }
 
