@@ -53,6 +53,16 @@ class LegacyGlCallsTest {
         assertEquals("", String.join("\n", settled), "calls that do something now: take them off the list");
     }
 
+    /** A mod asks for an extension by reading a field: each one LWJGL 2 had is there to be read. */
+    @ParameterizedTest
+    @ValueSource(strings = {"v1_7_10", "v1_12_2"})
+    void everyExtensionCanBeAskedFor(String shim) throws IOException {
+        Set<String> missing = new TreeSet<>();
+        for (String[] line : table("lwjgl2-capabilities.txt")) missing.add(line[0]);
+        for (ClassNode c = read("legacyconnector/" + shim + "/" + REAL + "ContextCapabilities"); c != null; c = read(c.superName)) c.fields.forEach(f -> missing.remove(f.name));
+        assertEquals("", String.join(" ", missing));
+    }
+
     /** Null: it does something. Empty: it does nothing. Else what is wrong. */
     private String fault(String shim, String owner, String name, String desc) throws IOException {
         String at = "legacyconnector/" + shim + "/" + REAL + owner;

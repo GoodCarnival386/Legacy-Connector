@@ -39,7 +39,7 @@ public abstract class OtherCapabilities {
             GL_ARB_shader_stencil_export = false, GL_ARB_shader_storage_buffer_object = false, GL_ARB_shader_subroutine = false,
             GL_ARB_shader_texture_image_samples = false, GL_ARB_shader_texture_lod = false, GL_ARB_shading_language_420pack = false,
             GL_ARB_shading_language_include = false, GL_ARB_shading_language_packing = false, GL_ARB_shadow_ambient = false, GL_ARB_sparse_buffer =
-            false, GL_ARB_sparse_texture = false, GL_ARB_stencil_texturing = false, GL_ARB_sync = false, GL_ARB_tessellation_shader = false,
+            false, GL_ARB_sparse_texture = false, GL_ARB_stencil_texturing = false, GL_ARB_sync = true, GL_ARB_tessellation_shader = false,
             GL_ARB_texture_barrier = false, GL_ARB_texture_border_clamp = true, GL_ARB_texture_buffer_object = false,
             GL_ARB_texture_buffer_object_rgb32 = false, GL_ARB_texture_buffer_range = false, GL_ARB_texture_compression = false,
             GL_ARB_texture_compression_bptc = false, GL_ARB_texture_compression_rgtc = false, GL_ARB_texture_cube_map_array = false,
