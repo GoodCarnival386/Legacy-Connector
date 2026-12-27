@@ -126,4 +126,9 @@ public class EntityLeashKnot extends EntityHanging {
         }
         return null;
     }
+
+    @Override
+    public boolean mcc$answers(String method) {
+        return method.equals("isInRangeToRenderDist") || super.mcc$answers(method);
+    }
 }

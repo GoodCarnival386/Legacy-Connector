@@ -163,6 +163,8 @@ public class ForgeHooksClient {
             legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer customRenderer, legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks renderBlocks,
             legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, legacyconnector.v1_7_10.net.minecraft.item.ItemStack item) {
         if (customRenderer == null) return;
+        var held = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesClient.HELD_ITEM; // a coremod place
+        if (held.active() && held.cancels(type, customRenderer, renderBlocks, entity, item)) return;
         legacyconnector.v1_7_10.org.lwjgl.opengl.GL11.glPushMatrix();
         try {
             if (customRenderer.shouldUseRenderHelper(type, item, legacyconnector.v1_7_10.net.minecraftforge.client.IItemRenderer.ItemRendererHelper.EQUIPPED_BLOCK)) {
@@ -229,7 +231,9 @@ public class ForgeHooksClient {
     public static boolean renderEntityItem(legacyconnector.v1_7_10.net.minecraft.entity.item.EntityItem entity, legacyconnector.v1_7_10.net.minecraft.item.ItemStack stack,
             float bobing, float rotation, java.util.Random random, legacyconnector.v1_7_10.net.minecraft.client.renderer.texture.TextureManager textures,
             legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks blocks, int count) {
-        return stack != null && org.kylebeep.legacyconnector.v1_7_10.client.DroppedItemLook.custom(entity, stack, bobing, rotation, random, textures, blocks, count);
+        if (stack == null) return false;
+        Boolean drawn = org.kylebeep.legacyconnector.v1_7_10.bridge.CoremodSitesClient.droppedItem(entity, stack, bobing, rotation, random, textures, blocks, count); // a coremod place
+        return drawn != null ? drawn : org.kylebeep.legacyconnector.v1_7_10.client.DroppedItemLook.custom(entity, stack, bobing, rotation, random, textures, blocks, count);
     }
 
     /** Asks the mods whether they draw the outline of the block looked at themselves: posts {@code DrawBlockHighlightEvent}, true when one cancelled it. */

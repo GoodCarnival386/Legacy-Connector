@@ -31,6 +31,7 @@ public class BlockLeaves extends legacyconnector.v1_7_10.net.minecraft.block.Blo
      */
     @Override
     public void mcc$fillMissingVanillaIcons() {
+        setGraphicsLevel(true); // RenderGlobal.loadRenderers told whatever stood in Blocks.leaves and leaves2
         if (mcc$vanilla == null) return;
         boolean newLeaves = mcc$vanilla.legacyName().endsWith("leaves2");
         String[][] names = newLeaves
@@ -61,13 +62,20 @@ public class BlockLeaves extends legacyconnector.v1_7_10.net.minecraft.block.Blo
     /** Icon set in use: 0 fancy (cut out), 1 fast (opaque). */
     protected int field_150127_b;
 
-    /** As 1.7.10: opaque only with fast graphics. */
+    /** Whether {@link #setGraphicsLevel} asked for fast graphics. */
+    private boolean mcc$fast;
+
+    /**
+     * Opaque with fast graphics, as in 1.7.10. There a mod's leaves that neither override this nor are told the level were opaque too, and one saw the sky
+     * through their holes; here they are not.
+     */
     @Override
     public boolean isOpaqueCube() {
-        return !field_150121_P;
+        return mcc$fast;
     }
 
     public void setGraphicsLevel(boolean fancy) {
+        this.mcc$fast = !fancy;
         this.field_150121_P = fancy;
         this.field_150127_b = fancy ? 0 : 1;
     }
@@ -80,14 +88,32 @@ public class BlockLeaves extends legacyconnector.v1_7_10.net.minecraft.block.Blo
         return mcc$vanillaIcon(LEAVES[meta & 3]);
     }
 
+    /** The versions whose one leaves class was coloured by kind; 1.7 moved that to {@link BlockOldLeaf}. */
+    private static final java.util.Set<String> mcc$ONE_CLASS = java.util.Set.of("1.6.4", "1.5.2", "1.4.7", "1.2.5");
+    private Boolean mcc$byKind;
+
+    /** Whether kinds 1 and 2 are spruce and birch: of the game's first leaves, and of the leaves of a mod from before 1.7. A 1.7.10 mod's own leaves have no such kinds. */
+    private boolean mcc$byKind() {
+        Boolean known = mcc$byKind;
+        if (known == null) mcc$byKind = known = this instanceof BlockOldLeaf || mcc$ONE_CLASS.contains(org.kylebeep.legacyconnector.util.LegacyCallers.writtenFor(getClass()));
+        return known;
+    }
+
+    /** The temperate foliage colour, whatever the block's own colours are (read from the 1.7.10 class). */
+    @Override
+    public int getBlockColor() {
+        return legacyconnector.v1_7_10.net.minecraft.world.ColorizerFoliage.getFoliageColor(0.5, 1.0);
+    }
+
     @Override
     public int getRenderColor(int meta) {
-        return (meta & 3) == 1 ? 6396257 : (meta & 3) == 2 ? 8431445 : 4764952;
+        int kind = mcc$byKind() ? meta & 3 : 0;
+        return kind == 1 ? 6396257 : kind == 2 ? 8431445 : 4764952;
     }
 
     @Override
     public int colorMultiplier(legacyconnector.v1_7_10.net.minecraft.world.IBlockAccess world, int x, int y, int z) {
-        int meta = world.getBlockMetadata(x, y, z) & 3;
+        int meta = mcc$byKind() ? world.getBlockMetadata(x, y, z) & 3 : 0;
         if (meta == 1) return 6396257;
         if (meta == 2) return 8431445;
         return world.mcc$blockTint(x, y, z, 1);

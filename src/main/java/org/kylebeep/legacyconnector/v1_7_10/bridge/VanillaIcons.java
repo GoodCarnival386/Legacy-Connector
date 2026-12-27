@@ -58,6 +58,13 @@ public final class VanillaIcons {
             case "lava", "flowing_lava" -> {
                 return side <= 1 ? "lava_still" : "lava_flow";
             }
+            // the modern lever and hook models name another sprite for particles (cobblestone, planks): that is what a flat lever showed (#310)
+            case "lever" -> {
+                return "lever";
+            }
+            case "tripwire_hook" -> {
+                return "trip_wire_source";
+            }
             case "brick_block" -> {
                 return "brick";
             }

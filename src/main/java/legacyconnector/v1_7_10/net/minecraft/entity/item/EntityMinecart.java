@@ -67,7 +67,7 @@ public abstract class EntityMinecart extends Entity {
     public EntityMinecart(World world) {
         super(world);
         mcc$set$preventEntitySpawning(this, true);
-        setSize(0.98F, 0.7F);
+        mcc$kindSize(0.98F, 0.7F);
         yOffset = 0.35F;
         mcc$posYShift = yOffset;
     }

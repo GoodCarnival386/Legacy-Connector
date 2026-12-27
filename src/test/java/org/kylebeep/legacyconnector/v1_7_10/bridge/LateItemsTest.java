@@ -48,6 +48,30 @@ class LateItemsTest {
         assertNull(ItemBridge.toModern(powder, 1, 1).get(CompatComponents.legacyMeta()));
     }
 
+    /** A bridged name may give out an item 1.7.10 had, or stand for nothing yet: the item itself still reads as its own. */
+    @Test
+    void anItemOfTheGameKeepsReadingAsItself() {
+        var gem = ItemBridge.wrapLate("LateItemsTest:gem", 3);
+        var barrier = ItemBridge.legacyItemOf(new net.minecraft.world.item.ItemStack(Items.BARRIER));
+        org.junit.jupiter.api.Assertions.assertNotSame(gem, barrier);
+        ItemBridge.bindLate(gem, 0, Items.DIAMOND, -1);
+        ItemBridge.bindLate(gem, 1, Items.STONE, -1);
+        ItemBridge.bindLate(gem, 2, Items.BARRIER, -1);
+        assertSame(Items.DIAMOND, ItemBridge.toModern(gem, 1, 0).getItem());
+        assertSame(legacyconnector.v1_7_10.net.minecraft.init.Items.diamond, ItemBridge.legacyItemOf(new net.minecraft.world.item.ItemStack(Items.DIAMOND)));
+        org.junit.jupiter.api.Assertions.assertNotSame(gem, ItemBridge.legacyItemOf(new net.minecraft.world.item.ItemStack(Items.STONE)));
+        assertSame(barrier, ItemBridge.legacyItemOf(new net.minecraft.world.item.ItemStack(Items.BARRIER)));
+    }
+
+    /** The same at 1.12.2. */
+    @Test
+    void anAliasLeavesAnItemOfTheGameItsReader() {
+        var own = org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.itemForModern(Items.DIAMOND);
+        var alias = new legacyconnector.v1_12_2.net.minecraft.item.Item();
+        org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.aliasItem(alias, Items.DIAMOND);
+        assertSame(own, org.kylebeep.legacyconnector.v1_12_2.bridge.Vanilla1122.itemForModern(Items.DIAMOND));
+    }
+
     @Test
     void listedOptionsComeBeforeUnlistedOnes() {
         VersionBridges.registerItems("late-items-test", new VersionBridges.Items() {

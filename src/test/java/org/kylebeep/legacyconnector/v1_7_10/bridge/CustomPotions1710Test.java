@@ -43,6 +43,32 @@ class CustomPotions1710Test {
         EnchantmentWorld.leave();
     }
 
+    /** Ender Zoo's withering dust: no {@code setPotionEffect}, only the method, and its witch brews with what says it is an ingredient. */
+    private static final class Dust extends legacyconnector.v1_7_10.net.minecraft.item.Item {
+        @Override
+        public String getPotionEffect(ItemStack stack) {
+            return "+0+1-2+3&4-4+13";
+        }
+    }
+
+    @Test
+    void anItemThatAnswersWithAnEffectIsAnIngredient() {
+        var dust = new Dust();
+        assertTrue(dust.isPotionIngredient(null));
+        assertFalse(new legacyconnector.v1_7_10.net.minecraft.item.Item().isPotionIngredient(null));
+        assertTrue(Items.spider_eye.isPotionIngredient(new ItemStack(Items.spider_eye)));
+        int wither = legacyconnector.v1_7_10.net.minecraft.potion.Potion.wither.getId();
+        PotionHelper.potionRequirements.put(wither, "0 & 1 & !2 & 3 & 0+6");
+        try {
+            int splash = PotionHelper.applyIngredient(PotionHelper.applyIngredient(16, dust.getPotionEffect(null)), PotionHelper.gunpowderEffect);
+            List<?> effects = PotionHelper.getPotionEffects(splash, false);
+            assertEquals(1, effects.size());
+            assertEquals(wither, ((PotionEffect) effects.get(0)).getPotionID());
+        } finally {
+            PotionHelper.potionRequirements.remove(wither);
+        }
+    }
+
     /** As Roguelike Dungeons does it. */
     private static void add(ItemStack potion, int id, int amplifier, int duration) {
         NBTTagCompound tag = potion.getTagCompound();

@@ -164,6 +164,50 @@ public class LegacyLootData implements net.minecraft.server.packs.resources.Prep
         json.forEach(tableParser);
     }
 
+    /** The map a type's parsed entries went into in 1.20.1; here it takes the JSON the hooks let through, for 1.21.1's own parser. */
+    private static final class ParseStep extends java.util.HashMap<ResourceLocation, Object> {
+        final java.util.Map<ResourceLocation, com.google.gson.JsonElement> json;
+        final java.util.Map<ResourceLocation, com.google.gson.JsonElement> passed = new java.util.LinkedHashMap<>();
+
+        ParseStep(java.util.Map<ResourceLocation, com.google.gson.JsonElement> json) {
+            this.json = json;
+        }
+    }
+
+    /**
+     * 1.20.1 {@code scheduleElementParse}: one type's JSON is read from the resources and each entry parsed. The compiler named its two steps
+     * {@code lambda$scheduleElementParse$5} (read, then hand each on) and {@code $4} (one entry; Forge gave it the resources as well), and mods inject into
+     * them by these names: a script mod changes the map once it is read, another mod cancels single entries. Runs at each 1.21.1 loot load, for each type,
+     * on the JSON 1.21.1 has read; what the hooks leave is what 1.21.1 parses.
+     */
+    public static void parseHooks(net.minecraft.world.level.storage.loot.LootDataType<?> type, java.util.Map<ResourceLocation, com.google.gson.JsonElement> json,
+            net.minecraft.server.packs.resources.ResourceManager resources) {
+        ParseStep step = new ParseStep(json);
+        try {
+            lambda$scheduleElementParse$5(resources, type, step);
+        } catch (RuntimeException | LinkageError e) {
+            LOGGER.error("A legacy hook on the loading of {} failed; the data packs' entries are loaded as they are", type.registryKey().location(), e);
+            return;
+        }
+        json.clear();
+        json.putAll(step.passed);
+    }
+
+    private static void lambda$scheduleElementParse$5(net.minecraft.server.packs.resources.ResourceManager resources,
+            net.minecraft.world.level.storage.loot.LootDataType<?> type, java.util.Map<ResourceLocation, Object> parsed) {
+        java.util.Map<ResourceLocation, com.google.gson.JsonElement> json = new java.util.HashMap<>(((ParseStep) parsed).json);
+        // hooks stand behind this call; 1.21.1 has read the resources already, so it is given none
+        net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener.scanDirectory(net.minecraft.server.packs.resources.ResourceManager.Empty.INSTANCE,
+                net.minecraft.core.registries.Registries.elementsDirPath(type.registryKey()), GSON, json);
+        for (var e : json.entrySet()) lambda$scheduleElementParse$4(type, resources, parsed, e.getKey(), e.getValue());
+    }
+
+    private static void lambda$scheduleElementParse$4(net.minecraft.world.level.storage.loot.LootDataType<?> type,
+            net.minecraft.server.packs.resources.ResourceManager resources, java.util.Map<ResourceLocation, Object> parsed, ResourceLocation id,
+            com.google.gson.JsonElement json) {
+        ((ParseStep) parsed).passed.put(id, json);
+    }
+
     /**
      * Called by the layer where 1.21.1 parses the loot tables' JSON ({@code ReloadableServerRegistries}): runs the 1.19.2 step above with 1.21.1's own
      * parser, so what mods' hooks on it do to the JSON reaches the loot table registry. Without such hooks it is 1.21.1's own {@code json.forEach(parse)}.

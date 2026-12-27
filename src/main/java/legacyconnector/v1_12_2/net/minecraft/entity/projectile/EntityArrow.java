@@ -45,7 +45,7 @@ public class EntityArrow extends Entity implements IProjectile {
 
     public EntityArrow(World world) {
         super(world);
-        setSize(0.5F, 0.5F);
+        mcc$kindSize(0.5F, 0.5F);
     }
 
     public EntityArrow(World world, double x, double y, double z) {

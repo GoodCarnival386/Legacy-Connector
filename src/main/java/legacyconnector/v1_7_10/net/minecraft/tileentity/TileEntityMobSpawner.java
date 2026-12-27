@@ -101,4 +101,17 @@ public class TileEntityMobSpawner extends TileEntity {
     public MobSpawnerBaseLogic func_145881_a() {
         return logic;
     }
+
+    /** The clients are told what it holds, but for the mobs still to come. */
+    @Override
+    public legacyconnector.v1_7_10.net.minecraft.network.Packet getDescriptionPacket() {
+        var packet = (legacyconnector.v1_7_10.net.minecraft.network.play.server.S35PacketUpdateTileEntity) mcc$savedAs(1);
+        packet.getNbtCompound().removeTag("SpawnPotentials");
+        return packet;
+    }
+
+    @Override
+    public boolean mcc$loadsPacket(int type) {
+        return type == 1;
+    }
 }

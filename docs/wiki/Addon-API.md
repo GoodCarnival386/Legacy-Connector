@@ -303,6 +303,7 @@ Helpers for addon code that runs inside legacy mods' code paths (hooks called fr
   (the same object while the entity lives; `existing` creates none) and back.
 - `LegacyWorlds.bottomY(legacyWorld)` / `topY(legacyWorld)`: the build range of a legacy world, chunk cache or generation region, which
   the layer extends below 0 and above 256 where the modern world does.
+- `LegacyWorlds.dimensions(version)`: the dimensions legacy mods registered (modern level key, number, the mod's provider class name), 1.7.10 and 1.12.2 families.
 - `LegacyWorlds.particle(legacyName, version, vx, vy, vz)`: the modern particle for a legacy `spawnParticle` name.
 - `LegacyWorlds.shownPosition(level, point)`: where a point shows when a moving-structure mod keeps blocks in a far plot.
 - `LegacyWorlds.fromLegacy(legacyWorld)`: the modern level behind a legacy world (client levels too, and the dimension's full level behind a

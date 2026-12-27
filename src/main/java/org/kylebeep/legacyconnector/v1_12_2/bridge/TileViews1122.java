@@ -35,6 +35,7 @@ public final class TileViews1122 {
     /** The legacy view of a game block entity (null for one no legacy class stands for). */
     public static TileEntity view(World world, BlockEntity be) {
         if (be == null) return null;
+        if (be instanceof LegacyMovingPiston1122 own) return own.legacy();
         TileEntity view;
         boolean made = false;
         synchronized (VIEWS) {
@@ -73,6 +74,13 @@ public final class TileViews1122 {
             org.slf4j.LoggerFactory.getLogger("LegacyConnector/TileEntities").warn("The contents of a legacy tile entity {} did not reach the block at {}",
                     te.getClass().getName(), be.getBlockPos(), e);
             return false;
+        }
+    }
+
+    /** A tile entity of legacy code that became the game's block entity: it is the view of it from now on. */
+    static void adopt(BlockEntity be, TileEntity tile) {
+        synchronized (VIEWS) {
+            VIEWS.put(be, tile);
         }
     }
 

@@ -38,7 +38,7 @@ class LegacyTradingSheetTest {
 
     @Test
     void theWindowKeepsItsOldLayout() {
-        BufferedImage sheet = LegacyGuiTextures.tradingSheet(window(), plain(28, 21, 0xFFFF0000), plain(12, 17, 0xFF80A0C0), plain(12, 17, 0xFFFFFFFF), null, null);
+        BufferedImage sheet = LegacyGuiTextures.tradingSheet(window(), plain(28, 21, 0xFFFF0000), plain(12, 17, 0xFF80A0C0), plain(12, 17, 0xFFFFFFFF), plain(12, 17, 0xFF204060), null);
         assertEquals(256, sheet.getWidth());
         assertEquals(256, sheet.getHeight());
         assertEquals(at(2, 90), sheet.getRGB(2, 90), "the left border");
@@ -53,8 +53,10 @@ class LegacyTradingSheetTest {
         assertEquals(0, sheet.getRGB(200, 100), "nothing right of the window");
         assertEquals(0xFFFF0000, sheet.getRGB(212, 0), "the crossed arrow");
         assertEquals(0xFF80A0C0, sheet.getRGB(176, 1));
-        assertEquals(0xFFFFFFFF, sheet.getRGB(176, 20));
-        assertEquals(0xFF405060, sheet.getRGB(176, 39), "no further trade");
+        assertEquals(0xFFFFFFFF, sheet.getRGB(188, 1), "under the mouse");
+        assertEquals(0xFF405060, sheet.getRGB(200, 1), "no further trade");
+        assertEquals(0xFF204060, sheet.getRGB(176, 20), "back");
+        assertEquals(0xFF102030, sheet.getRGB(200, 20), "no trade before");
     }
 
     @Test

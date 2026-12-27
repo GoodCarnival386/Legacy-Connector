@@ -111,3 +111,24 @@ override-never-called	v1_12_2:net/minecraft/tileentity/TileEntity.getDisplayName
 override-never-called	v1_12_2:net/minecraft/network/NetHandlerPlayServer.setPlayerLocation(*	empty bodies of fake players' handlers: a fake player's modern connection ignores a teleport as well
 override-never-called	v1_12_2:net/minecraft/tileentity/TileEntity.canRenderBreaking(*	the game itself draws the cracks over whatever a tile entity's renderer draws
 override-never-called	*WorldProvider.getWorldHasVoidParticles*	the dark particles near the bottom of the world left the game in 1.8; there is nothing to turn on or off
+field-write-never-read	v1_12_2:net/minecraft/entity/Entity.forceSpawn:Z	the game adds an entity whether or not its chunk is loaded, so a forced spawn needs nothing
+field-write-never-read	v1_7_10:net/minecraft/entity/Entity.forceSpawn:Z	the game adds an entity whether or not its chunk is loaded, so a forced spawn needs nothing
+field-read-never-updated	v1_12_2:net/minecraft/client/renderer/entity/RenderLivingBase.renderMarker:Z	set by 1.12 only while it drew outlines of glowing mobs, which the game draws by its own pass
+field-read-never-updated	v1_12_2:net/minecraft/entity/player/EntityPlayer.renderOffsetY:F	1.12.2 itself set only the X and Z sleeping offsets, never Y
+call-to-constant-stub	v1_12_2:net/minecraft/entity/player/EntityPlayer.getDefaultEyeHeight()F*	1.62 is what 1.12.2 returned
+call-to-constant-stub	v1_12_2:net/minecraft/world/WorldProvider.getHeight()I*	256 is what 1.12.2 returned
+call-to-constant-stub	v1_12_2:net/minecraft/world/chunk/Chunk.isEmpty()Z*	false is what 1.12.2 returned for a chunk; the empty chunk answers true itself
+call-to-constant-stub	v1_12_2:net/minecraftforge/common/ForgeVersion.getVersion()*	the version of the last 1.12.2 Forge
+call-to-stub	v1_12_2:net/minecraft/world/chunk/Chunk.setLightPopulated(Z)V*	light is computed by the game, there is nothing to mark
+override-never-called	v1_12_2:net/minecraft/entity/player/EntityPlayer.openGui(*	1.12.2 never called it itself; a mod that calls it on its own player reaches its override directly
+override-never-called	v1_12_2:net/minecraft/world/World.tick()V	the world of a mod own class is a view behind no level of the game, which the game never ticks
+override-never-called	v1_12_2:net/minecraft/world/World.tickUpdates(Z)Z	the world of a mod own class is a view behind no level of the game, which the game never ticks
+override-never-called	v1_12_2:net/minecraft/world/World.updateEntities()V	the world of a mod own class is a view behind no level of the game, which the game never ticks
+override-never-called	v1_12_2:net/minecraft/world/World.init()Lnet/minecraft/world/World;	1.12.2 called it when a server or client made its worlds, never for a world a mod makes itself
+override-never-called	v1_12_2:net/minecraft/world/World.getSunBrightness(F)F	1.12.2 asked it of the world the client shows, never of a world a mod makes itself
+override-never-called	v1_12_2:net/minecraft/world/storage/MapStorage.saveAllData()V	1.12.2 saved only the storages of its own worlds
+override-never-called	v1_12_2:net/minecraft/world/gen/structure/MapGenStructure.getNearestStructurePos(*	1.12.2 asked only the structures of a dimension generator, which calls this itself
+override-never-called	v1_12_2:net/minecraft/world/World.getLight(Lnet/minecraft/util/math/BlockPos;Z)I	1.12.2 asked it while it ticked blocks and spawned mobs, which a world a mod makes itself does not do
+field-write-self-read	v1_12_2:net/minecraft/util/math/RayTraceResult.hitInfo:*	data a mod puts on its own hit result and reads back itself
+field-write-self-read	v1_12_2:net/minecraft/util/math/RayTraceResult.subHit:I	data a mod puts on its own hit result and reads back itself
+field-write-self-read	v1_12_2:net/minecraftforge/fml/common/ModMetadata.*	mod metadata is display-only; the layer builds the mod list entry from its own records

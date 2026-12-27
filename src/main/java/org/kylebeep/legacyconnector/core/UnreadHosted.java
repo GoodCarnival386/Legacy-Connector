@@ -38,6 +38,8 @@ public final class UnreadHosted {
     public static final String DISPLACED_KEY = "legacyconnector_unread_displaced";
     /** Under this key of a marker entity's persistent data: the entity it stands for. */
     public static final String ENTITY_KEY = "legacyconnector_unread_entity";
+    /** Beside {@link #ENTITY_KEY} on a marker that stands for an entity whose mod was missing when its old chunk was upgraded ({@link EntityUpgrade}). */
+    public static final String MISSING_KEY = "legacyconnector_missing_mod";
 
     /** A block entity (all of them, by mixin) and what is kept with it. */
     public interface Holder {
@@ -229,7 +231,7 @@ public final class UnreadHosted {
             Entity entity = loaded.get();
             if (entity.getType() != EntityType.MARKER || !entity.getPersistentData().contains(ENTITY_KEY)) return loaded;
             CompoundTag kept = entity.getPersistentData().getCompound(ENTITY_KEY);
-            if (hosted(kept, isHosted) == null) return loaded;
+            if (hosted(kept, isHosted) == null && !entity.getPersistentData().getBoolean(MISSING_KEY)) return loaded;
             try {
                 Optional<Entity> again = EntityType.create(kept.copy(), level);
                 return again.isPresent() ? again : loaded;

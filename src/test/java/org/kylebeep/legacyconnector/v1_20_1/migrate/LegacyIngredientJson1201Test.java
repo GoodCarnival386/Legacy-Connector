@@ -44,6 +44,21 @@ class LegacyIngredientJson1201Test {
         return stack;
     }
 
+    /** Tinkers' Construct's stone (1.16.5): Forge read an array inside an ingredient array as more alternatives. */
+    @Test
+    void anArrayInsideAnIngredientArrayIsMoreAlternatives() {
+        String json = "[{\"item\":\"minecraft:stone\"},[{\"item\":\"minecraft:blackstone\"},[{\"item\":\"minecraft:polished_blackstone\"}]]]";
+        for (Ingredient ingredient : new Ingredient[] {MiscCompat.ingredientFromJson(JsonParser.parseString(json)),
+                MiddleCompat.ingredientFromJson(JsonParser.parseString(json), false)}) {
+            assertTrue(ingredient.test(new ItemStack(Items.STONE)));
+            assertTrue(ingredient.test(new ItemStack(Items.BLACKSTONE)));
+            assertTrue(ingredient.test(new ItemStack(Items.POLISHED_BLACKSTONE)));
+            assertFalse(ingredient.test(new ItemStack(Items.STICK)));
+        }
+        var plain = JsonParser.parseString("[{\"item\":\"minecraft:stone\"}]");
+        assertSame(plain, MiscCompat.oneArray(plain));
+    }
+
     @Test
     void forgeNbtIngredientIsAComponentIngredient() {
         // the data converter's id mapping writes forge:nbt as neoforge:nbt in the original JSON a hosted serializer reads

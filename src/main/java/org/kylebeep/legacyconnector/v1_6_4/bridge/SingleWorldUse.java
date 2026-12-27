@@ -24,6 +24,31 @@ public final class SingleWorldUse {
         }
     }
 
+    private static final ThreadLocal<Integer> GUI = ThreadLocal.withInitial(() -> 0);
+
+    /** Runs code of a mod's GUI: drawing, input, ticks. */
+    public static void inGui(Object gui, Runnable code) {
+        if (!Mc125Host.active() || !Mc125Host.singleWorld(gui)) {
+            code.run();
+            return;
+        }
+        asGui(code);
+    }
+
+    static void asGui(Runnable code) {
+        GUI.set(GUI.get() + 1);
+        try {
+            code.run();
+        } finally {
+            GUI.set(GUI.get() - 1);
+        }
+    }
+
+    /** Whether the code of such a GUI is on this thread. */
+    static boolean inGui() {
+        return GUI.get() > 0;
+    }
+
     /** Whether the client's run of such a click is on this thread. */
     public static boolean onClient() {
         return CLIENT.get() > 0;

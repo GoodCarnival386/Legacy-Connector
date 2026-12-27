@@ -66,7 +66,7 @@ public final class ClientB173 implements MenusB173.Client {
         PlayerInventoryClientB173.install();
         MobClientB173.register(modBus);
         modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
-                e.registerEntityRenderer(org.kylebeep.legacyconnector.LegacyConnector.BETA_VANILLA_ARROW.get(), context ->
+                register(e, org.kylebeep.legacyconnector.LegacyConnector.BETA_VANILLA_ARROW, context ->
                         new net.minecraft.client.renderer.entity.ArrowRenderer<org.kylebeep.legacyconnector.vb1_7_3.LegacyB173VanillaArrow>(context) {
                             @Override public net.minecraft.resources.ResourceLocation getTextureLocation(org.kylebeep.legacyconnector.vb1_7_3.LegacyB173VanillaArrow arrow) {
                                 return org.kylebeep.legacyconnector.vb1_7_3.ProjectileTexturesB173.FALLBACK;
@@ -74,14 +74,14 @@ public final class ClientB173 implements MenusB173.Client {
                         }));
         modBus.addListener((net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult e)->WorldTextureModelB173.wrap(e.getModels()));
         modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
-                e.registerEntityRenderer(org.kylebeep.legacyconnector.LegacyConnector.BETA_ARROW.get(), context ->
+                register(e, org.kylebeep.legacyconnector.LegacyConnector.BETA_ARROW, context ->
                         new net.minecraft.client.renderer.entity.ArrowRenderer<org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Arrow>(context) {
                             @Override public net.minecraft.resources.ResourceLocation getTextureLocation(org.kylebeep.legacyconnector.vb1_7_3.LegacyB173Arrow arrow) {
                                 return arrow.texture();
                             }
                         }));
         modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
-                e.registerEntityRenderer(org.kylebeep.legacyconnector.LegacyConnector.BETA_THROWN.get(),ThrownRendererB173::new));
+                register(e, org.kylebeep.legacyconnector.LegacyConnector.BETA_THROWN,ThrownRendererB173::new));
         modBus.addListener((RegisterMenuScreensEvent e) -> {
             var type = org.kylebeep.legacyconnector.LegacyConnector.LEGACY_MENU_B1_7_3.get();
             e.register(type, LegacyB173Screen::new);
@@ -232,5 +232,12 @@ public final class ClientB173 implements MenusB173.Client {
         } catch (RuntimeException e) {
             return "";
         }
+    }
+
+    /** The renderer of one of the layer's own Beta hosts; without a Beta mod these types are not registered. */
+    static <T extends net.minecraft.world.entity.Entity> void register(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event,
+            net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<T>> type,
+            net.minecraft.client.renderer.entity.EntityRendererProvider<T> renderer) {
+        if (type.isBound()) event.registerEntityRenderer(type.get(), renderer);
     }
 }

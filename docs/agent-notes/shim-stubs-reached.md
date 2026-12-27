@@ -28,4 +28,13 @@ Fixed since the log was written: 12, one of them below, the others (`ItemBlock.s
 - `Item.getSubItems` with the item as an argument (1.10.2, Botania): fixed by d3f4426c83. Botania's items call `super.getSubItems` through its own `ItemMod`, which the redirect rows did not see before; the mc1102 suite of 2026-12-24 no longer reaches the stub.
 - `WorldProvider.setCloudColor`: a mod's own method, not the game's.
 
+## A second count, 25 December: 345 kept logs and ledgers, 6 stubs
+
+| Reached | Version | What it costs | State |
+|---|---|---|---|
+| `EntityRenderer.renderHand(float, int)` (Morph) | 1.7.10 | the player in first person has no hand while changed into a mob | written, `OwnArm1710Test`; the picture is `morph1710-kill-and-change`, not seen yet |
+| `RenderGlobal.updateDestroyBlockIcons()` (iChunUtil's portals) | 1.12.2 | the breaking stages of a renderer the mod builds itself | written, not seen in a client |
+| `mcc$takeLegacyConstructorArgs` of `MapGenNetherBridge`, `EntityDamageSource`, `FurnaceRecipes` | 1.7.10 | nothing now | only in logs of older builds; `CoremodConstructorTails.REPLAYED` leaves these to the runtime |
+| `API.registerBookmarkContainerHandler` (NEI) | 1.7.10 | no bookmark button for that screen | open: JEI has bookmarks of its own |
+
 The logs cover what the scenarios and server tests do, not hours of play: run it again over new logs.

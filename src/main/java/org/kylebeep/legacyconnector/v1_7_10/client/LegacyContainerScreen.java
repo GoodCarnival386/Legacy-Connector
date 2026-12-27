@@ -40,7 +40,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         this.customRenderToolTip = legacy != null && (ClientGui.overrides(legacy, "renderToolTip",
                 legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class, int.class)
                 || ClientGui.overrides(legacy, "func_146285_a", legacyconnector.v1_7_10.net.minecraft.item.ItemStack.class, int.class, int.class));
-        this.customKeys = legacy != null && (ClientGui.overrides(legacy, "keyTyped", char.class, int.class) || ClientGui.overrides(legacy, "handleKeyboardInput"));
+        this.customKeys = legacy != null && ClientGui.readsKeys(legacy.getClass());
     }
 
     /** What recipe viewers draw as a tooltip in the middle of this screen, drawn when the legacy GUI is done. */
@@ -62,14 +62,6 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
         if (legacy != null) {
             failed = !ScreenGuard.run(this, () -> {
                 legacy.setWorldAndResolution(Minecraft.getMinecraft(), width, height);
-                // a GUI that sets xSize/ySize in initGui (Mystcraft's writing desk: 409 wide, set in validate()) only has its real size
-                // now; the modern origin was centred for the constructor's size, so the slots sat off the legacy elements
-                if (imageWidth != legacy.mcc$xSize() || imageHeight != legacy.mcc$ySize()) {
-                    imageWidth = legacy.mcc$xSize();
-                    imageHeight = legacy.mcc$ySize();
-                    leftPos = (width - imageWidth) / 2;
-                    topPos = (height - imageHeight) / 2;
-                }
                 // A GUI whose initGui does not call super.initGui keeps guiLeft/guiTop at 0 in the legacy game, and the foreground layer is drawn
                 // translated by them: such a GUI (a slotless paper/book screen) places its text with absolute coordinates, so the origin must not be
                 // centred for it (MoreFireworks' recipe paper drew its design list a whole half screen to the right). Slots need the centred origin.
@@ -77,10 +69,23 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
                     leftPos = 0;
                     topPos = 0;
                 } else {
-                    legacy.mcc$setOrigin(leftPos, topPos);
+                    if (legacy.mcc$originUnset()) legacy.mcc$setOrigin((width - legacy.mcc$xSize()) / 2, (height - legacy.mcc$ySize()) / 2);
+                    followOrigin();
                 }
             });
         }
+    }
+
+    /**
+     * The slots, the pointer and the panels beside the GUI go by where the legacy GUI is and how large: 1.7.10 read guiLeft, guiTop, xSize and ySize whenever
+     * it used them. initGui centres it, and a GUI may move or widen itself there or later (Tinkers' crafting station makes room for the chest beside it,
+     * Mystcraft's writing desk is wider than its constructor said).
+     */
+    private void followOrigin() {
+        leftPos = legacy.mcc$guiLeft();
+        topPos = legacy.mcc$guiTop();
+        imageWidth = legacy.mcc$xSize();
+        imageHeight = legacy.mcc$ySize();
     }
 
     /** Legacy GUIs move their slots at run time (CoFH's tabs slide the augment slots in and out): the modern slot only copied the position at creation. */
@@ -98,6 +103,7 @@ public class LegacyContainerScreen extends AbstractContainerScreen<LegacyMenu> {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (legacy != null) {
+            if (!failed && !(legacy.mcc$originUnset() && menu.slots.isEmpty())) followOrigin();
             syncSlotPositions();
             java.util.List<legacyconnector.v1_7_10.net.minecraft.inventory.Slot> dragged = new java.util.ArrayList<>();
             for (var slot : quickCraftSlots) {

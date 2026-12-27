@@ -119,4 +119,16 @@ public class BlockGrass extends Block implements IGrowable {
     public int getBlockColor() {
         return legacyconnector.v1_12_2.net.minecraft.world.ColorizerGrass.getGrassColor(0.5D, 1.0D);
     }
+
+    // 1.8, client only: the class tinted itself, so a mod's subclass needs no colour of its own (from 1.9 on only the game's own blocks had a handler)
+
+    @Override
+    public int getRenderColor(legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState state) {
+        return getBlockColor();
+    }
+
+    @Override
+    public int colorMultiplier(legacyconnector.v1_12_2.net.minecraft.world.IBlockAccess world, legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos pos, int renderPass) {
+        return legacyconnector.v1_12_2.net.minecraft.world.biome.BiomeColorHelper.getGrassColorAtPos(world, pos);
+    }
 }

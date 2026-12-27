@@ -11,6 +11,14 @@ public final class ReloadRecipes {
     private static volatile RecipeManager manager;
     private static volatile HolderLookup.Provider registries;
 
+    static {
+        // the registries lead to the dimensions' generators and from there to the levels
+        WorldStateReset.onServerStopped(() -> {
+            manager = null;
+            registries = null;
+        });
+    }
+
     private ReloadRecipes() {}
 
     /** The recipe manager has applied its recipes. */
@@ -33,13 +41,5 @@ public final class ReloadRecipes {
         if (r != null) return r;
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         return server == null ? null : server.registryAccess();
-    }
-
-    static {
-        // the closed world's recipe manager and registries
-        org.kylebeep.legacyconnector.core.WorldStateReset.onServerStopped(() -> {
-            manager = null;
-            registries = null;
-        });
     }
 }

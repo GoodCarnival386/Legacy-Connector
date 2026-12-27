@@ -82,6 +82,43 @@ public final class LegacyText {
         return out.withStyle(s -> s.withInsertion(FONT_KEY_TAG + text));
     }
 
+    /** A drawn line as 1.7.10 text: each change of style is written as its section-sign codes (a colour that is none of the sixteen is left out). */
+    public static String formatted(net.minecraft.util.FormattedCharSequence line) {
+        StringBuilder out = new StringBuilder();
+        String[] current = {""};
+        line.accept((index, style, codePoint) -> {
+            String codes = codes(style);
+            if (!codes.equals(current[0])) {
+                // a colour code also ends the styles before it; without one the reset does
+                if (codes.isEmpty() || !current[0].isEmpty() && style.getColor() == null) out.append("\u00a7r");
+                out.append(codes);
+                current[0] = codes;
+            }
+            out.appendCodePoint(codePoint);
+            return true;
+        });
+        return out.toString();
+    }
+
+    private static String codes(net.minecraft.network.chat.Style style) {
+        StringBuilder out = new StringBuilder();
+        if (style.getColor() != null) {
+            for (var f : net.minecraft.ChatFormatting.values()) {
+                if (f.isColor() && f.getColor() == style.getColor().getValue()) {
+                    out.append(f);
+                    break;
+                }
+            }
+            if (out.isEmpty()) out.append("\u00a7r");
+        }
+        if (style.isObfuscated()) out.append("\u00a7k");
+        if (style.isBold()) out.append("\u00a7l");
+        if (style.isStrikethrough()) out.append("\u00a7m");
+        if (style.isUnderlined()) out.append("\u00a7n");
+        if (style.isItalic()) out.append("\u00a7o");
+        return out.toString();
+    }
+
     private static volatile boolean fontKeysMade;
 
     /** Whether any text with a font key was made yet; until then no drawn text has to be looked at. */

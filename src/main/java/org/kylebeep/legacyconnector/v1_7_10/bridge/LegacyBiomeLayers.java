@@ -50,11 +50,11 @@ public final class LegacyBiomeLayers {
     private final MinecraftServer server;
     private final WorldType type;
     private final long seed;
-    private volatile GenLayer layer;
+    volatile GenLayer layer;
     private final Map<Integer, Holder<Biome>> biomes;
     private final Map<Long, int[]> regions = new ConcurrentHashMap<>();
 
-    private LegacyBiomeLayers(MinecraftServer server, WorldType type, long seed, Map<Integer, Holder<Biome>> biomes) {
+    LegacyBiomeLayers(MinecraftServer server, WorldType type, long seed, Map<Integer, Holder<Biome>> biomes) {
         this.server = server;
         this.type = type;
         this.seed = seed;
@@ -119,6 +119,10 @@ public final class LegacyBiomeLayers {
             LevelStem stem = server.registryAccess().registryOrThrow(Registries.LEVEL_STEM).get(LevelStem.OVERWORLD);
             if (stem != null) {
                 var source = stem.generator().getBiomeSource();
+                // mods ask the world type before they generate or spawn something in a flat world
+                if (stem.generator() instanceof net.minecraft.world.level.levelgen.FlatLevelSource) {
+                    legacyconnector.v1_7_10.net.minecraft.world.storage.WorldInfo.mcc$overworldType = WorldType.FLAT;
+                }
                 if (stem.generator() instanceof org.kylebeep.legacyconnector.v1_7_10.dimension.LegacyChunkGenerator own && !own.mcc$worldType().isEmpty()) {
                     bindOwnGenerator(own);
                 } else if (source instanceof LegacyLayeredBiomeSource layered) {
@@ -226,7 +230,7 @@ public final class LegacyBiomeLayers {
     }
 
     /** Legacy biome id at a quart position (the legacy 1:4 biome map has the same scale). */
-    private int legacyAt(int x, int z) {
+    int legacyAt(int x, int z) {
         int rx = Math.floorDiv(x, REGION);
         int rz = Math.floorDiv(z, REGION);
         long key = ((long) rx << 32) ^ (rz & 0xFFFFFFFFL);
@@ -234,7 +238,7 @@ public final class LegacyBiomeLayers {
         if (region == null) {
             GenLayer l = layer();
             synchronized (l) { // legacy layers keep per-call state and are not thread-safe
-                region = regions.computeIfAbsent(key, k -> l.getInts(rx * REGION, rz * REGION, REGION, REGION));
+                region = regions.computeIfAbsent(key, k -> l.getInts(rx * REGION, rz * REGION, REGION, REGION).clone()); // it may hand out an array it writes again
             }
             if (regions.size() > 4096) regions.clear();
         }

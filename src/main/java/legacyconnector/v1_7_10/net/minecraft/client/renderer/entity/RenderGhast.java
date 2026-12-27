@@ -25,9 +25,20 @@ public class RenderGhast extends RenderLiving {
         return entity instanceof EntityGhast ghast ? getEntityTexture(ghast) : GHAST;
     }
 
-    @Override
-    protected void preRenderCallback(EntityLivingBase entity, float partialTicks) {
-        GL11.glScalef(4.5F, 4.5F, 4.5F);
+    /** 4.5 times the model, stretched and flattened while it takes aim ({@code attackCounter}, which a client only knows when the mob tells it). */
+    protected void preRenderCallback(EntityGhast ghast, float partialTicks) {
+        float aim = (ghast.prevAttackCounter + (ghast.attackCounter - ghast.prevAttackCounter) * partialTicks) / 20.0F;
+        if (aim < 0.0F) aim = 0.0F;
+        aim = 1.0F / (aim * aim * aim * aim * aim * 2.0F + 1.0F);
+        float tall = (8.0F + aim) / 2.0F;
+        float wide = (8.0F + 1.0F / aim) / 2.0F;
+        GL11.glScalef(wide, tall, wide);
         GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    @Override
+    protected void preRenderCallback(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, float partialTicks) {
+        if (entity instanceof EntityGhast ghast) preRenderCallback(ghast, partialTicks);
+        else GL11.glScalef(4.5F, 4.5F, 4.5F);
     }
 }

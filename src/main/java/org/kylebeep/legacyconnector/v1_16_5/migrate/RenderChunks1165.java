@@ -35,6 +35,13 @@ import org.kylebeep.legacyconnector.v1_20_1.migrate.ClientRenderChunkInfo1201;
 public final class RenderChunks1165 {
     private static final Map<LevelRenderer, Set<SectionRenderDispatcher.RenderSection>> TO_COMPILE = Collections.synchronizedMap(new WeakHashMap<>());
 
+    static {
+        // 1.16's setWorldAndLoadRenderers(null) emptied the set; a section leads to the level it was made for
+        org.kylebeep.legacyconnector.core.LevelReleases.onLevelUnload(left -> {
+            if (left.isClientSide()) TO_COMPILE.values().forEach(Set::clear);
+        });
+    }
+
     private RenderChunks1165() {
     }
 

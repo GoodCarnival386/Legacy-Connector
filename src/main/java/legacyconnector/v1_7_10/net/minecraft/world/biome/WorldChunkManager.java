@@ -81,6 +81,16 @@ public class WorldChunkManager {
     private final java.util.Map<Long, BiomeGenBase[]> mcc$columnCache = new java.util.HashMap<>();
     private static final int MCC$CACHED_BLOCKS = 2048;
 
+    /**
+     * A layer's ids, one caller at a time: layers may keep their arrays in fields, 1.7.10 asked them on the server thread only. The lock is the innermost
+     * one (a layer asks other layers, never the world), so no order with the generator's locks matters. A copy, since a layer may hand out its own array.
+     */
+    private int[] mcc$ids(GenLayer layer, int x, int z, int w, int h) {
+        synchronized (mcc$columnCache) {
+            return layer.getInts(x, z, w, h).clone();
+        }
+    }
+
     public BiomeGenBase getBiomeGenAt(int x, int z) {
         long key = ((long) (x >> 4) << 32) | ((z >> 4) & 0xFFFFFFFFL);
         BiomeGenBase[] block;
@@ -88,7 +98,7 @@ public class WorldChunkManager {
             block = mcc$columnCache.get(key);
             if (block == null) {
                 if (mcc$columnCache.size() >= MCC$CACHED_BLOCKS) mcc$columnCache.clear();
-                int[] ids = biomeIndexLayer.getInts(x & ~15, z & ~15, 16, 16);
+                int[] ids = mcc$ids(biomeIndexLayer, x & ~15, z & ~15, 16, 16);
                 block = new BiomeGenBase[256];
                 for (int i = 0; i < 256; i++) block[i] = BiomeGenBase.mcc$biomeOrOcean(ids[i]);
                 mcc$columnCache.put(key, block);
@@ -100,7 +110,7 @@ public class WorldChunkManager {
     public BiomeGenBase[] getBiomesForGeneration(BiomeGenBase[] out, int x, int z, int w, int h) {
         IntCache.resetIntCache();
         if (out == null || out.length < w * h) out = new BiomeGenBase[w * h];
-        int[] ids = genBiomes.getInts(x, z, w, h);
+        int[] ids = mcc$ids(genBiomes, x, z, w, h);
         for (int i = 0; i < w * h; i++) out[i] = BiomeGenBase.mcc$biomeOrOcean(ids[i]);
         return out;
     }
@@ -111,14 +121,14 @@ public class WorldChunkManager {
 
     public BiomeGenBase[] getBiomeGenAt(BiomeGenBase[] out, int x, int z, int w, int h, boolean cache) {
         if (out == null || out.length < w * h) out = new BiomeGenBase[w * h];
-        int[] ids = biomeIndexLayer.getInts(x, z, w, h);
+        int[] ids = mcc$ids(biomeIndexLayer, x, z, w, h);
         for (int i = 0; i < w * h; i++) out[i] = BiomeGenBase.mcc$biomeOrOcean(ids[i]);
         return out;
     }
 
     public float[] getRainfall(float[] out, int x, int z, int w, int h) {
         if (out == null || out.length < w * h) out = new float[w * h];
-        int[] ids = biomeIndexLayer.getInts(x, z, w, h);
+        int[] ids = mcc$ids(biomeIndexLayer, x, z, w, h);
         for (int i = 0; i < w * h; i++) out[i] = Math.min(1.0F, BiomeGenBase.mcc$biomeOrOcean(ids[i]).getIntRainfall() / 65536.0F);
         return out;
     }
@@ -140,7 +150,7 @@ public class WorldChunkManager {
         int z0 = z - radius >> 2;
         int x1 = x + radius >> 2;
         int z1 = z + radius >> 2;
-        int[] ids = genBiomes.getInts(x0, z0, x1 - x0 + 1, z1 - z0 + 1);
+        int[] ids = mcc$ids(genBiomes, x0, z0, x1 - x0 + 1, z1 - z0 + 1);
         for (int id : ids) if (!allowed.contains(BiomeGenBase.mcc$biomeOrOcean(id))) return false;
         return true;
     }
@@ -159,7 +169,7 @@ public class WorldChunkManager {
         int w = x1 - x0 + 1;
         int h = z1 - z0 + 1;
         // without a layer stack (the world view, a mod's subclass) the biomes come from getBiomeGenAt
-        int[] ids = genBiomes == null ? null : genBiomes.getInts(x0, z0, w, h);
+        int[] ids = genBiomes == null ? null : mcc$ids(genBiomes, x0, z0, w, h);
         legacyconnector.v1_7_10.net.minecraft.world.ChunkPosition found = null;
         int matches = 0;
         for (int i = 0; i < w * h; i++) {

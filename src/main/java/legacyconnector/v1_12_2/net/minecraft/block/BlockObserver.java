@@ -50,13 +50,32 @@ public class BlockObserver extends BlockDirectional {
         updateNeighborsInFront(worldIn, pos, state);
     }
 
-    /** The block it watches changed: pulse in two ticks. */
+    /** Forge's hook of every block; the observer's own method of the game answers it. */
+    @Override
     public void observedNeighborChange(IBlockState observerState, World world, BlockPos observerPos, Block changedBlock, BlockPos changedBlockPos) {
+        observedNeighborChanged(observerState, world, observerPos, changedBlock, changedBlockPos);
+    }
+
+    /** The block it watches changed: pulse in two ticks. */
+    public void observedNeighborChanged(IBlockState observerState, World world, BlockPos observerPos, Block changedBlock, BlockPos changedBlockPos) {
         if (!world.isRemote && observerPos.offset(observerState.getValue(FACING)).equals(changedBlockPos)) startSignal(observerState, world, observerPos);
     }
 
+    /** One that is put down (or pushed) pulses. */
+    @Override
+    public void onBlockAdded(World worldIn, BlockPos pos, IBlockState state) {
+        if (worldIn.isRemote) return;
+        if (state.getValue(POWERED)) updateTick(worldIn, pos, state, worldIn.rand);
+        startSignal(state, worldIn, pos);
+    }
+
+    @Override
+    public void breakBlock(World worldIn, BlockPos pos, IBlockState state) {
+        if (state.getValue(POWERED) && worldIn.isUpdateScheduled(pos, this)) updateNeighborsInFront(worldIn, pos, state.withProperty(POWERED, false));
+    }
+
     private void startSignal(IBlockState state, World worldIn, BlockPos pos) {
-        if (!state.getValue(POWERED)) worldIn.scheduleUpdate(pos, this, 2);
+        if (!state.getValue(POWERED) && !worldIn.isUpdateScheduled(pos, this)) worldIn.scheduleUpdate(pos, this, 2);
     }
 
     protected void updateNeighborsInFront(World worldIn, BlockPos pos, IBlockState state) {

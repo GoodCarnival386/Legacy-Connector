@@ -5,6 +5,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import legacyconnector.v1_12_2.net.minecraft.block.Block;
+import legacyconnector.v1_12_2.net.minecraft.init.Biomes;
+import legacyconnector.v1_12_2.net.minecraft.util.math.MathHelper;
+import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
 
 /** A superflat preset ({@code 3;minecraft:bedrock,2*minecraft:dirt,minecraft:grass;1;village}): layers, biome id and features. */
 public class FlatGeneratorInfo {
@@ -127,39 +130,36 @@ public class FlatGeneratorInfo {
         return out;
     }
 
-    /** Reads a version 3 preset string; the default preset for anything it cannot read. */
+    /** Reads a preset of any version (0 to 3; a text without {@code ;} is a version 0 layer list); the default preset for what cannot be read. */
     public static FlatGeneratorInfo createFlatGeneratorFromString(String preset) {
         if (preset == null) return getDefaultFlatGenerator();
         String[] parts = preset.split(";", -1);
-        if (parts.length < 2 || !"3".equals(parts[0])) return getDefaultFlatGenerator();
+        int version = parts.length == 1 ? 0 : MathHelper.getInt(parts[0], 0);
+        if (version < 0 || version > 3) return getDefaultFlatGenerator();
         FlatGeneratorInfo info = new FlatGeneratorInfo();
-        try {
-            for (String layer : parts[1].split(",")) {
-                if (layer.isBlank()) continue;
-                FlatLayerInfo l = parseLayer(layer.trim());
-                if (l == null) return getDefaultFlatGenerator();
-                info.flatLayers.add(l);
-            }
-            info.updateLayers();
-            info.biomeToUse = parts.length > 2 && !parts[2].isBlank() ? Integer.parseInt(parts[2].trim()) : 1;
-            if (parts.length > 3) {
-                for (String feature : parts[3].toLowerCase(java.util.Locale.ROOT).split(",")) {
-                    if (feature.isBlank()) continue;
-                    String[] f = feature.split("\\(", 2);
-                    Map<String, String> options = new HashMap<>();
-                    if (f.length > 1 && f[1].endsWith(")")) {
-                        for (String o : f[1].substring(0, f[1].length() - 1).split(" ")) {
-                            String[] kv = o.split("=", 2);
-                            if (kv.length == 2) options.put(kv[0], kv[1]);
-                        }
+        int at = parts.length == 1 ? 0 : 1;
+        List<FlatLayerInfo> layers = getLayersFromString(version, parts[at++]);
+        if (layers == null || layers.isEmpty()) return getDefaultFlatGenerator();
+        info.flatLayers.addAll(layers);
+        info.updateLayers();
+        int biome = Biome.getIdForBiome(Biomes.PLAINS);
+        if (version > 0 && parts.length > at) biome = MathHelper.getInt(parts[at++], biome);
+        info.setBiome(biome);
+        if (version > 0 && parts.length > at) {
+            for (String feature : parts[at].toLowerCase(java.util.Locale.ROOT).split(",")) {
+                String[] f = feature.split("\\(", 2);
+                if (f[0].isEmpty()) continue;
+                Map<String, String> options = new HashMap<>();
+                info.worldFeatures.put(f[0], options);
+                if (f.length > 1 && f[1].endsWith(")") && f[1].length() > 1) {
+                    for (String option : f[1].substring(0, f[1].length() - 1).split(" ")) {
+                        String[] pair = option.split("=", 2);
+                        if (pair.length == 2) options.put(pair[0], pair[1]);
                     }
-                    info.worldFeatures.put(f[0], options);
                 }
-            } else {
-                info.worldFeatures.put("village", new HashMap<>());
             }
-        } catch (RuntimeException e) {
-            return getDefaultFlatGenerator();
+        } else {
+            info.worldFeatures.put("village", new HashMap<>());
         }
         return info;
     }

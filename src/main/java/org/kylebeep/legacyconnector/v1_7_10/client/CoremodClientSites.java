@@ -198,6 +198,7 @@ public final class CoremodClientSites {
         if (!CoremodSites.Client.BEFORE_PARTICLES.active() || handFailures > 5) return;
         var buffers = net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource();
         var pose = org.kylebeep.legacyconnector.v1_7_10.client.RenderContext.stagePose(e.getModelViewMatrix());
+        RenderEvents1710.toOrigin(pose, RenderEvents1710.legacyOrigin(e.getCamera(), e.getPartialTick().getGameTimeDeltaPartialTick(false)), e.getCamera().getPosition());
         RenderContext.beginWorld(pose, buffers, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
         try {
             CoremodSites.Client.BEFORE_PARTICLES.fire(e.getPartialTick().getGameTimeDeltaPartialTick(false));

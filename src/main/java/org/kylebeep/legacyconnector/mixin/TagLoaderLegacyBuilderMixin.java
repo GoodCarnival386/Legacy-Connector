@@ -20,6 +20,11 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(TagLoader.class)
 public abstract class TagLoaderLegacyBuilderMixin {
     @SuppressWarnings("rawtypes")
+    @org.spongepowered.asm.mixin.Shadow
+    @org.spongepowered.asm.mixin.Final
+    Function idToValue;
+
+    @SuppressWarnings("rawtypes")
     @ModifyArg(method = "load", at = @At(value = "INVOKE",
             target = "Ljava/util/Map;computeIfAbsent(Ljava/lang/Object;Ljava/util/function/Function;)Ljava/lang/Object;"), index = 1)
     private Function legacyconnector$legacyBuilders(Function factory) {
@@ -37,7 +42,8 @@ public abstract class TagLoaderLegacyBuilderMixin {
     private DataResult legacyconnector$legacyEntryKinds(Codec codec, Dynamic input, Operation<DataResult> original) {
         DataResult result = original.call(codec, input);
         if (result.isSuccess() || !TagBuilder1182.hosting() || !(input.getValue() instanceof com.google.gson.JsonElement json)) return result;
-        DataResult legacy = TagBuilder1182.parseTagFile(json);
+        Function elements = id -> ((java.util.Optional<?>) idToValue.apply(id)).map(e -> e instanceof net.minecraft.core.Holder<?> h ? h.value() : e);
+        DataResult legacy = TagBuilder1182.parseTagFile(json, elements);
         return legacy.isSuccess() ? legacy : result;
     }
 

@@ -2,7 +2,6 @@ package org.kylebeep.legacyconnector.v1_12_2.bridge;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import legacyconnector.v1_12_2.net.minecraft.enchantment.Enchantment;
 import legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase;
 import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
@@ -69,11 +68,10 @@ public final class CoremodSitesResults1122 {
 
     /** A hook that asks for a level itself would come back here. */
     private static final ThreadLocal<Boolean> ASKING = new ThreadLocal<>();
-    private static final Map<ResourceLocation, Enchantment> LEGACY = new ConcurrentHashMap<>();
 
     private static Enchantment legacy(Holder<net.minecraft.world.item.enchantment.Enchantment> holder) {
         ResourceLocation id = holder.unwrapKey().map(ResourceKey::location).orElse(null);
-        return id == null ? null : LEGACY.computeIfAbsent(id, StoredEnchantments1122::legacy);
+        return Enchantments1122.byId(id);
     }
 
     private static void levels(GetEnchantmentLevelEvent event) {
@@ -103,7 +101,7 @@ public final class CoremodSitesResults1122 {
     }
 
     private static void set(GetEnchantmentLevelEvent event, Enchantment enchantment, int level) {
-        ResourceLocation id = StoredEnchantments1122.modernId(enchantment);
+        ResourceLocation id = Enchantments1122.idOf(enchantment);
         if (id == null) return;
         event.getLookup().get(ResourceKey.create(net.minecraft.core.registries.Registries.ENCHANTMENT, id)).ifPresent(holder -> event.getEnchantments().set(holder, level));
     }

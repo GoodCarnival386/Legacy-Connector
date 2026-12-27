@@ -71,7 +71,14 @@ public final class StructurePalette1122 {
         });
         for (int i = 0; i < palette.size(); i++) {
             // a skull without its tile entity: nothing, as in an upgraded chunk
-            if (palette.getCompound(i).getString("Name").endsWith(UNNAMED)) palette.set(i, state("air", null, null));
+            String name = palette.getCompound(i).getString("Name");
+            if (name.endsWith(UNNAMED)) palette.set(i, state("air", null, null));
+            // 1.12.2 wrote names in small letters, and one no block has was air; the reader of today gives up on a building with a capital in one
+            else if (net.minecraft.resources.ResourceLocation.tryParse(name) == null) {
+                String lower = name.toLowerCase(java.util.Locale.ROOT);
+                if (net.minecraft.resources.ResourceLocation.tryParse(lower) == null) palette.set(i, state("air", null, null));
+                else palette.getCompound(i).putString("Name", lower);
+            }
         }
         return fixed;
     }

@@ -39,7 +39,7 @@ public abstract class EntityFireball extends Entity {
 
     public EntityFireball(World world) {
         super(world);
-        setSize(1.0F, 1.0F);
+        mcc$kindSize(1.0F, 1.0F);
     }
 
     public EntityFireball(World world, double x, double y, double z, double accelX, double accelY, double accelZ) {

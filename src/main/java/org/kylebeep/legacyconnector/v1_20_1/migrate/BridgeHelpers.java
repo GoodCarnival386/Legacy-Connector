@@ -213,6 +213,15 @@ public final class BridgeHelpers {
         public int size() {
             return container.getContainerSize();
         }
+
+        /**
+         * Never: 1.21.1's recipe manager finds nothing for an empty input without asking a recipe, up to 1.20.1 every recipe was asked. A mod's container may
+         * have no slots at all and carry what its recipes look at itself (Mantle's {@code IEmptyInventory}: Tinkers' stations), or hold only a fluid.
+         */
+        @Override
+        public boolean isEmpty() {
+            return false;
+        }
     }
 
     /** Container view of an input (copies the stacks: recipes only read them). */

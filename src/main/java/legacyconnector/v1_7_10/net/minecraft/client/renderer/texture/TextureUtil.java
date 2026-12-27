@@ -140,7 +140,7 @@ public class TextureUtil {
             return;
         }
         if (!com.mojang.blaze3d.systems.RenderSystem.isOnRenderThread()) return; // no GL context off the render thread: a native call aborts the JVM
-        GL11C.glDeleteTextures(id);
+        org.kylebeep.legacyconnector.v1_7_10.client.TextureNames.delete(id);
     }
 
     public static int uploadTextureImage(int id, BufferedImage image) {

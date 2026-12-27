@@ -209,15 +209,19 @@ public class DimensionManager {
      * End overhauls do) and brings its own chunk generator, else null.
      */
     public static Class<?> mcc$replacedGeneratorProvider(int id) {
-        Class<?> provider;
-        synchronized (DIMENSIONS) {
-            Integer type = DIMENSIONS.get(id);
-            provider = type == null ? null : providers.get(type);
-        }
+        Class<?> provider = mcc$providerClassOf(id);
         for (Class<?> c = provider; c != null && !c.getName().startsWith("legacyconnector."); c = c.getSuperclass()) {
             if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "createChunkGenerator")) return provider;
         }
         return null;
+    }
+
+    /** The provider class registered for a dimension now; null when the dimension or its type is not registered. */
+    public static Class<?> mcc$providerClassOf(int id) {
+        synchronized (DIMENSIONS) {
+            Integer type = DIMENSIONS.get(id);
+            return type == null ? null : providers.get(type);
+        }
     }
 
     public static void registerDimension(int id, int providerType) {

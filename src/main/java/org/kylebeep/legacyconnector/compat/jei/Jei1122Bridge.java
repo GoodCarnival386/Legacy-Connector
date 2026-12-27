@@ -1223,7 +1223,7 @@ public final class Jei1122Bridge implements mezz.jei.api.IModPlugin {
             RenderContext.beginGui(graphics);
             try {
                 legacyconnector.v1_12_2.net.minecraft.client.renderer.GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-                if (background != null) background.draw(mc, 0, 0);
+                if (background != null) background.draw(mc); // JEI 4 asked the one-argument method, which a mod may override
                 int[] at = positioned.get(recipe.wrapper());
                 if (at != null) {
                     // JEI 4 placed the layout before the category laid it out; here the recipe's place is known when it is drawn

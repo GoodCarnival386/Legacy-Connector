@@ -22,6 +22,12 @@ expect ^FILLED TileLcShelf$ :: (function(){var out='none';server.executeBlocking
 wait 40
 expect ^CLIENT 2$ :: (function(){var t=mc.level.getBlockEntity(new (Java.type('net.minecraft.core.BlockPos'))(0,150,3)).legacy(),a=t.getClass().getField('items').get(t),A=Java.type('java.lang.reflect.Array'),n=0;for(var i=0;i<2;i++){if(A.get(a,i)!=null)n++;}return 'CLIENT '+n;})()
 # pixels of the middle of the screen, above the block, that the two stacks changed: a renderer that is only called changes none
-expect ^ITEMS drawn :: (function(){var now=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget()),w=now.getWidth(),h=now.getHeight(),n=0;for(var x=Math.floor(w*0.25);x<w*0.75;x++){for(var y=Math.floor(h*0.2);y<h*0.65;y++){if(now.getPixelRGBA(x,y)!=lcBefore.getPixelRGBA(x,y))n++;}}now.close();return 'ITEMS '+(n>400?'drawn ':'missing ')+n;})()
+expect ^ITEMS drawn :: (function(){var now=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget()),w=now.getWidth(),h=now.getHeight(),n=0;for(var x=Math.floor(w*0.25);x<w*0.75;x++){for(var y=Math.floor(h*0.2);y<h*0.65;y++){if(now.getPixelRGBA(x,y)!=lcBefore.getPixelRGBA(x,y))n++;}}now.close();lcTwo=n;return 'ITEMS '+(n>400?'drawn ':'missing ')+n;})()
 shot shelf125-items
-logabsent (Reported exception thrown|Rendering Block Entity|lctestshelf.*(Exception|Error))
+# a lever and a torch are blocks that are drawn as flat icons: they made every item on the reporter's shelf disappear
+expect ^FILLED2 ok$ :: (function(){server.executeBlocking(function(){var p=new (Java.type('net.minecraft.core.BlockPos'))(0,150,3),t=server.overworld().getBlockEntity(p).legacy(),a=t.getClass().getField('items').get(t),S=Java.type('net.minecraft.world.item.ItemStack'),I=Java.type('net.minecraft.world.item.Items'),L=Java.type('legacyconnector.v1_7_10.net.minecraft.item.ItemStack'),A=Java.type('java.lang.reflect.Array');A.set(a,2,L.mcc$wrap(new S(I.LEVER)));A.set(a,3,L.mcc$wrap(new S(I.TORCH)));});return 'FILLED2 ok';})()
+wait 80
+expect ^CLIENT 4$ :: (function(){var t=mc.level.getBlockEntity(new (Java.type('net.minecraft.core.BlockPos'))(0,150,3)).legacy(),a=t.getClass().getField('items').get(t),A=Java.type('java.lang.reflect.Array'),n=0;for(var i=0;i<4;i++){if(A.get(a,i)!=null)n++;}return 'CLIENT '+n;})()
+shot shelf125-lever-torch
+expect ^FOUR drawn :: (function(){var now=Java.type('net.minecraft.client.Screenshot').takeScreenshot(mc.getMainRenderTarget()),w=now.getWidth(),h=now.getHeight(),n=0;for(var x=Math.floor(w*0.25);x<w*0.75;x++){for(var y=Math.floor(h*0.1);y<h*0.65;y++){if(now.getPixelRGBA(x,y)!=lcBefore.getPixelRGBA(x,y))n++;}}now.close();return 'FOUR '+(n>lcTwo+100?'drawn ':'missing ')+n+' two '+lcTwo;})()
+logabsent (Legacy renderer .* failed|Reported exception thrown|Rendering Block Entity|lctestshelf.*(Exception|Error))

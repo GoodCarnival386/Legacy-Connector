@@ -14,6 +14,7 @@ import legacyconnector.v1_7_10.cpw.mods.fml.common.registry.EntityRegistry;
 import legacyconnector.v1_7_10.net.minecraft.entity.EnumCreatureType;
 import legacyconnector.v1_7_10.net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.resources.ResourceLocation;
+import org.kylebeep.legacyconnector.core.worldgen.LegacySpawnListModifier;
 import org.kylebeep.legacyconnector.v1_7_10.entity.LegacyHosts;
 
 /**
@@ -68,6 +69,14 @@ public final class LegacyEntitySpawns {
 
     private LegacyEntitySpawns() {}
 
+    /**
+     * The weight for the biome's list of a mob of the game that a mod gives with {@code addSpawn}: the lists hold the game's weights of 1.7 and later, so
+     * a mod for 1.6.4 or older, which reckoned with a tenth of them, means ten times its number.
+     */
+    public static int gameMobWeight(org.kylebeep.legacyconnector.core.LegacyModRecord mod, int weight, EnumCreatureType type, BiomeGenBase biome) {
+        return presentWeight(weight, type == EnumCreatureType.monster, biome != BiomeGenBase.hell && biome != BiomeGenBase.sky, mod != null && oldWeights(mod.version));
+    }
+
     /** The legacy biome a modern biome corresponds to (a generated mod biome, or the vanilla legacy biome). */
     public static BiomeGenBase legacyBiome(ResourceLocation modern) {
         if (modern == null) return null;
@@ -75,6 +84,17 @@ public final class LegacyEntitySpawns {
         // (Thaumcraft's Tainted Land on dark_forest) and must not answer for it (Biome Wand sampled id 192 in a dark forest)
         BiomeGenBase mod = modern.getNamespace().equals("minecraft") ? null : LegacyBiomes.byModernId(modern);
         if (mod != null) return mod;
+        Map<ResourceLocation, Integer> r = reverse();
+        Integer id = r.get(modern);
+        if (id == null) {
+            String path = modern.getPath();
+            id = path.contains("ocean") ? 0 : path.contains("end") ? 9 : 1;
+        }
+        return BiomeGenBase.mcc$biomeOrOcean(id);
+    }
+
+    /** The legacy biome id each of the game's modern biomes reads as. */
+    private static Map<ResourceLocation, Integer> reverse() {
         Map<ResourceLocation, Integer> r = reverse;
         if (r == null) {
             java.util.Map<ResourceLocation, Integer> m = new java.util.HashMap<>();
@@ -96,12 +116,7 @@ public final class LegacyEntitySpawns {
             m.put(ResourceLocation.withDefaultNamespace("basalt_deltas"), 8);
             r = reverse = m;
         }
-        Integer id = r.get(modern);
-        if (id == null) {
-            String path = modern.getPath();
-            id = path.contains("ocean") ? 0 : path.contains("end") ? 9 : 1;
-        }
-        return BiomeGenBase.mcc$biomeOrOcean(id);
+        return r;
     }
 
     /** The modern biome a legacy biome generates as, or null. */
@@ -224,7 +239,11 @@ public final class LegacyEntitySpawns {
     /** Whether the mob comes from a mod of 1.6.4 or older, whose monster weights stand next to a zombie's 10. */
     private static boolean oldWeights(Class<?> cls) {
         var owner = LegacyHosts.ownerOf(cls);
-        return owner != null && owner.version != null && switch (owner.version) {
+        return owner != null && oldWeights(owner.version);
+    }
+
+    private static boolean oldWeights(String version) {
+        return version != null && switch (version) {
             case "1.4.7", "1.5.2", "1.6.4" -> true; // 1.0 to 1.3.2 mods are hosted as 1.4.7
             default -> false;
         };
@@ -283,7 +302,53 @@ public final class LegacyEntitySpawns {
             }
             addSpawns(out, info, s, weight, biomes, n++);
         }
+        gameMobEdits(out);
         LateSpawnEdits1710.built();
+    }
+
+    /** What mods made of the game's own mobs on the lists of the game's biomes (removeSpawn, addSpawn, the lists themselves). */
+    private static void gameMobEdits(Map<String, Supplier<byte[]>> out) {
+        LegacySpawnListModifier.hosted = id -> LegacyBiomes.byModernId(id) != null;
+        Map<BiomeGenBase, Set<String>> answering = new LinkedHashMap<>();
+        new java.util.TreeMap<>(reverse()).forEach((modern, id) -> {
+            BiomeGenBase biome = BiomeGenBase.mcc$biomeOrOcean(id);
+            if (biome != null && !biome.mcc$isModBiome()) answering.computeIfAbsent(biome, b -> new LinkedHashSet<>()).add(modern.toString());
+        });
+        record Edit(net.minecraft.world.entity.EntityType<?> mob, net.minecraft.world.entity.MobCategory category, List<LegacySpawnListModifier.Group> entries) {}
+        Map<Edit, List<BiomeGenBase>> edits = new LinkedHashMap<>();
+        for (BiomeGenBase biome : answering.keySet()) {
+            for (EnumCreatureType type : EnumCreatureType.values()) {
+                try {
+                    List<BiomeGenBase.SpawnListEntry> first = biome.mcc$firstSpawnableList(type);
+                    List<BiomeGenBase.SpawnListEntry> now = biome.getSpawnableList(type);
+                    if (first == null || now == null) continue;
+                    LateSpawnEdits1710.diff(LateSpawnEdits1710.entries(first), LateSpawnEdits1710.entries(now)).forEach((cls, entries) -> {
+                        if (LegacyHosts.info(cls) != null) return; // a mod's mob: an added spawn
+                        var mob = SpawnClasses.modernType(cls);
+                        if (mob == null) return;
+                        List<LegacySpawnListModifier.Group> groups = new ArrayList<>();
+                        for (var e : entries) groups.add(LegacySpawnListModifier.Group.of(e.weight(), e.min(), e.max()));
+                        edits.computeIfAbsent(new Edit(mob, type.mcc$modern(), groups), k -> new ArrayList<>()).add(biome);
+                    });
+                } catch (RuntimeException | LinkageError e) {
+                    LOG.warn("Could not compare the spawn list of {}: {}", biome.biomeName, e.toString());
+                }
+            }
+        }
+        int n = 0;
+        for (var e : edits.entrySet()) {
+            Set<String> biomes = new LinkedHashSet<>();
+            Set<String> families = new LinkedHashSet<>();
+            for (BiomeGenBase biome : e.getValue()) {
+                biomes.addAll(answering.get(biome));
+                ResourceLocation own = modernBiome(biome);
+                String family = own == null ? null : COMMON_TAGS.get(own.getPath());
+                if (family != null) families.add(family);
+            }
+            Edit edit = e.getKey();
+            LegacySpawnListModifier.contribute(out, "spawns/game_" + n++, biomes, families, edit.category(), edit.mob(), edit.entries());
+        }
+        if (n > 0) LOG.info("{} edits of the game's own mobs in the biomes' spawn lists become biome modifiers", n);
     }
 
     private static void addSpawns(Map<String, Supplier<byte[]>> out, LegacyHosts.Info info, EntityRegistry.Spawn s, int weight, Set<String> biomes, int n) {

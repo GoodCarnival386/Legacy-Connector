@@ -55,6 +55,20 @@ class Models18Test {
         assertSame(FACE, new New().getFaceQuads(EnumFacing.UP));
     }
 
+    /** Chameleon's models look the layer up in an array: asked for all layers at once (the cracks of a block being broken) there has to be one. */
+    @Test void aModelAskedForAllLayersFindsOne() {
+        List<Object> seen = new java.util.ArrayList<>();
+        IBakedModel layered = new Old() {
+            @Override public List<BakedQuad> getGeneralQuads() {
+                seen.add(legacyconnector.v1_12_2.net.minecraftforge.client.MinecraftForgeClient.getRenderLayer());
+                return GENERAL;
+            }
+        };
+        assertSame(GENERAL, layered.getQuads(state(), null, 0));
+        assertEquals(List.of(legacyconnector.v1_12_2.net.minecraft.util.BlockRenderLayer.SOLID), seen);
+        assertNull(legacyconnector.v1_12_2.net.minecraftforge.client.MinecraftForgeClient.getRenderLayer());
+    }
+
     @Test void aSmartModelChoosesByStateAndStack() {
         OldSmart smart = new OldSmart();
         assertSame(GENERAL, smart.getQuads(state(), null, 0));

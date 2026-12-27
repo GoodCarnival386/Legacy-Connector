@@ -1,163 +1,157 @@
 package legacyconnector.v1_12_2.net.minecraft.world.gen;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import legacyconnector.v1_12_2.net.minecraft.block.state.IBlockState;
 import legacyconnector.v1_12_2.net.minecraft.entity.EnumCreatureType;
+import legacyconnector.v1_12_2.net.minecraft.init.Biomes;
+import legacyconnector.v1_12_2.net.minecraft.init.Blocks;
 import legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos;
+import legacyconnector.v1_12_2.net.minecraft.util.math.ChunkPos;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 import legacyconnector.v1_12_2.net.minecraft.world.biome.Biome;
 import legacyconnector.v1_12_2.net.minecraft.world.chunk.Chunk;
 import legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenDungeons;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenLakes;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenMineshaft;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenScatteredFeature;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenStronghold;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenStructure;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenVillage;
+import legacyconnector.v1_12_2.net.minecraft.world.gen.structure.StructureOceanMonument;
+import legacyconnector.v1_12_2.net.minecraftforge.event.ForgeEventFactory;
 
 /**
- * 1.12.2's superflat generator from a flat preset ({@code version;layers;biome;features}, layers like
- * {@code minecraft:bedrock,2*minecraft:dirt,minecraft:grass} with optional {@code :meta}): fills the layers, sets the preset's biome
- * and, with the "decoration", "lake" or "lava_lake" features, decorates and adds lakes. Default: the classic grass preset.
+ * 1.12.2's superflat generator from a flat preset ({@code version;layers;biome;features}, see {@link FlatGeneratorInfo}): the layers, the structures
+ * the preset names, lakes, dungeons and the biome's decoration. The biomes are those of the world's own provider, as in the original.
  */
 public class ChunkGeneratorFlat implements IChunkGenerator {
     private final World world;
     private final Random random;
     private final IBlockState[] cachedBlockIDs = new IBlockState[256];
-    private int biomeId = 1;
-    private boolean hasDecoration;
-    private boolean hasLake;
-    private boolean hasLavaLake;
+    private final FlatGeneratorInfo flatWorldGenInfo;
+    /** The structure generators the preset names, keyed as {@code /locate} asks for them. */
+    private final Map<String, MapGenStructure> structureGenerators = new HashMap<>();
     /** Private in 1.12.2 too, and read by generators built on this one (Just Enough Dimensions' copies them in its constructor). */
-    private boolean hasDungeons;
-    private FlatGeneratorInfo flatWorldGenInfo;
-    private legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenLakes waterLakeGenerator;
-    private legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenLakes lavaLakeGenerator;
-    /** The structure generators the preset names (1.12 keyed them by the preset's feature name); the game's structures generate natively. */
-    private final java.util.Map<String, legacyconnector.v1_12_2.net.minecraft.world.gen.structure.MapGenStructure> structureGenerators = new java.util.HashMap<>();
+    private final boolean hasDecoration;
+    private final boolean hasDungeons;
+    private WorldGenLakes waterLakeGenerator;
+    private WorldGenLakes lavaLakeGenerator;
 
     public ChunkGeneratorFlat(World worldIn, long seed, boolean generateStructures, String flatGeneratorSettings) {
         this.world = worldIn;
         this.random = new Random(seed);
-        String preset = flatGeneratorSettings == null || flatGeneratorSettings.isEmpty() ? "3;minecraft:bedrock,2*minecraft:dirt,minecraft:grass;1;village"
-                : flatGeneratorSettings;
-        try {
-            parse(preset);
-        } catch (RuntimeException e) {
-            parse("3;minecraft:bedrock,2*minecraft:dirt,minecraft:grass;1;village");
+        this.flatWorldGenInfo = FlatGeneratorInfo.createFlatGeneratorFromString(flatGeneratorSettings);
+        Map<String, Map<String, String>> features = this.flatWorldGenInfo.getWorldFeatures();
+        if (generateStructures) {
+            if (features.containsKey("village")) {
+                Map<String, String> village = features.get("village");
+                if (!village.containsKey("size")) village.put("size", "1");
+                this.structureGenerators.put("Village", new MapGenVillage(village));
+            }
+            if (features.containsKey("biome_1")) this.structureGenerators.put("Temple", new MapGenScatteredFeature(features.get("biome_1")));
+            if (features.containsKey("mineshaft")) this.structureGenerators.put("Mineshaft", new MapGenMineshaft(features.get("mineshaft")));
+            if (features.containsKey("stronghold")) this.structureGenerators.put("Stronghold", new MapGenStronghold(features.get("stronghold")));
+            if (features.containsKey("oceanmonument")) this.structureGenerators.put("Monument", new StructureOceanMonument(features.get("oceanmonument")));
         }
-        flatWorldGenInfo = FlatGeneratorInfo.createFlatGeneratorFromString(preset);
-        hasDungeons = flatWorldGenInfo.getWorldFeatures().containsKey("dungeon");
-        var water = hasLake ? ChunkGeneratorOverworld.block("water") : null;
-        var lava = hasLavaLake ? ChunkGeneratorOverworld.block("lava") : null;
-        if (water != null) waterLakeGenerator = new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenLakes(water);
-        if (lava != null) lavaLakeGenerator = new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenLakes(lava);
-        int top = 0;
-        for (int y = 255; y >= 0; y--) {
-            if (cachedBlockIDs[y] != null) {
-                top = y;
-                break;
+        if (features.containsKey("lake")) this.waterLakeGenerator = new WorldGenLakes(Blocks.WATER);
+        if (features.containsKey("lava_lake")) this.lavaLakeGenerator = new WorldGenLakes(Blocks.LAVA);
+        this.hasDungeons = features.containsKey("dungeon");
+        int sea = 0;
+        int air = 0;
+        boolean empty = true;
+        for (FlatLayerInfo layer : this.flatWorldGenInfo.getFlatLayers()) {
+            IBlockState state = layer.getLayerMaterial();
+            boolean isAir = state.getBlock() == Blocks.AIR;
+            if (isAir) {
+                air += layer.getLayerCount();
+                continue;
             }
+            for (int y = layer.getMinY(); y < layer.getMinY() + layer.getLayerCount(); ++y) {
+                empty = false;
+                this.cachedBlockIDs[y] = state;
+            }
+            sea += layer.getLayerCount() + air;
+            air = 0;
         }
-        if (worldIn != null) worldIn.setSeaLevel(top + 1);
-    }
-
-    private void parse(String preset) {
-        java.util.Arrays.fill(cachedBlockIDs, null);
-        String[] parts = preset.split(";");
-        int layersIndex = parts.length == 1 ? 0 : 1;
-        int y = 0;
-        for (String layer : parts[layersIndex].split(",")) {
-            layer = layer.trim();
-            if (layer.isEmpty()) continue;
-            int count = 1;
-            int star = layer.indexOf('*');
-            if (star > 0) {
-                count = Integer.parseInt(layer.substring(0, star));
-                layer = layer.substring(star + 1);
-            } else {
-                int x = layer.indexOf('x');
-                if (x > 0 && layer.substring(0, x).chars().allMatch(Character::isDigit)) {
-                    count = Integer.parseInt(layer.substring(0, x));
-                    layer = layer.substring(x + 1);
-                }
-            }
-            String[] id = layer.split(":");
-            String name = id.length >= 2 ? id[0] + ":" + id[1] : "minecraft:" + id[0];
-            int meta = 0;
-            if (id.length >= 3) meta = Integer.parseInt(id[2]);
-            else if (id.length == 2 && id[1].chars().allMatch(Character::isDigit)) {
-                name = "minecraft:" + id[0];
-                meta = Integer.parseInt(id[1]);
-            }
-            var block = legacyconnector.v1_12_2.net.minecraft.block.Block.getBlockFromName(name);
-            IBlockState state = null;
-            if (block != null) {
-                try {
-                    state = block.getStateFromMeta(meta);
-                } catch (RuntimeException e) {
-                    state = block.getDefaultState();
-                }
-            }
-            for (int i = 0; i < count && y < 256; i++) cachedBlockIDs[y++] = state;
-        }
-        if (parts.length > layersIndex + 1) biomeId = Integer.parseInt(parts[layersIndex + 1].trim());
-        if (parts.length > layersIndex + 2) {
-            String features = parts[layersIndex + 2];
-            for (String f : features.split(",")) {
-                String name = f.trim();
-                int paren = name.indexOf('(');
-                if (paren >= 0) name = name.substring(0, paren);
-                if (name.equals("decoration")) hasDecoration = true;
-                if (name.equals("lake")) hasLake = true;
-                if (name.equals("lava_lake")) hasLavaLake = true;
-            }
-        }
+        if (worldIn != null) worldIn.setSeaLevel(sea);
+        this.hasDecoration = (!empty || this.flatWorldGenInfo.getBiome() == Biome.getIdForBiome(Biomes.VOID)) && features.containsKey("decoration");
     }
 
     @Override
     public Chunk generateChunk(int x, int z) {
         ChunkPrimer primer = new ChunkPrimer();
-        for (int y = 0; y < cachedBlockIDs.length; ++y) {
-            IBlockState state = cachedBlockIDs[y];
+        for (int y = 0; y < this.cachedBlockIDs.length; ++y) {
+            IBlockState state = this.cachedBlockIDs[y];
             if (state == null) continue;
             for (int i = 0; i < 16; ++i) {
                 for (int j = 0; j < 16; ++j) primer.setBlockState(i, y, j, state);
             }
         }
+        mcc$layOut(x, z, primer);
         Chunk chunk = new Chunk(this.world, primer, x, z);
+        Biome[] biomes = this.world.getBiomeProvider().getBiomes(null, x * 16, z * 16, 16, 16);
         byte[] ids = chunk.getBiomeArray();
-        java.util.Arrays.fill(ids, (byte) biomeId);
+        for (int i = 0; i < ids.length && i < biomes.length; ++i) ids[i] = (byte) Biome.getIdForBiome(biomes[i]);
         chunk.generateSkylightMap();
         return chunk;
+    }
+
+    /** Lays out what starts near a chunk. A generator that fails takes neither the terrain nor the others along. */
+    private void mcc$layOut(int x, int z, ChunkPrimer primer) {
+        for (MapGenStructure structure : this.structureGenerators.values()) {
+            try {
+                structure.generate(this.world, x, z, primer);
+            } catch (RuntimeException | LinkageError e) {
+                ChunkGeneratorOverworld.mcc$failed("structures (flat)", x, z, e);
+            }
+        }
     }
 
     @Override
     public void populate(int x, int z) {
         try {
-            int i = x * 16;
-            int j = z * 16;
-            BlockPos pos = new BlockPos(i, 0, j);
-            Biome biome = this.world.getBiome(new BlockPos(i + 16, 0, j + 16));
-            this.random.setSeed(this.world.getSeed());
-            long k = this.random.nextLong() / 2L * 2L + 1L;
-            long l = this.random.nextLong() / 2L * 2L + 1L;
-            this.random.setSeed((long) x * k + (long) z * l ^ this.world.getSeed());
-            if (hasLake && this.random.nextInt(4) == 0) {
-                if (waterLakeGenerator != null) waterLakeGenerator.generate(this.world, this.random,
-                        pos.add(this.random.nextInt(16) + 8, this.random.nextInt(256), this.random.nextInt(16) + 8));
-            }
-            if (hasLavaLake && this.random.nextInt(8) == 0) {
-                BlockPos p = pos.add(this.random.nextInt(16) + 8, this.random.nextInt(this.random.nextInt(248) + 8), this.random.nextInt(16) + 8);
-                if (lavaLakeGenerator != null && (p.getY() < this.world.getSeaLevel() || this.random.nextInt(10) == 0)) {
-                    lavaLakeGenerator.generate(this.world, this.random, p);
-                }
-            }
-            if (hasDungeons) {
-                var dungeon = new legacyconnector.v1_12_2.net.minecraft.world.gen.feature.WorldGenDungeons();
-                for (int n = 0; n < 8; n++) {
-                    dungeon.generate(this.world, this.random, pos.add(this.random.nextInt(16) + 8, this.random.nextInt(256), this.random.nextInt(16) + 8));
-                }
-            }
-            if (hasDecoration && biome != null) biome.decorate(this.world, this.random, pos);
+            mcc$populate(x, z);
         } catch (RuntimeException | LinkageError e) {
             ChunkGeneratorOverworld.mcc$failed("populate (flat)", x, z, e);
         }
+    }
+
+    private void mcc$populate(int x, int z) {
+        BlockPos pos = new BlockPos(x * 16, 0, z * 16);
+        Biome biome = this.world.getBiome(new BlockPos(x * 16 + 16, 0, z * 16 + 16));
+        boolean village = false;
+        this.random.setSeed(this.world.getSeed());
+        long k = this.random.nextLong() / 2L * 2L + 1L;
+        long l = this.random.nextLong() / 2L * 2L + 1L;
+        this.random.setSeed((long) x * k + (long) z * l ^ this.world.getSeed());
+        ChunkPos chunk = new ChunkPos(x, z);
+        ForgeEventFactory.onChunkPopulate(true, this, this.world, this.random, x, z, village);
+        for (MapGenStructure structure : this.structureGenerators.values()) {
+            try {
+                boolean built = structure.generateStructure(this.world, this.random, chunk);
+                if (structure instanceof MapGenVillage) village |= built;
+            } catch (RuntimeException | LinkageError e) {
+                ChunkGeneratorOverworld.mcc$failed("structure pieces (flat)", x, z, e);
+            }
+        }
+        if (this.waterLakeGenerator != null && !village && this.random.nextInt(4) == 0) {
+            this.waterLakeGenerator.generate(this.world, this.random, pos.add(this.random.nextInt(16) + 8, this.random.nextInt(256), this.random.nextInt(16) + 8));
+        }
+        if (this.lavaLakeGenerator != null && !village && this.random.nextInt(8) == 0) {
+            BlockPos at = pos.add(this.random.nextInt(16) + 8, this.random.nextInt(this.random.nextInt(248) + 8), this.random.nextInt(16) + 8);
+            if (at.getY() < this.world.getSeaLevel() || this.random.nextInt(10) == 0) this.lavaLakeGenerator.generate(this.world, this.random, at);
+        }
+        if (this.hasDungeons) {
+            for (int i = 0; i < 8; ++i) {
+                new WorldGenDungeons().generate(this.world, this.random, pos.add(this.random.nextInt(16) + 8, this.random.nextInt(256), this.random.nextInt(16) + 8));
+            }
+        }
+        if (this.hasDecoration && biome != null) biome.decorate(this.world, this.random, pos);
+        ForgeEventFactory.onChunkPopulate(false, this, this.world, this.random, x, z, village);
     }
 
     @Override
@@ -173,15 +167,18 @@ public class ChunkGeneratorFlat implements IChunkGenerator {
 
     @Override
     public BlockPos getNearestStructurePos(World worldIn, String structureName, BlockPos position, boolean findUnexplored) {
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.nearest(worldIn, structureName, position, findUnexplored);
+        MapGenStructure structure = this.structureGenerators.get(structureName);
+        return structure == null ? null : structure.getNearestStructurePos(worldIn, position, findUnexplored);
     }
 
     @Override
     public boolean isInsideStructure(World worldIn, String structureName, BlockPos pos) {
-        return org.kylebeep.legacyconnector.v1_12_2.bridge.Structures1122.inside(worldIn, structureName, pos);
+        MapGenStructure structure = this.structureGenerators.get(structureName);
+        return structure != null && structure.isInsideStructure(pos);
     }
 
     @Override
     public void recreateStructures(Chunk chunkIn, int x, int z) {
+        mcc$layOut(x, z, null);
     }
 }

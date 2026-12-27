@@ -1,24 +1,32 @@
 package legacyconnector.v1_12_2.net.minecraft.entity.item;
 
+import legacyconnector.v1_12_2.net.minecraft.block.Block;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_12_2.net.minecraft.inventory.EntityEquipmentSlot;
+import legacyconnector.v1_12_2.net.minecraft.item.ItemStack;
 import legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter;
 import legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers;
 import legacyconnector.v1_12_2.net.minecraft.network.datasync.EntityDataManager;
+import legacyconnector.v1_12_2.net.minecraft.util.DamageSource;
+import legacyconnector.v1_12_2.net.minecraft.util.EnumActionResult;
+import legacyconnector.v1_12_2.net.minecraft.util.EnumHand;
 import legacyconnector.v1_12_2.net.minecraft.util.math.Rotations;
+import legacyconnector.v1_12_2.net.minecraft.util.math.Vec3d;
 import legacyconnector.v1_12_2.net.minecraft.world.World;
 
 /** 1.12.2 armour stand: a view of the modern one (poses, small, arms, base plate, marker). */
 public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.entity.EntityLivingBase {
     public static final DataParameter<Byte> STATUS = EntityDataManager.createKey(EntityArmorStand.class, DataSerializers.BYTE);
-    private Rotations head = new Rotations(0.0F, 0.0F, 0.0F);
-    private Rotations body = new Rotations(0.0F, 0.0F, 0.0F);
-    private Rotations leftArm = new Rotations(-10.0F, 0.0F, -10.0F);
-    private Rotations rightArm = new Rotations(-15.0F, 0.0F, 10.0F);
-    private Rotations leftLeg = new Rotations(-1.0F, 0.0F, -1.0F);
-    private Rotations rightLeg = new Rotations(1.0F, 0.0F, 1.0F);
+    public static final DataParameter<Rotations> HEAD_ROTATION = EntityDataManager.createKey(EntityArmorStand.class, DataSerializers.ROTATIONS);
+    public static final DataParameter<Rotations> BODY_ROTATION = EntityDataManager.createKey(EntityArmorStand.class, DataSerializers.ROTATIONS);
+    public static final DataParameter<Rotations> LEFT_ARM_ROTATION = EntityDataManager.createKey(EntityArmorStand.class, DataSerializers.ROTATIONS);
+    public static final DataParameter<Rotations> RIGHT_ARM_ROTATION = EntityDataManager.createKey(EntityArmorStand.class, DataSerializers.ROTATIONS);
+    public static final DataParameter<Rotations> LEFT_LEG_ROTATION = EntityDataManager.createKey(EntityArmorStand.class, DataSerializers.ROTATIONS);
+    public static final DataParameter<Rotations> RIGHT_LEG_ROTATION = EntityDataManager.createKey(EntityArmorStand.class, DataSerializers.ROTATIONS);
 
     public EntityArmorStand(World world) {
         super(world);
-        setSize(0.5F, 1.975F);
+        mcc$kindSize(0.5F, 1.975F);
     }
 
     public EntityArmorStand(World world, double x, double y, double z) {
@@ -72,6 +80,12 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
     protected void entityInit() {
         super.entityInit();
         dataManager.register(STATUS, (byte) 0);
+        dataManager.register(HEAD_ROTATION, MCC$DEFAULTS[0]);
+        dataManager.register(BODY_ROTATION, MCC$DEFAULTS[1]);
+        dataManager.register(LEFT_ARM_ROTATION, MCC$DEFAULTS[2]);
+        dataManager.register(RIGHT_ARM_ROTATION, MCC$DEFAULTS[3]);
+        dataManager.register(LEFT_LEG_ROTATION, MCC$DEFAULTS[4]);
+        dataManager.register(RIGHT_LEG_ROTATION, MCC$DEFAULTS[5]);
     }
 
     private boolean mcc$flag(int mask) {
@@ -248,73 +262,73 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
     public Rotations getHeadRotation() {
         var a = mcc$stand();
         if (a != null) return mcc$of(a.getHeadPose());
-        return head;
+        return dataManager.get(HEAD_ROTATION);
     }
 
     public void setHeadRotation(Rotations r) {
         var a = mcc$stand();
         if (a != null && r != null) a.setHeadPose(r.mcc$modern());
-        else if (r != null) head = r;
+        else if (r != null) dataManager.set(HEAD_ROTATION, r);
     }
 
     public Rotations getBodyRotation() {
         var a = mcc$stand();
         if (a != null) return mcc$of(a.getBodyPose());
-        return body;
+        return dataManager.get(BODY_ROTATION);
     }
 
     public void setBodyRotation(Rotations r) {
         var a = mcc$stand();
         if (a != null && r != null) a.setBodyPose(r.mcc$modern());
-        else if (r != null) body = r;
+        else if (r != null) dataManager.set(BODY_ROTATION, r);
     }
 
     public Rotations getLeftArmRotation() {
         var a = mcc$stand();
         if (a != null) return mcc$of(a.getLeftArmPose());
-        return leftArm;
+        return dataManager.get(LEFT_ARM_ROTATION);
     }
 
     public void setLeftArmRotation(Rotations r) {
         var a = mcc$stand();
         if (a != null && r != null) a.setLeftArmPose(r.mcc$modern());
-        else if (r != null) leftArm = r;
+        else if (r != null) dataManager.set(LEFT_ARM_ROTATION, r);
     }
 
     public Rotations getRightArmRotation() {
         var a = mcc$stand();
         if (a != null) return mcc$of(a.getRightArmPose());
-        return rightArm;
+        return dataManager.get(RIGHT_ARM_ROTATION);
     }
 
     public void setRightArmRotation(Rotations r) {
         var a = mcc$stand();
         if (a != null && r != null) a.setRightArmPose(r.mcc$modern());
-        else if (r != null) rightArm = r;
+        else if (r != null) dataManager.set(RIGHT_ARM_ROTATION, r);
     }
 
     public Rotations getLeftLegRotation() {
         var a = mcc$stand();
         if (a != null) return mcc$of(a.getLeftLegPose());
-        return leftLeg;
+        return dataManager.get(LEFT_LEG_ROTATION);
     }
 
     public void setLeftLegRotation(Rotations r) {
         var a = mcc$stand();
         if (a != null && r != null) a.setLeftLegPose(r.mcc$modern());
-        else if (r != null) leftLeg = r;
+        else if (r != null) dataManager.set(LEFT_LEG_ROTATION, r);
     }
 
     public Rotations getRightLegRotation() {
         var a = mcc$stand();
         if (a != null) return mcc$of(a.getRightLegPose());
-        return rightLeg;
+        return dataManager.get(RIGHT_LEG_ROTATION);
     }
 
     public void setRightLegRotation(Rotations r) {
         var a = mcc$stand();
         if (a != null && r != null) a.setRightLegPose(r.mcc$modern());
-        else if (r != null) rightLeg = r;
+        else if (r != null) dataManager.set(RIGHT_LEG_ROTATION, r);
     }
 
     @Override
@@ -335,5 +349,257 @@ public class EntityArmorStand extends legacyconnector.v1_12_2.net.minecraft.enti
     @Override
     public float getEyeHeight() {
         return mcc$hosted() ? mcc$get$height(this) * (isChild() ? 0.5F : 0.9F) : super.getEyeHeight();
+    }
+
+    // ------------------------------------------------------------------ a mod's own stand: dressed by hand, knocked apart, never pushed
+
+    @Override
+    public EnumActionResult applyPlayerInteraction(EntityPlayer player, Vec3d vec, EnumHand hand) {
+        if (mcc$stand() != null) return super.applyPlayerInteraction(player, vec, hand);
+        ItemStack held = player.getHeldItem(hand);
+        if (hasMarker() || held.getItem() == legacyconnector.v1_12_2.net.minecraft.init.Items.NAME_TAG) return EnumActionResult.PASS;
+        if (mcc$get$world(this).isRemote || player.isSpectator()) return EnumActionResult.SUCCESS;
+        EntityEquipmentSlot slot = legacyconnector.v1_12_2.net.minecraft.entity.EntityLiving.getSlotForItemStack(held);
+        if (held.isEmpty()) {
+            EntityEquipmentSlot clicked = getClickedSlot(vec);
+            if (mcc$disabled(clicked)) clicked = slot;
+            if (hasItemInSlot(clicked)) mcc$swap(player, clicked, held, hand);
+        } else {
+            if (mcc$disabled(slot)) return EnumActionResult.FAIL;
+            if (slot.getSlotType() == EntityEquipmentSlot.Type.HAND && !getShowArms()) return EnumActionResult.FAIL;
+            mcc$swap(player, slot, held, hand);
+        }
+        return EnumActionResult.SUCCESS;
+    }
+
+    /** The piece at the height that was clicked. */
+    protected EntityEquipmentSlot getClickedSlot(Vec3d vec) {
+        boolean small = isSmall();
+        double y = small ? vec.y * 2.0D : vec.y;
+        if (y >= 0.1D && y < 0.1D + (small ? 0.8D : 0.45D) && hasItemInSlot(EntityEquipmentSlot.FEET)) return EntityEquipmentSlot.FEET;
+        if (y >= 0.9D + (small ? 0.3D : 0.0D) && y < 0.9D + (small ? 1.0D : 0.7D) && hasItemInSlot(EntityEquipmentSlot.CHEST)) return EntityEquipmentSlot.CHEST;
+        if (y >= 0.4D && y < 0.4D + (small ? 1.0D : 0.8D) && hasItemInSlot(EntityEquipmentSlot.LEGS)) return EntityEquipmentSlot.LEGS;
+        if (y >= 1.6D && hasItemInSlot(EntityEquipmentSlot.HEAD)) return EntityEquipmentSlot.HEAD;
+        return EntityEquipmentSlot.MAINHAND;
+    }
+
+    private boolean mcc$disabled(EntityEquipmentSlot slot) {
+        return (mcc$get$disabledSlots(this) & 1 << slot.getSlotIndex()) != 0;
+    }
+
+    private void mcc$swap(EntityPlayer player, EntityEquipmentSlot slot, ItemStack held, EnumHand hand) {
+        ItemStack worn = getItemStackFromSlot(slot);
+        int off = mcc$get$disabledSlots(this);
+        if (!worn.isEmpty() && (off & 1 << slot.getSlotIndex() + 8) != 0 || worn.isEmpty() && (off & 1 << slot.getSlotIndex() + 16) != 0) return;
+        boolean creative = legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$isCreativeMode(EntityPlayer.mcc$get$capabilities(player));
+        if (creative && worn.isEmpty() && !held.isEmpty()) {
+            ItemStack one = held.copy();
+            one.setCount(1);
+            setItemStackToSlot(slot, one);
+        } else if (!held.isEmpty() && held.getCount() > 1) {
+            if (!worn.isEmpty()) return;
+            ItemStack one = held.copy();
+            one.setCount(1);
+            setItemStackToSlot(slot, one);
+            held.shrink(1);
+        } else {
+            setItemStackToSlot(slot, held);
+            player.setHeldItem(hand, worn);
+        }
+    }
+
+    /** It has no wounds: a second punch within a moment takes it down, an explosion at once, fire bit by bit; nothing else touches it. */
+    @Override
+    public boolean attackEntityFrom(DamageSource source, float amount) {
+        if (mcc$stand() != null) return super.attackEntityFrom(source, amount);
+        World world = mcc$get$world(this);
+        if (world.isRemote || mcc$get$isDead(this)) return false;
+        if (DamageSource.OUT_OF_WORLD.equals(source)) {
+            setDead();
+            return false;
+        }
+        if (isEntityInvulnerable(source) || isInvisible() || hasMarker()) return false;
+        if (source.isExplosion()) {
+            mcc$dropContents();
+            setDead();
+            return false;
+        }
+        if (DamageSource.IN_FIRE.equals(source)) {
+            if (isBurning()) mcc$damage(0.15F);
+            else setFire(5);
+            return false;
+        }
+        if (DamageSource.ON_FIRE.equals(source) && getHealth() > 0.5F) {
+            mcc$damage(4.0F);
+            return false;
+        }
+        boolean arrow = "arrow".equals(source.getDamageType());
+        if (!arrow && !"player".equals(source.getDamageType())) return false;
+        if (source.getImmediateSource() instanceof legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityArrow shot) shot.setDead();
+        if (source.getTrueSource() instanceof EntityPlayer player
+                && !legacyconnector.v1_12_2.net.minecraft.entity.player.PlayerCapabilities.mcc$get$allowEdit(EntityPlayer.mcc$get$capabilities(player))) return false;
+        if (source.isCreativePlayer()) {
+            mcc$brokenSound();
+            mcc$splinters();
+            setDead();
+            return false;
+        }
+        long now = world.getTotalWorldTime();
+        if (now - mcc$get$punchCooldown(this) > 5L && !arrow) {
+            world.setEntityState(this, (byte) 32);
+            mcc$set$punchCooldown(this, now);
+        } else {
+            Block.spawnAsEntity(world, new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(this), new ItemStack(legacyconnector.v1_12_2.net.minecraft.init.Items.ARMOR_STAND));
+            mcc$dropContents();
+            mcc$splinters();
+            setDead();
+        }
+        return false;
+    }
+
+    @Override
+    public void handleStatusUpdate(byte id) {
+        if (id != 32 || mcc$stand() != null) {
+            super.handleStatusUpdate(id);
+            return;
+        }
+        World world = mcc$get$world(this);
+        if (!world.isRemote) return;
+        world.playSound(mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this), legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ARMORSTAND_HIT,
+                getSoundCategory(), 0.3F, 1.0F, false);
+        mcc$set$punchCooldown(this, world.getTotalWorldTime());
+    }
+
+    private void mcc$damage(float amount) {
+        float left = getHealth() - amount;
+        if (left <= 0.5F) {
+            mcc$dropContents();
+            setDead();
+        } else {
+            setHealth(left);
+        }
+    }
+
+    private void mcc$dropContents() {
+        mcc$brokenSound();
+        for (var slots : new EntityEquipmentSlot[][] {MCC$HANDS, MCC$ARMOR}) {
+            for (EntityEquipmentSlot slot : slots) {
+                ItemStack stack = getItemStackFromSlot(slot);
+                if (stack.isEmpty()) continue;
+                Block.spawnAsEntity(mcc$get$world(this), new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(this).up(), stack.copy());
+                setItemStackToSlot(slot, ItemStack.EMPTY);
+            }
+        }
+    }
+
+    private void mcc$brokenSound() {
+        mcc$get$world(this).playSound((EntityPlayer) null, mcc$get$posX(this), mcc$get$posY(this), mcc$get$posZ(this),
+                legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ARMORSTAND_BREAK, getSoundCategory(), 1.0F, 1.0F);
+    }
+
+    private void mcc$splinters() {
+        if (!(mcc$get$world(this) instanceof legacyconnector.v1_12_2.net.minecraft.world.WorldServer server)) return;
+        float width = mcc$get$width(this);
+        float height = mcc$get$height(this);
+        server.spawnParticle(legacyconnector.v1_12_2.net.minecraft.util.EnumParticleTypes.BLOCK_DUST, mcc$get$posX(this), mcc$get$posY(this) + height / 1.5D, mcc$get$posZ(this),
+                10, width / 4.0F, height / 4.0F, width / 4.0F, 0.05D, Block.getStateId(legacyconnector.v1_12_2.net.minecraft.init.Blocks.PLANKS.getDefaultState()));
+    }
+
+    @Override
+    public boolean canBePushed() {
+        return false;
+    }
+
+    @Override
+    protected void collideWithEntity(legacyconnector.v1_12_2.net.minecraft.entity.Entity other) {
+        if (mcc$stand() != null) super.collideWithEntity(other);
+    }
+
+    /** Only a cart that somebody can ride bumps into it. */
+    @Override
+    protected void collideWithNearbyEntities() {
+        if (mcc$stand() != null) {
+            super.collideWithNearbyEntities();
+            return;
+        }
+        for (Object near : mcc$get$world(this).getEntitiesWithinAABBExcludingEntity(this, getEntityBoundingBox())) {
+            if (near instanceof EntityMinecart cart && cart.canBeRidden() && getDistanceSq(cart) <= 0.2D) cart.applyEntityCollision(this);
+        }
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+        return super.canBeCollidedWith() && !hasMarker();
+    }
+
+    @Override
+    public void onKillCommand() {
+        setDead();
+    }
+
+    @Override
+    public boolean isImmuneToExplosions() {
+        return isInvisible();
+    }
+
+    /** The visibility it was given, which its effects do not change. */
+    private boolean canInteract;
+
+    @Override
+    public void setInvisible(boolean invisible) {
+        canInteract = invisible;
+        super.setInvisible(invisible);
+    }
+
+    @Override
+    protected void updatePotionMetadata() {
+        setInvisible(canInteract);
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction getPushReaction() {
+        return hasMarker() ? legacyconnector.v1_12_2.net.minecraft.block.material.EnumPushReaction.IGNORE : super.getPushReaction();
+    }
+
+    @Override
+    public void onStruckByLightning(legacyconnector.v1_12_2.net.minecraft.entity.effect.EntityLightningBolt bolt) {
+    }
+
+    @Override
+    public boolean canBeHitWithPotion() {
+        return false;
+    }
+
+    @Override
+    public boolean attackable() {
+        return false;
+    }
+
+    @Override
+    public boolean isServerWorld() {
+        return super.isServerWorld() && !hasNoGravity();
+    }
+
+    @Override
+    public legacyconnector.v1_12_2.net.minecraft.util.EnumHandSide getPrimaryHand() {
+        return legacyconnector.v1_12_2.net.minecraft.util.EnumHandSide.RIGHT;
+    }
+
+    @Override
+    public double getYOffset() {
+        return hasMarker() ? 0.0D : 0.10000000149011612D;
+    }
+
+    @Override
+    public boolean isInRangeToRenderDist(double distanceSq) {
+        double size = getEntityBoundingBox().getAverageEdgeLength() * 4.0D;
+        if (Double.isNaN(size) || size == 0.0D) size = 4.0D;
+        size *= 64.0D;
+        return distanceSq < size * size;
+    }
+
+    @Override
+    public void travel(float strafe, float vertical, float forward) {
+        if (!hasNoGravity()) super.travel(strafe, vertical, forward);
     }
 }

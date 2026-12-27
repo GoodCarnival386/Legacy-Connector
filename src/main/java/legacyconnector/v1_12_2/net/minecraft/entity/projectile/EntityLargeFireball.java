@@ -11,17 +11,17 @@ public class EntityLargeFireball extends EntityFireball {
 
     public EntityLargeFireball(World world) {
         super(world);
-        setSize(1.0F, 1.0F);
+        mcc$kindSize(1.0F, 1.0F);
     }
 
     public EntityLargeFireball(World world, EntityLivingBase shooter, double accelX, double accelY, double accelZ) {
         super(world, shooter, accelX, accelY, accelZ);
-        setSize(1.0F, 1.0F);
+        mcc$kindSize(1.0F, 1.0F);
     }
 
     public EntityLargeFireball(World world, double x, double y, double z, double accelX, double accelY, double accelZ) {
         super(world, x, y, z, accelX, accelY, accelZ);
-        setSize(1.0F, 1.0F);
+        mcc$kindSize(1.0F, 1.0F);
     }
 
     protected EntityLargeFireball(net.minecraft.world.entity.Entity modern) {

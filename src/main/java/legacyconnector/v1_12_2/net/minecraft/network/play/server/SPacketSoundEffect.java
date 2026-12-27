@@ -86,10 +86,7 @@ public class SPacketSoundEffect implements Packet<INetHandlerPlayClient> {
 
     @Override
     public net.minecraft.network.protocol.Packet<?> mcc$modern() {
-        net.minecraft.sounds.SoundEvent modern = sound == null ? null : sound.mcc$modern;
-        if (modern == null && sound != null && sound.getRegistryName() != null) {
-            modern = net.minecraft.sounds.SoundEvent.createVariableRangeEvent(sound.getRegistryName().mcc$modern());
-        }
+        net.minecraft.sounds.SoundEvent modern = sound == null ? null : sound.mcc$event();
         if (modern == null) return null;
         net.minecraft.sounds.SoundSource source;
         try {

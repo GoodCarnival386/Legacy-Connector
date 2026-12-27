@@ -85,6 +85,11 @@ public final class VillagerTrades1122 {
         return now.trades();
     }
 
+    /** Whether this villager's trades are those of a mod's career. */
+    public static boolean tradesOfMods(Villager villager) {
+        return Professions1122.legacy(villager.getVillagerData().getProfession()) != null;
+    }
+
     /** A villager has made the offers of its level: one with a legacy career gets the rest of the level's trades. */
     public static void offersMade(Villager villager) {
         if (villager.level() != null && villager.level().isClientSide()) return;

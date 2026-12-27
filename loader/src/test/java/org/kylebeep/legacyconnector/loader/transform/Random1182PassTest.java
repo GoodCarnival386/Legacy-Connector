@@ -213,6 +213,32 @@ class Random1182PassTest {
     }
 
     @Test
+    void aRedirectOfACallThatTookARandomTakesTheRandomSource() {
+        // the block renderer's model.getQuads(state, side, rand, data), redirected by a mod that cuts quads: handler and call take a RandomSource
+        needIndex();
+        ClassNode n = cls("x/BlockRendererMixin", "java/lang/Object");
+        org.objectweb.asm.tree.AnnotationNode mixin = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");
+        mixin.values = new ArrayList<>(List.of("value", new ArrayList<>(List.of(org.objectweb.asm.Type.getObjectType(
+                "net/minecraft/client/renderer/block/ModelBlockRenderer")))));
+        n.invisibleAnnotations = new ArrayList<>(List.of(mixin));
+        org.objectweb.asm.tree.AnnotationNode at = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/injection/At;");
+        at.values = new ArrayList<>(List.of("value", "INVOKE", "target", "Lnet/minecraft/client/resources/model/BakedModel;getQuads(" + R + ")Ljava/util/List;"));
+        org.objectweb.asm.tree.AnnotationNode redirect = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/injection/Redirect;");
+        redirect.values = new ArrayList<>(List.of("method", new ArrayList<>(List.of("renderModelSmooth")), "at", at));
+        MethodNode m = new MethodNode(Opcodes.ACC_PRIVATE, "cut", "(" + R + "J" + R + ")Ljava/util/List;", null, null);
+        m.visibleAnnotations = new ArrayList<>(List.of(redirect));
+        m.instructions.add(new InsnNode(Opcodes.ACONST_NULL));
+        m.instructions.add(new InsnNode(Opcodes.ARETURN));
+        n.methods.add(m);
+        assertTrue(Random1182Pass.injectHandlers(n, new Mc1201Hierarchy()) > 0);
+        assertEquals("(" + S + "J" + S + ")Ljava/util/List;", m.desc);
+        assertTrue(((String) at.values.get(3)).contains(S));
+        List<AbstractInsnNode> c = code(m);
+        assertEquals(1, ((VarInsnNode) c.get(0)).var);
+        assertEquals(4, ((VarInsnNode) c.get(3)).var);
+    }
+
+    @Test
     void injectHandlerIntoAModClassKeepsItsSignature() {
         ClassNode n = cls("x/OtherModMixin", "java/lang/Object");
         org.objectweb.asm.tree.AnnotationNode mixin = new org.objectweb.asm.tree.AnnotationNode("Lorg/spongepowered/asm/mixin/Mixin;");

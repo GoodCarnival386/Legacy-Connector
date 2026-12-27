@@ -8,6 +8,7 @@ import java.lang.invoke.VarHandle;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
@@ -76,6 +77,20 @@ public final class Noises1165 {
         // the noise reaches other threads through the mod's own publication; the octave writes come before it
         VarHandle.releaseFence();
         return noise;
+    }
+
+    /**
+     * 1.16's {@code ImprovedNoise.noise(x, y, z, yScale, yMax)}: the y offset steps down to a whole number of {@code yScale}. 1.17 added 1e-7 before
+     * rounding down, so where {@code yMax / yScale} is a whole number but for the last bit of the division 1.16 took the step below and 1.21.1 takes
+     * the step itself, another noise value. The step is worked out here as 1.16.5 did; given back as both arguments, 1.21.1 lands on exactly it.
+     */
+    @SuppressWarnings("deprecation")
+    static double stepped(ImprovedNoise noise, double x, double y, double z, double yScale, double yMax) {
+        if (yScale == 0.0 || yMax < 0.0) return noise.noise(x, y, z, yScale, yMax);
+        double inner = y + noise.yo;
+        inner -= Mth.floor(inner);
+        double step = Mth.floor(Math.min(yMax, inner) / yScale) * yScale;
+        return noise.noise(x, y, z, step, step);
     }
 
     /** 1.16's {@code NormalNoise.create(random, firstOctave, amplitudes)}: two 1.16 Perlin noises of the same random. */

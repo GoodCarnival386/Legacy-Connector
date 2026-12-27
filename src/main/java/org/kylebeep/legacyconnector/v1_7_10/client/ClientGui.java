@@ -130,7 +130,11 @@ public final class ClientGui {
                 yield mc.screen;
             }
             case "GuiMultiplayer" -> new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(parent);
-            case "GuiOptions", "GuiSnooper", "GuiScreenResourcePacks" -> new net.minecraft.client.gui.screens.options.OptionsScreen(parent, mc.options);
+            case "GuiScreenResourcePacks" -> new net.minecraft.client.gui.screens.packs.PackSelectionScreen(mc.getResourcePackRepository(), packs -> {
+                mc.options.updateResourcePacks(packs);
+                mc.setScreen(parent);
+            }, mc.getResourcePackDirectory(), net.minecraft.network.chat.Component.translatable("resourcePack.title"));
+            case "GuiOptions", "GuiSnooper" -> new net.minecraft.client.gui.screens.options.OptionsScreen(parent, mc.options);
             case "GuiLanguage" -> new net.minecraft.client.gui.screens.options.LanguageSelectScreen(parent, mc.options, mc.getLanguageManager());
             case "GuiScreenOptionsSounds" -> new net.minecraft.client.gui.screens.options.SoundOptionsScreen(parent, mc.options);
             case "GuiVideoSettings" -> new net.minecraft.client.gui.screens.options.VideoSettingsScreen(parent, mc, mc.options);
@@ -408,6 +412,18 @@ public final class ClientGui {
                 return m != null;
             } catch (NoSuchMethodException ignored) {
             }
+        }
+        return false;
+    }
+
+    /**
+     * True if a container screen reads the keys itself: a mod's own, or one of the game's own that does (1.7.10's GuiRepair with its name field, which a mod
+     * opens as it is for its own anvil). Every other one leaves the keys to the modern screen.
+     */
+    static boolean readsKeys(Class<?> screen) {
+        for (Class<?> c = screen; c != null && c != legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer.class; c = c.getSuperclass()) {
+            if (org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "keyTyped", char.class, int.class)
+                    || org.kylebeep.legacyconnector.util.OwnMethods.declares(c, "handleKeyboardInput")) return true;
         }
         return false;
     }

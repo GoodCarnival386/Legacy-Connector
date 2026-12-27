@@ -25,9 +25,9 @@ public class Enchantment {
     public static final Enchantment respiration = vanilla(5, 2, EnumEnchantmentType.armor_head, "oxygen", 3, 10, 10, 30);
     public static final Enchantment aquaAffinity = vanilla(6, 2, EnumEnchantmentType.armor_head, "waterWorker", 1, 1, 0, 40);
     public static final Enchantment thorns = vanilla(7, 1, EnumEnchantmentType.armor_torso, "thorns", 3, 10, 20, OPEN);
-    public static final Enchantment sharpness = vanilla(16, 10, EnumEnchantmentType.weapon, "damage.all", 5, 1, 11, 20);
-    public static final Enchantment smite = vanilla(17, 5, EnumEnchantmentType.weapon, "damage.undead", 5, 5, 8, 20);
-    public static final Enchantment baneOfArthropods = vanilla(18, 5, EnumEnchantmentType.weapon, "damage.arthropods", 5, 5, 8, 20);
+    public static final Enchantment sharpness = new EnchantmentDamage(16, 10, 0);
+    public static final Enchantment smite = new EnchantmentDamage(17, 5, 1);
+    public static final Enchantment baneOfArthropods = new EnchantmentDamage(18, 5, 2);
     public static final Enchantment knockback = vanilla(19, 5, EnumEnchantmentType.weapon, "knockback", 2, 5, 20, OPEN);
     public static final Enchantment fireAspect = vanilla(20, 2, EnumEnchantmentType.weapon, "fire", 2, 10, 20, OPEN);
     public static final Enchantment looting = vanilla(21, 2, EnumEnchantmentType.weapon, "lootBonus", 3, 15, 9, OPEN);

@@ -30,6 +30,7 @@ class OldStacks1710Test {
         GameForTests.boot();
         GameForTests.living();
         org.kylebeep.legacyconnector.core.data.TestComponents.bindLegacyMeta();
+        org.kylebeep.legacyconnector.core.data.TestComponents.bindTradeRule();
     }
 
     /** The mixin that gives entities their view slot is not applied in a unit test. */
@@ -258,6 +259,10 @@ class OldStacks1710Test {
                 present(villager, tag).get("Offers")).getOrThrow();
         assertEquals(1, read.size());
         assertEquals(5, read.get(0).getCostA().getCount());
+        var price = read.get(0).getItemCostA();
+        var named = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 5);
+        named.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("x"));
+        assertTrue(org.kylebeep.legacyconnector.core.OldTradeCosts.takes(price, named, false), "still 1.7.10's rule: any emerald");
         assertEquals(7, read.get(0).getResult().getDamageValue());
         assertEquals(2, read.get(0).getUses());
         assertEquals(9, read.get(0).getMaxUses());

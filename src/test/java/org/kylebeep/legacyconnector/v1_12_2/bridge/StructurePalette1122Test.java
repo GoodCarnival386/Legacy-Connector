@@ -50,6 +50,18 @@ class StructurePalette1122Test {
     }
 
     @Test
+    void aNameTheReaderOfTodayRefusesDoesNotStopTheBuilding() {
+        CompoundTag old = template(block("UNKNOWN_NAME", "a", "b"), block("Forest:Brick", "a", "b"), block("not a name", "a", "b"));
+        ListTag blocks = new ListTag();
+        blocks.add(placed(0, null));
+        old.put("blocks", blocks);
+        ListTag palette = StructurePalette1122.fixed(old, 1343, t -> t).getList("palette", 10);
+        assertEquals("unknown_name", palette.getCompound(0).getString("Name"));
+        assertEquals("forest:brick", palette.getCompound(1).getString("Name"));
+        assertEquals("minecraft:air", palette.getCompound(2).getString("Name"));
+    }
+
+    @Test
     void potsAndNoteBlocksBecomeStatesBeforeTheFixerSeesTheirTiles() {
         CompoundTag old = template(block("minecraft:flower_pot", "contents", "rose"), block("minecraft:chest", "facing", "north"));
         ListTag blocks = new ListTag();

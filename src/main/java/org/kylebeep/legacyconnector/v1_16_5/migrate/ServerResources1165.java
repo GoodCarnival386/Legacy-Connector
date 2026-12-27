@@ -14,7 +14,8 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
  */
 public final class ServerResources1165 {
     private volatile ReloadableServerResources resources;
-    private volatile MinecraftServer server;
+    /** Weakly held: the instance stays until the next data load, longer than a server that stops. */
+    private volatile java.lang.ref.WeakReference<MinecraftServer> server = new java.lang.ref.WeakReference<>(null);
     /** The instance of the latest server data load ({@link #loadResources}): 1.16 had one per load, which every accessor answered. */
     private static volatile ServerResources1165 current;
 
@@ -42,12 +43,13 @@ public final class ServerResources1165 {
             }
         }
         if (resources != null) c.resources = resources;
-        if (server != null) c.server = server;
+        if (server != null) c.server = new java.lang.ref.WeakReference<>(server);
         return c;
     }
 
     private MinecraftServer server() {
-        return server != null ? server : ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer known = server.get();
+        return known != null ? known : ServerLifecycleHooks.getCurrentServer();
     }
 
     public RecipeManager getRecipeManager() {

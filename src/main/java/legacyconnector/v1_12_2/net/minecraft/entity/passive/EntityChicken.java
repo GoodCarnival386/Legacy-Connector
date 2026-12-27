@@ -18,7 +18,7 @@ import net.minecraft.sounds.SoundEvents;
 public class EntityChicken extends EntityAnimal {
     public EntityChicken(World world) {
         super(world);
-        setSize(0.4F, 0.7F);
+        mcc$kindSize(0.4F, 0.7F);
         timeUntilNextEgg = rand.nextInt(6000) + 6000;
         setPathPriority(legacyconnector.v1_12_2.net.minecraft.pathfinding.PathNodeType.WATER, 0.0F);
     }

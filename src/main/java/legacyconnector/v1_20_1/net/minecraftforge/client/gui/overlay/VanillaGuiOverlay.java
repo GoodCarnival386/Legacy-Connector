@@ -113,7 +113,7 @@ public enum VanillaGuiOverlay {
         for (VanillaGuiOverlay o : values()) {
             if (o.overlay == o.original || o.overlay == null) continue;
             IGuiOverlay replaced = o.overlay;
-            event.wrapLayer(o.layer, inner -> (graphics, delta) -> {
+            org.kylebeep.legacyconnector.v1_20_1.client.GuiLayerWrap.wrap(event, o.layer, inner -> (graphics, delta) -> {
                 if (!org.kylebeep.legacyconnector.core.client.HudShown.now()) {
                     inner.render(graphics, delta);
                     return;

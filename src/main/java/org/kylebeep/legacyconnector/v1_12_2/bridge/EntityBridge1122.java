@@ -186,6 +186,8 @@ public final class EntityBridge1122 {
         if (modern instanceof net.minecraft.world.entity.item.ItemEntity item) return new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityItem(item);
         if (modern instanceof net.minecraft.world.entity.ExperienceOrb orb) return new legacyconnector.v1_12_2.net.minecraft.entity.item.EntityXPOrb(orb);
         if (modern instanceof net.minecraft.world.entity.LightningBolt bolt) return new legacyconnector.v1_12_2.net.minecraft.entity.effect.EntityLightningBolt(bolt);
+        // its 1.12.2 class has no constructor with only a world
+        if (modern instanceof net.minecraft.world.entity.projectile.FishingHook hook) return new legacyconnector.v1_12_2.net.minecraft.entity.projectile.EntityFishHook(hook);
         Entity typed = vanillaView(modern);
         if (typed != null) return typed;
         return baseView(modern);
@@ -358,7 +360,7 @@ public final class EntityBridge1122 {
         // only one that a mod knows has anything to take along
         org.kylebeep.legacyconnector.core.EntityLegacyData.keepTravelling((old, copy) -> {
             Entity view = existing(old);
-            if (view != null && wrap(copy) instanceof Entity arrived) arrived.mcc$copyPortal(view);
+            if (view != null && wrap(copy) instanceof Entity arrived) arrived.mcc$travelledFrom(view);
         });
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> saveCaps(e.getEntity()));
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.SaveToFile e) -> saveCaps(e.getEntity()));

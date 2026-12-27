@@ -27,7 +27,7 @@ add-on needs others:
 | L_Ender's Cataclysm 1.20.1 (`cataclysm`) | [L_Ender's Cataclysm](https://modrinth.com/mod/l_enders-cataclysm) for NeoForge 1.21.1 | With the 1.21.1 build installed, 1.20.1 add-ons run on it and a 1.20.1 copy of the mod is skipped; its dropped `LazyTagLookup` has a stand-in. Without it the 1.20.1 mod is translated as usual. |
 | CoFH RF API (`cofh.api.energy` 1.6.4/1.7.10, shaded by most tech mods; Redstone Flux `cofh.redstoneflux` 1.12.2, a separate mod) | NeoForge Energy capability (built in) | Always on: RF tiles and items expose `IEnergyStorage` (1 RF = 1 FE), so modern cables and machines connect. The API is re-implemented in the shim of each version, so the Redstone Flux library jar is not loaded either (`bridges.cofhEnergy.enabled=false` loads it). See [Energy per version](#energy-per-version). |
 | MixinBooter 1.12.2 (`zone.rong.mixinbooter`) | NeoForge’s Mixin runtime | The shim exposes early and late loader interfaces, the configuration context and the hijacker API. Legacy Connector selects mixin resources during translation. MixinBooter’s dynamic queue and hijacking callbacks are not executed by that selector. |
-| GTNH Mixins API (`com.gtnewhorizon.gtnhmixins`: `IEarlyMixinLoader`, `ILateMixinLoader`, `LateMixin`, the `IMixins`/`ITransformers` catalogues and their builders; 90+ GTNH mods implement it) | none (the library is an engine mod, never loaded) | Always on (`bridges.gtnhmixins.enabled=false` leaves the references unresolved): the API lives in the 1.7.10 shim so the mods link and load; the layer does not apply their 1.7.10 mixins, so the catalogues only report which classes apply. Each coremod is still asked for its early mixins before the mods load, as the library did: mods read their config files in that call. |
+| GTNH Mixins API (`com.gtnewhorizon.gtnhmixins`: `IEarlyMixinLoader`, `ILateMixinLoader`, `LateMixin`, the `IMixins`/`ITransformers` catalogues and their builders; 90+ GTNH mods implement it) | none (the library is an engine mod, never loaded) | Always on (`bridges.gtnhmixins.enabled=false` leaves the references unresolved): the API lives in the 1.7.10 shim so the mods link and load; of the mixins such a catalogue names the layer applies the accessor and invoker interfaces, and the interfaces its mixins add to Minecraft's own classes with the methods behind them; their changes to the game's code and to other mods' classes are not applied, and the jar's report names those on Minecraft's classes. Each coremod is still asked for its early mixins before the mods load, as the library did: mods read their config files in that call. |
 | Tinkers' Construct add-ons (1.12.2) | [Modern Foundry](https://www.curseforge.com/minecraft/mc-mods/modern-foundry) or [Neo Tinkers'](https://www.curseforge.com/minecraft/mc-mods/neotinkers) | Add-ons' Tinkers API calls (`TinkerFluids`, materials, the client render API) are bound to the installed mod's equivalents; the original Tinkers API classes come from the 1.12.2 Tinkers' Construct jar in `mods/1.12.2/api/`. If that jar is found anywhere in `mods` while Modern Foundry or Neo Tinkers' is installed, it is not loaded as a mod: Legacy Connector moves it to `mods/1.12.2/api/` (kept if a copy is already there) and maps the `tconstruct` id to `modernfoundry` (`mods.alias.tconstruct` overrides it) ([setup](#original-1122-apis-alongside-a-native-replacement)). What add-ons register in the old Tinkers registries is written as data for the installed mod (`compat/tinkers/FoundryTinkers1122`, toggle `bridges.tconstruct1122.enabled`, one summary line in the log): materials (definition, head/handle/grip/binding stats, bow stats as limb, bowstring materials), their traits as native modifiers of the same name and level, material items (`material` recipes), `material_fluid`/`material_melting` for castable materials, melting, table and basin casting (ingot, nugget, block, ore and dust shapes of every `MaterialIntegration` and `registerOredictMeltingCasting` call, as common tags guarded by `tag_filled`), alloys, smeltery fuels and entity melting. A material, alloy or fluid the installed mod already has keeps the native one. Not mapped: tool types built on the old `ToolCore` (they stay 1.12.2 items without a tool station recipe; a tool whose parts are the old mod's own content is not built at all, PlusTiC's laser gun), the drying rack, part melting and part casting (the native mod handles parts by material), and traits with no native modifier of that name (see the optional stand-in below). |
 | MixinBooter API (1.12.2: `zone.rong.mixinbooter`) | **NeoForge's Mixin** | Coremods that enqueue mixins through MixinBooter run on the mixin engine NeoForge already has; the MixinBooter jar is not loaded |
 | CraftTweaker 1.12 API (`crafttweaker.api`) | **CraftTweaker** (native) | Legacy add-on commands run in the native command tree; legacy ingredients and item stacks convert to native ones, and legacy actions go through native CraftTweaker |
@@ -912,6 +912,41 @@ A mod with three or more crafting tables of its own (The Lord of the Rings' fact
 `<mod>:nei_tables`, titled "<mod name> Crafting", with every table as a workstation; each recipe shows the table it is made at (cycling
 through them when several tables share a list) in a slot under its result.
 
+### Recipes that differ by one item
+
+Old mods had no recipe for "this item, with something added", so they registered one per item (the same upgrade for every pair of boots of
+every mod) or per material (the same upgrade from any of several ingots), and a page for each. Such recipes share one page (`compat/nei/RecipeGroups`), whose slot steps through what differs, the result with it; the rest of the page is
+drawn from the recipe shown at the moment. Only the pages change: every recipe stays registered and is crafted as before, and looking up one of the items
+finds the page and shows that item's recipe.
+
+Only upgrades are looked at: recipes whose result is an item that went in (its subtype too). They share a page when the handler, the kind of recipe and the
+numbers and texts it keeps, the place of every slot and its content are the same except for one thing:
+
+- the upgraded item: the result is that item in each, and what the recipe adds to its data is the same for all; or
+- one material, in all the slots it fills: the result is exactly the same in all. Materials that give different results keep their own pages.
+
+Three or more must agree; two stay two pages. A repeat of the same recipe, an item hidden from recipe viewers and everything in doubt keep their own page. The rule reads the recipes'
+content and knows no mod.
+
+- **Name:** the smallest item tag that holds all the items, if they are at least a quarter of it (`minecraft:foot_armor`: "Boots"). With all of its items the
+  slot is that tag; with fewer the tooltip says how many, and only items that have a recipe are shown.
+- **EMI** (`compat/emi/GroupSlot`): the item and the result look like EMI's tag slots (mark in the corner, all items in the tooltip). EMI does not tell a page
+  what was looked up; an optional mixin (`EmiLookupMixin`) does, so the page stays on that item. Without it the page steps through all.
+- **JEI:** the two slots are focus-linked, so a looked-up item is shown with its own result.
+- **EMI's support for JEI plugins** ignores that link; both slots are the same length and step by one clock.
+
+`recipes.groupPages = false` gives every recipe its own page. JEI pages of 1.12.2 mods' own JEI plugins are the mod's layout and are not grouped.
+
+Later NEI builds: mods read NEI's version to see what it can do, so the stand-in reports `2.7.8-GTNH` and has what that build added and mods use. An overlay
+handler's `transferRecipe` moves the ingredients of a number of crafts (JEI's transfer button calls it through `overlayRecipe`; `canFillCraftingGrid` false only
+shows the recipe as ghost items). `ItemList` has the item filters (`EverythingItemFilter`, `AnyMultiItemFilter`, ...). Machines and tab items sent as messages
+(`registerCatalystInfo`, `registerHandlerInfo`) or put in `GuiRecipeTab.handlerMap` are the category's catalysts and icon. GTNHLib's `RenderTooltipEvent` is posted for every item tooltip
+(`compat/gtnhlib`): moving, colours, font, cancelling and a handler's own drawing work. Its JSON block models are drawn by its own block renderer: while the layer
+lets a legacy renderer draw a block on a chunk thread, that thread is in the `TessellatorManager`'s local mode (`MeshTessellator`); anywhere else a wrong thread still gets
+its exception. A 1.7.10 or older jar's `models/` and `blockstates/` files are renamed for today's game (`minecraft:blocks/x` to `minecraft:block/x`); the mod's own reader gets the
+original, kept under `legacyconnector_raw/` where the two differ. Not carried over: models for the game's own blocks. Not carried over: bookmark pulling (`registerBookmarkContainerHandler`
+is kept, the recipe viewers have no such button), NEI's own recipe page (its tabs, sizes and extra buttons) and `NEIRegisterHandlerInfosEvent`.
+
 Texture names: `getGuiTexture()` is a legacy location string. Domain-qualified names (`witchery:textures/gui/distiller.png`)
 map like any legacy texture. Reika's handlers return class path files (`/Reika/RotaryCraft/Textures/GUI/blastfurngui.png`) and
 bind them through DragonAPI's `ReikaTextureHelper` (raw GL ids, see [Rendering](Rendering.md)); if such a name reaches the texture
@@ -1134,6 +1169,8 @@ the one a mod was seen reading):
   `ItemInWorldManager`, `PlayerControllerMP`): mods spare creative players their hazards (cold, heat, a dimension's curse).
 
 ## Enchantments in a stack's NBT
+
+The modern ids of the mods' enchantments: [Name mappings](Name-Mappings.md#enchantments).
 
 Up to 1.12.2 a stack's enchantments are lists of `{id, lvl}` in its NBT (`ench` on an item, `StoredEnchantments` in an enchanted book). In
 the host they are the components `enchantments` and `stored_enchantments`, and those are the only truth for what both
@@ -1627,6 +1664,13 @@ the Twitch screens are left out.
   `minecraft:smoking` and `minecraft:blasting` recipes. Scripts that change the lists later are followed by a reload.
 - **Composter:** the mod's list becomes the data map `neoforge:compostables`. The game's own chances stand unless a script changed them.
 - **Bees:** flowers of the mod's list and of all 1.7.10 mods are in `minecraft:flowers`; crops and stems of 1.7.10 mods grow under the game's bee.
+- **Later versions of the mod:** the switches were compared for 2.6.2 and 2.7.12. A switch the table does not know (`blocksitems.cfg`, `entities.cfg`) is off
+  when it is named after a block, item or mob of 1.21.1 (`BackportSwitches.copied`, `names.txt`); the log names each. One in another file stays on.
+- **Creative tabs:** a copy that stays registered because the mod's own content needs it is the game's item, so the mod's tabs leave it out, as they do the
+  rockets and the spawner the mod lists because 1.7.10's own tabs lacked them.
+- **Own content on a copy's switch:** with Biomes O' Plenty or Witchery the switches of stripped logs, fences, doors, signs, boats and so on also add the
+  mod's forms of those woods, and the barrel's adds the cooper's mallet and, with Iron Chest, metal barrels. There the loader leaves the switch on
+  (`backport-own.tsv`) and the mod's copies stand for the game's blocks. Mallet and barrel upgrade work on the game's barrel (`BackportBarrels`).
 - **Server and client** compare the key while connecting; when it differs the player reads which key it is and the server's value.
 
 Limits:
@@ -1634,6 +1678,10 @@ Limits:
 - Ores a mod writes straight into chunk storage (`ExtendedBlockStorage`) keep their stone form, as without the back-port mod.
 - An item list entry with more than 100 percent in the composter counts as 100: the game adds one layer at a time.
 - The mod's blast furnace also took clay balls and netherrack (their results are called ingots); the game's does not.
+- Beside another mod's boats the mod's own ones are made with a wooden shovel, as with its setting `replaceOldBoats` off: with it on, the mod would turn
+  every boat of the game into its own.
+- With the mod's Mending off, its option to mend what is worn in bauble slots does nothing, and horses' deaths are no longer told to their owner (the
+  game does it for its tamed animals only).
 - A script that removes an entry from the mod's composter list does not take it from the game's.
 - The recipe viewer still shows the mod's dye recipe for shulker boxes with the mod's own plain box; crafting gives the game's.
 

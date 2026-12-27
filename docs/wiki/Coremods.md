@@ -221,6 +221,10 @@ replays what the patch did instead. State: experimental; it is keyed by Minecraf
 5. **Check.** The hook mixins inject with `require = 0` (a pack without the mods must not fail), so a mixin whose target no longer matches is silent.
    `CoremodMixinCheck1710` and `CoremodMixinCheck1122` look for each merged handler in the target class and report the ones that are missing (client smoke
    test and the server probes below).
+   - 1.12.2 start of an entity's tick (`TICK_START`, on `EntityTickEvent.Pre`; falling blocks, primed TNT and minecarts, whose 1.12.2 ticks did not call
+     `Entity.onUpdate`, have places of their own) and the check in front of the open container's validity check (`CONTAINER_KEPT`: false leaves it out,
+     also on the clicks 1.12.2 did not check). Client scenario `coremod1122-hooks` (a test coremod of our own). A transformer that patched a class under
+     its obfuscated names is no longer asked again with that name and SRG members, where it logged that its injection failed.
 
 ## Reading the log
 
@@ -382,6 +386,27 @@ A transformer that routes every class through ASM (Galacticraft's reference rewr
 instructions), not bytes (`CoremodHookDiscovery.sameStructure`). Transformers are shown the obfuscated names (`NotchNames`), and the stand-in
 `FMLDeobfuscatingRemapper.unmap` maps SRG to the obfuscated names as FML did, since coremods build their tables with it. Before this, runtime recording of such a
 coremod found nothing.
+
+## Handlers of mixins on Minecraft's classes
+
+A 1.7.10 or 1.12.2 mixin on a Minecraft class cannot be applied to 1.21.1's class, which is another one, and many cannot be applied to the shim class either (of
+the mixins a coremod lists in code only the accessors and the added interfaces are). Such a mixin's `@Inject` handlers at the start, the end or the return of a method and its `@Redirect`s of a call are hooks like a transformer's.
+A handler that answers for the method (`CallbackInfoReturnable`) is carried at the start (its result ends the method, null and false included) and at the end (it
+gets the result, the one it sets is returned), also on Forge's own classes. After `RenderBlocks.renderBlockByRenderType` has set the bounds a handler may draw the
+block itself and gets the render type; at the start of `ForgeHooksClient.renderInventoryItem`, `renderEntityItem` and `renderEquippedItem` it may draw the item
+(asked for items an `IItemRenderer` draws; item frames, the left hand and the head keep their usual path). A handler that captures any other local variable is
+reported and not run; one carried for a method the layer has no place in does nothing.
+`VanillaMixinHooks` (loader) copies them into static methods of the jar and lists them under the same keys; a place that exists calls them.
+
+- **The patched object.** A handler that uses `this`, a shadowed or an inherited member gets the object as its first parameter (a replaced call: as its last), and
+  the member is that of the shim class. The mixin's own private methods and lambdas are copied along. Not carried over: a handler that uses a field the mixin adds, a
+  `super` call, or a member the shim does not have or only has as a placeholder (it would run half); the translation report says which.
+- **A list in code.** GTNH's `IEarlyMixinLoader.getMixins` picks the mixins at every start, by side, config file and the other coremods. The run time asks the
+  coremod for that list anyway (`CoreModPlugins.askForMixins`), so the hook list names the config and the mixin of such a handler (eighth column), and a place calls
+  it only when this start's answer has that mixin. The lists of late loaders (`ILateMixinLoader`) and of config plugins are not asked for.
+- **The server's loop.** `CoremodSitesServer.SERVER_RUN`, `SERVER_RUN_END` and `SERVER_LEVELS` are the first and the last thing of `MinecraftServer.run` on the server
+  thread and the first thing of `updateTimeLightAndEntities` (1.21.1: `runServer` and `tickChildren`). Library mods keep the server and run the tasks other
+  threads left for it there.
 
 ## Adding a place
 
