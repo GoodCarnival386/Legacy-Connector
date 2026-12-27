@@ -48,6 +48,17 @@ class FinalFields1201Test {
         assertThrows(IllegalAccessException.class, () -> Early1201.fieldSet(again, null, new Object()));
     }
 
+    /** The name answers with a class of the layer: it has to have every method the JDK kept, for the mods of newer versions that ask for those. */
+    @Test
+    void theFactoryHasWhatTheJdkKept() throws Exception {
+        Class<?> factory = Early1201.classForName("sun.reflect.ReflectionFactory");
+        for (var kept : sun.reflect.ReflectionFactory.class.getDeclaredMethods()) {
+            if (!Modifier.isPublic(kept.getModifiers())) continue;
+            var ours = factory.getMethod(kept.getName(), kept.getParameterTypes());
+            if (kept.getReturnType() != sun.reflect.ReflectionFactory.class) assertEquals(kept.getReturnType(), ours.getReturnType(), kept.toString());
+        }
+    }
+
     /** The way of Forge's EnumHelper, which mods copied: everything looked up by name, the write through sun.reflect.FieldAccessor. */
     @Test
     void theAccessorOfJava8WritesAFieldThatIsNoLongerFinal() throws Exception {
