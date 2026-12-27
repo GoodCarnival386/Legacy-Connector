@@ -231,8 +231,11 @@ public final class FoundryTinkers1710 {
                     continue;
                 }
                 String kind = basin ? "casting_basin" : "casting_table";
-                w.recipe(kind, FoundryData1710.casting("legacyconnector:foundry/" + kind + "_" + w.next(kind), basin, castId,
-                        (Boolean) get(recipe, "consumeCast"), fluid, metal.amount, outputId, (Integer) get(recipe, "coolTime")));
+                var document = FoundryData1710.casting("legacyconnector:foundry/" + kind + "_" + w.next(kind), basin, castId,
+                        (Boolean) get(recipe, "consumeCast"), fluid, metal.amount, outputId, (Integer) get(recipe, "coolTime"));
+                var made = FoundryOut.output(ItemStack.mcc$toModern(output));
+                if (made.has("nbt")) document.add("result", made);
+                w.recipe(kind, document);
             }
         }
         for (Object alloy : (List<?>) smeltery.getMethod("getAlloyList").invoke(null)) {
