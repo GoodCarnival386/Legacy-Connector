@@ -40,6 +40,33 @@ public class Tessellator {
         return own != null ? own : this;
     }
 
+    /**
+     * Forge 1.7.10's buffer all Tessellators share (nativeBufferSize, 0x200000 ints) and its views, static there: a mod's own Tessellator takes them for its
+     * draws. The emulation does not draw from them, so they are made only when a mod reads one.
+     */
+    private static final class SharedBuffer {
+        static final java.nio.ByteBuffer BYTES = GLAllocation.createDirectByteBuffer(0x200000 * 4);
+        static final java.nio.IntBuffer INTS = BYTES.asIntBuffer();
+        static final java.nio.FloatBuffer FLOATS = BYTES.asFloatBuffer();
+        static final java.nio.ShortBuffer SHORTS = BYTES.asShortBuffer();
+    }
+
+    public static java.nio.ByteBuffer mcc$get$byteBuffer() {
+        return SharedBuffer.BYTES;
+    }
+
+    public static java.nio.IntBuffer mcc$get$intBuffer() {
+        return SharedBuffer.INTS;
+    }
+
+    public static java.nio.FloatBuffer mcc$get$floatBuffer() {
+        return SharedBuffer.FLOATS;
+    }
+
+    public static java.nio.ShortBuffer mcc$get$shortBuffer() {
+        return SharedBuffer.SHORTS;
+    }
+
     private LegacyVertices v() {
         return mcc$target().vertices;
     }

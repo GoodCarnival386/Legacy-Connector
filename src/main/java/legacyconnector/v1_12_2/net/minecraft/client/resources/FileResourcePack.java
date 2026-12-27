@@ -25,14 +25,15 @@ public class FileResourcePack extends AbstractResourcePack implements java.io.Cl
         super(file);
     }
 
-    private synchronized ZipFile zip() throws IOException {
+    /** Opened at the first use; mods and their mixins take the open file from here. */
+    private synchronized ZipFile getResourcePackZipFile() throws IOException {
         if (resourcePackZipFile == null) resourcePackZipFile = org.kylebeep.legacyconnector.core.TranslatedJars.open(resourcePackFile); // a class-only translation reads its unchanged files from the installed jar
         return resourcePackZipFile;
     }
 
     @Override
     protected InputStream getInputStreamByName(String name) throws IOException {
-        ZipFile zip = zip();
+        ZipFile zip = getResourcePackZipFile();
         ZipEntry entry = zip.getEntry(name);
         if (entry == null) throw new FileNotFoundException(resourcePackFile + ":" + name);
         return zip.getInputStream(entry);
@@ -41,7 +42,7 @@ public class FileResourcePack extends AbstractResourcePack implements java.io.Cl
     @Override
     public boolean hasResourceName(String name) {
         try {
-            return zip().getEntry(name) != null;
+            return getResourcePackZipFile().getEntry(name) != null;
         } catch (IOException e) {
             return false;
         }
@@ -53,7 +54,7 @@ public class FileResourcePack extends AbstractResourcePack implements java.io.Cl
         if (known != null) return new HashSet<>(known);
         Set<String> out = new HashSet<>();
         try {
-            var entries = zip().entries();
+            var entries = getResourcePackZipFile().entries();
             while (entries.hasMoreElements()) {
                 String name = entries.nextElement().getName();
                 if (!name.startsWith("assets/")) continue;

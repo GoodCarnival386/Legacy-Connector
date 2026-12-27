@@ -78,10 +78,22 @@ public final class Mcp1165Names {
     public static Mcp1165Names get(String sourceVersion) {
         if (sourceVersion.equals("1.16.5")) return get();
         return BY_VERSION.computeIfAbsent(sourceVersion, v -> {
-            Mcp1165Names n = new Mcp1165Names(read("legacyconnector/mappings/" + v + "/mc-classes.tsv", false), read("legacyconnector/mappings/" + v + "/srg-mojang.tsv", true));
+            Mcp1165Names n = new Mcp1165Names(withEarlier(v, read("legacyconnector/mappings/" + v + "/mc-classes.tsv", false)), read("legacyconnector/mappings/" + v + "/srg-mojang.tsv", true));
             n.version = v;
             return n;
         });
+    }
+
+    /**
+     * The class table with the names of the releases before {@code version} that belong to it ({@code forward/<version>/names-early.tsv}: MCP name of the earlier
+     * release, MCP name of {@code version}): a 1.14.2 jar says {@code net/minecraft/world/ServerWorld}, which 1.14.4 moved to {@code world/server}.
+     */
+    private static Map<String, String> withEarlier(String version, Map<String, String> classes) {
+        Map<String, String> early = read("legacyconnector/forward/" + version + "/names-early.tsv", false);
+        if (early.isEmpty() || classes.isEmpty()) return classes;
+        Map<String, String> all = new HashMap<>(classes);
+        early.forEach((old, now) -> all.putIfAbsent(old, classes.getOrDefault(now, now)));
+        return Collections.unmodifiableMap(all);
     }
 
     /** True when the build carries the tables (a jar built without them cannot host 1.16.5 mods). */

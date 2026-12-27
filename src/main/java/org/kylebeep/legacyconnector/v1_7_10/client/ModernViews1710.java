@@ -272,6 +272,7 @@ public final class ModernViews1710 {
         if (c instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerBrewingStand) return new Brewing(s);
         if (c instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerRepair) return new Repair(s);
         if (c instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerEnchantment) return new Enchanting(s);
+        if (c instanceof legacyconnector.v1_7_10.net.minecraft.inventory.ContainerMerchant) return new Trading(s);
         return new Slots(s);
     }
 
@@ -395,6 +396,26 @@ public final class ModernViews1710 {
         }
     }
 
+    public static final class Trading extends legacyconnector.v1_7_10.net.minecraft.client.gui.GuiMerchant implements Window {
+        private final AbstractContainerScreen<?> modern;
+
+        Trading(AbstractContainerScreen<?> modern) {
+            super((legacyconnector.v1_7_10.net.minecraft.inventory.ContainerMerchant) container(modern), modern.getTitle().getString());
+            this.modern = modern;
+        }
+
+        @Override
+        public void mcc$initView(Minecraft mc, int width, int height) {
+            super.mcc$initView(mc, width, height);
+            follow(this, modern);
+        }
+
+        @Override
+        public AbstractContainerScreen<?> modern() {
+            return modern;
+        }
+    }
+
     public static final class Enchanting extends legacyconnector.v1_7_10.net.minecraft.client.gui.GuiEnchantment implements Window {
         private final AbstractContainerScreen<?> modern;
 
@@ -415,7 +436,7 @@ public final class ModernViews1710 {
         }
     }
 
-    /** Any other window with slots: a hopper, a beacon, a trader, one 1.7.10 did not have, a modern mod's. */
+    /** Any other window with slots: a hopper, a beacon, one 1.7.10 did not have, a modern mod's. */
     public static final class Slots extends legacyconnector.v1_7_10.net.minecraft.client.gui.inventory.GuiContainer implements Window {
         private final AbstractContainerScreen<?> modern;
 

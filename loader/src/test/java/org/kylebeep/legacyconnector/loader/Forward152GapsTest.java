@@ -153,6 +153,21 @@ class Forward152GapsTest {
         }
     }
 
+    /** Up to 1.4.5 the shaped addRecipe returned nothing under an id of its own; up to 1.2.5 the world's height had no name the join finds. */
+    @Test
+    void theShapedRecipeAndTheWorldHeightOfTheEarlierReleases() {
+        ForwardMembers t = ForwardMembers.forVersion(LegacyVersion.V1_4_7);
+        String[] rule = t.callRules().get("net/minecraft/item/crafting/CraftingManager.func_77595_a(Lnet/minecraft/item/ItemStack;[Ljava/lang/Object;)V");
+        assertNotNull(rule);
+        assertEquals("call-pop", rule[4]);
+        assertEquals("addRecipe", rule[5]);
+        assertTrue(hasMethod("net/minecraft/item/crafting/CraftingManager", rule[5], rule[6]), rule[6]);
+        for (String owner : List.of("net/minecraft/world/World", "net/minecraft/world/IBlockAccess")) {
+            assertEquals("getHeight", t.method(owner, "mcc125$getHeight", "()I", null), owner);
+            assertTrue(hasMethod(owner, "getHeight", "()I"), owner);
+        }
+    }
+
     /** The icons of a liquid and the wire by 1.5's texture names; 1.4.7's result types, rail count and fire of any block. */
     @Test
     void retypedCallsGoToTheirHelpers() {

@@ -1,13 +1,16 @@
 package legacyconnector.v1_7_10.net.minecraft.util;
 
-/** The six block faces, in 1.7.10's order (the side numbers legacy code uses everywhere). */
+/**
+ * The six block faces, in 1.7.10's order (the side numbers legacy code uses everywhere). East and west have each other's names there: side 4 (towards
+ * negative x) is EAST in this enum, and nowhere else.
+ */
 public enum EnumFacing {
     DOWN(0, 1, 0, -1, 0),
     UP(1, 0, 0, 1, 0),
     NORTH(2, 3, 0, 0, -1),
     SOUTH(3, 2, 0, 0, 1),
-    WEST(4, 5, -1, 0, 0),
-    EAST(5, 4, 1, 0, 0);
+    EAST(4, 5, -1, 0, 0),
+    WEST(5, 4, 1, 0, 0);
 
     private final int index;
     private final int opposite;
@@ -44,6 +47,6 @@ public enum EnumFacing {
     }
 
     public static EnumFacing getFront(int index) {
-        return values()[Math.abs(index % values().length)];
+        return values()[index % values().length];
     }
 }

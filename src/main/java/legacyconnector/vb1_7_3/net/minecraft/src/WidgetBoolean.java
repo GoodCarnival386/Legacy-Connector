@@ -8,4 +8,5 @@ public class WidgetBoolean extends WidgetSetting implements Runnable {
     public String userString(){return nicename+": "+(value.get(ModSettingScreen.guicontext)?ttext:ftext);}
     public void update(){b.setText(userString());}
     public void run(){value.set(!value.get(ModSettingScreen.guicontext),ModSettingScreen.guicontext);}
+    @Override public void addCallback(Runnable callback){b.addCallback(callback);}@Override public void removeCallback(Runnable callback){b.removeCallback(callback);}
 }

@@ -253,11 +253,16 @@ public final class VanillaB173 {
         };
     }
 
+    private static final java.util.Set<String> PLANTS = java.util.Set.of("net.minecraft.block.TallPlantBlock", "net.minecraft.block.DeadBushBlock",
+            "net.minecraft.block.MushroomPlantBlock", "net.minecraft.block.CropBlock");
+
     /** An instance of the legacy class (the synthesized one when it exists), else of {@code minimum}, without running a constructor. */
     private static Object instantiate(String legacyType, Class<?> minimum) {
         String rel = legacyType;
         Object o = Synth.blank(SYNTH + rel);
         if (o == null) o = Synth.blank(SHIM + rel);
+        // plants whose own class nobody uses are still BlockFlower: generators and mods cast by that class
+        if (o == null && PLANTS.contains(rel)) o = Synth.blank(legacyconnector.vb1_7_3.net.minecraft.block.PlantBlock.class.getName());
         if (o == null || !minimum.isInstance(o)) o = Synth.blank(minimum.getName());
         return o;
     }
@@ -377,6 +382,28 @@ public final class VanillaB173 {
         if (sound == net.minecraft.world.level.block.SoundType.GLASS) return Material.GLASS;
         if (block == net.minecraft.world.level.block.Blocks.SPONGE) return Material.SPONGE;
         return Material.STONE;
+    }
+
+    /**
+     * The material of the game's block class that {@code type} extends, for a class the layer has only a generated body of: Beta's rail, ladder or
+     * dispenser constructor took no material and named its own, the generated one has none to pass on. Null when no such class is among the bases.
+     */
+    public static Material materialOfBase(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Block.class; c = c.getSuperclass()) {
+            String name = c.getName();
+            if (!name.startsWith(SYNTH) && !name.startsWith(SHIM)) continue;
+            Material material = materialOfType(name.substring((name.startsWith(SYNTH) ? SYNTH : SHIM).length()));
+            if (material != null) return material;
+        }
+        return null;
+    }
+
+    /** The material of the game's blocks of a legacy class ({@code net.minecraft.block.RailBlock}), or null when no block has that class. */
+    static Material materialOfType(String type) {
+        init();
+        Row first = null;
+        for (Row row : BLOCK_FIELDS.values()) if (row.type().equals(type) && (first == null || row.id() < first.id())) first = row;
+        return first == null ? null : materialOf(modernBlock(first.id()));
     }
 
     public static boolean isVanillaId(int id) {

@@ -37,6 +37,7 @@ public abstract class HandledScreen extends Screen {
         int x = (width - backgroundWidth) / 2;
         int y = (height - backgroundHeight) / 2;
         drawBackground(delta);
+        GuiDrawB173.slotsNext();
         GuiDrawB173.push();
         GuiDrawB173.translate(x, y, 0);
         try {
@@ -89,6 +90,29 @@ public abstract class HandledScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+    }
+
+    /** MCP {@code getSlotAtPosition}: the slot under a position of the screen, or null. Mods that show what the mouse is on call it by reflection. */
+    private legacyconnector.vb1_7_3.net.minecraft.screen.slot.Slot getSlotAt(int x, int y) {
+        if (container == null) return null;
+        for (Object o : container.slots) {
+            var slot = (legacyconnector.vb1_7_3.net.minecraft.screen.slot.Slot) o;
+            if (isPointOverSlot(slot, x, y)) return slot;
+        }
+        return null;
+    }
+
+    /** MCP {@code getIsMouseOverSlot}. */
+    private boolean isPointOverSlot(legacyconnector.vb1_7_3.net.minecraft.screen.slot.Slot slot, int x, int y) {
+        x -= (width - backgroundWidth) / 2;
+        y -= (height - backgroundHeight) / 2;
+        return x >= slot.x - 1 && x < slot.x + 17 && y >= slot.y - 1 && y < slot.y + 17;
+    }
+
+    /** The size of the native window this screen stands for. */
+    public void mcc$panel(int width, int height) {
+        backgroundWidth = width;
+        backgroundHeight = height;
     }
 
     public int mcc$backgroundWidth() {

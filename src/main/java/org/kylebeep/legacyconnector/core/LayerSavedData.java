@@ -53,6 +53,23 @@ public final class LayerSavedData extends SavedData {
         return of != null && Boolean.FALSE.equals(of.get(file));
     }
 
+    /** By storage: the files looked at for the original game's format. */
+    private static final Map<DimensionDataStorage, java.util.Set<String>> LOOKED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /**
+     * The games up to 1.12.2 kept a mod's fields directly under {@code data}, where {@link DimensionDataStorage} hands this class what is under {@code data}:
+     * read as this class's own format, a file of a world from the original game would look empty, and the mod's new data would replace it. Such a file is
+     * told by having no {@code DataVersion}, and is put into the cache before the storage reads it.
+     */
+    private static void original(DimensionDataStorage storage, String file) {
+        if (!LOOKED.computeIfAbsent(storage, s -> java.util.concurrent.ConcurrentHashMap.newKeySet()).add(file)) return;
+        CompoundTag fields = SavedDataFiles.originalData(storage, file);
+        if (fields == null) return;
+        CompoundTag wrapped = new CompoundTag();
+        wrapped.put("data", fields);
+        storage.set(file, new LayerSavedData(wrapped));
+    }
+
     private final Map<String, Part> parts = new HashMap<>();
     private final CompoundTag others;
     private CompoundTag data;
@@ -65,6 +82,7 @@ public final class LayerSavedData extends SavedData {
     }
 
     private static LayerSavedData open(DimensionDataStorage storage, String file) {
+        original(storage, file);
         SavedData found = storage.get(new Factory<SavedData>(() -> new LayerSavedData(new CompoundTag()), (tag, registries) -> new LayerSavedData(tag), null), file);
         if (found == null || found instanceof LayerSavedData) return (LayerSavedData) found;
         throw new IllegalStateException("the name is used by " + found.getClass().getName());

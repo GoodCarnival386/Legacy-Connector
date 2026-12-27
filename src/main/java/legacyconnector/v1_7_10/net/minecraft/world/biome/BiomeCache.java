@@ -1,26 +1,40 @@
 package legacyconnector.v1_7_10.net.minecraft.world.biome;
 
-import java.util.concurrent.ConcurrentHashMap;
 
 /** Caches the biomes of 16x16 areas of a chunk manager, as vanilla's did (mods' managers read it per block). */
 public class BiomeCache {
     private final WorldChunkManager chunkManager;
-    private final ConcurrentHashMap<Long, BiomeCacheBlock> blocks = new ConcurrentHashMap<>();
+    // the two containers 1.7.10 kept, under its names: a mod may put its own map in by reflection and empty the list
+    private legacyconnector.v1_7_10.net.minecraft.util.LongHashMap cacheMap = new legacyconnector.v1_7_10.net.minecraft.util.LongHashMap();
+    private final java.util.List<BiomeCacheBlock> cache = new java.util.ArrayList<>();
 
     public BiomeCache(WorldChunkManager chunkManager) {
         this.chunkManager = chunkManager;
     }
 
+    private static long key(int bx, int bz) {
+        return (long) bx & 0xFFFFFFFFL | ((long) bz & 0xFFFFFFFFL) << 32;
+    }
+
     private BiomeCacheBlock block(int x, int z) {
         int bx = x >> 4, bz = z >> 4;
-        long key = (long) bx & 0xFFFFFFFFL | ((long) bz & 0xFFFFFFFFL) << 32;
-        BiomeCacheBlock block = blocks.get(key);
-        if (block == null) {
-            block = new BiomeCacheBlock(this, bx, bz, chunkManager.getBiomeGenAt(null, bx << 4, bz << 4, 16, 16, false));
-            if (blocks.size() > 4096) blocks.clear();
-            blocks.put(key, block);
+        long key = key(bx, bz);
+        synchronized (cache) {
+            if (cacheMap.getValueByKey(key) instanceof BiomeCacheBlock known) return known;
         }
-        return block;
+        BiomeCacheBlock made = new BiomeCacheBlock(this, bx, bz, chunkManager.getBiomeGenAt(null, bx << 4, bz << 4, 16, 16, false));
+        synchronized (cache) {
+            if (cacheMap.getValueByKey(key) instanceof BiomeCacheBlock known) return known;
+            if (cache.size() > 4096) clear();
+            cacheMap.add(key, made);
+            cache.add(made);
+        }
+        return made;
+    }
+
+    private void clear() {
+        for (BiomeCacheBlock b : cache) cacheMap.remove(key(b.xPosition, b.zPosition));
+        cache.clear();
     }
 
     public BiomeGenBase[] getCachedBiomes(int x, int z) {
@@ -43,7 +57,9 @@ public class BiomeCache {
     }
 
     public void cleanupCache() {
-        if (blocks.size() > 1024) blocks.clear();
+        synchronized (cache) {
+            if (cache.size() > 1024) clear();
+        }
     }
 
     WorldChunkManager mcc$chunkManager() {

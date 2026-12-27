@@ -378,6 +378,16 @@ public final class Blocks1132 {
         return fortune > 0 ? Math.max(least, chance - (step << fortune)) : chance;
     }
 
+    /** {@code block.getItemDropped(state, world, pos, fortune)}. */
+    public static ItemLike dropItem(Object block, BlockState state, Level level, BlockPos pos, int fortune) {
+        return block instanceof DropItem d ? d.func_199769_a(state, level, pos, fortune) : superDropItem(block, state, level, pos, fortune);
+    }
+
+    /** {@code state.dropBlockAsItem(world, pos, fortune)}. */
+    public static void dropAsItem(BlockState state, Level level, BlockPos pos, int fortune) {
+        dropWithChance(state.getBlock(), state, level, pos, 1.0F, fortune);
+    }
+
     /** {@code getItemDropped} of the game's own block classes: a sapling from leaves, nothing from the second half of a door, tall plant or bed, else the block. */
     public static ItemLike superDropItem(Object block, BlockState state, Level level, BlockPos pos, int fortune) {
         if (block instanceof LeavesBlock) return Items.OAK_SAPLING;
@@ -425,11 +435,6 @@ public final class Blocks1132 {
         var own = ownDrop(block);
         if (own != null) org.kylebeep.legacyconnector.v1_20_1.migrate.OwnMethods1201.invoke(own, block, state, level, pos, chance, fortune);
         else superDropWithChance(block, state, level, pos, chance, fortune);
-    }
-
-    /** {@code state.dropBlockAsItem(world, pos, fortune)}: everything, for certain. */
-    public static void dropAll(BlockState state, Level level, BlockPos pos, int fortune) {
-        dropWithChance(state.getBlock(), state, level, pos, 1.0F, fortune);
     }
 
     private static java.lang.invoke.MethodHandle ownDrop(Object block) {

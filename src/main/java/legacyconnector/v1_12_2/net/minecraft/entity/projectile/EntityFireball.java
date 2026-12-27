@@ -33,9 +33,7 @@ public abstract class EntityFireball extends Entity {
     public double accelerationY;
     @Deprecated
     public double accelerationZ;
-    private double mcc$ax;
-    private double mcc$ay;
-    private double mcc$az;
+    private final org.kylebeep.legacyconnector.core.entity.OldFireball mcc$push = new org.kylebeep.legacyconnector.core.entity.OldFireball();
 
     public EntityFireball(World world) {
         super(world);
@@ -77,14 +75,7 @@ public abstract class EntityFireball extends Entity {
     private void mcc$setAcceleration(double x, double y, double z) {
         double d = MathHelper.sqrt(x * x + y * y + z * z);
         if (d == 0.0D) d = 1.0D;
-        mcc$ax = x / d * 0.1D;
-        mcc$ay = y / d * 0.1D;
-        mcc$az = z / d * 0.1D;
-        var m = mcc$modernFireball();
-        if (m != null) {
-            m.accelerationPower = 0.1D;
-            m.setDeltaMovement(mcc$ax, mcc$ay, mcc$az);
-        }
+        mcc$push.shoot(mcc$modernFireball(), x / d * 0.1D, y / d * 0.1D, z / d * 0.1D);
     }
 
     // ------------------------------------------------------------------ phantom fields
@@ -101,49 +92,28 @@ public abstract class EntityFireball extends Entity {
         if (m != null) org.kylebeep.legacyconnector.core.entity.ProjectileOwner.set(m, v == null ? null : v.mcc$entity);
     }
 
-    private static net.minecraft.world.phys.Vec3 mcc$modernAccel(EntityFireball f) {
-        var m = f.mcc$modernFireball();
-        if (m == null) return null;
-        var v = m.getDeltaMovement();
-        return v.lengthSqr() < 1.0E-7D ? net.minecraft.world.phys.Vec3.ZERO : v.normalize().scale(m.accelerationPower);
-    }
-
     public static double mcc$get$accelerationX(EntityFireball f) {
-        var a = mcc$modernAccel(f);
-        return a != null ? a.x : f.mcc$ax;
+        return f.mcc$push.x(f.mcc$modernFireball());
     }
 
     public static double mcc$get$accelerationY(EntityFireball f) {
-        var a = mcc$modernAccel(f);
-        return a != null ? a.y : f.mcc$ay;
+        return f.mcc$push.y(f.mcc$modernFireball());
     }
 
     public static double mcc$get$accelerationZ(EntityFireball f) {
-        var a = mcc$modernAccel(f);
-        return a != null ? a.z : f.mcc$az;
+        return f.mcc$push.z(f.mcc$modernFireball());
     }
 
     public static void mcc$set$accelerationX(EntityFireball f, double v) {
-        f.mcc$ax = v;
-        f.mcc$syncAcceleration();
+        f.mcc$push.x(f.mcc$modernFireball(), v);
     }
 
     public static void mcc$set$accelerationY(EntityFireball f, double v) {
-        f.mcc$ay = v;
-        f.mcc$syncAcceleration();
+        f.mcc$push.y(f.mcc$modernFireball(), v);
     }
 
     public static void mcc$set$accelerationZ(EntityFireball f, double v) {
-        f.mcc$az = v;
-        f.mcc$syncAcceleration();
-    }
-
-    private void mcc$syncAcceleration() {
-        var m = mcc$modernFireball();
-        if (m == null) return;
-        double len = Math.sqrt(mcc$ax * mcc$ax + mcc$ay * mcc$ay + mcc$az * mcc$az);
-        m.accelerationPower = len;
-        if (len > 0.0D) m.setDeltaMovement(new net.minecraft.world.phys.Vec3(mcc$ax, mcc$ay, mcc$az).normalize().scale(Math.max(m.getDeltaMovement().length(), len)));
+        f.mcc$push.z(f.mcc$modernFireball(), v);
     }
 
     // ------------------------------------------------------------------ flight
@@ -189,9 +159,9 @@ public abstract class EntityFireball extends Entity {
             }
             f = 0.8F;
         }
-        mcc$set$motionX(this, (mcc$get$motionX(this) + mcc$ax) * f);
-        mcc$set$motionY(this, (mcc$get$motionY(this) + mcc$ay) * f);
-        mcc$set$motionZ(this, (mcc$get$motionZ(this) + mcc$az) * f);
+        mcc$set$motionX(this, (mcc$get$motionX(this) + mcc$get$accelerationX(this)) * f);
+        mcc$set$motionY(this, (mcc$get$motionY(this) + mcc$get$accelerationY(this)) * f);
+        mcc$set$motionZ(this, (mcc$get$motionZ(this) + mcc$get$accelerationZ(this)) * f);
         EnumParticleTypes particle = getParticleType();
         if (particle != null && level.isClientSide()) {
             var options = particle.mcc$modern(0.0D, 0.0D, 0.0D);
@@ -226,7 +196,7 @@ public abstract class EntityFireball extends Entity {
         tag.setInteger("yTile", yTile);
         tag.setInteger("zTile", zTile);
         tag.setTag("direction", newDoubleNBTList(mcc$get$motionX(this), mcc$get$motionY(this), mcc$get$motionZ(this)));
-        tag.setTag("power", newDoubleNBTList(mcc$ax, mcc$ay, mcc$az));
+        tag.setTag("power", newDoubleNBTList(mcc$get$accelerationX(this), mcc$get$accelerationY(this), mcc$get$accelerationZ(this)));
         tag.setInteger("life", ticksAlive);
     }
 
@@ -238,9 +208,9 @@ public abstract class EntityFireball extends Entity {
         if (tag.hasKey("power", 9)) {
             var power = tag.getTagList("power", 6);
             if (power.tagCount() == 3) {
-                mcc$ax = power.getDoubleAt(0);
-                mcc$ay = power.getDoubleAt(1);
-                mcc$az = power.getDoubleAt(2);
+                mcc$set$accelerationX(this, power.getDoubleAt(0));
+                mcc$set$accelerationY(this, power.getDoubleAt(1));
+                mcc$set$accelerationZ(this, power.getDoubleAt(2));
             }
         }
         ticksAlive = tag.getInteger("life");
@@ -276,9 +246,9 @@ public abstract class EntityFireball extends Entity {
         mcc$set$motionX(this, look.x);
         mcc$set$motionY(this, look.y);
         mcc$set$motionZ(this, look.z);
-        mcc$ax = look.x * 0.1D;
-        mcc$ay = look.y * 0.1D;
-        mcc$az = look.z * 0.1D;
+        mcc$set$accelerationX(this, look.x * 0.1D);
+        mcc$set$accelerationY(this, look.y * 0.1D);
+        mcc$set$accelerationZ(this, look.z * 0.1D);
         if (attacker instanceof EntityLivingBase l) mcc$set$shootingEntity(this, l);
         return true;
     }

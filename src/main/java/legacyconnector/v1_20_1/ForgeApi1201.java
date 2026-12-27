@@ -1995,7 +1995,7 @@ public final class ForgeApi1201 {
             com.mojang.serialization.Codec codec = builder.mcc$dataCodec();
             com.mojang.serialization.Codec network = builder.mcc$networkCodec();
             bus.addListener(net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry.class,
-                    (java.util.function.Consumer<net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry>) event -> event.dataPackRegistry(key, codec, network));
+                    (java.util.function.Consumer<net.neoforged.neoforge.registries.DataPackRegistryEvent.NewRegistry>) event -> ForgeApiTail1201.dataPackRegistryFullSync(event, key, codec, network));
         }
         builder.mcc$runCreate(key);
         return () -> new ForgeRegistryWrapper(key);

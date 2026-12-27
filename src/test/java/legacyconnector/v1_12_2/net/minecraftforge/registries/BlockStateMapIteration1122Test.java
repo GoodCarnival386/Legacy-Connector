@@ -36,6 +36,7 @@ class BlockStateMapIteration1122Test {
 
     @Test
     void snapshotsRegisteredStatesAndTheirCanonicalMetadata() {
+        assertNotNull(legacyconnector.v1_12_2.net.minecraft.init.Blocks.STONE, "the game's own blocks are numbered before a mod's, as in a game");
         var block = new FourStateBlock();
         var name = new ResourceLocation("test", "state_map_iteration");
         block.setRegistryName(name);
@@ -51,7 +52,14 @@ class BlockStateMapIteration1122Test {
                 assertTrue(ours.contains(state));
                 assertSame(state, gameData.getByValue(gameData.get(state)));
             }
-            assertEquals(all.size(), gameData.size());
+            // the numbers of ChunkPrimer.data, Block.getStateId packs them the other way round
+            assertEquals(Block.getIdFromBlock(block) << 4 | 3, gameData.get(block.getStateFromMeta(3)));
+            assertTrue(gameData.size() > gameData.get(block.getStateFromMeta(3)), "an array of that size holds every number");
+            assertNull(gameData.getByValue(1 << 28), "a number no block has");
+            assertNull(gameData.getByValue(-1));
+            var primer = new legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer();
+            primer.data[0] = (char) gameData.get(block.getStateFromMeta(2));
+            assertSame(block.getStateFromMeta(2), primer.getBlockState(0, 0, 0));
             assertEquals(all, java.util.stream.StreamSupport.stream(Block.BLOCK_STATE_IDS.spliterator(), false).toList());
             var snapshot = gameData.iterator();
             Registries1122.BLOCKS.remove(name);
@@ -60,6 +68,7 @@ class BlockStateMapIteration1122Test {
             assertTrue(oldSnapshot.stream().anyMatch(s -> s.getBlock() == block));
             assertFalse(java.util.stream.StreamSupport.stream(gameData.spliterator(), false).anyMatch(s -> s.getBlock() == block));
         } finally {
+            legacyconnector.v1_12_2.net.minecraft.world.chunk.ChunkPrimer.mcc$forgetNumbers();
             Registries1122.BLOCKS.remove(name);
         }
     }

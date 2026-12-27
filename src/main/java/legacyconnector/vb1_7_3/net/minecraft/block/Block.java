@@ -99,6 +99,7 @@ public class Block {
         if (BLOCKS[id] != null) {
             throw new IllegalArgumentException("Slot " + id + " is already occupied by " + BLOCKS[id] + " when adding " + this);
         }
+        if (material == null) material = org.kylebeep.legacyconnector.vb1_7_3.VanillaB173.materialOfBase(getClass());
         this.material = material;
         BLOCKS[id] = this;
         this.id = id;
@@ -499,6 +500,21 @@ public class Block {
 
     /** MCP {@code canBlockStay}; despite the mapped name, this is a survival check, not a growth tick. */
     public boolean canGrow(legacyconnector.vb1_7_3.net.minecraft.world.World world, int x, int y, int z) {
+        if (mcc$owner == null && id == 81) { // the game's cactus: nothing solid beside it, on sand or a cactus
+            for (int side = 0; side < 4; side++)
+                if (world.getMaterial(x + (side == 0 ? -1 : side == 1 ? 1 : 0), y, z + (side == 2 ? -1 : side == 3 ? 1 : 0)).isSolid()) return false;
+            int below = world.getBlockId(x, y - 1, z);
+            return below == 81 || below == 12;
+        }
+        if (mcc$owner == null && id == 83) { // the game's sugar cane: on another one, or on earth beside water
+            int below = world.getBlockId(x, y - 1, z);
+            if (below == 83) return true;
+            if (below != 2 && below != 3) return false;
+            for (int side = 0; side < 4; side++)
+                if (world.getMaterial(x + (side == 0 ? -1 : side == 1 ? 1 : 0), y - 1, z + (side == 2 ? -1 : side == 3 ? 1 : 0))
+                        == legacyconnector.vb1_7_3.net.minecraft.block.material.Material.WATER) return true;
+            return false;
+        }
         return true;
     }
 

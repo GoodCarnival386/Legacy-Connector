@@ -5,7 +5,7 @@ the jar gets Mojang's 1.15.2 names, is translated with the 1.15.2 to 1.16.5 tabl
 ([Legacy-1.16.5](Legacy-1.16.5.md)). There is no shim of its own. The measurements and the plan are in [Legacy-1.15.2-Estimate](Legacy-1.15.2-Estimate.md).
 
 Status: recognition, the name step and stage A0's tables cover the common API; the offline link probe rates 340 of 406 corpus jars "links" (see below).
-Client scenes so far (2026-12-24 to 26): Benched and Illagers+ (drawn models, a mob, a structure the world generated), Mekanism (faint particles), The Endergetic Expansion (its biomes are reached). Nobody has played with a set of such mods for a longer time. Server runs: see "Results".
+**Nothing has been played in a game client.** Server runs: see "Results".
 
 ## How a jar is recognised
 

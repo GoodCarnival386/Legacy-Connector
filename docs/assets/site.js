@@ -85,13 +85,18 @@
     s = s.replace(/(^|[^0-9.])1\.(10|11|12|15)(\.[01x])?(?![0-9]|\.[0-9])/g, "$11.$2.2");
     s = s.replace(/(^|[^0-9.])1\.8(\.[0-8x])?(?![0-9]|\.[0-9])/g, "$11.8.9");
     s = s.replace(/(^|[^0-9.])1\.9(\.[0-3x])?(?![0-9]|\.[0-9])/g, "$11.9.4");
+    s = s.replace(/(^|[^0-9.])1\.2(\.[1-4x])?(?![0-9]|\.[0-9])/g, "$11.2.5");
+    s = s.replace(/(^|[^0-9.])1\.4(\.[0-6x])?(?![0-9]|\.[0-9])/g, "$11.4.7");
+    s = s.replace(/(^|[^0-9.])1\.5(\.[01x])?(?![0-9]|\.[0-9])/g, "$11.5.2");
+    s = s.replace(/(^|[^0-9.])1\.6(\.[0-3x])?(?![0-9]|\.[0-9])/g, "$11.6.4");
+    s = s.replace(/(^|[^0-9.])1\.19(\.[0-4x])?(?![0-9]|\.[0-9])/g, "$11.19.2");
     var known = SUPPORTED.concat(PLANNED).filter(function (v) { return v.indexOf(" ") < 0; });
     var fabric = /\bfabric\b/i.test(s) && !/\b(neo)?forge\b/i.test(s);
     for (var i = 0; i < known.length; i++) { var at = s.indexOf(known[i]); if (at >= 0 && !/[0-9.]/.test(s.charAt(at - 1)) && !/^(\.?[0-9])/.test(s.substring(at + known[i].length))) return fabric && PLANNED.indexOf(known[i] + " Fabric") >= 0 ? known[i] + " Fabric" : known[i]; }
     return "";
   }
   // The data, links and folders keep the exact version; a line whose every release works like it is shown with an x (wiki: In-Between-Versions)
-  var SHOWN = { "1.7.10": "1.7.x", "1.8.9": "1.8.x", "1.9.4": "1.9.x", "1.10.2": "1.10.x", "1.11.2": "1.11.x", "1.12.2": "1.12.x", "1.15.2": "1.15.x", "1.17.1": "1.17.x", "1.20.1": "1.20 \u2013 1.20.1" };
+  var SHOWN = { "1.2.5": "1.2.x", "1.4.7": "1.4.x", "1.5.2": "1.5.x", "1.6.4": "1.6.x", "1.7.10": "1.7.x", "1.8.9": "1.8.x", "1.9.4": "1.9.x", "1.10.2": "1.10.x", "1.11.2": "1.11.x", "1.12.2": "1.12.x", "1.15.2": "1.15.x", "1.17.1": "1.17.x", "1.19.2": "1.19.x", "1.20.1": "1.20 \u2013 1.20.1" };
   function shown(mc) { return SHOWN[mc] || mc; }
   function rank(status) { var i = ORDER.indexOf(status); return i < 0 ? ORDER.length : i; }
   function byVersion(a, b) {

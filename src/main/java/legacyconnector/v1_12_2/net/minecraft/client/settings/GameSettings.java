@@ -150,6 +150,9 @@ public class GameSettings {
     public KeyBinding keyBindSaveToolbar = key(o -> o.keySaveHotbarActivator);
     public KeyBinding keyBindLoadToolbar = key(o -> o.keyLoadHotbarActivator);
     public KeyBinding[] keyBindsHotbar = hotbar();
+
+    private final org.kylebeep.legacyconnector.core.client.KeyArray<KeyBinding> mcc$keyBindings =
+            new org.kylebeep.legacyconnector.core.client.KeyArray<>(mcc$gameKeys(this), KeyBinding::mcc$registeredCount, KeyBinding::mcc$registered);
     // Phantoms: 1.8.9's four keys of the Twitch stream. There is no stream, so the controls screen does not list them (they are not in
     // keyBindings either); each is made when a mod asks for it.
     private KeyBinding mcc$keyBindStreamStartStop, mcc$keyBindStreamPauseUnpause, mcc$keyBindStreamCommercials, mcc$keyBindStreamToggleMic;
@@ -465,7 +468,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$showDebugInfo(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) org.kylebeep.legacyconnector.core.client.DebugScreen.show(v);
     }
 
     public static boolean mcc$get$hideGUI(GameSettings s) {
@@ -496,7 +499,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$mipmapLevels(GameSettings s, int v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Count.MIPMAPS, v);
     }
 
     public static String mcc$get$language(GameSettings s) {
@@ -509,7 +512,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$language(GameSettings s, String v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.language(v);
     }
 
     public static boolean mcc$get$anaglyph(GameSettings s) {
@@ -517,7 +520,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$anaglyph(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        // the modern game has no such option
     }
 
     public static float mcc$get$fovSetting(GameSettings s) {
@@ -538,22 +541,49 @@ public class GameSettings {
         }
     }
 
+    /** The brightness, 0 to 1 for the player and anything for a mod: 100 sees in the dark, see OldOptions. */
     public static float mcc$get$gammaSetting(GameSettings s) {
-        try {
-            var o = mc().options;
-            return o.gamma().get().floatValue();
-        } catch (RuntimeException | LinkageError e) {
-            return 0.0F;
-        }
+        return org.kylebeep.legacyconnector.core.client.OldOptions.gamma();
     }
 
     public static void mcc$set$gammaSetting(GameSettings s, float v) {
-        try {
-            var o = mc().options;
-            o.gamma().set(org.kylebeep.legacyconnector.v1_12_2.client.LegacyOptionValues.gamma(v)); // out of range: the option logs and resets to 0.5
-        } catch (RuntimeException | LinkageError e) {
-            // options not available (dedicated server)
-        }
+        org.kylebeep.legacyconnector.core.client.OldOptions.gamma(v);
+    }
+
+    /** Phantom: the window width of options.txt. */
+    @Deprecated
+    public int overrideWidth;
+
+    public static int mcc$get$overrideWidth(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Count.OVERRIDE_WIDTH, 0);
+    }
+
+    public static void mcc$set$overrideWidth(GameSettings s, int v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Count.OVERRIDE_WIDTH, v);
+    }
+
+    /** Phantom: the window height of options.txt. */
+    @Deprecated
+    public int overrideHeight;
+
+    public static int mcc$get$overrideHeight(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.get(org.kylebeep.legacyconnector.core.client.OldOptions.Count.OVERRIDE_HEIGHT, 0);
+    }
+
+    public static void mcc$set$overrideHeight(GameSettings s, int v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Count.OVERRIDE_HEIGHT, v);
+    }
+
+    /** Phantom: the address of the last direct connection. */
+    @Deprecated
+    public String lastServer;
+
+    public static String mcc$get$lastServer(GameSettings s) {
+        return org.kylebeep.legacyconnector.core.client.OldOptions.lastServer();
+    }
+
+    public static void mcc$set$lastServer(GameSettings s, String v) {
+        org.kylebeep.legacyconnector.core.client.OldOptions.lastServer(v);
     }
 
     public static int mcc$get$renderDistanceChunks(GameSettings s) {
@@ -583,7 +613,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$touchscreen(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.TOUCHSCREEN, v);
     }
 
     public static int mcc$get$guiScale(GameSettings s) {
@@ -632,7 +662,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$forceUnicodeFont(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.UNICODE_FONT, v);
     }
 
     public static boolean mcc$get$invertMouse(GameSettings s) {
@@ -688,35 +718,13 @@ public class GameSettings {
         }
     }
 
+    /** 1.12: 0 off, 1 minimum, 2 maximum; the modern option is on or off, see OldOptions. */
     public static int mcc$get$ambientOcclusion(GameSettings s) {
-        return org.kylebeep.legacyconnector.v1_12_2.client.DeferredOption.AMBIENT_OCCLUSION.read(GameSettings::mcc$modernAmbientOcclusion);
+        return org.kylebeep.legacyconnector.core.client.OldOptions.ambientOcclusion();
     }
 
-    private static int mcc$modernAmbientOcclusion() {
-        try {
-            return mc().options.ambientOcclusion().get() ? 2 : 0;
-        } catch (RuntimeException | LinkageError e) {
-            return 0;
-        }
-    }
-
-    /**
-     * 1.12: 0 off, 1 minimum, 2 maximum; the modern option is on or off. The modern option rebuilds every render section on a change
-     * ({@code LevelRenderer.allChanged}), and mods set the field around their own rendering and restore it: the write is visible to legacy reads now
-     * and reaches the option once, on the next render-thread task, only if it still differs (see DeferredOption).
-     */
     public static void mcc$set$ambientOcclusion(GameSettings s, int v) {
-        try {
-            org.kylebeep.legacyconnector.v1_12_2.client.DeferredOption.AMBIENT_OCCLUSION.writeDeferred(v, GameSettings::mcc$modernAmbientOcclusion, value -> {
-                try {
-                    mc().options.ambientOcclusion().set(value != 0);
-                } catch (RuntimeException | LinkageError e) {
-                    // no level renderer yet
-                }
-            });
-        } catch (RuntimeException | LinkageError e) {
-            // no client options (a server)
-        }
+        org.kylebeep.legacyconnector.core.client.OldOptions.ambientOcclusion(v);
     }
 
     public static int mcc$get$attackIndicator(GameSettings s) {
@@ -729,7 +737,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$attackIndicator(GameSettings s, int v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Count.ATTACK_INDICATOR, v);
     }
 
     public static boolean mcc$get$chatLinksPrompt(GameSettings s) {
@@ -742,7 +750,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$chatLinksPrompt(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.CHAT_LINKS_PROMPT, v);
     }
 
     /** Phantom: whether web links in chat (and in mods' books) are clickable, the modern option. */
@@ -758,7 +766,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$chatLinks(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.CHAT_LINKS, v);
     }
 
     public static boolean mcc$get$reducedDebugInfo(GameSettings s) {
@@ -771,7 +779,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$reducedDebugInfo(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.REDUCED_DEBUG_INFO, v);
     }
 
     public static boolean mcc$get$viewBobbing(GameSettings s) {
@@ -802,7 +810,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$chatOpacity(GameSettings s, float v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_OPACITY, v);
     }
 
     public static boolean mcc$get$fboEnable(GameSettings s) {
@@ -810,7 +818,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$fboEnable(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        // the modern game has no such option
     }
 
     public static boolean mcc$get$useVbo(GameSettings s) {
@@ -818,7 +826,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$useVbo(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        // the modern game has no such option
     }
 
     public static boolean mcc$get$autoJump(GameSettings s) {
@@ -831,15 +839,15 @@ public class GameSettings {
     }
 
     public static void mcc$set$autoJump(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.AUTO_JUMP, v);
     }
 
     public static boolean mcc$get$heldItemTooltips(GameSettings s) {
-        return true;
+        return org.kylebeep.legacyconnector.core.client.OldOptions.heldItemNames();
     }
 
     public static void mcc$set$heldItemTooltips(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.heldItemNames(v);
     }
 
     public static boolean mcc$get$entityShadows(GameSettings s) {
@@ -852,7 +860,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$entityShadows(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.ENTITY_SHADOWS, v);
     }
 
     public static boolean mcc$get$enableVsync(GameSettings s) {
@@ -865,7 +873,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$enableVsync(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.VSYNC, v);
     }
 
     public static boolean mcc$get$fullScreen(GameSettings s) {
@@ -878,7 +886,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$fullScreen(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        // 1.12.2 wrote down with it what Minecraft.toggleFullscreen had done; writing it changed no window
     }
 
     public static int mcc$get$limitFramerate(GameSettings s) {
@@ -891,7 +899,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$limitFramerate(GameSettings s, int v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Count.FRAMERATE, v);
     }
 
     public static float mcc$get$chatScale(GameSettings s) {
@@ -904,7 +912,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$chatScale(GameSettings s, float v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_SCALE, v);
     }
 
     public static float mcc$get$chatWidth(GameSettings s) {
@@ -917,7 +925,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$chatWidth(GameSettings s, float v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Amount.CHAT_WIDTH, v);
     }
 
     public static boolean mcc$get$showSubtitles(GameSettings s) {
@@ -930,7 +938,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$showSubtitles(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.SUBTITLES, v);
     }
 
     public static boolean mcc$get$hideServerAddress(GameSettings s) {
@@ -943,7 +951,7 @@ public class GameSettings {
     }
 
     public static void mcc$set$hideServerAddress(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.HIDE_SERVER_ADDRESS, v);
     }
 
     public static boolean mcc$get$pauseOnLostFocus(GameSettings s) {
@@ -956,23 +964,25 @@ public class GameSettings {
     }
 
     public static void mcc$set$pauseOnLostFocus(GameSettings s, boolean v) {
-        // follows the modern option; mods cannot change it here
+        org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Flag.PAUSE_ON_LOST_FOCUS, v);
     }
 
     public static KeyBinding[] mcc$get$keyBindings(GameSettings s) {
-        java.util.List<KeyBinding> all = new java.util.ArrayList<>();
-        for (var f : new KeyBinding[] {s.keyBindForward, s.keyBindLeft, s.keyBindBack, s.keyBindRight, s.keyBindJump, s.keyBindSneak, s.keyBindSprint,
-                s.keyBindInventory, s.keyBindSwapHands, s.keyBindDrop, s.keyBindUseItem, s.keyBindAttack, s.keyBindPickBlock, s.keyBindChat,
-                s.keyBindPlayerList, s.keyBindCommand, s.keyBindScreenshot, s.keyBindTogglePerspective, s.keyBindSmoothCamera, s.keyBindFullscreen,
-                s.keyBindSpectatorOutlines, s.keyBindAdvancements, s.keyBindSaveToolbar, s.keyBindLoadToolbar}) all.add(f);
-        java.util.Collections.addAll(all, s.keyBindsHotbar);
-        all.addAll(KeyBinding.mcc$registered());
-        return all.toArray(new KeyBinding[0]);
+        return s.mcc$keyBindings.get();
     }
 
-    public static void mcc$set$keyBindings(GameSettings s, KeyBinding[] v) {
-        // mods append their bindings to the array (pre-ClientRegistry style): register the new ones
-        if (v != null) for (KeyBinding k : v) if (k != null) KeyBinding.mcc$register(k);
+    /** Mods add their keys to the array themselves, the way before ClientRegistry: the new ones are registered. */
+    public static void mcc$set$keyBindings(GameSettings s, KeyBinding[] keys) {
+        if (keys != null) s.mcc$keyBindings.set(keys, KeyBinding::mcc$register);
+    }
+
+    /** The game's keys in the order of 1.12.2's constructor. */
+    private static KeyBinding[] mcc$gameKeys(GameSettings s) {
+        return org.apache.commons.lang3.ArrayUtils.addAll(new KeyBinding[] {
+                s.keyBindAttack, s.keyBindUseItem, s.keyBindForward, s.keyBindLeft, s.keyBindBack, s.keyBindRight, s.keyBindJump, s.keyBindSneak, s.keyBindSprint,
+                s.keyBindDrop, s.keyBindInventory, s.keyBindChat, s.keyBindPlayerList, s.keyBindPickBlock, s.keyBindCommand, s.keyBindScreenshot,
+                s.keyBindTogglePerspective, s.keyBindSmoothCamera, s.keyBindFullscreen, s.keyBindSpectatorOutlines, s.keyBindSwapHands,
+                s.keyBindSaveToolbar, s.keyBindLoadToolbar, s.keyBindAdvancements}, s.keyBindsHotbar);
     }
 
     /** Whether the binding's key (or mouse button) is held right now. */
@@ -1188,6 +1198,8 @@ public class GameSettings {
     public void setOptionValue(Options option, int value) {
         if (option.isBoolean()) {
             Opt.setBool(option, !Opt.bool(option));
+        } else if (option == Options.RENDER_DISTANCE) {
+            setOptionFloatValue(option, net.minecraft.util.Mth.clamp((float) (mcc$get$renderDistanceChunks(this) + value), option.getValueMin(), option.getValueMax()));
         } else {
             Opt.cycle(option, value);
         }
@@ -1204,11 +1216,31 @@ public class GameSettings {
         if (option == Options.MIPMAP_LEVELS && before != Opt.floatValue(option)) needsBlockModelRefresh = true;
     }
 
-    /** The option's button text ("FOV: 70", "Auto-Jump: ON"). */
+    private static final String[] GUISCALES = {"options.guiScale.auto", "options.guiScale.small", "options.guiScale.normal", "options.guiScale.large"};
+    private static final String[] PARTICLES = {"options.particles.all", "options.particles.decreased", "options.particles.minimal"};
+    private static final String[] AMBIENT_OCCLUSIONS = {"options.ao.off", "options.ao.min", "options.ao.max"};
+    private static final String[] CLOUDS_TYPES = {"options.off", "options.clouds.fast", "options.clouds.fancy"};
+    private static final String[] ATTACK_INDICATORS = {"options.off", "options.attack.crosshair", "options.attack.hotbar"};
+    private static final String[] NARRATOR_MODES = {"options.narrator.off", "options.narrator.all", "options.narrator.chat", "options.narrator.system"};
+
+    private static String getTranslation(String[] keys, int value) {
+        return mcc$words(org.kylebeep.legacyconnector.core.client.OldOptionTexts.pick(keys, value));
+    }
+
+    private static String mcc$words(String key) {
+        return legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format(key);
+    }
+
+    /** The option's button text ("FOV: Normal", "Sensitivity: 100%", "Auto-Jump: ON"). */
     public String getKeyBinding(Options option) {
         String label = legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format(option.getTranslation()) + ": ";
         if (option.isBoolean()) return label + legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format(Opt.bool(option) ? "options.on" : "options.off");
-        if (option.isFloat()) return label + Math.round(Opt.floatValue(option));
+        if (option.isFloat()) {
+            float value = Opt.floatValue(option);
+            return label + org.kylebeep.legacyconnector.core.client.OldOptionTexts.slider(option.name(), value, option.normalizeValue(value), option.getValueMax(), GameSettings::mcc$words,
+                    fps -> legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("options.framerate", fps),
+                    chunks -> legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("options.chunks", chunks));
+        }
         return label + Opt.text(option);
     }
 
@@ -1262,7 +1294,7 @@ public class GameSettings {
                 return switch (option) {
                     case SENSITIVITY -> o.sensitivity().get().floatValue();
                     case FOV -> o.fov().get();
-                    case GAMMA -> o.gamma().get().floatValue();
+                    case GAMMA -> org.kylebeep.legacyconnector.core.client.OldOptions.gamma();
                     case RENDER_DISTANCE -> o.renderDistance().get();
                     case FRAMERATE_LIMIT -> o.framerateLimit().get();
                     case CHAT_OPACITY -> o.chatOpacity().get().floatValue();
@@ -1284,9 +1316,9 @@ public class GameSettings {
                 switch (option) {
                     case SENSITIVITY -> o.sensitivity().set((double) v);
                     case FOV -> o.fov().set(org.kylebeep.legacyconnector.v1_12_2.client.LegacyOptionValues.fov(Math.round(v)));
-                    case GAMMA -> o.gamma().set(org.kylebeep.legacyconnector.v1_12_2.client.LegacyOptionValues.gamma(v));
+                    case GAMMA -> org.kylebeep.legacyconnector.core.client.OldOptions.gamma(v);
                     case RENDER_DISTANCE -> o.renderDistance().set(Math.round(v));
-                    case FRAMERATE_LIMIT -> o.framerateLimit().set(Math.round(v));
+                    case FRAMERATE_LIMIT -> org.kylebeep.legacyconnector.core.client.OldOptions.set(org.kylebeep.legacyconnector.core.client.OldOptions.Count.FRAMERATE, (int) v);
                     case CHAT_OPACITY -> o.chatOpacity().set((double) v);
                     case CHAT_SCALE -> o.chatScale().set((double) v);
                     case CHAT_WIDTH -> o.chatWidth().set((double) v);
@@ -1310,7 +1342,9 @@ public class GameSettings {
             try {
                 var o = mc().options;
                 switch (option) {
-                    case GUI_SCALE -> o.guiScale().set(Math.floorMod(o.guiScale().get() + step, 5));
+                    case GUI_SCALE -> o.guiScale().set((o.guiScale().get() + step) & 3);
+                    case ATTACK_INDICATOR -> mcc$set$attackIndicator(null, Math.floorMod(mcc$get$attackIndicator(null) + step, 3));
+                    case NARRATOR -> mcc$set$narrator(null, mc().getNarrator().isActive() ? Math.floorMod(mcc$get$narrator(null) + step, NARRATOR_MODES.length) : 0);
                     case PARTICLES -> o.particles().set(next(net.minecraft.client.ParticleStatus.values(), o.particles().get(), step));
                     case GRAPHICS -> o.graphicsMode().set(next(net.minecraft.client.GraphicsStatus.values(), o.graphicsMode().get(), step));
                     case RENDER_CLOUDS -> o.cloudStatus().set(next(net.minecraft.client.CloudStatus.values(), o.cloudStatus().get(), step));
@@ -1330,13 +1364,14 @@ public class GameSettings {
             try {
                 var o = mc().options;
                 return switch (option) {
-                    case GUI_SCALE -> o.guiScale().get() == 0 ? legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format("options.guiScale.auto")
-                            : String.valueOf(o.guiScale().get());
-                    case PARTICLES -> o.particles().get().getCaption().getString();
+                    case GUI_SCALE -> org.kylebeep.legacyconnector.core.client.OldOptionTexts.scale(GUISCALES, mcc$get$guiScale(null), GameSettings::mcc$words);
+                    case PARTICLES -> getTranslation(PARTICLES, mcc$get$particleSetting(null));
                     case GRAPHICS -> o.graphicsMode().get().getCaption().getString();
-                    case RENDER_CLOUDS -> o.cloudStatus().get().getCaption().getString();
+                    case RENDER_CLOUDS -> getTranslation(CLOUDS_TYPES, mcc$get$clouds(null));
+                    case ATTACK_INDICATOR -> getTranslation(ATTACK_INDICATORS, mcc$get$attackIndicator(null));
+                    case NARRATOR -> mc().getNarrator().isActive() ? getTranslation(NARRATOR_MODES, mcc$get$narrator(null)) : mcc$words("options.narrator.notavailable");
                     case MAIN_HAND -> o.mainHand().get().getCaption().getString();
-                    case AMBIENT_OCCLUSION -> legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format(o.ambientOcclusion().get() ? "options.on" : "options.off");
+                    case AMBIENT_OCCLUSION -> getTranslation(AMBIENT_OCCLUSIONS, mcc$get$ambientOcclusion(null));
                     case CHAT_VISIBILITY -> legacyconnector.v1_12_2.net.minecraft.client.resources.I18n.format(o.chatVisibility().get().getKey());
                     default -> "";
                 };

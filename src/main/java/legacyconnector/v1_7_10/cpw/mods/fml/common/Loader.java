@@ -86,15 +86,31 @@ public class Loader {
     /** {@code afterMods}: what hears an event after the mods did (listeners on FML's own bus, containers that ask to be sorted after a mod), else the other containers. */
     public static void mcc$postToCoreModBuses(Object event, boolean afterMods) {
         for (com.google.common.eventbus.EventBus bus : MCC$CORE_BUSES) {
-            if (MCC$LATE_BUSES.contains(bus) != afterMods) continue;
-            try {
-                ModContainer container = MCC$BUS_CONTAINERS.get(bus);
-                // this one says whose it is
-                bus.post(container != null && event instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLPreInitializationEvent
-                        ? new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLPreInitializationEvent(container) : event);
-            } catch (RuntimeException | LinkageError e) {
-                org.slf4j.LoggerFactory.getLogger("LegacyConnector/CoreMods").warn("A coremod container failed handling {}: {}", event.getClass().getSimpleName(), e.toString());
-            }
+            if (MCC$LATE_BUSES.contains(bus) == afterMods) mcc$post(bus, event);
+        }
+    }
+
+    /** The coremods' containers alone, FML's own bus not (see {@link #mcc$postToMasterBus}). */
+    public static void mcc$postToContainers(Object event) {
+        for (com.google.common.eventbus.EventBus bus : MCC$CORE_BUSES) if (bus != LoadController.mcc$master()) mcc$post(bus, event);
+    }
+
+    /**
+     * What listens on FML's own bus. FML's load controller was the first listener there and handed the event to every mod, so the others (a library
+     * a mod brings) heard a state's event after the last mod did, with the loader still in that state.
+     */
+    public static void mcc$postToMasterBus(Object event) {
+        mcc$post(LoadController.mcc$master(), event);
+    }
+
+    private static void mcc$post(com.google.common.eventbus.EventBus bus, Object event) {
+        try {
+            ModContainer container = MCC$BUS_CONTAINERS.get(bus);
+            // this one says whose it is
+            bus.post(container != null && event instanceof legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLPreInitializationEvent
+                    ? new legacyconnector.v1_7_10.cpw.mods.fml.common.event.FMLPreInitializationEvent(container) : event);
+        } catch (RuntimeException | LinkageError e) {
+            org.slf4j.LoggerFactory.getLogger("LegacyConnector/CoreMods").warn("A coremod container failed handling {}: {}", event.getClass().getSimpleName(), e.toString());
         }
     }
 
@@ -244,14 +260,14 @@ public class Loader {
         md.name = name;
         md.version = version;
         DummyModContainer c = new DummyModContainer(md);
-        c.mcc$source = new java.io.File(id.equals("Minecraft") ? "minecraft.jar" : "minecraftforge-universal.jar");
+        c.mcc$source = org.kylebeep.legacyconnector.core.ForgeContainers.source(id);
         return c;
     }
 
     private static ModContainer pseudo(String id) {
         return PSEUDO.computeIfAbsent(id, k -> {
             if (k.equals("Minecraft")) return new MinecraftDummyContainer(MC_VERSION);
-            return mcc$container(k, k, switch (k) {
+            return mcc$container(k, org.kylebeep.legacyconnector.core.ForgeContainers.name(k), switch (k) {
                 case "Forge" -> "10.13.4.1614";
                 case "FML" -> "7.10.99.99";
                 case "mcp" -> "9.05";

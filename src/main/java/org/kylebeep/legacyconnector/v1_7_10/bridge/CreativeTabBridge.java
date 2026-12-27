@@ -518,10 +518,13 @@ public final class CreativeTabBridge {
         }
         // hashed by item and components, in listing order (a linear scan per stack took minutes on tabs listing tens of thousands of subtypes)
         java.util.Set<net.minecraft.world.item.ItemStack> out = net.minecraft.world.item.ItemStackLinkedSet.createTypeAndComponentsSet();
+        // a tab in a static field of the mod's main class is made before the mod is the active one: its class says whose it is
+        String mod = OWNER.getOrDefault(tab, tab.getClass().getModule().getName());
         for (Object o : raw) {
             if (o instanceof ItemStack s && safeNonEmpty(s)) {
                 net.minecraft.world.item.ItemStack m = s.mcc$modern().copy();
                 m.setCount(1);
+                if (org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710.listedAgain(mod, m)) continue;
                 if (out.add(m) && listing != null) listing.add(m);
             } else if (o == null && listing != null) {
                 listing.add(net.minecraft.world.item.ItemStack.EMPTY);
@@ -532,7 +535,8 @@ public final class CreativeTabBridge {
 
     private static boolean safeNonEmpty(ItemStack s) {
         try {
-            if (s.mcc$count() <= 0 || s.mcc$modern().isEmpty() || org.kylebeep.legacyconnector.compat.backport.BackportBoxes.plain(s.mcc$modern())) return false;
+            if (s.mcc$count() <= 0 || s.mcc$modern().isEmpty() || org.kylebeep.legacyconnector.compat.backport.BackportBoxes.plain(s.mcc$modern())
+                    || org.kylebeep.legacyconnector.compat.backport.BackportStandIns1710.copy(s)) return false;
             return !org.kylebeep.legacyconnector.core.LegacyLifecycle.isFailed(BuiltInRegistries.ITEM.getKey(s.mcc$modern().getItem()).getNamespace());
         } catch (RuntimeException | LinkageError e) {
             return false;

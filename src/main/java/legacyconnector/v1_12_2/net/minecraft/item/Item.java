@@ -491,9 +491,8 @@ public class Item extends IForgeRegistryEntry.Impl<Item> {
         // what CoFH's ItemHelper.getItemDamage reads through Items.DIAMOND to tell one subtype of a stack from another
         // the stored value, not getItemDamage(): that asks Item.getDamage, which an item may define through getMetadata(stack) (Chisels & Bits'
         // ItemChisel.getDamage = max(getMetadata(stack), nbt damage)), a StackOverflowError that crashed the server on the first tick
-        int damage = stack.mcc$rawDamage();
-        int meta = getMetadata(damage);
-        return meta == 0 ? damage : meta;
+        // and not what getMetadata(int) makes of it: that is the metadata of the block it places (leaves add 4, an anvil shifts, a piston says 7)
+        return stack.mcc$rawDamage();
     }
 
     public EnumRarity getRarity(ItemStack stack) {

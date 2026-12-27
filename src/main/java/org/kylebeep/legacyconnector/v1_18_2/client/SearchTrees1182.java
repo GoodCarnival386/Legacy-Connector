@@ -11,27 +11,6 @@ import net.minecraft.client.searchtree.SearchTree;
 public final class SearchTrees1182 {
     private SearchTrees1182() {}
 
-    /** {@code tree.clear()}: as {@link #add}. */
-    public static void clear(SearchTree<?> tree) {
-        if (tree instanceof ReloadableIdSearchTree1182<?> own) {
-            own.clear();
-            return;
-        }
-        if (tree == null) return;
-        Method clear;
-        try {
-            clear = tree.getClass().getMethod("clear");
-        } catch (NoSuchMethodException e) {
-            return; // a tree of the game
-        }
-        clear.trySetAccessible();
-        try {
-            clear.invoke(tree);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("search tree clear failed: " + tree.getClass().getName(), e);
-        }
-    }
-
     /**
      * {@code tree.add(value)}: a tree that still takes values (the layer's {@link ReloadableIdSearchTree1182}, a mod's own tree) gets it; the game's trees
      * are built from their sources since 1.19 and take none, as their contents come from the creative tabs and recipe book.

@@ -1,6 +1,8 @@
 package org.kylebeep.legacyconnector.v1_16_5.migrate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.common.collect.ImmutableList;
@@ -91,6 +93,19 @@ class RemovedVehiclePassengers1165Test {
         assertEquals(Set.of(chicken, baby), Set.copyOf(Entities1165.indirectPassengers(stoneling)));
         // the riders themselves are live: their reads answer the game's state
         assertEquals(List.of(baby), Entities1165.passengers(chicken));
+    }
+
+    /** A mod that keeps its entities itself writes {@code removed = false} before it adds the same object to the level again. */
+    @Test
+    void anEntityWhoseRemovedFlagIsClearedIsWholeAgain() {
+        Rider kept = Rider.create();
+        Entities1165.setRemoved(kept, false);
+        assertFalse(kept.isRemoved());
+        Entities1165.discard(kept);
+        assertTrue(kept.isRemoved());
+        Entities1165.setRemoved(kept, false);
+        assertFalse(kept.isRemoved(), "the level refuses an entity with a removal reason");
+        assertNull(kept.getRemovalReason());
     }
 
     @Test

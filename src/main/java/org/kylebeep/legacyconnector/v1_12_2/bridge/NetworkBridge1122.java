@@ -98,7 +98,8 @@ public final class NetworkBridge1122 {
         private LegacyPayload encode(IMessage message) {
             Integer d = discriminators.get(message.getClass());
             if (d == null) throw new IllegalArgumentException("Message " + message.getClass().getName() + " is not registered on channel " + name);
-            ByteBuf buf = org.kylebeep.legacyconnector.core.network.LegacyBuffers.buffer();
+            // FML 1.12's indexed codec wrote into a PacketBuffer, and mods cast what they get (Refined Storage's tile data)
+            ByteBuf buf = new legacyconnector.v1_12_2.net.minecraft.network.PacketBuffer(org.kylebeep.legacyconnector.core.network.LegacyBuffers.buffer());
             try {
                 message.toBytes(buf);
             } catch (RuntimeException | Error e) {
@@ -115,11 +116,19 @@ public final class NetworkBridge1122 {
             var handler = (toServer ? serverHandlers : clientHandlers).get(payload.discriminator());
             Class<? extends IMessage> type = types.get(payload.discriminator());
             if (handler == null && type != null) handler = (toServer ? serverByType : clientByType).get(type);
-            if (handler == null || type == null) {
+            if (handler == null && type != null) {
+                // the mod registered the message for the other side alone: FML's channel had no handler for it here either and let it go without a word
+                if (unhandled.first(toServer + ":" + payload.discriminator())) {
+                    LOG.info("Legacy message #{} ({}) arrived {} on channel {}: the mod handles it on the other side only, so it is ignored as in its own version (logged once)",
+                            payload.discriminator(), type.getName(), toServer ? "at the server" : "at the client", name);
+                }
+                return;
+            }
+            if (type == null) {
                 org.kylebeep.legacyconnector.core.degraded.Ledgers.packetDropped(toServer ? "no server handler" : "no client handler", name, "#" + payload.discriminator());
                 if (unhandled.first(toServer + ":" + payload.discriminator())) {
                     LOG.warn("Legacy message #{} ({}) arrived {} on channel {}, which has no handler for it: dropped (logged once)", payload.discriminator(),
-                            type == null ? "unknown type" : type.getName(), toServer ? "at the server" : "at the client", name);
+                            "unknown type", toServer ? "at the server" : "at the client", name);
                 }
                 return;
             }

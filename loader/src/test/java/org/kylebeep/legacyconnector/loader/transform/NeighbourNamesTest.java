@@ -100,7 +100,7 @@ class NeighbourNamesTest {
 
     @Test
     void namesTheFieldsAndBothTypes() throws IOException {
-        Set<String[]> refs = new HashSet<>(List.of(new String[] {"ze", "u", "D"}, new String[] {"px", "a", "Lzi;"}));
+        Set<String[]> refs = new HashSet<>(List.of(new String[] {"zi", "d", "F"}, new String[] {"px", "a", "Lzi;"}));
         assertEquals(List.of("px.a: the jar wants Lnet/minecraft/src/EntityItem;, 1.4.7 has I age"), table().score(refs, Map.of()).otherKind());
     }
 
@@ -198,6 +198,54 @@ class NeighbourNamesTest {
         assertEquals(List.of("c"), refs);
     }
 
+    /** A field the mod's class declares hides the game's of the same letters, before and after the renaming. */
+    @Test
+    void theModsOwnFieldKeepsItsNameAndHidesNoOther() throws IOException {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "mod/Hides", null, "ze", null);
+        cw.visitField(Opcodes.ACC_PUBLIC, "u", "D", null, null).visitEnd();
+        cw.visitField(Opcodes.ACC_PUBLIC, "t", "D", null, null).visitEnd();
+        read(cw, "mod/Hides", "u");
+        read(cw, "mod/Hides", "t");
+        cw.visitEnd();
+        ClassWriter other = new ClassWriter(0);
+        other.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "mod/Other", null, "ze", null);
+        other.visitField(Opcodes.ACC_PUBLIC, "t", "D", null, null).visitEnd();
+        read(other, "mod/Other", "u"); // the game's, which is called t in the supported release
+        read(other, "mod/Other", "t");
+        other.visitEnd();
+        Map<String, byte[]> jar = new HashMap<>(Map.of("mod/Hides", cw.toByteArray(), "mod/Other", other.toByteArray()));
+        table().rename(jar, "1.4.7");
+        assertEquals(List.of("u", "t"), fields(jar.get("mod/Hides")));
+        assertEquals(List.of("mod/Hides.u", "mod/Hides.t"), reads(jar.get("mod/Hides")));
+        assertEquals(List.of("lq.t", "mod/Other.t"), reads(jar.get("mod/Other")));
+    }
+
+    private static void read(ClassWriter cw, String owner, String field) {
+        MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC, "read" + field, "()V", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitFieldInsn(Opcodes.GETFIELD, owner, field, "D");
+        m.visitInsn(Opcodes.POP2);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(2, 1);
+        m.visitEnd();
+    }
+
+    private static List<String> fields(byte[] cls) {
+        ClassNode node = new ClassNode();
+        new ClassReader(cls).accept(node, 0);
+        return node.fields.stream().map(f -> f.name).toList();
+    }
+
+    private static List<String> reads(byte[] cls) {
+        ClassNode node = new ClassNode();
+        new ClassReader(cls).accept(node, 0);
+        List<String> out = new ArrayList<>();
+        for (var m : node.methods) for (var i : m.instructions) if (i instanceof FieldInsnNode f) out.add(f.owner + "." + f.name);
+        return out;
+    }
+
     /** A mod class in the default package that has the letters of a game class is the mod's. */
     @Test
     void theJarsOwnClassKeepsItsName() throws IOException {
@@ -211,5 +259,37 @@ class NeighbourNamesTest {
         new ClassReader(jar.get("zi")).accept(node, 0);
         assertEquals("zi", node.name);
         assertEquals("q", node.methods.get(0).name);
+    }
+
+    /** Two neighbours that explain a jar equally well: the declared release is taken, else the nearest one. */
+    @Test
+    void aDeclarationDecidesBetweenReleasesWithTheSameLetters() throws IOException {
+        String rows = "C\tzi\tpx\nF\tzi\tqq\tc";
+        List<NeighbourNames> tables = new ArrayList<>();
+        for (String id : List.of("1.4.2", "1.4.1")) tables.add(NeighbourNames.parse(id, "1.4.7", new BufferedReader(new StringReader(rows))));
+        Set<String[]> refs = new HashSet<>();
+        for (int i = 0; i < 20; i++) refs.add(new String[] {"zi", "qq", "Lmod/T" + i + ";"});
+        assertEquals("1.4.2", NeighbourNames.pick(tables.iterator(), refs, Map.of(), null));
+        assertEquals("1.4.1", NeighbourNames.pick(tables.iterator(), refs, Map.of(), "1.4.1"));
+        assertEquals("1.4.2", NeighbourNames.pick(tables.iterator(), refs, Map.of(), "1.6.2"), "a declaration nobody updated");
+        assertEquals("1.4.1", NeighbourNames.pick(tables.iterator(), Set.<String[]>of(new String[] {"zi", "qq", "F"}), Map.of(), "1.4.1"), "few references are enough beside a declaration");
+        assertEquals(null, NeighbourNames.pick(tables.iterator(), Set.<String[]>of(new String[] {"zi", "qq", "F"}), Map.of(), null), "few references alone are not");
+    }
+
+    @Test
+    void onlyADeclarationOfOneReleaseCounts() {
+        assertEquals("1.6.2", NeighbourNames.declared(List.of("[1.6.2]")));
+        assertEquals(null, NeighbourNames.declared(List.of("[1.6.2,1.6.4]")));
+        assertEquals(null, NeighbourNames.declared(List.of("[1.5,)", "1.4")));
+        assertEquals("1.4.5", NeighbourNames.declared(List.of("1.4.5", "Minecraft 1.4.5")));
+    }
+
+    @Test
+    void everyNeighbourHasAFolderAndALine() {
+        assertEquals(12, NeighbourNames.FOLDERS.size());
+        assertEquals("1.6.4", NeighbourNames.baseOf("1.6.3"));
+        assertEquals("1.5.2", NeighbourNames.baseOf("1.5"));
+        assertEquals("1.4.7", NeighbourNames.baseOf("1.4"));
+        assertEquals(null, NeighbourNames.baseOf("1.6.4"));
     }
 }

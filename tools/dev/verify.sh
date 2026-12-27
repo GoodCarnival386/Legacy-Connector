@@ -270,10 +270,10 @@ for s in "${names[@]}"; do
   if [ -n "$setup" ]; then echo "  SETUP: ambiguous jar pick, or a pinned jar absent while another build of it is there, for:$setup (see the NOTE lines above; fix the suite file or the jar folders)" >&2; emit "$s" "{\"suite\":\"$s\",\"setup\":\"${setup# }\"}"; continue; fi
   if [ -n "$missing" ]; then echo "  skipped, missing:$missing" >&2; emit "$s" "{\"suite\":\"$s\",\"skipped\":\"${missing# }\"}"; continue; fi
 
-  # Minecraft 1.0, 1.1, 1.2.5 and 1.3.2 are on by default; a dev build has no join table unless -Pmappings125 puts it on the classpath
+  # Minecraft 1.0, 1.1, 1.2.5, 1.3.2 and the releases next to 1.4.7, 1.5.2 and 1.6.4 are on by default; a dev build has no name table unless -Pmappings125 puts it on the classpath
   if [ -z "$direct" ]; then case " ${jars[*]}" in *" fabric-"*)
     echo "  SETUP: a suite with Fabric mods needs the direct start (no VERIFY_GRADLE=1)" >&2; emit "$s" "{\"suite\":\"$s\",\"setup\":\"direct start\"}"; continue;; esac; fi
-  extra=(); for e in "${jars[@]}"; do case "${e%%|*}" in 1.0|1.1|1.2.5|1.3.2) extra=("-Pmappings125");; esac; done
+  extra=(); for e in "${jars[@]}"; do case "${e%%|*}" in 1.0|1.1|1.2.[1-5]|1.3.[12]|1.4|1.4.[1-6]|1.5|1.5.1|1.6.[1-3]) extra=("-Pmappings125");; esac; done
   # VERIFY_JOBS=N: up to N suites at once, each with its own server slot and port (only where there is memory for N servers).
   # A suite that needs a Gradle run of its own (1.2.5) runs alone: stopping a Gradle-started server stops every server of this checkout.
   if [ "$JOBS" -gt 1 ] && [ -n "$direct" ] && [ ${#extra[@]} -eq 0 ]; then

@@ -54,6 +54,7 @@ public class EntityPlayerMP extends EntityPlayer implements legacyconnector.v1_7
     public EntityPlayerMP(MinecraftServer server, WorldServer world, com.mojang.authlib.GameProfile profile,
             legacyconnector.v1_7_10.net.minecraft.server.management.ItemInWorldManager manager) {
         this(mcc$boundOrFake(world, profile));
+        mcc$madeByMod();
     }
 
     /** The server player a coremod's class swap is constructing this class as a view of, else NeoForge's fake player of the profile. */

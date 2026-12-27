@@ -69,6 +69,21 @@ public final class BuildHeight {
         return top(world) - 1;
     }
 
+    /** {@link #bottom(IBlockAccess)} of the world an entity is in. */
+    public static int bottom(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        return entity == null ? 0 : bottom(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(entity));
+    }
+
+    /** {@link #top(IBlockAccess)} of the world an entity is in. */
+    public static int top(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        return entity == null ? 256 : top(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(entity));
+    }
+
+    /** {@link #lastY(IBlockAccess)} of the world an entity is in. */
+    public static int lastY(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity) {
+        return top(entity) - 1;
+    }
+
     /** Shifts a 1.7.10 negative void-kill threshold (e.g. {@code posY > -10.0}) by the world's real build bottom. */
     public static double shiftBottom(legacyconnector.v1_7_10.net.minecraft.entity.Entity entity, double threshold) {
         return threshold + (entity != null ? bottom(legacyconnector.v1_7_10.net.minecraft.entity.Entity.mcc$get$worldObj(entity)) : 0);

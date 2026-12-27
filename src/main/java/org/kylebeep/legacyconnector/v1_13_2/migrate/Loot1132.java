@@ -106,27 +106,6 @@ public final class Loot1132 {
 
     // ------------------------------------------------------------------ loot made in code
 
-    /** {@code builder.withPlayer(player)}: who killed it. */
-    public static org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyLootContextBuilder1192 withPlayer(
-            org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyLootContextBuilder1192 builder, net.minecraft.world.entity.player.Player player) {
-        return builder.withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.LAST_DAMAGE_PLAYER, player);
-    }
-
-    /** {@code builder.withLootedEntity(entity)}; later loot also asks where that is. */
-    public static org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyLootContextBuilder1192 withLooted(
-            org.kylebeep.legacyconnector.v1_19_2.migrate.LegacyLootContextBuilder1192 builder, net.minecraft.world.entity.Entity entity) {
-        return builder.withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, entity)
-                .withOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, entity == null ? null : entity.position());
-    }
-
-    /** {@code table.generateLootForPools(random, context)}: the context has a random of its own since 1.14. */
-    public static java.util.List<net.minecraft.world.item.ItemStack> roll(net.minecraft.world.level.storage.loot.LootTable table, java.util.Random random,
-            net.minecraft.world.level.storage.loot.LootContext context) {
-        java.util.List<net.minecraft.world.item.ItemStack> out = new java.util.ArrayList<>();
-        table.getRandomItems(context, out::add);
-        return out;
-    }
-
     /** {@code new LootEntryItem(item, weight, quality, functions, conditions, name)}: an entry has no name any more. */
     public static net.minecraft.world.level.storage.loot.entries.LootItem item(net.minecraft.world.item.Item item, int weight, int quality,
             net.minecraft.world.level.storage.loot.functions.LootItemFunction[] functions,

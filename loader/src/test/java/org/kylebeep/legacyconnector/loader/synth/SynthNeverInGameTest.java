@@ -26,6 +26,10 @@ class SynthNeverInGameTest {
         "V1_12_2, net/minecraftforge/client/event/RenderSpecificHandEvent, false",
         "V1_12_2, net/minecraft/client/renderer/WorldRenderer, false", // 1.8.9's
         "V1_12_2, net/minecraftforge/client/event/sound/PlaySoundEffectEvent, false", // 1.8.9's
+        "VB1_7_3, net/minecraft/src/NFC, true", // another mod's, asked for by Class.forName to see whether it is installed
+        "VB1_7_3, net/minecraft/src/ModLoader, false",
+        "VB1_7_3, net/minecraft/src/forge/IUseItemFirst, false",
+        "VB1_7_3, net/minecraft/block/Block, false",
         "V1_7_10, net/minecraftforge/fml/relauncher/FMLLaunchHandler, true",
         "V1_7_10, cpw/mods/fml/relauncher/FMLLaunchHandler, false",
         "V1_6_4, net/minecraftforge/fml/common/Loader, true",

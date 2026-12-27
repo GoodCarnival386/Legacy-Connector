@@ -75,3 +75,78 @@ Every mod's config parsing goes through it: change it with a server run.
 
 - 1.12.2: a mod armour piece goes into the armour slot by hand and in a mod's own armour slot; a mod enderman teleports with sound; a comparator behind a detector rail with a chest cart.
 - 1.7.10 and 1.5.2: mod armour can still be worn; the effect panel still shows names (client).
+
+## Second measurement, 2026-12-26: hand-written stubs and class islands
+
+Asked: is a loader pass that runs the player's own original code worth building after all? **No, not for either version.** The first measurement left out the shim methods that exist
+but have a stub for a body; they are measured here, with the missing members again and with whole groups of classes. Everything below is offline: no game was started.
+
+Run: GitHub Actions 52036816136 (branch `next-vb-count-measure`, fee6e1b2e0, a throwaway workflow; never merge it), the most downloaded Modrinth mods, no `--resolve-deps`, limit 40.
+The mods are not those of the first table (781 and 460 local ones), so only the copyable columns compare.
+
+| | 1.12.2 | 1.7.10 |
+|---|---:|---:|
+| Mods | 623 | 585 |
+| Missing members (synthesized) | 178 | 570 |
+| of them refused / copyable | 24 / 0 | 136 / 4 |
+| Hand-written stubs of Minecraft's classes that mods call (audit: `call-to-stub`, `call-to-constant-stub`) | 70 | 64 |
+| of them the old body does the same | 14 | 10 |
+| of them refused / copyable | 54 / 2 | 47 / 0 |
+| Mods that call a refused or copyable one | 63 | 67 |
+| Mods that lose their last lossy stub through copies, missing members / hand-written stubs | 0 / 0 | 0 / 0 |
+
+Copyable: 1.12.2 `EntityTracker.sendLeashedEntitiesInChunk` (2 mods), `MinecraftServer.isAnvilFileSet` (1); 1.7.10 `EntityPlayerMP.handleFalling` (2), and one mod each for the
+constructors of `MessageDeserializer2`, `MessageSerializer2` and `IPBanEntry`.
+
+The audit leaves out stubs the layer calls itself and `super.x()` calls. So all stubs of Minecraft's classes were judged too, called or not: 1501 on 1.12.2 (988 already right, 47 copyable) and 1099 on
+1.7.10 (851, 13). A constant-pool scan of the local jars (869 and 518 mods by id) finds a caller for 16 of those 60 copyable ones, none with more than 4 mods that is not already right
+(`InventoryPlayer.getSizeInventory` has 88, and its 40 is the right answer).
+
+### Hand check
+
+15 random ones of the 60 copyable (seed 20261226), old bytecode against the shim source:
+
+- 8 gain nothing, the constant is right already: `BlockPistonMoving` and `BlockSnow.quantityDropped`, `BlockSlime.isStickyBlock`, `BlockTallGrass.getFireSpreadSpeed`, `isImmuneToFire` of blaze and wither
+  skeleton, `BlockEndPortal.getItem`, `EntitySquid.getDropItem`. (`BlockPistonMoving`, `BlockSlime` and `BlockTallGrass` have no body of their own in Mojang's classes; those three are judged from the shim, not from bytecode.)
+- 2 would be right: `EntityTracker.sendLeashedEntitiesInChunk` (the modern tracker already does it) and 1.7.10 `World.calculateInitialSkylight` (lasts until the next tick).
+- 5 would be wrong: `readPacketData` of three packets (the shim writes nothing there, so the old code would read past the data), `ServerWorldEventHandler.sendBlockBreakProgress` (the level tells
+  players already; the class comment says so) and `BiomeVoidDecorator.decorate` (would build the void platform the modern game places itself).
+
+So a third of the sample is wrong, and 5 of the 7 whose code does anything. Reading is all that was done; nothing was run.
+
+### Class islands
+
+No class of Minecraft that mods extend, make or call is absent from the shim for more than 3 mods (1.12.2 `ITabCompleter`, 3 of 869; 1.7.10: 2 of 518). The groups with state of their own are there and not hollow:
+
+| Group | Mods that extend or make one, 1.12.2 / 1.7.10 | Mods that hit a missing or stub member, 1.12.2 / 1.7.10 |
+|---|---:|---:|
+| Layer generators | 12 / 13 | 0 / 0 |
+| Noise generators | 20 / 23 | 0 / 0 |
+| Path finding | 25 / 8 | 0 / 2 |
+| Structure parts | 62 / 42 | 0 / 0 |
+| Carvers | 19 / 16 | 0 / 1 |
+| World features | 92 / 76 | 0 / 0 |
+| Box models | 178 / 157 | 0 / 1 |
+| Screen helpers (button, text field, lists) | 253 / 174 | 0 / 1 |
+| AI tasks | 132 / 96 | 0 / 0 |
+| Explosion | 32 / 20 | 0 / 0 |
+| Teleporter | 34 / 35 | 0 / 0 |
+| Villages and trades | 30 / 34 | 1 / 0 |
+| Particles | 107 / 92 | 6 / 1 |
+
+First column: local jars; second: the link check of the run. The only group near 10 mods is the chunk provider (11 / 12: `ChunkProviderServer.queueUnload`, `unloadChunksIfNotNearSpawn`), which is the
+world's chunk storage and no island. What the islands touch outside was not worked out, since none qualifies. **Topic closed.** Not measured: shim methods that have a real body which differs from the old one.
+
+### Ranked list for writing by hand
+
+Refused stubs by calling mods in the run. No reason to write them all: most are things the modern engine does by itself. Look at what the mods want before writing one.
+
+- 1.12.2: `ChunkProviderServer.queueUnload` 9; `RenderGlobal.setDisplayListEntitiesDirty` 7, `updateChunks` 7, `renderWorldBorder` 6, `drawBlockDamageTexture` 6; `ParticleManager.renderParticles` and
+  `renderLitParticles` 6 (three of the callers are builds of one mod); `ItemRenderer.updateEquippedItem` 6; `Minecraft.updateDisplay` 5; `Chunk.removeEntity` 5, `removeEntityAtIndex` 4; `EntityTracker.untrack` 4;
+  `ResourcePackRepository.getServerResourcePack` 4; `ChunkProviderClient.unloadChunk` 4; `EntityRenderer.updateRenderer` 3; `Chunk.onTick` 3.
+- 1.7.10: `ChunkProviderServer.unloadChunksIfNotNearSpawn` 12; `EntityTrackerEntry.tryStartWachingThis` 6; `PlayerManager.removePlayer` 5, `addPlayer` 3; `Minecraft.dispatchKeypresses` 5;
+  `ItemRenderer.renderOverlays` 5; `RenderGlobal.updateRenderers` 4; `ExtendedBlockStorage.setExtSkylightValue`, `setBlocklightArray`, `setSkylightArray`, `removeInvalidBlocks` 3 each;
+  `NetworkManager.processReceivedPackets` 3; `Minecraft.resize` 3.
+- One line each: `World.calculateInitialSkylight` in both versions (local jars: 4 mods call it on 1.12.2, 2 on 1.7.10): `setSkylightSubtracted(calculateSkylightSubtracted(1))`.
+
+To repeat: `copy_survey.py ... --stubs build/generated/shimIndex/legacyconnector/shim-liveness.txt` (wiki Development, "Copy survey"). The jar scan and the grouping were scratch scripts and are not kept.

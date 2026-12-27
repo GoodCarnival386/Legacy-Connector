@@ -17,15 +17,19 @@ public class FileResourcePack extends AbstractResourcePack implements Closeable 
         super(file);
     }
 
-    private synchronized ZipFile zip() throws IOException {
+    /** Opened at the first use; mods and their mixins take the open file from here. */
+    private synchronized ZipFile getResourcePackZipFile() throws IOException {
         if (resourcePackZipFile == null) resourcePackZipFile = org.kylebeep.legacyconnector.core.TranslatedJars.open(resourcePackFile); // a class-only translation reads its unchanged files from the installed jar
         return resourcePackZipFile;
     }
 
     @Override
     protected InputStream getInputStreamByName(String name) throws IOException {
-        ZipFile zip = zip();
-        var entry = zip.getEntry(name);
+        ZipFile zip = getResourcePackZipFile();
+        // the loader rewrites a mod's models and block states for the game and keeps what the mod wrote beside them
+        String kept = org.kylebeep.legacyconnector.compat.jdk.ResourceCompat.original(name);
+        var entry = kept == null ? null : zip.getEntry(kept);
+        if (entry == null) entry = zip.getEntry(name);
         if (entry == null) throw new FileNotFoundException(name);
         return zip.getInputStream(entry);
     }
@@ -33,7 +37,8 @@ public class FileResourcePack extends AbstractResourcePack implements Closeable 
     @Override
     public boolean hasResourceName(String name) {
         try {
-            return zip().getEntry(name) != null;
+            String kept = org.kylebeep.legacyconnector.compat.jdk.ResourceCompat.original(name);
+            return getResourcePackZipFile().getEntry(name) != null || kept != null && getResourcePackZipFile().getEntry(kept) != null;
         } catch (IOException e) {
             return false;
         }
@@ -42,7 +47,7 @@ public class FileResourcePack extends AbstractResourcePack implements Closeable 
     public Set getResourceDomains() {
         Set<String> domains = new HashSet<>();
         try {
-            var entries = zip().entries();
+            var entries = getResourcePackZipFile().entries();
             while (entries.hasMoreElements()) {
                 String name = entries.nextElement().getName();
                 if (!name.startsWith("assets/")) continue;

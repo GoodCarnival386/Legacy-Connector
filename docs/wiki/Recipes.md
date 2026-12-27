@@ -20,7 +20,8 @@ they are changed like any mod's recipes:
   `recipes.addShaped/addShapeless/remove` and `furnace.addRecipe/remove` become modern recipes. MineTweaker runs its scripts when
   the server starts (after data packs loaded), so the data packs are reloaded once when a script changed the recipes;
   `/minetweaker reload` is picked up the same way within a few seconds. For 1.12.2, recipes removed from the legacy recipe
-  registry or smelting list are left out the same way (CraftTweaker 1.12 itself is not tested yet).
+  registry or smelting list are left out the same way (tested in a client with CraftTweaker 4.1.20 for
+  1.12.2: a crafting and a smelting recipe of the game removed, one added).
 - **Vanilla crafting recipes a 1.12.2 mod replaces or removes:** when `RegistryEvent.Register<IRecipe>` runs, the recipe registry holds the
   game's recipes under their 1.12.2 names, and the recipe files of all mods are loaded already, as in Forge for 1.12.2. A recipe registered
   under a `minecraft:` name takes the place of the game's (a data pack addresses it at the modern recipe's id), and a removed one is disabled

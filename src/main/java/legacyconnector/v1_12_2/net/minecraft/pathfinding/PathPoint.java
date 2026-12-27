@@ -84,7 +84,7 @@ public class PathPoint {
     }
 
     public float distanceManhattan(PathPoint other) {
-        return Math.abs(other.x - x) + Math.abs(other.y - y) + Math.abs(other.z - z);
+        return (float) Math.abs(other.x - x) + Math.abs(other.y - y) + Math.abs(other.z - z);
     }
 
     public boolean isAssigned() {

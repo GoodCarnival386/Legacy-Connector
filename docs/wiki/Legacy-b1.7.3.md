@@ -578,7 +578,10 @@ their native levels. See [Mod dimensions](Mod-Dimensions.md#beta-173-shockahpi-d
   original source rather than substituting an End biome.
 - **Original population.** `ChunkSource.decorate` runs during native biome decoration against the generation region.
   Provider and biome scratch state are serialized under the owning mod's generation lock. Explicit modern biome
-  modifiers can contribute their native features afterward. The generator adds no modern terrain, surface or cave pass.
+  modifiers can contribute their native features afterward. The generator adds no modern terrain, surface or cave pass, and where the
+  original source answers one of the game's biomes, neither today's features of that biome nor the game's own structures. Beta's sky
+  biome is not the End's: a dimension that has it gets a native biome of its own (chickens, no obsidian towers, no endermen); chunks
+  saved before keep what they have.
 - **Neighbour reads and writes.** A population read beyond available native terrain uses bounded detached terrain
   snapshots from an independent original chunk source. It never requests a full native chunk. The secondary source
   preserves the active populator's random stream and restores shared biome scratch arrays. Pending deferred writes

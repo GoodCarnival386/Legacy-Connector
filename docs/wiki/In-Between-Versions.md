@@ -10,7 +10,12 @@ This page says what happens with mods made for the other releases of a line, suc
 - **Fits** counts mods that find everything they use after translation (the offline link check, see [Development](Development.md)). It is not a
   test in the game: a mod that fits can still have faults.
 - **Server test** means that a small set of mods made only for the releases in between also starts on a dedicated server and registers its content.
-  So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. For 1.15.x, eight mods loaded and all 2045 blocks passed the check. For 1.20, eight mods loaded and all 495 blocks passed the check. The other lines follow.
+  So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. For 1.15.x, eight mods loaded and all 2045 blocks passed the check. For 1.20, eight mods loaded and all 495 blocks passed the check.
+  For 1.19, ten mods made only for 1.19, 1.19.1, 1.19.3 and 1.19.4 loaded and none failed (suite `mc119`); 17 candle cake blocks of one of them are
+  placeholders, because 1.21.1 takes only a candle as the candle of a cake.
+  For 1.6 and older, one set per line: 1.6.1 and 1.6.2 with 14 mods (681 items, 88 blocks), 1.5 and 1.5.1 with 11 mods (164 items, 24 blocks), 1.4.4 to 1.4.6
+  (501 items, 70 blocks), 1.4.2 with 6 mods (312 items, 51 blocks), 1.2.3 and 1.2.4 with 9 mods (173 items, 27 blocks); no mod failed.
+  The sets for 1.2.3 to 1.6.2 are the suites `between12`, `between14`, `between142`, `between15` and `between16` in `tools/dev/verify/suites/`.
 - The samples are up to about 60 of the most downloaded Forge builds on Modrinth that do **not** also name the supported release.
 - A line gets an **x** (1.12.x) when mods for all its releases fit about as well as those for the supported one.
 
@@ -21,10 +26,10 @@ This page says what happens with mods made for the other releases of a line, suc
 | **1.12.x** | 1.12 | 1.12.2 | 58 of 59 | 52 of 53 | works like 1.12.2 (server test passed) |
 | | 1.12.1 | 1.12.2 | 34 of 35 | 52 of 53 | works like 1.12.2 |
 | **1.20** | 1.20 | 1.20.1 | 47 of 48 | 27 of 29 | works like 1.20.1 (server test passed) |
-| **1.19** | 1.19 | 1.19.2 | 38 of 47 | 27 of 28 | a bit behind 1.19.2, fixes in work |
-| | 1.19.1 | 1.19.2 | 51 of 56 | 27 of 28 | nearly like 1.19.2 |
-| | 1.19.3 | refused, or 1.20.1 when the mod allows it | 11 of 35 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
-| | 1.19.4 | refused, or 1.20.1 when the mod allows it | 13 of 58 | 27 of 29 (1.20.1) | needs a translation step of its own, in work |
+| **1.19.x** | 1.19 | 1.19.2 | 40 of 47 | 27 of 28 | a bit behind 1.19.2 (server test passed) |
+| | 1.19.1 | 1.19.2 | 53 of 56 | 27 of 28 | nearly like 1.19.2 (server test passed) |
+| | 1.19.3 | the 1.19.2 pipeline, after a stage of its own | 34 of 37 | 27 of 28 | nearly like 1.19.2 (server test passed) |
+| | 1.19.4 | the 1.19.2 pipeline, after a stage of its own | 55 of 58 | 27 of 28 | nearly like 1.19.2 (server test passed) |
 | **1.18** | 1.18 | 1.18.2 | 32 of 51 | 27 of 30 | partly: 1.18.2 changed tags and world generation; a step is in work |
 | | 1.18.1 | 1.18.2 | 28 of 46 | 27 of 30 | partly, same reason |
 | **1.17.x** | 1.17 | 1.17.1 | 5 of 5 | 36 of 37 | works like 1.17.1 (Forge was never made for 1.17 itself, so there are hardly any such mods) |
@@ -51,14 +56,34 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.8.3 to 1.8.7 | 1.8.9 | no mods made only for these exist | 44 of 46 | such a mod would be read as 1.8.9 |
 | **1.7.x** | 1.7.2 | 1.7.10 | 39 of 40 | 50 of 51 | works like 1.7.10 |
 | | 1.7.3 to 1.7.9 | 1.7.10 | no mods made only for these exist | 50 of 51 | such a mod would be read as 1.7.10 |
-| **1.6** | 1.6.1, 1.6.2 | 1.6.4, with a name table of their own | not measured yet | | taken |
-| | 1.6.3 | 1.6.4 | not measured yet | | name table in work |
-| **1.5** | 1.5.1 | 1.5.2, with a name table of its own | not measured yet | | taken; some small mods are still mistaken for 1.4.7, fix in work |
-| | 1.5 | 1.5.2 | not measured yet | | name table in work |
-| **1.4** | 1.4.5 | 1.4.7, with a name table of its own | not measured yet | | taken |
-| | 1.4 to 1.4.4, 1.4.6 | 1.4.7 | not measured yet | | name tables in work |
-| **1.3** | 1.3.1 | 1.3.2 | not measured yet | | name table in work |
-| **1.2** | 1.2.1 to 1.2.4 | refused | not measured yet | | in work; 1.2.4 has nearly the same names as 1.2.5 |
+| **1.6.x** | 1.6.2 | 1.6.4, with a name table of its own | 18 of 20 | 41 of 42 | works like 1.6.4 (server test passed); the other two miss a mod they need |
+| | 1.6.1 | 1.6.4, with a name table of its own | 4 of 4 | 41 of 42 | works like 1.6.4 (server test passed) |
+| | 1.6.3 | 1.6.4 | no mods made only for it found | 41 of 42 | taken |
+| **1.5.x** | 1.5.1 | 1.5.2, with a name table of its own | 19 of 19 | 41 of 44 | works like 1.5.2 (server test passed) |
+| | 1.5 | 1.5.2, with a name table of its own | 13 of 13 | 41 of 44 | works like 1.5.2 (server test passed) |
+| **1.4.x** | 1.4.6 | 1.4.7, with a name table of its own | 6 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
+| | 1.4.5 | 1.4.7, with a name table of its own | 18 of 19 | 43 of 44 | works like 1.4.7 (server test passed) |
+| | 1.4.4 | 1.4.7, with a name table of its own | 8 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
+| | 1.4.2 | 1.4.7, with a name table of its own | 13 of 15 | 43 of 44 | works like 1.4.7 (server test passed) |
+| | 1.4, 1.4.1, 1.4.3 | 1.4.7 | too few mods to tell | 43 of 44 | taken |
+| **1.3** | 1.3.1 | 1.3.2, with a name table of its own | too few mods to tell | 28 of 32 | taken; most of its mods are client mods |
+| **1.2.x** | 1.2.4 | 1.2.5, with a name table of its own | 3 of 3 | 43 of 46 (1.2.5) | works like 1.2.5 (server test passed) |
+| | 1.2.3 | 1.2.5, with a name table of its own | 14 of 14 | 43 of 46 (1.2.5) | works like 1.2.5 (server test passed) |
+| | 1.2.1, 1.2.2 | 1.2.5 | no mod to measure | 43 of 46 (1.2.5) | a mod would be read as 1.2.5; the one jar found (also made for 1.2.3) replaces the game's own classes and is not taken |
+
+In 1.6 and older many archives are not mods for Forge or ModLoader but patches: they replace classes of the game itself. Those are not taken and not counted.
+The figure for 1.2.5 is that of its larger archive corpus ([Legacy 1.2.5 corpus](Legacy-1.2.5-Corpus.md), measured on 16 November 2026).
+
+### Builds that do not link fully
+
+- **1.19.3:** Animatic Title uses a drawing method of text labels, Iceberg a tooltip painter and Distant Horizons the game's lighting and chunk internals
+  that the layer does not have.
+- **1.19.4:** two mods read fields their own classes do not have, so the fault is in the mod. Symlink Check creates a world storage object the layer
+  does not have.
+- **1.4.2:** Not Enough Items 1.4.2.1 uses two members (`ConfigFile.getSortedTagList`, `ServerUtils.getWorld`) that the CodeChickenCore build measured
+  with it (0.6.12) does not have. MiscPeripherals 1.3b1 needs ComputerCraft and CCTurtle, which were not in the set; nothing else is missing.
+- **1.4.6:** ChickenChunks 1.3.1.2 and EnderStorage 1.4.1.5 both use `PacketCustom.sendToPlayer`, which the CodeChickenCore build measured with them
+  (0.8.1.3) does not have.
 
 Minecraft 1.20.2 and later releases before 1.21.1 are not covered.
 
@@ -66,6 +91,17 @@ Minecraft 1.20.2 and later releases before 1.21.1 are not covered.
 
 Use the folder of the supported release of the line: a mod for 1.12.1 goes into `mods/1.12.2/`, one for 1.16.4 into `mods/1.16.5/`.
 A folder named after a release in between, such as `mods/1.12.1/`, is read as well.
+
+How the folder and the jar decide together, for Minecraft 1.0 to 1.6.4:
+
+- **The folder decides the line.** A jar in `mods/1.5.2/` is read as a mod for 1.5, 1.5.1 or 1.5.2, whatever else it looks like a little.
+- **The jar's own names decide the release within the line.** A mod for 1.5.1 in `mods/1.5.2/` is read as 1.5.1. When the names fit several
+  releases, the folder's release is taken, then the version the mod declares, then the supported release.
+- **A jar in the wrong folder that is clearly something else goes by its names:** when another line explains at least nine tenths of the game
+  names it uses, and the folder's line clearly fewer. `logs/legacyconnector-report.txt` then says so and names the folder the jar belongs in.
+
+A jar directly in `mods/` is told by its names and what it declares, and is moved into the folder of the supported release. A mod that uses hardly any names
+of the game cannot be told that way: put it into the folder of its version yourself.
 
 ## Why a release in between can fail
 

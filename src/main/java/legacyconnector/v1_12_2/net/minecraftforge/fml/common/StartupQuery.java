@@ -10,7 +10,12 @@ import org.slf4j.LoggerFactory;
 public class StartupQuery {
     private static final Logger LOG = LoggerFactory.getLogger("LegacyConnector/StartupQuery");
 
-    private StartupQuery() {
+    private final String text;
+    private Boolean result;
+
+    private StartupQuery(String text, Boolean result) {
+        this.text = text;
+        this.result = result;
     }
 
     public static boolean confirm(String text) {
@@ -26,8 +31,31 @@ public class StartupQuery {
         throw new AbortedException();
     }
 
+    public static void reset() {
+    }
+
     public static boolean check() {
         return true;
+    }
+
+    /** The answer to a question, null for a notice. */
+    public Boolean getResult() {
+        return result;
+    }
+
+    public void setResult(boolean result) {
+        this.result = result;
+    }
+
+    public String getText() {
+        return text;
+    }
+
+    public boolean isSynchronous() {
+        return false;
+    }
+
+    public void finish() {
     }
 
     public static class AbortedException extends RuntimeException {

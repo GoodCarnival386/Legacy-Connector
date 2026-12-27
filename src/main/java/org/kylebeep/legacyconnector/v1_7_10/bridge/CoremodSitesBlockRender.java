@@ -83,6 +83,23 @@ public final class CoremodSitesBlockRender {
             "net/minecraft/client/renderer/RenderBlocks.func_147805_b(Lnet/minecraft/block/Block;III)Z#replace:func_147784_q(Lnet/minecraft/block/Block;III)Z")
             .returns(boolean.class);
 
+    /**
+     * RenderBlocks.renderBlockByRenderType, right after the block's bounds are set and before its render type is looked at: a mixin's handler may draw the
+     * block itself, whatever its type, and ends the method. Values: renderer, block, x, y, z, the render type (the method's local {@code l}).
+     */
+    public static final Site BLOCK_DRAWN = CoremodSites.site("block drawn whatever its type",
+            new Class<?>[] {RENDER_BLOCKS, BLOCK, int.class, int.class, int.class, int.class},
+            "net/minecraft/client/renderer/RenderBlocks.func_147805_b(Lnet/minecraft/block/Block;III)Z#after:func_147775_a(Lnet/minecraft/block/Block;)V")
+            .returns(Object[].class);
+
+    /** {@link #BLOCK_DRAWN}: what a handler returned the method with (whether something was drawn), or null when none took the block. */
+    public static Boolean drawnInstead(legacyconnector.v1_7_10.net.minecraft.client.renderer.RenderBlocks renderer, legacyconnector.v1_7_10.net.minecraft.block.Block block,
+            int x, int y, int z, int renderType) {
+        if (!BLOCK_DRAWN.listed() || !legacyRenderThread() || !BLOCK_DRAWN.active()) return null;
+        Object[] a = BLOCK_DRAWN.result(renderer, block, x, y, z, renderType);
+        return a == null ? null : Boolean.TRUE.equals(a[0]);
+    }
+
     /** ChunkCache.getLightBrightnessForSkyBlocks, last thing: the hook answers the packed light. Values: light, world, x, y, z, sky light, block light. */
     public static final Site LIGHT_MIXED = CoremodSites.site("render cache light", new Class<?>[] {int.class, ACCESS, int.class, int.class, int.class, int.class, int.class},
             "net/minecraft/world/ChunkCache.func_72802_i(IIII)I#tail").returns(int.class);

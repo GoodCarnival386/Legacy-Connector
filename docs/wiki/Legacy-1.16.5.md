@@ -5,7 +5,7 @@ Forge 1.16.5 mods (Forge 36; 1.16.1 to 1.16.4 jars, Forge 32 to 35, come along) 
 C (1.19.2 to 1.20.1) and D (1.20.1 to NeoForge 1.21.1). There is no shim of its own. Measurements and the plan:
 [Legacy-1.16.5-Estimate](Legacy-1.16.5-Estimate.md), [the 1.16 to 1.19 plan](Legacy-1.16-1.19-Plan.md); this page says what is built.
 
-Status: plumbing, the name step and the first adapters of stage A1 are done. Scripted client scenes ran for single mods and small sets (Botania, Immersive Engineering, Iron Furnaces, Twilight Forest, Eidolon, Mekanism, Biomes You Go and others; see [Server runs](#server-runs) and below); nobody has played with a set of such mods for a longer time. A dedicated server with
+Status: plumbing, the name step and the first adapters of stage A1 are done. **Nothing has been played in a game client.** A dedicated server with
 the ATM 6 jars that link gets through mod construction and every registry event, and the registries freeze; it stops in the setup phase (common setup, deferred work), so it does not finish starting yet ([Server runs](#server-runs)); the link
 numbers below are the offline check.
 
@@ -459,9 +459,17 @@ system property `-Dlegacyconnector.mc1165=true/false` wins. `false` leaves such 
   or 1.17.1 test sets has such a biome (loss row 50, 2026-12-19): every 1.16 biome file with a builder other than grass belongs to a mod
   dimension (Mahou Tsukai's reality marble, Allthemodium's mining worlds, Blood Magic's dungeon, Twilight Forest), which the dimension's
   converted surface rules lay.
-- A 1.16 dimension's `noise_settings` (`noise` sampling and slides, no noise router) is converted to an approximation (`NoiseSettings1165`: 1.16's
-  height formula from the biomes' depth and scale, the surface builders as surface rules, the structures list as biome tags). A 1.16 surface builder's
-  code gets 1.16's own surface noise (simplex, or Perlin where the settings turned simplex off; seeded with the world seed; values checked against
+- **The land of a mod's own noise dimension is 1.16's, block for block.** Its `noise_settings` (`noise` sampling and slides, no noise router) are
+  converted (`NoiseSettings1165` in the loader) to a router around one density function of the layer, `legacyconnector:noise_terrain_1165`
+  (`TerrainFunction1165`), which runs 1.16's own column code (`NoiseTerrain1165`) on the file's values: the noise per cell, the blend of the depth
+  and scale of the 5x5 biomes, islands, random density, slides. 1.21.1 interpolates between the cells as 1.16 did. The noises and the biome
+  climate take the seeds written in the dimension file, as in 1.16: such a dimension is the same in every world. Settings of 1.17 keep 1.17's
+  gradient, lowest cell and rounding. `TerrainFunction1165Test` compares columns and biomes of three dimensions with 1.16.5's own classes. Not
+  exact: the surface of biomes written as files and bedrock follow 1.16's patterns (the converter still counts the settings as an approximation),
+  and 1.17's noise caves, aquifers and ore veins are left out. Land made before this change keeps its old shape, so an existing dimension shows
+  a step where new land begins.
+- 1.16 surface builders of code-built biomes run as surface rules and are followed by the settings' bedrock, as in 1.16; settings' structure lists become biome tags. A builder's code gets 1.16's own
+  surface noise (simplex, or Perlin where the settings turned simplex off; from the dimension file's seed, else the world's; values checked against
   1.16.5's classes in `SurfaceNoiseValues1165Test`). A mod structure keeps the spacing its dimension's settings give it; a vanilla structure keeps
   vanilla's spacing in every dimension (Pixelmon's drowned world and ultra space, Allthemodium's the_beyond set their own), since 1.21.1 spaces
   per structure set for all dimensions alike.
@@ -933,7 +941,7 @@ World generation loss rows, round 2 (2026-12-19; unit tests, offline checks and 
   the rewrite calls), `Mc1201TablesAuditTest` (stand-in super classes), `StructureSpacing1171Test` (a 1.16/1.17 structure grid becomes a
   structure set that decodes as 1.21.1's random spread and picks the same chunks as the 1.16 `getPotentialFeatureChunk`).
 - Jars in `mods/1.16.5/` (or anywhere in `mods/`, recognised by their `mods.toml`). Test jars are user-supplied and gitignored; never commit them.
-- Server runs: see [Server runs](#server-runs). Client: scripted scenes only.
+- Server runs: see [Server runs](#server-runs). Nothing has been played in a game client.
 - Regression suite: `tools/dev/verify.sh mc1165` (`tools/dev/verify/suites/mc1165.txt`: eight small ATM 6 jars that link fully and need no other mod; the picker reads
   `test-mods-1165/`, so a pack copy in `test-mods-1165/atm6/` works). Baseline in `tools/dev/verify/baseline.json`.
 - Offline survey: `./gradlew gap1165 -Pgap.translate=true` (keep the translated jars with `-Pgap.translated.dir`), then `tools/compat/link_rate_1192.py` (layer gaps block

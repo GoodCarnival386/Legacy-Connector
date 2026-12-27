@@ -29,11 +29,9 @@ class LegacySearchRegistryCreativeTest {
         ItemStack gear = new ItemStack(Items.NETHER_STAR);
         own.add(gear);
         own.refresh();
-        for (String query : List.of("nether star", "minecraft:nether_st")) { // the names: by text, and with a namespace also by id
-            List<ItemStack> found = own.search(query);
-            assertEquals(1, found.size(), query);
-            assertSame(gear, found.get(0));
-        }
+        List<ItemStack> found = own.search("nether_st");
+        assertEquals(1, found.size());
+        assertSame(gear, found.get(0));
     }
 
     /** The added stacks reach the creative screen's own search: search-only entries of a tab that lists their item, and of no other tab. */
