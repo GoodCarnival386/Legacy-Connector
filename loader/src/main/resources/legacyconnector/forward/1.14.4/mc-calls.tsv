@@ -640,7 +640,7 @@ net/minecraft/world/entity/ai/navigation/PathNavigation	createPath	(Lnet/minecra
 net/minecraft/world/entity/ai/navigation/PathNavigation	func_75494_a	(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/level/pathfinder/Path;	org/kylebeep/legacyconnector/v1_13_2/migrate/Goals1132	createPath	(Lnet/minecraft/world/entity/ai/navigation/PathNavigation;Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/level/pathfinder/Path;
 # 1.14.3's redraw request for one block (1.14.4: setBlocksDirty with both states)
 # screens built by the mod with 1.14's arguments, and the level's name
-net/minecraft/client/gui/screens/MouseSettingsScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Screens1144	mouseSettings	-
+net/minecraft/client/gui/screens/MouseSettingsScreen	<init>	(Lnet/minecraft/client/gui/screens/Screen;)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Screens1144	mouseSettings	(Lnet/minecraft/client/gui/screens/Screen;)Lnet/minecraft/client/gui/screens/options/MouseSettingsScreen;
 net/minecraft/client/gui/screens/multiplayer/ServerSelectionList	<init>	(Lnet/minecraft/client/gui/screens/multiplayer/JoinMultiplayerScreen;Lnet/minecraft/client/Minecraft;IIIII)V	org/kylebeep/legacyconnector/v1_14_4/migrate/Screens1144	serverList	-
 net/minecraft/server/MinecraftServer	getLevelName	()Ljava/lang/String;	org/kylebeep/legacyconnector/v1_14_4/migrate/Old1143	levelName	-
 net/minecraft/world/level/GameRules	func_180263_c	(Ljava/lang/String;)I	org/kylebeep/legacyconnector/v1_14_4/migrate/GameRules1143	number	-
