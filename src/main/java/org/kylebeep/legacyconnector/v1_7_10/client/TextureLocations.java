@@ -34,7 +34,11 @@ public final class TextureLocations {
             Map.entry("textures/entity/arrow.png", "textures/entity/projectiles/arrow.png"),
             // the enchantment glint (ChromatiCraft's item renderers draw it themselves)
             Map.entry("textures/misc/enchanted_item_glint.png", "textures/misc/enchanted_glint_item.png"),
-            Map.entry("textures/entity/zombie_villager/zombie_villager.png", "textures/entity/zombie_villager/zombie_villager.png"),
+            // in the layout of 1.9 to 1.12, whose arms lie elsewhere (LegacySplitSheets)
+            Map.entry("textures/entity/zombie_villager/zombie_villager.png", "textures/" + org.kylebeep.legacyconnector.core.client.LegacySplitSheets.ZOMBIE_VILLAGER + ".png"),
+            // with the undersides of the wings
+            Map.entry("textures/entity/enderdragon/dragon.png", "textures/" + org.kylebeep.legacyconnector.core.client.LegacySplitSheets.DRAGON + ".png"),
+            Map.entry("textures/entity/enderdragon/dragon_exploding.png", "textures/" + org.kylebeep.legacyconnector.core.client.LegacySplitSheets.DRAGON_EXPLODING + ".png"),
             Map.entry("textures/entity/villager/villager.png", "textures/entity/villager/villager.png")));
 
     static {
