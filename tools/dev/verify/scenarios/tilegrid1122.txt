@@ -99,6 +99,10 @@ wait 10
 js lgDo([[0, 0], [0, 0, "PICKUP_ALL"]])
 wait 10
 expect ^double BOTH flint 5 clay 27 ingot 5 nugget 27 result 9 minecraft:clay_ball :: lgSay('double')
+# at an empty slot it gathers what lies about, and leaves the result
+js lgDo([[20, 0, "PICKUP_ALL"]])
+wait 10
+expect ^gathered BOTH flint 5 clay 27 ingot 5 nugget 27 result 9 minecraft:clay_ball :: lgSay('gathered')
 js mc.executeBlocking(function(){mc.player.closeContainer();}); 'closed'
 wait 10
 useat 0 -59 2
