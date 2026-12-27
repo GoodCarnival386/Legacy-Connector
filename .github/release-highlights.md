@@ -11,6 +11,9 @@
 - **Scorched Guns Extra (1.20.1) no longer crashes the game on every click,** and other mods written for older versions of the Framework library can send their messages again.
 - **Seasons mods for 1.7.10 decide again when it snows** and when water freezes.
 - **Content packs of 1.7.10 mods load with their mod.**
+- **Spell-casting mobs of 1.12.2 mods cast their spells again,** and thorns armor answers the attacks of old mods' mobs (1.7.10 and 1.12.2; by maxgamer134).
+- **1.12.2 mods recognize the game's own items again,** such as wool, redstone and skulls: a mod that placed or painted with orange wool got white (by maxgamer134).
+- **Mobs of 1.3.2, 1.1 and 1.0 mods wear their own skins.**
 - **Joining a world with Dragon Mounts (1.19.2) no longer ends in a network error;** other 1.18.2 and 1.19.2 mods that bring their own kind of data benefit too.
 - **Tools of Tinkers' Construct (1.16.5) can be made,** from the part to the finished pickaxe.
 - **Chests, beds and signs of 1.20.1 mods have their textures again,** and lights of Aperture Props (1.16.5) sit in the wall as they should, with and without Sodium.

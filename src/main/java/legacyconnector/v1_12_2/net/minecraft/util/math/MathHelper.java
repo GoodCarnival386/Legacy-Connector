@@ -5,12 +5,13 @@ import java.util.Random;
 public class MathHelper {
     public static final float SQRT_2 = sqrt(2.0F);
 
+    /** From the game's sine table, which is the same one today: terrain and shapes made with it come out as they did. */
     public static float sin(float v) {
-        return (float) Math.sin(v);
+        return net.minecraft.util.Mth.sin(v);
     }
 
     public static float cos(float v) {
-        return (float) Math.cos(v);
+        return net.minecraft.util.Mth.cos(v);
     }
 
     public static float sqrt(float v) {
@@ -41,7 +42,7 @@ public class MathHelper {
     }
 
     public static float abs(float v) {
-        return Math.abs(v);
+        return v >= 0.0F ? v : -v;
     }
 
     public static int abs(int v) {
@@ -63,11 +64,11 @@ public class MathHelper {
     }
 
     public static float clamp(float num, float min, float max) {
-        return num < min ? min : Math.min(num, max);
+        return num < min ? min : num > max ? max : num;
     }
 
     public static double clamp(double num, double min, double max) {
-        return num < min ? min : Math.min(num, max);
+        return num < min ? min : num > max ? max : num;
     }
 
     public static double clampedLerp(double lowerBnd, double upperBnd, double slide) {
@@ -123,7 +124,7 @@ public class MathHelper {
     }
 
     public static double atan2(double y, double x) {
-        return Math.atan2(y, x);
+        return net.minecraft.util.Mth.atan2(y, x);
     }
 
     public static double fastInvSqrt(double v) {
@@ -135,7 +136,7 @@ public class MathHelper {
     }
 
     public static double frac(double number) {
-        return number - (double) lfloor(number);
+        return number - Math.floor(number);
     }
 
     public static long getCoordinateRandom(int x, int y, int z) {
@@ -288,6 +289,6 @@ public class MathHelper {
 
     /** The angle brought into 0 (included) to {@code modulus} (excluded), also for negative angles. */
     public static int normalizeAngle(int angle, int modulus) {
-        return Math.floorMod(angle, modulus);
+        return (angle % modulus + modulus) % modulus;
     }
 }

@@ -1190,6 +1190,13 @@ public class MobHost1122 extends PathfinderMob implements LivingHost1122, org.ky
         super.remove(reason);
     }
 
+    /** The server took the entity away: the game's client sets it removed without {@link #remove}, where the old one called {@code setDead()}. */
+    @Override
+    public void onClientRemoval() {
+        super.onClientRemoval();
+        if (legacy != null) Hosts1122.setDead(legacy);
+    }
+
     @Override
     public void mcc$superTickDeath() {
         super.tickDeath();

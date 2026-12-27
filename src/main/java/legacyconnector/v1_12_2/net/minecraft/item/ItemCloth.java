@@ -17,6 +17,8 @@ public class ItemCloth extends ItemBlock {
 
     @Override
     protected String defaultKey(ItemStack stack) {
+        String games = mcc$gamesKey(stack);
+        if (games != null) return games;
         return super.getUnlocalizedName() + "." + EnumDyeColor.byMetadata(stack.mcc$rawDamage()).getUnlocalizedName();
     }
 }

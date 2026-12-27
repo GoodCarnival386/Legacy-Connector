@@ -105,11 +105,11 @@ public enum EnumDyeColor implements IStringSerializable {
     }
 
     public static EnumDyeColor byMetadata(int meta) {
-        return META_LOOKUP[Math.abs(meta % META_LOOKUP.length)];
+        return META_LOOKUP[meta < 0 || meta >= META_LOOKUP.length ? 0 : meta];
     }
 
     public static EnumDyeColor byDyeDamage(int damage) {
-        return DYE_DMG_LOOKUP[Math.abs(damage % DYE_DMG_LOOKUP.length)];
+        return DYE_DMG_LOOKUP[damage < 0 || damage >= DYE_DMG_LOOKUP.length ? 0 : damage];
     }
 
     @Override

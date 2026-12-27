@@ -23,10 +23,38 @@ public class EntityList {
      */
     @SuppressWarnings({"unchecked", "rawtypes", "serial"})
     static final class EggMap extends java.util.concurrent.ConcurrentHashMap {
+        /** Name, shell and spots of the eggs {@code EntityList.init} made. */
+        private static final String GAME = "bat 4996656 986895,blaze 16167425 16775294,cave_spider 803406 11013646,chicken 10592673 16711680,cow 4470310 10592673"
+                + ",creeper 894731 0,donkey 5457209 8811878,elder_guardian 13552826 7632531,enderman 1447446 0,endermite 1447446 7237230"
+                + ",evocation_illager 9804699 1973274,ghast 16382457 12369084,guardian 5931634 15826224,horse 12623485 15656192"
+                + ",husk 7958625 15125652,llama 12623485 10051392,magma_cube 3407872 16579584,mooshroom 10489616 12040119"
+                + ",mule 1769984 5321501,ocelot 15720061 5653556,parrot 894731 16711680,pig 15771042 14377823,polar_bear 15921906 9803152"
+                + ",rabbit 10051392 7555121,sheep 15198183 16758197,shulker 9725844 5060690,silverfish 7237230 3158064"
+                + ",skeleton 12698049 4802889,skeleton_horse 6842447 15066584,slime 5349438 8306542,spider 3419431 11013646"
+                + ",squid 2243405 7375001,stray 6387319 14543594,vex 8032420 15265265,villager 5651507 12422002"
+                + ",vindication_illager 9804699 2580065,witch 3407872 5349438,wither_skeleton 1315860 4672845,wolf 14144467 13545366"
+                + ",zombie 44975 7969893,zombie_horse 3232308 9945732,zombie_pigman 15373203 5009705,zombie_villager 5651507 7969893";
         private final java.util.Map<Integer, EntityEggInfo> pending = new java.util.concurrent.ConcurrentHashMap<>();
+        private volatile boolean filled;
+
+        /** The eggs of the game's own mobs, as {@code EntityList.init} put them in; on first use, because an egg asks the entity registry for its statistics. */
+        private void fill() {
+            if (filled) return;
+            // no lock: the registry asked for the statistics has its own, and may ask for an entry's egg
+            var made = new java.util.LinkedHashMap<ResourceLocation, EntityEggInfo>();
+            for (String egg : GAME.split(",")) {
+                String[] part = egg.split(" ");
+                var id = new ResourceLocation("minecraft", part[0]);
+                made.put(id, new EntityEggInfo(id, Integer.parseInt(part[1]), Integer.parseInt(part[2])));
+            }
+            if (filled) return;
+            made.forEach(super::putIfAbsent);
+            filled = true;
+        }
 
         /** Moves the waiting 1.8 entries whose class has a registry name now. */
         void resolvePending() {
+            fill();
             if (pending.isEmpty()) return;
             for (var it = pending.entrySet().iterator(); it.hasNext(); ) {
                 var e = it.next();
@@ -40,6 +68,8 @@ public class EntityList {
         }
 
         private static ResourceLocation stringKey(String name) {
+            ResourceLocation game = org.kylebeep.legacyconnector.v1_9_4.bridge.Redirects194.gameKey(name);
+            if (game != null) return game;
             if (name.indexOf(':') >= 0) return new ResourceLocation(name.toLowerCase(java.util.Locale.ROOT));
             int dot = name.indexOf('.');
             String ns = dot > 0 ? name.substring(0, dot) : legacyconnector.v1_12_2.net.minecraftforge.registries.IForgeRegistryEntry.Impl.mcc$activeModId();
@@ -49,7 +79,12 @@ public class EntityList {
 
         /** The ResourceLocation a key stands for, or null for a 1.8 id whose class has no name yet. */
         private ResourceLocation key(Object key) {
-            if (key instanceof Integer id) return legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityRegistry.mcc$globalKey(id);
+            if (key instanceof Integer id) {
+                // a number a mod took for itself, else one of 1.8's own
+                return legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityRegistry.mcc$globalClass(id) == null
+                        ? org.kylebeep.legacyconnector.v1_8_9.bridge.EntityIds189.gameKey(id)
+                        : legacyconnector.v1_12_2.net.minecraftforge.fml.common.registry.EntityRegistry.mcc$globalKey(id);
+            }
             if (key instanceof String name) return stringKey(name);
             return key instanceof ResourceLocation r ? r : null;
         }
@@ -67,6 +102,7 @@ public class EntityList {
 
         @Override
         public Object put(Object rawKey, Object rawValue) {
+            fill();
             EntityEggInfo value = (EntityEggInfo) rawValue;
             ResourceLocation key = key(rawKey);
             if (key == null) {
@@ -92,6 +128,7 @@ public class EntityList {
 
         @Override
         public Object remove(Object key) {
+            fill();
             if (key instanceof Integer id && pending.containsKey(id)) return pending.remove(id);
             ResourceLocation k = key(key);
             return k == null ? null : super.remove(k);

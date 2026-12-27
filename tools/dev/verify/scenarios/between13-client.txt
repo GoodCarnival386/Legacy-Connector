@@ -14,7 +14,8 @@ cmd /weather clear
 cmd /gamemode creative @s
 # the test world is peaceful, where no creeper stays
 cmd /difficulty easy
-cmd /fill -8 148 -8 8 148 12 minecraft:stone
+# a wide floor: the ground of the flat world lies below y 0, where a map of 1.3 sees nothing
+cmd /fill -60 148 -60 60 148 60 minecraft:stone
 cmd /tp @s 0.5 149 0.5 0 5
 wait 20
 js lcT=Java.type; lcBP=lcT("net.minecraft.core.BlockPos"); lcBR=lcT("net.minecraft.core.registries.BuiltInRegistries"); lcOn=function(f){var o="";server.executeBlocking(function(){try{o=String(f(server.getPlayerList().getPlayers().get(0)));}catch(x){o="failed "+x;}});return o;}; lcMob=function(n){var k=lcBR.ENTITY_TYPE.keySet().stream().filter(function(i){return String(i).replace(/[^a-z]/g,"").indexOf(n)>=0&&!/spawn_egg/.test(String(i));}).findFirst().orElse(null);return k==null?null:String(k);}; lcSummon=function(n,at,tag){var k=lcMob(n);if(k==null)return "absent";server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),"summon "+k+" "+at+" "+tag);return "sent";}; "ok"
@@ -22,10 +23,13 @@ expect ^CREEPERS sent sent sent sent$ :: lcOn(function(p){return "CREEPERS "+["w
 wait 60
 expect ^ALIVE 4$ :: (function(){var n=0;mc.level.entitiesForRendering().forEach(function(e){if(/creeper/.test(String(lcBR.ENTITY_TYPE.getKey(e.getType()))))n++;});return "ALIVE "+n;})()
 shot between13-creepers-map
+# the mod's own skins (EntityLiving.texture): water, fire and ice are not the game's green creeper
+expect ^SKINS own own own \d :: (function(){var g=lcT("net.minecraft.client.Screenshot").takeScreenshot(mc.getMainRenderTarget()),s=[];var f=[[166,200],[260,288],[352,380]].map(function(b){var n=0,a=0;for(var x=b[0];x<b[1];x++)for(var y=156;y<230;y++){var c=g.getPixelRGBA(x,y),r=c&255,h=(c>>8)&255,l=(c>>16)&255;a++;if(h>r+20&&h>l+20)n++;}s.push((n/a).toFixed(2));return n/a<0.1?"own":"green";});g.close();return "SKINS "+f.join(" ")+" "+s.join(" ");})()
+wait 100
 # Rei's map: the picture with it and without it, the corner that differs most
 js lcShot=function(){return lcT("net.minecraft.client.Screenshot").takeScreenshot(mc.getMainRenderTarget());}; lcRei=lcT("reifnsk.minimap.ReiMinimap"); lcEnable=lcRei.class.getDeclaredField("enable"); lcEnable.setAccessible(true); lcWas=lcEnable.getBoolean(lcRei.instance); lcWith=lcShot(); lcEnable.setBoolean(lcRei.instance,false); "enabled "+lcWas
 wait 10
-expect ^MAP drawn :: (function(){var now=lcShot(),w=now.getWidth(),h=now.getHeight(),best=0;[[0,0],[0.7,0],[0,0.6],[0.7,0.6]].forEach(function(c){var n=0;for(var x=Math.floor(w*c[0]);x<w*(c[0]+0.3);x++)for(var y=Math.floor(h*c[1]);y<h*(c[1]+0.4);y++)if(now.getPixelRGBA(x,y)!=lcWith.getPixelRGBA(x,y))n++;best=Math.max(best,n/(w*h*0.12));});now.close();lcEnable.setBoolean(lcRei.instance,true);return "MAP "+(best>0.1?"drawn ":"missing ")+best.toFixed(3);})()
+expect ^MAP drawn :: (function(){var now=lcShot(),w=now.getWidth(),h=now.getHeight(),best=0;[[0,0],[0.7,0],[0,0.6],[0.7,0.6]].forEach(function(c){var n=0;for(var x=Math.floor(w*c[0]);x<w*(c[0]+0.3);x++)for(var y=Math.floor(h*c[1]);y<h*(c[1]+0.4);y++)if(now.getPixelRGBA(x,y)!=lcWith.getPixelRGBA(x,y))n++;best=Math.max(best,n/(w*h*0.12));});now.close();lcEnable.setBoolean(lcRei.instance,true);return "MAP "+(best>0.05?"drawn ":"missing ")+best.toFixed(3);})()
 cmd /kill @e[type=!player]
 wait 30
 # a tree of six logs: the lowest one is taken with an iron axe

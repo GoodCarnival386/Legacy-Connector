@@ -125,7 +125,7 @@ public class StructureBoundingBox {
 
     @Override
     public String toString() {
-        return "(" + minX + ", " + minY + ", " + minZ + "; " + maxX + ", " + maxY + ", " + maxZ + ")";
+        return "StructureBoundingBox{x0=" + minX + ", y0=" + minY + ", z0=" + minZ + ", x1=" + maxX + ", y1=" + maxY + ", z1=" + maxZ + "}";
     }
 
     public NBTTagIntArray toNBTTagIntArray() {

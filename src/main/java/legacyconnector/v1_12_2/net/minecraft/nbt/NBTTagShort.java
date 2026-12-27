@@ -6,6 +6,10 @@ import net.minecraft.nbt.Tag;
 public class NBTTagShort extends NBTPrimitive {
     private final short data;
 
+    public NBTTagShort() {
+        this((short) 0);
+    }
+
     public NBTTagShort(short data) {
         this.data = data;
     }

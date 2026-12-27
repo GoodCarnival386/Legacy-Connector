@@ -34,6 +34,49 @@ public class RegistryNamespaced extends RegistrySimple implements Iterable<Objec
         this.field_148758_b = new Inverse();
     }
 
+    /** A registry of a mod's own: it keeps what is put into it and has nothing to do with the game's. */
+    public RegistryNamespaced() {
+        this(new Own());
+    }
+
+    private RegistryNamespaced(Own own) {
+        this(own.byName::get, own.names::get, own::at, own::id, own::all);
+        this.own = own;
+    }
+
+    /** What a mod's own registry holds; null for a view of the game's. */
+    private Own own;
+
+    private static final class Own {
+        final java.util.Map<String, Object> byName = new java.util.HashMap<>();
+        final java.util.Map<Object, String> names = new java.util.IdentityHashMap<>();
+        final java.util.Map<Object, Integer> ids = new java.util.IdentityHashMap<>();
+        final java.util.TreeMap<Integer, Object> byId = new java.util.TreeMap<>();
+
+        synchronized void put(int id, String name, Object object) {
+            byName.put(name, object);
+            if (object == null) {
+                byId.remove(id);
+                return;
+            }
+            names.put(object, name);
+            ids.put(object, id);
+            byId.put(id, object);
+        }
+
+        synchronized Object at(int id) {
+            return byId.get(id);
+        }
+
+        synchronized int id(Object object) {
+            return ids.getOrDefault(object, -1);
+        }
+
+        synchronized Iterator<Object> all() {
+            return new java.util.ArrayList<>(byId.values()).iterator();
+        }
+    }
+
     /** The numeric id map ({@link #underlyingIntegerMap}), for the layer's own code and tests. */
     public ObjectIntIdentityMap mcc$ids() {
         return underlyingIntegerMap;
@@ -235,6 +278,10 @@ public class RegistryNamespaced extends RegistrySimple implements Iterable<Objec
     private static boolean WARNED;
 
     public void addObject(int id, String name, Object obj) {
+        if (own != null) {
+            own.put(id, ensureNamespaced(name), obj);
+            return;
+        }
         // an object that is registered already, written again under its mod's own unprefixed name and a numeric id (MCreator: registerBlock, then
         // blockRegistry.addObject(id, name, block)): nothing to add, and the id must not read as a swap of the vanilla entry that holds it
         if (obj != null && name != null && nameOf.apply(obj) != null) {
