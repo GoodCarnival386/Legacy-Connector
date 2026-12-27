@@ -80,13 +80,22 @@ class CornerLight1122Test {
         assertTrue(CornerLight1122.setBack(face(Direction.WEST, new float[][] {{0.3F, 1, 0}, {0.3F, 0, 0}, {0.3F, 0, 1}, {0.3F, 1, 1}})));
     }
 
+    /** The base below its overlay: with one of them drawn here and the other by the game afterwards, the base would hide the overlay. */
     @Test
-    void theFacesOfAModelOfSeveralPartsCanBeTakenApart() {
-        BakedQuad a = face(Direction.UP, UP), b = face(Direction.UP, RAMP), c = face(Direction.DOWN, UP);
-        List<BakedQuad> parts = net.neoforged.neoforge.common.util.ConcatenatedListView.of(List.of(List.of(a, b), List.of(c)));
-        assertEquals(List.of(), CornerLight1122.firstOf(parts, 0));
-        assertEquals(List.of(a, b, c), CornerLight1122.firstOf(parts, 3));
-        CornerLight1122.firstOf(parts, 1).add(c); // the faces left to the game are added to it
+    void oneFaceThatDiffersTakesTheWholeListAlong() {
+        BakedQuad base = face(Direction.UP, UP), turned = face(Direction.UP, new float[][] {UP[1], UP[2], UP[3], UP[0]}), ramp = face(Direction.UP, RAMP);
+        assertFalse(CornerLight1122.needed(List.of(base, base), true));
+        assertTrue(CornerLight1122.needed(List.of(base, turned), true));
+        assertTrue(CornerLight1122.needed(List.of(turned, base), true));
+        assertFalse(CornerLight1122.needed(List.of(base, turned), false), "without smooth light the order of the corners doesn't matter");
+        assertTrue(CornerLight1122.needed(List.of(base, ramp), false));
+    }
+
+    @Test
+    void aModelOfSeveralPartsGivesAListOfItsOwnKind() {
+        BakedQuad base = face(Direction.UP, UP), ramp = face(Direction.UP, RAMP);
+        List<BakedQuad> parts = net.neoforged.neoforge.common.util.ConcatenatedListView.of(List.of(List.of(base, base), List.of(ramp)));
+        assertTrue(CornerLight1122.needed(parts, true));
     }
 
     @Test

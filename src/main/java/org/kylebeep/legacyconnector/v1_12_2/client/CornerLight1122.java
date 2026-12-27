@@ -2,7 +2,6 @@ package org.kylebeep.legacyconnector.v1_12_2.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +26,8 @@ import org.kylebeep.legacyconnector.v1_12_2.adapter.Legacy1122Block;
  * Forge drew block models with its own light pipeline by default up to 1.14.4 ({@code forgeLightPipelineEnabled}; from 1.15 on it is off): every corner
  * of a face is lit and shaded by its own place and normal. The game's way, made for faces of a cube, gives a slanted face one shade and the light of the side
  * it leans to, and it hands the light of the four corners out by their order in the face, which only a baked box keeps: the triangles of a barrel's side had
- * dark diagonals. The faces that differ are drawn by NeoForge's version of that pipeline, for the blocks of those mods only; a rectangle on the side of the
- * cube with its corners in the game's order looks the same either way and stays with the game.
+ * dark diagonals. Lists with a face that differs are drawn by NeoForge's version of that pipeline, for the blocks of those mods only; a rectangle on the side
+ * of the cube with its corners in the game's order looks the same either way, and lists of such faces stay with the game.
  */
 public final class CornerLight1122 {
     private static final ThreadLocal<QuadLighter> SMOOTH = ThreadLocal.withInitial(() -> new SmoothQuadLighter(Minecraft.getInstance().getBlockColors()));
@@ -59,40 +58,40 @@ public final class CornerLight1122 {
         return !IN_PLACE.isEmpty() && KNOWN.computeIfAbsent(block, b -> IN_PLACE.contains(BuiltInRegistries.BLOCK.getKey(b).getNamespace()));
     }
 
-    /** Draws the faces of the list that need it corner by corner; the others are returned for the game to draw (the list itself when that is all of them). */
+    /**
+     * Draws the whole list corner by corner when one of its faces needs it, and leaves nothing for the game; else the game draws all of it. Never some here
+     * and some there: faces in one plane show in the order they are written, so an overlay would end up under its base.
+     */
     public static List<BakedQuad> draw(List<BakedQuad> quads, boolean smooth, BlockAndTintGetter level, BlockState state, BlockPos pos, PoseStack pose,
             VertexConsumer out, int overlay) {
-        if (quads.isEmpty() || !applies(state)) return quads;
-        int first = 0;
-        while (first < quads.size() && !differs(quads.get(first), smooth)) first++;
-        if (first == quads.size()) return quads;
-        List<BakedQuad> rest = firstOf(quads, first);
+        if (quads.isEmpty() || !applies(state) || !needed(quads, smooth)) return quads;
         QuadLighter even = null, flat = null;
         try {
-            for (int i = first; i < quads.size(); i++) {
+            for (int i = 0; i < quads.size(); i++) {
                 BakedQuad quad = quads.get(i);
-                if (!differs(quad, smooth)) {
-                    rest.add(quad);
-                } else if (smooth && quad.hasAmbientOcclusion()) {
+                QuadLighter lighter;
+                if (smooth && quad.hasAmbientOcclusion()) {
                     if (even == null) (even = SMOOTH.get()).setup(level, pos, state);
-                    even.process(out, pose.last(), quad, overlay);
+                    lighter = even;
                 } else {
                     if (flat == null) (flat = FLAT.get()).setup(level, pos, state);
-                    flat.process(out, pose.last(), quad, overlay);
+                    lighter = flat;
                 }
+                lighter.process(out, pose.last(), quad, overlay);
             }
         } finally {
             if (even != null) even.reset();
             if (flat != null) flat.reset();
         }
-        return rest;
+        return List.of();
     }
 
-    /** The first faces of the list, one by one: a model of several parts gives a list of NeoForge's that throws on {@code subList}. */
-    static List<BakedQuad> firstOf(List<BakedQuad> quads, int count) {
-        List<BakedQuad> out = new ArrayList<>(quads.size());
-        for (int i = 0; i < count; i++) out.add(quads.get(i));
-        return out;
+    /** Whether a face of the list looks different the game's way. By {@code get} only: a model of several parts gives a list of NeoForge's that throws on {@code subList}. */
+    static boolean needed(List<BakedQuad> quads, boolean smooth) {
+        for (int i = 0; i < quads.size(); i++) {
+            if (differs(quads.get(i), smooth)) return true;
+        }
+        return false;
     }
 
     private static boolean differs(BakedQuad quad, boolean smooth) {
