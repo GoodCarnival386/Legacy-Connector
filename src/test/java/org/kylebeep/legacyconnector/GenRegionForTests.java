@@ -35,14 +35,14 @@ public class GenRegionForTests extends WorldGenRegion {
         /** Whether it holds block entities ({@link GenRegionForTests#withTiles}). */
         private boolean tiles;
 
-        Chunk(ChunkPos pos) {
-            super(pos, net.minecraft.world.level.chunk.UpgradeData.EMPTY, sections(), new net.minecraft.world.ticks.ProtoChunkTicks<>(),
-                    new net.minecraft.world.ticks.ProtoChunkTicks<>(), net.minecraft.world.level.LevelHeightAccessor.create(0, 256), null, null);
+        Chunk(ChunkPos pos, int bottom, int height) {
+            super(pos, net.minecraft.world.level.chunk.UpgradeData.EMPTY, sections(height / 16), new net.minecraft.world.ticks.ProtoChunkTicks<>(),
+                    new net.minecraft.world.ticks.ProtoChunkTicks<>(), net.minecraft.world.level.LevelHeightAccessor.create(bottom, height), null, null);
         }
 
-        private static net.minecraft.world.level.chunk.LevelChunkSection[] sections() {
-            var sections = new net.minecraft.world.level.chunk.LevelChunkSection[16];
-            for (int i = 0; i < 16; i++) {
+        private static net.minecraft.world.level.chunk.LevelChunkSection[] sections(int count) {
+            var sections = new net.minecraft.world.level.chunk.LevelChunkSection[count];
+            for (int i = 0; i < count; i++) {
                 sections[i] = new net.minecraft.world.level.chunk.LevelChunkSection(new net.minecraft.world.level.chunk.PalettedContainer<>(Block.BLOCK_STATE_REGISTRY,
                         Blocks.AIR.defaultBlockState(), net.minecraft.world.level.chunk.PalettedContainer.Strategy.SECTION_STATES), null);
             }
@@ -69,7 +69,12 @@ public class GenRegionForTests extends WorldGenRegion {
     }
 
     public static GenRegionForTests empty() throws ReflectiveOperationException {
+        return empty(0);
+    }
+
+    private static GenRegionForTests empty(int beyond) throws ReflectiveOperationException {
         var region = Allocated.of(GenRegionForTests.class);
+        region.below = region.above = beyond;
         region.blocks = new HashMap<>();
         region.ticks = new ArrayList<>();
         region.entities = new ArrayList<>();
@@ -105,14 +110,12 @@ public class GenRegionForTests extends WorldGenRegion {
     /** The biome everywhere; null: none is asked for. */
     public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome;
 
-    /** Blocks the world says it has below y=0 and above y=256 (for its heights only). */
+    /** Blocks the world has below y=0 and above y=256. */
     private int below, above;
 
     /** A region that has the modern overworld's bottom and top, y -64 to 320. */
     public static GenRegionForTests modernHeights() throws ReflectiveOperationException {
-        var region = empty();
-        region.below = region.above = 64;
-        return region;
+        return empty(64);
     }
 
     @Override public boolean addFreshEntity(net.minecraft.world.entity.Entity entity) { return entities.add(entity); }
@@ -123,7 +126,7 @@ public class GenRegionForTests extends WorldGenRegion {
     @Override public int getMinBuildHeight() { return -below; }
     @Override public int getMaxBuildHeight() { return 256 + above; }
     @Override public int getHeight() { return 256 + below + above; }
-    @Override public ChunkAccess getChunk(int x, int z) { return chunks.computeIfAbsent(new ChunkPos(x, z), Chunk::new); }
+    @Override public ChunkAccess getChunk(int x, int z) { return chunks.computeIfAbsent(new ChunkPos(x, z), at -> new Chunk(at, -below, 256 + below + above)); }
     @Override public ChunkAccess getChunk(BlockPos pos) { return getChunk(pos.getX() >> 4, pos.getZ() >> 4); }
     @Override public ChunkAccess getChunk(int x, int z, ChunkStatus status, boolean must) { return getChunk(x, z); }
     @Override public int getHeight(net.minecraft.world.level.levelgen.Heightmap.Types type, int x, int z) {

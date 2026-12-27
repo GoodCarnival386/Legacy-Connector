@@ -72,10 +72,24 @@ public class WorldGenMinable extends WorldGenerator {
     public boolean generate(World world, Random rand, int x, int y, int z) {
         mcc$lookUp();
         if (field_150519_a == null || field_150518_c == null) return false;
-        return org.kylebeep.legacyconnector.core.worldgen.OreSpread.vein(x, y, z, () -> mcc$vein(world, rand, x, y, z));
+        Block ore = field_150519_a, target = field_150518_c;
+        return org.kylebeep.legacyconnector.core.worldgen.OreSpread.vein(x, y, z, () -> {
+            if (world.mcc$veinOfAnotherPass(ore, mineableBlockMeta, x, y, z, numberOfBlocks)) {
+                // the numbers are drawn as for a vein that is made: what the generator does next depends on them
+                var draws = new org.kylebeep.legacyconnector.core.worldgen.VeinDraws(rand, numberOfBlocks);
+                world.mcc$unseenVein(ore, mineableBlockMeta, target, cells -> mcc$vein(draws.again(), x, y, z, cells));
+            } else {
+                mcc$vein(rand, x, y, z, (i, j, k) -> {
+                    Block existing = world.getBlock(i, j, k);
+                    if (existing != null && existing.isReplaceableOreGen(world, i, j, k, target)) world.setBlock(i, j, k, ore, mineableBlockMeta, 2);
+                });
+            }
+            return true;
+        });
     }
 
-    private boolean mcc$vein(World world, Random rand, int x, int y, int z) {
+    /** The places of a vein, in the original's order. */
+    private void mcc$vein(Random rand, int x, int y, int z, org.kylebeep.legacyconnector.core.worldgen.VeinDraws.Cells cells) {
         float f = rand.nextFloat() * (float) Math.PI;
         double d0 = x + 8 + MathHelper.sin(f) * numberOfBlocks / 8.0F;
         double d1 = x + 8 - MathHelper.sin(f) * numberOfBlocks / 8.0F;
@@ -104,16 +118,10 @@ public class WorldGenMinable extends WorldGenerator {
                     if (d12 * d12 + d13 * d13 >= 1.0D) continue;
                     for (int i3 = k1; i3 <= j2; ++i3) {
                         double d14 = (i3 + 0.5D - d8) / (d10 / 2.0D);
-                        if (d12 * d12 + d13 * d13 + d14 * d14 < 1.0D) {
-                            Block existing = world.getBlock(k2, l2, i3);
-                            if (existing != null && existing.isReplaceableOreGen(world, k2, l2, i3, field_150518_c)) {
-                                world.setBlock(k2, l2, i3, field_150519_a, mineableBlockMeta, 2);
-                            }
-                        }
+                        if (d12 * d12 + d13 * d13 + d14 * d14 < 1.0D) cells.at(k2, l2, i3);
                     }
                 }
             }
         }
-        return true;
     }
 }
