@@ -207,7 +207,7 @@ class Occlusion1144Test {
 
     @Test
     void onlyBlocksOfOldModsAreAsked() {
-        assertFalse(Occlusion1144.oldBlock(Block.class));
-        assertFalse(Occlusion1144.oldBlock(Layered.class), "no translated jar");
+        assertFalse(Occlusion1144.oldBlock(Block.class, "minecraft"));
+        assertFalse(Occlusion1144.oldBlock(Layered.class, "minecraft"), "no translated jar");
     }
 }
