@@ -1080,6 +1080,12 @@ public final class RenderContext {
         return true;
     }
 
+    /** What is drawn until {@link #endTint} takes these overlay coordinates ({@link HitTint#coords}). */
+    static boolean beginOverlay(int coords) {
+        st().tintOverlay = coords;
+        return true;
+    }
+
     public static void endTint() {
         st().tintOverlay = -1;
         color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -1163,6 +1169,9 @@ public final class RenderContext {
         st.texture = rl;
         st.sheet = null;
         if(st.capture!=null)return;
+        // a mod may draw while it initialises, before the game has a texture manager: nothing to bind it in yet
+        var game = Minecraft.getInstance(); // none in unit tests, which watch the binding
+        if (game != null && game.getTextureManager() == null) return;
         RenderSystem.setShaderTexture(0, rl);
     }
 

@@ -52,7 +52,7 @@ public final class Dimensions1122 {
         Class<?> provider = type == null ? null : type.mcc$providerClass();
         var record = provider == null ? null : owner(provider);
         if (record != null) {
-            String namespace = (record.container != null ? record.container.getModId() : record.legacyId).toLowerCase(java.util.Locale.ROOT);
+            String namespace = (record.container != null ? record.dimensionNamespace() : record.legacyId).toLowerCase(java.util.Locale.ROOT);
             mod = namespace;
             namespace = org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(namespace);
             java.util.List<String[]> candidates = new java.util.ArrayList<>(5);
