@@ -86,5 +86,5 @@ No Forge was ever released for 1.13, 1.13.1, 1.14 or 1.14.1: jars listed for 1.1
 
 ## Testing
 
-`tools/compat/probe.py <dir> --mc 1.13.2`; `./gradlew gap1132` (as `gap1144`); suite `tools/dev/verify.sh mc1132` (first run 2026-12-25); jars: `tools/compat/fetch_probe_mods.py 1.13.2 test-mods-1132`
+`tools/compat/probe.py <dir> --mc 1.13.2`; `./gradlew gap1132` (as `gap1144`); suite `tools/dev/verify.sh mc1132` (first run 2026-12-25, baseline of 2026-12-27: server starts, four of the six jars load, 162 blocks placed); jars: `tools/compat/fetch_probe_mods.py 1.13.2 test-mods-1132`
 (gitignored; more than half are multi-loader wrappers without 1.13.2 code). `Mc1132CorpusNeighboursTest` with `LC_NEIGHBOUR_CORPORA=<dir;dir>` checks that jars of other versions keep theirs.
