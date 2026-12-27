@@ -205,8 +205,10 @@ public final class FieldAccessRows1201 {
 
     /** The stage whose source version {@code version} is (by minor version: 1.16.x is the first stage); 0 when it is none of them. */
     static int stageOf(String version) {
+        for (int i = 0; i < STAGES.size(); i++) if (version.equals(STAGES.get(i)[0])) return i;
         for (int i = 0; i < STAGES.size(); i++) {
             String dir = STAGES.get(i)[0];
+            if (dir.equals("1.16.1")) continue; // its own version only: another 1.16 release is 1.16.5's
             String minor = dir.substring(0, dir.lastIndexOf('.'));
             if (version.equals(minor) || version.startsWith(minor + ".")) return i;
         }
