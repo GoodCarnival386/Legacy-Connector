@@ -175,4 +175,27 @@ class DepthStandInTest {
         frame(true);
         assertEquals(List.of("keep", "handler", "drawn", "finish"), log);
     }
+
+    @Test
+    void aFailedRestoreDoesNotPoisonTheNextFrame() {
+        var scope = new DepthStandIn(new DepthStandIn.Copies() {
+            boolean fail = true;
+            public boolean keep() { log.add("keep"); return true; }
+            public boolean onScreen() { return true; }
+            public boolean putIn() { log.add("in"); return true; }
+            public void putBack() {
+                log.add("back");
+                if (fail) {
+                    fail = false;
+                    throw new IllegalStateException();
+                }
+            }
+        });
+        scope.draw(scope::drawing, () -> {});
+        scope.frame(true);
+        assertThrows(IllegalStateException.class, () -> scope.draw(scope::drawing, () -> {}));
+        scope.frame(true);
+        scope.draw(scope::drawing, () -> {});
+        assertEquals(List.of("keep", "in", "back", "keep", "in", "back"), log);
+    }
 }

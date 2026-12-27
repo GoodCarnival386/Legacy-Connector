@@ -57,9 +57,12 @@ final class DepthStandIn {
             try {
                 finish.run();
             } finally {
-                if (in && !outerIn) copies.putBack();
-                waiting = outerWaiting;
-                in = outerIn;
+                try {
+                    if (in && !outerIn) copies.putBack();
+                } finally {
+                    waiting = outerWaiting;
+                    in = outerIn;
+                }
             }
         }
     }

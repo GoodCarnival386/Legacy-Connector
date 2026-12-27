@@ -64,7 +64,6 @@ public final class WorldLastDepth {
             RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
             // asked for now: a handler that made the main target anew (a first enableStencil) gave it another texture
             depthOf(main, main.getDepthTextureId());
-            main.bindWrite(false);
         }
     });
 
@@ -83,8 +82,9 @@ public final class WorldLastDepth {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         // these two leave another target bound, or none; the world's depth is the main target's all the same
         boolean elsewhere = Minecraft.useShaderTransparency() || Boolean.TRUE.equals(IrisState.shaderPackInUse());
-        if (!elsewhere) return bound(GL30.GL_DRAW_FRAMEBUFFER_BINDING, main) && copyBefore(main);
-        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING), read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        if (!elsewhere && draw != main.frameBufferId) return false;
+        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         try {
             return copyBefore(main);
         } finally {
@@ -129,14 +129,13 @@ public final class WorldLastDepth {
         return false;
     }
 
-    /** Depth, and the stencil that shares its texture; the main target is bound after. */
+    /** Depth, and the stencil that shares its texture. The caller restores both framebuffer bindings. */
     private static void copy(RenderTarget main, RenderTarget to) {
         WorldLastCount.copied();
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
         int what = GL11.GL_DEPTH_BUFFER_BIT | (main.isStencilEnabled() ? GL11.GL_STENCIL_BUFFER_BIT : 0);
         GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, to.width, to.height, what, GL11.GL_NEAREST);
-        main.bindWrite(false);
     }
 
     /** Hangs a depth texture on the main target, the way {@link RenderTarget#createBuffers} does. The bound targets stay. */
