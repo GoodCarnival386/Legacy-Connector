@@ -1273,6 +1273,10 @@ public final class LegacyJarTransformer {
             int moved = org.kylebeep.legacyconnector.loader.transform.compat.CellsMixinPackages.apply(jar, outResources, outClasses);
             if (moved > 0) result.notes.add("Moved " + moved + " mixin class(es) to keep ordinary classes in their original package loadable");
         }
+        if (version == LegacyVersion.V1_12_2) {
+            int moved = org.kylebeep.legacyconnector.loader.resource.UnitNamespaces1122.apply(outResources, org.kylebeep.legacyconnector.loader.resource.UnitNamespaces1122.current());
+            if (moved > 0) result.notes.add(moved + " file(s) named after a mod that runs next to its newer copy are under its unit id");
+        }
         outClasses = sanitizePackages(outClasses);
         Manifest outManifest = cleanManifest(manifest, jar);
         // Provenance watermark (docs/wiki/Cache-and-Redistribution.md): hashing the original costs a few ms per translated jar only.

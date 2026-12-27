@@ -42,7 +42,7 @@ public class TextureUtil extends legacyconnector.v1_7_10.net.minecraft.client.re
 
     /** Opens a resource of the client's packs, for code that read through the legacy resource manager. */
     public static InputStream open(ResourceLocation location) throws IOException {
-        var rl = org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern(location.getNamespace(), location.getPath());
+        var rl = org.kylebeep.legacyconnector.v1_7_10.client.TextureLocations.modern(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace()), location.getPath());
         var resource = net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(rl);
         if (resource.isPresent()) {
             InputStream in = resource.get().open();
@@ -53,7 +53,7 @@ public class TextureUtil extends legacyconnector.v1_7_10.net.minecraft.client.re
         if (runtime != null) return runtime;
         // Mods read their textures while loading (preInit/init), before the game's first resource load has put their packs in: read the mod jar directly.
         String lower = org.kylebeep.legacyconnector.core.Ids.normalizePath(location.getPath());
-        var held = org.kylebeep.legacyconnector.core.pack.ModAssetIndex.first(location.getNamespace(), location.getPath(), lower);
+        var held = org.kylebeep.legacyconnector.core.pack.ModAssetIndex.first(org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(location.getNamespace()), location.getPath(), lower);
         if (held != null) return java.nio.file.Files.newInputStream(held.path());
         throw new java.io.FileNotFoundException(location.toString());
     }

@@ -632,7 +632,7 @@ public class Template {
 
     /** The name of a template file inside a mod jar ({@code assets/<ns>/structures/<path>.nbt}). */
     static String resourcePath(ResourceLocation id) {
-        return "/assets/" + id.getNamespace() + "/structures/" + id.getPath() + ".nbt";
+        return "/assets/" + org.kylebeep.legacyconnector.v1_12_2.UnitIds1122.own(id.getNamespace()) + "/structures/" + id.getPath() + ".nbt";
     }
 
     /** An entity saved in a template: exact position, block position and its NBT. */
