@@ -6,6 +6,10 @@
 #   steps: without:<jar name part>  the jar is not there      with:<jar name part>  it is there again
 #          cut:<jar name part>:<entry>  the jar loses a file   text:<jar name part>  the jar gets a text file more
 #          same:<jar name part>  nothing changes, a second start
+#          swap:<jar name part>:<jar>  another version of the mod in its place (a real update)
+#          add:<folder under mods, . for mods itself>:<jar>  one more jar: a modern mod, a mod of another version, a second version of the same mod
+#          broken:<jar name part>:<text of the log>  a start without the jar is killed when the log shows the text; then the jar is there again
+#   JARS=<folder>: where the jars of swap and add are looked for
 #   ONCE=1: one fresh translation of the first set instead of two (for times; every difference counts then)
 set -u
 cd "$(dirname "$0")/../../.." || exit 1
@@ -18,10 +22,17 @@ fi
 mapfile -t cmd < build/moddev/serverSubTestLaunch.txt; mapfile -t envs < <(grep = build/moddev/serverSubTestLaunchEnv.txt)
 end="time spent on the legacy jars"; cache="$d/.legacyconnector/cache"
 clock() { sed -E 's/^\[[^ ]+ ([0-9:.]+)\].*/\1/'; }
-start() { # name
+start() { # name [text of the log at which it is killed]
   local log="$out/$mc-$1.log" pid began=$SECONDS live="$d/logs/latest.log"
   rm -f "$live"
   (cd "$d" && exec env "${envs[@]+"${envs[@]}"}" "${cmd[@]}" > "$out/$mc-$1.out" 2>&1) & pid=$!
+  if [ -n "${2:-}" ]; then
+    while kill -0 $pid 2>/dev/null && [ $((SECONDS - began)) -lt 1200 ]; do grep -aqE "$2" "$live" 2>/dev/null && break; sleep 0.1; done
+    kill -9 $pid 2>/dev/null; wait $pid 2>/dev/null; cp "$live" "$log"
+    grep -aqE "$2" "$log" && ! grep -aq "$end" "$log" || { echo "CHANGES FAILED $mc $1: not broken off at $2"; exit 1; }
+    echo "CHANGES $mc $1: broken off with $(ls "$cache" | grep -c '\.jar$') jar(s) and $(ls "$cache" | grep -c 'deps\.txt$') dependency file(s) in the cache"
+    return
+  fi
   while kill -0 $pid 2>/dev/null && [ $((SECONDS - began)) -lt 1200 ]; do grep -aq "$end" "$live" 2>/dev/null && break; sleep 1; done
   kill $pid 2>/dev/null; for _ in $(seq 1 60); do kill -0 $pid 2>/dev/null || break; sleep 1; done; kill -9 $pid 2>/dev/null; wait $pid 2>/dev/null
   cp "$live" "$log" 2>/dev/null
@@ -41,6 +52,7 @@ fi
 for s in "$@"; do
   step=$((step + 1)); IFS=: read -r what name entry <<< "$s"
   case "$what" in
+    add) f=$(basename "$entry");;
     with) f=$(ls "$d/out" | grep -F "$name" | head -1);; *) f=$(ls "$d/mods/$mc" | grep -F "$name" | head -1);;
   esac
   [ -n "$f" ] || { echo "CHANGES FAILED no jar named like $name"; exit 1; }
@@ -48,6 +60,9 @@ for s in "$@"; do
     without) mv "$d/mods/$mc/$f" "$d/out/";;
     with) mv "$d/out/$f" "$d/mods/$mc/";;
     same) ;;
+    swap) cp "${JARS:-.}/$entry" "$d/new.jar" && rm "$d/mods/$mc/$f" && mv "$d/new.jar" "$d/mods/$mc/$(basename "$entry")" || exit 1;;
+    add) mkdir -p "$d/mods/$name" && cp "${JARS:-.}/$entry" "$d/mods/$name/" || exit 1;;
+    broken) mv "$d/mods/$mc/$f" "$d/out/"; start "$step-broken" "$entry"; mv "$d/out/$f" "$d/mods/$mc/";;
     cut|text) python3 - "$d/mods/$mc/$f" "$what" "$entry" <<'PY' || exit 1
 import os, sys, zipfile
 jar, what, entry = sys.argv[1:]
