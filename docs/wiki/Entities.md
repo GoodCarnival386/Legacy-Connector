@@ -149,7 +149,6 @@ to do in. The game's own slimes, seen through these classes, keep the game's beh
 - **Light.** An entity is drawn with its own `getBrightnessForRender` when the mod's class or the old game's class below it has one (withers, blazes, magma cubes,
   vexes, fireballs, eyes of ender: full light; experience orbs: half of full light more), and with full light while it burns.
 - **Lava.** A mod's `handleLavaMovement` (1.7.10) or `isInLava` (1.12.2) decides whether the entity burns, swims and jumps there. 1.7.10's magma cube is never "in lava".
-- **Monsters** of a mod spawn in a light of 0 to 7, the darker the likelier, as in their version; torchlight only lowers their chance (the game itself has allowed no block light since 1.18).
 - **Animals** of 1.7.10 spawn on grass in a light above 8, and in 1.12.2 also only where `EntityCreature` allows it. The creatures of a new chunk are not asked in
   1.7.10 (`SpawnerAnimals.performWorldGenSpawning` did not ask either).
 

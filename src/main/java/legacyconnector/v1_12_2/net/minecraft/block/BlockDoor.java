@@ -166,7 +166,6 @@ public class BlockDoor extends Block {
         return EnumPushReaction.DESTROY;
     }
 
-    /** The combined state bits of both halves at a position (lower bits 0-2 and 4: facing, open; upper: hinge, powered). */
     /** The state of a door 1.12.2 did not have (cherry, crimson, a modern mod's) that a hand opens, read as a plain {@code block}; null for any other block. */
     public static net.minecraft.world.level.block.state.BlockState mcc$newDoor(IBlockAccess access, Block block, BlockPos pos) {
         if (block == null || !(block.mcc$modern instanceof net.minecraft.world.level.block.DoorBlock) || block instanceof BlockDoor) return null;
@@ -180,6 +179,7 @@ public class BlockDoor extends Block {
         return other == null ? state.getBlock().getMetaFromState(state) : org.kylebeep.legacyconnector.core.NewDoors.metadata(other);
     }
 
+    /** The combined state bits of both halves at a position (lower bits 0-2 and 4: facing, open; upper: hinge, powered). */
     public static int combineMetadata(IBlockAccess worldIn, BlockPos pos) {
         int i = mcc$metadata(worldIn, pos);
         boolean upper = isTop(i);

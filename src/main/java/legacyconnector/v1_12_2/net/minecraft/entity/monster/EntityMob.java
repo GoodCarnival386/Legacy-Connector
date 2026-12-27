@@ -32,13 +32,13 @@ public abstract class EntityMob extends EntityCreature implements IMob {
         return 0.5F - mcc$get$world(this).getLightBrightness(pos);
     }
 
-    /** Light 0 to 7, the darker the likelier; block light too, which the game forbids since 1.18. */
+    /** Dark enough to spawn (the modern monster spawn light rule). */
     protected boolean isValidLightLevel() {
         if (mcc$entity == null) return true;
         var region = mcc$region();
         var level = region != null ? region : mcc$entity.level();
         if (!(level instanceof net.minecraft.world.level.ServerLevelAccessor sla)) return true;
-        return org.kylebeep.legacyconnector.v1_18_2.migrate.MonsterLight1182.dark(sla, mcc$entity.blockPosition(), mcc$entity.getRandom(), false);
+        return net.minecraft.world.entity.monster.Monster.isDarkEnoughToSpawn(sla, mcc$entity.blockPosition(), mcc$entity.getRandom());
     }
 
     @Override
