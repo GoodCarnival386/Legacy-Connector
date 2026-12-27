@@ -38,7 +38,8 @@ public final class KeptDraw {
      * glint with a texture matrix, texture coordinates from the position, a mod's own shader program) before they get there, and the two differ in the last bits:
      * a glint over a copy came through in stripes. While one pass of a mesh cannot be kept and one writes depth, all its passes are written out, so they agree,
      * whichever comes first. The passes may come from several lists or buffers with the same corners: they are drawn under the very same pose in one frame, and
-     * their boxes overlap (a mod may draw many meshes that lie apart under one pose, the camera's; those keep their copies).
+     * their boxes overlap (a mod may draw many meshes that lie apart under one pose, the camera's; those keep their copies). A mesh written out for a glint in one
+     * place is written out everywhere, and with it what lies over it in the other places.
      *
      * <p>Not noticed: a pass drawn without a list or a buffer object, and a list that cannot be copied at all.
      */
@@ -53,9 +54,12 @@ public final class KeptDraw {
             int key;
             boolean solid;
             final List<Layers> meshes = new ArrayList<>();
-            /** The boxes of the passes that cannot be kept; null in it for one that is not known. */
-            final List<float[]> over = new ArrayList<>();
+            /** What others have to agree with: the passes that cannot be kept, and the meshes written out because of one, here or elsewhere. */
+            final List<Over> over = new ArrayList<>();
         }
+
+        /** {@code box}: null when not known; {@code frame}: of the pass itself, also where only the mesh under it is drawn, so that the marks end. */
+        private record Over(float[] box, long frame) {}
 
         /** Boxes of such passes told apart under one pose; further ones widen the last. */
         private static final int BOXES = 16;
@@ -125,23 +129,26 @@ public final class KeptDraw {
                 p.meshes.clear();
                 p.over.clear();
             }
-            if (cannot) {
-                for (Layers mesh : p.meshes) if (overlap(mesh.box, box)) mesh.over = frame;
-                if (p.over.size() < BOXES) p.over.add(box);
-                else p.over.set(BOXES - 1, union(p.over.get(BOXES - 1), box));
-            } else {
-                for (float[] pass : p.over) {
-                    if (!overlap(pass, box)) continue;
-                    over = frame;
-                    break;
-                }
-            }
             if (writesDepth && !p.solid) {
                 p.solid = true;
                 for (Layers mesh : p.meshes) mesh.solid = frame;
             }
             if (p.solid) solid = frame;
+            for (Over pass : p.over) if (pass.frame > over && overlap(pass.box, box)) over = pass.frame;
+            if (frame - over <= REMEMBERED_FRAMES && frame - solid <= REMEMBERED_FRAMES || cannot) mark(p);
             p.meshes.add(this);
+        }
+
+        /** Holds the other meshes under the pose against this one, which is written out. */
+        private void mark(Pose p) {
+            for (Over pass : p.over) if (pass.frame >= over && java.util.Arrays.equals(pass.box, box)) return; // they were, or found it by themselves
+            for (Layers mesh : p.meshes) if (mesh.over < over && overlap(mesh.box, box)) mesh.over = over;
+            if (p.over.size() < BOXES) {
+                p.over.add(new Over(box, over));
+                return;
+            }
+            Over last = p.over.get(BOXES - 1);
+            p.over.set(BOXES - 1, new Over(union(last.box, box), Math.max(last.frame, over)));
         }
 
         private static float[] union(float[] a, float[] b) {
