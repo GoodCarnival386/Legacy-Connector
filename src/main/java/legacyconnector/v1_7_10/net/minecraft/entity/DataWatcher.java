@@ -183,7 +183,7 @@ public class DataWatcher {
                 return;
             }
             if (id == 1 && value instanceof Number n) {
-                m.setAirSupply(n.intValue());
+                org.kylebeep.legacyconnector.core.LandBreath.put(m, n.intValue(), () -> m.isEyeInFluid(net.minecraft.tags.FluidTags.WATER));
                 return;
             }
             if (id == 6 && living(id) && value instanceof Number n && m instanceof LivingEntity l) {
