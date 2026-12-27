@@ -10,9 +10,12 @@ This page says what happens with mods made for the other releases of a line, suc
 - **Fits** counts mods that find everything they use after translation (the offline link check, see [Development](Development.md)). It is not a
   test in the game: a mod that fits can still have faults.
 - **Server test** means that a small set of mods made only for the releases in between also starts on a dedicated server and registers its content.
-  So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. For 1.15.x, eight mods loaded and all 2045 blocks passed the check. For 1.20, eight mods loaded and all 495 blocks passed the check. The other lines follow.
+  So far this has been done for 1.12.x: 10 mods, none failed, 294 blocks, 1083 items and 11 creatures. For 1.15.x, eight mods loaded and all 2045 blocks passed the check. For 1.20, eight mods loaded and all 495 blocks passed the check.
+  For 1.2.x, 1.4.x, 1.5.x and 1.6.x, builds made only for releases in between passed as well, each in the folder of its release: the suites
+  `between12` (1.2.3, 1.2.4), `between14` (1.4.4 to 1.4.6), `between15` (1.5, 1.5.1) and `between16` (1.6.1, 1.6.2) in `tools/dev/verify/suites/`.
+  The other lines follow.
 - The samples are up to about 60 of the most downloaded Forge builds on Modrinth that do **not** also name the supported release.
-- A line gets an **x** (1.12.x) when mods for all its releases fit about as well as those for the supported one.
+- A line gets an **x** (1.12.x) when mods for its releases fit about as well as those for the supported one. 1.3 stays 1.3.2.
 
 ## State on 26 December 2026
 
@@ -51,14 +54,20 @@ This page says what happens with mods made for the other releases of a line, suc
 | | 1.8.3 to 1.8.7 | 1.8.9 | no mods made only for these exist | 44 of 46 | such a mod would be read as 1.8.9 |
 | **1.7.x** | 1.7.2 | 1.7.10 | 39 of 40 | 50 of 51 | works like 1.7.10 |
 | | 1.7.3 to 1.7.9 | 1.7.10 | no mods made only for these exist | 50 of 51 | such a mod would be read as 1.7.10 |
-| **1.6** | 1.6.1, 1.6.2 | 1.6.4, with a name table of their own | not measured yet | | taken |
-| | 1.6.3 | 1.6.4 | not measured yet | | name table in work |
-| **1.5** | 1.5.1 | 1.5.2, with a name table of its own | not measured yet | | taken; some small mods are still mistaken for 1.4.7, fix in work |
-| | 1.5 | 1.5.2 | not measured yet | | name table in work |
-| **1.4** | 1.4.5 | 1.4.7, with a name table of its own | not measured yet | | taken |
-| | 1.4 to 1.4.4, 1.4.6 | 1.4.7 | not measured yet | | name tables in work |
-| **1.3** | 1.3.1 | 1.3.2 | not measured yet | | name table in work |
-| **1.2** | 1.2.1 to 1.2.4 | refused | not measured yet | | in work; 1.2.4 has nearly the same names as 1.2.5 |
+| **1.6.x** | 1.6.1 | 1.6.4, with a name table of its own | 4 of 4 | 41 of 42 | works like 1.6.4 (server test passed) |
+| | 1.6.2 | 1.6.4, with a name table of its own | 18 of 20 | 41 of 42 | works like 1.6.4 (server test passed) |
+| | 1.6.3 | 1.6.4, with a name table of its own | not measured (its names are nearly those of 1.6.4) | 41 of 42 | taken |
+| **1.5.x** | 1.5 | 1.5.2, with a name table of its own | 13 of 13 | 41 of 44 | works like 1.5.2 (server test passed) |
+| | 1.5.1 | 1.5.2, with a name table of its own | 19 of 19 | 41 of 44 | works like 1.5.2 (server test passed) |
+| **1.4.x** | 1.4.2 | 1.4.7, with a name table of its own | 13 of 15 | 43 of 44 | works like 1.4.7 |
+| | 1.4.4 | 1.4.7, with a name table of its own | 8 of 8 | 43 of 44 | works like 1.4.7 (server test passed) |
+| | 1.4.5 | 1.4.7, with a name table of its own | 18 of 19 | 43 of 44 | works like 1.4.7 (server test passed) |
+| | 1.4.6 | 1.4.7, with a name table of its own | 6 of 8 | 43 of 44 | a bit behind 1.4.7 in a small sample (server test passed) |
+| | 1.4, 1.4.1, 1.4.3 | 1.4.7, with a name table of their own | not measured | 43 of 44 | taken |
+| **1.3** | 1.3.1 | 1.3.2, with a name table of its own | not measured | 28 of 32 | taken; the five Modrinth builds made only for it patch the game's own classes and are refused. Of six builds from the mod archive (suite `between13`) one, Inventory Tweaks, loads only partly, so that server test has not passed yet |
+| **1.2.x** | 1.2.1, 1.2.2 | 1.2.5 layer, with the name table of 1.2.3 | no mod to measure | | the one jar found (also made for 1.2.3) is an engine patch and is not taken |
+| | 1.2.3 | 1.2.5 layer, with a name table of its own | 14 of 14 | not measured | server test passed; 13 of 18 jars are taken, the others are not mods the layer can run (engine patches and the like) |
+| | 1.2.4 | 1.2.5 | 3 of 3 | not measured | server test passed; only 2 of 6 jars are taken, for the same reason |
 
 Minecraft 1.20.2 and later releases before 1.21.1 are not covered.
 
