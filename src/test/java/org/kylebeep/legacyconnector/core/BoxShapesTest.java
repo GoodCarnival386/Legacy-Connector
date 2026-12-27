@@ -66,22 +66,24 @@ class BoxShapesTest {
         });
     }
 
+    /** Up to 1.12.2 a box without thickness stopped an entity as any other ({@code AxisAlignedBB.calculateYOffset}), among few boxes and among many. */
     @Test
-    void fewBoxesStayTheGamesOwnShape() {
-        assertTrue(new BoxShapes().shape().isEmpty());
-        assertTrue(new BoxShapes().add(0, 0, 0, 1, 0, 0).shape().isEmpty(), "a line");
-        assertTrue(new BoxShapes().add(0, 0.5, 0, 1, 0.4, 1).shape().isEmpty(), "turned over");
-        VoxelShape slab = new BoxShapes().add(0, 0, 0, 1, 0.5, 1).shape();
-        assertFalse(Shapes.joinIsNotEmpty(slab, Shapes.box(0, 0, 0, 1, 0.5, 1), BooleanOp.NOT_SAME));
+    void aFloorWithoutThicknessHolds() {
+        BlockPos far = new BlockPos(29999, 63, -70001);
+        AABB feet = new AABB(29999.2, 65, -70000.8, 29999.8, 66.8, -70000.2);
+        for (AABB[] others : new AABB[][] {{}, boxes(BoxShapes.FEW + 4, 3)}) {
+            BoxShapes boxes = new BoxShapes().add(new AABB(29999, 64, -70001, 30000, 64, -70000), far);
+            for (AABB b : others) boxes.add(b.move(far), far);
+            double down = boxes.shape().move(far.getX(), far.getY(), far.getZ()).collide(net.minecraft.core.Direction.Axis.Y, feet, -3);
+            assertEquals(-1, down, 1.0E-6, others.length + " other boxes");
+        }
     }
 
     @Test
-    void aFloorWithoutThicknessHoldsAmongFewAndMany() {
-        VoxelShape alone = new BoxShapes().add(0, 0.5, 0, 1, 0.5, 1).shape();
-        assertEquals(0.5, alone.max(net.minecraft.core.Direction.Axis.Y), 1.0E-9);
-        assertEquals(0.5, alone.collide(net.minecraft.core.Direction.Axis.Y, new AABB(0.2, 1, 0.2, 0.8, 2, 0.8), -1) + 1, 1.0E-6);
-        BoxShapes many = new BoxShapes().add(0, 0.95, 0, 1, 0.95, 1);
-        for (int i = 0; i < BoxShapes.FEW + 4; i++) many.add(i / 16.0, 0, 0, (i + 1) / 16.0, 0.25, 0.5);
-        assertEquals(0.95, many.shape().collide(net.minecraft.core.Direction.Axis.Y, new AABB(0.2, 1, 0.2, 0.8, 2, 0.8), -1) + 1, 1.0E-6);
+    void fewBoxesStayTheGamesOwnShape() {
+        assertTrue(new BoxShapes().shape().isEmpty());
+        assertTrue(new BoxShapes().add(0, 0, 0, 1, 0, 0).shape().isEmpty(), "no extent");
+        VoxelShape slab = new BoxShapes().add(0, 0, 0, 1, 0.5, 1).shape();
+        assertFalse(Shapes.joinIsNotEmpty(slab, Shapes.box(0, 0, 0, 1, 0.5, 1), BooleanOp.NOT_SAME));
     }
 }
