@@ -1157,6 +1157,8 @@ public final class RenderContext {
         st.texture = rl;
         st.sheet = null;
         if(st.capture!=null)return;
+        // a mod may draw while it initialises, before the game has a texture manager: nothing to bind it in yet
+        if (Minecraft.getInstance().getTextureManager() == null) return;
         RenderSystem.setShaderTexture(0, rl);
     }
 
