@@ -8,11 +8,14 @@ public class EntityAIFollowParent extends EntityAIBase {
     private final EntityAnimal childAnimal;
     private EntityAnimal parentAnimal;
     private final double moveSpeed;
+    /** Built by a 1.5.2 mod: the speed is the mob's own, not a multiplier of it. */
+    private boolean mcc$absolute;
     private int delayCounter;
 
     /** 1.5.2 form: the owner is an EntityLiving, speeds are floats. */
     public EntityAIFollowParent(legacyconnector.v1_7_10.net.minecraft.entity.passive.EntityAnimal a, float speed) {
         this(a, (double) speed);
+        this.mcc$absolute = true;
     }
 
     public EntityAIFollowParent(EntityAnimal animal, double speed) {
@@ -61,6 +64,6 @@ public class EntityAIFollowParent extends EntityAIBase {
     public void updateTask() {
         if (--delayCounter > 0) return;
         delayCounter = 10;
-        childAnimal.getNavigator().tryMoveToEntityLiving(parentAnimal, moveSpeed);
+        childAnimal.getNavigator().tryMoveToEntityLiving(parentAnimal, mcc$pace(childAnimal, moveSpeed, mcc$absolute));
     }
 }

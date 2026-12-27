@@ -1,6 +1,7 @@
-# Minecraft 1.0, 37 mods in one game: the client builds, as a player of that release had them (docs/wiki/Legacy-1.1.md). Every mod with content brings its blocks and
+# Minecraft 1.0, 35 archives in one game: the client builds, as a player of that release had them (docs/wiki/Legacy-1.1.md). Every mod with content brings its blocks and
 # items, a block of each stands in the world, and IndustrialCraft 2's generator feeds its macerator.
 # judge: the rows of blocks with the mods' own pictures, none purple and black; the macerator's screen.
+# Not here: Railcraft 2.0.0 needs the Minecart Compatibility Layer (a jar mod that replaces three game classes) and Portal Gun 1.0.0 the library with ACPage, which the archive does not have.
 mods: 1.0 industrialcraft-2-client_1.43
 mods: 1.0 buildcraft-client-A-core-3.1.1
 mods: 1.0 buildcraft-client-B-factory-3.1.1
@@ -18,13 +19,11 @@ mods: 1.0 RedPowerArray-2.0pr4
 mods: 1.0 ee-v5.7.3LATEST
 mods: 1.0 forestry-client-A-1.2.6.3
 mods: 1.0 ComputerCraft-1.11_1.0
-mods: 1.0 Railcraft_Client-2.0.0
 mods: 1.0 mod_advancedmachines-client-3.1.1
 mods: 1.0 MinefactoryReloaded_v1.40
 mods: 1.0 dragonmount_v0.6_mc1.0.0_ml
 mods: 1.0 BTWMod3-49
 mods: 1.0 ThaumCraft-1.0.1
-mods: 1.0 portalgun1.0.0v1
 mods: 1.0 1-2_1-0-0_WolfGuardianBlock
 mods: 1.0 Backpack_CLIENT_1-0-0_v2-1
 mods: 1.0 CraftSpawners_1-7_1-0-0_into_mods
@@ -61,7 +60,7 @@ cmd /clear @s
 wait 20
 slot 0
 js lcLS=lcT("legacyconnector.v1_7_10.net.minecraft.item.ItemStack"); lcW=lcT("legacyconnector.v1_7_10.net.minecraft.world.World"); lcTile=function(x,y,z){return lcW.mcc$wrap(server.overworld()).getTileEntity(x,y,z);}; lcPut=function(p,s,x,y,z){var l=server.overworld(),H=lcT("net.minecraft.world.InteractionHand").MAIN_HAND,m=lcLS.mcc$toModern(s);p.setItemInHand(H,m);p.gameMode.useItemOn(p,l,m,H,new (lcT("net.minecraft.world.phys.BlockHitResult"))(new (lcT("net.minecraft.world.phys.Vec3"))(x+0.5,y,z+0.5),lcT("net.minecraft.core.Direction").UP,new lcBP(x,y-1,z),false));p.setItemInHand(H,lcT("net.minecraft.world.item.ItemStack").EMPTY);return !l.getBlockState(new lcBP(x,y,z)).isAir();}; lcSt=function(o,m){return new lcLS(o,1,m);}; "ready"
-expect ^placed true true true$ :: lcOn(function(p){var X=lcT("mod_IC2"),g=lcSt(X.blockGenerator,0),c=lcSt(X.itemCable,0),m=lcSt(X.blockMachine,3);return "placed "+lcPut(p,g,0,149,0)+" "+lcPut(p,c,1,149,0)+" "+lcPut(p,m,2,149,0);})
+expect ^placed true true true$ :: lcOn(function(p){var X=lcT("legacyconnector_extra.mod_ic2.root.mod_IC2"),g=lcSt(X.blockGenerator,0),c=lcSt(X.itemCable,0),m=lcSt(X.blockMachine,3);return "placed "+lcPut(p,g,0,149,0)+" "+lcPut(p,c,1,149,0)+" "+lcPut(p,m,2,149,0);})
 js lcOn(function(p){var I=lcT("net.minecraft.world.item.Items"),S=lcT("net.minecraft.world.item.ItemStack");lcTile(0,149,0).inventory[1]=lcLS.mcc$wrap(new S(I.COAL,4));lcTile(2,149,0).inventory[0]=lcLS.mcc$wrap(new S(I.IRON_ORE,1));return "filled";})
 wait 100
 useat 2 149 0
@@ -69,3 +68,7 @@ wait 20
 shot mods10-client-macerator
 close
 expect within 120 ^dust 2$ :: lcOn(function(p){var n=0,a=lcTile(2,149,0).inventory;for(var i=1;i<a.length;i++)if(a[i]!=null)n+=lcLS.mcc$get$stackSize(a[i]);return "dust "+n;})
+# IndustrialCraft 2 counts the sound card's sources while mods load, before the game's sound engine starts; below seven it switches its sounds off
+expect ^audio true ([7-9]|[1-9]\d+)$ :: (function(){var R=lcT("org.kylebeep.legacyconnector.compat.jdk.ReflectionCompat"),C=lcT("ic2.platform.AudioManager").class,g=function(n){var f=C.getDeclaredField(n);R.setAccessible(f,true);return R.get(f,null);};return "audio "+g("enabled")+" "+g("maxSourceCount");})()
+logabsent legacy mod\(s\) (failed to load|partly loaded)
+logabsent Could not initialize class org.lwjgl.openal

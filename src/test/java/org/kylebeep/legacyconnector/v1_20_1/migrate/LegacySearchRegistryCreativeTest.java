@@ -5,8 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.List;
+import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.kylebeep.legacyconnector.v1_18_2.client.ReloadableIdSearchTree1182;
@@ -19,6 +27,23 @@ class LegacySearchRegistryCreativeTest {
     @BeforeAll
     static void bootstrap() throws Exception {
         MigrateContextResetTest.bootstrapMinecraft();
+    }
+
+    @Test
+    void theRecipeTreeCanReplaceItsEntries() {
+        var registry = new LegacySearchRegistry();
+        var search = registry.getTree(LegacySearchRegistry.RECIPE_COLLECTIONS);
+        var recipe = new ShapelessRecipe("", CraftingBookCategory.MISC, new ItemStack(Items.NETHER_STAR),
+                NonNullList.of(Ingredient.EMPTY, Ingredient.of(Items.STICK)));
+        var collection = new RecipeCollection(RegistryAccess.EMPTY, List.of(new RecipeHolder<>(ResourceLocation.parse("test:star"), recipe)));
+        org.kylebeep.legacyconnector.v1_18_2.client.SearchTrees1182.clear(search);
+        org.kylebeep.legacyconnector.v1_18_2.client.SearchTrees1182.add(search, collection);
+        LegacySearchRegistry.refresh(search);
+        assertEquals(List.of(collection), search.search("nether star"));
+        assertEquals(List.of(collection), search.search("minecraft:nether_st"));
+        org.kylebeep.legacyconnector.v1_18_2.client.SearchTrees1182.clear(search);
+        LegacySearchRegistry.refresh(search);
+        assertEquals(List.of(), search.search("nether star"));
     }
 
     @Test

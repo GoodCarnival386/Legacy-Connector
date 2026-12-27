@@ -406,4 +406,8 @@ public class ForgeHooks {
         MinecraftForge.EVENT_BUS.post(event);
         return event.breakChance;
     }
+
+    public static void onLivingSetAttackTarget(legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase entity, legacyconnector.v1_7_10.net.minecraft.entity.EntityLivingBase target) {
+        MinecraftForge.EVENT_BUS.post(new legacyconnector.v1_7_10.net.minecraftforge.event.entity.living.LivingSetAttackTargetEvent(entity, target));
+    }
 }

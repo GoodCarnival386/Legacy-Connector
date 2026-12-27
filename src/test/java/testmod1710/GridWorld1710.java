@@ -85,6 +85,7 @@ public class GridWorld1710 extends World {
         return getBlock(x, y, z).isSideSolid(this, x, y, z, side);
     }
     @Override public boolean checkNoEntityCollision(AxisAlignedBB box, Entity except) { return true; }
+    @Override public void playAuxSFXAtEntity(legacyconnector.v1_7_10.net.minecraft.entity.player.EntityPlayer player, int type, int x, int y, int z, int data) { log.add("effect " + type); }
     @Override public boolean canLightningStrikeAt(int x, int y, int z) { return raining; }
     @Override public void playSoundEffect(double x, double y, double z, String name, float volume, float pitch) { log.add(name + " " + volume); }
     @Override public void notifyBlocksOfNeighborChange(int x, int y, int z, Block block) { }

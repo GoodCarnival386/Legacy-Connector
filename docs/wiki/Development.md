@@ -141,11 +141,26 @@ python3 tools/extract_legacy_hierarchy.py 1.7.10
   ("X is translated again: what it used of the mod set changed (...)"). `SetAnswers1201` gives the answers without reading the jars' code (what it needs of
   it is kept in `cache/mixin-facts/` and `cache/runtime-providers/`) and says for each kind why its answer is complete. **A new question about the set needs
   a kind there**: read by name and record it; walking the peer map marks the translation `whole`, and it is then valid for the unchanged set only (until
-  2026-12-23 every translation was, so one changed jar translated the pack again). `-Dlegacyconnector.translationDeps=false` keys every 1.20.1 translation on
+  2026-12-23 every translation was, so one changed jar translated the pack again). `-Dlegacyconnector.translationDeps=false` keys every translation on
   the whole set. Check with `tools/CacheCheck1201` (loader): it plays launches on a list of jars offline; an entry reused after a change has to equal the one
   an empty cache gives, byte for byte. The shared cache (`LEGACYCONNECTOR_SHARED_CACHE`) carries the dependency file; `tools/dev/corpus_run_1201.py` points
   every start and shard at one shared cache (`--shared-cache`, default `legacyconnector-corpus-cache` in the temp folder), since its run folders are wiped
   per start.
+  That file and `<entry>.synth.txt` are removed before a jar is written over an older translation and written again last, so a start that is broken off half way
+  leaves an entry that is translated again. `coremod-lists-<mc>.txt` names the mod set the coremod lists beside it belong to (`CoremodLists`); for another set they
+  are written again, also when every translation is there.
+- **1.7.10 and 1.12.2 translations are cached per jar too** (with the versions hosted as those; 1.4.7 to 1.6.4 stay tied to the whole set, their name
+  tables walk it). The difference to 1.20.1 is where the answers come from: legacy coremods change the classes of every jar and may look at anything, the
+  list of installed files included, so nothing is assumed about them. The second line of the dependency file (`set`) names the mod set and the runtime
+  classes the entry was last found right for. The same set at the next start: accepted at once, nothing is read. Another set: the jars are read and
+  the coremods run over their classes as for a translation, and `SetAnswersHosted` compares what came out: the jar's own classes (`self`), each class of
+  another jar it looked up (`peer`), names it asked for (`SetView`), installed mods, classes of other legacy versions. Only the translation itself is saved
+  then, for every jar whose answers are all the same; the entry is noted for the new set. In shared code a new look at the set goes through `SetView`,
+  `TranslationDeps.asked` or `TranslationDeps.record`, with its answer in `SetAnswersHosted` or `LegacyJarTransformer.answer`. The shared cache and the
+  donors' copies keep the whole set in their names. Other versions served by an active legacy coremod API are part of the fast-path key: both the
+  transformer code and references from its peers can change how it patches this version's classes. Check with
+  `tools/dev/perf/translation-changes.sh <jars> <mc> <heap> <step ...>`: it takes jars out,
+  puts them back or changes them, starts a server with the cache as it was left and with an empty one, and compares the two caches byte for byte.
 - **API-only libraries beside native 1.12.2 replacements.** Put the original Forge 1.12.2 API jar under `mods/1.12.2/api/` and set
   `mods.alias.<legacy-id>=<native-id>` in `config/legacyconnector.properties` (for example, `mods.alias.tconstruct=modernfoundry`). The
   loader isolates classes under each declared mod's main package, strips Forge entrypoint/config annotations, and exposes the original

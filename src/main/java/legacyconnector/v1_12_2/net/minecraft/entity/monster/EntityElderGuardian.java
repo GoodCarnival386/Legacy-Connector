@@ -4,6 +4,7 @@ import static org.kylebeep.legacyconnector.v1_12_2.entity.Sounds1122.legacy;
 
 import legacyconnector.v1_12_2.net.minecraft.entity.SharedMonsterAttributes;
 import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayer;
+import legacyconnector.v1_12_2.net.minecraft.entity.player.EntityPlayerMP;
 import legacyconnector.v1_12_2.net.minecraft.nbt.NBTTagCompound;
 import legacyconnector.v1_12_2.net.minecraft.network.datasync.DataParameter;
 import legacyconnector.v1_12_2.net.minecraft.network.datasync.DataSerializers;
@@ -19,6 +20,8 @@ public class EntityElderGuardian extends EntityGuardian {
     public EntityElderGuardian(World world) {
         super(world);
         mcc$kindSize(1.9975F, 1.9975F);
+        enablePersistence();
+        if (wander != null) wander.setExecutionChance(400);
     }
 
     protected EntityElderGuardian(net.minecraft.world.entity.LivingEntity modern) {
@@ -43,6 +46,26 @@ public class EntityElderGuardian extends EntityGuardian {
         mcc$set$clientSideSpikesAnimationO(this, 1.0F);
     }
 
+    /** Every minute the players within fifty blocks grow too tired to dig, and see it; and it stays near the place where it first was. */
+    @Override
+    @SuppressWarnings("unchecked")
+    protected void updateAITasks() {
+        super.updateAITasks();
+        if (!mcc$hosted()) return;
+        if ((mcc$get$ticksExisted(this) + getEntityId()) % 1200 == 0) {
+            var tired = legacyconnector.v1_12_2.net.minecraft.init.MobEffects.MINING_FATIGUE;
+            java.util.List<EntityPlayerMP> near = mcc$world().getPlayers(EntityPlayerMP.class,
+                    p -> getDistanceSq((EntityPlayerMP) p) < 2500.0D && EntityPlayerMP.mcc$get$interactionManager((EntityPlayerMP) p).survivalOrAdventure());
+            for (EntityPlayerMP player : near) {
+                var has = player.isPotionActive(tired) ? player.getActivePotionEffect(tired) : null;
+                if (has != null && has.getAmplifier() >= 2 && has.getDuration() >= 1200) continue;
+                EntityPlayerMP.mcc$get$connection(player).sendPacket(new legacyconnector.v1_12_2.net.minecraft.network.play.server.SPacketChangeGameState(10, 0.0F));
+                player.addPotionEffect(new legacyconnector.v1_12_2.net.minecraft.potion.PotionEffect(tired, 6000, 2));
+            }
+        }
+        if (!hasHome()) setHomePosAndDistance(new legacyconnector.v1_12_2.net.minecraft.util.math.BlockPos(this), 16);
+    }
+
     @Override
     public int getAttackDuration() {
         return 60;
@@ -50,17 +73,17 @@ public class EntityElderGuardian extends EntityGuardian {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return legacy(SoundEvents.ELDER_GUARDIAN_AMBIENT);
+        return isInWater() ? legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ELDER_GUARDIAN_AMBIENT : legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ELDERGUARDIAN_AMBIENTLAND;
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return legacy(SoundEvents.ELDER_GUARDIAN_HURT);
+        return isInWater() ? legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ELDER_GUARDIAN_HURT : legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ELDER_GUARDIAN_HURT_LAND;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return legacy(SoundEvents.ELDER_GUARDIAN_DEATH);
+        return isInWater() ? legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ELDER_GUARDIAN_DEATH : legacyconnector.v1_12_2.net.minecraft.init.SoundEvents.ENTITY_ELDER_GUARDIAN_DEATH_LAND;
     }
 
     @Override

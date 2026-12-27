@@ -252,8 +252,10 @@ public class BiomeDictionary {
         float variation = biome.getHeightVariation();
         if (trees >= 3) {
             if (biome.isHighHumidity() && temp >= 0.9F) addTypes(biome, Type.JUNGLE);
-            else if (!biome.isHighHumidity()) addTypes(biome, Type.FOREST);
-            if (temp <= 0.2F) addTypes(biome, Type.CONIFEROUS);
+            else if (!biome.isHighHumidity()) {
+                addTypes(biome, Type.FOREST);
+                if (temp <= 0.2F) addTypes(biome, Type.CONIFEROUS);
+            }
         } else if (variation <= 0.3F && variation >= 0.0F) {
             if (!biome.isHighHumidity() || base >= 0.0F) addTypes(biome, Type.PLAINS);
         }

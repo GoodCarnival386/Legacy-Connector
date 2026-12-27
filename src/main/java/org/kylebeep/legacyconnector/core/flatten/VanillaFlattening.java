@@ -285,6 +285,8 @@ public final class VanillaFlattening {
         initBlocks();
         int head = skullKey(state);
         if (head >= 0) return head;
+        int door = doorKey(state);
+        if (door >= 0) return door;
         Integer exact = reverseStates.get(OldLeaves.plain(state));
         if (exact != null) return exact;
         if (state.getBlock() instanceof net.minecraft.world.level.block.VineBlock) {
@@ -299,6 +301,17 @@ public final class VanillaFlattening {
     }
 
     /**
+     * A door's key, or -1 for any other block. An old door kept in each half only what that half held: the lower one the side and whether it is open,
+     * the upper one the hinge and the power (1.12.2: {@code BlockDoor.getMetaFromState}). The upgrade table has one state per metadata and fills in the
+     * rest, so by the most shared values a powered lower half read as an upper one, and an open upper half got the hinge of another door.
+     */
+    private static int doorKey(BlockState state) {
+        if (!(state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)) return -1;
+        Integer first = reverseBlocks.get(state.getBlock());
+        return first == null ? -1 : first & ~15 | org.kylebeep.legacyconnector.core.NewDoors.metadata(state);
+    }
+
+    /**
      * {@code id << 4 | meta} for a modern state: the exact legacy state, else the legacy state of the same block that shares the most
      * property values (a waterlogged or powered state 1.12 never had), else -1.
      */
@@ -306,6 +319,8 @@ public final class VanillaFlattening {
         initBlocks();
         int head = skullKey(state);
         if (head >= 0) return head;
+        int door = doorKey(state);
+        if (door >= 0) return door;
         Integer exact = reverseStates.get(state);
         if (exact != null) return exact;
         Integer known = nearest.get(state);

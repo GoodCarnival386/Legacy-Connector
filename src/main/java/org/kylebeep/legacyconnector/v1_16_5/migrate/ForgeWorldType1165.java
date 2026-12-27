@@ -31,11 +31,13 @@ public class ForgeWorldType1165 {
     private static final java.util.Map<ForgeWorldType1165, Object> EDITORS = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
-     * Forge 36's {@code ForgeWorldTypeScreens.registerFactory(type, editor)}: the "Customize" screen of a world type. Kept with the type; the
-     * create-world screen of 1.21.1 opens editors of data world presets only, so it is not offered (see {@code PresetEditor1165}).
+     * Forge 36's {@code ForgeWorldTypeScreens.registerFactory(type, editor)}: the "Customize" screen of a world type. The type is
+     * offered as a world preset, whose editor it becomes ({@code WorldTypeEditors1165}).
      */
     public static void registerEditor(ForgeWorldType1165 type, org.kylebeep.legacyconnector.v1_16_5.client.PresetEditor1165 editor) {
-        if (type != null && editor != null) EDITORS.put(type, editor);
+        if (type == null || editor == null) return;
+        if (EDITORS.isEmpty()) org.kylebeep.legacyconnector.v1_16_5.client.WorldTypeEditors1165.install();
+        EDITORS.put(type, editor);
     }
 
     /** The editor a mod registered for the type ({@code PresetEditor1165}), or null. */

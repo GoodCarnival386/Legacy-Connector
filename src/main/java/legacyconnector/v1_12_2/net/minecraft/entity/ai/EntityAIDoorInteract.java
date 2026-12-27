@@ -74,6 +74,8 @@ public abstract class EntityAIDoorInteract extends EntityAIBase {
         if (world == null) return null;
         IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
+        // a door of a wood 1.12.2 had no door of (cherry, crimson): the oak door answers for it
+        if (BlockDoor.mcc$newDoor(world, block, pos) != null) return legacyconnector.v1_12_2.net.minecraft.init.Blocks.OAK_DOOR instanceof BlockDoor oak ? oak : null;
         return block instanceof BlockDoor door && state.getMaterial() == Material.WOOD ? door : null;
     }
 }

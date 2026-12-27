@@ -2,6 +2,7 @@ package org.kylebeep.legacyconnector.loader;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -127,6 +128,25 @@ class ContentPackClassesTest {
         Files.delete(pack);
         assertEquals(mod, merge().get(0).path);
         assertEquals("", LoaderFlags.CONTENT_PACKS.get(""));
+    }
+
+    /** A kept translation is found by name: a pack that comes, changes its classes or goes leads to another one, and back to the first when it is as before. */
+    @Test
+    void aPackThatComesOrGoesNamesAnotherTranslation() throws Exception {
+        byte[] launch = {1, 2, 3};
+        String alone = LegacyModLocator.sharedKey(merge().get(0), launch);
+        Path pack = game.resolve("Vehicles/a.zip");
+        zip(pack, Map.of("cars/model/ModelCar.class", type("cars/model/ModelCar", 0), "cars/car.txt", new byte[1]));
+        String with = LegacyModLocator.sharedKey(merge().get(0), launch);
+        assertNotEquals(alone, with);
+        zip(pack, Map.of("cars/model/ModelCar.class", type("cars/model/ModelCar", 0), "cars/car.txt", new byte[7]));
+        assertEquals(with, LegacyModLocator.sharedKey(merge().get(0), launch), "no class of the pack changed");
+        zip(pack, Map.of("cars/model/ModelCar.class", type("cars/model/ModelCar", 2)));
+        String changed = LegacyModLocator.sharedKey(merge().get(0), launch);
+        assertNotEquals(with, changed);
+        assertNotEquals(alone, changed);
+        Files.delete(pack);
+        assertEquals(alone, LegacyModLocator.sharedKey(merge().get(0), launch));
     }
 
     @Test

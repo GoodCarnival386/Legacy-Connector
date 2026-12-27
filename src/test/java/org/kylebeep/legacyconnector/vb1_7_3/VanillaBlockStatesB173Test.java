@@ -49,6 +49,9 @@ class VanillaBlockStatesB173Test {
             assertEquals(DoorHingeSide.RIGHT,base.getValue(DoorBlock.HINGE));assertTrue(base.getValue(DoorBlock.POWERED));
         }
     }
+    @Test void theMetadataOfDustIsItsPower(){
+        for(int meta=0;meta<16;meta++)assertEquals(meta,VanillaBlockStatesB173.legacyMeta(VanillaBlockStatesB173.modernState(55,meta,Blocks.REDSTONE_WIRE.defaultBlockState())));
+    }
     @Test void railsHaveBetasShapesAndTheStateOfAStraightRailInBitEight(){
         for(int meta=0;meta<10;meta++)assertEquals(meta,VanillaBlockStatesB173.legacyMeta(VanillaBlockStatesB173.modernState(66,meta,Blocks.RAIL.defaultBlockState())));
         assertEquals(net.minecraft.world.level.block.state.properties.RailShape.SOUTH_EAST,
