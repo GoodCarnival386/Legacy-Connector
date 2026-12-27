@@ -99,4 +99,24 @@ class SimpleSerializerIds1201Test {
         var recipes = recipes();
         check(RoundCompat.newCraftingSerializer((id, category) -> recipes.get(id)), recipes);
     }
+
+    /** A mod's serializer around this one writes or reads one side by hand as 1.20.1 did (the category alone), and hands on the id it knows. */
+    @Test
+    void aModThatCallsTheSerializerItselfGetsTheOldForm() {
+        var asked = new java.util.ArrayList<Object>();
+        RecipeSerializer<?> serializer = RoundCompat.newCraftingSerializer((id, category) -> {
+            asked.add(id);
+            asked.add(category);
+            return new FireworkRocketRecipe(category);
+        });
+        var buffer = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        RecipeCompat.toNetwork(serializer, buffer, new FireworkRocketRecipe(CraftingBookCategory.REDSTONE));
+        assertEquals(CraftingBookCategory.REDSTONE, buffer.readEnum(CraftingBookCategory.class));
+        assertEquals(0, buffer.readableBytes(), "nothing but the category");
+        buffer.writeEnum(CraftingBookCategory.EQUIPMENT);
+        var read = (CraftingRecipe) RecipeCompat.fromNetwork(serializer, ID, buffer);
+        assertEquals(CraftingBookCategory.EQUIPMENT, read.category());
+        assertEquals(java.util.List.of(ID, CraftingBookCategory.EQUIPMENT), asked);
+        assertEquals(0, buffer.readableBytes());
+    }
 }

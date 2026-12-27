@@ -1033,11 +1033,13 @@ public final class RoundCompat {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static final class CraftingSerializer extends net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<net.minecraft.world.item.crafting.CraftingRecipe> {
+        private final LegacyCraftingFactory factory;
         private final com.mojang.serialization.MapCodec<net.minecraft.world.item.crafting.CraftingRecipe> fromFile;
         private final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.world.item.crafting.CraftingRecipe> withId;
 
         CraftingSerializer(LegacyCraftingFactory factory) {
             super(category -> factory.create(RecipeCompat.idForSerializer(), category));
+            this.factory = factory;
             var file = super.codec();
             fromFile = com.mojang.serialization.MapCodec.of(file, new com.mojang.serialization.MapDecoder.Implementation<net.minecraft.world.item.crafting.CraftingRecipe>() {
                 @Override
@@ -1069,6 +1071,19 @@ public final class RoundCompat {
         @Override
         public net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, net.minecraft.world.item.crafting.CraftingRecipe> streamCodec() {
             return withId;
+        }
+
+        /**
+         * 1.20.1's {@code fromNetwork(id, buffer)}, for a mod that calls it itself (a serializer around this one): the category alone, no id and no length ahead of
+         * it, so a mod that writes the other side by hand still fits; the factory gets the id the mod names.
+         */
+        public net.minecraft.world.item.crafting.Recipe fromNetwork(ResourceLocation id, net.minecraft.network.FriendlyByteBuf buffer) {
+            return factory.create(id, buffer.readEnum(net.minecraft.world.item.crafting.CraftingBookCategory.class));
+        }
+
+        /** 1.20.1's {@code toNetwork(buffer, recipe)}: the category alone. */
+        public void toNetwork(net.minecraft.network.FriendlyByteBuf buffer, net.minecraft.world.item.crafting.Recipe recipe) {
+            buffer.writeEnum(((net.minecraft.world.item.crafting.CraftingRecipe) recipe).category());
         }
     }
 
