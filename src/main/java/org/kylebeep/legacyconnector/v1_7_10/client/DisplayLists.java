@@ -215,7 +215,18 @@ public final class DisplayLists {
         try {
             if (bake && depth[0] == 1 && !e.off && BakedLists.tryCall(e)) return;
             if (e.kept != null && depth[0] == 1 && BakedLists.drawKept(e.kept)) return;
-            for (Runnable a : e.actions) a.run();
+            KeptDraw.Layers layers = depth[0] != 1 ? null : e.layers != null ? e.layers : e.kept != null ? e.kept.layers : null;
+            if (layers == null || !layers.wantsBox() || !KeptDraw.Layers.watching(KeptDraw.frame()) || !RenderContext.measure()) {
+                for (Runnable a : e.actions) a.run();
+                return;
+            }
+            float[] box = null;
+            try {
+                for (Runnable a : e.actions) a.run();
+            } finally {
+                box = RenderContext.measured();
+            }
+            layers.box(box);
         } finally {
             depth[0]--;
         }

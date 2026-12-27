@@ -33,6 +33,13 @@ class KeptDrawTest {
     };
     private final KeptDraw.Store<String, String> store = new KeptDraw.Store<>(copies);
 
+    /** A mesh one block wide at x. */
+    private static KeptDraw.Layers mesh(float x) {
+        KeptDraw.Layers mesh = new KeptDraw.Layers();
+        mesh.box(new float[] {x, 0, 0, x + 1, 1, 1});
+        return mesh;
+    }
+
     private static boolean plain(KeptDraw.Layers mesh, long frame, boolean writesDepth, int pose) {
         return mesh.pass(frame, false, writesDepth, () -> pose);
     }
@@ -43,7 +50,7 @@ class KeptDrawTest {
 
     @Test
     void aMeshWithAPassThatCannotBeKeptIsWrittenOutAsAWhole() {
-        KeptDraw.Layers mesh = new KeptDraw.Layers();
+        KeptDraw.Layers mesh = mesh(0);
         assertFalse(plain(mesh, 10, true, 1));
         cannot(mesh, 10, false, 1);
         assertTrue(plain(mesh, 11, true, 1));
@@ -54,24 +61,24 @@ class KeptDrawTest {
 
     @Test
     void theFirstPassMayBeTheOneThatCannotBeKept() {
-        KeptDraw.Layers mesh = new KeptDraw.Layers();
+        KeptDraw.Layers mesh = mesh(0);
         cannot(mesh, 500, true, 2);
         assertTrue(plain(mesh, 500, false, 2));
-        KeptDraw.Layers solid = new KeptDraw.Layers(), glow = new KeptDraw.Layers();
+        KeptDraw.Layers solid = mesh(0), glow = mesh(0);
         cannot(solid, 501, true, 3);
         assertTrue(plain(glow, 501, false, 3), "from two lists");
     }
 
     @Test
     void thePassMayComeFromAnotherMeshUnderTheSamePose() {
-        KeptDraw.Layers mesh = new KeptDraw.Layers(), elsewhere = new KeptDraw.Layers(), glint = new KeptDraw.Layers();
+        KeptDraw.Layers mesh = mesh(0), elsewhere = mesh(0), glint = mesh(0);
         cannot(glint, 1000, false, 7);
         plain(mesh, 1001, true, 7);
         assertFalse(plain(elsewhere, 1001, true, 8));
         cannot(glint, 1001, false, 7);
         assertTrue(plain(mesh, 1002, true, 7));
         assertFalse(plain(elsewhere, 1002, true, 8), "drawn at another place");
-        KeptDraw.Layers later = new KeptDraw.Layers();
+        KeptDraw.Layers later = mesh(0);
         assertFalse(plain(later, 1003, true, 7));
         cannot(glint, 1004, false, 7);
         assertFalse(plain(later, 1005, true, 9), "the pose of an earlier frame says nothing");
@@ -79,7 +86,7 @@ class KeptDrawTest {
 
     @Test
     void anOverlayWithoutDepthGoesWithTheMeshUnderIt() {
-        KeptDraw.Layers mesh = new KeptDraw.Layers(), overlay = new KeptDraw.Layers(), glint = new KeptDraw.Layers();
+        KeptDraw.Layers mesh = mesh(0), overlay = mesh(0), glint = mesh(0);
         for (int frame = 1500; frame < 1502; frame++) {
             plain(mesh, frame, true, 5);
             plain(overlay, frame, false, 5);
@@ -90,8 +97,30 @@ class KeptDrawTest {
     }
 
     @Test
+    void meshesThatLieApartUnderOnePoseKeepTheirCopies() {
+        KeptDraw.Layers near = mesh(0), far = mesh(5), unknown = new KeptDraw.Layers(), glint = mesh(0.5F);
+        unknown.box(null);
+        for (int frame = 3000; frame < 3003; frame++) {
+            boolean later = frame > 3001; // seen in the first frame, found with the pose in the second
+            assertEquals(later, plain(near, frame, true, 6));
+            assertFalse(plain(far, frame, true, 6));
+            assertEquals(later, plain(unknown, frame, true, 6), "it may lie over the glint");
+            cannot(glint, frame, false, 6);
+        }
+    }
+
+    @Test
+    void manySuchPassesAreStillFoundByTheirBox() {
+        KeptDraw.Layers[] glints = new KeptDraw.Layers[40];
+        for (int i = 0; i < glints.length; i++) cannot(glints[i] = mesh(i * 3), 4000, false, 4);
+        assertTrue(plain(mesh(39 * 3), 4000, true, 4));
+        assertTrue(plain(mesh(0), 4000, true, 4));
+        assertFalse(plain(mesh(-9), 4000, true, 4));
+    }
+
+    @Test
     void aMeshThatWritesNoDepthKeepsItsCopies() {
-        KeptDraw.Layers sky = new KeptDraw.Layers();
+        KeptDraw.Layers sky = mesh(0);
         for (int frame = 2000; frame < 2010; frame++) {
             assertFalse(plain(sky, frame, false, 3));
             cannot(sky, frame, false, 3);

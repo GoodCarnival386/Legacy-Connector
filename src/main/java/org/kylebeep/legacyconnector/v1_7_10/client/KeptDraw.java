@@ -42,7 +42,8 @@ public final class KeptDraw {
      * The passes a mod draws over one another from the same corners. A copy's corners are turned by the graphics card, those of a draw that cannot be kept (a
      * glint with a texture matrix, texture coordinates from the position, a mod's own shader program) before they get there, and the two differ in the last bits:
      * a glint over a copy came through in stripes. While one pass of a mesh cannot be kept and one writes depth, all its passes are written out, so they agree,
-     * whichever comes first. The passes may come from several lists or buffers with the same corners: they are drawn under the very same pose in one frame.
+     * whichever comes first. The passes may come from several lists or buffers with the same corners: they are drawn under the very same pose in one frame, and
+     * their boxes overlap (a mod may draw many meshes that lie apart under one pose, the camera's; those keep their copies).
      *
      * <p>Not noticed: a pass drawn without a list or a buffer object, and a list that cannot be copied at all.
      */
@@ -55,9 +56,14 @@ public final class KeptDraw {
         private static final class Pose {
             long frame = NEVER;
             int key;
-            boolean over, solid;
+            boolean solid;
             final List<Layers> meshes = new ArrayList<>();
+            /** The boxes of the passes that cannot be kept; null in it for one that is not known. */
+            final List<float[]> over = new ArrayList<>();
         }
+
+        /** Boxes of such passes told apart under one pose; further ones widen the last. */
+        private static final int BOXES = 16;
 
         /** By the last bits of the pose; the later of two poses that share them is remembered. */
         private static final Pose[] POSES = new Pose[256];
@@ -66,6 +72,35 @@ public final class KeptDraw {
         static long writtenOut;
         /** The last frame with a pass that cannot be kept, and with one that writes depth. */
         private long over = NEVER, solid = NEVER;
+
+        /** The box of the corners before the pose (min x, y, z, max x, y, z), null when it cannot be told: it may then lie over any other. */
+        private float[] box;
+        private boolean measured;
+
+        /** Whether the box is still to be found; the mesh is not held against others before that. */
+        boolean wantsBox() {
+            return !measured;
+        }
+
+        void box(float[] box) {
+            this.box = box;
+            measured = true;
+        }
+
+        /** Other corners from now on. */
+        void change() {
+            box = null;
+            measured = false;
+        }
+
+        private static boolean overlap(float[] a, float[] b) {
+            if (a == null || b == null) return true;
+            for (int axis = 0; axis < 3; axis++) {
+                float slack = 1.0E-3F + 1.0E-4F * Math.max(Math.max(Math.abs(a[axis]), Math.abs(a[axis + 3])), Math.max(Math.abs(b[axis]), Math.abs(b[axis + 3])));
+                if (a[axis] > b[axis + 3] + slack || b[axis] > a[axis + 3] + slack) return false;
+            }
+            return true;
+        }
 
         /** Whether such passes were drawn lately by any mesh; without them nothing is remembered about the others. */
         static boolean watching(long frame) {
@@ -78,7 +113,7 @@ public final class KeptDraw {
         boolean pass(long frame, boolean cannot, boolean writesDepth, IntSupplier pose) {
             if (cannot) over = lastPass = frame;
             if (writesDepth) solid = frame;
-            if (watching(frame)) underPose(frame, cannot, writesDepth, pose.getAsInt());
+            if (measured && watching(frame)) underPose(frame, cannot, writesDepth, pose.getAsInt());
             if (cannot || frame - over > REMEMBERED_FRAMES || frame - solid > REMEMBERED_FRAMES) return false;
             writtenOut++;
             return true;
@@ -91,20 +126,37 @@ public final class KeptDraw {
             if (p.frame != frame || p.key != key) {
                 p.frame = frame;
                 p.key = key;
-                p.over = p.solid = false;
+                p.solid = false;
                 p.meshes.clear();
+                p.over.clear();
             }
-            if (cannot && !p.over) {
-                p.over = true;
-                for (Layers mesh : p.meshes) mesh.over = frame;
+            if (cannot) {
+                for (Layers mesh : p.meshes) if (overlap(mesh.box, box)) mesh.over = frame;
+                if (p.over.size() < BOXES) p.over.add(box);
+                else p.over.set(BOXES - 1, union(p.over.get(BOXES - 1), box));
+            } else {
+                for (float[] pass : p.over) {
+                    if (!overlap(pass, box)) continue;
+                    over = frame;
+                    break;
+                }
             }
             if (writesDepth && !p.solid) {
                 p.solid = true;
                 for (Layers mesh : p.meshes) mesh.solid = frame;
             }
-            if (p.over) over = frame;
             if (p.solid) solid = frame;
-            if (!(p.over && p.solid)) p.meshes.add(this); // later draws find both marks by themselves
+            p.meshes.add(this);
+        }
+
+        private static float[] union(float[] a, float[] b) {
+            if (a == null || b == null) return null;
+            float[] both = new float[6];
+            for (int axis = 0; axis < 3; axis++) {
+                both[axis] = Math.min(a[axis], b[axis]);
+                both[axis + 3] = Math.max(a[axis + 3], b[axis + 3]);
+            }
+            return both;
         }
     }
 
@@ -209,9 +261,11 @@ public final class KeptDraw {
             if (draw != null) {
                 store.change();
                 slotStore.change();
+                store.layers.change();
             }
             draw = data;
         }
+        if (store.layers.wantsBox() && Layers.watching(frame)) store.layers.box(data.box());
         return BakedLists.drawKept(store) || BakedLists.drawInSlot(slotStore);
     }
 

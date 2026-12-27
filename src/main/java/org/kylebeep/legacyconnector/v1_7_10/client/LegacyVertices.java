@@ -280,6 +280,14 @@ public final class LegacyVertices {
             return mode;
         }
 
+        /** The box of its corners (min x, y, z, max x, y, z), null when it has none. */
+        float[] box() {
+            if (vertices.isEmpty()) return null;
+            float[] box = RenderContext.emptyBox();
+            for (double[] v : vertices) RenderContext.grow(box, (float) v[0], (float) v[1], (float) v[2]);
+            return box;
+        }
+
         public List<double[]> vertices() {
             return vertices;
         }
